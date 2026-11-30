@@ -28,7 +28,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Scene 3D: tanah, jalan, bangunan | Tested | Jalan dan bangunan Kenney; blok perumahan, kedai dan perabot jalan (Pelan 023) |
 | Karakter berjalan/berlari | Tested | Pelan 026: kurier kekal di tanah tanpa lompat; pecutan, brek dan putaran tidak bergantung pada kadar bingkai. Kadar langkah ikut anjakan selepas perlanggaran. Gelinciran memenuhi sasaran bagi keempat-empat mod. Pelan 027: larian anak papan kekunci 4.1 m/s (`run` pada 0.858×); median motor → pintu `zone-delivery-1` dalam probe Chrome desktop turun daripada 2,067 ms kepada 1,777 ms. |
 | Optimasi watak Mixamo | Tested | Pelan 017: geometri berkulit dikurangkan, tekstur penerima dikecilkan dan penerima ditapis ikut paket aktif. Pose berjalan, menunggang dan penerima di pintu disemak dalam Chrome. |
-| Gaya watak (027) | Tested | `asal`, `padan` dan `rata` boleh ditukar untuk kurier dan penerima tanpa menukar model. `asal` kekal lalai sementara pemilik memilih selepas menyemak grid perbandingan. |
+| Gaya watak (027) | Tested | Pemilik memilih semula `asal` (Mixamo bertekstur) selepas membandingkan `asal`, `padan` dan `rata` dalam dunia berskala betul. Varian `padan`/`rata` lebih gelap dan dibuang. |
 | Kamera orang ketiga | Tested | Pelan 019: jarak penuh semasa berjalan kaki; hanya bangunan atau rumah yang menghalang pandangan menjadi separa lutsinar. Disahkan di pintu Mak Minah dalam Chrome. Kamera motor dan serah terima kekal. |
 | Kawalan papan kekunci (WASD, E) | Tested | A/D ikut skrin (B25), disahkan di Chrome oleh E2E Pelan 007; stereng motor juga |
 | Kawalan sentuh (joystick, tindakan, BREK) | Tested | `1b88949`; telefon sebenar Redmi 9 (9b): joystick memandu, butang tindakan berfungsi; potret + landskap lulus selepas B18 (`97da0f4`) |
