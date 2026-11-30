@@ -1,6 +1,7 @@
 /** API ujian dev untuk E2E Playwright. Hanya wujud dalam `vite dev`. */
 import { getWorldState, motorContext, playerState, restoreWorld } from "@/components/3d/PlayerController";
 import type { CustomerMood } from "@/delivery/customer";
+import { createPacket } from "@/delivery/packet";
 import { getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
@@ -30,6 +31,7 @@ export interface MksState {
 export interface MksTestApi {
   state(): MksState;
   setNextCustomer(mood: CustomerMood): void;
+  previewHandover(zoneId: string): void;
   goTo(zoneId: string): void;
   /** Berdiri di sebelah motor (motor tidak bergerak). */
   goToMotor(): void;
@@ -50,6 +52,30 @@ export function createTestApi(): MksTestApi {
   return {
     setNextCustomer(mood) {
       useDeliveryStore.setState({ nextCustomer: mood });
+    },
+    previewHandover(zoneId) {
+      const { zones, nextCustomer, session } = useDeliveryStore.getState();
+      const zone = zones.find((z) => z.id === zoneId && z.type === "delivery");
+      if (!zone) throw new Error(`Alamat tidak wujud: ${zoneId}`);
+      if (session.handover) throw new Error("Serah terima sebenar sedang berjalan");
+      const packet = createPacket({
+        id: "preview-handover",
+        trackingNumber: "PRATONTON",
+        senderAddress: "Gudang",
+        receiverName: zone.name,
+        receiverAddress: zone.name,
+        areaCode: zone.areaCode ?? "",
+        weight: 1,
+        volume: 1,
+        now: Date.now(),
+      });
+      useDeliveryStore.setState({
+        handoverPreview: {
+          zone,
+          packet,
+          handover: { zoneId, packetId: packet.id, proofTaken: false, mood: nextCustomer ?? "home" },
+        },
+      });
     },
     state(): MksState {
       const scene = useSceneStore.getState().currentScene;

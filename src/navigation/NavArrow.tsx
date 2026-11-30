@@ -4,8 +4,8 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useEffect, useRef, useState } from "react";
 
 function read(): { name: string; dist: number; turn: number } | null {
-  const session = useDeliveryStore.getState().session;
-  if (session.panelOpen || session.handover) return null;
+  const { session, handoverPreview } = useDeliveryStore.getState();
+  if (session.panelOpen || session.handover || handoverPreview) return null;
 
   const target = currentNavTarget(session);
   if (!target) return null;

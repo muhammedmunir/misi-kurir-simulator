@@ -44,5 +44,18 @@ export function startAutosave(backend: SaveBackend): () => void {
     }
   });
 
-  return unsub;
+  const saveBeforeLeaving = () => {
+    void saveNow(backend, Date.now());
+  };
+  const saveWhenHidden = () => {
+    if (document.visibilityState === "hidden") saveBeforeLeaving();
+  };
+  document.addEventListener("visibilitychange", saveWhenHidden);
+  window.addEventListener("pagehide", saveBeforeLeaving);
+
+  return () => {
+    unsub();
+    document.removeEventListener("visibilitychange", saveWhenHidden);
+    window.removeEventListener("pagehide", saveBeforeLeaving);
+  };
 }

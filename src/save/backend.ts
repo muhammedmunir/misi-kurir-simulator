@@ -9,56 +9,71 @@ export interface SaveBackend {
 const STORE_NAME = "saves";
 const KEY = "current";
 
+let connection: IDBDatabase | undefined;
+let opening: Promise<IDBDatabase> | undefined;
+
+function withDatabase<T>(run: (db: IDBDatabase) => Promise<T>): Promise<T> {
+  // Ketika halaman akan ditutup, mulakan transaksi tanpa menunggu giliran mikro.
+  if (connection) return run(connection);
+
+  opening ??= openDB().catch((error) => {
+    opening = undefined;
+    throw error;
+  });
+
+  // Panggilan ketika pembukaan DB menunggu pada Promise yang sama, mengikut turutan.
+  return opening.then((db) => {
+    if (!connection) {
+      const forget = () => {
+        if (connection === db) connection = undefined;
+      };
+      db.addEventListener("close", forget);
+      db.addEventListener("versionchange", () => {
+        forget();
+        db.close();
+      });
+      connection = db;
+      opening = undefined;
+    }
+    return run(db);
+  });
+}
+
+function mutate(apply: (store: IDBObjectStore) => void): Promise<void> {
+  return withDatabase(
+    (db) =>
+      new Promise((resolve, reject) => {
+        // Semua perubahan menggunakan stor yang sama. IndexedDB menjalankannya
+        // mengikut turutan transaksi dicipta, termasuk ketika tulisan masih aktif.
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error ?? new Error("Transaksi simpanan dibatalkan"));
+        apply(tx.objectStore(STORE_NAME));
+        // Minta commit sekarang, tanpa menunggu satu lagi giliran acara halaman.
+        tx.commit?.();
+      }),
+  );
+}
+
 const idbBackend: SaveBackend = {
-  async read() {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readonly");
-      const store = tx.objectStore(STORE_NAME);
-      const request = store.get(KEY);
-      request.onsuccess = () => {
-        db.close();
-        resolve(request.result?.data ?? null);
-      };
-      request.onerror = () => {
-        db.close();
-        reject(request.error);
-      };
-    });
+  read() {
+    return withDatabase(
+      (db) =>
+        new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE_NAME, "readonly");
+          const request = tx.objectStore(STORE_NAME).get(KEY);
+          request.onsuccess = () => resolve(request.result?.data ?? null);
+          request.onerror = () => reject(request.error);
+        }),
+    );
   },
 
-  async write(data: unknown) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      const store = tx.objectStore(STORE_NAME);
-      store.put({ id: KEY, data });
-      tx.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-      tx.onerror = () => {
-        db.close();
-        reject(tx.error);
-      };
-    });
+  write(data) {
+    return mutate((store) => store.put({ id: KEY, data }));
   },
 
-  async clear() {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, "readwrite");
-      const store = tx.objectStore(STORE_NAME);
-      store.delete(KEY);
-      tx.oncomplete = () => {
-        db.close();
-        resolve();
-      };
-      tx.onerror = () => {
-        db.close();
-        reject(tx.error);
-      };
-    });
+  clear() {
+    return mutate((store) => store.delete(KEY));
   },
 };
 

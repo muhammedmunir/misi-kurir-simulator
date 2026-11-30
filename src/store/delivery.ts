@@ -11,7 +11,8 @@ import {
   tickSession,
 } from "@/lib/delivery-system";
 import { useGameStateStore } from "@/store/gamestate";
-import type { DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
+import type { DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
+import type { Packet } from "@/types/game";
 import type { ParkingCheck } from "@/vehicles/motor-state";
 import { type Deps, dispatch, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
 import { create } from "zustand";
@@ -36,6 +37,7 @@ interface DeliveryStore {
   /** Injected so tests can make ids/randomness deterministic. */
   deps: Deps;
   nextCustomer: CustomerMood | undefined;
+  handoverPreview?: { handover: DeliveryHandover; zone: DeliveryZone; packet: Packet };
 
   tick: (now: number) => void;
   /** E key / action button. Applies the reward to the player on "deliver". Accepts optional onFoot context. */
@@ -156,7 +158,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       set({ session: { ...s, nearbyZone: zone, panelOpen, handover } });
     },
 
-    reset: () => set({ session: createSession(), nextCustomer: undefined }),
+    reset: () => set({ session: createSession(), nextCustomer: undefined, handoverPreview: undefined }),
 
     // Handover workflow
     takeProof: () => {
@@ -177,7 +179,8 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     },
     reportAbsent: (now) => set({ session: failHandover(get().session, now) }),
     cancelHandover: () => {
-      set((s) => ({ session: { ...s.session, handover: null } }));
+      if (get().handoverPreview) set({ handoverPreview: undefined });
+      else set((s) => ({ session: { ...s.session, handover: null } }));
     },
 
     acknowledgeSummary: () => {

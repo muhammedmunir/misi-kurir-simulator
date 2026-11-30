@@ -38,7 +38,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Kotak parkir di setiap alamat | Tested | Direkod betul/tidak (tiada penalti lagi); ujian unit sahaja, belum dipandu ke kotak di pelayar |
 | Collision watak & motor | Tested | `world-collision.ts`: bulatan vs kotak XZ untuk bangunan, pagar, kereta diparkir, tong sampah dan halangan gudang. Perabot jalan tidak pejal (Pelan 007 dan 023). |
 | HUD asas | Tested | Wang, level, kad misi dan status pandu reaktif (B19); petunjuk ikut mod input (B20). Disahkan di telefon sebenar |
-| Simpan/muat | Tested | Skema v1 + validasi + autosave + Teruskan (Pelan 005 Langkah 7); E2E muat semula halaman. Pelan 027: `interact()` mengkredit wang dan XP sebelum autosave mengambil snapshot; ujian regresi menggunakan backend dalam memori. Muat semula sebelum transaksi IndexedDB selesai masih berisiko membaca snapshot lama. |
+| Simpan/muat | Tested | Skema v1 + validasi + autosave + Teruskan (Pelan 005 Langkah 7); E2E muat semula halaman. Pelan 027: `interact()` mengkredit wang dan XP sebelum autosave mengambil snapshot; ujian regresi menggunakan backend dalam memori. Pelan 028: tulisan berkongsi sambungan IndexedDB dan bermula mengikut turutan; autosave turut menyimpan apabila halaman disembunyikan atau ditinggalkan semasa bermain. Status paket dan wang dipulihkan dalam lima muat semula segera pada setiap profil Chrome desktop dan emulasi Pixel 7. |
 
 ## Phase 2 — World
 
@@ -93,5 +93,5 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-11-30 (Pelan 027: rupa watak, larian anak, autosave dan bajet tunggang)
+**Kemas kini terakhir:** 2026-11-30 (Pelan 028: bajet draw call serah terima dan simpanan tahan muat semula)
 **Versi:** 0.0.0-alpha

@@ -44,9 +44,11 @@ export function Receiver() {
     [],
   );
   const [shown, setShown] = useState<string[]>([]);
+  const preview = useDeliveryStore((s) => s.handoverPreview);
   const handover = useDeliveryStore((s) => s.session.handover);
-  const handoverZone = handover?.zoneId;
-  const canReceive = canCollectCustomerCod(handover?.mood);
+  const activeHandover = preview?.handover ?? handover;
+  const handoverZone = activeHandover?.zoneId;
+  const canReceive = canCollectCustomerCod(activeHandover?.mood);
   // Pelanggan COD menghulur wang kertas sehingga baki diberi.
   const showCash = useDeliveryStore((s) => {
     const h = s.session.handover;
@@ -64,10 +66,21 @@ export function Receiver() {
     return () => window.clearInterval(id);
   }, [spots]);
 
+  const previewSpots =
+    preview && !spots.some((spot) => spot.id === preview.zone.id)
+      ? [
+          ...spots,
+          { id: preview.zone.id, x: preview.zone.position.x, z: preview.zone.position.z - 1.5, model: MODELS[0] },
+        ]
+      : spots;
+
   return (
     <group>
-      {spots
-        .filter((s) => shown.includes(s.id) && (s.id !== handoverZone || handover?.mood !== "absent"))
+      {previewSpots
+        .filter((s) => {
+          if (s.id === handoverZone && activeHandover?.mood === "absent") return false;
+          return shown.includes(s.id) || preview?.zone.id === s.id;
+        })
         .map((s) => (
           <group key={s.id} position={[s.x, 0, s.z]}>
             <Suspense fallback={null}>

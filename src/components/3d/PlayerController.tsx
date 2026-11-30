@@ -148,6 +148,7 @@ function toggleMotor(): void {
  * delivery result does not consume the press, mount/dismount the motor.
  */
 export function performInteract(): void {
+  if (useDeliveryStore.getState().handoverPreview) return;
   const now = Date.now();
   const { result } = useDeliveryStore.getState().interact(now, { onFoot });
   if (interactBlocksMotorSwap(result?.action ?? null)) return;
@@ -377,7 +378,7 @@ export function PlayerController() {
 
     // ── ON FOOT ───────────────────────────────────────────────
     if (onFoot) {
-      const session = useDeliveryStore.getState().session;
+      const { session, handoverPreview } = useDeliveryStore.getState();
       const held = inHand(session).length;
       const sprint = keysDown.has("ShiftLeft") || keysDown.has("ShiftRight");
 
@@ -412,7 +413,7 @@ export function PlayerController() {
       groupRef.current.rotation.z = 0;
 
       // Semasa serah terima kurier menghadap penerima (rumah di −z dari pintu).
-      if (session.handover) {
+      if (session.handover || handoverPreview) {
         const cur = groupRef.current.rotation.y;
         groupRef.current.rotation.y = cur + angleDelta(Math.PI, cur) * Math.min(1, 8 * dt);
       }
