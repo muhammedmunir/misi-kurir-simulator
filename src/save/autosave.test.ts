@@ -49,3 +49,48 @@ it("menyimpan wang dan XP baharu apabila interact menamatkan penghantaran", asyn
     game.resetGame();
   }
 });
+
+it("menyimpan pada hidden dan pagehide hanya sepanjang autosave aktif", async () => {
+  const game = useGameStateStore.getState();
+  game.createNewGame("Kurir Ujian");
+  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  let latest: unknown = null;
+  const backend: SaveBackend = {
+    async read() {
+      return latest;
+    },
+    async write(data) {
+      latest = structuredClone(data);
+    },
+    async clear() {
+      latest = null;
+    },
+  };
+  const stop = startAutosave(backend);
+  try {
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(await backend.read()).toBeNull();
+
+    useGameStateStore.getState().addMoney(12);
+    const hiddenMoney = useGameStateStore.getState().player?.money;
+    visibility.mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(await backend.read()).toMatchObject({ player: { money: hiddenMoney } });
+
+    useGameStateStore.getState().addMoney(7);
+    const pagehideMoney = useGameStateStore.getState().player?.money;
+    window.dispatchEvent(new Event("pagehide"));
+    expect(await backend.read()).toMatchObject({ player: { money: pagehideMoney } });
+
+    stop();
+    useGameStateStore.getState().addMoney(23);
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("pagehide"));
+    expect(await backend.read()).toMatchObject({ player: { money: pagehideMoney } });
+  } finally {
+    stop();
+    visibility.mockRestore();
+    useDeliveryStore.getState().reset();
+    game.resetGame();
+  }
+});
