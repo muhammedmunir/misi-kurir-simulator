@@ -1,3 +1,4 @@
+import { CHARACTER_LOOKS, setCharacterLook, useCharacterLook } from "@/store/character-look";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
@@ -54,7 +55,7 @@ function SettingSelect<K extends string | number>({
 }: {
   label: string;
   value: K;
-  options: { value: K; label: string }[];
+  options: readonly { value: K; label: string }[];
   onChange: (v: K) => void;
 }) {
   return (
@@ -97,6 +98,7 @@ export function SettingsPanel() {
   const settings = useGameStateStore((s) => s.settings);
   const updateSetting = useGameStateStore((s) => s.updateSetting);
   const setRainMode = useGameStateStore((s) => s.setRainMode);
+  const look = useCharacterLook((s) => s.look);
 
   return (
     <div
@@ -176,6 +178,7 @@ export function SettingsPanel() {
           ]}
           onChange={setRainMode}
         />
+        <SettingSelect label="Rupa watak (ujian)" value={look} options={CHARACTER_LOOKS} onChange={setCharacterLook} />
         <SettingSelect
           label="Saiz Font"
           value={String(settings.fontScale)}

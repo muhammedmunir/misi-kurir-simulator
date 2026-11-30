@@ -1,8 +1,10 @@
+import { useCharacterLook } from "@/store/character-look";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { applyCharacterLook } from "./character-materials";
 import { CHARACTER_URL, type CharacterKey, RIG_BONES, characterUrl } from "./character-style";
 
 export { CHARACTER_URL, type CharacterKey };
@@ -88,6 +90,8 @@ export function CharacterGLB({
     });
     return c;
   }, [scene]);
+  const look = useCharacterLook((s) => s.look);
+  useLayoutEffect(() => applyCharacterLook(instance, scene, look), [instance, scene, look]);
   // Pulihkan pose klip sebelum mixer: Three.js tidak menulis semula trek yang tidak berubah.
   useFrame(() => beforeAnimate?.());
   const { actions } = useAnimations(clips, root);
