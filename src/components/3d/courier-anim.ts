@@ -1,27 +1,43 @@
-/**
- * Pemilihan klip animasi kurier — data tulen.
- * Klip Mixamo (lihat CharacterGLB.tsx).
- */
 import type { Clip } from "./CharacterGLB";
 
-/** Laju (m/s) di mana kurier mula berlari. */
-export const SPRINT_FROM = 6.5;
-/** Laju di mana klip berjalan/berlari dimainkan pada kelajuan asal. */
-const WALK_REF = 1.6;
-const RUN_REF = 5.5;
+// Diukur pada 2026-11-29 dengan tools/measure-courier-ground-speed.mjs (m/s, klip in-place).
+export const CLIP_GROUND_SPEED = { walk: 1.469819, run: 4.776801, carryWalk: 1.469819 } as const;
+
+const WALK_INPUT_MAX = 0.6;
+const WALK_MIN = CLIP_GROUND_SPEED.walk * 0.7;
+const WALK_MAX = CLIP_GROUND_SPEED.walk * 1.3;
+const RUN_MIN = CLIP_GROUND_SPEED.run * 0.7;
+const JOG_MAX = 3.5;
+const SPRINT_MAX = 5.5;
+
+/** Ambang animasi di tengah jurang antara laju sasaran berjalan dan berlari. */
+export const SPRINT_FROM = (WALK_MAX + RUN_MIN) / 2;
+
+export function footTargetSpeed(magnitude: number, sprint: boolean, carrying: boolean): number {
+  const input = Math.min(1, magnitude);
+  if (input <= 0) return 0;
+  if (carrying) return WALK_MIN + (WALK_MAX - WALK_MIN) * input;
+  if (input < WALK_INPUT_MAX) return WALK_MIN + (WALK_MAX - WALK_MIN) * (input / WALK_INPUT_MAX);
+  const limit = sprint ? SPRINT_MAX : JOG_MAX;
+  return RUN_MIN + (limit - RUN_MIN) * ((input - WALK_INPUT_MAX) / (1 - WALK_INPUT_MAX));
+}
+
+type GroundVelocity = { x: number; z: number };
+
+export function stepFootVelocity(current: GroundVelocity, target: GroundVelocity, dt: number): GroundVelocity {
+  const alpha = 1 - Math.exp(-10 * dt);
+  return {
+    x: current.x + (target.x - current.x) * alpha,
+    z: current.z + (target.z - current.z) * alpha,
+  };
+}
 
 export function courierClip(state: { riding: boolean; speed: number; carrying: boolean }): {
   clip: Clip;
   timeScale: number;
 } {
   if (state.riding) return { clip: "drive", timeScale: 1 };
-  const s = Math.max(0, state.speed);
-  if (state.carrying) {
-    // Memegang kotak dengan dua tangan; kaki melangkah ikut laju.
-    if (s > 0.3) return { clip: "carryWalk", timeScale: Math.min(1.6, Math.max(0.6, s / WALK_REF / 2)) };
-    return { clip: "carry", timeScale: 1 };
-  }
-  if (s > SPRINT_FROM) return { clip: "run", timeScale: Math.min(1.5, Math.max(0.7, s / RUN_REF)) };
-  if (s > 0.3) return { clip: "walk", timeScale: Math.min(1.6, Math.max(0.6, s / WALK_REF / 2)) };
-  return { clip: "idle", timeScale: 1 };
+  if (state.speed <= 0.3) return { clip: state.carrying ? "carry" : "idle", timeScale: 1 };
+  const clip = state.carrying ? "carryWalk" : state.speed >= SPRINT_FROM ? "run" : "walk";
+  return { clip, timeScale: state.speed / CLIP_GROUND_SPEED[clip] };
 }

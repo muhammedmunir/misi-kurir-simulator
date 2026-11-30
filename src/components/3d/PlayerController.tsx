@@ -26,7 +26,7 @@ import {
 import { CharacterGLB } from "./CharacterGLB";
 import { ScooterGLB } from "./ScooterGLB";
 import { RIG_BONES } from "./character-style";
-import { courierClip } from "./courier-anim";
+import { courierClip, footTargetSpeed, stepFootVelocity } from "./courier-anim";
 import { RIDER_STEER_ANGLE, riderTargets, solveTwoBoneIK } from "./rider-ik";
 import { setScooterRidden } from "./scooter-ride";
 import { MOTOR_RADIUS, PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle, worldColliders } from "./world-collision";
@@ -35,11 +35,6 @@ import { MOTOR_RADIUS, PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle, wo
 const keysDown = new Set<string>();
 
 // ── Constants ─────────────────────────────────────────────────────
-const WALK_SPEED = 5;
-const RUN_SPEED = 9;
-const JUMP_FORCE = 9;
-const GRAVITY = -20;
-
 const MOTOR_START = { x: 2, z: 2 };
 /** Asal kumpulan motor: roda (jejari 0.35, pusat +0.3) menyentuh tanah. */
 const MOTOR_Y = 0.05;
@@ -67,8 +62,8 @@ export const PLAYER_FRAME_PRIORITY = -1;
 
 // ── Player / motor mutable state ──────────────────────────────────
 const pos = new Vector3(0, GROUND_Y, 0);
-const vel = new Vector3(0, 0, 0);
-let grounded = true;
+const stopped = { x: 0, z: 0 };
+let vel = stopped;
 let onFoot = true;
 /** Arah pandangan kamera semasa berjalan kaki (heading). */
 let viewYaw = 0;
@@ -108,7 +103,8 @@ export function restoreWorld(w: WorldState): void {
   motorSteer = 0;
   motorLean = 0;
   viewYaw = w.motor.heading;
-  vel.set(0, 0, 0);
+  vel = stopped;
+  footSpeed = 0;
   pos.set(w.pos.x, onFoot ? GROUND_Y : MOTOR_Y, w.pos.z);
 }
 
@@ -141,7 +137,8 @@ function toggleMotor(): void {
   const step = dismountPosition(motor);
   const safe = resolveCircle(step, PLAYER_RADIUS, COLLIDERS);
   pos.set(safe.x, GROUND_Y, safe.z);
-  vel.set(0, 0, 0);
+  vel = stopped;
+  footSpeed = 0;
   viewYaw = motor.heading;
   useDeliveryStore.getState().recordParking(checkParking(motor, PARKING_BOXES), now);
 }
@@ -380,65 +377,47 @@ export function PlayerController() {
 
     // ── ON FOOT ───────────────────────────────────────────────
     if (onFoot) {
-      const isRunning = keysDown.has("ShiftLeft") || keysDown.has("ShiftRight");
-      const speed = isRunning ? RUN_SPEED : WALK_SPEED;
+      const session = useDeliveryStore.getState().session;
+      const held = inHand(session).length;
+      const sprint = keysDown.has("ShiftLeft") || keysDown.has("ShiftRight");
 
       // Arah relatif kepada kamera: D/joystick kanan = kanan skrin.
       const angle = moveHeading(viewYaw, inputForward, inputRight);
+      let target = stopped;
       if (angle !== null) {
-        const mag = Math.min(1, Math.hypot(inputForward, inputRight));
-        vel.x = Math.sin(angle) * speed * mag;
-        vel.z = Math.cos(angle) * speed * mag;
-        // Kamera menyusul perlahan hanya bila bergerak ke hadapan, supaya
+        const speed = footTargetSpeed(Math.hypot(inputForward, inputRight), sprint, held > 0);
+        target = { x: Math.sin(angle) * speed, z: Math.cos(angle) * speed };
         // A/D bergerak ke sisi tanpa kamera berpusing.
         if (inputForward > 0.2) {
           const d = angleDelta(angle, viewYaw);
           viewYaw += Math.max(-1, Math.min(1, d)) * VIEW_FOLLOW * inputForward * dt;
         }
-      } else {
-        vel.x *= 0.85;
-        vel.z *= 0.85;
       }
+      vel = stepFootVelocity(vel, target, dt);
 
-      // Jump (space or joystick forward peak)
-      if ((keysDown.has("Space") || ti.joystick.forward > 0.8) && grounded) {
-        vel.y = JUMP_FORCE;
-        grounded = false;
+      const solved = resolveCircle({ x: pos.x + vel.x * dt, z: pos.z + vel.z * dt }, PLAYER_RADIUS, COLLIDERS);
+      if (dt > 0) {
+        const actualSpeed = Math.hypot(solved.x - pos.x, solved.z - pos.z) / dt;
+        footSpeed += (actualSpeed - footSpeed) * (1 - Math.exp(-dt / 0.1));
       }
-
-      if (!grounded) vel.y += GRAVITY * dt;
-
-      pos.x += vel.x * dt;
-      pos.y += vel.y * dt;
-      pos.z += vel.z * dt;
-      const solved = resolveCircle(pos, PLAYER_RADIUS, COLLIDERS);
-      pos.x = solved.x;
-      pos.z = solved.z;
-
-      if (pos.y <= GROUND_Y) {
-        pos.y = GROUND_Y;
-        vel.y = 0;
-        grounded = true;
-      }
+      pos.set(solved.x, GROUND_Y, solved.z);
 
       groupRef.current.position.copy(pos);
 
       // Face movement
       if (angle !== null) {
         const curRot = groupRef.current.rotation.y;
-        groupRef.current.rotation.y = curRot + angleDelta(angle, curRot) * Math.min(1, 12 * dt);
+        groupRef.current.rotation.y = curRot + angleDelta(angle, curRot) * (1 - Math.exp(-12 * dt));
       }
       groupRef.current.rotation.z = 0;
 
       // Semasa serah terima kurier menghadap penerima (rumah di −z dari pintu).
-      const session = useDeliveryStore.getState().session;
       if (session.handover) {
         const cur = groupRef.current.rotation.y;
         groupRef.current.rotation.y = cur + angleDelta(Math.PI, cur) * Math.min(1, 8 * dt);
       }
 
       // Barang di tangan: 1–3 kotak bertindan, ≥ 4 dalam guni.
-      const held = inHand(session).length;
       const kind = carryKind(held);
       boxRefs.current.forEach((b, i) => {
         if (b) b.visible = (kind === "box" || kind === "stack") && i < held;
@@ -446,9 +425,6 @@ export function PlayerController() {
       if (sackRef.current) sackRef.current.visible = kind === "sack";
       groupRef.current.visible = true;
       if (riderRef.current) riderRef.current.visible = false;
-
-      // Laju untuk animasi (klip dipilih oleh courierClip dalam CharacterGLB).
-      footSpeed = grounded ? Math.hypot(vel.x, vel.z) : 0;
 
       // ── ON MOTOR ──────────────────────────────────────────────
     } else {
