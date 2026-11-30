@@ -26,18 +26,19 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 |------|--------|---------|
 | Navigasi menu → permainan | Tested | Dibaiki `dc5d761`; disahkan di Chrome |
 | Scene 3D: tanah, jalan, bangunan | Tested | Jalan dan bangunan Kenney; blok perumahan, kedai dan perabot jalan (Pelan 023) |
-| Karakter berjalan/berlari | Tested | Pelan 026: kurier kekal di tanah tanpa lompat; pecutan, brek dan putaran tidak bergantung pada kadar bingkai. Kadar langkah ikut anjakan selepas perlanggaran. Gelinciran memenuhi sasaran bagi keempat-empat mod; disahkan dalam Chrome desktop dan emulasi Pixel 7 melalui Playwright. |
+| Karakter berjalan/berlari | Tested | Pelan 026: kurier kekal di tanah tanpa lompat; pecutan, brek dan putaran tidak bergantung pada kadar bingkai. Kadar langkah ikut anjakan selepas perlanggaran. Gelinciran memenuhi sasaran bagi keempat-empat mod. Pelan 027: larian anak papan kekunci 4.1 m/s (`run` pada 0.858×); median motor → pintu `zone-delivery-1` dalam probe Chrome desktop turun daripada 2,067 ms kepada 1,777 ms. |
 | Optimasi watak Mixamo | Tested | Pelan 017: geometri berkulit dikurangkan, tekstur penerima dikecilkan dan penerima ditapis ikut paket aktif. Pose berjalan, menunggang dan penerima di pintu disemak dalam Chrome. |
-| Gaya watak (022b) | Tested | Pemilik memilih `asal` (Mixamo bertekstur). Pilihan `rata` menjadikan penerima perempuan kelabu. Model `quaternius` berkadar adiwira dan tiada baju sebenar; tangan kurier tersasar 0.21–0.25 m daripada pemegang skuter selepas IK. |
+| Gaya watak (027) | Tested | Pemilik memilih semula `asal` (Mixamo bertekstur) selepas membandingkan `asal`, `padan` dan `rata` dalam dunia berskala betul. Varian `padan`/`rata` lebih gelap dan dibuang. |
 | Kamera orang ketiga | Tested | Pelan 019: jarak penuh semasa berjalan kaki; hanya bangunan atau rumah yang menghalang pandangan menjadi separa lutsinar. Disahkan di pintu Mak Minah dalam Chrome. Kamera motor dan serah terima kekal. |
 | Kawalan papan kekunci (WASD, E) | Tested | A/D ikut skrin (B25), disahkan di Chrome oleh E2E Pelan 007; stereng motor juga |
 | Kawalan sentuh (joystick, tindakan, BREK) | Tested | `1b88949`; telefon sebenar Redmi 9 (9b): joystick memandu, butang tindakan berfungsi; potret + landskap lulus selepas B18 (`97da0f4`) |
 | Motor: naik, pandu, brek, turun | Tested | Motor kekal di tempat ditinggalkan; turun hanya bila < 1 m/s. Pelan 009: fizik `stepMotor` (pecutan beransur, condong, belok ikut laju), bunyi enjin, km/j sebenar. Disahkan di Chrome |
+| Bajet draw call tunggang (027) | Tested | Chrome desktop (had 110) dan emulasi Pixel 7 (had 80): siang 97/69, malam dengan lampu 99/71, hujan 99/71, simpang `(0, 40)` 66/64, menghadap menara 74/67. Dua siri pada kedudukan tetap dalam mod tunggang memberi bacaan sama; tiada optimasi atau pemotongan ciri diperlukan untuk senario ini. |
 | Postur menunggang | Tested | Pelan 021: IK meletakkan tangan pada genggaman dan kaki pada lantai skuter; postur dan stereng disemak dalam Chrome. |
 | Kotak parkir di setiap alamat | Tested | Direkod betul/tidak (tiada penalti lagi); ujian unit sahaja, belum dipandu ke kotak di pelayar |
 | Collision watak & motor | Tested | `world-collision.ts`: bulatan vs kotak XZ untuk bangunan, pagar, kereta diparkir, tong sampah dan halangan gudang. Perabot jalan tidak pejal (Pelan 007 dan 023). |
 | HUD asas | Tested | Wang, level, kad misi dan status pandu reaktif (B19); petunjuk ikut mod input (B20). Disahkan di telefon sebenar |
-| Simpan/muat | Tested | Skema v1 + validasi + autosave + Teruskan (Pelan 005 Langkah 7); E2E muat semula halaman |
+| Simpan/muat | Tested | Skema v1 + validasi + autosave + Teruskan (Pelan 005 Langkah 7); E2E muat semula halaman. Pelan 027: `interact()` mengkredit wang dan XP sebelum autosave mengambil snapshot; ujian regresi menggunakan backend dalam memori. Muat semula sebelum transaksi IndexedDB selesai masih berisiko membaca snapshot lama. |
 
 ## Phase 2 — World
 
@@ -92,5 +93,5 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-11-30 (Pelan 026: gerakan kurier berjalan kaki)
+**Kemas kini terakhir:** 2026-11-30 (Pelan 027: rupa watak, larian anak, autosave dan bajet tunggang)
 **Versi:** 0.0.0-alpha
