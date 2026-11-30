@@ -2,7 +2,6 @@
 import { getWorldState, motorContext, playerState, restoreWorld } from "@/components/3d/PlayerController";
 import type { CustomerMood } from "@/delivery/customer";
 import { getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
-import { type CharacterLook, setCharacterLook } from "@/store/character-look";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -31,7 +30,6 @@ export interface MksState {
 export interface MksTestApi {
   state(): MksState;
   setNextCustomer(mood: CustomerMood): void;
-  setCharacterLook(look: CharacterLook): void;
   goTo(zoneId: string): void;
   /** Berdiri di sebelah motor (motor tidak bergerak). */
   goToMotor(): void;
@@ -50,7 +48,6 @@ declare global {
 
 export function createTestApi(): MksTestApi {
   return {
-    setCharacterLook,
     setNextCustomer(mood) {
       useDeliveryStore.setState({ nextCustomer: mood });
     },
