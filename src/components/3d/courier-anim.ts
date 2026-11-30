@@ -7,7 +7,7 @@ const WALK_INPUT_MAX = 0.6;
 const WALK_MIN = CLIP_GROUND_SPEED.walk * 0.7;
 const WALK_MAX = CLIP_GROUND_SPEED.walk * 1.3;
 const RUN_MIN = CLIP_GROUND_SPEED.run * 0.7;
-const JOG_MAX = 3.5;
+const JOG_MAX = 4.1;
 const SPRINT_MAX = 5.5;
 
 /** Ambang animasi di tengah jurang antara laju sasaran berjalan dan berlari. */
