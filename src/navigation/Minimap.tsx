@@ -24,8 +24,9 @@ export function Minimap() {
     if (!canvas || !ctx) return;
 
     const draw = () => {
-      const session = useDeliveryStore.getState().session;
-      const hidden = session.panelOpen || session.handover !== null || session.summary != null;
+      const { session, handoverPreview } = useDeliveryStore.getState();
+      const hidden =
+        session.panelOpen || session.handover !== null || handoverPreview !== undefined || session.summary != null;
       if (wrapRef.current) wrapRef.current.style.visibility = hidden ? "hidden" : "visible";
       if (hidden) return;
 

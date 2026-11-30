@@ -34,7 +34,7 @@ export function handoverShot(door: { x: number; z: number }, aspect = 1) {
   }
   const shift = aspect > 1.3 ? 2.4 : 0;
   return {
-    cam: new Vector3(door.x + 3.4 + shift, 3.0, door.z + 6.8),
+    cam: new Vector3(door.x + 1.9 + shift, 2.7, door.z + 5.4),
     look: new Vector3(door.x - 0.3 + shift, 0.2, door.z - 1.0),
   };
 }
@@ -64,7 +64,8 @@ export function CameraFollow() {
 
     // Serah terima: kamera sinematik dari sisi jalan membingkai kurier dan
     // penerima (rumah di belakang penerima tidak pernah menghalang).
-    const h = useDeliveryStore.getState().session.handover;
+    const { session, handoverPreview } = useDeliveryStore.getState();
+    const h = handoverPreview?.handover ?? session.handover;
     const door = h ? DELIVERY_ZONES.find((z) => z.id === h.zoneId)?.position : undefined;
     if (door) {
       setCameraOcclusion();

@@ -21,18 +21,17 @@ export function HandoverPanel() {
 
   const now = Date.now();
 
-  // Not active → panel tidak dirender
-  if (!session.handover) return null;
+  const preview = useDeliveryStore((s) => s.handoverPreview);
+  const handover = preview?.handover ?? session.handover;
+  const packet = preview?.packet ?? getHandoverPacket(session);
+  if (!handover || !packet) return null;
 
-  const packet = getHandoverPacket(session);
-  if (!packet) return null;
-
-  const zone = session.nearbyZone;
-  const mood = session.handover.mood ?? (zone?.receiverHome === false ? "absent" : "home");
+  const zone = preview?.zone ?? session.nearbyZone;
+  const mood = handover.mood ?? (zone?.receiverHome === false ? "absent" : "home");
   const canCollect = canCollectCustomerCod(mood);
-  const hasProof = session.handover.proofTaken;
+  const hasProof = handover.proofTaken;
   const isCod = packet.paymentMethod === "cod";
-  const codDone = !isCod || session.handover.codCollected === true;
+  const codDone = !isCod || handover.codCollected === true;
 
   return (
     <dialog className="wh-panel" open aria-label="Panel Serah Terima" style={{ pointerEvents: "auto" }}>
@@ -61,7 +60,7 @@ export function HandoverPanel() {
       {mood === "absent" && (
         <>
           <p className="wh-panel__note">Tiada orang di rumah</p>
-          {session.handover.neighbourAvailable && (
+          {handover.neighbourAvailable && (
             <button
               type="button"
               className="wh-btn wh-btn--primary"
@@ -107,7 +106,7 @@ export function HandoverPanel() {
             onClick={() => {
               takeProof();
             }}
-            disabled={hasProof}
+            disabled={!!preview || hasProof}
           >
             {hasProof ? "Bukti: foto diambil" : "Ambil bukti"}
           </button>
@@ -131,12 +130,13 @@ export function HandoverPanel() {
           type="button"
           className="wh-btn"
           style={{ minHeight: 48, marginBottom: 8 }}
+          disabled={!!preview}
           onClick={() => reportAbsent(now)}
         >
           {mood === "refuse" ? "Pelanggan menolak" : "Penerima tiada"}
         </button>
       )}
-      {mood !== "refuse" && (
+      {(preview || mood !== "refuse") && (
         <button type="button" className="wh-btn" style={{ minHeight: 48 }} onClick={cancelHandover}>
           Batal
         </button>
