@@ -39,7 +39,7 @@ interface DeliveryStore {
 
   tick: (now: number) => void;
   /** E key / action button. Applies the reward to the player on "deliver". Accepts optional onFoot context. */
-  interact: (now: number, ctx?: { onFoot: boolean }) => { result: DeliveryResult | null };
+  interact(now: number, ctx?: { onFoot: boolean }): { result: DeliveryResult | null };
 
   // Warehouse panel
   scan: (packetId: string, now: number) => void;
@@ -65,7 +65,7 @@ interface DeliveryStore {
   takeFromMotor: (motor: { x: number; z: number }, now: number) => void;
   /** Collect COD cash for the active handover. Does NOT add money to the player. */
   collectCod: (change: number, now: number) => void;
-  confirmHandover: (now: number) => void;
+  confirmHandover(now: number): void;
   reportAbsent: (now: number) => void;
   cancelHandover: () => void;
   /** Acknowledge manifest summary and return to idle. */
@@ -114,11 +114,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         onFoot: ctx?.onFoot ?? false,
         nextCustomer,
       });
-      set({ session, nextCustomer: result.action === "open_handover" ? undefined : nextCustomer });
       if (result.action === "deliver") {
         useGameStateStore.getState().addMoney(result.reward ?? 0);
         useGameStateStore.getState().addXP(result.xpReward ?? 0);
       }
+      set({ session, nextCustomer: result.action === "open_handover" ? undefined : nextCustomer });
       return { result };
     },
 
