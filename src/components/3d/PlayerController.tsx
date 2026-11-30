@@ -387,7 +387,7 @@ export function PlayerController() {
       if (angle !== null) {
         const speed = footTargetSpeed(Math.hypot(inputForward, inputRight), sprint, held > 0);
         target = { x: Math.sin(angle) * speed, z: Math.cos(angle) * speed };
-        // A/D bergerak ke sisi tanpa kamera berpusing.
+        // Kamera menyusul perlahan hanya bila bergerak ke hadapan, supaya A/D bergerak ke sisi tanpa kamera berpusing.
         if (inputForward > 0.2) {
           const d = angleDelta(angle, viewYaw);
           viewYaw += Math.max(-1, Math.min(1, d)) * VIEW_FOLLOW * inputForward * dt;
