@@ -77,16 +77,18 @@ describe("courierClip", () => {
     expect(courierClip({ riding: false, speed: 3, carrying: true }).clip).toBe("carryWalk");
     expect(courierClip({ riding: false, speed: 0, carrying: true }).clip).toBe("carry");
     expect(courierClip({ riding: false, speed: SPRINT_FROM + 1, carrying: false }).clip).toBe("run");
-    expect(courierClip({ riding: false, speed: 3, carrying: false }).clip).toBe("walk");
+    // Pelan 026 (dikemas kini oleh perancang): 3 m/s kini berlari anak (klip run); berjalan ≈ 1.2 m/s.
+    expect(courierClip({ riding: false, speed: 1.2, carrying: false }).clip).toBe("walk");
     expect(courierClip({ riding: false, speed: 0, carrying: false }).clip).toBe("idle");
   });
 
-  it("kelajuan klip berjalan mengikut laju sebenar (dalam had munasabah)", () => {
-    const slow = courierClip({ riding: false, speed: 1.5, carrying: false }).timeScale;
-    const fast = courierClip({ riding: false, speed: 5, carrying: false }).timeScale;
-    expect(fast).toBeGreaterThan(slow);
-    expect(slow).toBeGreaterThanOrEqual(0.6);
-    expect(fast).toBeLessThanOrEqual(1.6);
+  // Pelan 026 (dikemas kini oleh perancang): padanan langkah dengan laju diuji tepat dalam kontrak 026.
+  it("kelajuan klip dalam had munasabah", () => {
+    for (const speed of [1.2, 5]) {
+      const ts = courierClip({ riding: false, speed, carrying: false }).timeScale;
+      expect(ts).toBeGreaterThanOrEqual(0.6);
+      expect(ts).toBeLessThanOrEqual(1.6);
+    }
   });
 });
 

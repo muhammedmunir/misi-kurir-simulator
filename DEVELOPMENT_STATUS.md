@@ -26,7 +26,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 |------|--------|---------|
 | Navigasi menu → permainan | Tested | Dibaiki `dc5d761`; disahkan di Chrome |
 | Scene 3D: tanah, jalan, bangunan | Tested | Jalan dan bangunan Kenney; blok perumahan, kedai dan perabot jalan (Pelan 023) |
-| Karakter berjalan/berlari | Tested | Kaki di tanah (y = 0); arah ikut kamera; E2E `pergerakan.spec.ts` (Pelan 007). Model kurier bersendi dengan animasi langkah (Pelan 008a, dibina dengan kod) |
+| Karakter berjalan/berlari | Tested | Pelan 026: kurier kekal di tanah tanpa lompat; pecutan, brek dan putaran tidak bergantung pada kadar bingkai. Kadar langkah ikut anjakan selepas perlanggaran. Gelinciran memenuhi sasaran bagi keempat-empat mod; disahkan dalam Chrome desktop dan emulasi Pixel 7 melalui Playwright. |
 | Optimasi watak Mixamo | Tested | Pelan 017: geometri berkulit dikurangkan, tekstur penerima dikecilkan dan penerima ditapis ikut paket aktif. Pose berjalan, menunggang dan penerima di pintu disemak dalam Chrome. |
 | Gaya watak (022b) | Tested | Pemilik memilih `asal` (Mixamo bertekstur). Pilihan `rata` menjadikan penerima perempuan kelabu. Model `quaternius` berkadar adiwira dan tiada baju sebenar; tangan kurier tersasar 0.21–0.25 m daripada pemegang skuter selepas IK. |
 | Kamera orang ketiga | Tested | Pelan 019: jarak penuh semasa berjalan kaki; hanya bangunan atau rumah yang menghalang pandangan menjadi separa lutsinar. Disahkan di pintu Mak Minah dalam Chrome. Kamera motor dan serah terima kekal. |
@@ -92,5 +92,5 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-11-28 (Pelan 025: skala dunia seragam)
+**Kemas kini terakhir:** 2026-11-30 (Pelan 026: gerakan kurier berjalan kaki)
 **Versi:** 0.0.0-alpha
