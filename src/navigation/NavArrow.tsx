@@ -1,11 +1,12 @@
 import { playerState } from "@/components/3d/PlayerController";
+import { isProfileOpen } from "@/lib/profile-panel";
 import { currentNavTarget, formatDistance, navTo } from "@/navigation/nav";
 import { useDeliveryStore } from "@/store/delivery";
 import { useEffect, useRef, useState } from "react";
 
 function read(): { name: string; dist: number; turn: number } | null {
   const { session, handoverPreview } = useDeliveryStore.getState();
-  if (session.panelOpen || session.handover || handoverPreview) return null;
+  if (session.panelOpen || session.handover || handoverPreview || isProfileOpen()) return null;
 
   const target = currentNavTarget(session);
   if (!target) return null;

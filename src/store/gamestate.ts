@@ -1,3 +1,4 @@
+import { applyDeliveryOutcome } from "@/career/reputation";
 import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
 import { generateId } from "@/lib/utils";
 import type { Delivery, GameSettings, Manifest, Player, Vehicle } from "@/types/game";
@@ -175,6 +176,7 @@ interface GameState {
   addMoney: (amount: number) => void;
   spendMoney: (amount: number) => boolean;
   addXP: (amount: number) => void;
+  recordDeliveryOutcome: (args: { success: boolean; reputation: number }) => void;
 
   // Vehicle
   selectVehicle: (vehicleId: string) => void;
@@ -256,6 +258,13 @@ export const useGameStateStore = create<GameState>((set) => ({
       };
     });
     return result;
+  },
+
+  recordDeliveryOutcome: ({ success, reputation }) => {
+    set((state) => {
+      if (!state.player) return state;
+      return { player: applyDeliveryOutcome(state.player, { success, reputation }) };
+    });
   },
 
   addXP: (amount: number) => {

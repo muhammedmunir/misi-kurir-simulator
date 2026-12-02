@@ -1,5 +1,6 @@
 import { playerState } from "@/components/3d/PlayerController";
 import { pendingCargo } from "@/lib/delivery-system";
+import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { useEffect, useRef } from "react";
@@ -26,7 +27,11 @@ export function Minimap() {
     const draw = () => {
       const { session, handoverPreview } = useDeliveryStore.getState();
       const hidden =
-        session.panelOpen || session.handover !== null || handoverPreview !== undefined || session.summary != null;
+        session.panelOpen ||
+        session.handover !== null ||
+        handoverPreview !== undefined ||
+        session.summary != null ||
+        isProfileOpen();
       if (wrapRef.current) wrapRef.current.style.visibility = hidden ? "hidden" : "visible";
       if (hidden) return;
 

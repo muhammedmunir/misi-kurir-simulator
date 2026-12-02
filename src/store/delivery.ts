@@ -1,3 +1,4 @@
+import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
 import { stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
 import { collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
@@ -30,6 +31,26 @@ function genTrackingNumber(prefix = "MSK"): string {
 }
 
 const runtimeDeps: Deps = { createId: genId, createTrackingNumber: genTrackingNumber, rng: Math.random };
+
+/** Outcome untuk reputasi daripada handover (titip = absent + jiran ada). */
+function outcomeOf(handover: { mood?: string; neighbourAvailable?: boolean }): DeliveryOutcome {
+  const mood = handover.mood ?? "home";
+  if (mood === "absent") return handover.neighbourAvailable ? "titip" : "absent";
+  return mood as DeliveryOutcome;
+}
+
+/** Tambah maklum balas reputasi pada mesej interaksi/selesai sesi. */
+function withReputationFeedback(session: DeliverySession, delta: number): DeliverySession {
+  const sign = delta >= 0 ? `+${delta}` : `${delta}`;
+  const feedback = ` · ${sign} reputasi`;
+  if (session.interactionMessage) {
+    return { ...session, interactionMessage: `${session.interactionMessage}${feedback}` };
+  }
+  if (session.completeMessage) {
+    return { ...session, completeMessage: `${session.completeMessage}${feedback}` };
+  }
+  return { ...session, interactionMessage: feedback.trim() };
+}
 
 interface DeliveryStore {
   session: DeliverySession;
@@ -117,8 +138,20 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         nextCustomer,
       });
       if (result.action === "deliver") {
+        const outcome = outcomeOf(s.handover ?? { mood: "home" });
+        const delta = reputationDelta({
+          outcome,
+          zoneId: s.handover?.zoneId ?? s.nearbyZone.id,
+          parking: s.lastParking,
+        });
+        useGameStateStore.getState().recordDeliveryOutcome({ success: true, reputation: delta });
         useGameStateStore.getState().addMoney(result.reward ?? 0);
         useGameStateStore.getState().addXP(result.xpReward ?? 0);
+        set({
+          session: withReputationFeedback(session, delta),
+          nextCustomer: undefined,
+        });
+        return { result };
       }
       set({ session, nextCustomer: result.action === "open_handover" ? undefined : nextCustomer });
       return { result };
@@ -172,12 +205,26 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     confirmHandover: (now) => {
       const { result, session } = completeHandover(get().session, now, get().deps);
       if (result.action === "deliver") {
+        const before = get().session;
+        const outcome = outcomeOf(before.handover ?? { mood: "home" });
+        const delta = reputationDelta({ outcome, zoneId: before.handover?.zoneId ?? "", parking: before.lastParking });
+        useGameStateStore.getState().recordDeliveryOutcome({ success: true, reputation: delta });
         useGameStateStore.getState().addMoney(result.reward ?? 0);
         useGameStateStore.getState().addXP(result.xpReward ?? 0);
+        set({ session: withReputationFeedback(session, delta) });
+        return;
       }
       set({ session });
     },
-    reportAbsent: (now) => set({ session: failHandover(get().session, now) }),
+    reportAbsent: (now) => {
+      const { session: before, handoverPreview } = get();
+      const { handover } = before;
+      if (!handover || handoverPreview || !before.cargo.some((packet) => packet.id === handover.packetId)) return;
+      const outcome = outcomeOf(handover);
+      const delta = reputationDelta({ outcome, zoneId: handover.zoneId, parking: before.lastParking });
+      useGameStateStore.getState().recordDeliveryOutcome({ success: false, reputation: delta });
+      set({ session: withReputationFeedback(failHandover(before, now), delta) });
+    },
     cancelHandover: () => {
       if (get().handoverPreview) set({ handoverPreview: undefined });
       else set((s) => ({ session: { ...s.session, handover: null } }));

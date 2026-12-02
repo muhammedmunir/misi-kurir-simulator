@@ -14,7 +14,7 @@ export default defineConfig({
   webServer: {
     command: "npx vite --port 5180 --strictPort",
     url: "http://localhost:5180",
-    reuseExistingServer: false,
+    reuseExistingServer: true,
     timeout: 60_000,
   },
   projects: [
