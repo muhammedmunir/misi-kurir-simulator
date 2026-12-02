@@ -72,6 +72,25 @@ export function retargetClips(
   return [...clips, layeredClip("carryWalk", walk, carry, set)];
 }
 
+export function normalizeIdleHeight(
+  instance: THREE.Object3D,
+  sample: THREE.Object3D,
+  idle: THREE.AnimationClip | undefined,
+  height: number,
+): void {
+  if (idle) {
+    const mixer = new THREE.AnimationMixer(sample);
+    mixer.clipAction(idle).play();
+    mixer.update(0);
+  }
+  sample.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(sample, true);
+  if (box.isEmpty() || box.max.y - box.min.y < 1e-3) return;
+  const factor = height / (box.max.y - box.min.y);
+  instance.scale.multiplyScalar(factor);
+  instance.position.y = (instance.position.y - box.min.y) * factor;
+}
+
 /**
  * Satu watak beranimasi. `clip` boleh berubah setiap render, atau `pickClip`
  * dipanggil setiap frame (tanpa render semula React) untuk memilih klip.
@@ -114,18 +133,16 @@ function CharacterInstance({
   const root = useRef<THREE.Group>(null);
   const instance = useMemo(() => {
     const c = cloneSkinned(scene) as THREE.Group;
-    // Skala ke ketinggian manusia; kaki pada y = 0.
-    const box = new THREE.Box3().setFromObject(c, true);
-    const h = Math.max(1e-3, box.max.y - box.min.y);
-    const k = CHARACTER_SETS[set].height / h;
-    c.scale.multiplyScalar(k);
-    c.position.y = -box.min.y * k;
+    const heights = { courier: 1.75, receiverF: 1.66, receiverM: 1.72 } satisfies Record<CharacterKey, number>;
+    const sample = cloneSkinned(scene);
+    const idle = clips.find((clip) => clip.name === "idle");
+    normalizeIdleHeight(c, sample, idle, heights[model]);
     c.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) m.frustumCulled = false; // rangka bergerak di luar kotak asal
     });
     return c;
-  }, [scene, set]);
+  }, [scene, clips, model]);
   // Pulihkan pose klip sebelum mixer: Three.js tidak menulis semula trek yang tidak berubah.
   useFrame(() => beforeAnimate?.());
   const { actions } = useAnimations(clips, root);
