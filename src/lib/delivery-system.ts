@@ -103,10 +103,11 @@ export function pendingCargo(s: DeliverySession): Packet[] {
   return s.cargo.filter((p) => p.status === "out_for_delivery");
 }
 
-/** The cargo packet deliverable at `zone`, if any. */
+/** Utamakan paket di tangan apabila beberapa paket menuju alamat yang sama. */
 export function deliverableAt(s: DeliverySession, zone: DeliveryZone): Packet | null {
   if (s.phase !== "delivering") return null;
-  return pendingCargo(s).find((p) => s.targets[p.id] === zone.id) ?? null;
+  const matching = pendingCargo(s).filter((p) => s.targets[p.id] === zone.id);
+  return matching.find((p) => s.carry?.includes(p.id)) ?? matching[0] ?? null;
 }
 
 /** Zone of the next pending packet (for HUD / zone highlight). */
