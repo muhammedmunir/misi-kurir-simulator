@@ -2,7 +2,7 @@
  * Kontrak semakan Pelan 005 Langkah 5 — pepijat yang dijumpai semasa semakan.
  * Ditulis oleh perancang. C9 TIDAK boleh menyunting fail ini.
  */
-import { performInteract, playerState } from "@/components/3d/PlayerController";
+import { finishMotorTransition, performInteract, playerState } from "@/components/3d/PlayerController";
 import { rollDeliveryReward } from "@/data/economy";
 import { DELIVERY_ZONES, interact } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
@@ -41,12 +41,16 @@ describe("S1 — atas motor tidak boleh membuka serah terima", () => {
     expect(playerState.isOnFoot()).toBe(true);
     performInteract();
     expect(playerState.isOnFoot()).toBe(false);
+    // Pelan 031 (dikemas kini oleh perancang): naik/turun motor kini beranimasi dan E diabaikan
+    // semasa peralihan. Keadaan logik bertukar serta-merta; ujian menamatkan animasi secara terus.
+    finishMotorTransition();
 
     // Sampai di alamat atas motor (laju 0): tekan = turun motor, BUKAN serah terima.
     useDeliveryStore.setState({ session: { ...store().session, nearbyZone: SHOP, cooldownUntil: 0 } });
     performInteract();
     expect(store().session.handover).toBeNull();
     expect(playerState.isOnFoot()).toBe(true);
+    finishMotorTransition();
 
     // Kini berjalan kaki dengan paket di tangan (diambil dari motor): tekan = buka serah terima.
     const id = store().session.cargo[0].id;
