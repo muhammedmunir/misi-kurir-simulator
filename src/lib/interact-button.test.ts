@@ -1,6 +1,5 @@
 import { createSession } from "@/lib/delivery-system";
 import { getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
-import { consumeAction, requestAction } from "@/lib/touch";
 import { CAFE, DESK, SHOP, deliveringTo } from "@/test/delivery-fixtures";
 import type { DeliverySession } from "@/types/delivery";
 import { describe, expect, it } from "vitest";
@@ -93,19 +92,5 @@ describe("getActionButton — keutamaan sama seperti performInteract()", () => {
 
   it("berjalan jauh dari motor + tiada tindakan → label penghantaran, nyahaktif", () => {
     expect(getActionButton(tiadaZon, { onFoot: true, nearMotor: false, speed: 0 })).toEqual(tiadaZon);
-  });
-});
-
-describe("requestAction / consumeAction — satu ketikan, satu tindakan", () => {
-  it("consume sekali sahaja selepas satu request", () => {
-    consumeAction();
-    requestAction();
-    expect(consumeAction()).toBe(true);
-    expect(consumeAction()).toBe(false);
-  });
-
-  it("tiada request → false", () => {
-    consumeAction();
-    expect(consumeAction()).toBe(false);
   });
 });

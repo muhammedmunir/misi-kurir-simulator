@@ -1,9 +1,25 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { layeredClip, retargetClips } from "./CharacterGLB";
+import { layeredClip, normalizeIdleHeight, retargetClips } from "./CharacterGLB";
 import { RIG_BONES, characterUrl } from "./character-style";
 
 const track = (bone: string) => new THREE.QuaternionKeyframeTrack(`${bone}.quaternion`, [0], [0, 0, 0, 1]);
+
+it("menskalakan sempadan idle tanpa meninggalkan pose pensampelan pada model", () => {
+  const sample = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1));
+  body.name = "body";
+  body.position.y = 3;
+  sample.add(body);
+  const instance = sample.clone();
+  const idle = new THREE.AnimationClip("idle", 1, [
+    new THREE.VectorKeyframeTrack("body.scale", [0, 1], [1, 0.5, 1, 1, 0.5, 1]),
+  ]);
+  normalizeIdleHeight(instance, sample, idle, 1.75);
+  expect(instance.scale.y).toBeCloseTo(1.75);
+  expect(instance.position.y).toBeCloseTo(-4.375);
+  expect(instance.getObjectByName("body")?.scale.y).toBe(1);
+});
 
 describe("watak Mixamo", () => {
   it("memilih GLB asal bagi setiap watak", () => {
@@ -50,4 +66,17 @@ describe("watak Mixamo", () => {
     ]);
     expect(retargetClips([walk], true)[0].tracks).toContain(hips);
   });
+});
+
+it("menggunakan klip Kenney tanpa membuang trek kaki ketika membawa", () => {
+  const walk = new THREE.AnimationClip("walk", 1, [track("leg-left"), track("arm-left")]);
+  const holding = new THREE.AnimationClip("holding-both", 1, [track("arm-right")]);
+  const sprint = new THREE.AnimationClip("sprint", 1, [track("leg-right")]);
+  const clips = retargetClips([walk, holding, sprint], true, "kenney");
+  expect(clips.map((clip) => clip.name)).toEqual(["walk", "carry", "run", "carryWalk"]);
+  expect(clips.find((clip) => clip.name === "carryWalk")?.tracks.map((t) => t.name)).toEqual([
+    "leg-left.quaternion",
+    "arm-right.quaternion",
+  ]);
+  expect(characterUrl("courier", "kenney")).toBe("/models/characters/character-worker.glb");
 });

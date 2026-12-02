@@ -1,7 +1,13 @@
-import type { Clip } from "./CharacterGLB";
+import type { CharacterSet, Clip } from "./character-style";
 
 // Diukur pada 2026-11-29 dengan tools/measure-courier-ground-speed.mjs (m/s, klip in-place).
 export const CLIP_GROUND_SPEED = { walk: 1.469819, run: 4.776801, carryWalk: 1.469819 } as const;
+
+const SET_GROUND_SPEED = {
+  asal: CLIP_GROUND_SPEED,
+  kenney: { walk: 2.286232, run: 3.293431, carryWalk: 2.286232 },
+  quaternius: { walk: 0.86973, run: 0.707833, carryWalk: 0.86973 },
+};
 
 const WALK_INPUT_MAX = 0.6;
 const WALK_MIN = CLIP_GROUND_SPEED.walk * 0.7;
@@ -32,12 +38,15 @@ export function stepFootVelocity(current: GroundVelocity, target: GroundVelocity
   };
 }
 
-export function courierClip(state: { riding: boolean; speed: number; carrying: boolean }): {
+export function courierClip(
+  state: { riding: boolean; speed: number; carrying: boolean },
+  set: CharacterSet = "asal",
+): {
   clip: Clip;
   timeScale: number;
 } {
   if (state.riding) return { clip: "drive", timeScale: 1 };
   if (state.speed <= 0.3) return { clip: state.carrying ? "carry" : "idle", timeScale: 1 };
   const clip = state.carrying ? "carryWalk" : state.speed >= SPRINT_FROM ? "run" : "walk";
-  return { clip, timeScale: state.speed / CLIP_GROUND_SPEED[clip] };
+  return { clip, timeScale: state.speed / SET_GROUND_SPEED[set][clip] };
 }

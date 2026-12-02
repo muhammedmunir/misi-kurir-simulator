@@ -1,8 +1,8 @@
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
-import { requestAction, touchInput } from "@/lib/touch";
+import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motorContext, playerState } from "./3d/PlayerController";
+import { motorContext, performInteract, playerState } from "./3d/PlayerController";
 
 const JOYSTICK_RADIUS = 60;
 const KNOB_RADIUS = 25;
@@ -179,7 +179,7 @@ function TouchControls() {
           disabled={!action.enabled}
           onPointerDown={(e) => {
             e.preventDefault();
-            if (action.enabled) requestAction();
+            if (action.enabled) performInteract();
           }}
         >
           {action.label}

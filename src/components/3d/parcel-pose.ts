@@ -1,0 +1,77 @@
+import { type Matrix4, type Object3D, Quaternion, Vector3 } from "three";
+import { CHARACTER_SETS, type CharacterSet } from "./character-style";
+import { solveTwoBoneIK } from "./rider-ik";
+
+export function chestParcelPose(chest: Vector3, offset: Vector3, scale: Vector3, out: Matrix4): void {
+  out.makeScale(scale.x, scale.y, scale.z);
+  out.setPosition(chest.x + offset.x, chest.y + offset.y, chest.z + offset.z);
+}
+
+export function bindParcelRig(root: Object3D, set: CharacterSet) {
+  const { bones, parcel } = CHARACTER_SETS[set];
+  const joints = root.getObjectsByProperty("type", "Bone");
+  const find = (name: string) => joints.find((o) => o.name.replace(/^mixamorig\d*:?/, "") === name);
+  const chest = find("spine1" in bones ? bones.spine1 : bones.spine);
+  const left = find(bones.leftArm);
+  const right = find(bones.rightArm);
+  if (!chest || !left || !right) return null;
+  const arms =
+    "leftHand" in bones
+      ? ([
+          [left, find(bones.leftForeArm), find(bones.leftHand)],
+          [right, find(bones.rightForeArm), find(bones.rightHand)],
+        ] as const)
+      : ([
+          [left, undefined, undefined],
+          [right, undefined, undefined],
+        ] as const);
+  const offset = new Vector3(...parcel.offset);
+  const scale = new Vector3(1, parcel.height, parcel.depth);
+  const center = new Vector3();
+  const target = new Vector3();
+  const pole = new Vector3();
+  const from = new Vector3();
+  const to = new Vector3();
+  const joint = new Vector3();
+  const turn = new Quaternion();
+  const inverse = new Quaternion();
+  const base = arms
+    .flatMap(([upper, lower]) => (lower ? [upper, lower] : [upper]))
+    .map((bone) => ({ bone, rotation: bone.quaternion.clone() }));
+  let posed = false;
+  return {
+    reset() {
+      if (!posed) return;
+      for (const { bone, rotation } of base) bone.quaternion.copy(rotation);
+      posed = false;
+    },
+    update(parent: Object3D, out: Matrix4, kind: "box" | "stack" | "sack") {
+      for (const { bone, rotation } of base) rotation.copy(bone.quaternion);
+      posed = true;
+      parent.worldToLocal(chest.getWorldPosition(center));
+      chestParcelPose(center, offset, scale, out);
+      // Timbunan Kenney perlu ruang di hadapan dagu, tanpa mengalihkan kotak bawah daripada paras siku.
+      if (set === "kenney" && kind === "stack") out.elements[14] += 0.12;
+      if (set === "kenney" && kind === "sack") out.elements[14] += 0.075;
+      for (const [i, [upper, lower, hand]] of arms.entries()) {
+        const side = i === 0 ? 1 : -1;
+        const palmZ = lower ? parcel.palmZ : 0;
+        // Pada guni, tapak tangan memegang sisi belakang, bukan hujung sisi kotak.
+        const gripX = kind === "sack" ? (lower ? 0.15 : 0.21) : 0.21;
+        const gripZ = kind === "sack" && lower ? -0.09 : 0;
+        parent.localToWorld(target.set(side * gripX, 0, gripZ - palmZ / scale.z).applyMatrix4(out));
+        parent.localToWorld(pole.set(side * 0.55, -0.25, -0.2).applyMatrix4(out));
+        if (lower && hand) {
+          solveTwoBoneIK(upper, lower, hand, target, pole);
+        } else if (upper.parent) {
+          upper.localToWorld(from.set(side * parcel.palmX, 0, parcel.palmZ));
+          upper.getWorldPosition(joint);
+          turn.setFromUnitVectors(from.sub(joint).normalize(), to.copy(target).sub(joint).normalize());
+          upper.parent.getWorldQuaternion(inverse).invert();
+          upper.quaternion.premultiply(turn.premultiply(inverse).multiply(inverse.invert()));
+        }
+      }
+      return true;
+    },
+  };
+}

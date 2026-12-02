@@ -4,7 +4,7 @@ import { PARKING_BOXES } from "@/lib/delivery-system";
 import type { MotorContext } from "@/lib/interact-button";
 import { liveTrafficRects } from "@/lib/npc-traffic";
 import { isProfileOpen } from "@/lib/profile-panel";
-import { consumeAction, touchInput } from "@/lib/touch";
+import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { stepMotor } from "@/vehicles/motor-physics";
@@ -26,8 +26,10 @@ import {
 } from "three";
 import { CharacterGLB } from "./CharacterGLB";
 import { ScooterGLB } from "./ScooterGLB";
-import { RIG_BONES } from "./character-style";
+import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "./character-style";
 import { courierClip, footTargetSpeed, stepFootVelocity } from "./courier-anim";
+import { MOTOR_TRANSITION_S, motorTransitionProgress } from "./motor-transition";
+import { bindParcelRig } from "./parcel-pose";
 import { RIDER_STEER_ANGLE, riderTargets, solveTwoBoneIK } from "./rider-ik";
 import { setScooterRidden } from "./scooter-ride";
 import { MOTOR_RADIUS, PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle, worldColliders } from "./world-collision";
@@ -79,6 +81,22 @@ let lastThrottle = 0;
 let footSpeed = 0;
 /** The motor stays wherever it was left. */
 const motor: MotorState = { x: MOTOR_START.x, z: MOTOR_START.z, heading: 0, speed: 0 };
+type MotorTransition =
+  | { kind: "mounting"; elapsed: number; start: Vector3; side: Vector3; end: Vector3; approachTime: number }
+  | { kind: "dismounting"; elapsed: number; start: Vector3; end: Vector3 };
+let transition: MotorTransition | null = null;
+const transitionPosition = new Vector3();
+let seatBlend = 0;
+let transitionHeading = 0;
+
+export function finishMotorTransition(): void {
+  const active = transition;
+  if (!active) return;
+  transition = null;
+  if (active.kind === "dismounting") {
+    useDeliveryStore.getState().recordParking(checkParking(motor, PARKING_BOXES), Date.now());
+  }
+}
 
 // ── World state for save/load ─────────────────────────────────────
 export interface WorldState {
@@ -96,6 +114,7 @@ export function getWorldState(): WorldState {
 }
 
 export function restoreWorld(w: WorldState): void {
+  transition = null;
   onFoot = w.onFoot;
   motor.x = w.motor.x;
   motor.z = w.motor.z;
@@ -113,26 +132,37 @@ export function restoreWorld(w: WorldState): void {
 export const playerState = {
   getPosition: () => pos,
   /** Arah pandangan kamera: viewYaw semasa berjalan, arah motor semasa memandu. */
-  getHeading: () => (onFoot ? viewYaw : motor.heading),
+  getHeading: () => (transition ? transitionHeading : onFoot ? viewYaw : motor.heading),
   getSpeed: () => motor.speed,
   getThrottle: () => lastThrottle,
   isOnFoot: () => onFoot,
+  motorTransition: () => transition?.kind ?? null,
+  getCameraPosition: () => (transition ? transitionPosition : pos),
+  getCameraSeatBlend: () => (transition ? seatBlend : Number(!onFoot)),
   isNearMotor: () => onFoot && canMount(pos, motor),
 };
 
 function toggleMotor(): void {
-  const now = Date.now();
   if (onFoot) {
     if (!canMount(pos, motor)) return;
+    const beside = resolveCircle(dismountPosition(motor), PLAYER_RADIUS, COLLIDERS);
+    const side = new Vector3(beside.x, GROUND_Y, beside.z);
+    const start = pos.clone();
+    const approachTime = Math.min(0.35, start.distanceTo(side) / 4);
     onFoot = false;
     motor.speed = 0;
     pos.set(motor.x, MOTOR_Y, motor.z);
+    transition = { kind: "mounting", elapsed: 0, start, side, end: pos.clone(), approachTime };
+    transitionPosition.copy(start);
+    transitionHeading = viewYaw;
+    seatBlend = 0;
     return;
   }
   if (!canDismount(motor.speed)) {
-    useDeliveryStore.getState().notify("Berhenti dulu sebelum turun motor", now);
+    useDeliveryStore.getState().notify("Berhenti dulu sebelum turun motor", Date.now());
     return;
   }
+  const start = pos.clone();
   onFoot = true;
   motor.speed = 0;
   const step = dismountPosition(motor);
@@ -141,7 +171,10 @@ function toggleMotor(): void {
   vel = stopped;
   footSpeed = 0;
   viewYaw = motor.heading;
-  useDeliveryStore.getState().recordParking(checkParking(motor, PARKING_BOXES), now);
+  transition = { kind: "dismounting", elapsed: 0, start, end: pos.clone() };
+  transitionPosition.copy(start);
+  transitionHeading = motor.heading;
+  seatBlend = 1;
 }
 
 /**
@@ -149,7 +182,7 @@ function toggleMotor(): void {
  * delivery result does not consume the press, mount/dismount the motor.
  */
 export function performInteract(): void {
-  if (isProfileOpen()) return;
+  if (transition || isProfileOpen()) return;
   if (useDeliveryStore.getState().handoverPreview) return;
   const now = Date.now();
   const { result } = useDeliveryStore.getState().interact(now, { onFoot });
@@ -176,14 +209,20 @@ function pickRiderClip() {
 }
 
 function findRiderRig(root: Object3D) {
+  const set = useCharacterSet.getState().id;
+  if (set === "kenney") return null;
+  const bones = CHARACTER_SETS[set].bones;
   const hips = root
     .getObjectsByProperty("type", "Bone")
-    .find((bone) => bone.children.length > 1 && bone.name.endsWith(RIG_BONES.hips));
+    .find(
+      (bone) =>
+        bone.children.length > 1 && (set === "asal" ? bone.name.endsWith(bones.hips) : bone.name === bones.hips),
+    );
   if (!hips) return null;
-  const prefix = hips.name.slice(0, -RIG_BONES.hips.length);
+  const prefix = hips.name.slice(0, -bones.hips.length);
   // Sesetengah tulang Mixamo ada nama pendua; semak hierarki rantai sebenar.
   type Role = keyof typeof RIG_BONES;
-  const bone = (parent: Object3D | undefined, role: Role) => parent?.getObjectByName(prefix + RIG_BONES[role]);
+  const bone = (parent: Object3D | undefined, role: Role) => parent?.getObjectByName(prefix + bones[role]);
   const chain = (a: Role, b: Role, c: Role) => {
     const upper = bone(hips, a);
     const lower = bone(upper, b);
@@ -211,11 +250,14 @@ const RIDER_FORWARD_LEAN = MathUtils.degToRad(14);
 
 /** Klip animasi kurier berjalan kaki setiap frame. */
 function pickCourierClip() {
-  return courierClip({
-    riding: false,
-    speed: footSpeed,
-    carrying: inHand(useDeliveryStore.getState().session).length > 0,
-  });
+  return courierClip(
+    {
+      riding: false,
+      speed: footSpeed,
+      carrying: inHand(useDeliveryStore.getState().session).length > 0,
+    },
+    useCharacterSet.getState().id,
+  );
 }
 
 /** Konteks motor untuk butang tindakan (sama keutamaan dengan performInteract). */
@@ -285,9 +327,69 @@ export function PlayerController() {
   const riderRef = useRef<Group>(null);
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
+  const parcelRef = useRef<Group>(null);
+  const parcelRig = useRef<{ root: Object3D; update: ReturnType<typeof bindParcelRig> }>(null);
+
+  function resetParcel() {
+    parcelRig.current?.update?.reset();
+  }
+
+  function poseParcel(root: Object3D) {
+    footRoot.current = root;
+    const parcel = parcelRef.current;
+    if (transition || !parcel?.parent || !groupRef.current?.visible) return;
+    const kind = carryKind(inHand(useDeliveryStore.getState().session).length);
+    if (kind === "none") return;
+    if (parcelRig.current?.root !== root) {
+      parcelRig.current = { root, update: bindParcelRig(root, useCharacterSet.getState().id) };
+    }
+    parcel.visible = parcelRig.current.update?.update(parcel.parent, parcel.matrix, kind) ?? false;
+    parcel.matrixWorldNeedsUpdate = true;
+  }
+
+  const footRoot = useRef<Object3D>(null);
+  const poseBlend = useRef<{
+    foot: Object3D;
+    rider: Object3D;
+    pairs: { from: Object3D; to: Object3D; rotation: Quaternion; position: Vector3 }[];
+    applied: boolean;
+  }>(null);
+
+  function blendRiderPose(root: Object3D) {
+    const foot = footRoot.current;
+    if (!transition || !foot) return;
+    if (poseBlend.current?.foot !== foot || poseBlend.current.rider !== root) {
+      const fromBones = foot.getObjectsByProperty("type", "Bone");
+      poseBlend.current = {
+        foot,
+        rider: root,
+        pairs: root.getObjectsByProperty("type", "Bone").flatMap((to, i) => {
+          const from = fromBones[i];
+          return from?.name === to.name ? [{ from, to, rotation: new Quaternion(), position: new Vector3() }] : [];
+        }),
+        applied: false,
+      };
+    }
+    for (const { from, to, rotation, position } of poseBlend.current.pairs) {
+      rotation.copy(to.quaternion);
+      position.copy(to.position);
+      to.quaternion.slerp(from.quaternion, 1 - seatBlend);
+      to.position.lerp(from.position, 1 - seatBlend);
+    }
+    poseBlend.current.applied = true;
+  }
+
   const riderRig = useRef<{ root: Object3D; rig: ReturnType<typeof findRiderRig> }>(null);
 
   function resetIK() {
+    const blend = poseBlend.current;
+    if (blend?.applied) {
+      for (const { to, rotation, position } of blend.pairs) {
+        to.quaternion.copy(rotation);
+        to.position.copy(position);
+      }
+      blend.applied = false;
+    }
     const rig = riderRig.current?.rig;
     if (!rig?.posed) return;
     for (const [bone, base] of rig.baseRotations) bone.quaternion.copy(base);
@@ -299,7 +401,10 @@ export function PlayerController() {
     if (!riderRef.current?.visible || !motorGroup) return;
     if (riderRig.current?.root !== root) riderRig.current = { root, rig: findRiderRig(root) };
     const rig = riderRig.current.rig;
-    if (!rig) return;
+    if (!rig) {
+      blendRiderPose(root);
+      return;
+    }
 
     for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
     rig.posed = true;
@@ -321,6 +426,7 @@ export function PlayerController() {
       chain[1].getWorldQuaternion(riderEndRotation).invert();
       chain[2].quaternion.setFromEuler(riderEndEuler).premultiply(riderMotorRotation).premultiply(riderEndRotation);
     }
+    blendRiderPose(root);
   }
 
   // Keyboard handlers inside useEffect (not module level)
@@ -359,8 +465,54 @@ export function PlayerController() {
     // ── Sync player position to delivery system ───────────────
     useDeliveryStore.getState().setPlayerPosition({ x: pos.x, z: pos.z });
 
-    // ── Handle touch action button ────────────────────────────
-    if (consumeAction()) performInteract();
+    if (transition) {
+      const active = transition;
+      const mounting = active.kind === "mounting";
+      const duration = mounting ? MOTOR_TRANSITION_S.mount : MOTOR_TRANSITION_S.dismount;
+      active.elapsed += dt;
+      const approachTime = mounting ? active.approachTime : 0;
+      const approaching = active.elapsed < approachTime;
+      const progress = motorTransitionProgress(active.elapsed - approachTime, duration - approachTime);
+      if (mounting && approaching) {
+        const step = motorTransitionProgress(active.elapsed, approachTime);
+        transitionPosition.lerpVectors(active.start, active.side, step);
+        const safe = resolveCircle(transitionPosition, PLAYER_RADIUS, COLLIDERS);
+        transitionPosition.set(safe.x, GROUND_Y, safe.z);
+      } else {
+        transitionPosition.lerpVectors(mounting ? active.side : active.start, active.end, progress);
+      }
+      seatBlend = mounting ? progress : 1 - progress;
+      const turn = motorTransitionProgress(active.elapsed, approachTime || duration / 2);
+      transitionHeading = mounting ? viewYaw + angleDelta(motor.heading, viewYaw) * turn : motor.heading;
+      lastThrottle = 0;
+      footSpeed = approaching ? 2 : 0;
+      groupRef.current.position.copy(transitionPosition);
+      groupRef.current.rotation.set(0, transitionHeading, 0);
+      groupRef.current.visible = approaching;
+      if (parcelRef.current) parcelRef.current.visible = false;
+      if (motorRef.current) {
+        motorRef.current.position.set(motor.x, MOTOR_Y, motor.z);
+        motorRef.current.rotation.set(0, motor.heading, 0);
+        if (riderRef.current) {
+          riderRef.current.visible = !approaching;
+          const local = riderRef.current.position.copy(transitionPosition);
+          motorRef.current.worldToLocal(local);
+          local.y += RIDER_OFFSET[1] * seatBlend;
+          local.z += RIDER_OFFSET[2] * seatBlend;
+          riderRef.current.rotation.y = transitionHeading - motor.heading;
+        }
+      }
+      if (progress === 1) {
+        finishMotorTransition();
+        groupRef.current.visible = onFoot;
+        if (riderRef.current) riderRef.current.visible = !onFoot;
+      }
+      return;
+    }
+    if (riderRef.current) {
+      riderRef.current.position.set(...RIDER_OFFSET);
+      riderRef.current.rotation.y = 0;
+    }
 
     // ── Gather input from keyboard + touch ────────────────────
     let inputForward = 0;
@@ -506,39 +658,39 @@ export function PlayerController() {
         {/* ── Kurier berjalan kaki ── */}
         <group name="player">
           <Suspense fallback={null}>
-            <CharacterGLB model="courier" pickClip={pickCourierClip} />
+            {/* biome-ignore format: Kontrak 008 menyemak pembukaan JSX secara literal. */}
+            <CharacterGLB model="courier" pickClip={pickCourierClip} beforeAnimate={resetParcel} afterAnimate={poseParcel} />
           </Suspense>
-          {/* Kotak paket di tangan (dipegang di hadapan dada) */}
-          {[0, 1, 2].map((i) => (
-            <group
-              key={i}
-              position={[0, 1.02 + i * 0.27, 0.42]}
-              rotation={[0, i * 0.18, 0]}
-              visible={false}
-              ref={(g) => {
-                boxRefs.current[i] = g;
-              }}
-            >
-              <mesh>
-                <boxGeometry args={[0.42, 0.26, 0.32]} />
-                <meshStandardMaterial color="#c49a5e" roughness={0.9} />
+          <group name="parcel-grip" ref={parcelRef} matrixAutoUpdate={false} visible={false}>
+            {[0, 1, 2].map((i) => (
+              <group
+                key={i}
+                position={[0, i * 0.27, 0]}
+                visible={false}
+                ref={(g) => {
+                  boxRefs.current[i] = g;
+                }}
+              >
+                <mesh>
+                  <boxGeometry args={[0.42, 0.26, 0.32]} />
+                  <meshStandardMaterial color="#c49a5e" roughness={0.9} />
+                </mesh>
+                <mesh position={[0, 0.131, 0]}>
+                  <boxGeometry args={[0.43, 0.005, 0.07]} />
+                  <meshStandardMaterial color="#d8c8a0" roughness={0.6} />
+                </mesh>
+              </group>
+            ))}
+            <group ref={sackRef} scale={[0.42 / 0.68, 0.5, 0.5]} visible={false}>
+              <mesh scale={[1, 1.25, 0.85]}>
+                <sphereGeometry args={[0.34, 10, 8]} />
+                <meshStandardMaterial color="#c9b98a" roughness={1} />
               </mesh>
-              <mesh position={[0, 0.131, 0]}>
-                <boxGeometry args={[0.43, 0.005, 0.07]} />
-                <meshStandardMaterial color="#d8c8a0" roughness={0.6} />
+              <mesh position={[0, 0.42, 0]}>
+                <cylinderGeometry args={[0.06, 0.12, 0.14, 8]} />
+                <meshStandardMaterial color="#b3a272" roughness={1} />
               </mesh>
             </group>
-          ))}
-          {/* Guni paket di bahu */}
-          <group ref={sackRef} position={[0.22, 1.45, -0.22]} rotation={[0.25, 0, 0.25]} visible={false}>
-            <mesh scale={[1, 1.25, 0.85]}>
-              <sphereGeometry args={[0.34, 10, 8]} />
-              <meshStandardMaterial color="#c9b98a" roughness={1} />
-            </mesh>
-            <mesh position={[0, 0.42, 0]}>
-              <cylinderGeometry args={[0.06, 0.12, 0.14, 8]} />
-              <meshStandardMaterial color="#b3a272" roughness={1} />
-            </mesh>
           </group>
         </group>
       </group>

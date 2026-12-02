@@ -48,7 +48,7 @@ export function CameraFollow() {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
 
-    const target = playerState.getPosition();
+    const target = playerState.getCameraPosition();
     const heading = playerState.getHeading();
     const isOnFoot = playerState.isOnFoot();
 
@@ -57,7 +57,8 @@ export function CameraFollow() {
     const dist = CAMERA_DISTANCE + CAMERA_SPEED_PULLBACK * Math.min(speed / MOTOR_PHYS.maxSpeed, 1);
     const camTargetX = target.x - Math.sin(heading) * dist;
     const camTargetZ = target.z - Math.cos(heading) * dist;
-    const targetHeight = isOnFoot ? CAMERA_HEIGHT_FOOT : CAMERA_HEIGHT_MOTOR;
+    const seat = playerState.getCameraSeatBlend();
+    const targetHeight = CAMERA_HEIGHT_FOOT + (CAMERA_HEIGHT_MOTOR - CAMERA_HEIGHT_FOOT) * seat;
 
     // Redaman eksponen: hasil sama tanpa mengira FPS (30 atau 120).
     const lerpFactor = 1 - Math.exp(-CAMERA_LERP * dt);
@@ -82,7 +83,7 @@ export function CameraFollow() {
     camPos.current.y += (targetHeight - camPos.current.y) * (1 - Math.exp(-CAMERA_LERP * 0.5 * dt));
     camPos.current.z += (camTargetZ - camPos.current.z) * lerpFactor;
 
-    const eye = { x: target.x, y: target.y + (isOnFoot ? 1 : 0.5), z: target.z };
+    const eye = { x: target.x, y: target.y + (1 - 0.5 * seat), z: target.z };
     lookAt.current.set(eye.x, eye.y, eye.z);
     const cam = isOnFoot ? camPos.current : clampCamera(eye, camPos.current, OBSTACLES);
     if (isOnFoot) setCameraOcclusion(occluders(eye, cam, OBSTACLES), containing(cam, OBSTACLES));

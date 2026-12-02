@@ -3,16 +3,25 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { CHARACTER_URL, type CharacterKey, RIG_BONES, characterUrl } from "./character-style";
+import {
+  CHARACTER_SETS,
+  CHARACTER_URL,
+  type CharacterKey,
+  type CharacterSet,
+  type Clip,
+  RIG_BONES,
+  characterUrl,
+  useCharacterSet,
+} from "./character-style";
 
-export { CHARACTER_URL, type CharacterKey };
+export { CHARACTER_URL, type CharacterKey, type Clip };
 
-/** Klip animasi. `carryWalk` dijana: kaki dari `walk`, badan/tangan dari `carry`. */
-export type Clip = "idle" | "walk" | "run" | "carry" | "carryWalk" | "pickup" | "take" | "drive";
-
-const TARGET_HEIGHT = 1.75;
+const UPPER_BY_SET = {
+  asal: /^mixamorig\d*:?(?:Spine|Neck|Head|(?:Left|Right)(?:Shoulder|Arm|ForeArm|Hand))/,
+  kenney: /^(?:torso|head|arm-(?:left|right))$/,
+  quaternius: /^(?:spine|neck|Head|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)/,
+};
 const FADE = 0.25;
-const UPPER = /^mixamorig\d*:?(?:Spine|Neck|Head|(?:Left|Right)(?:Shoulder|Arm|ForeArm|Hand))/;
 
 function isHipsPosition(name: string): boolean {
   return name.replace(/^mixamorig\d*:?/, "") === `${RIG_BONES.hips}.position`;
@@ -22,8 +31,13 @@ function isHipsPosition(name: string): boolean {
  * Gabungkan dua klip: trek bahagian atas badan daripada `upper`, selebihnya
  * daripada `lower`. Dipakai untuk berjalan sambil memegang kotak.
  */
-export function layeredClip(name: string, lower: THREE.AnimationClip, upper: THREE.AnimationClip): THREE.AnimationClip {
-  const isUpper = (track: string) => UPPER.test(track.split(".")[0]);
+export function layeredClip(
+  name: string,
+  lower: THREE.AnimationClip,
+  upper: THREE.AnimationClip,
+  set: CharacterSet = "asal",
+): THREE.AnimationClip {
+  const isUpper = (track: string) => UPPER_BY_SET[set].test(track.split(".")[0]);
   const tracks = [
     ...lower.tracks.filter((t) => !isUpper(t.name)).map((t) => t.clone()),
     ...upper.tracks.filter((t) => isUpper(t.name)).map((t) => t.clone()),
@@ -35,21 +49,46 @@ export function layeredClip(name: string, lower: THREE.AnimationClip, upper: THR
  * Klip dirakam pada Remy. Untuk watak lain (perkadaran berbeza), trek kedudukan
  * pinggul menyebabkan watak terapung atau tenggelam, jadi hanya putaran dikekalkan.
  */
-export function retargetClips(animations: THREE.AnimationClip[], keepHipsPosition: boolean): THREE.AnimationClip[] {
-  const clips = keepHipsPosition
-    ? animations
-    : animations.map(
-        (a) =>
-          new THREE.AnimationClip(
-            a.name,
-            a.duration,
-            a.tracks.filter((t) => !isHipsPosition(t.name)),
-          ),
-      );
+export function retargetClips(
+  animations: THREE.AnimationClip[],
+  keepHipsPosition: boolean,
+  set: CharacterSet = "asal",
+): THREE.AnimationClip[] {
+  const clips = animations.flatMap((a) => {
+    const name =
+      set === "asal" ? a.name : Object.entries(CHARACTER_SETS[set].clips).find(([, source]) => source === a.name)?.[0];
+    if (!name) return [];
+    if (a.name === name && keepHipsPosition) return [a];
+    const tracks = keepHipsPosition
+      ? a.tracks
+      : a.tracks.filter((t) =>
+          set === "asal" ? !isHipsPosition(t.name) : t.name !== `${CHARACTER_SETS[set].bones.hips}.position`,
+        );
+    return [new THREE.AnimationClip(name, a.duration, tracks)];
+  });
   const walk = clips.find((a) => a.name === "walk");
   const carry = clips.find((a) => a.name === "carry");
   if (!walk || !carry) return clips;
-  return [...clips, layeredClip("carryWalk", walk, carry)];
+  return [...clips, layeredClip("carryWalk", walk, carry, set)];
+}
+
+export function normalizeIdleHeight(
+  instance: THREE.Object3D,
+  sample: THREE.Object3D,
+  idle: THREE.AnimationClip | undefined,
+  height: number,
+): void {
+  if (idle) {
+    const mixer = new THREE.AnimationMixer(sample);
+    mixer.clipAction(idle).play();
+    mixer.update(0);
+  }
+  sample.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(sample, true);
+  if (box.isEmpty() || box.max.y - box.min.y < 1e-3) return;
+  const factor = height / (box.max.y - box.min.y);
+  instance.scale.multiplyScalar(factor);
+  instance.position.y = (instance.position.y - box.min.y) * factor;
 }
 
 /**
@@ -71,23 +110,39 @@ export function CharacterGLB({
   beforeAnimate?: () => void;
   afterAnimate?: (root: THREE.Object3D, dt: number) => void;
 }) {
-  const { scene, animations } = useGLTF(characterUrl(model));
-  const clips = useMemo(() => retargetClips(animations, model === "courier"), [animations, model]);
+  const set = useCharacterSet((s) => s.id);
+  return (
+    <CharacterInstance
+      key={`${set}:${model}`}
+      {...{ model, clip, pickClip, timeScale, beforeAnimate, afterAnimate, set }}
+    />
+  );
+}
+
+function CharacterInstance({
+  model,
+  clip,
+  pickClip,
+  timeScale,
+  beforeAnimate,
+  afterAnimate,
+  set,
+}: Parameters<typeof CharacterGLB>[0] & { set: CharacterSet; clip: Clip }) {
+  const { scene, animations } = useGLTF(characterUrl(model, set));
+  const clips = useMemo(() => retargetClips(animations, model === "courier", set), [animations, model, set]);
   const root = useRef<THREE.Group>(null);
   const instance = useMemo(() => {
     const c = cloneSkinned(scene) as THREE.Group;
-    // Skala ke ketinggian manusia; kaki pada y = 0.
-    const box = new THREE.Box3().setFromObject(c, true);
-    const h = Math.max(1e-3, box.max.y - box.min.y);
-    const k = TARGET_HEIGHT / h;
-    c.scale.multiplyScalar(k);
-    c.position.y = -box.min.y * k;
+    const heights = { courier: 1.75, receiverF: 1.66, receiverM: 1.72 } satisfies Record<CharacterKey, number>;
+    const sample = cloneSkinned(scene);
+    const idle = clips.find((clip) => clip.name === "idle");
+    normalizeIdleHeight(c, sample, idle, heights[model]);
     c.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.isMesh) m.frustumCulled = false; // rangka bergerak di luar kotak asal
     });
     return c;
-  }, [scene]);
+  }, [scene, clips, model]);
   // Pulihkan pose klip sebelum mixer: Three.js tidak menulis semula trek yang tidak berubah.
   useFrame(() => beforeAnimate?.());
   const { actions } = useAnimations(clips, root);
