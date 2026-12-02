@@ -1,7 +1,7 @@
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
 import { requestAction, touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motorContext, playerState } from "./3d/PlayerController";
 
 const JOYSTICK_RADIUS = 60;
@@ -26,6 +26,7 @@ export function TouchJoystick() {
 }
 
 function TouchControls() {
+  const overlayRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const baseRef = useRef<{ x: number; y: number } | null>(null);
@@ -34,6 +35,21 @@ function TouchControls() {
   const [action, setAction] = useState<ButtonInfo>(readActionButton);
   const [onFoot, setOnFoot] = useState(true);
   const [braking, setBraking] = useState(false);
+
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    const panel = document.querySelector(".hud-bottom");
+    if (!overlay || !panel) return;
+
+    // Panel bertambah tinggi apabila arahan atau maklumat misi membalut.
+    const update = () => {
+      overlay.style.setProperty("--hud-bottom-height", `${panel.getBoundingClientRect().height}px`);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(panel, { box: "border-box" });
+    return () => observer.disconnect();
+  }, []);
 
   // Poll game state at ~10 Hz; React only re-renders when the result changes.
   useEffect(() => {
@@ -147,7 +163,7 @@ function TouchControls() {
   };
 
   return (
-    <div className="touch-controls">
+    <div className="touch-controls" ref={overlayRef}>
       <canvas
         ref={canvasRef}
         className="touch-stick"

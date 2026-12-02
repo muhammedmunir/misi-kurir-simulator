@@ -279,6 +279,7 @@ export function HUD() {
       {/* Bottom */}
       {currentScene === Scene.GAME && (
         <div
+          className="hud-bottom"
           style={{
             position: "fixed",
             bottom: 0,
