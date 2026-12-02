@@ -1,5 +1,6 @@
 /** API ujian dev untuk E2E Playwright. Hanya wujud dalam `vite dev`. */
 import { getWorldState, motorContext, playerState, restoreWorld } from "@/components/3d/PlayerController";
+import { type CharacterSet, isCharacterSet, useCharacterSet } from "@/components/3d/character-style";
 import type { CustomerMood } from "@/delivery/customer";
 import { createPacket } from "@/delivery/packet";
 import { getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
@@ -30,6 +31,7 @@ export interface MksState {
 
 export interface MksTestApi {
   state(): MksState;
+  setCharacterSet(id: CharacterSet): void;
   setNextCustomer(mood: CustomerMood): void;
   previewHandover(zoneId: string): void;
   goTo(zoneId: string): void;
@@ -52,6 +54,10 @@ declare global {
 
 export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
+    setCharacterSet(id) {
+      if (!isCharacterSet(id)) throw new Error(`Set watak tidak sah: ${id}`);
+      useCharacterSet.setState({ id });
+    },
     setNextCustomer(mood) {
       useDeliveryStore.setState({ nextCustomer: mood });
     },

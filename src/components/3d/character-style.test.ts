@@ -51,3 +51,16 @@ describe("watak Mixamo", () => {
     expect(retargetClips([walk], true)[0].tracks).toContain(hips);
   });
 });
+
+it("menggunakan klip Kenney tanpa membuang trek kaki ketika membawa", () => {
+  const walk = new THREE.AnimationClip("walk", 1, [track("leg-left"), track("arm-left")]);
+  const holding = new THREE.AnimationClip("holding-both", 1, [track("arm-right")]);
+  const sprint = new THREE.AnimationClip("sprint", 1, [track("leg-right")]);
+  const clips = retargetClips([walk, holding, sprint], true, "kenney");
+  expect(clips.map((clip) => clip.name)).toEqual(["walk", "carry", "run", "carryWalk"]);
+  expect(clips.find((clip) => clip.name === "carryWalk")?.tracks.map((t) => t.name)).toEqual([
+    "leg-left.quaternion",
+    "arm-right.quaternion",
+  ]);
+  expect(characterUrl("courier", "kenney")).toBe("/models/characters/character-worker.glb");
+});

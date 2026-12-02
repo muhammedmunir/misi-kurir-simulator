@@ -26,7 +26,7 @@ import {
 } from "three";
 import { CharacterGLB } from "./CharacterGLB";
 import { ScooterGLB } from "./ScooterGLB";
-import { RIG_BONES } from "./character-style";
+import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "./character-style";
 import { courierClip, footTargetSpeed, stepFootVelocity } from "./courier-anim";
 import { RIDER_STEER_ANGLE, riderTargets, solveTwoBoneIK } from "./rider-ik";
 import { setScooterRidden } from "./scooter-ride";
@@ -176,14 +176,20 @@ function pickRiderClip() {
 }
 
 function findRiderRig(root: Object3D) {
+  const set = useCharacterSet.getState().id;
+  if (set === "kenney") return null;
+  const bones = CHARACTER_SETS[set].bones;
   const hips = root
     .getObjectsByProperty("type", "Bone")
-    .find((bone) => bone.children.length > 1 && bone.name.endsWith(RIG_BONES.hips));
+    .find(
+      (bone) =>
+        bone.children.length > 1 && (set === "asal" ? bone.name.endsWith(bones.hips) : bone.name === bones.hips),
+    );
   if (!hips) return null;
-  const prefix = hips.name.slice(0, -RIG_BONES.hips.length);
+  const prefix = hips.name.slice(0, -bones.hips.length);
   // Sesetengah tulang Mixamo ada nama pendua; semak hierarki rantai sebenar.
   type Role = keyof typeof RIG_BONES;
-  const bone = (parent: Object3D | undefined, role: Role) => parent?.getObjectByName(prefix + RIG_BONES[role]);
+  const bone = (parent: Object3D | undefined, role: Role) => parent?.getObjectByName(prefix + bones[role]);
   const chain = (a: Role, b: Role, c: Role) => {
     const upper = bone(hips, a);
     const lower = bone(upper, b);
@@ -211,11 +217,14 @@ const RIDER_FORWARD_LEAN = MathUtils.degToRad(14);
 
 /** Klip animasi kurier berjalan kaki setiap frame. */
 function pickCourierClip() {
-  return courierClip({
-    riding: false,
-    speed: footSpeed,
-    carrying: inHand(useDeliveryStore.getState().session).length > 0,
-  });
+  return courierClip(
+    {
+      riding: false,
+      speed: footSpeed,
+      carrying: inHand(useDeliveryStore.getState().session).length > 0,
+    },
+    useCharacterSet.getState().id,
+  );
 }
 
 /** Konteks motor untuk butang tindakan (sama keutamaan dengan performInteract). */

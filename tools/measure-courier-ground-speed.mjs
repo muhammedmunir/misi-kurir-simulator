@@ -3,6 +3,9 @@ import { AnimationMixer, Box3, LoopOnce, Texture, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const path = process.argv[2] ?? new URL("../public/models/mixamo/courier.glb", import.meta.url);
+const set = process.argv[3] ?? "asal";
+const kenney = set === "kenney";
+const quaternius = set === "quaternius";
 const asset = readFileSync(path);
 // Tekstur tidak mempengaruhi ukuran rangka, dan tidak perlu dinyahkod dalam Node.
 const loader = new GLTFLoader().register(() => ({
@@ -15,19 +18,27 @@ const { scene, animations } = await loader.parseAsync(
 );
 const box = new Box3().setFromObject(scene, true);
 // Skala yang sama dengan CharacterGLB, dalam meter dunia.
-const scale = 1.75 / (box.max.y - box.min.y);
+const scale = (set === "asal" ? 1.75 : 1.7) / (box.max.y - box.min.y);
 scene.scale.multiplyScalar(scale);
 scene.position.y = -box.min.y * scale;
 
-const hips = scene.getObjectByName("mixamorigHips");
-const feet = ["Left", "Right"].map((side) => hips?.getObjectByName(`mixamorig${side}Foot`));
-if (!hips || feet.some((foot) => !foot)) throw new Error("Rangka pinggul atau kaki Mixamo tidak ditemui");
+const hips = scene.getObjectByName(kenney ? "root" : quaternius ? "pelvis" : "mixamorigHips");
+const names = kenney
+  ? ["leg-left", "leg-right"]
+  : quaternius
+    ? ["foot_l", "foot_r"]
+    : ["mixamorigLeftFoot", "mixamorigRightFoot"];
+const feet = names.map((name) => hips?.getObjectByName(name));
+if (!hips || feet.some((foot) => !foot)) throw new Error("Rangka pinggul atau kaki tidak ditemui");
+
+// Kenney tiada buku lali; gunakan hujung kaki, bukan pangkal paha.
+const offsets = feet.map((foot) => new Vector3(0, kenney ? -foot.getWorldPosition(new Vector3()).y / scale : 0, 0));
 
 const samples = 600;
 const contactHeight = 0.015;
 const measurements = {};
 for (const name of ["walk", "run"]) {
-  const clip = animations.find((clip) => clip.name === name);
+  const clip = animations.find((clip) => clip.name === (kenney && name === "run" ? "sprint" : name));
   if (!clip) throw new Error(`Klip ${name} tidak ditemui`);
   const mixer = new AnimationMixer(scene);
   const action = mixer.clipAction(clip).setLoop(LoopOnce, 1);
@@ -37,7 +48,7 @@ for (const name of ["walk", "run"]) {
   const poses = Array.from({ length: samples + 1 }, (_, i) => {
     mixer.setTime(Math.min(clip.duration, i * dt));
     const hip = hips.getWorldPosition(new Vector3());
-    return { hip, feet: feet.map((foot) => foot.getWorldPosition(new Vector3())) };
+    return { hip, feet: feet.map((foot, i) => foot.localToWorld(offsets[i].clone())) };
   });
   mixer.stopAllAction();
 
