@@ -51,7 +51,9 @@ await Promise.all(
       const m = o as THREE.Mesh;
       if (m.isMesh) tris += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3;
     });
-    info.push(`${i + 1}. ${n}: saiz asal ${size.x.toFixed(2)}×${size.y.toFixed(2)}×${size.z.toFixed(2)}, ${Math.round(tris)} segi tiga`);
+    info.push(
+      `${i + 1}. ${n}: saiz asal ${size.x.toFixed(2)}×${size.y.toFixed(2)}×${size.z.toFixed(2)}, ${Math.round(tris)} segi tiga`,
+    );
   }),
 );
 renderer.render(scene, cam);

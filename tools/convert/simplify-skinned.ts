@@ -66,7 +66,7 @@ class Face {
 }
 
 function updateCost(u: Vertex) {
-  let best = Infinity;
+  let best = Number.POSITIVE_INFINITY;
   let total = 0;
   let count = 0;
   u.neighbor = null;

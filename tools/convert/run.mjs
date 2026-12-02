@@ -3,11 +3,13 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
-const JOBS = process.argv[2] ? [[process.argv[2], "debug.glb"]] : [
-  ["Remy.fbx", "courier.glb"],
-  ["Megan.fbx", "receiver-f.glb"],
-  ["James.fbx", "receiver-m.glb"],
-];
+const JOBS = process.argv[2]
+  ? [[process.argv[2], "debug.glb"]]
+  : [
+      ["Remy.fbx", "courier.glb"],
+      ["Megan.fbx", "receiver-f.glb"],
+      ["James.fbx", "receiver-m.glb"],
+    ];
 const OUT = "public/models/mixamo";
 
 const browser = await chromium.launch({ channel: "chrome" });
