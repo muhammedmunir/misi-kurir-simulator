@@ -1,5 +1,11 @@
 /** API ujian dev untuk E2E Playwright. Hanya wujud dalam `vite dev`. */
-import { getWorldState, motorContext, playerState, restoreWorld } from "@/components/3d/PlayerController";
+import {
+  finishMotorTransition,
+  getWorldState,
+  motorContext,
+  playerState,
+  restoreWorld,
+} from "@/components/3d/PlayerController";
 import { type CharacterSet, isCharacterSet, useCharacterSet } from "@/components/3d/character-style";
 import type { CustomerMood } from "@/delivery/customer";
 import { createPacket } from "@/delivery/packet";
@@ -17,6 +23,9 @@ export interface MksState {
   phase: string;
   money: number | null;
   onFoot: boolean;
+  motorTransition: ReturnType<typeof playerState.motorTransition>;
+  motor: ReturnType<typeof getWorldState>["motor"];
+  motorSpeed: number;
   nearbyZoneId: string | null;
   actionLabel: string;
   cargo: { id: string; status: string; target: string; cod: number }[];
@@ -31,6 +40,7 @@ export interface MksState {
 
 export interface MksTestApi {
   state(): MksState;
+  finishMotorTransition(): void;
   setCharacterSet(id: CharacterSet): void;
   setNextCustomer(mood: CustomerMood): void;
   previewHandover(zoneId: string): void;
@@ -54,6 +64,7 @@ declare global {
 
 export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
+    finishMotorTransition,
     setCharacterSet(id) {
       if (!isCharacterSet(id)) throw new Error(`Set watak tidak sah: ${id}`);
       useCharacterSet.setState({ id });
@@ -101,6 +112,9 @@ export function createTestApi(): MksTestApi {
         phase: session.phase,
         money: player?.money ?? null,
         onFoot,
+        motorTransition: playerState.motorTransition(),
+        motor: world.motor,
+        motorSpeed: playerState.getSpeed(),
         nearbyZoneId: session.nearbyZone?.id ?? null,
         actionLabel,
         cargo: session.cargo.map((p) => ({
