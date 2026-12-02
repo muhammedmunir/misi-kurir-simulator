@@ -139,7 +139,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       });
       if (result.action === "deliver") {
         const outcome = outcomeOf(s.handover ?? { mood: "home" });
-        const delta = reputationDelta({ outcome, zoneId: s.handover?.zoneId ?? "", parking: s.lastParking });
+        const delta = reputationDelta({
+          outcome,
+          zoneId: s.handover?.zoneId ?? s.nearbyZone.id,
+          parking: s.lastParking,
+        });
         useGameStateStore.getState().recordDeliveryOutcome({ success: true, reputation: delta });
         useGameStateStore.getState().addMoney(result.reward ?? 0);
         useGameStateStore.getState().addXP(result.xpReward ?? 0);
