@@ -1,4 +1,5 @@
 import { type Page, expect, test } from "@playwright/test";
+import type { Player } from "../../src/types/game";
 
 const desk = "zone-pickup-1";
 
@@ -10,6 +11,10 @@ async function ready(page: Page) {
 }
 
 async function startNewGame(page: Page, name: string, isMobile: boolean) {
+  // Gunakan alamat yang boleh menerima paket; zon industri pertama sentiasa tiada penerima.
+  await page.addInitScript(() => {
+    Math.random = () => 0.62;
+  });
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurir...").fill(name);
@@ -41,7 +46,12 @@ async function completeHandover(page: Page, packet: { cod: number }) {
   await expect(page.locator("dialog:has-text('Serah Terima')")).toBeVisible({ timeout: 10_000 });
 
   // Absent mood
-  if (await page.locator("dialog:has-text('Tiada orang di rumah')").isVisible({ timeout: 2_000 }).catch(() => false)) {
+  if (
+    await page
+      .locator("dialog:has-text('Tiada orang di rumah')")
+      .isVisible({ timeout: 2_000 })
+      .catch(() => false)
+  ) {
     const titipBtn = page.getByRole("button", { name: "Titip pada jiran" });
     if (await titipBtn.isVisible({ timeout: 1_000 }).catch(() => false)) {
       await titipBtn.click();
@@ -52,7 +62,12 @@ async function completeHandover(page: Page, packet: { cod: number }) {
   }
 
   // Refuse mood
-  if (await page.locator("dialog:has-text('Pelanggan menolak paket')").isVisible({ timeout: 1_000 }).catch(() => false)) {
+  if (
+    await page
+      .locator("dialog:has-text('Pelanggan menolak paket')")
+      .isVisible({ timeout: 1_000 })
+      .catch(() => false)
+  ) {
     await page.getByRole("button", { name: "Pelanggan menolak" }).click();
     return;
   }
@@ -87,7 +102,12 @@ async function warehouseDispatch(page: Page, isMobile: boolean) {
 }
 
 async function readPlayer(page: Page) {
-  return page.evaluate(() => window.__mks?.store?.getState?.()?.player);
+  const player = await page.evaluate(() => {
+    const snapshot = window.__mks?.store?.getState() as { player: Player | null } | undefined;
+    return snapshot?.player;
+  });
+  if (!player) throw new Error("Pemain ujian tiada");
+  return player;
 }
 
 /** Tunggu simpanan IDB selesai (status paket dalam simpanan = delivered). */
@@ -119,8 +139,19 @@ async function waitForSave(page: Page, packetId: string) {
 
 test.describe.configure({ retries: 0 });
 
-test("bar XP dan bintang reputasi berubah selepas serahan", async ({ page, isMobile }) => {
+test("bar XP dan nilai reputasi berubah selepas serahan", async ({ page, isMobile }) => {
   await startNewGame(page, "Ujian Kerjaya", isMobile);
+  await page.evaluate(() => {
+    const store = window.__mks?.store?.getState() as
+      | { updatePlayer: (updater: () => Partial<Player>) => void }
+      | undefined;
+    if (!store) throw new Error("Stor pemain ujian tiada");
+    store.updatePlayer(() => ({ reputation: 19 }));
+  });
+  const reputation = page.locator(".hud-top__reputation");
+  const firstStar = reputation.locator("span").first();
+  await expect(reputation).toHaveAttribute("aria-label", "Reputasi 19 daripada 100");
+  await expect(firstStar).toHaveCSS("text-shadow", "none");
 
   await warehouseDispatch(page, isMobile);
 
@@ -142,9 +173,21 @@ test("bar XP dan bintang reputasi berubah selepas serahan", async ({ page, isMob
   expect(after?.money).toBeGreaterThan(before?.money ?? 0);
 
   const player = await readPlayer(page);
-  expect(player).not.toBeNull();
   expect(player.xp).toBeGreaterThan(0);
-  expect(player.reputation).toBeGreaterThan(0);
+  expect(player.reputation).toBe(21);
+  await expect(page.locator(".hud-top__xp")).toHaveAttribute(
+    "aria-label",
+    `XP ${player.xp} daripada ${player.xpToNext}`,
+  );
+  await expect
+    .poll(async () => {
+      const fill = await page.locator(".hud-top__xp > div").boundingBox();
+      return fill?.width ?? 0;
+    })
+    .toBeGreaterThan(0);
+  await expect(reputation).toHaveAttribute("aria-label", "Reputasi 21 daripada 100");
+  await expect(firstStar).toHaveCSS("color", "rgb(245, 158, 11)");
+  await expect(reputation.locator("span").nth(1)).toHaveCSS("text-shadow", "none");
 });
 
 test("notis naik level kelihatan dan hilang", async ({ page, isMobile }) => {

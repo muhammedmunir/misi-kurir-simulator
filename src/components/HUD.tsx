@@ -118,7 +118,9 @@ export function HUD() {
               gap: "2px",
             }}
           >
-            <span style={{ fontSize: "14px", fontWeight: 600, color: "#f59e0b" }}>Lv.{player.level}</span>
+            <span style={{ fontSize: "14px", lineHeight: 1, fontWeight: 600, color: "#f59e0b" }}>
+              Lv.{player.level}
+            </span>
             <div
               className="hud-top__xp"
               style={{
@@ -172,7 +174,6 @@ export function HUD() {
               color: "#22c55e",
               display: "flex",
               alignItems: "center",
-              gap: "8px",
               whiteSpace: "nowrap",
             }}
           >
@@ -192,7 +193,7 @@ export function HUD() {
             type="button"
             onClick={handleSave}
             style={{
-              padding: "8px 12px",
+              padding: "8px var(--hud-action-padding, 12px)",
               background: "rgba(12, 14, 20, 0.84)",
               border: "1px solid rgba(245, 158, 11, 0.5)",
               borderRadius: "8px",
@@ -202,13 +203,16 @@ export function HUD() {
               cursor: "pointer",
             }}
           >
-            💾 Simpan
+            <span className="hud-top__save-icon" aria-hidden="true">
+              💾{" "}
+            </span>
+            Simpan
           </button>
           <button
             type="button"
             onClick={() => navigate(Scene.MENU)}
             style={{
-              padding: "8px 12px",
+              padding: "8px var(--hud-action-padding, 12px)",
               background: "rgba(12, 14, 20, 0.84)",
               border: "1px solid rgba(255,255,255,0.2)",
               borderRadius: "8px",
@@ -227,7 +231,7 @@ export function HUD() {
             style={{
               minWidth: "44px",
               minHeight: "44px",
-              padding: "8px 12px",
+              padding: "8px var(--hud-action-padding, 12px)",
               background: panelOpen || handover ? "rgba(12, 14, 20, 0.5)" : "rgba(12, 14, 20, 0.84)",
               border: panelOpen || handover ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(245, 158, 11, 0.5)",
               borderRadius: "8px",

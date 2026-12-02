@@ -213,9 +213,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       set({ session });
     },
     reportAbsent: (now) => {
-      const before = get().session;
-      const outcome = outcomeOf(before.handover ?? { mood: "absent" });
-      const delta = reputationDelta({ outcome, zoneId: before.handover?.zoneId ?? "", parking: before.lastParking });
+      const { session: before, handoverPreview } = get();
+      const { handover } = before;
+      if (!handover || handoverPreview || !before.cargo.some((packet) => packet.id === handover.packetId)) return;
+      const outcome = outcomeOf(handover);
+      const delta = reputationDelta({ outcome, zoneId: handover.zoneId, parking: before.lastParking });
       useGameStateStore.getState().recordDeliveryOutcome({ success: false, reputation: delta });
       set({ session: withReputationFeedback(failHandover(before, now), delta) });
     },

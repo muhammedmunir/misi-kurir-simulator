@@ -399,7 +399,8 @@ select {
 
 .hud-top__status,
 .hud-top__actions,
-.hud-top__level {
+.hud-top__level,
+.hud-top__balance {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -441,17 +442,45 @@ select {
   }
 
   .hud-top__xp {
-    width: 24px;
+    width: 100%;
+  }
+
+  .hud-top__balance {
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.1;
+  }
+
+  .hud-top__save-icon {
+    display: none;
   }
 
   .hud-top__actions {
+    --hud-action-padding: 6px;
     margin-left: auto;
   }
+}
 
+@media (max-width: 460px), (pointer: coarse) {
   .hud-top__actions button {
     min-width: 44px;
     min-height: 44px;
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 340px) {
+  .hud-top {
+    padding-inline: 6px;
+  }
+
+  .hud-top__level,
+  .hud-top__balance {
+    padding-inline: 4px;
+  }
+
+  .hud-top__actions {
+    --hud-action-padding: 4px;
   }
 }
 

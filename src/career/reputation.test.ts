@@ -120,7 +120,24 @@ it("parkir luar kotak pada alamat serahan: home +2 -2 = 0 reputasi", () => {
   expect(after.reputation).toBe(before.reputation);
 });
 
-it("pratonton (handoverPreview) tidak mengubah statistik", () => {
+it.each(["tiada handover", "paket tiada dalam cargo"])(
+  "reportAbsent: %s tidak mengubah sesi atau statistik",
+  (kind) => {
+    const before = player();
+    setupDelivery(SHOP, [0.9], "absent");
+    if (kind === "paket tiada dalam cargo") {
+      const store = useDeliveryStore.getState();
+      expect(store.interact(1000, { onFoot: true }).result?.action).toBe("open_handover");
+      useDeliveryStore.setState(({ session }) => ({ session: { ...session, cargo: [] } }));
+    }
+    const { session, reportAbsent } = useDeliveryStore.getState();
+    reportAbsent(1000);
+    expect(player()).toEqual(before);
+    expect(useDeliveryStore.getState().session).toBe(session);
+  },
+);
+
+it("pratonton penerima tiada dan Batal tidak mengubah sesi atau statistik", () => {
   const before = player();
   const zone = useDeliveryStore.getState().zones.find((z) => z.id === SHOP.id);
   if (!zone) throw new Error("Zon ujian tiada");
@@ -135,17 +152,24 @@ it("pratonton (handoverPreview) tidak mengubah statistik", () => {
     volume: 1,
     now: Date.now(),
   });
+  setupDelivery(SHOP, [0.9], "absent");
+  expect(useDeliveryStore.getState().interact(1000, { onFoot: true }).result?.action).toBe("open_handover");
+  const { session } = useDeliveryStore.getState();
   useDeliveryStore.setState({
     handoverPreview: {
       zone,
       packet,
-      handover: { zoneId: zone.id, packetId: packet.id, proofTaken: false, mood: "home" },
+      handover: { zoneId: zone.id, packetId: packet.id, proofTaken: false, mood: "absent" },
     },
   });
   expect(useDeliveryStore.getState().handoverPreview).toBeDefined();
 
+  useDeliveryStore.getState().reportAbsent(1000);
+  expect(player()).toEqual(before);
+  expect(useDeliveryStore.getState().session).toBe(session);
   useDeliveryStore.getState().cancelHandover();
   expect(useDeliveryStore.getState().handoverPreview).toBeUndefined();
+  expect(useDeliveryStore.getState().session).toBe(session);
 
   const after = player();
   expect(after.totalDeliveries).toBe(before.totalDeliveries);
