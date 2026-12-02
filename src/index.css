@@ -78,13 +78,34 @@ select {
 }
 
 /* ── Touch controls ─────────────────────────────────────────── */
-/* Sits above the bottom HUD bar (status + mission cards, ~120px). */
 .touch-controls {
   --touch-bottom: calc(120px + env(safe-area-inset-bottom));
   position: fixed;
   inset: 0;
   z-index: 999;
   pointer-events: none;
+}
+
+@media (max-width: 959px), (max-height: 420px) {
+  .touch-controls {
+    --touch-bottom: calc(8px + var(--hud-bottom-height, 120px) + env(safe-area-inset-bottom));
+    bottom: var(--touch-bottom);
+  }
+
+  .touch-controls .touch-stick {
+    bottom: 0;
+    height: max(44px, min(40dvh, 100%));
+  }
+
+  .touch-controls .touch-buttons {
+    bottom: 0;
+    max-width: calc(50% - 16px - env(safe-area-inset-right));
+  }
+
+  .touch-controls .touch-btn {
+    min-width: 44px;
+    overflow-wrap: anywhere;
+  }
 }
 
 .touch-stick {
