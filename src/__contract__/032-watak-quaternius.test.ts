@@ -1,0 +1,45 @@
+/**
+ * Pelan 032 — watak Quaternius sebagai lalai, dengan animasi CC0 sahaja. Ditulis oleh perancang.
+ * C9 TIDAK boleh menyunting fail ini.
+ *
+ * Pemilik memilih set `quaternius` (2026-12-02). Model sedia ada di public/models/quaternius/ diabaikan git
+ * kerana mengandungi klip Mixamo. Pakej ini menggantikan klip itu dengan animasi CC0 supaya model boleh
+ * di-commit dan permainan berfungsi tanpa fail Mixamo tempatan.
+ */
+import { readFileSync } from "node:fs";
+import { CHARACTER_SETS, useCharacterSet } from "@/components/3d/character-style";
+import { describe, expect, it } from "vitest";
+
+const files = Object.values(CHARACTER_SETS.quaternius.urls).map((u) => `public${u}`);
+
+describe("set watak lalai", () => {
+  it("lalai = quaternius", () => {
+    expect(useCharacterSet.getState().id).toBe("quaternius");
+  });
+});
+
+describe("model quaternius di-commit dan bebas Mixamo", () => {
+  it("public/models/quaternius/ tidak lagi diabaikan; public/models/mixamo/ kekal diabaikan", () => {
+    const ignore = readFileSync(".gitignore", "utf8");
+    expect(ignore).not.toMatch(/^public\/models\/quaternius\/?$/m);
+    expect(ignore).toMatch(/^public\/models\/mixamo\/$/m);
+  });
+
+  it("setiap GLB quaternius wujud dan tiada nama tulang/trek atau penjana Mixamo", () => {
+    expect(files.length).toBeGreaterThanOrEqual(3);
+    for (const f of files) {
+      const text = readFileSync(f).toString("latin1").toLowerCase();
+      expect(text.includes("mixamo"), `${f} mengandungi 'mixamo'`).toBe(false);
+    }
+  });
+
+  // Semakan bait sahaja tidak membuktikan asal-usul (nama trek boleh ditukar semasa penukaran).
+  // SOURCES.md merekod URL rasmi dan lesen CC0 bagi model DAN animasi; perancang menyemaknya secara manual.
+  it("public/models/quaternius/SOURCES.md merekod sumber CC0 model dan animasi", () => {
+    const src = readFileSync("public/models/quaternius/SOURCES.md", "utf8");
+    expect(src).toMatch(/CC0/);
+    expect(src).toMatch(/https?:\/\/\S+/);
+    expect(src.toLowerCase()).toMatch(/anim/);
+    expect(src.toLowerCase()).not.toMatch(/mixamo/);
+  });
+});
