@@ -28,6 +28,7 @@ import { CharacterGLB } from "./CharacterGLB";
 import { ScooterGLB } from "./ScooterGLB";
 import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "./character-style";
 import { courierClip, footTargetSpeed, stepFootVelocity } from "./courier-anim";
+import { bindParcelRig } from "./parcel-pose";
 import { RIDER_STEER_ANGLE, riderTargets, solveTwoBoneIK } from "./rider-ik";
 import { setScooterRidden } from "./scooter-ride";
 import { MOTOR_RADIUS, PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle, worldColliders } from "./world-collision";
@@ -294,6 +295,25 @@ export function PlayerController() {
   const riderRef = useRef<Group>(null);
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
+  const parcelRef = useRef<Group>(null);
+  const parcelRig = useRef<{ root: Object3D; update: ReturnType<typeof bindParcelRig> }>(null);
+
+  function resetParcel() {
+    parcelRig.current?.update?.reset();
+  }
+
+  function poseParcel(root: Object3D) {
+    const parcel = parcelRef.current;
+    if (!parcel?.parent || !groupRef.current?.visible) return;
+    const kind = carryKind(inHand(useDeliveryStore.getState().session).length);
+    if (kind === "none") return;
+    if (parcelRig.current?.root !== root) {
+      parcelRig.current = { root, update: bindParcelRig(root, useCharacterSet.getState().id) };
+    }
+    parcel.visible = parcelRig.current.update?.update(parcel.parent, parcel.matrix, kind) ?? false;
+    parcel.matrixWorldNeedsUpdate = true;
+  }
+
   const riderRig = useRef<{ root: Object3D; rig: ReturnType<typeof findRiderRig> }>(null);
 
   function resetIK() {
@@ -515,39 +535,39 @@ export function PlayerController() {
         {/* ── Kurier berjalan kaki ── */}
         <group name="player">
           <Suspense fallback={null}>
-            <CharacterGLB model="courier" pickClip={pickCourierClip} />
+            {/* biome-ignore format: Kontrak 008 menyemak pembukaan JSX secara literal. */}
+            <CharacterGLB model="courier" pickClip={pickCourierClip} beforeAnimate={resetParcel} afterAnimate={poseParcel} />
           </Suspense>
-          {/* Kotak paket di tangan (dipegang di hadapan dada) */}
-          {[0, 1, 2].map((i) => (
-            <group
-              key={i}
-              position={[0, 1.02 + i * 0.27, 0.42]}
-              rotation={[0, i * 0.18, 0]}
-              visible={false}
-              ref={(g) => {
-                boxRefs.current[i] = g;
-              }}
-            >
-              <mesh>
-                <boxGeometry args={[0.42, 0.26, 0.32]} />
-                <meshStandardMaterial color="#c49a5e" roughness={0.9} />
+          <group name="parcel-grip" ref={parcelRef} matrixAutoUpdate={false} visible={false}>
+            {[0, 1, 2].map((i) => (
+              <group
+                key={i}
+                position={[0, i * 0.27, 0]}
+                visible={false}
+                ref={(g) => {
+                  boxRefs.current[i] = g;
+                }}
+              >
+                <mesh>
+                  <boxGeometry args={[0.42, 0.26, 0.32]} />
+                  <meshStandardMaterial color="#c49a5e" roughness={0.9} />
+                </mesh>
+                <mesh position={[0, 0.131, 0]}>
+                  <boxGeometry args={[0.43, 0.005, 0.07]} />
+                  <meshStandardMaterial color="#d8c8a0" roughness={0.6} />
+                </mesh>
+              </group>
+            ))}
+            <group ref={sackRef} scale={[0.42 / 0.68, 0.5, 0.5]} visible={false}>
+              <mesh scale={[1, 1.25, 0.85]}>
+                <sphereGeometry args={[0.34, 10, 8]} />
+                <meshStandardMaterial color="#c9b98a" roughness={1} />
               </mesh>
-              <mesh position={[0, 0.131, 0]}>
-                <boxGeometry args={[0.43, 0.005, 0.07]} />
-                <meshStandardMaterial color="#d8c8a0" roughness={0.6} />
+              <mesh position={[0, 0.42, 0]}>
+                <cylinderGeometry args={[0.06, 0.12, 0.14, 8]} />
+                <meshStandardMaterial color="#b3a272" roughness={1} />
               </mesh>
             </group>
-          ))}
-          {/* Guni paket di bahu */}
-          <group ref={sackRef} position={[0.22, 1.45, -0.22]} rotation={[0.25, 0, 0.25]} visible={false}>
-            <mesh scale={[1, 1.25, 0.85]}>
-              <sphereGeometry args={[0.34, 10, 8]} />
-              <meshStandardMaterial color="#c9b98a" roughness={1} />
-            </mesh>
-            <mesh position={[0, 0.42, 0]}>
-              <cylinderGeometry args={[0.06, 0.12, 0.14, 8]} />
-              <meshStandardMaterial color="#b3a272" roughness={1} />
-            </mesh>
           </group>
         </group>
       </group>

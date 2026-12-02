@@ -45,7 +45,13 @@ const mixamoClips = {
 };
 
 export const CHARACTER_SETS = {
-  asal: { urls: CHARACTER_URL, height: 1.75, clips: mixamoClips, bones: RIG_BONES },
+  asal: {
+    urls: CHARACTER_URL,
+    height: 1.75,
+    clips: mixamoClips,
+    bones: RIG_BONES,
+    parcel: { palmX: 0, palmZ: 0.035, height: 0.8, depth: 0.65, offset: [0, -0.11, 0.34] as const },
+  },
   kenney: {
     urls: {
       courier: "/models/characters/character-worker.glb",
@@ -53,6 +59,7 @@ export const CHARACTER_SETS = {
       receiverM: "/models/characters/character-male-a.glb",
     },
     height: 1.7,
+    parcel: { palmX: 0.24, palmZ: 0.06, height: 0.75, depth: 0.55, offset: [0, 0.03, 0.4] as const },
     clips: {
       idle: "idle",
       walk: "walk",
@@ -78,6 +85,7 @@ export const CHARACTER_SETS = {
       receiverM: "/models/quaternius/receiver-m.glb",
     },
     height: 1.7,
+    parcel: { palmX: 0, palmZ: 0.03, height: 0.8, depth: 0.6, offset: [0, -0.11, 0.34] as const },
     clips: mixamoClips,
     bones: {
       hips: "pelvis",
@@ -104,6 +112,7 @@ export const CHARACTER_SETS = {
     height: number;
     clips: Record<Exclude<Clip, "carryWalk">, string>;
     bones: Partial<Record<keyof typeof RIG_BONES, string>>;
+    parcel: { palmX: number; palmZ: number; height: number; depth: number; offset: readonly [number, number, number] };
   }
 >;
 
