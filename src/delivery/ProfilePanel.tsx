@@ -39,10 +39,10 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
         <div className="wh-profile__section">
           <h3
             style={{
-              fontSize: "13px",
+              fontSize: "12px",
               fontWeight: 600,
               color: "#8888a0",
-              marginBottom: "8px",
+              marginBottom: "6px",
               textTransform: "uppercase",
               letterSpacing: "0.05em",
             }}
@@ -67,14 +67,14 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           </dl>
 
           {/* XP bar */}
-          <div style={{ marginTop: "8px" }}>
+          <div style={{ marginTop: "6px" }}>
             <div
               style={{
                 display: "flex",
                 justifyContent: "space-between",
                 fontSize: "11px",
                 color: "#8888a0",
-                marginBottom: "4px",
+                marginBottom: "3px",
               }}
             >
               <span>0</span>
@@ -98,14 +98,14 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
 
         <div
           className="wh-profile__section"
-          style={{ marginTop: "16px", paddingTop: "16px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
+          style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
         >
           <h3
             style={{
-              fontSize: "13px",
+              fontSize: "12px",
               fontWeight: 600,
               color: "#8888a0",
-              marginBottom: "8px",
+              marginBottom: "6px",
               textTransform: "uppercase",
               letterSpacing: "0.05em",
             }}
@@ -120,9 +120,9 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
             <div className="wh-profile__row">
               <dt>Bintang</dt>
               <dd style={{ display: "flex", gap: "2px", fontSize: "16px", lineHeight: 1 }}>
-                {Array.from({ length: 5 }, (_, i) => (
+                {["star-0", "star-1", "star-2", "star-3", "star-4"].map((key, i) => (
                   <span
-                    key={i}
+                    key={key}
                     style={{
                       color: i < stars ? "#f59e0b" : "rgba(255,255,255,0.25)",
                     }}
@@ -137,14 +137,14 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
 
         <div
           className="wh-profile__section"
-          style={{ marginTop: "16px", paddingTop: "16px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
+          style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
         >
           <h3
             style={{
-              fontSize: "13px",
+              fontSize: "12px",
               fontWeight: 600,
               color: "#8888a0",
-              marginBottom: "8px",
+              marginBottom: "6px",
               textTransform: "uppercase",
               letterSpacing: "0.05em",
             }}
@@ -175,14 +175,14 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
 
         <div
           className="wh-profile__section"
-          style={{ marginTop: "16px", paddingTop: "16px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
+          style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
         >
           <h3
             style={{
-              fontSize: "13px",
+              fontSize: "12px",
               fontWeight: 600,
               color: "#8888a0",
-              marginBottom: "8px",
+              marginBottom: "6px",
               textTransform: "uppercase",
               letterSpacing: "0.05em",
             }}
@@ -205,14 +205,14 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
 
         <div
           className="wh-profile__section"
-          style={{ marginTop: "16px", paddingTop: "16px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
+          style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
         >
           <h3
             style={{
-              fontSize: "13px",
+              fontSize: "12px",
               fontWeight: 600,
               color: "#8888a0",
-              marginBottom: "8px",
+              marginBottom: "6px",
               textTransform: "uppercase",
               letterSpacing: "0.05em",
             }}

@@ -3,6 +3,7 @@ import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { PARKING_BOXES } from "@/lib/delivery-system";
 import type { MotorContext } from "@/lib/interact-button";
 import { liveTrafficRects } from "@/lib/npc-traffic";
+import { isProfileOpen } from "@/lib/profile-panel";
 import { consumeAction, touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -148,6 +149,7 @@ function toggleMotor(): void {
  * delivery result does not consume the press, mount/dismount the motor.
  */
 export function performInteract(): void {
+  if (isProfileOpen()) return;
   if (useDeliveryStore.getState().handoverPreview) return;
   const now = Date.now();
   const { result } = useDeliveryStore.getState().interact(now, { onFoot });
@@ -363,6 +365,25 @@ export function PlayerController() {
     // ── Gather input from keyboard + touch ────────────────────
     let inputForward = 0;
     let inputRight = 0;
+
+    // Panel profil terbuka: hentikan input dan pergerakan.
+    if (isProfileOpen()) {
+      keysDown.clear();
+      touchInput.joystick.forward = 0;
+      touchInput.joystick.right = 0;
+      touchInput.joystick.active = false;
+      touchInput.brake = false;
+      vel = stopped;
+      footSpeed = 0;
+      motor.speed = 0;
+      motorSteer = 0;
+      motorLean = 0;
+      lastThrottle = 0;
+      groupRef.current.position.copy(pos);
+      groupRef.current.visible = onFoot;
+      if (riderRef.current) riderRef.current.visible = !onFoot;
+      return;
+    }
 
     if (keysDown.has("KeyW") || keysDown.has("ArrowUp")) inputForward += 1;
     if (keysDown.has("KeyS") || keysDown.has("ArrowDown")) inputForward -= 1;

@@ -1,6 +1,9 @@
+import { reputationStars } from "@/career/reputation";
 import { HandoverPanel } from "@/delivery/HandoverPanel";
 import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
+import { ProfilePanel } from "@/delivery/ProfilePanel";
 import { nextTargetZone, pendingCargo } from "@/lib/delivery-system";
+import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
@@ -20,6 +23,8 @@ export function HUD() {
   const minutes = useGameStateStore((s) => Math.floor(s.worldMinutes));
   const clock = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   const session = useDeliveryStore((s) => s.session);
+  const panelOpen = useDeliveryStore((s) => s.session.panelOpen);
+  const handover = useDeliveryStore((s) => s.session.handover);
 
   const pending = pendingCargo(session);
   const hasPacket = pending.length > 0 || session.phase === "loading";
@@ -31,6 +36,8 @@ export function HUD() {
   const [touch] = useState(shouldShowTouchControls);
   const [isOnFoot, setIsOnFoot] = useState(() => playerState.isOnFoot());
   const [speed, setSpeed] = useState(() => speedKmh(playerState.getSpeed()));
+  const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; time: number } | null>(null);
+  const [showProfile, setShowProfile] = useState(false);
 
   // Poll game state at 10 Hz so the status card tracks mounting/dismounting and
   // live speed without subscribing to the render loop.
@@ -42,11 +49,49 @@ export function HUD() {
     return () => window.clearInterval(id);
   }, []);
 
+  // Detect level up via a reactive subscription (immediate, not interval-delayed).
+  // The first time a player appears (e.g. after a save load) only records the
+  // level; a level that arrives with a save must not trigger a notice.
+  useEffect(() => {
+    let lastLevel: number | null = null;
+    const unsub = useGameStateStore.subscribe((state) => {
+      const p = state.player;
+      if (!p) {
+        lastLevel = null;
+        return;
+      }
+      if (lastLevel === null) {
+        lastLevel = p.level;
+        return;
+      }
+      if (p.level > lastLevel) {
+        setLevelUpNotice((prev) => (prev ? prev : { level: p.level, time: Date.now() }));
+      }
+      lastLevel = p.level;
+    });
+    return unsub;
+  }, []);
+
+  // Auto-hide level up notice after ~3s
+  useEffect(() => {
+    if (!levelUpNotice) return;
+    const t = window.setTimeout(() => setLevelUpNotice(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [levelUpNotice]);
+
+  // Profile panel: stop player movement while open
+  useEffect(() => {
+    setProfileOpen(showProfile);
+    return () => setProfileOpen(false);
+  }, [showProfile]);
+
   if (!player || currentScene !== Scene.GAME) return null;
 
   const handleSave = async () => {
     await saveNow(saveBackends.current, Date.now());
   };
+
+  const stars = reputationStars(player.reputation);
 
   return (
     <div
@@ -68,6 +113,9 @@ export function HUD() {
               background: "rgba(12, 14, 20, 0.84)",
               backdropFilter: "blur(10px)",
               borderRadius: "8px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "2px",
             }}
           >
             <span style={{ fontSize: "14px", fontWeight: 600, color: "#f59e0b" }}>Lv.{player.level}</span>
@@ -79,6 +127,7 @@ export function HUD() {
                 borderRadius: "2px",
                 overflow: "hidden",
               }}
+              aria-label={`XP ${player.xp} daripada ${player.xpToNext}`}
             >
               <div
                 style={{
@@ -88,6 +137,28 @@ export function HUD() {
                   borderRadius: "2px",
                 }}
               />
+            </div>
+            <div
+              className="hud-top__reputation"
+              style={{
+                display: "flex",
+                gap: "1px",
+                fontSize: "10px",
+                lineHeight: 1,
+              }}
+              aria-label={`Reputasi ${player.reputation} daripada 100`}
+            >
+              {["star-0", "star-1", "star-2", "star-3", "star-4"].map((key, i) => (
+                <span
+                  key={key}
+                  style={{
+                    color: i < stars ? "#f59e0b" : "rgba(255,255,255,0.25)",
+                    textShadow: i < stars ? "0 0 4px #f59e0b" : "none",
+                  }}
+                >
+                  ★
+                </span>
+              ))}
             </div>
           </div>
           <div
@@ -148,8 +219,58 @@ export function HUD() {
           >
             Menu
           </button>
+          {/* Profile button */}
+          <button
+            type="button"
+            onClick={() => setShowProfile(true)}
+            disabled={panelOpen || !!handover}
+            style={{
+              minWidth: "44px",
+              minHeight: "44px",
+              padding: "8px 12px",
+              background: panelOpen || handover ? "rgba(12, 14, 20, 0.5)" : "rgba(12, 14, 20, 0.84)",
+              border: panelOpen || handover ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(245, 158, 11, 0.5)",
+              borderRadius: "8px",
+              color: panelOpen || handover ? "#8888a0" : "#f59e0b",
+              fontSize: "16px",
+              fontWeight: 600,
+              cursor: panelOpen || handover ? "not-allowed" : "pointer",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+            aria-label="Profil kurier"
+            aria-disabled={!!(panelOpen || handover)}
+            title={panelOpen || handover ? "Tidak boleh buka profil semasa panel lain terbuka" : "Profil"}
+          >
+            👤
+          </button>
         </div>
       </div>
+
+      {/* Level up notice */}
+      {levelUpNotice && (
+        <output
+          style={{
+            position: "fixed",
+            top: "118px",
+            left: "50%",
+            transform: "translateX(-50%)",
+            background: "rgba(12, 14, 20, 0.92)",
+            border: "1px solid rgba(245, 158, 11, 0.6)",
+            borderRadius: "10px",
+            padding: "10px 18px",
+            color: "#f59e0b",
+            fontSize: "16px",
+            fontWeight: 700,
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+            zIndex: 1003,
+          }}
+        >
+          Naik ke Lv.{levelUpNotice.level}
+        </output>
+      )}
 
       {/* Bottom */}
       {currentScene === Scene.GAME && (
@@ -231,6 +352,9 @@ export function HUD() {
 
       {/* Manifest summary panel overlay */}
       <ManifestSummaryPanel />
+
+      {/* Profile panel overlay */}
+      {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
   );
 }

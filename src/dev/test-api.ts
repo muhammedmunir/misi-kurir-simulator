@@ -40,16 +40,18 @@ export interface MksTestApi {
   renderInfo(): { calls: number; triangles: number } | null;
   /** Sampel kamera per frame (dev): untuk mengukur gegaran kamera. */
   cameraSamples(): CameraSample[];
+  /** Tambah XP ke pemain (dev) — memicu naik level jika melebihi had. */
+  addXP(amount: number): void;
 }
 
 declare global {
   interface Window {
-    __mks?: MksTestApi;
+    __mks?: MksTestApi & { store?: { getState: () => unknown } };
   }
 }
 
 export function createTestApi(): MksTestApi {
-  return {
+  const api: MksTestApi = {
     setNextCustomer(mood) {
       useDeliveryStore.setState({ nextCustomer: mood });
     },
@@ -137,5 +139,11 @@ export function createTestApi(): MksTestApi {
     renderInfo() {
       return readRenderInfo();
     },
+    addXP(amount: number) {
+      useGameStateStore.getState().addXP(amount);
+    },
   };
+  // Attach stores for direct access
+  (api as MksTestApi & { store: unknown }).store = { getState: () => useGameStateStore.getState() };
+  return api;
 }
