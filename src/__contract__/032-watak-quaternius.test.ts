@@ -6,9 +6,13 @@
  * kerana mengandungi klip Mixamo. Pakej ini menggantikan klip itu dengan animasi CC0 supaya model boleh
  * di-commit dan permainan berfungsi tanpa fail Mixamo tempatan.
  */
-import { readFileSync } from "node:fs";
 import { CHARACTER_SETS, useCharacterSet } from "@/components/3d/character-style";
 import { describe, expect, it } from "vitest";
+
+// Corak sama seperti kontrak 008: tsconfig tiada jenis Node, jadi node:fs diimport secara dinamik.
+const NODE_FS = "node:fs";
+type NodeFs = { readFileSync(path: string, enc: "utf8" | "latin1"): string };
+const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as NodeFs;
 
 const files = Object.values(CHARACTER_SETS.quaternius.urls).map((u) => `public${u}`);
 
@@ -28,7 +32,7 @@ describe("model quaternius di-commit dan bebas Mixamo", () => {
   it("setiap GLB quaternius wujud dan tiada nama tulang/trek atau penjana Mixamo", () => {
     expect(files.length).toBeGreaterThanOrEqual(3);
     for (const f of files) {
-      const text = readFileSync(f).toString("latin1").toLowerCase();
+      const text = readFileSync(f, "latin1").toLowerCase();
       expect(text.includes("mixamo"), `${f} mengandungi 'mixamo'`).toBe(false);
     }
   });
