@@ -16,9 +16,16 @@ const { scene, animations } = await loader.parseAsync(
   asset.buffer.slice(asset.byteOffset, asset.byteOffset + asset.byteLength),
   "",
 );
+const idle = animations.find((clip) => clip.name === (quaternius ? "Idle_Loop" : "idle"));
+if (!idle) throw new Error("Klip idle tidak ditemui");
+const idleMixer = new AnimationMixer(scene);
+idleMixer.clipAction(idle).play();
+idleMixer.update(0);
+scene.updateMatrixWorld(true);
 const box = new Box3().setFromObject(scene, true);
-// Skala yang sama dengan CharacterGLB, dalam meter dunia.
-const scale = (set === "asal" ? 1.75 : 1.7) / (box.max.y - box.min.y);
+idleMixer.stopAllAction();
+// CharacterGLB menormalkan kurier kepada 1.75 m menggunakan bingkai pertama idle.
+const scale = 1.75 / (box.max.y - box.min.y);
 scene.scale.multiplyScalar(scale);
 scene.position.y = -box.min.y * scale;
 
@@ -37,8 +44,11 @@ const offsets = feet.map((foot) => new Vector3(0, kenney ? -foot.getWorldPositio
 const samples = 600;
 const contactHeight = 0.015;
 const measurements = {};
-for (const name of ["walk", "run"]) {
-  const clip = animations.find((clip) => clip.name === (kenney && name === "run" ? "sprint" : name));
+const clipNames = quaternius
+  ? { walk: "Walk_Loop", run: "Jog_Fwd_Loop", carryWalk: "Walk_Carry_Loop" }
+  : { walk: "walk", run: kenney ? "sprint" : "run" };
+for (const [name, source] of Object.entries(clipNames)) {
+  const clip = animations.find((clip) => clip.name === source);
   if (!clip) throw new Error(`Klip ${name} tidak ditemui`);
   const mixer = new AnimationMixer(scene);
   const action = mixer.clipAction(clip).setLoop(LoopOnce, 1);
@@ -62,7 +72,8 @@ for (const name of ["walk", "run"]) {
       if (prev.feet[i].y > floor || next.feet[i].y > floor) continue;
       const dx = next.feet[i].x - next.hip.x - (prev.feet[i].x - prev.hip.x);
       const dz = next.feet[i].z - next.hip.z - (prev.feet[i].z - prev.hip.z);
-      distance += Math.hypot(dx, dz);
+      // Watak Quaternius menghadap +Z: ukur komponen yang mengimbangi anjakan badan ke hadapan.
+      distance += quaternius ? prev.feet[i].z - next.feet[i].z : Math.hypot(dx, dz);
       contactIntervals++;
     }
   }
@@ -75,7 +86,7 @@ for (const name of ["walk", "run"]) {
   };
 }
 // layeredClip menggunakan semua trek pinggul dan kaki walk tanpa perubahan.
-measurements.carryWalk = measurements.walk;
+if (!quaternius) measurements.carryWalk = measurements.walk;
 process.stdout.write(
   `${JSON.stringify({ samplesPerCycle: samples, contactHeightMeters: contactHeight, measurements }, null, 2)}\n`,
 );

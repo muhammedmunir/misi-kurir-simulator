@@ -4,18 +4,23 @@ export const RIDER_STEER_ANGLE = 0.22;
 export const RIDER_STEER_PIVOT_Z = 0.42;
 const Y_AXIS = new Vector3(0, 1, 0);
 
-export function riderTargets(steer: number) {
+export function riderTargets(steer: number, quaternius = false) {
   const angle = -MathUtils.clamp(steer, -1, 1) * RIDER_STEER_ANGLE;
   const grip = (side: number) => {
-    const hand = new Vector3(side * 0.29, 1.07, 0.31 - RIDER_STEER_PIVOT_Z).applyAxisAngle(Y_AXIS, angle);
+    // Sasaran pergelangan di belakang getah hendal, bukan di tengah genggaman.
+    const hand = new Vector3(
+      side * (quaternius ? 0.33 : 0.29),
+      quaternius ? 1.085 : 1.07,
+      (quaternius ? 0.265 : 0.31) - RIDER_STEER_PIVOT_Z,
+    ).applyAxisAngle(Y_AXIS, angle);
     hand.z += RIDER_STEER_PIVOT_Z;
     return hand;
   };
   return {
     leftHand: grip(1),
     rightHand: grip(-1),
-    leftFoot: new Vector3(0.14, 0.32, 0.015),
-    rightFoot: new Vector3(-0.14, 0.32, 0.015),
+    leftFoot: new Vector3(0.14, quaternius ? 0.316 : 0.32, quaternius ? -0.07 : 0.015),
+    rightFoot: new Vector3(-0.14, quaternius ? 0.316 : 0.32, quaternius ? -0.07 : 0.015),
   };
 }
 

@@ -86,7 +86,16 @@ export const CHARACTER_SETS = {
     },
     height: 1.7,
     parcel: { palmX: 0, palmZ: 0.03, height: 0.8, depth: 0.6, offset: [0, -0.11, 0.34] as const },
-    clips: mixamoClips,
+    clips: {
+      idle: "Idle_Loop",
+      walk: "Walk_Loop",
+      run: "Jog_Fwd_Loop",
+      carry: "Carry_Stand",
+      carryWalk: "Walk_Carry_Loop",
+      pickup: "PickUp_Table",
+      take: "Interact",
+      drive: "Driving_Loop",
+    },
     bones: {
       hips: "pelvis",
       spine: "spine_01",
@@ -110,7 +119,7 @@ export const CHARACTER_SETS = {
   {
     urls: Record<CharacterKey, string>;
     height: number;
-    clips: Record<Exclude<Clip, "carryWalk">, string>;
+    clips: Record<Exclude<Clip, "carryWalk">, string> & Partial<Record<"carryWalk", string>>;
     bones: Partial<Record<keyof typeof RIG_BONES, string>>;
     parcel: { palmX: number; palmZ: number; height: number; depth: number; offset: readonly [number, number, number] };
   }
@@ -120,7 +129,26 @@ export function isCharacterSet(value: unknown): value is CharacterSet {
   return value === "asal" || value === "kenney" || value === "quaternius";
 }
 
+export const DEFAULT_CHARACTER_SET = "quaternius";
+
 const requested = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("watak");
 export const useCharacterSet = create<{ id: CharacterSet }>(() => ({
-  id: isCharacterSet(requested) ? requested : "asal",
+  id: isCharacterSet(requested) ? requested : DEFAULT_CHARACTER_SET,
 }));
+
+// Vite boleh memulangkan HTML dengan status 200 apabila aset tempatan tiada.
+export async function resolveInitialCharacterSet(): Promise<void> {
+  if (useCharacterSet.getState().id !== "asal") return;
+  const available = await Promise.all(
+    Object.values(CHARACTER_URL).map(async (url) => {
+      try {
+        const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(3000) });
+        const type = response.headers.get("content-type")?.split(";")[0];
+        return response.ok && (type === "model/gltf-binary" || type === "application/octet-stream");
+      } catch {
+        return false;
+      }
+    }),
+  );
+  if (!available.every(Boolean)) useCharacterSet.setState({ id: DEFAULT_CHARACTER_SET });
+}

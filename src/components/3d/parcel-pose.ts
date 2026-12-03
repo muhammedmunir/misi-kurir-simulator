@@ -33,6 +33,8 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
   const from = new Vector3();
   const to = new Vector3();
   const joint = new Vector3();
+  const palm = new Vector3();
+  const carryAnchor = new Vector3(0, 1.074, -0.088);
   const turn = new Quaternion();
   const inverse = new Quaternion();
   const base = arms
@@ -49,6 +51,8 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       for (const { bone, rotation } of base) rotation.copy(bone.quaternion);
       posed = true;
       parent.worldToLocal(chest.getWorldPosition(center));
+      // Kekalkan sebahagian ayunan dada tanpa memindahkan seluruh beban pada setiap langkah.
+      if (set === "quaternius") center.lerp(carryAnchor, kind === "sack" ? 0.55 : 0.7);
       chestParcelPose(center, offset, scale, out);
       // Timbunan Kenney perlu ruang di hadapan dagu, tanpa mengalihkan kotak bawah daripada paras siku.
       if (set === "kenney" && kind === "stack") out.elements[14] += 0.12;
@@ -62,7 +66,20 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
         parent.localToWorld(target.set(side * gripX, 0, gripZ - palmZ / scale.z).applyMatrix4(out));
         parent.localToWorld(pole.set(side * 0.55, -0.25, -0.2).applyMatrix4(out));
         if (lower && hand) {
-          solveTwoBoneIK(upper, lower, hand, target, pole);
+          if (set === "quaternius" && kind === "sack") {
+            // Sentuh sisi belakang guni; sasaran IK ialah pergelangan, bukan tapak tangan.
+            const z = -0.12;
+            const x = 0.21 * Math.sqrt(1 - (z / (0.34 * 0.5 * 0.85)) ** 2);
+            parent.localToWorld(palm.set(side * x, 0, z).applyMatrix4(out));
+            for (let pass = 0; pass < 2; pass++) {
+              hand.getWorldPosition(from);
+              lower.getWorldPosition(joint);
+              target.copy(palm).addScaledVector(from.sub(joint).normalize(), -palmZ);
+              solveTwoBoneIK(upper, lower, hand, target, pole);
+            }
+          } else {
+            solveTwoBoneIK(upper, lower, hand, target, pole);
+          }
         } else if (upper.parent) {
           upper.localToWorld(from.set(side * parcel.palmX, 0, parcel.palmZ));
           upper.getWorldPosition(joint);
