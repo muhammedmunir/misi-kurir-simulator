@@ -9,6 +9,7 @@ import {
   type CharacterKey,
   type CharacterSet,
   type Clip,
+  DEFAULT_CHARACTER_SET,
   RIG_BONES,
   characterUrl,
   useCharacterSet,
@@ -68,7 +69,7 @@ export function retargetClips(
   });
   const walk = clips.find((a) => a.name === "walk");
   const carry = clips.find((a) => a.name === "carry");
-  if (!walk || !carry) return clips;
+  if (!walk || !carry || clips.some((a) => a.name === "carryWalk")) return clips;
   return [...clips, layeredClip("carryWalk", walk, carry, set)];
 }
 
@@ -178,4 +179,5 @@ function CharacterInstance({
   );
 }
 
-for (const model of Object.keys(CHARACTER_URL) as CharacterKey[]) useGLTF.preload(characterUrl(model));
+for (const model of Object.keys(CHARACTER_URL) as CharacterKey[])
+  useGLTF.preload(characterUrl(model, DEFAULT_CHARACTER_SET));

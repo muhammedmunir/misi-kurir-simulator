@@ -265,7 +265,8 @@ export function SettingsPanel() {
             Skuter: "Low Poly Delivery Electric Scooter" oleh ramdom_sp (spartanmelon), berdasarkan karya Neakster —
             Sketchfab, CC BY 4.0
           </li>
-          <li>Watak dan animasi: Adobe Mixamo</li>
+          <li>Watak lalai dan animasi: Quaternius, CC0</li>
+          <li>Pilihan watak lain: Kenney (CC0) dan Adobe Mixamo (aset tempatan)</li>
           <li>Jalan dan bandar: Kenney (kenney.nl), CC0</li>
         </ul>
       </div>

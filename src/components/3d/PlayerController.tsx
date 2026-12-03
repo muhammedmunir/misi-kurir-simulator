@@ -51,6 +51,7 @@ const BOX_Z = -0.62;
 /** Kedudukan pinggul penunggang di atas tempat duduk (setempat motor). */
 /** Kedudukan tapak kaki penunggang (klip `drive`) supaya punggung di atas tempat duduk. */
 const RIDER_OFFSET: [number, number, number] = [0, SEAT_TOP - 0.54, -0.04];
+const QUATERNIUS_RIDER_OFFSET: [number, number, number] = [0, 0.29, 0.155];
 /** Kadar kamera berjalan kaki menyusul arah hadapan watak (rad/s). */
 const VIEW_FOLLOW = 2.5;
 
@@ -325,6 +326,8 @@ export function PlayerController() {
   const scooterLightsOn = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
   const motorRef = useRef<Group>(null);
   const riderRef = useRef<Group>(null);
+  const quaternius = useCharacterSet((s) => s.id === "quaternius");
+  const riderOffset = quaternius ? QUATERNIUS_RIDER_OFFSET : RIDER_OFFSET;
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
   const parcelRef = useRef<Group>(null);
@@ -408,9 +411,9 @@ export function PlayerController() {
 
     for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
     rig.posed = true;
-    rig.spine.rotateX(RIDER_FORWARD_LEAN);
+    rig.spine.rotateX(quaternius ? MathUtils.degToRad(35) : RIDER_FORWARD_LEAN);
     rig.spine1.rotateZ(-motorLean * 0.4);
-    const { leftHand, rightHand, leftFoot, rightFoot } = riderTargets(motorSteer);
+    const { leftHand, rightHand, leftFoot, rightFoot } = riderTargets(motorSteer, quaternius);
     motorGroup.getWorldQuaternion(riderMotorRotation);
     for (const [chain, target, arm] of [
       [rig.leftArm, leftHand, true],
@@ -497,8 +500,8 @@ export function PlayerController() {
           riderRef.current.visible = !approaching;
           const local = riderRef.current.position.copy(transitionPosition);
           motorRef.current.worldToLocal(local);
-          local.y += RIDER_OFFSET[1] * seatBlend;
-          local.z += RIDER_OFFSET[2] * seatBlend;
+          local.y += riderOffset[1] * seatBlend;
+          local.z += riderOffset[2] * seatBlend;
           riderRef.current.rotation.y = transitionHeading - motor.heading;
         }
       }
@@ -510,7 +513,7 @@ export function PlayerController() {
       return;
     }
     if (riderRef.current) {
-      riderRef.current.position.set(...RIDER_OFFSET);
+      riderRef.current.position.set(...riderOffset);
       riderRef.current.rotation.y = 0;
     }
 
@@ -713,7 +716,7 @@ export function PlayerController() {
             <meshStandardMaterial color="#1d3a8a" />
           </mesh>
           {/* Penunggang (postur duduk), disorok bila berjalan kaki */}
-          <group ref={riderRef} position={RIDER_OFFSET} visible={false}>
+          <group ref={riderRef} position={riderOffset} visible={false}>
             <Suspense fallback={null}>
               <CharacterGLB model="courier" pickClip={pickRiderClip} beforeAnimate={resetIK} afterAnimate={poseRider} />
             </Suspense>

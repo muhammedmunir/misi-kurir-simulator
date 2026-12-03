@@ -1,18 +1,18 @@
-import type { CharacterSet, Clip } from "./character-style";
+import { type CharacterSet, type Clip, DEFAULT_CHARACTER_SET } from "./character-style";
 
-// Diukur pada 2026-11-29 dengan tools/measure-courier-ground-speed.mjs (m/s, klip in-place).
-export const CLIP_GROUND_SPEED = { walk: 1.469819, run: 4.776801, carryWalk: 1.469819 } as const;
-
+// Diukur dengan tools/measure-courier-ground-speed.mjs (m/s, klip in-place).
 const SET_GROUND_SPEED = {
-  asal: CLIP_GROUND_SPEED,
+  asal: { walk: 1.469819, run: 4.776801, carryWalk: 1.469819 },
   kenney: { walk: 2.286232, run: 3.293431, carryWalk: 2.286232 },
-  quaternius: { walk: 0.86973, run: 0.707833, carryWalk: 0.86973 },
+  quaternius: { walk: 1.462727, run: 4.264873, carryWalk: 1.442195 },
 };
 
+export const CLIP_GROUND_SPEED = SET_GROUND_SPEED[DEFAULT_CHARACTER_SET];
+
 const WALK_INPUT_MAX = 0.6;
-const WALK_MIN = CLIP_GROUND_SPEED.walk * 0.7;
-const WALK_MAX = CLIP_GROUND_SPEED.walk * 1.3;
-const RUN_MIN = CLIP_GROUND_SPEED.run * 0.7;
+const WALK_MIN = SET_GROUND_SPEED.asal.walk * 0.7;
+const WALK_MAX = SET_GROUND_SPEED.asal.walk * 1.3;
+const RUN_MIN = SET_GROUND_SPEED.asal.run * 0.7;
 const JOG_MAX = 4.1;
 const SPRINT_MAX = 5.5;
 
@@ -40,7 +40,7 @@ export function stepFootVelocity(current: GroundVelocity, target: GroundVelocity
 
 export function courierClip(
   state: { riding: boolean; speed: number; carrying: boolean },
-  set: CharacterSet = "asal",
+  set: CharacterSet = DEFAULT_CHARACTER_SET,
 ): {
   clip: Clip;
   timeScale: number;
