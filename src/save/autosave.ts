@@ -1,6 +1,7 @@
 import type { SaveBackend } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession } from "@/types/delivery";
 
 /**
@@ -47,6 +48,9 @@ export function startAutosave(backend: SaveBackend): () => void {
   const saveBeforeLeaving = () => {
     void saveNow(backend, Date.now());
   };
+  const unsubScooter = useGameStateStore.subscribe((state, prev) => {
+    if (state.scooterPaymentRevision !== prev.scooterPaymentRevision) saveBeforeLeaving();
+  });
   const saveWhenHidden = () => {
     if (document.visibilityState === "hidden") saveBeforeLeaving();
   };
@@ -55,6 +59,7 @@ export function startAutosave(backend: SaveBackend): () => void {
 
   return () => {
     unsub();
+    unsubScooter();
     document.removeEventListener("visibilitychange", saveWhenHidden);
     window.removeEventListener("pagehide", saveBeforeLeaving);
   };

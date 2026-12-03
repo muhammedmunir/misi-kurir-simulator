@@ -7,6 +7,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 Vertical slice mudah alih (Pelan 004 & 005).
 
 ### Ditambah
+- **Ekonomi skuter (Pelan 033):** bateri susut mengikut jarak sebenar dan memperlahankan skuter apabila lemah. Bengkel di Meja Sortir menawarkan cas berbayar dan naik taraf muatan, pecutan dan bateri. Pembelian disimpan secara automatik tanpa menukar format simpanan.
 - **Watak low-poly Quaternius (Pelan 031–032):** kurier dan penerima kini watak low-poly yang sepadan dengan dunia (Quaternius, CC0), dengan animasi CC0 sahaja. Bungkusan dipegang dengan dua tangan di hadapan dada, dan naik/turun motor kini beranimasi.
 - **Kerjaya kurier (Pelan 029):** setiap serahan kini mengemas kini statistik dan reputasi (0–100, lima bintang). Serahan terus memberi +2, titip +1; parkir dalam kotak di alamat memberi +1 dan di luar kotak −2. HUD memaparkan bar XP dan bintang, notis `Naik ke Lv.N` muncul bila naik level, dan panel Profil menunjukkan jumlah penghantaran, kadar kejayaan dan pendapatan.
 - **Simpanan tahan muat semula (Pelan 028):** permainan disimpan serta-merta bila tab disembunyikan atau ditutup, dan simpanan terbaharu sentiasa menang walaupun halaman dimuat semula sejurus selepas serahan. Kamera serah terima pada skrin lebar lebih rapat, dan gudang dilukis dengan lebih sedikit draw call (desktop ≤ 89 di semua alamat).

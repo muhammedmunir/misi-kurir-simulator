@@ -94,3 +94,36 @@ it("menyimpan pada hidden dan pagehide hanya sepanjang autosave aktif", async ()
     game.resetGame();
   }
 });
+
+it("menyimpan bateri dan wang selepas cas dan naik taraf, bukan setiap susutan", async () => {
+  const game = useGameStateStore.getState();
+  game.createNewGame("Kurir Ujian");
+  const initialMoney = useGameStateStore.getState().player?.money ?? 0;
+  let latest: unknown = null;
+  const backend: SaveBackend = {
+    async read() {
+      return latest;
+    },
+    async write(data) {
+      latest = structuredClone(data);
+    },
+    async clear() {
+      latest = null;
+    },
+  };
+  const stop = startAutosave(backend);
+  try {
+    game.drainScooter(4000);
+    expect(await backend.read()).toBeNull();
+    expect(game.chargeScooter()).toBe(true);
+    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 1 } });
+    expect(await backend.read()).toHaveProperty("vehicles.0.fuel", 5);
+    expect(game.buyScooterUpgrade("kapasiti")).toBe(true);
+    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 121 } });
+    expect(await backend.read()).toHaveProperty("vehicles.0.specs.cargoCapacity", 26);
+  } finally {
+    stop();
+    useDeliveryStore.getState().reset();
+    game.resetGame();
+  }
+});

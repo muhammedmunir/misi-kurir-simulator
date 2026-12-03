@@ -1,0 +1,74 @@
+import { createSession } from "@/lib/delivery-system";
+import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { scooterOf } from "@/vehicles/scooter-economy";
+import { act } from "react";
+import { type Root, createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { WarehousePanel } from "./WarehousePanel";
+
+let root: Root;
+let container: HTMLDivElement;
+const game = () => useGameStateStore.getState();
+const scooter = () => scooterOf(game().vehicles);
+const button = (label: string) => {
+  const match = [...container.querySelectorAll("button")].find((b) =>
+    (b.ariaLabel ?? b.textContent ?? "").startsWith(label),
+  );
+  if (!match) throw new Error(`Butang tiada: ${label}`);
+  return match;
+};
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  game().createNewGame("Kurir Ujian");
+  useDeliveryStore.setState({ session: { ...createSession(), panelOpen: true } });
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  act(() => root.render(<WarehousePanel />));
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  game().resetGame();
+  useDeliveryStore.getState().reset();
+  vi.unstubAllGlobals();
+});
+
+it("cas penuh dilumpuhkan; cas selepas tunggangan menolak wang dan memulihkan tenaga", () => {
+  const money = game().player?.money ?? Number.NaN;
+  expect(button("Cas bateri").disabled).toBe(true);
+  act(() => {
+    game().drainScooter(4000);
+    game().updatePlayer(() => ({ money: 0 }));
+  });
+  expect(button("Cas bateri · RM 1.00").disabled).toBe(true);
+  act(() => game().updatePlayer(() => ({ money })));
+  expect(button("Cas bateri · RM 1.00").disabled).toBe(false);
+  act(() => button("Cas bateri · RM 1.00").click());
+  expect(game().player?.money).toBe(money - 1);
+  expect(scooter()?.fuel).toBe(5);
+  expect(button("Cas bateri").disabled).toBe(true);
+});
+
+it("memaparkan kesan, membeli sekali setiap klik dan mengunci dana kurang atau tahap maksimum", () => {
+  expect(container.textContent).toContain("Muatan 20 → 26 unit");
+  expect(container.textContent).toContain("Memecut 20% lebih pantas");
+  expect(container.textContent).toContain("Julat penuh 20 → 26 km");
+  const buy = () => button("Naik taraf kapasiti");
+  act(() => game().updatePlayer(() => ({ money: 119 })));
+  expect(buy().disabled).toBe(true);
+  act(() => game().updatePlayer(() => ({ money: 1000 })));
+  expect(buy().disabled).toBe(false);
+  act(() => buy().click());
+  expect(scooter()?.specs.cargoCapacity).toBe(26);
+  expect(game().player?.money).toBe(880);
+  act(() => buy().click());
+  act(() => buy().click());
+  expect(buy().disabled).toBe(true);
+  expect(container.textContent).toContain("Tahap 3/3 · Maksimum");
+  expect(scooter()?.specs.cargoCapacity).toBe(40);
+  expect(game().player?.money).toBe(180);
+});

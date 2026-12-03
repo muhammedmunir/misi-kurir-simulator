@@ -11,20 +11,14 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
   const { bones, parcel } = CHARACTER_SETS[set];
   const joints = root.getObjectsByProperty("type", "Bone");
   const find = (name: string) => joints.find((o) => o.name.replace(/^mixamorig\d*:?/, "") === name);
-  const chest = find("spine1" in bones ? bones.spine1 : bones.spine);
+  const chest = find(bones.spine1);
   const left = find(bones.leftArm);
   const right = find(bones.rightArm);
   if (!chest || !left || !right) return null;
-  const arms =
-    "leftHand" in bones
-      ? ([
-          [left, find(bones.leftForeArm), find(bones.leftHand)],
-          [right, find(bones.rightForeArm), find(bones.rightHand)],
-        ] as const)
-      : ([
-          [left, undefined, undefined],
-          [right, undefined, undefined],
-        ] as const);
+  const arms = [
+    [left, find(bones.leftForeArm), find(bones.leftHand)],
+    [right, find(bones.rightForeArm), find(bones.rightHand)],
+  ] as const;
   const offset = new Vector3(...parcel.offset);
   const scale = new Vector3(1, parcel.height, parcel.depth);
   const center = new Vector3();
@@ -54,9 +48,6 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       // Kekalkan sebahagian ayunan dada tanpa memindahkan seluruh beban pada setiap langkah.
       if (set === "quaternius") center.lerp(carryAnchor, kind === "sack" ? 0.55 : 0.7);
       chestParcelPose(center, offset, scale, out);
-      // Timbunan Kenney perlu ruang di hadapan dagu, tanpa mengalihkan kotak bawah daripada paras siku.
-      if (set === "kenney" && kind === "stack") out.elements[14] += 0.12;
-      if (set === "kenney" && kind === "sack") out.elements[14] += 0.075;
       for (const [i, [upper, lower, hand]] of arms.entries()) {
         const side = i === 0 ? 1 : -1;
         const palmZ = lower ? parcel.palmZ : 0;

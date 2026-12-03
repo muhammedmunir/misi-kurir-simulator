@@ -83,7 +83,8 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Wang & XP daripada penghantaran | Tested | Ujian unit `player.money` / `xp` |
 | Level up | Implemented | Logik `addXP` |
 | Mata wang RM | Not started | Pelan 005 Langkah 0 |
-| Upgrade kenderaan, reputasi | Not started | Logik separa dalam `gamestate.ts`, tiada UI |
+| Reputasi kurier | Tested | Pelan 029: serahan mengubah reputasi, dipaparkan pada HUD dan disimpan. |
+| Ekonomi skuter dan Bengkel (033) | Tested | Bateri susut mengikut jarak; cas dan naik taraf disimpan tanpa perubahan skema v1. Aliran tunggang → cas → naik taraf muatan → muat paket tambahan → sambung simpanan lulus pada Chrome desktop dan emulasi Pixel 7. |
 
 ## Phase 7–9 — Business, Polish, Release
 
@@ -93,5 +94,5 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-12-03 (Pelan 029–032: kerjaya kurier, kawalan sentuh 320 px, pegangan dan motor beranimasi, watak Quaternius CC0)
+**Kemas kini terakhir:** 2026-12-03 (Pelan 033: ekonomi skuter dan Bengkel, bingkai serah terima potret, pendekatan motor dan pembuangan Kenney Mini Characters)
 **Versi:** 0.0.0-alpha

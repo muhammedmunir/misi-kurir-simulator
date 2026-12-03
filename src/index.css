@@ -312,6 +312,32 @@ select {
   width: 100%;
 }
 
+.wh-workshop {
+  flex: 0 0 auto;
+  border-top: 1px solid var(--color-border);
+}
+
+.wh-workshop > summary {
+  min-height: 48px;
+  padding: 14px 4px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wh-workshop > .wh-list {
+  margin-top: 8px;
+}
+
+/* Meja sortir dan Bengkel berkongsi satu permukaan tatal. */
+.wh-panel[aria-label="Gudang: meja sortir"] {
+  scroll-padding-top: 84px;
+}
+
+.wh-panel[aria-label="Gudang: meja sortir"] > .wh-list {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
 .wh-list {
   list-style: none;
   overflow-y: auto;
