@@ -331,6 +331,12 @@ select {
 /* Meja sortir dan Bengkel berkongsi satu permukaan tatal. */
 .wh-panel[aria-label="Gudang: meja sortir"] {
   scroll-padding-top: 84px;
+  padding-top: 0;
+}
+
+.wh-panel[aria-label="Gudang: meja sortir"] > .wh-panel__head {
+  flex: 0 0 auto;
+  padding-top: 16px;
 }
 
 .wh-panel[aria-label="Gudang: meja sortir"] > .wh-list {
@@ -673,4 +679,69 @@ select {
     border-bottom: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
   }
+}
+
+.express-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.express-badge {
+  display: inline-block;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #ffcb74;
+  color: #281801;
+  font: 800 10px / 1.3 var(--font-display);
+  vertical-align: middle;
+}
+
+.express-timer {
+  color: #ffcb74;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.express-timer[data-warning="true"] {
+  color: #ffa5a0;
+}
+
+.mission-notice:not(:empty) {
+  position: absolute;
+  z-index: 1002;
+  top: calc(68px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 12px;
+  border: 1px solid #ffcb74;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: #ffcb74;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mission-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.mission-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mission-list small {
+  color: var(--color-text-muted);
 }

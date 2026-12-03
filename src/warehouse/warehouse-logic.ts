@@ -1,3 +1,4 @@
+import { EXPRESS_MIN_REPUTATION } from "@/delivery/express";
 import { type CargoLimits, createManifest, loadPacket } from "@/delivery/manifest";
 import { advance, createPacket } from "@/delivery/packet";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
@@ -26,6 +27,7 @@ export function generateInbound(
   senderAddress: string,
   deps: Deps,
   now: number,
+  reputation = 0,
 ): { packets: Packet[]; targets: Record<string, string> } {
   const packets: Packet[] = [];
   const targets: Record<string, string> = {};
@@ -51,6 +53,7 @@ export function generateInbound(
       codAmount,
       now,
     });
+    if (reputation >= EXPRESS_MIN_REPUTATION && deps.rng() < 0.2) p.priority = "express";
     packets.push(p);
     targets[p.id] = dest.id;
   }

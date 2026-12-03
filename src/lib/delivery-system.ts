@@ -153,7 +153,7 @@ export function interact(
   zone: DeliveryZone | null,
   now: number,
   deps: Deps,
-  ctx?: { onFoot: boolean; nextCustomer?: CustomerMood },
+  ctx?: { onFoot: boolean; nextCustomer?: CustomerMood; reputation?: number },
 ): { result: DeliveryResult; session: DeliverySession } {
   // Default: no context = onFoot is false (not inferred from zone type).
   const flag = ctx?.onFoot ?? false;
@@ -189,7 +189,7 @@ export function interact(
 
     let next: DeliverySession = { ...session, panelOpen: true, cooldownUntil: now + 300 };
     if (next.inbound.length === 0 && next.cargo.length === 0) {
-      const batch = generateInbound(INBOUND_BATCH, DESTINATIONS, zone.name, deps, now);
+      const batch = generateInbound(INBOUND_BATCH, DESTINATIONS, zone.name, deps, now, ctx?.reputation);
       next = { ...next, inbound: batch.packets, targets: { ...next.targets, ...batch.targets } };
     }
     return { result: { action: "open_warehouse", message: "Gudang dibuka" }, session: next };

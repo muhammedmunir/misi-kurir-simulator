@@ -157,6 +157,10 @@ function TouchControls() {
     touchInput.joystick.active = false;
   };
 
+  // Naik/turun motor bermula semasa ditekan; panel dibuka selepas ketikan selesai.
+  const motorAction = action.label === "NAIK MOTOR" || action.label === "TURUN MOTOR";
+  const pressedMotor = useRef(false);
+
   const setBrake = (on: boolean) => {
     touchInput.brake = on;
     setBraking(on);
@@ -178,8 +182,14 @@ function TouchControls() {
           className="touch-btn touch-btn--action"
           disabled={!action.enabled}
           onPointerDown={(e) => {
+            pressedMotor.current = motorAction && e.button === 0 && e.isPrimary;
+            if (!pressedMotor.current) return;
             e.preventDefault();
-            if (action.enabled) performInteract();
+            performInteract();
+          }}
+          onClick={(e) => {
+            if (e.detail === 0 || !pressedMotor.current) performInteract();
+            pressedMotor.current = false;
           }}
         >
           {action.label}

@@ -85,6 +85,8 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Mata wang RM | Not started | Pelan 005 Langkah 0 |
 | Reputasi kurier | Tested | Pelan 029: serahan mengubah reputasi, dipaparkan pada HUD dan disimpan. |
 | Ekonomi skuter dan Bengkel (033) | Tested | Bateri susut mengikut jarak; cas dan naik taraf disimpan tanpa perubahan skema v1. Aliran tunggang → cas → naik taraf muatan → muat paket tambahan → sambung simpanan lulus pada Chrome desktop dan emulasi Pixel 7. |
+| Paket ekspres, bonus reputasi dan misi harian (034) | Tested | Paket ekspres berhad masa; reputasi menaikkan ganjaran. Misi harian memberi wang dan XP sekali sahaja serta kekal selepas muat semula. Simpanan v1 tanpa misi masih diterima. |
+| Meja Sortir dan Bengkel pada telefon (034) | Tested | Tajuk kekal kelihatan semasa tatal potret; butang terakhir Bengkel boleh diketuk dan pembelian bateri berjaya dalam landskap pada emulasi Pixel 7. |
 
 ## Phase 7–9 — Business, Polish, Release
 
@@ -94,5 +96,5 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-12-03 (Pelan 033: ekonomi skuter dan Bengkel, bingkai serah terima potret, pendekatan motor dan pembuangan Kenney Mini Characters)
+**Kemas kini terakhir:** 2026-12-03 (Pelan 034: paket ekspres, bonus reputasi, misi harian serta kemasan Meja Sortir dan Bengkel)
 **Versi:** 0.0.0-alpha

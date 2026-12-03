@@ -2,6 +2,7 @@ import { reputationStars } from "@/career/reputation";
 import { HandoverPanel } from "@/delivery/HandoverPanel";
 import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
 import { ProfilePanel } from "@/delivery/ProfilePanel";
+import { expressDeadline } from "@/delivery/express";
 import { nextTargetZone, pendingCargo } from "@/lib/delivery-system";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
@@ -17,10 +18,33 @@ import { useEffect, useState } from "react";
 import { playerState } from "./3d/PlayerController";
 import { shouldShowTouchControls } from "./TouchJoystick";
 
+function ExpressTimer({ deadline }: { deadline: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, []);
+  const remaining = Math.max(0, deadline - now);
+  const seconds = Math.ceil(remaining / 1000);
+  const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  return (
+    <span
+      className="express-timer"
+      data-warning={remaining < 60_000}
+      role="timer"
+      aria-label={`Baki masa ekspres: ${clock}`}
+    >
+      {remaining === 0 ? "Lewat · " : ""}
+      {clock}
+    </span>
+  );
+}
+
 export function HUD() {
   const navigate = useSceneStore((s) => s.navigate);
   const currentScene = useSceneStore((s) => s.currentScene);
   const player = useGameStateStore((s) => s.player);
+  const missionNotice = useGameStateStore((s) => s.missionNotice);
   const minutes = useGameStateStore((s) => Math.floor(s.worldMinutes));
   const clock = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   const session = useDeliveryStore((s) => s.session);
@@ -36,6 +60,7 @@ export function HUD() {
   const hasPacket = pending.length > 0 || session.phase === "loading";
   const nextPacket = pending[0] ?? null;
   const targetZone = nextTargetZone(session);
+  const deadline = nextPacket ? expressDeadline(nextPacket) : null;
   const interactionMessage = session.interactionMessage;
   const completeMessage = session.completeMessage;
 
@@ -84,6 +109,12 @@ export function HUD() {
     const t = window.setTimeout(() => setLevelUpNotice(null), 3000);
     return () => window.clearTimeout(t);
   }, [levelUpNotice]);
+
+  useEffect(() => {
+    if (!missionNotice) return;
+    const id = window.setTimeout(() => useGameStateStore.setState({ missionNotice: null }), 5500);
+    return () => window.clearTimeout(id);
+  }, [missionNotice]);
 
   // Profile panel: stop player movement while open
   useEffect(() => {
@@ -282,6 +313,8 @@ export function HUD() {
         </output>
       )}
 
+      <output className="mission-notice">{missionNotice?.text}</output>
+
       {/* Bottom */}
       {currentScene === Scene.GAME && (
         <div
@@ -362,6 +395,12 @@ export function HUD() {
                   Seterusnya: {targetZone.name} ({nextPacket.receiverName})
                 </p>
                 <p style={{ fontSize: "11px", color: "#8888a0", margin: "0 0 2px" }}>{nextPacket.trackingNumber}</p>
+                {nextPacket.priority === "express" && (
+                  <div className="express-info">
+                    <span className="express-badge">EKSPRES</span>
+                    {deadline !== null && <ExpressTimer key={nextPacket.id} deadline={deadline} />}
+                  </div>
+                )}
               </>
             )}
             {completeMessage && (

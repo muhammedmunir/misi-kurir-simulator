@@ -1,3 +1,4 @@
+import { isMissionComplete, missionLabels } from "@/career/missions";
 import { reputationStars } from "@/career/reputation";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
@@ -5,6 +6,7 @@ import { useEffect } from "react";
 
 export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const player = useGameStateStore((s) => s.player);
+  const career = useGameStateStore((s) => s.career);
 
   // Escape to close
   useEffect(() => {
@@ -36,6 +38,23 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
       </header>
 
       <div className="wh-profile">
+        <section className="wh-profile__section">
+          <h3>Misi harian · Hari {career.day + 1}</h3>
+          <ul className="mission-list">
+            {career.missions.map((mission) => (
+              <li key={mission.kind}>
+                <strong>{missionLabels[mission.kind]}</strong>
+                <span>
+                  {isMissionComplete(mission) ? "Siap · " : ""}
+                  {mission.progress}/{mission.target}
+                </span>
+                <small>
+                  {formatRinggit(mission.rewardMoney)} · {mission.rewardXp} XP
+                </small>
+              </li>
+            ))}
+          </ul>
+        </section>
         <div className="wh-profile__section">
           <h3
             style={{

@@ -1,0 +1,157 @@
+import { expect, test } from "@playwright/test";
+import type { Career } from "../../src/career/missions";
+import type { Player } from "../../src/types/game";
+
+test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, isMobile }, info) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(() => { Math.random = () => 0.1; });
+  await page.goto(isMobile ? "/?touch=1" : "/");
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  const state = () => page.evaluate(() => window.__mks?.state());
+  const read = () => page.evaluate(() => {
+    const { player, career } = window.__mks!.store!.getState() as { player: Player; career: Career };
+    return { player, career };
+  });
+  await expect.poll(state).toBeDefined();
+  await page.evaluate(() => {
+    const game = window.__mks!.store!.getState() as { updatePlayer(fn: () => Partial<Player>): void };
+    game.updatePlayer(() => ({ reputation: 20 }));
+    window.__mks!.goTo("zone-pickup-1");
+  });
+  const act = async (label: string) => {
+    await expect.poll(async () => (await state())?.actionLabel, { timeout: 15_000 }).toBe(label);
+    if (isMobile) await page.getByRole("button", { name: label, exact: true }).tap();
+    else await page.keyboard.press("KeyE");
+  };
+  const shot = async (name: string) => {
+    if (process.env.CAPTURE_034 === "1") await page.screenshot({ path: `.playwright-mcp/plan-034/${name}-${info.project.name}.png` });
+  };
+  // parkAt menghadap +X; kanan skrin membawa watak ke +Z, kiri ke pintu (-Z).
+  const cdp = isMobile ? await page.context().newCDPSession(page) : null;
+  const walk = async (right: boolean, label: string) => {
+    const start = (await state())!.pos.z;
+    const key = right ? "KeyD" : "KeyA";
+    if (cdp) {
+      const box = (await page.locator(".touch-stick").boundingBox())!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: x + (right ? 42 : -42), y }],
+      });
+    } else await page.keyboard.down(key);
+    try {
+      await expect.poll(async () => (await state())?.actionLabel, { timeout: 25_000, intervals: [100] }).toBe(label);
+    } finally {
+      if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      else await page.keyboard.up(key);
+    }
+    expect(((await state())!.pos.z - start) * (right ? 1 : -1)).toBeGreaterThan(1);
+  };
+  const before = (await read()).player.money;
+  await act("BUKA GUDANG");
+  const panel = page.getByRole("region", { name: "Gudang: meja sortir" });
+  await expect(panel.getByText("EKSPRES", { exact: true }).first()).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await panel.getByRole("button", { name: "Imbas", exact: true }).first().click();
+    await panel.getByRole("button", { name: "Muat", exact: true }).first().click();
+  }
+  await panel.getByRole("button", { name: "Berangkat (2 paket)" }).click();
+  await expect(page.getByRole("timer", { name: /Baki masa ekspres: \d\d:\d\d/ })).toBeVisible();
+  await shot("hud-ekspres");
+  const [first, second] = (await state())!.cargo;
+  expect(second.target).toBe(first.target);
+  const calls = await page.evaluate(() => window.__mks!.renderInfo()!.calls);
+  expect(calls).toBeGreaterThan(0);
+  expect(calls).toBeLessThanOrEqual(isMobile ? 80 : 110);
+  console.log(`[${info.project.name}] calls=${calls}`);
+  await page.evaluate(() => window.__mks!.goToMotor());
+  await act("LETAK DALAM MOTOR");
+  await page.evaluate((id) => window.__mks!.parkAt(id), first.target);
+  for (const [index, packet] of [first, second].entries()) {
+    if (index > 0) await walk(true, "AMBIL PAKET");
+    await act("AMBIL PAKET");
+    const held = (await state())!.carry[0];
+    await page.evaluate(() => window.__mks!.setNextCustomer("home"));
+    await walk(false, "SERAH PAKET");
+    await act("SERAH PAKET");
+    const handover = page.getByRole("dialog", { name: "Panel Serah Terima" });
+    await expect(handover.getByRole("button", { name: "Ambil bukti", exact: true })).toBeEnabled();
+    const press = async (name: string) => {
+      const button = handover.getByRole("button", { name, exact: true });
+      if (isMobile) await button.tap({ timeout: 15_000 });
+      else await button.click({ timeout: 15_000 });
+    };
+    await press("Ambil bukti");
+    await expect(handover.getByRole("button", { name: "Bukti: foto diambil" })).toBeDisabled();
+    const banknote = packet.cod <= 20 ? 20 : packet.cod <= 50 ? 50 : 100;
+    await press(`Baki ${(banknote - packet.cod).toFixed(2)}`);
+    await expect(handover.getByText(/^COD diterima:/)).toBeVisible();
+    await press("Serahkan paket");
+    await expect.poll(async () => (await state())?.cargo.find((p) => p.id === held)?.status).toBe("delivered");
+    const { player, career } = await read();
+    expect(player.money).toBeCloseTo(before + 4.73 * (index + 1) + (index === 1 ? 8 : 0), 2);
+    expect(career.missions.find((m) => m.kind === "delivered")?.progress).toBe(index + 1);
+  }
+  await expect(page.getByRole("status").filter({ hasText: /Misi selesai: Kutip bayaran COD/ })).toBeVisible();
+  await shot("notis-misi");
+  const completed = await read();
+  await page.getByRole("button", { name: "Profil kurier" }).click();
+  await expect(page.getByText("Siap · 2/2", { exact: true })).toBeVisible();
+  await shot("profil-misi");
+  await page.getByRole("region", { name: "Profil Kurier" }).getByRole("button", { name: "Tutup" }).click();
+  await page.evaluate(() => window.__mks!.goTo("zone-pickup-1"));
+  await act("TUTUP MANIFEST");
+  await expect(page.getByText("Misi harian siap", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
+  await shot("ringkasan-manifest");
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByText("Tersimpan", { exact: true })).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: /Teruskan/ }).click();
+  await expect.poll(async () => (await read()).player.money).toBe(completed.player.money);
+  expect((await read()).career).toEqual(completed.career);
+});
+
+test("Meja Sortir potret dan butang terakhir Bengkel landskap", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "Semakan susun atur dan input sentuh telefon");
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("/?touch=1");
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  await page.evaluate(() => window.__mks!.goTo("zone-pickup-1"));
+  await page.getByRole("button", { name: "BUKA GUDANG", exact: true }).tap();
+  const panel = page.getByRole("region", { name: "Gudang: meja sortir" });
+  const header = panel.locator(".wh-panel__head");
+  const top = (await header.boundingBox())!.y;
+  await panel.evaluate((el) => { el.scrollTop = 120; });
+  expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect((await header.boundingBox())!.y).toBeCloseTo(top, 0);
+  expect(await header.evaluate((el) => {
+    const title = el.querySelector(".wh-panel__title")!.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(title.x + title.width / 2, title.y + title.height / 2));
+  })).toBe(true);
+  if (process.env.CAPTURE_034 === "1") {
+    await page.screenshot({ path: ".playwright-mcp/plan-034/gudang-360-selepas.png" });
+  }
+
+  await page.setViewportSize({ width: 640, height: 360 });
+  await panel.getByText("Bengkel", { exact: true }).tap();
+  const upgrade = panel.getByRole("button", { name: "Naik taraf bateri", exact: true });
+  await upgrade.scrollIntoViewIfNeeded();
+  await expect(upgrade).toBeInViewport({ ratio: 1 });
+  await upgrade.tap({ trial: true });
+  if (process.env.CAPTURE_034 === "1") {
+    await page.screenshot({ path: ".playwright-mcp/plan-034/bengkel-landskap.png" });
+  }
+  const balance = () => page.evaluate(() => window.__mks!.state().money!);
+  const before = await balance();
+  await upgrade.tap();
+  expect(await balance()).toBeLessThan(before);
+  await expect(upgrade.locator("..")).toContainText(/Tahap 1\//);
+});

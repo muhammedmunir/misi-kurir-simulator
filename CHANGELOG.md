@@ -7,6 +7,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 Vertical slice mudah alih (Pelan 004 & 005).
 
 ### Ditambah
+- **Kerjaya dan misi harian (Pelan 034):** apabila reputasi mencapai 20, Meja Sortir boleh menawarkan paket ekspres dengan had empat minit. Serahan tepat masa mendapat gandaan ganjaran, dan reputasi menaikkan pendapatan sehingga 25%. Misi harian memberi wang dan XP; kemajuan dipaparkan dalam Profil dan kekal selepas muat semula. Simpanan v1 lama masih boleh dimuat.
 - **Ekonomi skuter (Pelan 033):** bateri susut mengikut jarak sebenar dan memperlahankan skuter apabila lemah. Bengkel di Meja Sortir menawarkan cas berbayar dan naik taraf muatan, pecutan dan bateri. Pembelian disimpan secara automatik tanpa menukar format simpanan.
 - **Watak low-poly Quaternius (Pelan 031–032):** kurier dan penerima kini watak low-poly yang sepadan dengan dunia (Quaternius, CC0), dengan animasi CC0 sahaja. Bungkusan dipegang dengan dua tangan di hadapan dada, dan naik/turun motor kini beranimasi.
 - **Kerjaya kurier (Pelan 029):** setiap serahan kini mengemas kini statistik dan reputasi (0–100, lima bintang). Serahan terus memberi +2, titip +1; parkir dalam kotak di alamat memberi +1 dan di luar kotak −2. HUD memaparkan bar XP dan bintang, notis `Naik ke Lv.N` muncul bila naik level, dan panel Profil menunjukkan jumlah penghantaran, kadar kejayaan dan pendapatan.
@@ -55,6 +56,7 @@ Vertical slice mudah alih (Pelan 004 & 005).
 - **Prestasi:** bangunan dan jalan dilukis dengan instancing (`2ad40f8`). Draw call di kedudukan mula turun daripada 265 ke 51–78 (desktop) dan daripada 127–145 ke 25–40 (emulasi Pixel 7); susun atur bandar tidak berubah.
 
 ### Dibaiki
+- **Gudang telefon (Pelan 034):** tajuk Meja Sortir kekal di atas semasa senarai ditatal. Bengkel berkongsi ruang tatal panel supaya naik taraf bateri boleh dicapai dalam landskap.
 - **Semakan akhir Pelan 016–024:** wayar elektrik kini kabel nipis yang melendut antara tiang (model Kenney yang diregang 20 m menjadi gumpalan hitam). Lampu skuter hanya menyala ketika ditunggang, bukan semasa diparkir. Kamera berjalan kaki yang masuk ke dalam rumah kini menyorok rumah itu sepenuhnya, bukan menutup skrin dengan lapisan lutsinar.
 - **Dunia (B28, B29):** dinding hitam gergasi (Terrain yang tegak) dibuang, dan jalan utara–selatan yang berdiri tegak sebagai dinding kini rata. Separuh rangkaian jalan sebelum ini tidak wujud.
 - **Kamera motor (B27):** kamera kini dikemas kini selepas motor bergerak dalam setiap frame, dengan redaman yang tidak bergantung pada FPS. Ini mengurangkan gegaran semasa memandu (Pelan 007b).

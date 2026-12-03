@@ -9,7 +9,6 @@ import { saveBackends } from "@/save/backend";
 import { useGameStateStore } from "@/store/gamestate";
 import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
 import { WarehousePanel } from "@/warehouse/WarehousePanel";
-import { advanceTime } from "@/world/daytime";
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -45,7 +44,7 @@ export function GameScene3D() {
       const now = performance.now();
       const seconds = (now - last) / 1000;
       last = now;
-      useGameStateStore.setState((s) => ({ worldMinutes: advanceTime(s.worldMinutes, seconds) }));
+      useGameStateStore.getState().advanceWorldClock(seconds);
     }, 500);
     return () => window.clearInterval(timer);
   }, [contextLost]);

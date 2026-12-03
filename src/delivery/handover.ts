@@ -1,6 +1,7 @@
 import { rollDeliveryReward } from "@/data/economy";
 import { codCollectedTotal } from "@/delivery/cod";
 import { canCollectCustomerCod } from "@/delivery/customer";
+import { EXPRESS_MULTIPLIER, expressOutcome, reputationBonusPercent, rewardWithBonuses } from "@/delivery/express";
 import { closeManifest, isCarrying } from "@/delivery/manifest";
 import { transition } from "@/delivery/packet";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
@@ -18,6 +19,7 @@ function deliverPacket(
   deps: Deps,
   toNeighbour: boolean,
   discounted: boolean,
+  reputation: number,
 ): { session: DeliverySession; result: DeliveryResult } {
   const receiver = toNeighbour ? "jiran" : packet.receiverName;
   const reason = toNeighbour ? "Paket diserahkan kepada jiran" : "Paket diserahkan kepada penerima";
@@ -28,7 +30,14 @@ function deliverPacket(
   if (discounted && packet.paymentMethod === "cod") delivered.codCollected = false;
   const cargo = session.cargo.map((p) => (p.id === packet.id ? delivered : p));
   const baseReward = rollDeliveryReward(deps.rng);
-  const reward = discounted ? (baseReward * 80) / 100 : baseReward;
+  const express = expressOutcome(packet, now);
+  const reward = rewardWithBonuses(discounted ? baseReward * 0.8 : baseReward, { express, reputation });
+  const bonuses: string[] = [];
+  const reputationBonus = reputationBonusPercent(reputation);
+  if (express === "tepat") bonuses.push(`ekspres +${Math.round((EXPRESS_MULTIPLIER - 1) * 100)}%`);
+  if (express === "lewat") bonuses.push("ekspres lewat: −1 reputasi");
+  else if (reputationBonus) bonuses.push(`reputasi +${reputationBonus}%`);
+  const bonusText = bonuses.length ? ` (${bonuses.join(", ")})` : "";
   const xpReward = 25 + Math.floor(deps.rng() * 25);
   const tally = {
     earned: session.tally.earned + reward,
@@ -44,7 +53,7 @@ function deliverPacket(
     interactionMessage: null,
     interactionMessageTime: null,
   };
-  let message = `Diserahkan kepada ${receiver}! ${formatRinggit(reward)} | +${xpReward} XP`;
+  let message = `Diserahkan kepada ${receiver}! ${formatRinggit(reward)}${bonusText} | +${xpReward} XP`;
 
   if (left === 0) {
     next.phase = "returning";
@@ -96,6 +105,7 @@ export function completeHandover(
   session: DeliverySession,
   now: number,
   deps: Deps,
+  reputation = 0,
 ): { result: DeliveryResult; session: DeliverySession } {
   if (!session.handover) {
     return { result: { action: "nothing", message: "Tiada serah terima aktif" }, session };
@@ -132,6 +142,7 @@ export function completeHandover(
     deps,
     titip || mood === "neighbour",
     titip,
+    reputation,
   );
   // Paket berpindah dari tangan kurier kepada penerima.
   const carry = (delivered.carry ?? []).filter((id) => id !== packet.id);

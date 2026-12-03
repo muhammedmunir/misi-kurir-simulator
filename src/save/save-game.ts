@@ -1,3 +1,4 @@
+import { careerForMinutes } from "@/career/missions";
 import { flushScooterDistance, restoreWorld } from "@/components/3d/PlayerController";
 import { createSession } from "@/lib/delivery-system";
 import type { SaveBackend } from "@/save/backend";
@@ -55,6 +56,8 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
     vehicles: save.vehicles,
     settings: { ...save.settings, rainMode: state.rainModeOverride ?? save.settings.rainMode },
     worldMinutes: save.worldMinutes,
+    career: save.career ?? careerForMinutes(save.worldMinutes),
+    missionNotice: null,
     isNewGame: false,
   }));
 

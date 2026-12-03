@@ -1,6 +1,14 @@
+import {
+  type Career,
+  type MissionEvent,
+  advanceMission,
+  careerForMinutes,
+  isMissionComplete,
+  missionLabels,
+} from "@/career/missions";
 import { applyDeliveryOutcome } from "@/career/reputation";
 import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
-import { generateId } from "@/lib/utils";
+import { formatRinggit, generateId } from "@/lib/utils";
 import type { Delivery, GameSettings, Manifest, Player, Vehicle } from "@/types/game";
 import {
   SCOOTER_BASE_ACCEL,
@@ -10,7 +18,7 @@ import {
   drainBattery,
   scooterOf,
 } from "@/vehicles/scooter-economy";
-import { START_MINUTES } from "@/world/daytime";
+import { MINUTES_PER_DAY, START_MINUTES, advanceTime } from "@/world/daytime";
 import { create } from "zustand";
 
 // ─── Default / factory ────────────────────────────────────────────
@@ -168,6 +176,17 @@ export const DEFAULT_VEHICLES: Vehicle[] = [
 
 // ─── Game store ───────────────────────────────────────────────────
 
+function withXP(player: Player, amount: number): Player {
+  let xp = player.xp + amount;
+  let { level, xpToNext } = player;
+  while (xp >= xpToNext) {
+    xp -= xpToNext;
+    level++;
+    xpToNext = Math.floor(xpToNext * 1.3);
+  }
+  return { ...player, xp, level, xpToNext, updatedAt: Date.now() };
+}
+
 interface GameState {
   player: Player | null;
   vehicles: Vehicle[];
@@ -175,6 +194,10 @@ interface GameState {
   activeDelivery: Delivery | null;
   settings: GameSettings;
   worldMinutes: number;
+  career: Career;
+  missionNotice: { text: string } | null;
+  advanceWorldClock: (seconds: number) => void;
+  recordMissionEvents: (events: readonly MissionEvent[]) => void;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
   scooterPaymentRevision: number;
@@ -217,6 +240,45 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   activeDelivery: null,
   settings: createSettings(),
   worldMinutes: START_MINUTES,
+  career: careerForMinutes(START_MINUTES),
+  missionNotice: null,
+  advanceWorldClock: (seconds) =>
+    set((state) => {
+      const absoluteMinutes = state.career.day * MINUTES_PER_DAY + state.worldMinutes + seconds;
+      const worldMinutes = advanceTime(state.worldMinutes, seconds);
+      if (Math.floor(absoluteMinutes / MINUTES_PER_DAY) === state.career.day) return { worldMinutes };
+      return { worldMinutes, career: careerForMinutes(absoluteMinutes), missionNotice: null };
+    }),
+  recordMissionEvents: (events) =>
+    set((state) => {
+      if (!state.player) return state;
+      const notices: string[] = [];
+      let money = 0;
+      let xp = 0;
+      const missions = state.career.missions.map((mission) => {
+        const next = events.reduce(advanceMission, mission);
+        if (next !== mission && isMissionComplete(next)) {
+          money += next.rewardMoney;
+          xp += next.rewardXp;
+          notices.push(
+            `Misi selesai: ${missionLabels[next.kind]} +${formatRinggit(next.rewardMoney)} +${next.rewardXp} XP`,
+          );
+        }
+        return next;
+      });
+      if (missions.every((mission, i) => mission === state.career.missions[i])) return state;
+      const career = { ...state.career, missions };
+      if (!notices.length) return { career };
+      return {
+        career,
+        player: {
+          ...withXP(state.player, xp),
+          money: state.player.money + money,
+          totalEarnings: state.player.totalEarnings + money,
+        },
+        missionNotice: { text: notices.join(" · ") },
+      };
+    }),
   rainModeOverride: null,
   isNewGame: true,
   scooterPaymentRevision: 0,
@@ -229,6 +291,8 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       activeDelivery: null,
       settings: { ...createSettings(), rainMode: state.settings.rainMode },
       worldMinutes: START_MINUTES,
+      career: careerForMinutes(START_MINUTES),
+      missionNotice: null,
       isNewGame: false,
     }));
   },
@@ -309,31 +373,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     });
   },
 
-  addXP: (amount: number) => {
-    set((state) => {
-      if (!state.player) return state;
-      let newXP = state.player.xp + amount;
-      let newLevel = state.player.level;
-      let xpToNext = state.player.xpToNext;
-
-      // Level up loop
-      while (newXP >= xpToNext) {
-        newXP -= xpToNext;
-        newLevel++;
-        xpToNext = Math.floor(xpToNext * 1.3);
-      }
-
-      return {
-        player: {
-          ...state.player,
-          xp: newXP,
-          level: newLevel,
-          xpToNext,
-          updatedAt: Date.now(),
-        },
-      };
-    });
-  },
+  addXP: (amount) => set((state) => (state.player ? { player: withXP(state.player, amount) } : state)),
 
   selectVehicle: (vehicleId: string) => {
     set((state) => {
@@ -418,6 +458,8 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       activeDelivery: null,
       settings: createSettings(),
       worldMinutes: START_MINUTES,
+      career: careerForMinutes(START_MINUTES),
+      missionNotice: null,
       rainModeOverride: null,
       isNewGame: true,
     });

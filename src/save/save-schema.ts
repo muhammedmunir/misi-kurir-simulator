@@ -1,3 +1,4 @@
+import { type Career, dailyMissions } from "@/career/missions";
 import { type WorldState, getWorldState } from "@/components/3d/PlayerController";
 import { PACKET_TRANSITIONS } from "@/delivery/packet";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
@@ -20,6 +21,7 @@ export interface SaveV1 {
   version: 1;
   savedAt: number;
   worldMinutes: number;
+  career?: Career;
   player: Player;
   vehicles: Vehicle[];
   settings: GameSettings;
@@ -53,6 +55,7 @@ export function buildSave(now: number): SaveV1 {
     version: SAVE_VERSION,
     savedAt: now,
     worldMinutes: gameState.worldMinutes,
+    career: gameState.career,
     player: gameState.player,
     vehicles: gameState.vehicles,
     settings: gameState.settings,
@@ -75,6 +78,30 @@ function isBoolean(b: unknown): b is boolean {
 
 function isObject(o: unknown): o is Record<string, unknown> {
   return typeof o === "object" && o !== null && !Array.isArray(o);
+}
+
+function isCareer(value: unknown): value is Career {
+  if (!isObject(value) || !isFiniteNumber(value.day) || !Number.isSafeInteger(value.day) || value.day < 0) return false;
+  if (!Array.isArray(value.missions)) return false;
+  const expected = dailyMissions(value.day);
+  return (
+    value.missions.length === expected.length &&
+    expected.every((template) => {
+      const matches = (value.missions as unknown[]).filter((m) => isObject(m) && m.kind === template.kind);
+      const mission = matches[0];
+      return (
+        matches.length === 1 &&
+        isObject(mission) &&
+        mission.target === template.target &&
+        mission.rewardMoney === template.rewardMoney &&
+        mission.rewardXp === template.rewardXp &&
+        isFiniteNumber(mission.progress) &&
+        Number.isInteger(mission.progress) &&
+        mission.progress >= 0 &&
+        mission.progress <= template.target
+      );
+    })
+  );
 }
 
 function isArray<T>(a: unknown, check?: (item: unknown) => item is T): a is T[] {
@@ -194,6 +221,8 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
 
   if (!isArray(raw.vehicles)) return { ok: false, error: "Kenderaan tidak sah" };
   if (!isObject(raw.settings)) return { ok: false, error: "Tetapan tidak sah" };
+
+  if (raw.career !== undefined && !isCareer(raw.career)) return { ok: false, error: "Misi harian tidak sah" };
 
   const worldMinutes = raw.worldMinutes === undefined ? START_MINUTES : raw.worldMinutes;
   if (!isFiniteNumber(worldMinutes) || worldMinutes < 0 || worldMinutes >= MINUTES_PER_DAY) {
