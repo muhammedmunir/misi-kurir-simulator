@@ -2,6 +2,14 @@ import { applyDeliveryOutcome } from "@/career/reputation";
 import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
 import { generateId } from "@/lib/utils";
 import type { Delivery, GameSettings, Manifest, Player, Vehicle } from "@/types/game";
+import {
+  SCOOTER_BASE_ACCEL,
+  type ScooterUpgradeKind,
+  applyScooterUpgrade,
+  chargeCost,
+  drainBattery,
+  scooterOf,
+} from "@/vehicles/scooter-economy";
 import { START_MINUTES } from "@/world/daytime";
 import { create } from "zustand";
 
@@ -58,7 +66,7 @@ export const DEFAULT_VEHICLES: Vehicle[] = [
     price: VEHICLE_PRICES.matic,
     specs: {
       maxSpeed: 60,
-      acceleration: 0.6,
+      acceleration: SCOOTER_BASE_ACCEL,
       handling: 0.8,
       fuelCapacity: 5,
       cargoCapacity: 20,
@@ -169,12 +177,16 @@ interface GameState {
   worldMinutes: number;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
+  scooterPaymentRevision: number;
 
   // Player actions
   createNewGame: (name: string) => void;
   updatePlayer: (updater: (p: Player) => Partial<Player>) => void;
   addMoney: (amount: number) => void;
-  spendMoney: (amount: number) => boolean;
+  spendMoney: (amount: number, vehicle?: Vehicle) => boolean;
+  drainScooter: (metres: number) => boolean;
+  chargeScooter: () => boolean;
+  buyScooterUpgrade: (kind: ScooterUpgradeKind) => boolean;
   addXP: (amount: number) => void;
   recordDeliveryOutcome: (args: { success: boolean; reputation: number }) => void;
 
@@ -198,7 +210,7 @@ interface GameState {
   resetGame: () => void;
 }
 
-export const useGameStateStore = create<GameState>((set) => ({
+export const useGameStateStore = create<GameState>((set, get) => ({
   player: null,
   vehicles: DEFAULT_VEHICLES,
   activeManifest: null,
@@ -207,6 +219,7 @@ export const useGameStateStore = create<GameState>((set) => ({
   worldMinutes: START_MINUTES,
   rainModeOverride: null,
   isNewGame: true,
+  scooterPaymentRevision: 0,
 
   createNewGame: (name: string) => {
     set((state) => ({
@@ -243,13 +256,18 @@ export const useGameStateStore = create<GameState>((set) => ({
     });
   },
 
-  spendMoney: (amount: number) => {
+  spendMoney: (amount, vehicle) => {
     let result = false;
     set((state) => {
       if (!state.player) return state;
-      if (state.player.money < amount) return state;
+      if (!Number.isFinite(amount) || amount < 0 || state.player.money < amount) return state;
+      if (vehicle && !state.vehicles.some((v) => v.id === vehicle.id)) return state;
       result = true;
       return {
+        ...(vehicle && {
+          vehicles: state.vehicles.map((v) => (v.id === vehicle.id ? vehicle : v)),
+          scooterPaymentRevision: state.scooterPaymentRevision + 1,
+        }),
         player: {
           ...state.player,
           money: state.player.money - amount,
@@ -258,6 +276,30 @@ export const useGameStateStore = create<GameState>((set) => ({
       };
     });
     return result;
+  },
+
+  drainScooter: (metres) => {
+    const scooter = scooterOf(get().vehicles);
+    if (!scooter) return false;
+    const fuel = drainBattery(scooter.fuel, metres);
+    if (fuel === scooter.fuel) return false;
+    set((state) => ({ vehicles: state.vehicles.map((v) => (v === scooter ? { ...v, fuel } : v)) }));
+    const low = scooter.specs.fuelCapacity * 0.2;
+    return scooter.fuel >= low && fuel < low;
+  },
+
+  chargeScooter: () => {
+    const scooter = scooterOf(get().vehicles);
+    if (!scooter || scooter.fuel >= scooter.specs.fuelCapacity) return false;
+    const fuel = scooter.specs.fuelCapacity;
+    return get().spendMoney(chargeCost(scooter.fuel, fuel), { ...scooter, fuel });
+  },
+
+  buyScooterUpgrade: (kind) => {
+    const scooter = scooterOf(get().vehicles);
+    if (!scooter) return false;
+    const upgrade = applyScooterUpgrade(scooter, kind);
+    return upgrade.ok && get().spendMoney(upgrade.price, upgrade.vehicle);
   },
 
   recordDeliveryOutcome: ({ success, reputation }) => {

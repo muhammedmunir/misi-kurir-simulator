@@ -28,8 +28,8 @@ export function handoverShot(door: { x: number; z: number }, aspect = 1) {
     // Potret: helaian panel menutup ~2/3 bawah skrin, jadi kamera lebih tinggi dan
     // memandang ke bawah titik watak; watak muncul ~20% dari atas skrin.
     return {
-      cam: new Vector3(door.x + 2.5, 4.2, door.z + 9),
-      look: new Vector3(door.x - 0.3, -3.5, door.z - 1.0),
+      cam: new Vector3(door.x + 5.5, 4.2, door.z + 7.5),
+      look: new Vector3(door.x + 0.2, -3.7, door.z - 0.4),
     };
   }
   const shift = aspect > 1.3 ? 2.4 : 0;

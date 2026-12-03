@@ -31,7 +31,7 @@ export const RIG_BONES = {
   rightFoot: "RightFoot",
 };
 
-export type CharacterSet = "asal" | "kenney" | "quaternius";
+export type CharacterSet = "asal" | "quaternius";
 export type Clip = "idle" | "walk" | "run" | "carry" | "carryWalk" | "pickup" | "take" | "drive";
 
 const mixamoClips = {
@@ -51,32 +51,6 @@ export const CHARACTER_SETS = {
     clips: mixamoClips,
     bones: RIG_BONES,
     parcel: { palmX: 0, palmZ: 0.035, height: 0.8, depth: 0.65, offset: [0, -0.11, 0.34] as const },
-  },
-  kenney: {
-    urls: {
-      courier: "/models/characters/character-worker.glb",
-      receiverF: "/models/characters/character-female-b.glb",
-      receiverM: "/models/characters/character-male-a.glb",
-    },
-    height: 1.7,
-    parcel: { palmX: 0.24, palmZ: 0.06, height: 0.75, depth: 0.55, offset: [0, 0.03, 0.4] as const },
-    clips: {
-      idle: "idle",
-      walk: "walk",
-      run: "sprint",
-      carry: "holding-both",
-      pickup: "pick-up",
-      take: "interact-right",
-      drive: "drive",
-    },
-    bones: {
-      hips: "root",
-      spine: "torso",
-      leftArm: "arm-left",
-      rightArm: "arm-right",
-      leftUpLeg: "leg-left",
-      rightUpLeg: "leg-right",
-    },
   },
   quaternius: {
     urls: {
@@ -126,7 +100,7 @@ export const CHARACTER_SETS = {
 >;
 
 export function isCharacterSet(value: unknown): value is CharacterSet {
-  return value === "asal" || value === "kenney" || value === "quaternius";
+  return value === "asal" || value === "quaternius";
 }
 
 export const DEFAULT_CHARACTER_SET = "quaternius";

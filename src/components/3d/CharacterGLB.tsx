@@ -19,7 +19,6 @@ export { CHARACTER_URL, type CharacterKey, type Clip };
 
 const UPPER_BY_SET = {
   asal: /^mixamorig\d*:?(?:Spine|Neck|Head|(?:Left|Right)(?:Shoulder|Arm|ForeArm|Hand))/,
-  kenney: /^(?:torso|head|arm-(?:left|right))$/,
   quaternius: /^(?:spine|neck|Head|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)/,
 };
 const FADE = 0.25;

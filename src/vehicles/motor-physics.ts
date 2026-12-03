@@ -46,8 +46,16 @@ const approach = (cur: number, target: number, rate: number, dt: number) =>
   cur + (target - cur) * (1 - Math.exp(-rate * dt));
 
 /** Satu langkah fizik. Tidak mengubah `s`; memulangkan keadaan baharu. */
-export function stepMotor(s: MotorPhysState, input: MotorInput, dt: number, raining = false): MotorPhysState {
+export function stepMotor(
+  s: MotorPhysState,
+  input: MotorInput,
+  dt: number,
+  raining = false,
+  { speedFactor = 1, accelFactor = 1 }: { speedFactor?: number; accelFactor?: number } = {},
+): MotorPhysState {
   const P = MOTOR_PHYS;
+  const maxSpeed = P.maxSpeed * speedFactor;
+  const accelerationScale = speedFactor * accelFactor;
   const brakeFactor = raining ? 0.8 : 1;
   let speed = s.speed;
 
@@ -56,14 +64,14 @@ export function stepMotor(s: MotorPhysState, input: MotorInput, dt: number, rain
     speed = towardZero(speed, P.handBrake * brakeFactor * dt);
   } else if (input.throttle > 0.15) {
     if (speed < 0) speed = towardZero(speed, P.brake * brakeFactor * dt);
-    else speed += P.accel * input.throttle * (1 - (speed / P.maxSpeed) ** 2) * dt;
+    else speed += P.accel * accelerationScale * input.throttle * (1 - (Math.min(speed, maxSpeed) / maxSpeed) ** 2) * dt;
   } else if (input.throttle < -0.15) {
     if (speed > 0.3) speed = towardZero(speed, P.brake * brakeFactor * -input.throttle * dt);
-    else speed -= P.reverseAccel * -input.throttle * dt;
+    else speed -= P.reverseAccel * accelerationScale * -input.throttle * dt;
   } else {
     speed = towardZero(speed, (P.rollDrag + P.airDrag * speed * speed) * dt);
   }
-  speed = Math.max(-P.maxReverse, Math.min(P.maxSpeed, speed));
+  speed = Math.max(-P.maxReverse * speedFactor, Math.min(maxSpeed, speed));
 
   // ── Stereng: ditapis supaya papan kekunci (0/1) terasa seperti memusing hendal ──
   const steer = approach(s.steer, Math.max(-1, Math.min(1, input.steer)), P.steerResponse, dt);

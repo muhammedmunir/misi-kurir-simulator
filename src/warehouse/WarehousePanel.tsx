@@ -1,7 +1,17 @@
-import { STARTER_CARGO } from "@/lib/delivery-system";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
-import type { Packet } from "@/types/game";
+import { useGameStateStore } from "@/store/gamestate";
+import type { Packet, Vehicle } from "@/types/game";
+import {
+  BATTERY_PER_KM,
+  SCOOTER_UPGRADES,
+  type ScooterUpgradeKind,
+  applyScooterUpgrade,
+  cargoLimitsOf,
+  chargeCost,
+  scooterOf,
+  upgradeLevel,
+} from "@/vehicles/scooter-economy";
 import { cargoUsage } from "./warehouse-logic";
 
 const STATUS_LABEL: Partial<Record<Packet["status"], string>> = {
@@ -31,16 +41,80 @@ function PacketRow({ packet, zoneName, action }: { packet: Packet; zoneName: str
   );
 }
 
+const WORKSHOP_LABEL = { kapasiti: "Kapasiti", pecutan: "Pecutan", bateri: "Bateri" };
+const WORKSHOP_KINDS = ["kapasiti", "pecutan", "bateri"] as const;
+
+function upgradeEffect(kind: ScooterUpgradeKind, before: Vehicle["specs"], after: Vehicle["specs"]) {
+  switch (kind) {
+    case "kapasiti":
+      return `Muatan ${before.cargoCapacity} → ${after.cargoCapacity} unit · ${before.cargoWeight} → ${after.cargoWeight} kg`;
+    case "pecutan":
+      return `Memecut ${Math.round((after.acceleration / before.acceleration - 1) * 100)}% lebih pantas`;
+    case "bateri":
+      return `Julat penuh ${before.fuelCapacity / BATTERY_PER_KM} → ${after.fuelCapacity / BATTERY_PER_KM} km`;
+  }
+}
+
+function ScooterService({ scooter, money }: { scooter: Vehicle; money: number }) {
+  const { chargeScooter, buyScooterUpgrade } = useGameStateStore.getState();
+  const cost = chargeCost(scooter.fuel, scooter.specs.fuelCapacity);
+  const full = scooter.fuel >= scooter.specs.fuelCapacity;
+  return (
+    <details className="wh-workshop">
+      <summary>Bengkel</summary>
+      <button type="button" className="wh-btn wh-btn--wide" disabled={full || money < cost} onClick={chargeScooter}>
+        Cas bateri · RM {cost.toFixed(2)}
+        {full ? " (penuh)" : ""}
+      </button>
+      <ul className="wh-list">
+        {WORKSHOP_KINDS.map((kind) => {
+          const level = upgradeLevel(scooter, kind);
+          const max = SCOOTER_UPGRADES[kind].length;
+          const next = applyScooterUpgrade(scooter, kind);
+          return (
+            <li className="wh-row" key={kind}>
+              <div className="wh-row__info">
+                <span className="wh-row__dest">
+                  {WORKSHOP_LABEL[kind]}{" "}
+                  <span aria-hidden="true">
+                    {"●".repeat(level)}
+                    {"○".repeat(max - level)}
+                  </span>
+                </span>
+                <span className="wh-row__meta">
+                  Tahap {level}/{max} · {next.ok ? upgradeEffect(kind, scooter.specs, next.vehicle.specs) : "Maksimum"}
+                </span>
+                {next.ok && <span className="wh-row__meta">{formatRinggit(next.price)}</span>}
+              </div>
+              <button
+                type="button"
+                className="wh-btn"
+                aria-label={`Naik taraf ${WORKSHOP_LABEL[kind].toLowerCase()}`}
+                disabled={!next.ok || money < next.price}
+                onClick={() => buyScooterUpgrade(kind)}
+              >
+                Naik taraf
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
+}
+
 /** Sorting desk: scan (simulated), load within cargo limits, then dispatch. */
 export function WarehousePanel() {
   const session = useDeliveryStore((s) => s.session);
+  const scooter = useGameStateStore((s) => scooterOf(s.vehicles));
+  const money = useGameStateStore((s) => s.player?.money ?? 0);
   const zones = useDeliveryStore((s) => s.zones);
   const { scan, load, dispatch, closePanel } = useDeliveryStore.getState();
 
   if (!session.panelOpen) return null;
 
   const zoneName = (p: Packet) => zones.find((z) => z.id === session.targets[p.id])?.name ?? "—";
-  const usage = cargoUsage(session, STARTER_CARGO);
+  const usage = cargoUsage(session, cargoLimitsOf(scooter));
 
   return (
     <section className="wh-panel" aria-label="Gudang: meja sortir">
@@ -100,6 +174,7 @@ export function WarehousePanel() {
       >
         {session.cargo.length === 0 ? "Muat paket untuk berangkat" : `Berangkat (${session.cargo.length} paket)`}
       </button>
+      {scooter && <ScooterService scooter={scooter} money={money} />}
     </section>
   );
 }

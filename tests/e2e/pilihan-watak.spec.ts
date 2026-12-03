@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-for (const set of ["asal", "kenney", "quaternius"] as const) {
+for (const set of ["asal", "quaternius"] as const) {
   test(`watak ${set}: model dimuat dan alamat dalam bajet render`, async ({ page, isMobile }) => {
-    const directory = { asal: "mixamo", kenney: "characters", quaternius: "quaternius" }[set];
-    const file = set === "kenney" ? "character-worker.glb" : "courier.glb";
+    const directory = { asal: "mixamo", quaternius: "quaternius" }[set];
+    const file = "courier.glb";
     const model = page.waitForResponse((r) => r.url().endsWith(`/models/${directory}/${file}`));
     await page.goto(`/?touch=${isMobile ? 1 : 0}&watak=${set}`);
     await page.getByRole("button", { name: /Permainan Baru/ }).click();

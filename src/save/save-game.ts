@@ -1,4 +1,4 @@
-import { restoreWorld } from "@/components/3d/PlayerController";
+import { flushScooterDistance, restoreWorld } from "@/components/3d/PlayerController";
 import { createSession } from "@/lib/delivery-system";
 import type { SaveBackend } from "@/save/backend";
 import { migrate } from "@/save/migrate";
@@ -14,6 +14,7 @@ export async function saveNow(backend: SaveBackend, now: number): Promise<boolea
   }
 
   try {
+    flushScooterDistance();
     const save = buildSave(now);
     await backend.write(save);
     useDeliveryStore.getState().notify("Tersimpan", now);

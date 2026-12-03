@@ -4,17 +4,12 @@ import { collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
 import { completeHandover, failHandover, takeProof as takeProofPure } from "@/delivery/handover";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
-import {
-  DELIVERY_ZONES,
-  STARTER_CARGO,
-  createSession,
-  interact as interactPure,
-  tickSession,
-} from "@/lib/delivery-system";
+import { DELIVERY_ZONES, createSession, interact as interactPure, tickSession } from "@/lib/delivery-system";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 import type { ParkingCheck } from "@/vehicles/motor-state";
+import { cargoLimitsOf, scooterOf } from "@/vehicles/scooter-economy";
 import { type Deps, dispatch, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
 import { create } from "zustand";
 
@@ -159,7 +154,16 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
 
     scan: (packetId, now) => apply(scanPacket(get().session, packetId, now), now),
     load: (packetId, now) =>
-      apply(loadOntoVehicle(get().session, packetId, STARTER_CARGO, get().deps.createId, now), now),
+      apply(
+        loadOntoVehicle(
+          get().session,
+          packetId,
+          cargoLimitsOf(scooterOf(useGameStateStore.getState().vehicles)),
+          get().deps.createId,
+          now,
+        ),
+        now,
+      ),
     dispatch: (now) => apply(dispatch(get().session, now), now),
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),
 

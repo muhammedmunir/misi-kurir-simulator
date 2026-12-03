@@ -9,6 +9,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { stepMotor } from "@/vehicles/motor-physics";
 import { type MotorState, canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
+import { SCOOTER_BASE_ACCEL, batterySpeedFactor, drainBattery, scooterOf } from "@/vehicles/scooter-economy";
 import { isRaining, scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
@@ -74,6 +75,16 @@ let viewYaw = 0;
 /** Stereng ditapis dan condongan motor (rad); lihat `stepMotor`. */
 let motorSteer = 0;
 let motorLean = 0;
+let scooterMetres = 0;
+
+export function flushScooterDistance(): void {
+  if (scooterMetres === 0) return;
+  const metres = scooterMetres;
+  scooterMetres = 0;
+  if (useGameStateStore.getState().drainScooter(metres)) {
+    useDeliveryStore.getState().notify("Bateri lemah — cas di gudang", Date.now());
+  }
+}
 /** Masa notis langgar terakhir (ms) supaya mesej tidak berulang setiap frame. */
 let lastCrashNotice = 0;
 /** Input pendikit terakhir (-1..1), untuk bunyi enjin. */
@@ -115,6 +126,7 @@ export function getWorldState(): WorldState {
 }
 
 export function restoreWorld(w: WorldState): void {
+  scooterMetres = 0;
   transition = null;
   onFoot = w.onFoot;
   motor.x = w.motor.x;
@@ -149,7 +161,7 @@ function toggleMotor(): void {
     const beside = resolveCircle(dismountPosition(motor), PLAYER_RADIUS, COLLIDERS);
     const side = new Vector3(beside.x, GROUND_Y, beside.z);
     const start = pos.clone();
-    const approachTime = Math.min(0.35, start.distanceTo(side) / 4);
+    const approachTime = start.distanceTo(side) / 2.5;
     onFoot = false;
     motor.speed = 0;
     pos.set(motor.x, MOTOR_Y, motor.z);
@@ -163,6 +175,7 @@ function toggleMotor(): void {
     useDeliveryStore.getState().notify("Berhenti dulu sebelum turun motor", Date.now());
     return;
   }
+  flushScooterDistance();
   const start = pos.clone();
   onFoot = true;
   motor.speed = 0;
@@ -211,7 +224,6 @@ function pickRiderClip() {
 
 function findRiderRig(root: Object3D) {
   const set = useCharacterSet.getState().id;
-  if (set === "kenney") return null;
   const bones = CHARACTER_SETS[set].bones;
   const hips = root
     .getObjectsByProperty("type", "Bone")
@@ -475,12 +487,9 @@ export function PlayerController() {
       active.elapsed += dt;
       const approachTime = mounting ? active.approachTime : 0;
       const approaching = active.elapsed < approachTime;
-      const progress = motorTransitionProgress(active.elapsed - approachTime, duration - approachTime);
+      const progress = motorTransitionProgress(active.elapsed - approachTime, duration);
       if (mounting && approaching) {
-        const step = motorTransitionProgress(active.elapsed, approachTime);
-        transitionPosition.lerpVectors(active.start, active.side, step);
-        const safe = resolveCircle(transitionPosition, PLAYER_RADIUS, COLLIDERS);
-        transitionPosition.set(safe.x, GROUND_Y, safe.z);
+        transitionPosition.lerpVectors(active.start, active.side, active.elapsed / approachTime);
       } else {
         transitionPosition.lerpVectors(mounting ? active.side : active.start, active.end, progress);
       }
@@ -488,7 +497,7 @@ export function PlayerController() {
       const turn = motorTransitionProgress(active.elapsed, approachTime || duration / 2);
       transitionHeading = mounting ? viewYaw + angleDelta(motor.heading, viewYaw) * turn : motor.heading;
       lastThrottle = 0;
-      footSpeed = approaching ? 2 : 0;
+      footSpeed = approaching ? 2.5 : 0;
       groupRef.current.position.copy(transitionPosition);
       groupRef.current.rotation.set(0, transitionHeading, 0);
       groupRef.current.visible = approaching;
@@ -606,12 +615,17 @@ export function PlayerController() {
       // ── ON MOTOR ──────────────────────────────────────────────
     } else {
       lastThrottle = inputForward;
-      const { settings, worldMinutes } = useGameStateStore.getState();
+      const { settings, worldMinutes, vehicles } = useGameStateStore.getState();
+      const scooter = scooterOf(vehicles);
       const next = stepMotor(
         { speed: motor.speed, heading: motor.heading, steer: motorSteer, lean: motorLean },
         { throttle: inputForward, steer: inputRight, handBrake: ti.brake },
         dt,
         isRaining(settings.rainMode, worldMinutes),
+        scooter && {
+          speedFactor: batterySpeedFactor(drainBattery(scooter.fuel, scooterMetres), scooter.specs.fuelCapacity),
+          accelFactor: scooter.specs.acceleration / SCOOTER_BASE_ACCEL,
+        },
       );
       motor.speed = next.speed;
       motor.heading = next.heading;
@@ -619,6 +633,7 @@ export function PlayerController() {
       motorLean = next.lean;
 
       // Move motor; the rider (and camera target) moves with it
+      const { x: prevX, z: prevZ } = motor;
       motor.x += Math.sin(motor.heading) * motor.speed * dt;
       motor.z += Math.cos(motor.heading) * motor.speed * dt;
       const solved = resolveCircle(motor, MOTOR_RADIUS, COLLIDERS);
@@ -639,6 +654,14 @@ export function PlayerController() {
         motor.speed *= 0.2;
       }
       pos.set(motor.x, MOTOR_Y, motor.z);
+
+      if (scooter) {
+        scooterMetres += Math.hypot(motor.x - prevX, motor.z - prevZ);
+        const low = scooter.specs.fuelCapacity * 0.2;
+        if (scooterMetres >= 50 || (scooter.fuel >= low && drainBattery(scooter.fuel, scooterMetres) < low)) {
+          flushScooterDistance();
+        }
+      }
 
       // Penunggang ialah anak kumpulan motor (condong bersama); kurier berjalan disorok.
       groupRef.current.visible = false;

@@ -12,6 +12,7 @@ import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
 import { speedKmh } from "@/vehicles/motor-physics";
+import { scooterOf } from "@/vehicles/scooter-economy";
 import { useEffect, useState } from "react";
 import { playerState } from "./3d/PlayerController";
 import { shouldShowTouchControls } from "./TouchJoystick";
@@ -24,6 +25,11 @@ export function HUD() {
   const clock = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   const session = useDeliveryStore((s) => s.session);
   const panelOpen = useDeliveryStore((s) => s.session.panelOpen);
+  const battery = useGameStateStore((s) => {
+    const scooter = scooterOf(s.vehicles);
+    if (!scooter || scooter.specs.fuelCapacity <= 0) return null;
+    return Math.floor(Math.min(1, Math.max(0, scooter.fuel / scooter.specs.fuelCapacity)) * 100);
+  });
   const handover = useDeliveryStore((s) => s.session.handover);
 
   const pending = pendingCargo(session);
@@ -305,6 +311,29 @@ export function HUD() {
               {isOnFoot ? "Berjalan" : "Memandu Motor"}
             </p>
             {!isOnFoot && <p style={{ fontSize: "20px", fontWeight: 700, color: "#fff", margin: 0 }}>{speed} km/j</p>}
+            {!isOnFoot && battery !== null && (
+              <div
+                role="meter"
+                aria-label="Bateri skuter"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={battery}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 5,
+                  color: battery < 20 ? "#ffd280" : "#fff",
+                  fontSize: 12,
+                }}
+              >
+                <svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12" fill="none">
+                  <rect x="1" y="2" width="14" height="8" rx="1" stroke="currentColor" />
+                  <path d="M16 4h2v4h-2z" fill="currentColor" />
+                  <rect x="3" y="4" width={(10 * battery) / 100} height="4" fill="currentColor" />
+                </svg>
+                {battery}%
+              </div>
+            )}
             <p style={{ fontSize: "11px", color: "#a9aec0", margin: "4px 0 0" }}>
               {touch ? "Ketik butang tindakan" : "Tekan E"} untuk {isOnFoot ? "naik motor" : "turun motor / interaksi"}
             </p>

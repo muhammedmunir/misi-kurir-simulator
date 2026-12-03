@@ -14,6 +14,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import type { ManifestSummary } from "@/types/delivery";
+import { scooterOf, upgradeLevel } from "@/vehicles/scooter-economy";
 import { type CameraSample, readCameraSamples, readRenderInfo } from "./render-info";
 
 export type { ManifestSummary } from "@/types/delivery";
@@ -26,6 +27,9 @@ export interface MksState {
   motorTransition: ReturnType<typeof playerState.motorTransition>;
   motor: ReturnType<typeof getWorldState>["motor"];
   motorSpeed: number;
+  scooter: { fuel: number; cargoLevel: number } | null;
+  visualPos: { x: number; y: number; z: number };
+  seatBlend: number;
   nearbyZoneId: string | null;
   actionLabel: string;
   cargo: { id: string; status: string; target: string; cod: number }[];
@@ -47,6 +51,8 @@ export interface MksTestApi {
   goTo(zoneId: string): void;
   /** Berdiri di sebelah motor (motor tidak bergerak). */
   goToMotor(): void;
+  prepareScooterRide(): void;
+  prepareWorkshopCargo(): void;
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
   renderInfo(): { calls: number; triangles: number } | null;
@@ -99,7 +105,8 @@ export function createTestApi(): MksTestApi {
     state(): MksState {
       const scene = useSceneStore.getState().currentScene;
       const session = useDeliveryStore.getState().session;
-      const player = useGameStateStore.getState().player;
+      const { player, vehicles } = useGameStateStore.getState();
+      const scooter = scooterOf(vehicles);
       const world = getWorldState();
 
       // Hitung actionLabel
@@ -115,6 +122,9 @@ export function createTestApi(): MksTestApi {
         motorTransition: playerState.motorTransition(),
         motor: world.motor,
         motorSpeed: playerState.getSpeed(),
+        scooter: scooter ? { fuel: scooter.fuel, cargoLevel: upgradeLevel(scooter, "kapasiti") } : null,
+        visualPos: (({ x, y, z }) => ({ x, y, z }))(playerState.getCameraPosition()),
+        seatBlend: playerState.getCameraSeatBlend(),
         nearbyZoneId: session.nearbyZone?.id ?? null,
         actionLabel,
         cargo: session.cargo.map((p) => ({
@@ -143,6 +153,18 @@ export function createTestApi(): MksTestApi {
     goToMotor(): void {
       const { motor } = getWorldState();
       restoreWorld({ pos: { x: motor.x + 1, z: motor.z }, onFoot: true, motor });
+    },
+
+    prepareScooterRide() {
+      const motor = { x: 2, z: -65, heading: 0 };
+      restoreWorld({ pos: { x: 2, z: -67.5 }, onFoot: true, motor });
+    },
+
+    prepareWorkshopCargo() {
+      const { session } = useDeliveryStore.getState();
+      if (!session.panelOpen || session.cargo.length > 0) throw new Error("Meja sortir belum sedia");
+      const inbound = session.inbound.map((p) => ({ ...p, weight: 2, volume: 5 }));
+      useDeliveryStore.setState({ session: { ...session, inbound } });
     },
 
     parkAt(zoneId: string): void {
