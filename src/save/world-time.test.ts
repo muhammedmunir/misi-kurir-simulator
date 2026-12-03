@@ -1,6 +1,9 @@
+import { codChange } from "@/delivery/cod";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { CAFE, SHOP, deliveringTo, testDeps } from "@/test/delivery-fixtures";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { startAutosave } from "./autosave";
 import type { SaveBackend } from "./backend";
 import { loadSaved, saveNow } from "./save-game";
 import { buildSave, validateSave } from "./save-schema";
@@ -25,6 +28,50 @@ function memorySave(initial: unknown = null): SaveBackend {
     },
   };
 }
+
+it.each([false, true])("mengira setiap paket COD sekali (muat semula: %s)", async (reload) => {
+  const session = deliveringTo([SHOP, CAFE]);
+  useDeliveryStore.setState({
+    deps: testDeps([0]),
+    session: { ...session, cargo: session.cargo.map((p) => ({ ...p, paymentMethod: "cod", codAmount: 14 })) },
+  });
+  const delivery = useDeliveryStore.getState();
+  const game = useGameStateStore.getState;
+  const progress = () => game().career.missions.find((m) => m.kind === "codCollected")?.progress;
+  const player = game().player;
+  if (!player) throw new Error("Pemain ujian belum diwujudkan");
+  const collect = (zone: typeof SHOP, now: number) => {
+    delivery.setNearbyZone(zone);
+    expect(delivery.interact(now, { onFoot: true }).result?.action).toBe("open_handover");
+    delivery.collectCod(codChange(14), now + 1);
+    expect(useDeliveryStore.getState().session.handover?.codCollected).toBe(true);
+    delivery.cancelHandover();
+  };
+
+  const backend = memorySave(buildSave(4000));
+  const stop = reload ? startAutosave(backend) : () => {};
+  try {
+    collect(SHOP, 5000);
+    expect(progress()).toBe(1);
+    if (reload) {
+      delivery.reset();
+      game().createNewGame("Kurir Kedua");
+      expect(await loadSaved(backend)).toEqual({ ok: true });
+      expect(progress()).toBe(1);
+      useDeliveryStore.setState({ deps: testDeps([0]) });
+    }
+
+    collect(SHOP, 6000);
+    expect(progress()).toBe(1);
+    expect(game().player).toMatchObject({ money: player.money, xp: player.xp });
+
+    collect(CAFE, 7000);
+    expect(progress()).toBe(2);
+    expect(game().player).toMatchObject({ money: player.money + 8, xp: player.xp + 25 });
+  } finally {
+    stop();
+  }
+});
 
 it("menyimpan dan memulihkan minit permainan dalam save v1", async () => {
   const backend = memorySave();

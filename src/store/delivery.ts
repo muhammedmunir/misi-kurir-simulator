@@ -215,8 +215,15 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     collectCod: (change, now) => {
       const before = get().session;
       const session = collectCodPure(before, change, now);
-      if (!before.handover?.codCollected && session.handover?.codCollected) {
-        useGameStateStore.getState().recordMissionEvents(["codCollected"]);
+      const handover = session.handover;
+      if (!before.handover?.codCollected && handover?.codCollected) {
+        const packet = session.cargo.find((p) => p.id === handover.packetId);
+        if (packet && !packet.codMissionCredited) {
+          useGameStateStore.getState().recordMissionEvents(["codCollected"]);
+          const cargo = session.cargo.map((p) => (p === packet ? { ...p, codMissionCredited: true } : p));
+          set({ session: { ...session, cargo } });
+          return;
+        }
       }
       set({ session });
     },
