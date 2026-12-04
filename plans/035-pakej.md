@@ -1,6 +1,10 @@
 # Pelan 035 — Berjalan, lari dengan stamina dan pose tunggang
 
-**Status: DILULUSKAN (perancang, 2026-12-04) — A sudah dirakam oleh C9; laksanakan B → D.** Kontrak 026 dan 027 B sudah dipinda oleh perancang untuk berjalan secara lalai (lihat ulasan "Pelan 035" dalam fail itu). Asas rujukan: Pakej 034 dengan tampalan COD `09ef2a0`. Semak cawangan dan asas yang diluluskan sebelum melaksanakan; jangan ubah kerja sedia ada dalam `README.md`.
+**Status: DONE (2026-12-04) — Langkah A–D selesai dan gate akhir lulus.**
+
+Pengesahan: pose Quaternius dan Mixamo disemak semasa lurus, membelok dan transisi, bukan pada setiap bingkai. Audit NVDA dan fokus pada latar cerah serta gelap disemak dalam skop kawalan dan HUD yang berubah. Vitest: `Tests  684 passed (684)`; build: `✓ built in 6.98s`; Knip: `Knip baseline comparison: identical` (kod keluar `1`, sama seperti garis dasar). Desktop Chrome: `7 skipped`, `18 passed (8.2m)`; emulasi Pixel 7: `3 skipped`, `22 passed (9.8m)`. Kedua-dua suite menggunakan Vite pada `[::1]:5180`, PID `20056`. Telefon fizikal tidak diuji untuk pelan ini.
+
+Asas pelaksanaan: Kontrak 026 dan 027 B sudah dipinda oleh perancang untuk berjalan secara lalai (lihat ulasan "Pelan 035" dalam fail itu). Asas rujukan: Pakej 034 dengan tampalan COD `09ef2a0`. Semak cawangan dan asas yang diluluskan sebelum melaksanakan; jangan ubah kerja sedia ada dalam `README.md`.
 
 ## Matlamat dan sempadan
 

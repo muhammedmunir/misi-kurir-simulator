@@ -28,11 +28,12 @@ import {
 import { CharacterGLB } from "./CharacterGLB";
 import { ScooterGLB } from "./ScooterGLB";
 import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "./character-style";
-import { courierClip, footTargetSpeed, stepFootVelocity } from "./courier-anim";
+import { SPRINT_FROM, courierClip, footTargetSpeed, stepFootVelocity } from "./courier-anim";
 import { MOTOR_TRANSITION_S, motorTransitionProgress } from "./motor-transition";
 import { bindParcelRig } from "./parcel-pose";
-import { RIDER_STEER_ANGLE, riderTargets, solveTwoBoneIK } from "./rider-ik";
+import { RIDER_STEER_ANGLE, riderTargets, solveTwoBoneIK, withSeatedRider } from "./rider-ik";
 import { setScooterRidden } from "./scooter-ride";
+import { canSprint, fullStamina, stepStamina } from "./stamina";
 import { MOTOR_RADIUS, PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle, worldColliders } from "./world-collision";
 
 // ── Keyboard state ────────────────────────────────────────────────
@@ -91,6 +92,13 @@ let lastCrashNotice = 0;
 let lastThrottle = 0;
 /** Laju berjalan kaki semasa (m/s), untuk animasi. */
 let footSpeed = 0;
+let stamina = fullStamina;
+
+function clearSprintInput(): void {
+  keysDown.delete("ShiftLeft");
+  keysDown.delete("ShiftRight");
+  touchInput.sprint = false;
+}
 /** The motor stays wherever it was left. */
 const motor: MotorState = { x: MOTOR_START.x, z: MOTOR_START.z, heading: 0, speed: 0 };
 type MotorTransition =
@@ -138,6 +146,8 @@ export function restoreWorld(w: WorldState): void {
   viewYaw = w.motor.heading;
   vel = stopped;
   footSpeed = 0;
+  stamina = fullStamina;
+  clearSprintInput();
   pos.set(w.pos.x, onFoot ? GROUND_Y : MOTOR_Y, w.pos.z);
 }
 
@@ -147,6 +157,7 @@ export const playerState = {
   /** Arah pandangan kamera: viewYaw semasa berjalan, arah motor semasa memandu. */
   getHeading: () => (transition ? transitionHeading : onFoot ? viewYaw : motor.heading),
   getSpeed: () => motor.speed,
+  getStamina: () => stamina,
   getThrottle: () => lastThrottle,
   isOnFoot: () => onFoot,
   motorTransition: () => transition?.kind ?? null,
@@ -163,6 +174,7 @@ function toggleMotor(): void {
     const start = pos.clone();
     const approachTime = start.distanceTo(side) / 2.5;
     onFoot = false;
+    clearSprintInput();
     motor.speed = 0;
     pos.set(motor.x, MOTOR_Y, motor.z);
     transition = { kind: "mounting", elapsed: 0, start, side, end: pos.clone(), approachTime };
@@ -413,7 +425,8 @@ export function PlayerController() {
 
   function poseRider(root: Object3D) {
     const motorGroup = motorRef.current;
-    if (!riderRef.current?.visible || !motorGroup) return;
+    const rider = riderRef.current;
+    if (!rider?.visible || !motorGroup) return;
     if (riderRig.current?.root !== root) riderRig.current = { root, rig: findRiderRig(root) };
     const rig = riderRig.current.rig;
     if (!rig) {
@@ -423,30 +436,48 @@ export function PlayerController() {
 
     for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
     rig.posed = true;
-    rig.spine.rotateX(quaternius ? MathUtils.degToRad(35) : RIDER_FORWARD_LEAN);
-    rig.spine1.rotateZ(-motorLean * 0.4);
-    const { leftHand, rightHand, leftFoot, rightFoot } = riderTargets(motorSteer, quaternius);
-    motorGroup.getWorldQuaternion(riderMotorRotation);
-    for (const [chain, target, arm] of [
-      [rig.leftArm, leftHand, true],
-      [rig.rightArm, rightHand, true],
-      [rig.leftLeg, leftFoot, false],
-      [rig.rightLeg, rightFoot, false],
-    ] as const) {
-      riderPole.set(arm ? target.x * 1.5 : target.x, arm ? 0.9 : 0.6, arm ? -0.4 : 0.6);
-      motorGroup.localToWorld(riderPole);
-      motorGroup.localToWorld(target);
-      solveTwoBoneIK(...chain, target, riderPole);
-      riderEndEuler.set(arm ? Math.PI / 2 : Math.PI / 2 - 0.18, arm ? -motorSteer * RIDER_STEER_ANGLE : 0, 0);
-      chain[1].getWorldQuaternion(riderEndRotation).invert();
-      chain[2].quaternion.setFromEuler(riderEndEuler).premultiply(riderMotorRotation).premultiply(riderEndRotation);
-    }
+    const solvePose = () => {
+      rig.spine.rotateX(quaternius ? MathUtils.degToRad(35) : RIDER_FORWARD_LEAN);
+      rig.spine1.rotateZ(-motorLean * 0.4);
+      const { leftHand, rightHand, leftFoot, rightFoot } = riderTargets(motorSteer, quaternius);
+      motorGroup.getWorldQuaternion(riderMotorRotation);
+      for (const [chain, target, arm] of [
+        [rig.leftArm, leftHand, true],
+        [rig.rightArm, rightHand, true],
+        [rig.leftLeg, leftFoot, false],
+        [rig.rightLeg, rightFoot, false],
+      ] as const) {
+        riderPole.set(arm ? target.x * 1.5 : target.x, arm ? 0.9 : 0.6, arm ? -0.4 : 0.6);
+        motorGroup.localToWorld(riderPole);
+        motorGroup.localToWorld(target);
+        solveTwoBoneIK(...chain, target, riderPole);
+        riderEndEuler.set(arm ? Math.PI / 2 : Math.PI / 2 - 0.18, arm ? -motorSteer * RIDER_STEER_ANGLE : 0, 0);
+        chain[1].getWorldQuaternion(riderEndRotation).invert();
+        chain[2].quaternion.setFromEuler(riderEndEuler).premultiply(riderMotorRotation).premultiply(riderEndRotation);
+      }
+    };
+    if (transition) withSeatedRider(rider, riderOffset, solvePose);
+    else solvePose();
     blendRiderPose(root);
   }
 
   // Keyboard handlers inside useEffect (not module level)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+        const { session, handoverPreview } = useDeliveryStore.getState();
+        if (
+          e.repeat ||
+          !onFoot ||
+          transition ||
+          document.hidden ||
+          isProfileOpen() ||
+          session.panelOpen ||
+          session.handover ||
+          handoverPreview
+        )
+          return;
+      }
       keysDown.add(e.code);
     };
     const onKeyUp = (e: KeyboardEvent) => {
@@ -454,9 +485,14 @@ export function PlayerController() {
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearSprintInput);
+    document.addEventListener("visibilitychange", clearSprintInput);
     return () => {
+      clearSprintInput();
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearSprintInput);
+      document.removeEventListener("visibilitychange", clearSprintInput);
     };
   }, []);
 
@@ -533,6 +569,7 @@ export function PlayerController() {
     // Panel profil terbuka: hentikan input dan pergerakan.
     if (isProfileOpen()) {
       keysDown.clear();
+      clearSprintInput();
       touchInput.joystick.forward = 0;
       touchInput.joystick.right = 0;
       touchInput.joystick.active = false;
@@ -565,7 +602,10 @@ export function PlayerController() {
     if (onFoot) {
       const { session, handoverPreview } = useDeliveryStore.getState();
       const held = inHand(session).length;
-      const sprint = keysDown.has("ShiftLeft") || keysDown.has("ShiftRight");
+      const paused = session.panelOpen || !!session.handover || !!handoverPreview || document.hidden;
+      if (paused) clearSprintInput();
+      const requested = keysDown.has("ShiftLeft") || keysDown.has("ShiftRight") || ti.sprint;
+      const sprint = canSprint(stamina, requested, held > 0);
 
       // Arah relatif kepada kamera: D/joystick kanan = kanan skrin.
       const angle = moveHeading(viewYaw, inputForward, inputRight);
@@ -585,6 +625,10 @@ export function PlayerController() {
       if (dt > 0) {
         const actualSpeed = Math.hypot(solved.x - pos.x, solved.z - pos.z) / dt;
         footSpeed += (actualSpeed - footSpeed) * (1 - Math.exp(-dt / 0.1));
+        if (!paused) {
+          const running = sprint && Math.hypot(target.x, target.z) >= SPRINT_FROM && actualSpeed >= SPRINT_FROM;
+          stamina = stepStamina(stamina, running ? "run" : "rest", dt);
+        }
       }
       pos.set(solved.x, GROUND_Y, solved.z);
 

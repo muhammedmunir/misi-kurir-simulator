@@ -108,8 +108,41 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await expect(page.getByText("Misi harian siap", { exact: true })).toBeVisible();
   await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
   await shot("ringkasan-manifest");
-  await page.getByRole("button", { name: "Simpan", exact: true }).click();
-  await expect(page.getByText("Tersimpan", { exact: true })).toBeVisible();
+  await test.step("Simpanan manual kelihatan serentak dengan notis serahan", async () => {
+    const saveModule = "/src/save/backend.ts";
+    const deliveryModule = "/src/store/delivery.ts";
+    const savedAt = () => page.evaluate(async (path) => {
+      const { saveBackends } = await import(path) as typeof import("../../src/save/backend");
+      const record = await saveBackends.current.read() as { savedAt: number } | null;
+      return record?.savedAt ?? 0;
+    }, saveModule);
+    // Bacaan IndexedDB menunggu tulisan autosimpan sedia ada selesai.
+    const autosavedAt = await savedAt();
+    expect(autosavedAt).toBeGreaterThan(0);
+    const manualSaveTime = await page.evaluate((previous) => Math.max(Date.now(), previous + 1), autosavedAt);
+    await page.clock.setFixedTime(manualSaveTime);
+    const notice = "Paket telah diserahkan.";
+    await page.evaluate(async ({ path, notice }) => {
+      const { useDeliveryStore } = await import(path) as typeof import("../../src/store/delivery");
+      // Kawal pertindihan tanpa bergantung pada tempoh aliran misi atau baki notis autosimpan.
+      useDeliveryStore.setState(({ session }) => ({
+        session: {
+          ...session,
+          completeMessage: notice,
+          completeMessageTime: Date.now(),
+          interactionMessage: null,
+          interactionMessageTime: null,
+        },
+      }));
+    }, { path: deliveryModule, notice });
+    const deliveryNotice = page.getByText(`✅ ${notice}`, { exact: true });
+    const saveNotice = page.getByText("Tersimpan", { exact: true });
+    await expect(deliveryNotice).toBeVisible();
+    await expect(saveNotice).toBeHidden();
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect.poll(savedAt).toBe(manualSaveTime);
+    await expect(deliveryNotice.or(saveNotice).filter({ visible: true })).toHaveCount(2);
+  });
   await page.reload();
   await page.getByRole("button", { name: /Teruskan/ }).click();
   await expect.poll(async () => (await read()).player.money).toBe(completed.player.money);

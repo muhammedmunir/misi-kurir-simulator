@@ -47,6 +47,7 @@ Vertical slice mudah alih (Pelan 004 & 005).
 - **Dokumen:** `THIRD_PARTY_NOTICES.md`, `QA_REPORT.md` dan `CHANGELOG.md`.
 
 ### Diubah
+- **Berjalan dan lari (Pelan 035):** kurier berjalan secara lalai. Tahan `Shift` atau butang `Lari` untuk berlari apabila stamina mencukupi dan tangan tidak membawa paket. HUD memaparkan baki stamina dan memberi notis apabila kurier letih. Format simpanan v1 tidak berubah.
 - **Gaya watak (Pelan 022b):** pemilik memilih `asal`, iaitu Mixamo bertekstur. Pilihan `rata` menjadikan penerima perempuan kelabu. Model `quaternius` berkadar adiwira dan tiada baju sebenar; tangan kurier tersasar 0.21–0.25 m daripada pemegang skuter selepas IK. Kod perbandingan dan kredit prototaip dibuang.
 - **Postur skuter (Pelan 021):** penunggang membengkokkan siku dan lutut secara analitik supaya tangan mengikut pemegang yang berpusing dan kaki kekal di lantai skuter. Badan condong ke hadapan dan mengimbangi sedikit condongan skuter ketika membelok.
 - **Watak lebih ringan (Pelan 017):** model Mixamo dihadkan kepada 12,000 segi tiga setiap watak; penerima bertekstur sehingga 512 px hanya muncul berhampiran alamat dengan paket aktif.
@@ -56,6 +57,7 @@ Vertical slice mudah alih (Pelan 004 & 005).
 - **Prestasi:** bangunan dan jalan dilukis dengan instancing (`2ad40f8`). Draw call di kedudukan mula turun daripada 265 ke 51–78 (desktop) dan daripada 127–145 ke 25–40 (emulasi Pixel 7); susun atur bandar tidak berubah.
 
 ### Dibaiki
+- **Pose skuter dan HUD (Pelan 035):** tangan dan kaki lebih sejajar dengan genggaman dan pelantar semasa menunggang. Dalam landskap, `Menu` tidak lagi menutup `BUKA GUDANG`. Status simpanan kekal kelihatan walaupun notis serahan masih aktif.
 - **Gudang telefon (Pelan 034):** tajuk Meja Sortir kekal di atas semasa senarai ditatal. Bengkel berkongsi ruang tatal panel supaya naik taraf bateri boleh dicapai dalam landskap.
 - **Semakan akhir Pelan 016–024:** wayar elektrik kini kabel nipis yang melendut antara tiang (model Kenney yang diregang 20 m menjadi gumpalan hitam). Lampu skuter hanya menyala ketika ditunggang, bukan semasa diparkir. Kamera berjalan kaki yang masuk ke dalam rumah kini menyorok rumah itu sepenuhnya, bukan menutup skrin dengan lapisan lutsinar.
 - **Dunia (B28, B29):** dinding hitam gergasi (Terrain yang tegak) dibuang, dan jalan utara–selatan yang berdiri tegak sebagai dinding kini rata. Separuh rangkaian jalan sebelum ini tidak wujud.

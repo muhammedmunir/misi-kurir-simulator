@@ -108,6 +108,14 @@ select {
   }
 }
 
+@media (orientation: landscape) and (max-height: 420px) {
+  .touch-controls .touch-buttons {
+    flex-flow: row wrap;
+    justify-content: flex-end;
+    align-items: flex-end;
+  }
+}
+
 .touch-stick {
   position: absolute;
   left: 0;
@@ -163,6 +171,48 @@ select {
 
 .touch-btn--action:enabled:active {
   background: var(--color-primary-strong);
+}
+
+.touch-btn--run {
+  min-width: 44px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-primary);
+  color: var(--color-text);
+}
+
+.touch-btn--run[data-active="true"] {
+  background: var(--color-primary);
+  color: var(--color-bg);
+}
+
+.touch-btn--run:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--color-bg);
+}
+
+.hud-stamina {
+  display: grid;
+  grid-template-columns: auto minmax(2rem, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-stamina meter {
+  width: 100%;
+  min-width: 0;
+  height: 0.75rem;
+  accent-color: var(--color-primary);
+}
+
+.hud-stamina__hint {
+  grid-column: 1 / -1;
 }
 
 .touch-btn--brake:enabled {

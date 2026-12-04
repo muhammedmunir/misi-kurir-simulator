@@ -67,6 +67,8 @@ export function HUD() {
   const [touch] = useState(shouldShowTouchControls);
   const [isOnFoot, setIsOnFoot] = useState(() => playerState.isOnFoot());
   const [speed, setSpeed] = useState(() => speedKmh(playerState.getSpeed()));
+  const [stamina, setStamina] = useState(() => Math.ceil(playerState.getStamina().value));
+  const [exhausted, setExhausted] = useState(() => playerState.getStamina().exhausted);
   const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; time: number } | null>(null);
   const [showProfile, setShowProfile] = useState(false);
 
@@ -76,6 +78,9 @@ export function HUD() {
     const id = window.setInterval(() => {
       setIsOnFoot(playerState.isOnFoot());
       setSpeed(speedKmh(playerState.getSpeed()));
+      const nextStamina = playerState.getStamina();
+      setStamina(Math.ceil(nextStamina.value));
+      setExhausted(nextStamina.exhausted);
     }, 100);
     return () => window.clearInterval(id);
   }, []);
@@ -343,6 +348,17 @@ export function HUD() {
             <p style={{ fontSize: "12px", color: isOnFoot ? "#3b82f6" : "#dc2626", margin: "0 0 2px" }}>
               {isOnFoot ? "Berjalan" : "Memandu Motor"}
             </p>
+            {isOnFoot && (
+              <div className="hud-stamina">
+                <span id="stamina-label">Stamina</span>
+                <meter aria-labelledby="stamina-label" min={0} max={100} value={stamina} />
+                <span aria-hidden="true">{stamina}%</span>
+                <span className="hud-stamina__hint">
+                  <output>{exhausted ? "Letih · Pulih hingga 30%" : ""}</output>
+                  {!exhausted && (touch ? "Tahan Lari" : "Tahan Shift untuk lari")}
+                </span>
+              </div>
+            )}
             {!isOnFoot && <p style={{ fontSize: "20px", fontWeight: 700, color: "#fff", margin: 0 }}>{speed} km/j</p>}
             {!isOnFoot && battery !== null && (
               <div
@@ -408,9 +424,10 @@ export function HUD() {
                 ✅ {completeMessage}
               </p>
             )}
-            {interactionMessage && !completeMessage && (
-              <p style={{ fontSize: "11px", color: "#f59e0b", margin: "4px 0 0" }}>{interactionMessage}</p>
-            )}
+            {interactionMessage &&
+              (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
+                <p style={{ fontSize: "11px", color: "#f59e0b", margin: "4px 0 0" }}>{interactionMessage}</p>
+              )}
             {!hasPacket && !interactionMessage && (
               <p style={{ fontSize: "12px", fontWeight: 600 }}>
                 {touch ? "Masuk gudang, ketik butang tindakan di meja sortir" : "Masuk gudang, tekan E di meja sortir"}

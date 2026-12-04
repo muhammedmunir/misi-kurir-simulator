@@ -1,7 +1,8 @@
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
+import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motorContext, performInteract, playerState } from "./3d/PlayerController";
 
 const JOYSTICK_RADIUS = 60;
@@ -35,6 +36,31 @@ function TouchControls() {
   const [action, setAction] = useState<ButtonInfo>(readActionButton);
   const [onFoot, setOnFoot] = useState(true);
   const [braking, setBraking] = useState(false);
+  const [running, setRunning] = useState(false);
+  const runPointer = useRef<number | null>(null);
+  const runKey = useRef<string | null>(null);
+  const paused = useDeliveryStore((s) => !!(s.session.panelOpen || s.session.handover || s.handoverPreview));
+
+  const stopRun = useCallback(() => {
+    runPointer.current = null;
+    runKey.current = null;
+    touchInput.sprint = false;
+    setRunning(false);
+  }, []);
+
+  useEffect(() => {
+    if (!onFoot || paused) stopRun();
+  }, [onFoot, paused, stopRun]);
+
+  useEffect(() => {
+    window.addEventListener("blur", stopRun);
+    document.addEventListener("visibilitychange", stopRun);
+    return () => {
+      window.removeEventListener("blur", stopRun);
+      document.removeEventListener("visibilitychange", stopRun);
+      touchInput.sprint = false;
+    };
+  }, [stopRun]);
 
   useLayoutEffect(() => {
     const overlay = overlayRef.current;
@@ -57,9 +83,12 @@ function TouchControls() {
       const next = readActionButton();
       setAction((prev) => (prev.label === next.label && prev.enabled === next.enabled ? prev : next));
       setOnFoot(playerState.isOnFoot());
+      if (isProfileOpen() || (!touchInput.sprint && (runPointer.current !== null || runKey.current !== null))) {
+        stopRun();
+      }
     }, 100);
     return () => window.clearInterval(id);
-  }, []);
+  }, [stopRun]);
 
   // Release the brake when leaving the motor so it never sticks on.
   useEffect(() => {
@@ -194,6 +223,45 @@ function TouchControls() {
         >
           {action.label}
         </button>
+        {onFoot && !paused && (
+          <button
+            type="button"
+            className="touch-btn touch-btn--run"
+            data-active={running}
+            onBlur={stopRun}
+            onPointerDown={(e) => {
+              if (e.button !== 0 || runPointer.current !== null || runKey.current !== null) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              runPointer.current = e.pointerId;
+              touchInput.sprint = true;
+              setRunning(true);
+            }}
+            onPointerUp={(e) => {
+              if (runPointer.current === e.pointerId) stopRun();
+            }}
+            onPointerCancel={(e) => {
+              if (runPointer.current === e.pointerId) stopRun();
+            }}
+            onLostPointerCapture={(e) => {
+              if (runPointer.current === e.pointerId) stopRun();
+            }}
+            onKeyDown={(e) => {
+              if (e.code !== "Space" && e.code !== "Enter") return;
+              e.preventDefault();
+              if (e.repeat || runPointer.current !== null || runKey.current !== null) return;
+              runKey.current = e.code;
+              touchInput.sprint = true;
+              setRunning(true);
+            }}
+            onKeyUp={(e) => {
+              if (runKey.current !== e.code) return;
+              e.preventDefault();
+              stopRun();
+            }}
+          >
+            Lari
+          </button>
+        )}
         <button
           type="button"
           className="touch-btn touch-btn--brake"
