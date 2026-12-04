@@ -222,7 +222,8 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
   if (!isArray(raw.vehicles)) return { ok: false, error: "Kenderaan tidak sah" };
   if (!isObject(raw.settings)) return { ok: false, error: "Tetapan tidak sah" };
 
-  if (raw.career !== undefined && !isCareer(raw.career)) return { ok: false, error: "Misi harian tidak sah" };
+  // Misi harian boleh dijana semula: bentuk rosak atau templat lama dibuang tanpa menolak seluruh simpanan.
+  const career = isCareer(raw.career) ? raw.career : undefined;
 
   const worldMinutes = raw.worldMinutes === undefined ? START_MINUTES : raw.worldMinutes;
   if (!isFiniteNumber(worldMinutes) || worldMinutes < 0 || worldMinutes >= MINUTES_PER_DAY) {
@@ -233,5 +234,5 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
     return { ok: false, error: "Pilihan hujan tidak sah" };
   }
   const save = raw as unknown as SaveV1;
-  return { ok: true, save: { ...save, worldMinutes, settings: { ...save.settings, rainMode } } };
+  return { ok: true, save: { ...save, career, worldMinutes, settings: { ...save.settings, rainMode } } };
 }

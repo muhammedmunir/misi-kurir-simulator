@@ -113,13 +113,15 @@ it("memuat simpanan v1 tanpa career dan menjana misi hari semasa", async () => {
   expect(career.missions.map((m) => m.progress)).toEqual([0, 0, 0]);
 });
 
-it("menolak career rosak tanpa menukar keadaan atau menulis semula simpanan", async () => {
-  const before = useGameStateStore.getState();
-  const career = before.career;
+it("career rosak dibuang dan dijana semula tanpa menolak data lain atau menulis semula simpanan", async () => {
+  const career = useGameStateStore.getState().career;
   const raw = { ...buildSave(123), career: { ...career, missions: [career.missions[0], ...career.missions] } };
   const backend = memorySave(raw);
-  expect(await loadSaved(backend)).toEqual({ ok: false, error: "Simpanan rosak: Misi harian tidak sah" });
-  expect(useGameStateStore.getState()).toBe(before);
+  useGameStateStore.getState().recordMissionEvents(["delivered"]);
+  expect(await loadSaved(backend)).toEqual({ ok: true });
+  const state = useGameStateStore.getState();
+  expect(state.player).toEqual(raw.player);
+  expect(state.career.missions.map((m) => m.progress)).toEqual([0, 0, 0]);
   expect(await backend.read()).toBe(raw);
 });
 

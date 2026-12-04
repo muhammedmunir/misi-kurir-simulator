@@ -110,7 +110,6 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await shot("ringkasan-manifest");
   await test.step("Simpanan manual kelihatan serentak dengan notis serahan", async () => {
     const saveModule = "/src/save/backend.ts";
-    const deliveryModule = "/src/store/delivery.ts";
     const savedAt = () => page.evaluate(async (path) => {
       const { saveBackends } = await import(path) as typeof import("../../src/save/backend");
       const record = await saveBackends.current.read() as { savedAt: number } | null;
@@ -122,19 +121,8 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     const manualSaveTime = await page.evaluate((previous) => Math.max(Date.now(), previous + 1), autosavedAt);
     await page.clock.setFixedTime(manualSaveTime);
     const notice = "Paket telah diserahkan.";
-    await page.evaluate(async ({ path, notice }) => {
-      const { useDeliveryStore } = await import(path) as typeof import("../../src/store/delivery");
-      // Kawal pertindihan tanpa bergantung pada tempoh aliran misi atau baki notis autosimpan.
-      useDeliveryStore.setState(({ session }) => ({
-        session: {
-          ...session,
-          completeMessage: notice,
-          completeMessageTime: Date.now(),
-          interactionMessage: null,
-          interactionMessageTime: null,
-        },
-      }));
-    }, { path: deliveryModule, notice });
+    // Melalui __mks supaya keadaan ditukar pada stor yang sama dengan aplikasi.
+    await page.evaluate((text) => window.__mks!.showCompleteMessage(text), notice);
     const deliveryNotice = page.getByText(`✅ ${notice}`, { exact: true });
     const saveNotice = page.getByText("Tersimpan", { exact: true });
     await expect(deliveryNotice).toBeVisible();
