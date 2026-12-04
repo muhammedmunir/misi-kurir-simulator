@@ -57,7 +57,20 @@ Masalah sekarang: tujuh jalan grid (`ROAD_LINES` −120…120) memanjang hingga 
 3. Ikut corak lutsinar bangunan sedia ada (Pelan 019). Kamera dan perlanggaran tidak berubah.
 4. Bukti: tangkapan dari luar (siang/malam) dan dari dalam di meja isihan, pada desktop dan Pixel 7.
 
-> Bangunan lain yang "tidak betul": perancang akan menambah item berdasarkan tangkapan skrin pemilik sebelum pelan ini diluluskan.
+### B2 — Bangunan yang rosak (diaudit oleh perancang, 2026-12-04)
+
+Perancang menjalankan permainan dan mengambil tangkapan dari udara dan paras mata. Dapatan:
+
+1. **"Silo" kelabu di blok kedai.**
+   - Punca: `city-blocks.ts:26` `SHOP_MODELS = ["low-detail-building-c", "low-detail-building-j"]`. Model ini ialah model Kenney untuk bangunan **jauh** (0.5 × 2.25 unit). Apabila diskalakan ×7.8, ia menjadi menara bulat setinggi ≈ 17 m, disusun 4 sebaris.
+   - Gantikan dengan **deretan kedai** 2–3 tingkat menggunakan model `building-a`…`building-n` sedia ada. Muka hadapan menghadap jalan, dan kaki lima di hadapan.
+2. **Kanopi `detail-awning-wide` terapung** di antara "silo" pada ketinggian 2.2 m (`city-blocks.ts:156`). Kanopi mesti melekat pada muka hadapan kedai, atau dibuang.
+3. **Kabel elektrik merentasi blok dan bumbung rumah.** Dari udara, kabel kelihatan sebagai garisan hitam di atas segalanya. Kabel mesti mengikut tepi jalan sahaja, tanpa memotong blok secara pepenjuru.
+4. **Hujung dunia:** padang hijau 500 × 500 berakhir dengan langit kosong, dan jalan mati di tengah rumput. Ini diselesaikan oleh A, ditambah tepi semula jadi hingga ufuk dan kabus yang menutup sempadan.
+
+Bukti sebelum: tangkapan perancang (udara, paras mata, blok kedai, tepi utara, penjuru). Bukti selepas: sudut yang sama.
+
+> Perkara gaya, bukan pepijat, dipindahkan ke 038: menara pencakar langit bercampur dengan rumah tanpa zon, semua rumah berbumbung hijau yang sama, dan watak/motor yang lain gaya.
 
 ## C — Bahasa Melayu Malaysia
 

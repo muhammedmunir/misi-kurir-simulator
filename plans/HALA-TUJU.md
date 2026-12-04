@@ -48,6 +48,7 @@ Kawasan bersambung (kampung, industri, pasar), kerosakan kenderaan, cuaca lebih 
 - **Watak kurier dan penerima:** gaya blok/low-poly yang sepadan dengan Kenney. Kenney "Blocky Characters" atau "Mini Characters" (CC0) perlu dimuat turun, jadi **pemilik meluluskan aset sebelum C9 mula**.
 - **Rangka (rig) dan animasi:** idle, jalan, lari, bawa, ambil, tunggang, naik/turun.
 - **Skuter dan motor:** model warna rata yang sepadan dengan kereta Kenney (`car-kit`). Basikal prosedur Pelan 036 ikut palet yang sama.
+- **Bandar:** zon yang jelas (menara di pusat, kedai deret di jalan utama, rumah di pinggir), variasi warna bumbung, dan identiti Malaysia (kedai deret, papan tanda BM, gerai). Ini berdasarkan audit perancang 2026-12-04.
 - **Bukti:** tangkapan sebelah-menyebelah dengan dunia (siang/malam, desktop/telefon).
 
 ## Garis kasar 039 — Pecah PlayerController
