@@ -23,8 +23,11 @@ import {
 } from "@/vehicles/scooter-economy";
 import { describe, expect, it } from "vitest";
 
+// Pelan 036 (dikemas kini oleh perancang): permainan baharu bermula dengan basikal, jadi skuter dalam
+// DEFAULT_VEHICLES tidak lagi semestinya dimiliki. Ujian menganggap skuter dimiliki secara eksplisit.
+const ownedScooter = (vs: typeof DEFAULT_VEHICLES) => vs.map((v) => ({ ...v, owned: v.type === "matic" }));
 const base = () => {
-  const s = scooterOf(DEFAULT_VEHICLES);
+  const s = scooterOf(ownedScooter(DEFAULT_VEHICLES));
   if (!s) throw new Error("tiada skuter");
   return s;
 };
@@ -32,7 +35,7 @@ const KINDS: ScooterUpgradeKind[] = ["kapasiti", "pecutan", "bateri"];
 
 describe("skuter pemain", () => {
   it("= kenderaan matic pertama yang dimiliki (id dijana semula semasa permainan baharu)", () => {
-    const vs = DEFAULT_VEHICLES.map((v, i) => ({ ...v, id: `x${i}` }));
+    const vs = ownedScooter(DEFAULT_VEHICLES).map((v, i) => ({ ...v, id: `x${i}` }));
     const s = scooterOf(vs);
     expect(s?.type).toBe("matic");
     expect(s?.owned).toBe(true);
