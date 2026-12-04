@@ -1,0 +1,55 @@
+# Hala tuju Misi Kurir Simulator
+
+Dikemas kini: 2026-12-04, dipersetujui pemilik. Dokumen ini menetapkan **urutan** pakej. Butiran setiap pakej ada dalam `plans/NNN-pakej.md` masing-masing.
+
+## Prinsip
+
+1. **Hidupkan permainan dulu, kemudian kemas kini sedikit demi sedikit.** Ciri baharu menunggu sehingga orang sebenar sudah bermain.
+2. **Satu pakej pada satu masa.** C9 melaksanakan satu pakej dari mula hingga akhir. Pakej seterusnya tidak ditambah ke tengah pakej yang sedang berjalan.
+3. **Satu gaya seni untuk semua:** ikut gaya dunia (low-poly Kenney, warna rata).
+4. **Bahasa Melayu Malaysia** dalam semua teks paparan. Istilah tetap ada dalam glosari Pelan 037.
+5. **Simpanan pemain tidak pernah hilang.** Medan baharu sentiasa pilihan, dan `SAVE_VERSION` kekal 1 selagi boleh.
+
+## Fasa 1 — Hidup (sekarang)
+
+| Pakej | Isi | Status |
+|---|---|---|
+| 036 | Kenderaan: basikal permulaan, motor petrol/elektrik tahap 1–3, stesen minyak, Pengedar, tukar kenderaan | C9 sedang buat |
+| 037 | Sedia dimainkan: jalan lingkar + sempadan dunia, bumbung gudang, bahasa BM, terbit di web, README | Pelan sedia; kontrak ditulis selepas 036 di-merge |
+| 038 | Satu gaya seni: watak dan kenderaan mengikut gaya dunia | Garis kasar di bawah |
+| 039 | Pecah `PlayerController.tsx` (833 baris) kepada modul kecil, tanpa ciri baharu | Garis kasar di bawah |
+| — | Ujian telefon Redmi 9 (Claude, USB) dan 3–5 pemain sebenar melalui pautan web | Selepas 037 diterbitkan |
+| 040 | Baiki berdasarkan maklum balas pemain: kekeliruan, kebosanan, keseimbangan ekonomi | Bergantung pada maklum balas |
+
+## Fasa 2 — Kemajuan kenderaan
+
+| Pakej | Isi |
+|---|---|
+| 041 | Kereta (tahap 1–2), menggunakan garaj Pelan 036 |
+| 042 | Van + **kerja pukal** (parsel besar ke kedai dan kilang). Tanpa jenis kerja sendiri, van tiada makna |
+| 043 | Lori + kawasan industri, dengan jalan yang lebih lebar |
+| 044 | Stesen cas elektrik dan **stesen tukar bateri** (swap pantas, kos lebih tinggi) |
+
+## Fasa 3 — Online
+
+| Pakej | Isi |
+|---|---|
+| 045 | Dokumen seni bina online (tanpa kod): bilik 20–30 pemain, pelayan hanya menyampaikan kedudukan pemain berdekatan 5–10 kali sesaat, pengesahan wang dan penghantaran di pelayan, perkhidmatan bayar-ikut-guna (Cloudflare Durable Objects atau Supabase Realtime) |
+| 046+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
+
+## Senarai idea (belum dijadualkan)
+
+Kawasan bersambung (kampung, industri, pasar), kerosakan kenderaan, cuaca lebih kaya, PWA luar talian, bisnes sendiri (rekrut, gaji, cawangan).
+
+---
+
+## Garis kasar 038 — Satu gaya seni
+
+- **Watak kurier dan penerima:** gaya blok/low-poly yang sepadan dengan Kenney. Kenney "Blocky Characters" atau "Mini Characters" (CC0) perlu dimuat turun, jadi **pemilik meluluskan aset sebelum C9 mula**.
+- **Rangka (rig) dan animasi:** idle, jalan, lari, bawa, ambil, tunggang, naik/turun.
+- **Skuter dan motor:** model warna rata yang sepadan dengan kereta Kenney (`car-kit`). Basikal prosedur Pelan 036 ikut palet yang sama.
+- **Bukti:** tangkapan sebelah-menyebelah dengan dunia (siang/malam, desktop/telefon).
+
+## Garis kasar 039 — Pecah PlayerController
+
+Asingkan modul berikut: input (papan kekunci/sentuh), gerakan kaki + stamina, kenderaan + fizik + tenaga, peralihan naik/turun, pose penunggang (IK), kamera. Fail utama hanya menyambungkan modul-modul ini. Semua kontrak sedia ada mesti lulus **tanpa pindaan**. Ini bukti tingkah laku tidak berubah.
