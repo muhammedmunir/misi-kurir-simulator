@@ -1,3 +1,4 @@
+import { type Career, dailyMissions } from "@/career/missions";
 import { type WorldState, getWorldState } from "@/components/3d/PlayerController";
 import { PACKET_TRANSITIONS } from "@/delivery/packet";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
@@ -20,6 +21,7 @@ export interface SaveV1 {
   version: 1;
   savedAt: number;
   worldMinutes: number;
+  career?: Career;
   player: Player;
   vehicles: Vehicle[];
   settings: GameSettings;
@@ -53,6 +55,7 @@ export function buildSave(now: number): SaveV1 {
     version: SAVE_VERSION,
     savedAt: now,
     worldMinutes: gameState.worldMinutes,
+    career: gameState.career,
     player: gameState.player,
     vehicles: gameState.vehicles,
     settings: gameState.settings,
@@ -77,6 +80,30 @@ function isObject(o: unknown): o is Record<string, unknown> {
   return typeof o === "object" && o !== null && !Array.isArray(o);
 }
 
+function isCareer(value: unknown): value is Career {
+  if (!isObject(value) || !isFiniteNumber(value.day) || !Number.isSafeInteger(value.day) || value.day < 0) return false;
+  if (!Array.isArray(value.missions)) return false;
+  const expected = dailyMissions(value.day);
+  return (
+    value.missions.length === expected.length &&
+    expected.every((template) => {
+      const matches = (value.missions as unknown[]).filter((m) => isObject(m) && m.kind === template.kind);
+      const mission = matches[0];
+      return (
+        matches.length === 1 &&
+        isObject(mission) &&
+        mission.target === template.target &&
+        mission.rewardMoney === template.rewardMoney &&
+        mission.rewardXp === template.rewardXp &&
+        isFiniteNumber(mission.progress) &&
+        Number.isInteger(mission.progress) &&
+        mission.progress >= 0 &&
+        mission.progress <= template.target
+      );
+    })
+  );
+}
+
 function isArray<T>(a: unknown, check?: (item: unknown) => item is T): a is T[] {
   if (!Array.isArray(a)) return false;
   if (check) return a.every(check);
@@ -89,7 +116,7 @@ function validatePacket(p: unknown): p is Packet {
   const status = p.status;
   if (!isString(status)) return false;
   if (!Object.keys(PACKET_TRANSITIONS).includes(status as PacketStatus)) return false;
-  return true;
+  return p.codMissionCredited === undefined || typeof p.codMissionCredited === "boolean";
 }
 
 function validateZoneId(id: unknown): id is string {
@@ -195,6 +222,9 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
   if (!isArray(raw.vehicles)) return { ok: false, error: "Kenderaan tidak sah" };
   if (!isObject(raw.settings)) return { ok: false, error: "Tetapan tidak sah" };
 
+  // Misi harian boleh dijana semula: bentuk rosak atau templat lama dibuang tanpa menolak seluruh simpanan.
+  const career = isCareer(raw.career) ? raw.career : undefined;
+
   const worldMinutes = raw.worldMinutes === undefined ? START_MINUTES : raw.worldMinutes;
   if (!isFiniteNumber(worldMinutes) || worldMinutes < 0 || worldMinutes >= MINUTES_PER_DAY) {
     return { ok: false, error: "Masa permainan tidak sah" };
@@ -204,5 +234,5 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
     return { ok: false, error: "Pilihan hujan tidak sah" };
   }
   const save = raw as unknown as SaveV1;
-  return { ok: true, save: { ...save, worldMinutes, settings: { ...save.settings, rainMode } } };
+  return { ok: true, save: { ...save, career, worldMinutes, settings: { ...save.settings, rainMode } } };
 }

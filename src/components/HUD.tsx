@@ -2,6 +2,7 @@ import { reputationStars } from "@/career/reputation";
 import { HandoverPanel } from "@/delivery/HandoverPanel";
 import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
 import { ProfilePanel } from "@/delivery/ProfilePanel";
+import { expressDeadline } from "@/delivery/express";
 import { nextTargetZone, pendingCargo } from "@/lib/delivery-system";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
@@ -17,10 +18,33 @@ import { useEffect, useState } from "react";
 import { playerState } from "./3d/PlayerController";
 import { shouldShowTouchControls } from "./TouchJoystick";
 
+function ExpressTimer({ deadline }: { deadline: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, []);
+  const remaining = Math.max(0, deadline - now);
+  const seconds = Math.ceil(remaining / 1000);
+  const clock = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  return (
+    <span
+      className="express-timer"
+      data-warning={remaining < 60_000}
+      role="timer"
+      aria-label={`Baki masa ekspres: ${clock}`}
+    >
+      {remaining === 0 ? "Lewat · " : ""}
+      {clock}
+    </span>
+  );
+}
+
 export function HUD() {
   const navigate = useSceneStore((s) => s.navigate);
   const currentScene = useSceneStore((s) => s.currentScene);
   const player = useGameStateStore((s) => s.player);
+  const missionNotice = useGameStateStore((s) => s.missionNotice);
   const minutes = useGameStateStore((s) => Math.floor(s.worldMinutes));
   const clock = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   const session = useDeliveryStore((s) => s.session);
@@ -36,12 +60,15 @@ export function HUD() {
   const hasPacket = pending.length > 0 || session.phase === "loading";
   const nextPacket = pending[0] ?? null;
   const targetZone = nextTargetZone(session);
+  const deadline = nextPacket ? expressDeadline(nextPacket) : null;
   const interactionMessage = session.interactionMessage;
   const completeMessage = session.completeMessage;
 
   const [touch] = useState(shouldShowTouchControls);
   const [isOnFoot, setIsOnFoot] = useState(() => playerState.isOnFoot());
   const [speed, setSpeed] = useState(() => speedKmh(playerState.getSpeed()));
+  const [stamina, setStamina] = useState(() => Math.ceil(playerState.getStamina().value));
+  const [exhausted, setExhausted] = useState(() => playerState.getStamina().exhausted);
   const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; time: number } | null>(null);
   const [showProfile, setShowProfile] = useState(false);
 
@@ -51,6 +78,9 @@ export function HUD() {
     const id = window.setInterval(() => {
       setIsOnFoot(playerState.isOnFoot());
       setSpeed(speedKmh(playerState.getSpeed()));
+      const nextStamina = playerState.getStamina();
+      setStamina(Math.ceil(nextStamina.value));
+      setExhausted(nextStamina.exhausted);
     }, 100);
     return () => window.clearInterval(id);
   }, []);
@@ -84,6 +114,12 @@ export function HUD() {
     const t = window.setTimeout(() => setLevelUpNotice(null), 3000);
     return () => window.clearTimeout(t);
   }, [levelUpNotice]);
+
+  useEffect(() => {
+    if (!missionNotice) return;
+    const id = window.setTimeout(() => useGameStateStore.setState({ missionNotice: null }), 5500);
+    return () => window.clearTimeout(id);
+  }, [missionNotice]);
 
   // Profile panel: stop player movement while open
   useEffect(() => {
@@ -282,6 +318,8 @@ export function HUD() {
         </output>
       )}
 
+      <output className="mission-notice">{missionNotice?.text}</output>
+
       {/* Bottom */}
       {currentScene === Scene.GAME && (
         <div
@@ -310,6 +348,17 @@ export function HUD() {
             <p style={{ fontSize: "12px", color: isOnFoot ? "#3b82f6" : "#dc2626", margin: "0 0 2px" }}>
               {isOnFoot ? "Berjalan" : "Memandu Motor"}
             </p>
+            {isOnFoot && (
+              <div className="hud-stamina">
+                <span id="stamina-label">Stamina</span>
+                <meter aria-labelledby="stamina-label" min={0} max={100} value={stamina} />
+                <span aria-hidden="true">{stamina}%</span>
+                <span className="hud-stamina__hint">
+                  <output>{exhausted ? "Letih · Pulih hingga 30%" : ""}</output>
+                  {!exhausted && (touch ? "Tahan Lari" : "Tahan Shift untuk lari")}
+                </span>
+              </div>
+            )}
             {!isOnFoot && <p style={{ fontSize: "20px", fontWeight: 700, color: "#fff", margin: 0 }}>{speed} km/j</p>}
             {!isOnFoot && battery !== null && (
               <div
@@ -362,6 +411,12 @@ export function HUD() {
                   Seterusnya: {targetZone.name} ({nextPacket.receiverName})
                 </p>
                 <p style={{ fontSize: "11px", color: "#8888a0", margin: "0 0 2px" }}>{nextPacket.trackingNumber}</p>
+                {nextPacket.priority === "express" && (
+                  <div className="express-info">
+                    <span className="express-badge">EKSPRES</span>
+                    {deadline !== null && <ExpressTimer key={nextPacket.id} deadline={deadline} />}
+                  </div>
+                )}
               </>
             )}
             {completeMessage && (
@@ -369,9 +424,10 @@ export function HUD() {
                 ✅ {completeMessage}
               </p>
             )}
-            {interactionMessage && !completeMessage && (
-              <p style={{ fontSize: "11px", color: "#f59e0b", margin: "4px 0 0" }}>{interactionMessage}</p>
-            )}
+            {interactionMessage &&
+              (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
+                <p style={{ fontSize: "11px", color: "#f59e0b", margin: "4px 0 0" }}>{interactionMessage}</p>
+              )}
             {!hasPacket && !interactionMessage && (
               <p style={{ fontSize: "12px", fontWeight: 600 }}>
                 {touch ? "Masuk gudang, ketik butang tindakan di meja sortir" : "Masuk gudang, tekan E di meja sortir"}

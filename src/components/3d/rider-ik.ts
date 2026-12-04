@@ -19,9 +19,25 @@ export function riderTargets(steer: number, quaternius = false) {
   return {
     leftHand: grip(1),
     rightHand: grip(-1),
-    leftFoot: new Vector3(0.14, quaternius ? 0.316 : 0.32, quaternius ? -0.07 : 0.015),
-    rightFoot: new Vector3(-0.14, quaternius ? 0.316 : 0.32, quaternius ? -0.07 : 0.015),
+    // Tapak Mixamo berada lebih hampir kepada tulang buku lali dan memanjang ke hadapan.
+    leftFoot: new Vector3(0.14, quaternius ? 0.316 : 0.279, quaternius ? -0.07 : -0.015),
+    rightFoot: new Vector3(-0.14, quaternius ? 0.316 : 0.279, quaternius ? -0.07 : -0.015),
   };
+}
+
+/** Kira pose duduk tanpa membawa anjakan atau putaran peralihan ke dalam IK. */
+export function withSeatedRider(rider: Object3D, offset: readonly [number, number, number], pose: () => void): void {
+  const { x, y, z } = rider.position;
+  const yaw = rider.rotation.y;
+  rider.position.set(...offset);
+  rider.rotation.y = 0;
+  try {
+    pose();
+  } finally {
+    rider.position.set(x, y, z);
+    rider.rotation.y = yaw;
+    rider.updateWorldMatrix(false, true);
+  }
 }
 
 const EPSILON = 1e-8;

@@ -108,6 +108,14 @@ select {
   }
 }
 
+@media (orientation: landscape) and (max-height: 420px) {
+  .touch-controls .touch-buttons {
+    flex-flow: row wrap;
+    justify-content: flex-end;
+    align-items: flex-end;
+  }
+}
+
 .touch-stick {
   position: absolute;
   left: 0;
@@ -163,6 +171,48 @@ select {
 
 .touch-btn--action:enabled:active {
   background: var(--color-primary-strong);
+}
+
+.touch-btn--run {
+  min-width: 44px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-primary);
+  color: var(--color-text);
+}
+
+.touch-btn--run[data-active="true"] {
+  background: var(--color-primary);
+  color: var(--color-bg);
+}
+
+.touch-btn--run:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--color-bg);
+}
+
+.hud-stamina {
+  display: grid;
+  grid-template-columns: auto minmax(2rem, 1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-stamina meter {
+  width: 100%;
+  min-width: 0;
+  height: 0.75rem;
+  accent-color: var(--color-primary);
+}
+
+.hud-stamina__hint {
+  grid-column: 1 / -1;
 }
 
 .touch-btn--brake:enabled {
@@ -331,6 +381,12 @@ select {
 /* Meja sortir dan Bengkel berkongsi satu permukaan tatal. */
 .wh-panel[aria-label="Gudang: meja sortir"] {
   scroll-padding-top: 84px;
+  padding-top: 0;
+}
+
+.wh-panel[aria-label="Gudang: meja sortir"] > .wh-panel__head {
+  flex: 0 0 auto;
+  padding-top: 16px;
 }
 
 .wh-panel[aria-label="Gudang: meja sortir"] > .wh-list {
@@ -673,4 +729,69 @@ select {
     border-bottom: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
   }
+}
+
+.express-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.express-badge {
+  display: inline-block;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #ffcb74;
+  color: #281801;
+  font: 800 10px / 1.3 var(--font-display);
+  vertical-align: middle;
+}
+
+.express-timer {
+  color: #ffcb74;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.express-timer[data-warning="true"] {
+  color: #ffa5a0;
+}
+
+.mission-notice:not(:empty) {
+  position: absolute;
+  z-index: 1002;
+  top: calc(68px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 12px;
+  border: 1px solid #ffcb74;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: #ffcb74;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.mission-list {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.mission-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mission-list small {
+  color: var(--color-text-muted);
 }

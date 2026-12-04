@@ -26,7 +26,8 @@ function PacketRow({ packet, zoneName, action }: { packet: Packet; zoneName: str
     <li className="wh-row">
       <div className="wh-row__info">
         <span className="wh-row__dest">
-          {zoneName} · {packet.receiverName}
+          {zoneName} · {packet.receiverName}{" "}
+          {packet.priority === "express" && <span className="express-badge">EKSPRES</span>}
         </span>
         <span className="wh-row__meta">
           {packet.trackingNumber} · {packet.weight} kg · {packet.volume} unit

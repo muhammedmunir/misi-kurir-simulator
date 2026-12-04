@@ -34,6 +34,8 @@ export interface Packet {
   history: PacketHistoryEntry[];
   /** False jika paket COD dititip tanpa kutipan; rekod lama menganggap COD paket dihantar telah dikutip. */
   codCollected?: boolean;
+  /** Kutipan paket ini sudah direkod untuk misi, walaupun serah terima dibatalkan. */
+  codMissionCredited?: boolean;
   createdAt: number;
   updatedAt: number;
 }

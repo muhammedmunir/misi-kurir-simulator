@@ -34,13 +34,21 @@ describe("laju tanah klip diukur (bukan diteka)", () => {
 });
 
 describe("footTargetSpeed(magnitud, pecut, memegang): laju sasaran", () => {
-  it("papan kekunci (magnitud 1) = berlari anak 3.0–4.5 m/s; Shift = 4.5–6.5 m/s", () => {
-    const jog = footTargetSpeed(1, false, false);
+  // Pelan 035 (dikemas kini oleh perancang): pemilik mahu berjalan secara lalai. Input penuh tanpa
+  // Shift kini BERJALAN (0.9–2.0 m/s, klip walk); lari hanya dengan Shift (4.5–6.5 m/s).
+  it("input penuh tanpa Shift = berjalan 0.9–2.0 m/s (klip walk); Shift = 4.5–6.5 m/s", () => {
+    const walk = footTargetSpeed(1, false, false);
     const sprint = footTargetSpeed(1, true, false);
-    expect(jog).toBeGreaterThanOrEqual(3.0);
-    expect(jog).toBeLessThanOrEqual(4.5);
+    expect(walk).toBeGreaterThanOrEqual(0.9);
+    expect(walk).toBeLessThanOrEqual(2.0);
+    expect(stepSpeed(walk, false).clip).toBe("walk");
     expect(sprint).toBeGreaterThanOrEqual(4.5);
     expect(sprint).toBeLessThanOrEqual(6.5);
+  });
+
+  it("input diagonal (magnitud > 1, contohnya W+D) = laju yang sama dengan input penuh", () => {
+    expect(footTargetSpeed(Math.SQRT2, false, false)).toBe(footTargetSpeed(1, false, false));
+    expect(footTargetSpeed(Math.SQRT2, true, false)).toBe(footTargetSpeed(1, true, false));
   });
 
   it("memegang paket: tidak berlari (≤ 2.0 m/s), Shift tidak membantu", () => {

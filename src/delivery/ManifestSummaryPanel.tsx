@@ -1,3 +1,4 @@
+import { isMissionComplete } from "@/career/missions";
 import { reputationStars } from "@/career/reputation";
 import { formatDuration, formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
@@ -7,6 +8,7 @@ export function ManifestSummaryPanel() {
   const summary = useDeliveryStore((s) => s.session.summary);
   const acknowledgeSummary = useDeliveryStore((s) => s.acknowledgeSummary);
   const player = useGameStateStore((s) => s.player);
+  const missions = useGameStateStore((s) => s.career.missions);
 
   if (!summary) return null;
 
@@ -44,6 +46,12 @@ export function ManifestSummaryPanel() {
         <div className="wh-summary__row">
           <dt>Masa</dt>
           <dd>{formatDuration(durationMs)}</dd>
+        </div>
+        <div className="wh-summary__row">
+          <dt>Misi harian siap</dt>
+          <dd>
+            {missions.filter(isMissionComplete).length} / {missions.length}
+          </dd>
         </div>
         {player && (
           <div className="wh-summary__row">

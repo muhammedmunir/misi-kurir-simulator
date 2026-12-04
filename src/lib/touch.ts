@@ -9,9 +9,11 @@ export interface JoystickInput {
 export interface TouchInput {
   joystick: JoystickInput;
   brake: boolean;
+  sprint: boolean;
 }
 
 export const touchInput: TouchInput = {
   joystick: { forward: 0, right: 0, active: false },
   brake: false,
+  sprint: false,
 };

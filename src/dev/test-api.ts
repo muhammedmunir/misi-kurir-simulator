@@ -47,6 +47,8 @@ export interface MksTestApi {
   finishMotorTransition(): void;
   setCharacterSet(id: CharacterSet): void;
   setNextCustomer(mood: CustomerMood): void;
+  /** Papar notis serahan (✅) tanpa notis interaksi, untuk menguji pertindihan dengan notis simpanan. */
+  showCompleteMessage(message: string): void;
   previewHandover(zoneId: string): void;
   goTo(zoneId: string): void;
   /** Berdiri di sebelah motor (motor tidak bergerak). */
@@ -77,6 +79,17 @@ export function createTestApi(): MksTestApi {
     },
     setNextCustomer(mood) {
       useDeliveryStore.setState({ nextCustomer: mood });
+    },
+    showCompleteMessage(message) {
+      useDeliveryStore.setState(({ session }) => ({
+        session: {
+          ...session,
+          completeMessage: message,
+          completeMessageTime: Date.now(),
+          interactionMessage: null,
+          interactionMessageTime: null,
+        },
+      }));
     },
     previewHandover(zoneId) {
       const { zones, nextCustomer, session } = useDeliveryStore.getState();

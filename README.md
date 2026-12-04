@@ -98,20 +98,20 @@ public/
 
 ## 📋 Roadmap
 
-| Fasa | Status | Penerangan |
-|------|--------|------------|
-| 0 | 🔄 Dalam Proses | Setup projek, arsitektur, baseline |
-| 1 | ⏳ Belum | Playable foundation: gudang → motor → jalan → delivery → save |
-| 2 | ⏳ Belum | Dunia: kota kecil, bangunan, minimap, streaming |
-| 3 | ⏳ Belum | Warehouse penuh: sort, scan, manifest, kapasitas |
-| 4 | ⏳ Belum | Delivery complete: NPC, COD, gagal kirim, retur |
-| 5 | ⏳ Belum | Siang/malam, hujan, traffic, BBM, kerusakan |
-| 6 | ⏳ Belum | Ekonomi: Rupiah, XP, level, upgrade |
-| 7 | ⏳ Belum | Bisnis: rekrut, gaji, cabang, P&L |
-| 8 | ⏳ Belum | Polish: model, animasi, VFX, audio |
-| 9 | ⏳ Belum | Release: mobile test, PWA, deploy |
+Permainan kini pada peringkat alpha yang boleh dimainkan. Gelung ambil paket di gudang → hantar → terima ganjaran → simpan dan sambung sudah diuji. Pakej terkini ialah Pakej 034.
 
-Lihat `docs/` untuk dokumen detail.
+| Fasa | Kemajuan | Baki kerja |
+|------|----------|------------|
+| 0 · Asas projek | Typecheck, binaan, lint, Vitest dan Playwright sudah diuji. Manifes PWA tersedia. | `Service worker` belum tersedia. |
+| 1 · Asas permainan | Dunia 3D, watak, skuter, kamera, kawalan papan kekunci dan sentuh, HUD serta simpan/muat sudah diuji. | — |
+| 2 · Dunia | Bandar kecil, bangunan, rumah, pokok dan minimap sudah diuji. | Kawasan bersambung, `chunk streaming` dan LOD belum bermula. |
+| 3 · Gudang | Gudang 3D, Meja Sortir, imbasan simulasi, kapasiti muatan dan manifest sudah diuji. | — |
+| 4 · Penghantaran | Penghantaran berbilang paket, serah terima dengan NPC, COD dan pemulangan paket sudah diuji. | — |
+| 5 · Realisme | Trafik NPC, kitaran siang/malam dan hujan sudah diuji. | Kerosakan dan kerja audio lanjutan masih dalam roadmap. |
+| 6 · Ekonomi dan kerjaya | Ganjaran dalam RM dan XP, reputasi, bateri, pengecasan dan naik taraf skuter. Pakej 034 menambah paket ekspres, bonus reputasi dan misi harian, serta mengemas Meja Sortir dan Bengkel pada telefon. | Logik naik tahap sudah dilaksanakan tetapi belum ditanda `Tested` secara berasingan. |
+| 7–9 · Perniagaan, kemasan dan keluaran | Fasa ini belum bermula sebagai pakej keluaran, walaupun model, animasi dan sebahagian audio sudah digunakan dalam permainan. | Pengurusan perniagaan, kemasan akhir, pengesahan keluaran pada telefon sebenar, `service worker` dan deploy. |
+
+Lihat [DEVELOPMENT_STATUS.md](DEVELOPMENT_STATUS.md) untuk status setiap ciri dan bukti ujian. Status `Tested` tidak bermaksud `Accepted` oleh pemilik.
 
 ## 📄 Lisensi
 

@@ -11,8 +11,9 @@ import deliveryStoreSrc from "@/store/delivery.ts?raw";
 import { describe, expect, it } from "vitest";
 
 describe("B — larian anak tidak nampak gerak perlahan", () => {
-  it("papan kekunci (magnitud 1): klip run pada timeScale ≥ 0.85", () => {
-    const s = footTargetSpeed(1, false, false);
+  // Pelan 035 (dikemas kini oleh perancang): larian kini hanya dengan Shift; syarat timeScale kekal.
+  it("Shift + input penuh: klip run pada timeScale ≥ 0.85", () => {
+    const s = footTargetSpeed(1, true, false);
     const r = courierClip({ riding: false, speed: s, carrying: false });
     expect(r.clip).toBe("run");
     expect(r.timeScale).toBeGreaterThanOrEqual(0.85);

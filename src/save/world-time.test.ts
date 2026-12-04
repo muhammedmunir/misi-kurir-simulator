@@ -1,6 +1,9 @@
+import { codChange } from "@/delivery/cod";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { CAFE, SHOP, deliveringTo, testDeps } from "@/test/delivery-fixtures";
 import { afterEach, beforeEach, expect, it } from "vitest";
+import { startAutosave } from "./autosave";
 import type { SaveBackend } from "./backend";
 import { loadSaved, saveNow } from "./save-game";
 import { buildSave, validateSave } from "./save-schema";
@@ -25,6 +28,50 @@ function memorySave(initial: unknown = null): SaveBackend {
     },
   };
 }
+
+it.each([false, true])("mengira setiap paket COD sekali (muat semula: %s)", async (reload) => {
+  const session = deliveringTo([SHOP, CAFE]);
+  useDeliveryStore.setState({
+    deps: testDeps([0]),
+    session: { ...session, cargo: session.cargo.map((p) => ({ ...p, paymentMethod: "cod", codAmount: 14 })) },
+  });
+  const delivery = useDeliveryStore.getState();
+  const game = useGameStateStore.getState;
+  const progress = () => game().career.missions.find((m) => m.kind === "codCollected")?.progress;
+  const player = game().player;
+  if (!player) throw new Error("Pemain ujian belum diwujudkan");
+  const collect = (zone: typeof SHOP, now: number) => {
+    delivery.setNearbyZone(zone);
+    expect(delivery.interact(now, { onFoot: true }).result?.action).toBe("open_handover");
+    delivery.collectCod(codChange(14), now + 1);
+    expect(useDeliveryStore.getState().session.handover?.codCollected).toBe(true);
+    delivery.cancelHandover();
+  };
+
+  const backend = memorySave(buildSave(4000));
+  const stop = reload ? startAutosave(backend) : () => {};
+  try {
+    collect(SHOP, 5000);
+    expect(progress()).toBe(1);
+    if (reload) {
+      delivery.reset();
+      game().createNewGame("Kurir Kedua");
+      expect(await loadSaved(backend)).toEqual({ ok: true });
+      expect(progress()).toBe(1);
+      useDeliveryStore.setState({ deps: testDeps([0]) });
+    }
+
+    collect(SHOP, 6000);
+    expect(progress()).toBe(1);
+    expect(game().player).toMatchObject({ money: player.money, xp: player.xp });
+
+    collect(CAFE, 7000);
+    expect(progress()).toBe(2);
+    expect(game().player).toMatchObject({ money: player.money + 8, xp: player.xp + 25 });
+  } finally {
+    stop();
+  }
+});
 
 it("menyimpan dan memulihkan minit permainan dalam save v1", async () => {
   const backend = memorySave();
@@ -55,4 +102,50 @@ it("mengekalkan pilihan Hujan dari menu apabila memulakan permainan atau memuat 
 
 it.each([-1, 1440, Number.NaN, "480"])("menolak minit permainan yang tidak sah: %s", (worldMinutes) => {
   expect(validateSave({ ...buildSave(123), worldMinutes })).toMatchObject({ ok: false });
+});
+
+it("memuat simpanan v1 tanpa career dan menjana misi hari semasa", async () => {
+  const { career: _career, ...raw } = buildSave(123);
+  useGameStateStore.getState().recordMissionEvents(["delivered"]);
+  expect(await loadSaved(memorySave(raw))).toEqual({ ok: true });
+  const { career } = useGameStateStore.getState();
+  expect(career.day).toBe(0);
+  expect(career.missions.map((m) => m.progress)).toEqual([0, 0, 0]);
+});
+
+it("career rosak dibuang dan dijana semula tanpa menolak data lain atau menulis semula simpanan", async () => {
+  const career = useGameStateStore.getState().career;
+  const raw = { ...buildSave(123), career: { ...career, missions: [career.missions[0], ...career.missions] } };
+  const backend = memorySave(raw);
+  useGameStateStore.getState().recordMissionEvents(["delivered"]);
+  expect(await loadSaved(backend)).toEqual({ ok: true });
+  const state = useGameStateStore.getState();
+  expect(state.player).toEqual(raw.player);
+  expect(state.career.missions.map((m) => m.progress)).toEqual([0, 0, 0]);
+  expect(await backend.read()).toBe(raw);
+});
+
+it("memulihkan kemajuan tanpa kredit berganda dan menggilirkan misi pada tengah malam", async () => {
+  const game = useGameStateStore.getState();
+  if (!game.player) throw new Error("Pemain ujian belum diwujudkan");
+  game.recordMissionEvents(["parkedProper", "delivered", "delivered", "delivered"]);
+  const { player, career } = useGameStateStore.getState();
+  expect(player?.money).toBe(game.player.money + 12);
+  expect(player?.xp).toBe(game.player.xp + 40);
+  expect(career.missions.find((m) => m.kind === "parkedProper")?.progress).toBe(1);
+  useGameStateStore.setState({ worldMinutes: 1439 });
+  const backend = memorySave();
+  expect(await saveNow(backend, 123)).toBe(true);
+  game.createNewGame("Kurir Kedua");
+  expect(await loadSaved(backend)).toEqual({ ok: true });
+  expect(useGameStateStore.getState()).toMatchObject({ player, career });
+  game.recordMissionEvents(["delivered"]);
+  expect(useGameStateStore.getState().player).toEqual(player);
+  game.advanceWorldClock(2);
+  expect(useGameStateStore.getState()).toMatchObject({ worldMinutes: 1, career: { day: 1 } });
+  expect(useGameStateStore.getState().career.missions.map((m) => [m.kind, m.progress])).toEqual([
+    ["delivered", 0],
+    ["parkedProper", 0],
+    ["expressOnTime", 0],
+  ]);
 });
