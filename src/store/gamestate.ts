@@ -14,7 +14,7 @@ import { formatRinggit, generateId } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import type { Delivery, GameSettings, Manifest, Player, Vehicle } from "@/types/game";
 import { PETROL_PRICE_PER_L, SCOOTER_ID, modelOf } from "@/vehicles/catalog";
-import { consumeEnergy, refillCost } from "@/vehicles/energy";
+import { consumeEnergy, lowEnergyPercent, refillCost } from "@/vehicles/energy";
 import { activeVehicleOf, buyVehicle, canSwitchVehicle, newGameVehicles } from "@/vehicles/garage";
 import { SCOOTER_BASE_ACCEL, type ScooterUpgradeKind, applyScooterUpgrade } from "@/vehicles/scooter-economy";
 import { MINUTES_PER_DAY, START_MINUTES, advanceTime } from "@/world/daytime";
@@ -384,7 +384,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     const fuel = consumeEnergy(model, vehicle.fuel, metres);
     if (fuel === vehicle.fuel) return false;
     set((state) => ({ vehicles: state.vehicles.map((v) => (v === vehicle ? { ...v, fuel } : v)) }));
-    const low = vehicle.specs.fuelCapacity * 0.15;
+    const low = (vehicle.specs.fuelCapacity * lowEnergyPercent(model.energy)) / 100;
     return vehicle.fuel >= low && fuel < low;
   },
 

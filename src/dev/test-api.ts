@@ -2,14 +2,13 @@
 import {
   finishMotorTransition,
   getWorldState,
-  motorContext,
   playerState,
+  readActionButton,
   restoreWorld,
 } from "@/components/3d/PlayerController";
 import { type CharacterSet, isCharacterSet, useCharacterSet } from "@/components/3d/character-style";
 import type { CustomerMood } from "@/delivery/customer";
 import { createPacket } from "@/delivery/packet";
-import { getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -135,9 +134,8 @@ export function createTestApi(): MksTestApi {
       const world = getWorldState();
 
       // Hitung actionLabel
-      const buttonInfo = getInteractButtonInfo(session, Date.now());
       const onFoot = world.onFoot;
-      const actionLabel = getActionButton(buttonInfo, motorContext()).label;
+      const actionLabel = readActionButton().label;
 
       return {
         scene,
@@ -213,8 +211,10 @@ export function createTestApi(): MksTestApi {
 
     prepareVehicleRoute(route) {
       const pump = FUEL_STATIONS[0].position;
-      const motor = route === "pam" ? { x: pump.x, z: pump.z - 9, heading: 0 } : { x: 2, z: -65, heading: 0 };
-      restoreWorld({ pos: { x: motor.x, z: motor.z - (route === "pam" ? 1 : 4) }, onFoot: true, motor });
+      const motor =
+        route === "pam" ? { x: pump.x - 10, z: pump.z - 1, heading: Math.PI / 2 } : { x: 2, z: -65, heading: 0 };
+      const pos = route === "pam" ? { x: motor.x - 1, z: motor.z } : { x: motor.x, z: motor.z - 4 };
+      restoreWorld({ pos, onFoot: true, motor });
     },
 
     prepareWorkshopCargo() {

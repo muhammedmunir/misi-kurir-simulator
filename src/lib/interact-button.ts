@@ -42,6 +42,7 @@ export function getInteractButtonInfo(session: DeliverySession, now: number): Bu
 export interface MotorContext {
   onFoot: boolean;
   nearMotor: boolean;
+  atPump?: boolean;
   vehicle?: "basikal" | "motor";
   /** Motor speed (units/s); dismounting needs canDismount(speed). */
   speed: number;
@@ -76,5 +77,6 @@ export function getActionButton(delivery: ButtonInfo, motor: MotorContext): Butt
     if (motor.canTake) return { label: "AMBIL PAKET", enabled: true };
     return { label: `NAIK ${vehicle}`, enabled: true };
   }
+  if (motor.atPump) return { label: "ISI MINYAK / CAS", enabled: true };
   return delivery;
 }

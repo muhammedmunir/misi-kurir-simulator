@@ -160,7 +160,7 @@ function WarehouseContents() {
         </button>
       </nav>
       {page === "pengedar" && <Dealer />}
-      <div hidden={page === "pengedar"}>
+      <div hidden={page !== "sortir"}>
         <p className="wh-panel__note">Imbas ialah simulasi: ketik untuk mengimbas kod bar.</p>
 
         <ul className="wh-list">

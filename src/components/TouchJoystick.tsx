@@ -1,10 +1,10 @@
-import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
+import type { ButtonInfo } from "@/lib/interact-button";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
-import { stationWithin, useFuelStation } from "@/vehicles/fuel-stations";
+import { useFuelStation } from "@/vehicles/fuel-stations";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motorContext, performInteract, playerState } from "./3d/PlayerController";
+import { performInteract, playerState, readActionButton } from "./3d/PlayerController";
 
 const JOYSTICK_RADIUS = 60;
 const KNOB_RADIUS = 25;
@@ -14,21 +14,6 @@ export function shouldShowTouchControls(): boolean {
   if (typeof window === "undefined") return false;
   if (new URLSearchParams(window.location.search).has("touch")) return true;
   return window.matchMedia("(pointer: coarse)").matches;
-}
-
-function readActionButton(): ButtonInfo {
-  const session = useDeliveryStore.getState().session;
-  if (
-    playerState.isOnFoot() &&
-    !playerState.motorTransition() &&
-    !session.handover &&
-    !session.summary &&
-    stationWithin(playerState.getPosition(), 3)
-  ) {
-    return { label: "ISI MINYAK / CAS", enabled: true };
-  }
-  const delivery = getInteractButtonInfo(session, Date.now());
-  return getActionButton(delivery, motorContext());
 }
 
 export function TouchJoystick() {

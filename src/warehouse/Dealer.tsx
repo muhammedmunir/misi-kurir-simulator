@@ -44,7 +44,7 @@ export function Dealer() {
                         Muatan {m.cargo.maxVolume} L / {m.cargo.maxWeight} kg
                       </span>
                       {!owned && shortfall > 0 && (
-                        <span className="wh-row__meta">Kurang RM {shortfall.toFixed(2)}</span>
+                        <span className="wh-row__meta">Kurang {formatRinggit(shortfall).replace(/^RM/, "RM ")}</span>
                       )}
                     </div>
                     {active === m.id ? (

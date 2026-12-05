@@ -1,15 +1,15 @@
 import { carryKind, inHand, takeableFromMotor } from "@/delivery/carry";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { PARKING_BOXES } from "@/lib/delivery-system";
-import type { MotorContext } from "@/lib/interact-button";
+import { getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
 import { liveTrafficRects } from "@/lib/npc-traffic";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
-import { consumeEnergy, energySpeedFactor } from "@/vehicles/energy";
-import { stationWithin, useFuelStation } from "@/vehicles/fuel-stations";
+import { consumeEnergy, energySpeedFactor, lowEnergyPercent } from "@/vehicles/energy";
+import { STATION_GUIDANCE_FRACTION, stationAtPump, useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { MOTOR_PHYS, stepMotor } from "@/vehicles/motor-physics";
 import { type MotorState, canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
@@ -227,19 +227,7 @@ function toggleMotor(): void {
  * delivery result does not consume the press, mount/dismount the motor.
  */
 export function performInteract(): void {
-  const delivery = useDeliveryStore.getState();
-  if (transition || isProfileOpen() || useFuelStation.getState().station || delivery.handoverPreview) return;
-  const station =
-    onFoot &&
-    !delivery.session.panelOpen &&
-    !delivery.session.handover &&
-    !delivery.session.summary &&
-    stationWithin(pos, 3);
-  if (station) {
-    flushVehicleDistance();
-    useFuelStation.setState({ station });
-    return;
-  }
+  if (interactPaused()) return;
   const now = Date.now();
   const { result } = useDeliveryStore.getState().interact(now, { onFoot, vehicle: vehicleLabel() });
   if (interactBlocksMotorSwap(result?.action ?? null)) return;
@@ -254,6 +242,12 @@ export function performInteract(): void {
       store.takeFromMotor({ x: motor.x, z: motor.z }, now);
       return;
     }
+  }
+  const station = availablePump();
+  if (station) {
+    flushVehicleDistance();
+    useFuelStation.setState({ station });
+    return;
   }
   toggleMotor();
 }
@@ -294,10 +288,11 @@ function findRiderRig(root: Object3D) {
   const baseRotations = [spine, spine1, ...leftArm, ...rightArm, ...leftLeg, ...rightLeg].map(
     (bone) => [bone, bone.quaternion.clone()] as const,
   );
-  return { leftArm, rightArm, leftLeg, rightLeg, spine, spine1, baseRotations, posed: false };
+  return { hips, leftArm, rightArm, leftLeg, rightLeg, spine, spine1, baseRotations, posed: false };
 }
 
 const riderPole = new Vector3();
+const riderHipPosition = new Vector3();
 const riderEndRotation = new Quaternion();
 const riderMotorRotation = new Quaternion();
 const riderEndEuler = new Euler(0, 0, 0, "YXZ");
@@ -320,16 +315,35 @@ function vehicleLabel() {
   return modelOf(useGameStateStore.getState().activeVehicleId)?.energy === "manusia" ? "basikal" : "motor";
 }
 
-export function motorContext(): MotorContext {
+function interactPaused() {
+  const { session, handoverPreview } = useDeliveryStore.getState();
+  return (
+    transition ||
+    isProfileOpen() ||
+    useFuelStation.getState().station ||
+    handoverPreview ||
+    session.panelOpen ||
+    session.handover ||
+    session.summary
+  );
+}
+
+function availablePump() {
+  return onFoot && !canMount(pos, motor) ? stationAtPump(pos) : undefined;
+}
+
+export function readActionButton() {
+  if (interactPaused()) return { label: "Tunggu...", enabled: false };
   const session = useDeliveryStore.getState().session;
-  return {
+  return getActionButton(getInteractButtonInfo(session, Date.now()), {
     onFoot,
     nearMotor: onFoot && canMount(pos, motor),
+    atPump: !!availablePump(),
     vehicle: vehicleLabel(),
     speed: motor.speed,
     carrying: inHand(session).length > 0,
     canTake: takeableFromMotor(session, motor) !== null,
-  };
+  });
 }
 
 // ── Component ─────────────────────────────────────────────────────
@@ -499,9 +513,23 @@ export function PlayerController() {
         chain[2].quaternion.setFromEuler(riderEndEuler).premultiply(riderMotorRotation).premultiply(riderEndRotation);
       }
     };
-    if (transition) withSeatedRider(rider, riderOffset, solvePose);
-    else solvePose();
+    if (!transition) {
+      solvePose();
+      return;
+    }
+    let seatedHipY = 0;
+    withSeatedRider(rider, riderOffset, () => {
+      solvePose();
+      seatedHipY = rig.hips.getWorldPosition(riderHipPosition).y;
+    });
     blendRiderPose(root);
+    const footHip = bicycle && footRoot.current?.getObjectByName(rig.hips.name);
+    if (footHip) {
+      // Guna tinggi pinggul kedua-dua pose, bukan tinggi akar atau hasil campuran putaran tulang.
+      const standingHipY = footHip.getWorldPosition(riderHipPosition).y - transitionPosition.y + GROUND_Y;
+      const blendedHipY = rig.hips.getWorldPosition(riderHipPosition).y;
+      rider.position.y += MathUtils.lerp(standingHipY, seatedHipY, seatBlend) - blendedHipY;
+    }
   }
 
   // Keyboard handlers inside useEffect (not module level)
@@ -753,8 +781,14 @@ export function PlayerController() {
         bicycleMotion.current = advanceBicycle(wheel, crank, Math.sign(motor.speed) * metres);
       } else if (vehicle && model && model.energy !== "manusia") {
         vehicleMetres += metres;
-        const low = vehicle.specs.fuelCapacity * 0.15;
-        if (vehicleMetres >= 50 || (vehicle.fuel >= low && consumeEnergy(model, vehicle.fuel, vehicleMetres) < low)) {
+        const capacity = vehicle.specs.fuelCapacity;
+        const remaining = consumeEnergy(model, vehicle.fuel, vehicleMetres);
+        const crossed = (threshold: number) => vehicle.fuel >= threshold && remaining < threshold;
+        if (
+          vehicleMetres >= 50 ||
+          crossed((capacity * lowEnergyPercent(model.energy)) / 100) ||
+          crossed(capacity * STATION_GUIDANCE_FRACTION)
+        ) {
           flushVehicleDistance();
         }
       }

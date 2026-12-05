@@ -117,6 +117,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   expect((await state())?.money).toBeCloseTo(initial.money! - cost, 2);
 
   await page.evaluate(() => window.__mks?.prepareWorkshopCargo());
+  await panel.getByRole("button", { name: "Sortir", exact: true }).click();
   const rows = panel.getByRole("listitem").filter({ hasText: /MSK-/ });
   await expect(rows).toHaveCount(5);
   const tracking = (await rows.locator(".wh-row__meta").allTextContents()).map((meta) => meta.split(" · ")[0]);
@@ -133,6 +134,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   }
   await expect(panel.getByText("Tiada ruang dalam kotak motor")).toBeVisible();
   expect((await state())?.cargo).toHaveLength(4);
+  await panel.getByRole("button", { name: "Bengkel", exact: true }).click();
   const upgrade = panel.getByRole("button", { name: "Naik taraf kapasiti" });
   if (capture) {
     await upgrade.scrollIntoViewIfNeeded();
@@ -147,6 +149,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   }
   await upgrade.click();
   await expect(panel.getByText(/Tahap 1\/3 · Muatan 26 → 32 unit/)).toBeVisible();
+  await panel.getByRole("button", { name: "Sortir", exact: true }).click();
   const lastPacket = packetRow(tracking[4]);
   await lastPacket.getByRole("button", { name: "Muat", exact: true }).click();
   await expect(lastPacket.getByText("Dalam motor", { exact: true })).toBeVisible();

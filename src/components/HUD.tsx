@@ -13,6 +13,7 @@ import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
 import { modelOf } from "@/vehicles/catalog";
+import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
@@ -372,7 +373,7 @@ export function HUD() {
                   aria-valuetext={energy === "petrol" ? `${vehicle.fuel.toFixed(2)} liter, ${fuelPercent}%` : undefined}
                   min={0}
                   max={100}
-                  low={15}
+                  low={energy ? lowEnergyPercent(energy) : undefined}
                   value={fuelPercent}
                 />
                 <span aria-hidden="true">

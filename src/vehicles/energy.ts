@@ -1,6 +1,10 @@
 import { PETROL_PRICE_PER_L, type VehicleModel } from "./catalog";
 import { BATTERY_PER_KM, batterySpeedFactor, chargeCost, drainBattery } from "./scooter-economy";
 
+export function lowEnergyPercent(energy: VehicleModel["energy"]): number {
+  return energy === "elektrik" ? 20 : 10;
+}
+
 export function consumeEnergy(model: VehicleModel, fuel: number, metres: number): number {
   switch (model.energy) {
     case "manusia":

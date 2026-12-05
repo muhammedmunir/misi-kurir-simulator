@@ -2,7 +2,7 @@ import { type Locator, type Page, expect, test } from "@playwright/test";
 import { modelOf } from "../../src/vehicles/catalog";
 import { refillCost } from "../../src/vehicles/energy";
 
-const proof = ".playwright-mcp/plan-036";
+const proof = ".playwright-mcp/plan-036-susulan";
 const capture = process.env.CAPTURE_036 === "1";
 
 async function start(page: Page, isMobile: boolean) {
@@ -52,16 +52,17 @@ function controls(page: Page, isMobile: boolean) {
       return;
     }
     await ready();
-    if (label !== "ISI MINYAK / CAS") await expect.poll(async () => (await state()).actionLabel).toBe(label);
+    await expect.poll(async () => (await state()).actionLabel).toBe(label);
     await page.keyboard.press("KeyE");
   };
-  const forward = async (check: () => Promise<void>) => {
+  const move = async (check: () => Promise<void>, direction: 1 | -1) => {
     if (!isMobile) {
-      await page.keyboard.down("KeyW");
+      const key = direction === 1 ? "KeyW" : "KeyS";
+      await page.keyboard.down(key);
       try {
         await check();
       } finally {
-        await page.keyboard.up("KeyW");
+        await page.keyboard.up(key);
       }
       return;
     }
@@ -72,7 +73,7 @@ function controls(page: Page, isMobile: boolean) {
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 42 }] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - direction * 42 }] });
       await check();
     } finally {
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
@@ -85,7 +86,11 @@ function controls(page: Page, isMobile: boolean) {
     await expect.poll(async () => (await state()).motorTransition, { timeout: 15_000 }).toBeNull();
   };
   const stop = () => expect.poll(async () => (await state()).motorSpeed, { timeout: 15000 }).toBe(0);
-  return { state, press, action, forward, mounted, stop };
+  return {
+    state, press, action, mounted, stop,
+    forward: (check: () => Promise<void>) => move(check, 1),
+    backward: (check: () => Promise<void>) => move(check, -1),
+  };
 }
 
 test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobile }, info) => {
@@ -127,7 +132,7 @@ test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobil
 
 test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isMobile }, info) => {
   await start(page, isMobile);
-  const { state, press, action, forward, mounted, stop } = controls(page, isMobile);
+  const { state, press, action, forward, backward, mounted, stop } = controls(page, isMobile);
   const kapcai = requireModel("kapcai-110");
   await page.evaluate(readSetup, 1000);
   await action("BUKA GUDANG");
@@ -178,22 +183,31 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   expect((await state()).activeVehicleId).toBe(kapcai.id);
   await press(tab("Tutup"));
   await page.evaluate(readFuelAndRoute, { fuel: 0, route: "pam" });
+  const startX = (await state()).motor.x;
   await action("NAIK MOTOR");
   await mounted(false);
   const meter = page.getByRole("meter", { name: "Minyak" });
   await expect(meter).toHaveAttribute("aria-valuenow", "0");
   if (capture) await page.screenshot({ path: `${proof}/hud-petrol-${info.project.name}.png` });
   await forward(async () => {
-    await expect.poll(async () => (await state()).motor.z, { timeout: 15000 }).toBeGreaterThan(18);
+    await expect.poll(async () => (await state()).motor.x, { timeout: 15000 }).toBeGreaterThan(startX + 5);
     expect((await state()).motorSpeed).toBeGreaterThan(1);
     expect((await state()).motorSpeed).toBeLessThanOrEqual(1.6);
   });
   await stop();
   await action("TURUN MOTOR");
   await mounted(true);
-  if (capture) await page.screenshot({ path: `${proof}/stesen-${info.project.name}.png` });
-  await action("ISI MINYAK / CAS");
+  const parked = (await state()).motor;
   const pump = page.getByRole("region", { name: "Isi minyak / Cas" });
+  // Di sebelah motor walaupun sudah dalam kawasan parkir, E/tap mesti menaiki motor.
+  await action("NAIK MOTOR");
+  await mounted(false);
+  await expect(pump).toHaveCount(0);
+  await action("TURUN MOTOR");
+  await mounted(true);
+  if (capture) await page.screenshot({ path: `${proof}/stesen-${info.project.name}.png` });
+  await forward(() => expect.poll(async () => (await state()).actionLabel).toBe("ISI MINYAK / CAS"));
+  await action("ISI MINYAK / CAS");
   await expect(pump.getByText(/Stesen Minyak Bandar/)).toBeVisible();
   const before = (await state()).money;
   if (before === null) throw new Error("Wang pemain tidak diketahui");
@@ -208,17 +222,16 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   expect((await state()).pos).toEqual(atPump);
   await press(pump.getByRole("button", { name: "Tutup" }));
   await expect(pump).toHaveCount(0);
-  await page.evaluate(() => {
-    const mks = window.__mks;
-    if (!mks) throw new Error("window.__mks tidak tersedia");
-    mks.prepareVehicleRoute("jalan");
-  });
-  await forward(() => expect.poll(async () => (await state()).actionLabel).toBe("NAIK MOTOR"));
+  expect((await state()).motor).toEqual(parked);
+  await backward(() => expect.poll(async () => (await state()).actionLabel).toBe("NAIK MOTOR"));
   await action("NAIK MOTOR");
   await mounted(false);
-  await forward(() =>
-    expect.poll(async () => (await state()).motorSpeed, { timeout: 20000 }).toBeGreaterThan(kapcai.topSpeed * 0.9),
-  );
+  expect((await state()).motor).toEqual(parked);
+  if (capture) await page.screenshot({ path: `${proof}/naik-di-pam-${info.project.name}.png` });
+  await forward(async () => {
+    await expect.poll(async () => (await state()).motorSpeed, { timeout: 20000 }).toBeGreaterThan(kapcai.topSpeed * 0.9);
+    if (capture) await page.screenshot({ path: `${proof}/laju-penuh-${info.project.name}.png` });
+  });
   await page.reload({ waitUntil: "domcontentloaded" });
   await press(page.getByRole("button", { name: /Teruskan/ }));
   await expect.poll(state).toMatchObject({ activeVehicleId: kapcai.id, ownedVehicleIds: ["basikal", kapcai.id] });
