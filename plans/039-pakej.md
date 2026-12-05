@@ -1,6 +1,6 @@
 # Pelan 039 — Pakej: pecah `PlayerController.tsx` kepada modul kecil
 
-**Status: DILULUSKAN (perancang, 2026-12-05).** Mula **selepas Pakej 037 di-commit** pada cawangan `c9/037-pakej`. Buat cawangan `c9/039-pakej` daripada commit 037 itu. Jangan tunggu semakan perancang.
+**Status: DONE (2026-12-06).** Diluluskan (perancang, 2026-12-05). Mula **selepas Pakej 037 di-commit** pada cawangan `c9/037-pakej`. Buat cawangan `c9/039-pakej` daripada commit 037 itu. Jangan tunggu semakan perancang.
 
 Pelaksana: **C9, dari mula hingga akhir.** Penyemak: Claude, sekali di hujung (bersama 037).
 

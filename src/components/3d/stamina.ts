@@ -1,4 +1,4 @@
-type Stamina = { value: number; exhausted: boolean };
+export type Stamina = { value: number; exhausted: boolean };
 
 export const fullStamina: Stamina = { value: 100, exhausted: false };
 

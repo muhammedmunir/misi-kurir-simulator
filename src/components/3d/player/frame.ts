@@ -1,0 +1,189 @@
+/**
+ * Bingkai pemain: satu langkah `useFrame` (Pelan 039).
+ *
+ * Modul ini memiliki susunan penuh satu bingkai: semasa peralihan, panel
+ * terbuka, berjalan kaki, memandu, dan akhirnya mesh motor. Komponen React hanya
+ * memiliki rujukan mesh dan menghantar `refs` ke sini, supaya `PlayerController`
+ * kekal sebagai penyambung sahaja.
+ */
+import { carryKind, inHand } from "@/delivery/carry";
+import { isProfileOpen } from "@/lib/profile-panel";
+import { useDeliveryStore } from "@/store/delivery";
+import { useFuelStation } from "@/vehicles/fuel-stations";
+import type { Object3D } from "three";
+import { BICYCLE_SEAT, advanceBicycle } from "../bicycle-motion";
+import { RIDER_STEER_ANGLE } from "../rider-ik";
+import { setScooterRidden } from "../scooter-ride";
+import { angleDelta } from "../world-collision";
+import { MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
+import { stepFoot } from "./foot";
+import { clearSprintInput, freezeInput, readInput } from "./input";
+import { playerMutable, stopped } from "./state";
+import { finishMotorTransition, stepTransition } from "./transition";
+import { stepVehicle } from "./vehicle";
+
+/** Rujukan mesh yang dimiliki komponen React; `null` sebelum mesh dipasang. */
+interface PlayerRefs {
+  /** Akar kurier berjalan kaki. */
+  player: Object3D | null;
+  /** Kumpulan motor, rakan kepada akar kurier dan diletak dalam ruang dunia. */
+  motor: Object3D | null;
+  /** Kumpulan penunggang, anak kepada kumpulan motor. */
+  rider: Object3D | null;
+  /** Genggaman parsel di tangan kurier. */
+  parcel: Object3D | null;
+  /** Kotak bertindan 1–3 barang. */
+  boxes: (Object3D | null)[];
+  /** Guni untuk ≥ 4 barang. */
+  sack: Object3D | null;
+}
+
+/** Konteks satu bingkai: rujukan mesh, pilihan kenderaan dan animasi basikal. */
+interface PlayerFrameContext {
+  refs: PlayerRefs;
+  /** Kenderaan aktif ialah basikal permulaan. */
+  bicycle: boolean;
+  /** Offset duduk semasa, sudah dikira untuk motor atau basikal. */
+  riderOffset: [number, number, number];
+  /** Putaran roda dan engkol basikal, dikemas kini di sini. */
+  bicycleMotion: { wheel: number; crank: number };
+}
+
+/** Offset duduk semasa; sama untuk semua set watak, lebih rendah untuk basikal. */
+export function riderOffsetFor(quaternius: boolean, bicycle: boolean): [number, number, number] {
+  const motorOffset = quaternius ? QUATERNIUS_RIDER_OFFSET : RIDER_OFFSET;
+  return bicycle
+    ? [0, motorOffset[1] + BICYCLE_SEAT.y - SEAT_TOP, motorOffset[2] + BICYCLE_SEAT.z + 0.04]
+    : motorOffset;
+}
+
+/**
+ * Semasa serah terima kurier menghadap penerima; panel profil dan tab tersembunyi
+ * dikecualikan supaya kurier tidak berpaling di latar belakang atau semasa melaraskan tetapan.
+ */
+function facingOf(handover: unknown, handoverPreview: unknown): boolean {
+  return !document.hidden && (!!handover || !!handoverPreview);
+}
+
+/** Satu langkah bingkai pemain; `delta` dari `useFrame`, belum diklimkan. */
+export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
+  const { refs, bicycle, riderOffset } = ctx;
+  const { player: group, motor: motorGroup, rider: riderGroup } = refs;
+  if (!group) return;
+  const dt = Math.min(delta, 0.05);
+  const s = playerMutable;
+
+  // ── Sync player position to delivery system ───────────────
+  useDeliveryStore.getState().setPlayerPosition({ x: s.pos.x, z: s.pos.z });
+
+  if (s.transition) {
+    const { approaching, progress } = stepTransition(dt);
+    group.position.copy(s.transitionPosition);
+    group.rotation.set(0, s.transitionHeading, 0);
+    group.visible = approaching;
+    if (refs.parcel) refs.parcel.visible = false;
+    if (motorGroup) {
+      motorGroup.position.set(s.motor.x, MOTOR_Y, s.motor.z);
+      motorGroup.rotation.set(0, s.motor.heading, 0);
+      if (riderGroup) {
+        riderGroup.visible = !approaching;
+        const local = riderGroup.position.copy(s.transitionPosition);
+        motorGroup.worldToLocal(local);
+        local.y += riderOffset[1] * s.seatBlend;
+        local.z += riderOffset[2] * s.seatBlend;
+        riderGroup.rotation.y = s.transitionHeading - s.motor.heading;
+      }
+    }
+    if (progress === 1) {
+      finishMotorTransition();
+      group.visible = s.onFoot;
+      if (riderGroup) riderGroup.visible = !s.onFoot;
+    }
+    return;
+  }
+  if (riderGroup) {
+    riderGroup.position.set(...riderOffset);
+    riderGroup.rotation.y = 0;
+  }
+
+  // Panel profil terbuka: hentikan input dan pergerakan.
+  if (isProfileOpen() || useFuelStation.getState().station) {
+    freezeInput();
+    s.vel = stopped;
+    s.footSpeed = 0;
+    s.motor.speed = 0;
+    s.motorSteer = 0;
+    s.motorLean = 0;
+    s.lastThrottle = 0;
+    group.position.copy(s.pos);
+    group.visible = s.onFoot;
+    if (riderGroup) riderGroup.visible = !s.onFoot;
+    return;
+  }
+
+  const input = readInput();
+
+  // ── ON FOOT ───────────────────────────────────────────────
+  if (s.onFoot) {
+    const { session, handoverPreview } = useDeliveryStore.getState();
+    const held = inHand(session).length;
+    const paused = session.panelOpen || !!session.handover || !!handoverPreview || document.hidden;
+    if (paused) clearSprintInput();
+    const facing = facingOf(session.handover, handoverPreview);
+    const { angle } = stepFoot(input.forward, input.right, input.sprint, held, paused, facing, dt);
+
+    group.position.copy(s.pos);
+
+    // Face movement
+    if (angle !== null) {
+      const curRot = group.rotation.y;
+      group.rotation.y = curRot + angleDelta(angle, curRot) * (1 - Math.exp(-12 * dt));
+    }
+    group.rotation.z = 0;
+
+    // Semasa serah terima kurier menghadap penerima (rumah di −z dari pintu).
+    if (facing) {
+      const cur = group.rotation.y;
+      group.rotation.y = cur + angleDelta(Math.PI, cur) * Math.min(1, 8 * dt);
+    }
+
+    // Barang di tangan: 1–3 kotak bertindan, ≥ 4 dalam guni.
+    const kind = carryKind(held);
+    refs.boxes.forEach((b, i) => {
+      if (b) b.visible = (kind === "box" || kind === "stack") && i < held;
+    });
+    if (refs.sack) refs.sack.visible = kind === "sack";
+    group.visible = true;
+    if (riderGroup) riderGroup.visible = false;
+
+    // ── ON MOTOR ──────────────────────────────────────────────
+  } else {
+    const { metres } = stepVehicle(input, bicycle, dt);
+    if (bicycle)
+      ctx.bicycleMotion = advanceBicycle(
+        ctx.bicycleMotion.wheel,
+        ctx.bicycleMotion.crank,
+        Math.sign(s.motor.speed) * metres,
+      );
+
+    // Penunggang ialah anak kumpulan motor (condong bersama); kurier berjalan disorok.
+    group.visible = false;
+    if (riderGroup) riderGroup.visible = true;
+  }
+
+  // ── Motor mesh: sibling of the player group, placed in world space ──
+  if (motorGroup) {
+    motorGroup.position.set(s.motor.x, MOTOR_Y, s.motor.z);
+    motorGroup.rotation.set(0, s.motor.heading, s.onFoot ? 0 : s.motorLean);
+    setScooterRidden(!s.onFoot);
+    const steering = motorGroup.getObjectByName(bicycle ? "bicycle-steering" : "scooter-steering");
+    if (bicycle) {
+      const { wheel, crank } = ctx.bicycleMotion;
+      for (const name of ["bicycle-rear-wheel", "bicycle-front-wheel", "bicycle-crank"]) {
+        const part = motorGroup.getObjectByName(name);
+        if (part) part.rotation.x = name === "bicycle-crank" ? -crank : wheel;
+      }
+    }
+    if (steering) steering.rotation.y = s.onFoot ? 0 : -s.motorSteer * RIDER_STEER_ANGLE;
+  }
+}

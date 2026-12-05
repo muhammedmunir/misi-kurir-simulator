@@ -26,6 +26,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 |------|--------|---------|
 | Navigasi menu → permainan | Tested | Dibaiki `dc5d761`; disahkan di Chrome |
 | Scene 3D: tanah, jalan, bangunan | Tested | Jalan dan bangunan Kenney; blok perumahan, kedai dan perabot jalan (Pelan 023) |
+| Seni bina kod pemain (039) | Tested | Pelan 039 (DONE): `src/components/3d/PlayerController.tsx` 901 baris dipecah kepada 14 modul dalam `src/components/3d/player/`; `PlayerController.tsx` tinggal 176 baris (rujukan mesh, JSX dan satu `useFrame` yang memanggil `stepPlayerFrame`). Tiada ciri baharu dan tiada perubahan tingkah laku: 69 fail ujian / 739 ujian lulus tanpa pindaan jangkaan. Draw call purata semasa memandu 71.8 (039) berbanding 72.2 (037); FPS purata 216.1 lwn 216.7 — dalam ±2 draw call dan < 5% FPS. |
 | Karakter berjalan/berlari | Tested | Pelan 035 (DONE): berjalan secara lalai; tahan `Shift` atau butang `Lari` untuk berlari apabila stamina mencukupi. Animasi mengikut anjakan sebenar selepas perlanggaran. Meter stamina dan notis letih disemak dengan NVDA. Desktop Chrome dan emulasi Pixel 7 lulus; telefon fizikal tidak diuji untuk pelan ini. |
 | Optimasi watak Mixamo | Tested | Pelan 017: geometri berkulit dikurangkan, tekstur penerima dikecilkan dan penerima ditapis ikut paket aktif. Pose berjalan, menunggang dan penerima di pintu disemak dalam Chrome. |
 | Gaya watak (031/032) | Tested | Pemilik memilih watak low-poly Quaternius (Universal Base Characters + animasi UAL1/UAL2, CC0) sebagai lalai, menggantikan Mixamo. Model di-commit dengan `public/models/quaternius/SOURCES.md`; `?watak=asal` jatuh balik ke Quaternius bila fail Mixamo tiada. Kotak, timbunan dan guni dipegang dua tangan di hadapan dada (tapak tangan ≤ 2.6 cm, gegaran ≤ 1.2 cm dalam 32 bingkai); naik/turun motor beranimasi ~0.8 s. Disahkan dalam salinan repo tanpa Mixamo, Chrome desktop dan emulasi Pixel 7. |
@@ -100,5 +101,5 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-12-06 (Pelan 037: jalan lingkar dan sempadan dunia, bumbung gudang, Bahasa Melayu, terbit di web)
+**Kemas kini terakhir:** 2026-12-06 (Pelan 039: `PlayerController.tsx` dipecah kepada modul `player/`)
 **Versi:** 0.0.0-alpha
