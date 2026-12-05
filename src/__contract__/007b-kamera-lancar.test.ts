@@ -6,8 +6,8 @@
  */
 import cameraSrc from "@/components/3d/CameraFollow.tsx?raw";
 import { PLAYER_FRAME_PRIORITY } from "@/components/3d/PlayerController";
-import playerSrc from "@/components/3d/PlayerController.tsx?raw";
 import { describe, expect, it } from "vitest";
+import { playerSrc } from "./player-source";
 
 describe("susunan frame", () => {
   it("PlayerController berjalan sebelum kamera, tanpa mengambil alih render (keutamaan negatif)", () => {

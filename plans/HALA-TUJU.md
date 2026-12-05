@@ -1,6 +1,6 @@
 # Hala tuju Misi Kurir Simulator
 
-Dikemas kini: 2026-12-04, dipersetujui pemilik. Dokumen ini menetapkan **urutan** pakej. Butiran setiap pakej ada dalam `plans/NNN-pakej.md` masing-masing.
+Dikemas kini: 2026-12-05, dipersetujui pemilik. Dokumen ini menetapkan **urutan** pakej. Butiran setiap pakej ada dalam `plans/NNN-pakej.md` masing-masing.
 
 ## Prinsip
 
@@ -14,10 +14,10 @@ Dikemas kini: 2026-12-04, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 
 | Pakej | Isi | Status |
 |---|---|---|
-| 036 | Kenderaan: basikal permulaan, motor petrol/elektrik tahap 1–3, stesen minyak, Pengedar, tukar kenderaan | C9 sedang buat |
-| 037 | Sedia dimainkan: jalan lingkar + sempadan dunia, bumbung gudang, bahasa BM, terbit di web, README | Pelan sedia; kontrak ditulis selepas 036 di-merge |
-| 038 | Satu gaya seni: watak dan kenderaan mengikut gaya dunia | Garis kasar di bawah |
-| 039 | Pecah `PlayerController.tsx` (833 baris) kepada modul kecil, tanpa ciri baharu | Garis kasar di bawah |
+| 036 | Kenderaan: basikal permulaan, motor petrol/elektrik tahap 1–3, stesen minyak, Pengedar, tukar kenderaan | Siap (master d0765de) |
+| 037 | Sedia dimainkan: jalan lingkar + sempadan dunia, bumbung gudang, bahasa BM, terbit di web, README | C9 sedang buat (`c9/037-pakej`) |
+| 038 | Satu gaya seni: watak dan kenderaan mengikut gaya dunia | Menunggu kelulusan aset pemilik |
+| 039 | Pecah `PlayerController.tsx` (833 baris) kepada modul kecil, tanpa ciri baharu | Pelan sedia (`plans/039-pakej.md`); C9 buat terus selepas 037 |
 | — | Ujian telefon Redmi 9 (Claude, USB) dan 3–5 pemain sebenar melalui pautan web | Selepas 037 diterbitkan |
 | 040 | Baiki berdasarkan maklum balas pemain: kekeliruan, kebosanan, keseimbangan ekonomi | Bergantung pada maklum balas |
 

@@ -1,3 +1,5 @@
+import { CLIP_GROUND_SPEED, courierClip, footTargetSpeed, stepFootVelocity } from "@/components/3d/courier-anim";
+import { describe, expect, it } from "vitest";
 /// <reference types="vite/client" />
 /**
  * Pelan 026 — gerakan kurier berjalan kaki. Ditulis oleh perancang. C9 TIDAK boleh menyunting fail ini.
@@ -8,9 +10,7 @@
  *  - Laju bertukar serta-merta (tiada pecutan); brek `vel *= 0.85` setiap frame bergantung kadar frame.
  *  - Laju animasi daripada `vel`, bukan anjakan sebenar: menolak dinding = berjalan di tempat.
  */
-import playerSrc from "@/components/3d/PlayerController.tsx?raw";
-import { CLIP_GROUND_SPEED, courierClip, footTargetSpeed, stepFootVelocity } from "@/components/3d/courier-anim";
-import { describe, expect, it } from "vitest";
+import { playerSrc } from "./player-source";
 
 type V = { x: number; z: number };
 const len = (v: V) => Math.hypot(v.x, v.z);

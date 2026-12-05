@@ -7,12 +7,12 @@
 import { handoverShot } from "@/components/3d/CameraFollow";
 import cameraSrc from "@/components/3d/CameraFollow.tsx?raw";
 import { CHARACTER_URL, layeredClip, retargetClips } from "@/components/3d/CharacterGLB";
-import playerSrc from "@/components/3d/PlayerController.tsx?raw";
 import { SCOOTER_URL } from "@/components/3d/ScooterGLB";
 import { SPRINT_FROM, courierClip } from "@/components/3d/courier-anim";
 import { RECEIVER_SHOW_RADIUS, visibleReceivers } from "@/delivery/Receiver";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { playerSrc } from "./player-source";
 
 const NODE_FS = "node:fs";
 type NodeFs = { existsSync(path: string): boolean; readFileSync(path: string, enc: "utf8"): string };

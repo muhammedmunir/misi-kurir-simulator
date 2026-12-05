@@ -6,10 +6,10 @@
  * pada z −0.13…0.23, tempat duduk ≈ y 0.86.
  */
 import characterSrc from "@/components/3d/CharacterGLB.tsx?raw";
-import playerSrc from "@/components/3d/PlayerController.tsx?raw";
 import { RIDER_STEER_ANGLE, riderTargets, solveTwoBoneIK } from "@/components/3d/rider-ik";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import { playerSrc } from "./player-source";
 
 const L1 = 0.3;
 const L2 = 0.28;

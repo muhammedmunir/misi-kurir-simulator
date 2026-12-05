@@ -4,7 +4,6 @@
  * collision watak dan motor dengan bangunan, rumah dan gudang.
  */
 import { getWorldState, playerState, restoreWorld } from "@/components/3d/PlayerController";
-import playerSrc from "@/components/3d/PlayerController.tsx?raw";
 import { cameraObstacles } from "@/components/3d/camera-collision";
 import { blockPlacements } from "@/components/3d/city-blocks";
 import {
@@ -19,6 +18,7 @@ import {
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { describe, expect, it } from "vitest";
+import { playerSrc } from "./player-source";
 
 const BOX = { minX: 0, maxX: 4, minZ: 0, maxZ: 2 };
 

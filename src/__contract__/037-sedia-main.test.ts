@@ -5,7 +5,6 @@
  * Ditulis oleh perancang (2026-12-05). C9 TIDAK boleh menyunting fail ini.
  */
 import { getWorldState, restoreWorld } from "@/components/3d/PlayerController";
-import playerSrc from "@/components/3d/PlayerController.tsx?raw";
 import { ROAD_LINES, WORLD_RING, roadTiles, streetLamps } from "@/components/3d/road-tiles";
 import {
   MOTOR_RADIUS,
@@ -24,6 +23,7 @@ import { describe, expect, it } from "vitest";
 import indexHtml from "/index.html?raw";
 import manifestRaw from "/public/manifest.json?raw";
 import viteConfigSrc from "/vite.config.ts?raw";
+import { playerSrc } from "./player-source";
 
 const ROAD_HALF = 6;
 /** Tepi luar jalan lingkar. */
