@@ -46,6 +46,7 @@ describe("createTestApi().state()", () => {
   });
 
   it("actionLabel = label butang tindakan sebenar (getActionButton + konteks motor)", () => {
+    createTestApi().prepareScooterRide();
     const s = { ...deliveringTo([SHOP]), nearbyZone: SHOP };
     useDeliveryStore.setState({ session: s });
     const expected = (onFoot: boolean) =>
@@ -53,6 +54,7 @@ describe("createTestApi().state()", () => {
         onFoot,
         nearMotor: playerState.isNearMotor(),
         speed: playerState.getSpeed(),
+        vehicle: "motor",
       }).label;
 
     restoreWorld({ pos: { x: 60, z: 29 }, onFoot: true, motor: { x: 0, z: 0, heading: 0 } });
@@ -61,6 +63,16 @@ describe("createTestApi().state()", () => {
 
     restoreWorld({ pos: { x: 60, z: 29 }, onFoot: false, motor: { x: 60, z: 29, heading: 0 } });
     expect(createTestApi().state().actionLabel).toBe("TURUN MOTOR");
+  });
+
+  it("permainan baharu: API memaparkan NAIK BASIKAL dan TURUN BASIKAL", () => {
+    const api = createTestApi();
+    const motor = { x: 60, z: 29, heading: 0 };
+    restoreWorld({ pos: { x: 61, z: 29 }, onFoot: true, motor });
+    expect(api.state()).toMatchObject({ activeVehicleId: "basikal", actionLabel: "NAIK BASIKAL" });
+
+    restoreWorld({ pos: motor, onFoot: false, motor });
+    expect(api.state().actionLabel).toBe("TURUN BASIKAL");
   });
 
   it("tanpa pemain → money null", () => {

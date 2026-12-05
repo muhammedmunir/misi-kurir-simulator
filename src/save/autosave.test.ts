@@ -1,6 +1,8 @@
+import { performInteract, playerState, restoreWorld } from "@/components/3d/PlayerController";
 import { createSession } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { SHOP, deliveringTo } from "@/test/delivery-fixtures";
 import { expect, it, vi } from "vitest";
 import { startAutosave } from "./autosave";
 import type { SaveBackend } from "./backend";
@@ -95,9 +97,87 @@ it("menyimpan pada hidden dan pagehide hanya sepanjang autosave aktif", async ()
   }
 });
 
+it("menolak pertukaran di luar gudang, dengan paket di tangan atau semasa peralihan tunggangan", () => {
+  const game = useGameStateStore.getState();
+  const delivery = useDeliveryStore.getState();
+  game.createNewGame("Kurir Garaj");
+  game.updatePlayer(() => ({ money: 900 }));
+  const pickup = delivery.zones.find((zone) => zone.type === "pickup");
+  if (!pickup) throw new Error("Zon gudang tiada");
+  const beside = { pos: { x: 3, z: 2 }, onFoot: true, motor: { x: 2, z: 2, heading: 0 } };
+  try {
+    delivery.reset();
+    expect(game.buyVehicle("kapcai-110")).toEqual({ ok: true });
+    const revision = useGameStateStore.getState().vehicleSaveRevision;
+    expect(game.switchVehicle("kapcai-110")).toEqual({ ok: false, reason: "Tukar kenderaan di gudang" });
+    restoreWorld(beside);
+    useDeliveryStore.setState(({ session }) => ({ session: { ...session, nearbyZone: pickup, carry: ["pkt"] } }));
+    expect(game.switchVehicle("kapcai-110")).toEqual({ ok: false, reason: "Kosongkan muatan dan tangan dahulu" });
+    useDeliveryStore.setState({ session: { ...deliveringTo([SHOP]), carry: [], nearbyZone: pickup } });
+    expect(game.switchVehicle("kapcai-110")).toEqual({ ok: false, reason: "Kosongkan muatan dan tangan dahulu" });
+    delivery.reset();
+    performInteract();
+    expect(playerState.motorTransition()).toBe("mounting");
+    delivery.setNearbyZone(pickup);
+    expect(game.switchVehicle("kapcai-110")).toEqual({ ok: false, reason: "Turun dari kenderaan dahulu" });
+    expect(useGameStateStore.getState()).toMatchObject({ activeVehicleId: "basikal", vehicleSaveRevision: revision });
+  } finally {
+    restoreWorld(beside);
+    delivery.reset();
+    game.resetGame();
+  }
+});
+
+it("menyimpan pembelian dan pertukaran bersama kedudukan parkir gudang", async () => {
+  const game = useGameStateStore.getState();
+  const delivery = useDeliveryStore.getState();
+  game.createNewGame("Kurir Garaj");
+  game.updatePlayer(() => ({ money: 900 }));
+  const pickup = delivery.zones.find((zone) => zone.type === "pickup");
+  if (!pickup) throw new Error("Zon gudang tiada");
+  delivery.reset();
+  delivery.setNearbyZone(pickup);
+  let latest: unknown;
+  const backend: SaveBackend = {
+    async read() {
+      return latest;
+    },
+    async write(data) {
+      latest = structuredClone(data);
+    },
+    async clear() {
+      latest = undefined;
+    },
+  };
+  const stop = startAutosave(backend);
+  try {
+    expect(game.buyVehicle("kapcai-110")).toEqual({ ok: true });
+    expect(await backend.read()).toMatchObject({ player: { money: 100 }, activeVehicleId: "basikal" });
+    restoreWorld({ pos: pickup.position, onFoot: true, motor: { x: 19, z: 23, heading: 1 } });
+    expect(game.switchVehicle("kapcai-110")).toEqual({ ok: true });
+    expect(await backend.read()).toMatchObject({
+      activeVehicleId: "kapcai-110",
+      world: { motor: { x: 2, z: 2, heading: 0 } },
+      vehicles: expect.arrayContaining([expect.objectContaining({ id: "kapcai-110", owned: true, fuel: 4 })]),
+    });
+  } finally {
+    stop();
+    delivery.reset();
+    game.resetGame();
+  }
+});
+
 it("menyimpan bateri dan wang selepas cas dan naik taraf, bukan setiap susutan", async () => {
   const game = useGameStateStore.getState();
   game.createNewGame("Kurir Ujian");
+  useGameStateStore.setState(({ vehicles }) => ({
+    vehicles: vehicles.map((v) => (v.id === "gen-2-matic" ? { ...v, owned: true } : v)),
+    activeVehicleId: "gen-2-matic",
+  }));
+  const savedScooter = async () => {
+    const save = (await backend.read()) as { vehicles: { id: string }[] } | null;
+    return save?.vehicles.find((v) => v.id === "gen-2-matic");
+  };
   const initialMoney = useGameStateStore.getState().player?.money ?? 0;
   let latest: unknown = null;
   const backend: SaveBackend = {
@@ -113,14 +193,14 @@ it("menyimpan bateri dan wang selepas cas dan naik taraf, bukan setiap susutan",
   };
   const stop = startAutosave(backend);
   try {
-    game.drainScooter(4000);
+    game.drainActive(4000);
     expect(await backend.read()).toBeNull();
-    expect(game.chargeScooter()).toBe(true);
+    expect(game.refillActive()).toBe(true);
     expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 1 } });
-    expect(await backend.read()).toHaveProperty("vehicles.0.fuel", 5);
+    expect(await savedScooter()).toHaveProperty("fuel", 5);
     expect(game.buyScooterUpgrade("kapasiti")).toBe(true);
     expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 121 } });
-    expect(await backend.read()).toHaveProperty("vehicles.0.specs.cargoCapacity", 26);
+    expect(await savedScooter()).toHaveProperty("specs.cargoCapacity", 26);
   } finally {
     stop();
     useDeliveryStore.getState().reset();

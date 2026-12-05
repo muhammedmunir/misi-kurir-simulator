@@ -1,15 +1,19 @@
 import { carryKind, inHand, takeableFromMotor } from "@/delivery/carry";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { PARKING_BOXES } from "@/lib/delivery-system";
-import type { MotorContext } from "@/lib/interact-button";
+import { getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
 import { liveTrafficRects } from "@/lib/npc-traffic";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
-import { stepMotor } from "@/vehicles/motor-physics";
+import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
+import { consumeEnergy, energySpeedFactor, lowEnergyPercent } from "@/vehicles/energy";
+import { STATION_GUIDANCE_FRACTION, stationAtPump, useFuelStation } from "@/vehicles/fuel-stations";
+import { activeVehicleOf } from "@/vehicles/garage";
+import { MOTOR_PHYS, stepMotor } from "@/vehicles/motor-physics";
 import { type MotorState, canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
-import { SCOOTER_BASE_ACCEL, batterySpeedFactor, drainBattery, scooterOf } from "@/vehicles/scooter-economy";
+import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
 import { isRaining, scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
@@ -25,13 +29,15 @@ import {
   type SpotLight,
   Vector3,
 } from "three";
+import { Bicycle } from "./Bicycle";
 import { CharacterGLB } from "./CharacterGLB";
 import { ScooterGLB } from "./ScooterGLB";
+import { BICYCLE_SEAT, advanceBicycle } from "./bicycle-motion";
 import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "./character-style";
 import { SPRINT_FROM, courierClip, footTargetSpeed, stepFootVelocity } from "./courier-anim";
 import { MOTOR_TRANSITION_S, motorTransitionProgress } from "./motor-transition";
 import { bindParcelRig } from "./parcel-pose";
-import { RIDER_STEER_ANGLE, riderTargets, solveTwoBoneIK, withSeatedRider } from "./rider-ik";
+import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "./rider-ik";
 import { setScooterRidden } from "./scooter-ride";
 import { canSprint, fullStamina, stepStamina } from "./stamina";
 import { MOTOR_RADIUS, PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle, worldColliders } from "./world-collision";
@@ -76,14 +82,20 @@ let viewYaw = 0;
 /** Stereng ditapis dan condongan motor (rad); lihat `stepMotor`. */
 let motorSteer = 0;
 let motorLean = 0;
-let scooterMetres = 0;
+let vehicleMetres = 0;
 
-export function flushScooterDistance(): void {
-  if (scooterMetres === 0) return;
-  const metres = scooterMetres;
-  scooterMetres = 0;
-  if (useGameStateStore.getState().drainScooter(metres)) {
-    useDeliveryStore.getState().notify("Bateri lemah — cas di gudang", Date.now());
+export function flushVehicleDistance(): void {
+  if (vehicleMetres === 0) return;
+  const metres = vehicleMetres;
+  vehicleMetres = 0;
+  if (useGameStateStore.getState().drainActive(metres)) {
+    const model = modelOf(useGameStateStore.getState().activeVehicleId);
+    useDeliveryStore
+      .getState()
+      .notify(
+        model?.energy === "petrol" ? "Minyak hampir habis — isi di stesen" : "Bateri lemah — cas di gudang atau stesen",
+        Date.now(),
+      );
   }
 }
 /** Masa notis langgar terakhir (ms) supaya mesej tidak berulang setiap frame. */
@@ -125,6 +137,12 @@ export interface WorldState {
   motor: { x: number; z: number; heading: number };
 }
 
+export function parkActiveAtWarehouse(): void {
+  Object.assign(motor, MOTOR_START, { heading: 0, speed: 0 });
+  motorSteer = 0;
+  motorLean = 0;
+}
+
 export function getWorldState(): WorldState {
   return {
     pos: { x: pos.x, z: pos.z },
@@ -134,7 +152,8 @@ export function getWorldState(): WorldState {
 }
 
 export function restoreWorld(w: WorldState): void {
-  scooterMetres = 0;
+  useFuelStation.setState({ station: null });
+  vehicleMetres = 0;
   transition = null;
   onFoot = w.onFoot;
   motor.x = w.motor.x;
@@ -187,7 +206,7 @@ function toggleMotor(): void {
     useDeliveryStore.getState().notify("Berhenti dulu sebelum turun motor", Date.now());
     return;
   }
-  flushScooterDistance();
+  flushVehicleDistance();
   const start = pos.clone();
   onFoot = true;
   motor.speed = 0;
@@ -208,10 +227,9 @@ function toggleMotor(): void {
  * delivery result does not consume the press, mount/dismount the motor.
  */
 export function performInteract(): void {
-  if (transition || isProfileOpen()) return;
-  if (useDeliveryStore.getState().handoverPreview) return;
+  if (interactPaused()) return;
   const now = Date.now();
-  const { result } = useDeliveryStore.getState().interact(now, { onFoot });
+  const { result } = useDeliveryStore.getState().interact(now, { onFoot, vehicle: vehicleLabel() });
   if (interactBlocksMotorSwap(result?.action ?? null)) return;
   const store = useDeliveryStore.getState();
   if (onFoot && canMount(pos, motor)) {
@@ -224,6 +242,12 @@ export function performInteract(): void {
       store.takeFromMotor({ x: motor.x, z: motor.z }, now);
       return;
     }
+  }
+  const station = availablePump();
+  if (station) {
+    flushVehicleDistance();
+    useFuelStation.setState({ station });
+    return;
   }
   toggleMotor();
 }
@@ -264,10 +288,11 @@ function findRiderRig(root: Object3D) {
   const baseRotations = [spine, spine1, ...leftArm, ...rightArm, ...leftLeg, ...rightLeg].map(
     (bone) => [bone, bone.quaternion.clone()] as const,
   );
-  return { leftArm, rightArm, leftLeg, rightLeg, spine, spine1, baseRotations, posed: false };
+  return { hips, leftArm, rightArm, leftLeg, rightLeg, spine, spine1, baseRotations, posed: false };
 }
 
 const riderPole = new Vector3();
+const riderHipPosition = new Vector3();
 const riderEndRotation = new Quaternion();
 const riderMotorRotation = new Quaternion();
 const riderEndEuler = new Euler(0, 0, 0, "YXZ");
@@ -286,15 +311,39 @@ function pickCourierClip() {
 }
 
 /** Konteks motor untuk butang tindakan (sama keutamaan dengan performInteract). */
-export function motorContext(): MotorContext {
+function vehicleLabel() {
+  return modelOf(useGameStateStore.getState().activeVehicleId)?.energy === "manusia" ? "basikal" : "motor";
+}
+
+function interactPaused() {
+  const { session, handoverPreview } = useDeliveryStore.getState();
+  return (
+    transition ||
+    isProfileOpen() ||
+    useFuelStation.getState().station ||
+    handoverPreview ||
+    session.panelOpen ||
+    session.handover ||
+    session.summary
+  );
+}
+
+function availablePump() {
+  return onFoot && !canMount(pos, motor) ? stationAtPump(pos) : undefined;
+}
+
+export function readActionButton() {
+  if (interactPaused()) return { label: "Tunggu...", enabled: false };
   const session = useDeliveryStore.getState().session;
-  return {
+  return getActionButton(getInteractButtonInfo(session, Date.now()), {
     onFoot,
     nearMotor: onFoot && canMount(pos, motor),
+    atPump: !!availablePump(),
+    vehicle: vehicleLabel(),
     speed: motor.speed,
     carrying: inHand(session).length > 0,
     canTake: takeableFromMotor(session, motor) !== null,
-  };
+  });
 }
 
 // ── Component ─────────────────────────────────────────────────────
@@ -351,7 +400,13 @@ export function PlayerController() {
   const motorRef = useRef<Group>(null);
   const riderRef = useRef<Group>(null);
   const quaternius = useCharacterSet((s) => s.id === "quaternius");
-  const riderOffset = quaternius ? QUATERNIUS_RIDER_OFFSET : RIDER_OFFSET;
+  const activeId = useGameStateStore((s) => s.activeVehicleId);
+  const bicycle = activeId === STARTER_VEHICLE_ID;
+  const bicycleMotion = useRef({ wheel: 0, crank: 0 });
+  const motorOffset = quaternius ? QUATERNIUS_RIDER_OFFSET : RIDER_OFFSET;
+  const riderOffset: [number, number, number] = bicycle
+    ? [0, motorOffset[1] + BICYCLE_SEAT.y - SEAT_TOP, motorOffset[2] + BICYCLE_SEAT.z + 0.04]
+    : motorOffset;
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
   const parcelRef = useRef<Group>(null);
@@ -437,9 +492,11 @@ export function PlayerController() {
     for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
     rig.posed = true;
     const solvePose = () => {
-      rig.spine.rotateX(quaternius ? MathUtils.degToRad(35) : RIDER_FORWARD_LEAN);
+      rig.spine.rotateX((quaternius ? MathUtils.degToRad(35) : RIDER_FORWARD_LEAN) + (bicycle ? 0.11 : 0));
       rig.spine1.rotateZ(-motorLean * 0.4);
-      const { leftHand, rightHand, leftFoot, rightFoot } = riderTargets(motorSteer, quaternius);
+      const { leftHand, rightHand, leftFoot, rightFoot } = bicycle
+        ? bicycleTargets(transition ? 0 : motorSteer, bicycleMotion.current.crank, quaternius)
+        : riderTargets(motorSteer, quaternius);
       motorGroup.getWorldQuaternion(riderMotorRotation);
       for (const [chain, target, arm] of [
         [rig.leftArm, leftHand, true],
@@ -456,9 +513,23 @@ export function PlayerController() {
         chain[2].quaternion.setFromEuler(riderEndEuler).premultiply(riderMotorRotation).premultiply(riderEndRotation);
       }
     };
-    if (transition) withSeatedRider(rider, riderOffset, solvePose);
-    else solvePose();
+    if (!transition) {
+      solvePose();
+      return;
+    }
+    let seatedHipY = 0;
+    withSeatedRider(rider, riderOffset, () => {
+      solvePose();
+      seatedHipY = rig.hips.getWorldPosition(riderHipPosition).y;
+    });
     blendRiderPose(root);
+    const footHip = bicycle && footRoot.current?.getObjectByName(rig.hips.name);
+    if (footHip) {
+      // Guna tinggi pinggul kedua-dua pose, bukan tinggi akar atau hasil campuran putaran tulang.
+      const standingHipY = footHip.getWorldPosition(riderHipPosition).y - transitionPosition.y + GROUND_Y;
+      const blendedHipY = rig.hips.getWorldPosition(riderHipPosition).y;
+      rider.position.y += MathUtils.lerp(standingHipY, seatedHipY, seatBlend) - blendedHipY;
+    }
   }
 
   // Keyboard handlers inside useEffect (not module level)
@@ -472,6 +543,7 @@ export function PlayerController() {
           transition ||
           document.hidden ||
           isProfileOpen() ||
+          useFuelStation.getState().station ||
           session.panelOpen ||
           session.handover ||
           handoverPreview
@@ -567,7 +639,7 @@ export function PlayerController() {
     let inputRight = 0;
 
     // Panel profil terbuka: hentikan input dan pergerakan.
-    if (isProfileOpen()) {
+    if (isProfileOpen() || useFuelStation.getState().station) {
       keysDown.clear();
       clearSprintInput();
       touchInput.joystick.forward = 0;
@@ -659,17 +731,21 @@ export function PlayerController() {
       // ── ON MOTOR ──────────────────────────────────────────────
     } else {
       lastThrottle = inputForward;
-      const { settings, worldMinutes, vehicles } = useGameStateStore.getState();
-      const scooter = scooterOf(vehicles);
+      const { settings, worldMinutes, vehicles, activeVehicleId } = useGameStateStore.getState();
+      const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+      const model = modelOf(activeVehicleId);
       const next = stepMotor(
         { speed: motor.speed, heading: motor.heading, steer: motorSteer, lean: motorLean },
         { throttle: inputForward, steer: inputRight, handBrake: ti.brake },
         dt,
         isRaining(settings.rainMode, worldMinutes),
-        scooter && {
-          speedFactor: batterySpeedFactor(drainBattery(scooter.fuel, scooterMetres), scooter.specs.fuelCapacity),
-          accelFactor: scooter.specs.acceleration / SCOOTER_BASE_ACCEL,
-        },
+        vehicle &&
+          model && {
+            speedFactor:
+              (model.topSpeed / MOTOR_PHYS.maxSpeed) *
+              energySpeedFactor(model, consumeEnergy(model, vehicle.fuel, vehicleMetres), vehicle.specs.fuelCapacity),
+            accelFactor: vehicle.specs.acceleration / SCOOTER_BASE_ACCEL,
+          },
       );
       motor.speed = next.speed;
       motor.heading = next.heading;
@@ -699,11 +775,21 @@ export function PlayerController() {
       }
       pos.set(motor.x, MOTOR_Y, motor.z);
 
-      if (scooter) {
-        scooterMetres += Math.hypot(motor.x - prevX, motor.z - prevZ);
-        const low = scooter.specs.fuelCapacity * 0.2;
-        if (scooterMetres >= 50 || (scooter.fuel >= low && drainBattery(scooter.fuel, scooterMetres) < low)) {
-          flushScooterDistance();
+      const metres = Math.hypot(motor.x - prevX, motor.z - prevZ);
+      if (bicycle) {
+        const { wheel, crank } = bicycleMotion.current;
+        bicycleMotion.current = advanceBicycle(wheel, crank, Math.sign(motor.speed) * metres);
+      } else if (vehicle && model && model.energy !== "manusia") {
+        vehicleMetres += metres;
+        const capacity = vehicle.specs.fuelCapacity;
+        const remaining = consumeEnergy(model, vehicle.fuel, vehicleMetres);
+        const crossed = (threshold: number) => vehicle.fuel >= threshold && remaining < threshold;
+        if (
+          vehicleMetres >= 50 ||
+          crossed((capacity * lowEnergyPercent(model.energy)) / 100) ||
+          crossed(capacity * STATION_GUIDANCE_FRACTION)
+        ) {
+          flushVehicleDistance();
         }
       }
 
@@ -717,7 +803,14 @@ export function PlayerController() {
       motorRef.current.position.set(motor.x, MOTOR_Y, motor.z);
       motorRef.current.rotation.set(0, motor.heading, onFoot ? 0 : motorLean);
       setScooterRidden(!onFoot);
-      const steering = motorRef.current.getObjectByName("scooter-steering");
+      const steering = motorRef.current.getObjectByName(bicycle ? "bicycle-steering" : "scooter-steering");
+      if (bicycle) {
+        const { wheel, crank } = bicycleMotion.current;
+        for (const name of ["bicycle-rear-wheel", "bicycle-front-wheel", "bicycle-crank"]) {
+          const part = motorRef.current.getObjectByName(name);
+          if (part) part.rotation.x = name === "bicycle-crank" ? -crank : wheel;
+        }
+      }
       if (steering) steering.rotation.y = onFoot ? 0 : -motorSteer * RIDER_STEER_ANGLE;
     }
   }, PLAYER_FRAME_PRIORITY);
@@ -768,20 +861,26 @@ export function PlayerController() {
       {/* ── Motor ── */}
       <group ref={motorRef} position={[MOTOR_START.x, MOTOR_Y, MOTOR_START.z]}>
         <group name="motor">
-          {/* Skuter penghantaran (Sketchfab, CC-BY-4.0) */}
-          <Suspense fallback={null}>
-            <ScooterGLB />
-          </Suspense>
-          {scooterLightsOn && <ScooterLights />}
-          {/* Kotak penghantaran di rak belakang */}
-          <mesh position={[0, BOX_Y, BOX_Z]} castShadow>
-            <boxGeometry args={[0.5, 0.44, 0.46]} />
-            <meshStandardMaterial color="#f59e0b" roughness={0.55} />
-          </mesh>
-          <mesh position={[0, BOX_Y, BOX_Z - 0.235]}>
-            <boxGeometry args={[0.38, 0.13, 0.01]} />
-            <meshStandardMaterial color="#1d3a8a" />
-          </mesh>
+          {bicycle ? (
+            <Bicycle />
+          ) : (
+            <>
+              {/* Skuter penghantaran (Sketchfab, CC-BY-4.0) */}
+              <Suspense fallback={null}>
+                <ScooterGLB />
+              </Suspense>
+              {scooterLightsOn && <ScooterLights />}
+              {/* Kotak penghantaran di rak belakang */}
+              <mesh position={[0, BOX_Y, BOX_Z]} castShadow>
+                <boxGeometry args={[0.5, 0.44, 0.46]} />
+                <meshStandardMaterial color="#f59e0b" roughness={0.55} />
+              </mesh>
+              <mesh position={[0, BOX_Y, BOX_Z - 0.235]}>
+                <boxGeometry args={[0.38, 0.13, 0.01]} />
+                <meshStandardMaterial color="#1d3a8a" />
+              </mesh>
+            </>
+          )}
           {/* Penunggang (postur duduk), disorok bila berjalan kaki */}
           <group ref={riderRef} position={riderOffset} visible={false}>
             <Suspense fallback={null}>

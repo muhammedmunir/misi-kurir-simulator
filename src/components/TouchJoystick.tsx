@@ -1,9 +1,10 @@
-import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
+import type { ButtonInfo } from "@/lib/interact-button";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
+import { useFuelStation } from "@/vehicles/fuel-stations";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motorContext, performInteract, playerState } from "./3d/PlayerController";
+import { performInteract, playerState, readActionButton } from "./3d/PlayerController";
 
 const JOYSTICK_RADIUS = 60;
 const KNOB_RADIUS = 25;
@@ -13,11 +14,6 @@ export function shouldShowTouchControls(): boolean {
   if (typeof window === "undefined") return false;
   if (new URLSearchParams(window.location.search).has("touch")) return true;
   return window.matchMedia("(pointer: coarse)").matches;
-}
-
-function readActionButton(): ButtonInfo {
-  const delivery = getInteractButtonInfo(useDeliveryStore.getState().session, Date.now());
-  return getActionButton(delivery, motorContext());
 }
 
 export function TouchJoystick() {
@@ -39,7 +35,10 @@ function TouchControls() {
   const [running, setRunning] = useState(false);
   const runPointer = useRef<number | null>(null);
   const runKey = useRef<string | null>(null);
-  const paused = useDeliveryStore((s) => !!(s.session.panelOpen || s.session.handover || s.handoverPreview));
+  const fuelOpen = useFuelStation((s) => s.station !== null);
+  const deliveryPaused = useDeliveryStore((s) => !!(s.session.panelOpen || s.session.handover || s.handoverPreview));
+
+  const paused = deliveryPaused || fuelOpen;
 
   const stopRun = useCallback(() => {
     runPointer.current = null;
@@ -187,7 +186,7 @@ function TouchControls() {
   };
 
   // Naik/turun motor bermula semasa ditekan; panel dibuka selepas ketikan selesai.
-  const motorAction = action.label === "NAIK MOTOR" || action.label === "TURUN MOTOR";
+  const motorAction = /^(NAIK|TURUN) (MOTOR|BASIKAL)$/.test(action.label);
   const pressedMotor = useRef(false);
 
   const setBrake = (on: boolean) => {

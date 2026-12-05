@@ -9,8 +9,9 @@ import { DELIVERY_ZONES, createSession, interact as interactPure, tickSession } 
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
+import { activeVehicleOf } from "@/vehicles/garage";
 import type { ParkingCheck } from "@/vehicles/motor-state";
-import { cargoLimitsOf, scooterOf } from "@/vehicles/scooter-economy";
+import { cargoLimitsOf } from "@/vehicles/scooter-economy";
 import { type Deps, dispatch, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
 import { create } from "zustand";
 
@@ -70,7 +71,7 @@ interface DeliveryStore {
 
   tick: (now: number) => void;
   /** E key / action button. Applies the reward to the player on "deliver". Accepts optional onFoot context. */
-  interact(now: number, ctx?: { onFoot: boolean }): { result: DeliveryResult | null };
+  interact(now: number, ctx?: { onFoot: boolean; vehicle?: "basikal" | "motor" }): { result: DeliveryResult | null };
 
   // Warehouse panel
   scan: (packetId: string, now: number) => void;
@@ -143,6 +144,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const { deps, nextCustomer } = get();
       const { result, session } = interactPure(s, s.nearbyZone, now, deps, {
         onFoot: ctx?.onFoot ?? false,
+        vehicle: ctx?.vehicle,
         nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
       });
@@ -161,17 +163,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     },
 
     scan: (packetId, now) => apply(scanPacket(get().session, packetId, now), now),
-    load: (packetId, now) =>
-      apply(
-        loadOntoVehicle(
-          get().session,
-          packetId,
-          cargoLimitsOf(scooterOf(useGameStateStore.getState().vehicles)),
-          get().deps.createId,
-          now,
-        ),
-        now,
-      ),
+    load: (packetId, now) => {
+      const { vehicles, activeVehicleId } = useGameStateStore.getState();
+      const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+      return apply(loadOntoVehicle(get().session, packetId, cargoLimitsOf(vehicle), get().deps.createId, now), now);
+    },
     dispatch: (now) => apply(dispatch(get().session, now), now),
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),
 

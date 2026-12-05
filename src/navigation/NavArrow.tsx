@@ -2,13 +2,22 @@ import { playerState } from "@/components/3d/PlayerController";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { currentNavTarget, formatDistance, navTo } from "@/navigation/nav";
 import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
+import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
+import { activeVehicleOf } from "@/vehicles/garage";
 import { useEffect, useRef, useState } from "react";
 
 function read(): { name: string; dist: number; turn: number } | null {
   const { session, handoverPreview } = useDeliveryStore.getState();
-  if (session.panelOpen || session.handover || handoverPreview || isProfileOpen()) return null;
+  if (session.panelOpen || session.handover || handoverPreview || isProfileOpen() || useFuelStation.getState().station)
+    return null;
 
-  const target = currentNavTarget(session);
+  const { vehicles, activeVehicleId } = useGameStateStore.getState();
+  const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+  const low = vehicle && vehicle.fuel < vehicle.specs.fuelCapacity * STATION_GUIDANCE_FRACTION;
+  const target =
+    low && (session.phase === "idle" || session.phase === "complete") ? FUEL_STATIONS[0] : currentNavTarget(session);
   if (!target) return null;
 
   const pos = playerState.getPosition();

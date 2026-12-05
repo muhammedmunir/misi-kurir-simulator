@@ -22,6 +22,10 @@ const button = (label: string) => {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   game().createNewGame("Kurir Ujian");
+  useGameStateStore.setState(({ vehicles }) => ({
+    vehicles: vehicles.map((v) => (v.id === "gen-2-matic" ? { ...v, owned: true } : v)),
+    activeVehicleId: "gen-2-matic",
+  }));
   useDeliveryStore.setState({ session: { ...createSession(), panelOpen: true } });
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -37,11 +41,17 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("memaparkan had basikal dan menyembunyikan Bengkel walaupun Gen-2 dimiliki", () => {
+  act(() => useGameStateStore.setState({ activeVehicleId: "basikal" }));
+  expect(container.querySelector(".wh-panel__usage")?.textContent).toBe("Basikal: 0 paket · 0/10 kg · 0/12 unit");
+  expect(container.querySelector(".wh-workshop")).toBeNull();
+});
+
 it("cas penuh dilumpuhkan; cas selepas tunggangan menolak wang dan memulihkan tenaga", () => {
   const money = game().player?.money ?? Number.NaN;
   expect(button("Cas bateri").disabled).toBe(true);
   act(() => {
-    game().drainScooter(4000);
+    game().drainActive(4000);
     game().updatePlayer(() => ({ money: 0 }));
   });
   expect(button("Cas bateri · RM 1.00").disabled).toBe(true);
@@ -71,4 +81,18 @@ it("memaparkan kesan, membeli sekali setiap klik dan mengunci dana kurang atau t
   expect(container.textContent).toContain("Tahap 3/3 · Maksimum");
   expect(scooter()?.specs.cargoCapacity).toBe(40);
   expect(game().player?.money).toBe(180);
+});
+
+it("membeli di Pengedar tanpa menukar kenderaan dan menerangkan penolakan pertukaran", () => {
+  act(() => game().updatePlayer(() => ({ money: 799 })));
+  act(() => button("Pengedar").click());
+  expect(button("Beli Kapcai 110").disabled).toBe(true);
+  expect(container.textContent).toContain("Kurang RM 1.00");
+  act(() => game().updatePlayer(() => ({ money: 900 })));
+  act(() => button("Beli Kapcai 110").click());
+  expect(game().player?.money).toBe(100);
+  expect(game().activeVehicleId).toBe("gen-2-matic");
+  act(() => button("Guna Kapcai 110").click());
+  expect(container.querySelector('[role="status"]')?.textContent).toBe("Tukar kenderaan di gudang");
+  expect(game().activeVehicleId).toBe("gen-2-matic");
 });

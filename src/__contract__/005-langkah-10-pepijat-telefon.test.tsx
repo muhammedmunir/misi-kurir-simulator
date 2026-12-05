@@ -9,6 +9,7 @@
  */
 import { restoreWorld } from "@/components/3d/PlayerController";
 import { HUD } from "@/components/HUD";
+import { createTestApi } from "@/dev/test-api";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -103,6 +104,8 @@ afterEach(() => {
 
 describe("B19 — kad status HUD mengikut keadaan motor", () => {
   it("Berjalan → naik motor → 'Memandu Motor' dalam ≤ 300 ms, tanpa perubahan stor lain", () => {
+    createTestApi().prepareScooterRide();
+    restoreWorld(WALK);
     vi.useFakeTimers();
     const el = renderHud();
     expect(el.textContent).toContain("Berjalan");
@@ -133,7 +136,26 @@ describe("B19 — kad status HUD mengikut keadaan motor", () => {
 });
 
 describe("B20 — teks petunjuk ikut mod input", () => {
+  it.each([
+    ["", "Tekan E"],
+    ["?touch=1", "Ketik butang tindakan"],
+  ])("permainan baharu (%s): HUD menggunakan label basikal", (search, prompt) => {
+    vi.useFakeTimers();
+    setUrl(search);
+    const el = renderHud();
+    expect(el.textContent).toContain(`${prompt} untuk naik basikal / interaksi`);
+
+    act(() => {
+      restoreWorld(RIDE);
+      vi.advanceTimersByTime(300);
+    });
+    expect(el.textContent).toContain("Mengayuh basikal");
+    expect(el.textContent).toContain(`${prompt} untuk turun basikal / interaksi`);
+  });
+
   it("mod sentuh (?touch=1): tiada 'tekan E'; guna 'ketik butang tindakan'", () => {
+    createTestApi().prepareScooterRide();
+    restoreWorld(WALK);
     setUrl("?touch=1");
     const el = renderHud();
     const text = el.textContent ?? "";
@@ -150,6 +172,7 @@ describe("B20 — teks petunjuk ikut mod input", () => {
   });
 
   it("mod sentuh semasa memandu: 'turun motor / interaksi' tanpa E", () => {
+    createTestApi().prepareScooterRide();
     setUrl("?touch=1");
     restoreWorld(RIDE);
     const el = renderHud();
@@ -158,6 +181,8 @@ describe("B20 — teks petunjuk ikut mod input", () => {
   });
 
   it("desktop (tetikus, tanpa ?touch): kekalkan 'Tekan E'", () => {
+    createTestApi().prepareScooterRide();
+    restoreWorld(WALK);
     const el = renderHud();
     expect(el.textContent).toMatch(/Tekan E untuk naik motor/);
     expect(el.textContent).toMatch(/Masuk gudang, tekan E di meja sortir/);

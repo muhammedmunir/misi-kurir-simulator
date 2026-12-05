@@ -42,6 +42,8 @@ export function getInteractButtonInfo(session: DeliverySession, now: number): Bu
 export interface MotorContext {
   onFoot: boolean;
   nearMotor: boolean;
+  atPump?: boolean;
+  vehicle?: "basikal" | "motor";
   /** Motor speed (units/s); dismounting needs canDismount(speed). */
   speed: number;
   /** Kurier memegang barang (mesti diletak dalam motor sebelum menunggang). */
@@ -56,23 +58,25 @@ export interface MotorContext {
  * a cooldown blocks everything, otherwise fall back to mounting/dismounting.
  */
 export function getActionButton(delivery: ButtonInfo, motor: MotorContext): ButtonInfo {
+  const vehicle = (motor.vehicle ?? "motor").toUpperCase();
   // Needs on foot but rider is on motor → suggest dismount instead of delivery action
   if (delivery.needsOnFoot && !motor.onFoot) {
     return canDismount(motor.speed)
-      ? { label: "TURUN MOTOR", enabled: true }
+      ? { label: `TURUN ${vehicle}`, enabled: true }
       : { label: "BERHENTI DULU", enabled: false };
   }
   if (delivery.enabled) return delivery;
   if (delivery.label === "Tunggu...") return delivery;
   if (!motor.onFoot) {
     return canDismount(motor.speed)
-      ? { label: "TURUN MOTOR", enabled: true }
+      ? { label: `TURUN ${vehicle}`, enabled: true }
       : { label: "BERHENTI DULU", enabled: false };
   }
   if (motor.nearMotor) {
     if (motor.carrying) return { label: "LETAK DALAM MOTOR", enabled: true };
     if (motor.canTake) return { label: "AMBIL PAKET", enabled: true };
-    return { label: "NAIK MOTOR", enabled: true };
+    return { label: `NAIK ${vehicle}`, enabled: true };
   }
+  if (motor.atPump) return { label: "ISI MINYAK / CAS", enabled: true };
   return delivery;
 }

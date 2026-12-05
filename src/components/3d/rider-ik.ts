@@ -1,4 +1,5 @@
 import { MathUtils, type Object3D, Quaternion, Vector3 } from "three";
+import { BICYCLE_FRONT, BICYCLE_GRIP, bicyclePedal } from "./bicycle-motion";
 
 export const RIDER_STEER_ANGLE = 0.22;
 export const RIDER_STEER_PIVOT_Z = 0.42;
@@ -23,6 +24,21 @@ export function riderTargets(steer: number, quaternius = false) {
     leftFoot: new Vector3(0.14, quaternius ? 0.316 : 0.279, quaternius ? -0.07 : -0.015),
     rightFoot: new Vector3(-0.14, quaternius ? 0.316 : 0.279, quaternius ? -0.07 : -0.015),
   };
+}
+
+export function bicycleTargets(steer: number, crank: number, quaternius: boolean) {
+  const angle = -MathUtils.clamp(steer, -1, 1) * RIDER_STEER_ANGLE;
+  const hand = (side: number) => {
+    const grip = new Vector3(side * BICYCLE_GRIP.x, BICYCLE_GRIP.y, BICYCLE_GRIP.z - BICYCLE_FRONT - 0.03);
+    grip.applyAxisAngle(Y_AXIS, angle);
+    grip.z += BICYCLE_FRONT;
+    return grip;
+  };
+  const foot = (side: number) => {
+    const pedal = bicyclePedal(side, crank);
+    return new Vector3(pedal.x, pedal.y + (quaternius ? 0.07 : 0.05), pedal.z - 0.045);
+  };
+  return { leftHand: hand(1), rightHand: hand(-1), leftFoot: foot(1), rightFoot: foot(-1) };
 }
 
 /** Kira pose duduk tanpa membawa anjakan atau putaran peralihan ke dalam IK. */

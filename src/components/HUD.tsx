@@ -12,8 +12,11 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
+import { modelOf } from "@/vehicles/catalog";
+import { lowEnergyPercent } from "@/vehicles/energy";
+import { useFuelStation } from "@/vehicles/fuel-stations";
+import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
-import { scooterOf } from "@/vehicles/scooter-economy";
 import { useEffect, useState } from "react";
 import { playerState } from "./3d/PlayerController";
 import { shouldShowTouchControls } from "./TouchJoystick";
@@ -49,12 +52,14 @@ export function HUD() {
   const clock = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   const session = useDeliveryStore((s) => s.session);
   const panelOpen = useDeliveryStore((s) => s.session.panelOpen);
-  const battery = useGameStateStore((s) => {
-    const scooter = scooterOf(s.vehicles);
-    if (!scooter || scooter.specs.fuelCapacity <= 0) return null;
-    return Math.floor(Math.min(1, Math.max(0, scooter.fuel / scooter.specs.fuelCapacity)) * 100);
-  });
-  const handover = useDeliveryStore((s) => s.session.handover);
+  const fuelOpen = useFuelStation((s) => s.station !== null);
+  const otherPanelOpen = panelOpen || fuelOpen || !!session.handover;
+  const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
+  const energy = vehicle && modelOf(vehicle.id)?.energy;
+  const fuelPercent =
+    vehicle && vehicle.specs.fuelCapacity > 0
+      ? Math.floor(Math.min(1, Math.max(0, vehicle.fuel / vehicle.specs.fuelCapacity)) * 100)
+      : null;
 
   const pending = pendingCargo(session);
   const hasPacket = pending.length > 0 || session.phase === "loading";
@@ -269,25 +274,25 @@ export function HUD() {
           <button
             type="button"
             onClick={() => setShowProfile(true)}
-            disabled={panelOpen || !!handover}
+            disabled={otherPanelOpen}
             style={{
               minWidth: "44px",
               minHeight: "44px",
               padding: "8px var(--hud-action-padding, 12px)",
-              background: panelOpen || handover ? "rgba(12, 14, 20, 0.5)" : "rgba(12, 14, 20, 0.84)",
-              border: panelOpen || handover ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(245, 158, 11, 0.5)",
+              background: otherPanelOpen ? "rgba(12, 14, 20, 0.5)" : "rgba(12, 14, 20, 0.84)",
+              border: otherPanelOpen ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(245, 158, 11, 0.5)",
               borderRadius: "8px",
-              color: panelOpen || handover ? "#8888a0" : "#f59e0b",
+              color: otherPanelOpen ? "#8888a0" : "#f59e0b",
               fontSize: "16px",
               fontWeight: 600,
-              cursor: panelOpen || handover ? "not-allowed" : "pointer",
+              cursor: otherPanelOpen ? "not-allowed" : "pointer",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
             aria-label="Profil kurier"
-            aria-disabled={!!(panelOpen || handover)}
-            title={panelOpen || handover ? "Tidak boleh buka profil semasa panel lain terbuka" : "Profil"}
+            aria-disabled={otherPanelOpen}
+            title={otherPanelOpen ? "Tidak boleh buka profil semasa panel lain terbuka" : "Profil"}
           >
             👤
           </button>
@@ -346,7 +351,7 @@ export function HUD() {
             }}
           >
             <p style={{ fontSize: "12px", color: isOnFoot ? "#3b82f6" : "#dc2626", margin: "0 0 2px" }}>
-              {isOnFoot ? "Berjalan" : "Memandu Motor"}
+              {isOnFoot ? "Berjalan" : energy === "manusia" ? "Mengayuh basikal" : "Memandu Motor"}
             </p>
             {isOnFoot && (
               <div className="hud-stamina">
@@ -360,31 +365,26 @@ export function HUD() {
               </div>
             )}
             {!isOnFoot && <p style={{ fontSize: "20px", fontWeight: 700, color: "#fff", margin: 0 }}>{speed} km/j</p>}
-            {!isOnFoot && battery !== null && (
-              <div
-                role="meter"
-                aria-label="Bateri skuter"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={battery}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 5,
-                  color: battery < 20 ? "#ffd280" : "#fff",
-                  fontSize: 12,
-                }}
-              >
-                <svg aria-hidden="true" width="18" height="12" viewBox="0 0 18 12" fill="none">
-                  <rect x="1" y="2" width="14" height="8" rx="1" stroke="currentColor" />
-                  <path d="M16 4h2v4h-2z" fill="currentColor" />
-                  <rect x="3" y="4" width={(10 * battery) / 100} height="4" fill="currentColor" />
-                </svg>
-                {battery}%
+            {!isOnFoot && vehicle && fuelPercent !== null && (
+              <div className="hud-stamina">
+                <meter
+                  aria-label={energy === "petrol" ? "Minyak" : "Bateri skuter"}
+                  aria-valuenow={fuelPercent}
+                  aria-valuetext={energy === "petrol" ? `${vehicle.fuel.toFixed(2)} liter, ${fuelPercent}%` : undefined}
+                  min={0}
+                  max={100}
+                  low={energy ? lowEnergyPercent(energy) : undefined}
+                  value={fuelPercent}
+                />
+                <span aria-hidden="true">
+                  {energy === "petrol" ? `${vehicle.fuel.toFixed(2)} L · ` : ""}
+                  {fuelPercent}%
+                </span>
               </div>
             )}
             <p style={{ fontSize: "11px", color: "#a9aec0", margin: "4px 0 0" }}>
-              {touch ? "Ketik butang tindakan" : "Tekan E"} untuk {isOnFoot ? "naik motor" : "turun motor / interaksi"}
+              {touch ? "Ketik butang tindakan" : "Tekan E"} untuk {isOnFoot ? "naik" : "turun"}{" "}
+              {energy === "manusia" ? "basikal" : "motor"} / interaksi
             </p>
           </div>
 

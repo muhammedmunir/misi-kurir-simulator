@@ -87,6 +87,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Ekonomi skuter dan Bengkel (033) | Tested | Bateri susut mengikut jarak; cas dan naik taraf disimpan tanpa perubahan skema v1. Aliran tunggang → cas → naik taraf muatan → muat paket tambahan → sambung simpanan lulus pada Chrome desktop dan emulasi Pixel 7. |
 | Paket ekspres, bonus reputasi dan misi harian (034) | Tested | Paket ekspres berhad masa; reputasi menaikkan ganjaran. Misi harian memberi wang dan XP sekali sahaja serta kekal selepas muat semula. Simpanan v1 tanpa misi masih diterima. |
 | Meja Sortir dan Bengkel pada telefon (034) | Tested | Tajuk kekal kelihatan semasa tatal potret; butang terakhir Bengkel boleh diketuk dan pembelian bateri berjaya dalam landskap pada emulasi Pixel 7. |
+| Basikal, Pengedar dan stesen isi minyak/cas (036) | Tested | Basikal ialah kenderaan permulaan. Pembelian, pertukaran, had muatan, isi minyak dan pemulihan Gen-2 daripada simpanan UUID v1 diuji pada Chrome desktop dan emulasi Pixel 7. Pose basikal bagi kedua-dua rig disemak dalam rakaman setempat. |
 
 ## Phase 7–9 — Business, Polish, Release
 
@@ -96,5 +97,5 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-12-03 (Pelan 034: paket ekspres, bonus reputasi, misi harian serta kemasan Meja Sortir dan Bengkel)
+**Kemas kini terakhir:** 2026-12-05 (Pelan 036: basikal, Pengedar dan stesen isi minyak/cas)
 **Versi:** 0.0.0-alpha

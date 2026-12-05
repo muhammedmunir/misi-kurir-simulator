@@ -795,3 +795,18 @@ select {
 .mission-list small {
   color: var(--color-text-muted);
 }
+
+.wh-panel__row .wh-btn[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-surface-elevated);
+}
+
+.wh-dealer h3 {
+  margin: 12px 0 6px;
+  font: 700 14px / 1.4 var(--font-display);
+}
+
+.wh-dealer output[data-empty="true"] {
+  padding: 0;
+  border: 0;
+}

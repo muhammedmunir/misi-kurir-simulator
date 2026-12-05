@@ -1,11 +1,12 @@
 import { careerForMinutes } from "@/career/missions";
-import { flushScooterDistance, restoreWorld } from "@/components/3d/PlayerController";
+import { flushVehicleDistance, restoreWorld } from "@/components/3d/PlayerController";
 import { createSession } from "@/lib/delivery-system";
 import type { SaveBackend } from "@/save/backend";
 import { migrate } from "@/save/migrate";
 import { buildSave, validateSave } from "@/save/save-schema";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { migrateVehicles } from "@/vehicles/garage";
 
 export async function saveNow(backend: SaveBackend, now: number): Promise<boolean> {
   const gameState = useGameStateStore.getState();
@@ -15,7 +16,7 @@ export async function saveNow(backend: SaveBackend, now: number): Promise<boolea
   }
 
   try {
-    flushScooterDistance();
+    flushVehicleDistance();
     const save = buildSave(now);
     await backend.write(save);
     useDeliveryStore.getState().notify("Tersimpan", now);
@@ -49,11 +50,15 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
   }
 
   const save = validated.save;
+  const garage = migrateVehicles(
+    save.vehicles,
+    typeof save.activeVehicleId === "string" ? save.activeVehicleId : undefined,
+  );
 
   // 1. Restore player, vehicles, settings
   useGameStateStore.setState((state) => ({
     player: save.player,
-    vehicles: save.vehicles,
+    ...garage,
     settings: { ...save.settings, rainMode: state.rainModeOverride ?? save.settings.rainMode },
     worldMinutes: save.worldMinutes,
     career: save.career ?? careerForMinutes(save.worldMinutes),

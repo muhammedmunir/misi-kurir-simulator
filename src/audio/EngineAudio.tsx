@@ -1,5 +1,6 @@
 import { playerState } from "@/components/3d/PlayerController";
 import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
 import { MOTOR_PHYS } from "@/vehicles/motor-physics";
 import { isRaining } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
@@ -31,11 +32,11 @@ export function EngineAudio(): null {
   useFrame(() => {
     const e = engine.current;
     if (!e) return;
-    const { settings, worldMinutes } = useGameStateStore.getState();
+    const { settings, worldMinutes, activeVehicleId } = useGameStateStore.getState();
     const soundOn = settings.soundEnabled;
     const riding = !playerState.isOnFoot();
     e.update(
-      soundOn && riding,
+      soundOn && riding && modelOf(activeVehicleId)?.energy === "petrol",
       Math.abs(playerState.getSpeed()) / MOTOR_PHYS.maxSpeed,
       playerState.getThrottle(),
       soundOn && isRaining(settings.rainMode, worldMinutes),
