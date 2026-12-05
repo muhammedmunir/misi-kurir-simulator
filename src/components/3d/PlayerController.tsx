@@ -33,8 +33,6 @@ export { PLAYER_FRAME_PRIORITY, flushVehicleDistance, finishMotorTransition };
 export { parkActiveAtWarehouse, getWorldState, restoreWorld, playerState };
 export { performInteract, readActionButton };
 export type { WorldState } from "./player/world-state";
-// Diimport semula supaya kontrak 021 (`from "./rider-ik"`) terus sah; tiada pemanggil di luar fail ini.
-export { RIDER_STEER_ANGLE } from "./rider-ik";
 
 export function PlayerController() {
   const groupRef = useRef<Group>(null);

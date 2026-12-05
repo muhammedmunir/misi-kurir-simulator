@@ -10,8 +10,8 @@ import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "../character-st
  * alokasi baharu setiap frame.
  */
 import { courierClip } from "../courier-anim";
-import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "../rider-ik";
 import { GROUND_Y } from "./constants";
+import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "./rider-ik";
 import { playerMutable } from "./state";
 
 /** Penunggang sentiasa dalam klip menunggang. */
