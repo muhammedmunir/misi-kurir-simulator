@@ -11,6 +11,8 @@ test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, t
   await expect.poll(async () => (await state())?.onFoot).toBe(true);
   await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
 
+  await page.evaluate(() => window.__mks!.prepareScooterRide());
+
   const capture = process.env.CAPTURE_MOTOR === "1";
   const cdp = isMobile || capture ? await page.context().newCDPSession(page) : null;
   const images: string[] = [];

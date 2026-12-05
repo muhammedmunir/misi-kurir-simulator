@@ -7,6 +7,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 Vertical slice mudah alih (Pelan 004 & 005).
 
 ### Ditambah
+- **Basikal dan motosikal (Pelan 036):** permainan baharu bermula dengan basikal. Di Pengedar gudang, pemain boleh membandingkan, membeli dan menukar motosikal petrol atau elektrik. Muatan dan tolok HUD mengikut kenderaan aktif. Stesen bandar menawarkan isi minyak dan cas. Simpanan v1 dengan skuter lama memulihkan pemilikan Gen-2, naik taraf dan baki bateri.
 - **Kerjaya dan misi harian (Pelan 034):** apabila reputasi mencapai 20, Meja Sortir boleh menawarkan paket ekspres dengan had empat minit. Serahan tepat masa mendapat gandaan ganjaran, dan reputasi menaikkan pendapatan sehingga 25%. Misi harian memberi wang dan XP; kemajuan dipaparkan dalam Profil dan kekal selepas muat semula. Simpanan v1 lama masih boleh dimuat.
 - **Ekonomi skuter (Pelan 033):** bateri susut mengikut jarak sebenar dan memperlahankan skuter apabila lemah. Bengkel di Meja Sortir menawarkan cas berbayar dan naik taraf muatan, pecutan dan bateri. Pembelian disimpan secara automatik tanpa menukar format simpanan.
 - **Watak low-poly Quaternius (Pelan 031–032):** kurier dan penerima kini watak low-poly yang sepadan dengan dunia (Quaternius, CC0), dengan animasi CC0 sahaja. Bungkusan dipegang dengan dua tangan di hadapan dada, dan naik/turun motor kini beranimasi.

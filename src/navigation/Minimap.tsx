@@ -2,6 +2,7 @@ import { playerState } from "@/components/3d/PlayerController";
 import { pendingCargo } from "@/lib/delivery-system";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
+import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { useEffect, useRef } from "react";
 import { MINIMAP_RANGE, clampToRadius, toMinimap } from "./minimap-math";
@@ -31,7 +32,8 @@ export function Minimap() {
         session.handover !== null ||
         handoverPreview !== undefined ||
         session.summary != null ||
-        isProfileOpen();
+        isProfileOpen() ||
+        useFuelStation.getState().station !== null;
       if (wrapRef.current) wrapRef.current.style.visibility = hidden ? "hidden" : "visible";
       if (hidden) return;
 
@@ -80,6 +82,18 @@ export function Minimap() {
       ctx.beginPath();
       ctx.arc(r + wh.x * k, r + wh.y * k, 5, 0, Math.PI * 2);
       ctx.fill();
+
+      // Simbol pam: badan, skrin dan muncung.
+      for (const { position } of FUEL_STATIONS) {
+        const q = proj(position.x, position.z);
+        const x = r + q.x * k;
+        const y = r + q.y * k;
+        ctx.fillStyle = "#ffe0a2";
+        ctx.fillRect(x - 4, y - 5, 7, 10);
+        ctx.fillRect(x + 3, y - 2, 3, 2);
+        ctx.fillStyle = "#28251f";
+        ctx.fillRect(x - 3, y - 4, 5, 3);
+      }
 
       // Alamat: amber jika ada paket menunggu, kelabu jika tidak.
       const targets = new Set(pendingCargo(session).map((pk) => session.targets[pk.id]));

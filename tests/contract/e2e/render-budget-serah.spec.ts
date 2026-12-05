@@ -11,12 +11,18 @@
  * API dev `__mks.previewHandover(zoneId)` (dibina C9, Pelan 028) membuka serah terima SEBENAR
  * (panel, kamera, penerima) di mana-mana alamat dengan paket sementara, supaya kesemua 9 alamat diukur.
  * Panel ditutup melalui butang "Batal" sebenar.
+ *
+ * Pindaan perancang (Pelan 036): permainan baharu bermula dengan basikal (12 L / 10 kg). Tiga paket rawak
+ * (2–6 L, 0.5–5 kg) boleh melebihi had itu, jadi `__mks.prepareBicycleCargo()` menetapkan saiz setiap paket
+ * dalam inbound kepada 3 L / 2 kg (tiga paket = 9 L / 6 kg). Alamat, id dan nombor penjejakan kekal.
+ * Had muatan produksi TIDAK diubah. Imbas, muat dan berangkat kekal melalui UI sebenar, dan had draw call kekal.
  */
 import { type Page, expect, test } from "@playwright/test";
 
 type RenderInfo = { calls: number; triangles: number } | null;
 type MksState = {
   phase: string;
+  activeVehicleId: string;
   nearbyZoneId: string | null;
   actionLabel: string;
   cargo: { id: string; target: string }[];
@@ -27,6 +33,7 @@ type Api = {
   state(): MksState;
   setNextCustomer(m: string): void;
   previewHandover(zoneId: string): void;
+  prepareBicycleCargo(): void;
 };
 
 const BUDGET: Record<string, number> = { "desktop-chrome": 110, "pixel-7": 80 };
@@ -58,7 +65,9 @@ test("bajet draw call: panel serah terima terbuka di setiap alamat yang dimuat",
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
 
   await goTo(page, "zone-pickup-1");
+  expect((await state(page)).activeVehicleId).toBe("basikal");
   await action(page, isMobile, "BUKA GUDANG");
+  await page.evaluate(() => (window as unknown as { __mks: Api }).__mks.prepareBicycleCargo());
   for (let i = 0; i < 3; i++) {
     await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
     await page.getByRole("button", { name: "Muat", exact: true }).first().click();

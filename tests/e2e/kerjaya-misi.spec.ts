@@ -145,7 +145,10 @@ test("Meja Sortir potret dan butang terakhir Bengkel landskap", async ({ page, i
   await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
-  await page.evaluate(() => window.__mks!.goTo("zone-pickup-1"));
+  await page.evaluate(() => {
+    window.__mks!.prepareScooterRide();
+    window.__mks!.goTo("zone-pickup-1");
+  });
   await page.getByRole("button", { name: "BUKA GUDANG", exact: true }).tap();
   const panel = page.getByRole("region", { name: "Gudang: meja sortir" });
   const header = panel.locator(".wh-panel__head");

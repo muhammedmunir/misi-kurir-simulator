@@ -2,6 +2,8 @@ import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { Packet, Vehicle } from "@/types/game";
+import { SCOOTER_ID, modelOf } from "@/vehicles/catalog";
+import { activeVehicleOf } from "@/vehicles/garage";
 import {
   BATTERY_PER_KM,
   SCOOTER_UPGRADES,
@@ -9,9 +11,10 @@ import {
   applyScooterUpgrade,
   cargoLimitsOf,
   chargeCost,
-  scooterOf,
   upgradeLevel,
 } from "@/vehicles/scooter-economy";
+import { useState } from "react";
+import { Dealer } from "./Dealer";
 import { cargoUsage } from "./warehouse-logic";
 
 const STATUS_LABEL: Partial<Record<Packet["status"], string>> = {
@@ -57,13 +60,17 @@ function upgradeEffect(kind: ScooterUpgradeKind, before: Vehicle["specs"], after
 }
 
 function ScooterService({ scooter, money }: { scooter: Vehicle; money: number }) {
-  const { chargeScooter, buyScooterUpgrade } = useGameStateStore.getState();
+  const { refillActive, buyScooterUpgrade } = useGameStateStore.getState();
   const cost = chargeCost(scooter.fuel, scooter.specs.fuelCapacity);
   const full = scooter.fuel >= scooter.specs.fuelCapacity;
   return (
-    <details className="wh-workshop">
-      <summary>Bengkel</summary>
-      <button type="button" className="wh-btn wh-btn--wide" disabled={full || money < cost} onClick={chargeScooter}>
+    <div className="wh-workshop">
+      <button
+        type="button"
+        className="wh-btn wh-btn--wide"
+        disabled={full || money < cost}
+        onClick={() => refillActive()}
+      >
         Cas bateri · RM {cost.toFixed(2)}
         {full ? " (penuh)" : ""}
       </button>
@@ -100,22 +107,27 @@ function ScooterService({ scooter, money }: { scooter: Vehicle; money: number })
           );
         })}
       </ul>
-    </details>
+    </div>
   );
 }
 
 /** Sorting desk: scan (simulated), load within cargo limits, then dispatch. */
 export function WarehousePanel() {
+  const open = useDeliveryStore((s) => s.session.panelOpen);
+  return open ? <WarehouseContents /> : null;
+}
+
+function WarehouseContents() {
+  const [page, setPage] = useState<"sortir" | "bengkel" | "pengedar">("sortir");
   const session = useDeliveryStore((s) => s.session);
-  const scooter = useGameStateStore((s) => scooterOf(s.vehicles));
+  const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
+  const model = vehicle && modelOf(vehicle.id);
   const money = useGameStateStore((s) => s.player?.money ?? 0);
   const zones = useDeliveryStore((s) => s.zones);
   const { scan, load, dispatch, closePanel } = useDeliveryStore.getState();
 
-  if (!session.panelOpen) return null;
-
   const zoneName = (p: Packet) => zones.find((z) => z.id === session.targets[p.id])?.name ?? "—";
-  const usage = cargoUsage(session, cargoLimitsOf(scooter));
+  const usage = cargoUsage(session, cargoLimitsOf(vehicle));
 
   return (
     <section className="wh-panel" aria-label="Gudang: meja sortir">
@@ -123,7 +135,8 @@ export function WarehousePanel() {
         <div>
           <h2 className="wh-panel__title">Meja Sortir</h2>
           <p className="wh-panel__usage">
-            Motor: {usage.packets} paket · {usage.weight}/{usage.maxWeight} kg · {usage.volume}/{usage.maxVolume} unit
+            {model?.name ?? "Kenderaan"}: {usage.packets} paket · {usage.weight}/{usage.maxWeight} kg · {usage.volume}/
+            {usage.maxVolume} unit
           </p>
         </div>
         <button type="button" className="wh-btn wh-btn--ghost" onClick={closePanel}>
@@ -131,51 +144,85 @@ export function WarehousePanel() {
         </button>
       </header>
 
-      {session.interactionMessage && <output className="wh-panel__msg">{session.interactionMessage}</output>}
+      {session.interactionMessage && <p className="wh-panel__msg">{session.interactionMessage}</p>}
 
-      <p className="wh-panel__note">Imbas ialah simulasi: ketik untuk mengimbas kod bar.</p>
-
-      <ul className="wh-list">
-        {session.inbound.map((p) => (
-          <PacketRow
-            key={p.id}
-            packet={p}
-            zoneName={zoneName(p)}
-            action={
-              p.status === "received" ? (
-                <button type="button" className="wh-btn" onClick={() => scan(p.id, Date.now())}>
-                  Imbas
-                </button>
-              ) : (
-                <button type="button" className="wh-btn wh-btn--primary" onClick={() => load(p.id, Date.now())}>
-                  Muat
-                </button>
-              )
-            }
-          />
-        ))}
-        {session.cargo.map((p) => (
-          <PacketRow
-            key={p.id}
-            packet={p}
-            zoneName={zoneName(p)}
-            action={<span className="wh-row__tag">Dimuat</span>}
-          />
-        ))}
-        {session.inbound.length === 0 && session.cargo.length === 0 && (
-          <li className="wh-empty">Tiada paket di gudang.</li>
+      <nav className="wh-panel__row" aria-label="Bahagian gudang">
+        <button type="button" className="wh-btn" aria-pressed={page === "sortir"} onClick={() => setPage("sortir")}>
+          Sortir
+        </button>
+        {model?.energy === "elektrik" && (
+          <button type="button" className="wh-btn" aria-pressed={page === "bengkel"} onClick={() => setPage("bengkel")}>
+            Bengkel
+          </button>
         )}
-      </ul>
+        <button type="button" className="wh-btn" aria-pressed={page === "pengedar"} onClick={() => setPage("pengedar")}>
+          Pengedar
+        </button>
+      </nav>
+      {page === "pengedar" && <Dealer />}
+      <div hidden={page === "pengedar"}>
+        <p className="wh-panel__note">Imbas ialah simulasi: ketik untuk mengimbas kod bar.</p>
 
-      <button
-        type="button"
-        className="wh-btn wh-btn--primary wh-btn--wide"
-        disabled={session.cargo.length === 0}
-        onClick={() => dispatch(Date.now())}
-      >
-        {session.cargo.length === 0 ? "Muat paket untuk berangkat" : `Berangkat (${session.cargo.length} paket)`}
-      </button>
-      {scooter && <ScooterService scooter={scooter} money={money} />}
+        <ul className="wh-list">
+          {session.inbound.map((p) => (
+            <PacketRow
+              key={p.id}
+              packet={p}
+              zoneName={zoneName(p)}
+              action={
+                p.status === "received" ? (
+                  <button type="button" className="wh-btn" onClick={() => scan(p.id, Date.now())}>
+                    Imbas
+                  </button>
+                ) : (
+                  <button type="button" className="wh-btn wh-btn--primary" onClick={() => load(p.id, Date.now())}>
+                    Muat
+                  </button>
+                )
+              }
+            />
+          ))}
+          {session.cargo.map((p) => (
+            <PacketRow
+              key={p.id}
+              packet={p}
+              zoneName={zoneName(p)}
+              action={<span className="wh-row__tag">Dimuat</span>}
+            />
+          ))}
+          {session.inbound.length === 0 && session.cargo.length === 0 && (
+            <li className="wh-empty">Tiada paket di gudang.</li>
+          )}
+        </ul>
+
+        <button
+          type="button"
+          className="wh-btn wh-btn--primary wh-btn--wide"
+          disabled={session.cargo.length === 0}
+          onClick={() => dispatch(Date.now())}
+        >
+          {session.cargo.length === 0 ? "Muat paket untuk berangkat" : `Berangkat (${session.cargo.length} paket)`}
+        </button>
+      </div>
+      {vehicle && model?.energy === "elektrik" && (
+        <div hidden={page !== "bengkel"}>
+          {vehicle.id === SCOOTER_ID ? (
+            <ScooterService scooter={vehicle} money={money} />
+          ) : (
+            <button
+              type="button"
+              className="wh-btn wh-btn--wide"
+              disabled={
+                vehicle.fuel >= vehicle.specs.fuelCapacity ||
+                money < chargeCost(vehicle.fuel, vehicle.specs.fuelCapacity)
+              }
+              onClick={() => useGameStateStore.getState().refillActive()}
+            >
+              Cas bateri · {formatRinggit(chargeCost(vehicle.fuel, vehicle.specs.fuelCapacity))}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import { codChange } from "@/delivery/cod";
 import { useDeliveryStore } from "@/store/delivery";
-import { useGameStateStore } from "@/store/gamestate";
+import { DEFAULT_VEHICLES, useGameStateStore } from "@/store/gamestate";
 import { CAFE, SHOP, deliveringTo, testDeps } from "@/test/delivery-fixtures";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { startAutosave } from "./autosave";
@@ -28,6 +28,54 @@ function memorySave(initial: unknown = null): SaveBackend {
     },
   };
 }
+
+it("permainan baharu hanya memiliki basikal dan memulihkannya sebagai kenderaan aktif", async () => {
+  const game = useGameStateStore.getState();
+  expect(game.activeVehicleId).toBe("basikal");
+  expect(game.vehicles.filter((v) => v.owned).map((v) => v.id)).toEqual(["basikal"]);
+  const backend = memorySave();
+  expect(await saveNow(backend, 123)).toBe(true);
+  expect(await backend.read()).toMatchObject({ version: 1, activeVehicleId: "basikal" });
+  game.resetGame();
+  expect(await loadSaved(backend)).toEqual({ ok: true });
+  expect(useGameStateStore.getState()).toMatchObject({ activeVehicleId: "basikal", vehicles: game.vehicles });
+});
+
+it.each([undefined, "tidak-wujud", 42])("memulihkan skuter UUID v1 dengan pilihan aktif %s", async (activeId) => {
+  const scooter = DEFAULT_VEHICLES.find((v) => v.id === "gen-2-matic");
+  if (!scooter) throw new Error("Rekod skuter ujian tiada");
+  const legacy = {
+    ...scooter,
+    id: "9eaa5296-6727-49ac-81a1-3d9b227af97b",
+    owned: true,
+    fuel: 3.2,
+    specs: { ...scooter.specs, cargoCapacity: 32, cargoWeight: 25, fuelCapacity: 8, acceleration: 0.8 },
+  };
+  const { activeVehicleId: _active, ...save } = buildSave(123);
+  const raw = {
+    ...save,
+    vehicles: [legacy, legacy, ...DEFAULT_VEHICLES.filter((v) => v.id === "bebek-classic")],
+    ...(activeId !== undefined && { activeVehicleId: activeId }),
+  };
+  const backend = memorySave(raw);
+  expect(await loadSaved(backend)).toEqual({ ok: true });
+  const { vehicles, activeVehicleId } = useGameStateStore.getState();
+  expect(activeVehicleId).toBe("gen-2-matic");
+  expect(vehicles.find((v) => v.id === activeVehicleId)).toEqual({ ...legacy, id: "gen-2-matic" });
+  expect(
+    vehicles
+      .filter((v) => v.owned)
+      .map((v) => v.id)
+      .sort(),
+  ).toEqual(["basikal", "gen-2-matic"]);
+  expect(new Set(vehicles.map((v) => v.id)).size).toBe(vehicles.length);
+  expect(await backend.read()).toBe(raw);
+  expect(await saveNow(backend, 456)).toBe(true);
+  expect(await backend.read()).toMatchObject({ version: 1, activeVehicleId });
+  useGameStateStore.getState().createNewGame("Kurir Kedua");
+  expect(await loadSaved(backend)).toEqual({ ok: true });
+  expect(useGameStateStore.getState()).toMatchObject({ vehicles, activeVehicleId });
+});
 
 it.each([false, true])("mengira setiap paket COD sekali (muat semula: %s)", async (reload) => {
   const session = deliveringTo([SHOP, CAFE]);

@@ -1,6 +1,8 @@
 # Pelan 036 — Pakej penuh: kenderaan (basikal, motosikal petrol & elektrik, isi minyak/cas)
 
-**Status: DILULUSKAN (perancang, 2026-12-04).** Pelaksana: **C9, dari mula hingga akhir, tanpa berhenti di tengah.** Penyemak: Claude, **sekali di hujung**. Cawangan `c9/036-pakej` (dicabang daripada master `02db9d1`).
+**Status: DONE (2026-12-05).** Cawangan `c9/036-pakej` (garis dasar `02db9d1`). Menunggu semakan perancang.
+
+Gate akhir lulus: TypeScript, Biome `src/`, Vitest (`717 passed`), dan Knip `6.44.1` tanpa penemuan baharu. Playwright berturutan dengan satu worker: desktop `21 passed (10.2m)`, `7 skipped`; Pixel 7 `25 passed (11.5m)`, `3 skipped`; `Desktop=0 Pixel=0`. Panel serah terima dengan paket dimuat mencatat maksimum 93 / 55 draw call (desktop / Pixel 7). Dalam adegan yang sama, menyembunyikan dan memaparkan basikal memberikan 63 → 67 / 45 → 49 draw call. Pose kedua-dua rig disemak dari sisi dan tiga suku ketika naik, pegun, lurus, membelok kiri/kanan dan turun. Tangkapan disimpan setempat, bukan dalam commit.
 
 ## Kenapa
 

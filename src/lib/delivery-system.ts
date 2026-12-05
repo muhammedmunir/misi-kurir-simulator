@@ -153,7 +153,7 @@ export function interact(
   zone: DeliveryZone | null,
   now: number,
   deps: Deps,
-  ctx?: { onFoot: boolean; nextCustomer?: CustomerMood; reputation?: number },
+  ctx?: { onFoot: boolean; vehicle?: "basikal" | "motor"; nextCustomer?: CustomerMood; reputation?: number },
 ): { result: DeliveryResult; session: DeliverySession } {
   // Default: no context = onFoot is false (not inferred from zone type).
   const flag = ctx?.onFoot ?? false;
@@ -198,7 +198,7 @@ export function interact(
   // ── Delivery zone ─────────────────────────────────────────────
   if (!flag) {
     // Still on motor — do nothing so the press dismounts first
-    return say(session, "nothing", "Turun dari motor dahulu", now);
+    return say(session, "nothing", `Turun dari ${ctx?.vehicle ?? "motor"} dahulu`, now);
   }
 
   const packet = deliverableAt(session, zone);

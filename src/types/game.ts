@@ -59,7 +59,7 @@ export interface Manifest {
   closedAt: number | null;
 }
 
-export type VehicleType = "matic" | "bebek" | "kargo" | "touring" | "pickup" | "van" | "truk";
+export type VehicleType = "basikal" | "matic" | "bebek" | "kargo" | "touring" | "pickup" | "van" | "truk";
 
 export interface Vehicle {
   id: string;

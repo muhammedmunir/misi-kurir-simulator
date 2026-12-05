@@ -2,6 +2,7 @@ import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/i
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
+import { stationWithin, useFuelStation } from "@/vehicles/fuel-stations";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motorContext, performInteract, playerState } from "./3d/PlayerController";
 
@@ -16,7 +17,17 @@ export function shouldShowTouchControls(): boolean {
 }
 
 function readActionButton(): ButtonInfo {
-  const delivery = getInteractButtonInfo(useDeliveryStore.getState().session, Date.now());
+  const session = useDeliveryStore.getState().session;
+  if (
+    playerState.isOnFoot() &&
+    !playerState.motorTransition() &&
+    !session.handover &&
+    !session.summary &&
+    stationWithin(playerState.getPosition(), 3)
+  ) {
+    return { label: "ISI MINYAK / CAS", enabled: true };
+  }
+  const delivery = getInteractButtonInfo(session, Date.now());
   return getActionButton(delivery, motorContext());
 }
 
@@ -39,7 +50,10 @@ function TouchControls() {
   const [running, setRunning] = useState(false);
   const runPointer = useRef<number | null>(null);
   const runKey = useRef<string | null>(null);
-  const paused = useDeliveryStore((s) => !!(s.session.panelOpen || s.session.handover || s.handoverPreview));
+  const fuelOpen = useFuelStation((s) => s.station !== null);
+  const deliveryPaused = useDeliveryStore((s) => !!(s.session.panelOpen || s.session.handover || s.handoverPreview));
+
+  const paused = deliveryPaused || fuelOpen;
 
   const stopRun = useCallback(() => {
     runPointer.current = null;
@@ -187,7 +201,7 @@ function TouchControls() {
   };
 
   // Naik/turun motor bermula semasa ditekan; panel dibuka selepas ketikan selesai.
-  const motorAction = action.label === "NAIK MOTOR" || action.label === "TURUN MOTOR";
+  const motorAction = /^(NAIK|TURUN) (MOTOR|BASIKAL)$/.test(action.label);
   const pressedMotor = useRef(false);
 
   const setBrake = (on: boolean) => {

@@ -24,6 +24,7 @@ export interface SaveV1 {
   career?: Career;
   player: Player;
   vehicles: Vehicle[];
+  activeVehicleId?: string;
   settings: GameSettings;
   world: WorldState;
   session: PersistedSession;
@@ -58,6 +59,7 @@ export function buildSave(now: number): SaveV1 {
     career: gameState.career,
     player: gameState.player,
     vehicles: gameState.vehicles,
+    ...(gameState.activeVehicleId !== undefined && { activeVehicleId: gameState.activeVehicleId }),
     settings: gameState.settings,
     world,
     session,
