@@ -1,7 +1,9 @@
 import { PlacementModels, batchPlacements } from "@/components/3d/PlacementModels";
+import { playerState } from "@/components/3d/PlayerController";
 import { WAREHOUSE_WALL_T } from "@/components/3d/world-collision";
+import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { CanvasTexture, type InstancedMesh, Matrix4, SRGBColorSpace } from "three";
+import { CanvasTexture, type Group, type InstancedMesh, Matrix4, SRGBColorSpace } from "three";
 import { WAREHOUSE } from "./warehouse-logic";
 
 const WALL_H = 4.5;
@@ -31,7 +33,7 @@ function paintedTexture(kind: "wall" | "shutter" | "sign") {
       ctx.font = "bold 88px sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("PUSAT POS KURIR", 512, 68, 930);
+      ctx.fillText("PUSAT POS KURIER", 512, 68, 930);
     } else {
       ctx.fillStyle = kind === "wall" ? "#9baeb1" : "#56616a";
       ctx.fillRect(0, 0, 256, 256);
@@ -85,11 +87,32 @@ function WarehouseBoxes({
   );
 }
 
-/**
- * Placeholder warehouse: open-roof shell so the third-person camera can see
- * inside, door gap facing the z=0 road, sorting desk where the pickup zone is.
- * Collision: `warehouseColliders()` in `world-collision.ts` (same dimensions).
- */
+function WarehouseRoof({ map }: { map: CanvasTexture }) {
+  const roof = useRef<Group>(null);
+  const { center, width, depth } = WAREHOUSE;
+  const span = width / 2 + 0.32;
+  const pitch = 0.18;
+  useFrame(({ camera }) => {
+    const inside = ({ x, z }: { x: number; z: number }) =>
+      Math.abs(x - center.x) <= width / 2 && Math.abs(z - center.z) <= depth / 2;
+    if (roof.current) roof.current.visible = !inside(camera.position) && !inside(playerState.getPosition());
+  });
+  return (
+    <group name="bumbung-zink-gudang" ref={roof}>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          position={[(side * span) / 2, WALL_H + (Math.tan(pitch) * span) / 2, 0]}
+          rotation={[0, 0, -side * pitch]}
+        >
+          <boxGeometry args={[span / Math.cos(pitch), 0.15, depth + 0.64]} />
+          <meshStandardMaterial map={map} color="#91a3a7" metalness={0.25} roughness={0.66} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function WarehouseBuilding() {
   const { center, width, depth, doorWidth } = WAREHOUSE;
   const halfW = width / 2;
@@ -141,6 +164,8 @@ export function WarehouseBuilding() {
 
       <WarehouseBoxes name="gudang-dinding" boxes={walls} color={WALL_COLOR} map={wall} roughness={0.8} />
 
+      <WarehouseRoof map={wall} />
+
       {/* Pintu gulung dibuka; ruang di bawahnya kekal boleh dilalui. */}
       <mesh position={[0, 3.75, -halfD]}>
         <boxGeometry args={[doorWidth, 1.5, WALL_T]} />
@@ -167,7 +192,7 @@ export function WarehouseBuilding() {
       </group>
 
       <WarehouseBoxes name="gudang-rak" boxes={shelves} color="#3d4451" roughness={0.8} />
-      <WarehouseBoxes name="gudang-paket" boxes={parcels} color="#b08850" roughness={0.9} />
+      <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#b08850" roughness={0.9} />
     </group>
   );
 }

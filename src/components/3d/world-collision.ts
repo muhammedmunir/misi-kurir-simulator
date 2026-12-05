@@ -7,6 +7,7 @@
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { cameraObstacles } from "./camera-collision";
 import { blockPlacements, placementFootprint } from "./city-blocks";
+import { ROAD_WIDTH, WORLD_RING } from "./road-tiles";
 
 export type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
 export type P2 = { x: number; z: number };
@@ -21,7 +22,7 @@ function rect(cx: number, cz: number, w: number, d: number): Rect {
   return { minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 };
 }
 
-/** Dinding gudang (pintu menghadap −z), meja sortir dan rak paket. */
+/** Dinding gudang (pintu menghadap −z), meja isihan dan rak parsel. */
 export function warehouseColliders(): Rect[] {
   const { center, width, depth, doorWidth } = WAREHOUSE;
   const cx = center.x;
@@ -36,10 +37,24 @@ export function warehouseColliders(): Rect[] {
     rect(cx + halfW, cz, t, depth), // kanan
     rect(cx - (doorWidth / 2 + sideOfDoor / 2), cz - halfD, sideOfDoor, t), // depan, kiri pintu
     rect(cx + (doorWidth / 2 + sideOfDoor / 2), cz - halfD, sideOfDoor, t), // depan, kanan pintu
-    rect(cx, cz + 2.5, 4, 1.2), // meja sortir
+    rect(cx, cz + 2.5, 4, 1.2), // meja isihan
   ];
   for (const x of [-6, -3, 3, 6]) out.push(rect(cx + x, cz + halfD - 1, 2.4, 1)); // rak
   return out;
+}
+
+const WORLD_EDGE = WORLD_RING + ROAD_WIDTH / 2 + 3;
+const BOUNDARY_DEPTH = 20;
+const BOUNDARY_SPAN = 2 * (WORLD_EDGE + BOUNDARY_DEPTH);
+
+export function worldBoundary(): Rect[] {
+  const center = WORLD_EDGE + BOUNDARY_DEPTH / 2;
+  return [
+    rect(center, 0, BOUNDARY_DEPTH, BOUNDARY_SPAN),
+    rect(-center, 0, BOUNDARY_DEPTH, BOUNDARY_SPAN),
+    rect(0, center, BOUNDARY_SPAN, BOUNDARY_DEPTH),
+    rect(0, -center, BOUNDARY_SPAN, BOUNDARY_DEPTH),
+  ];
 }
 
 /** Semua halangan pejal: bangunan bandar, rumah alamat dan gudang. */
@@ -48,7 +63,7 @@ export function worldColliders(): Rect[] {
   const lowProps = blockPlacements()
     .filter((p) => p.solid && p.h < 2)
     .map(placementFootprint);
-  return [...fromCamera, ...warehouseColliders(), ...lowProps];
+  return [...fromCamera, ...warehouseColliders(), ...lowProps, ...worldBoundary()];
 }
 
 /**
@@ -61,6 +76,19 @@ export function resolveCircle(p: P2, r: number, rects: readonly Rect[]): { x: nu
   let hit = false;
   for (let pass = 0; pass < 2; pass++) {
     for (const b of rects) {
+      // Sempadan sehala: walaupun pusat sudah di luar, tolak ke arah bandar.
+      if (b.maxZ - b.minZ === BOUNDARY_SPAN && (b.minX === WORLD_EDGE || b.maxX === -WORLD_EDGE)) {
+        const inside = b.minX === WORLD_EDGE ? Math.min(x, WORLD_EDGE - r) : Math.max(x, -WORLD_EDGE + r);
+        hit ||= x !== inside;
+        x = inside;
+        continue;
+      }
+      if (b.maxX - b.minX === BOUNDARY_SPAN && (b.minZ === WORLD_EDGE || b.maxZ === -WORLD_EDGE)) {
+        const inside = b.minZ === WORLD_EDGE ? Math.min(z, WORLD_EDGE - r) : Math.max(z, -WORLD_EDGE + r);
+        hit ||= z !== inside;
+        z = inside;
+        continue;
+      }
       if (x < b.minX - r || x > b.maxX + r || z < b.minZ - r || z > b.maxZ + r) continue;
       const nx = Math.min(Math.max(x, b.minX), b.maxX);
       const nz = Math.min(Math.max(z, b.minZ), b.maxZ);

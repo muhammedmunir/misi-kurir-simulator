@@ -22,7 +22,7 @@ function deliverPacket(
   reputation: number,
 ): { session: DeliverySession; result: DeliveryResult } {
   const receiver = toNeighbour ? "jiran" : packet.receiverName;
-  const reason = toNeighbour ? "Paket diserahkan kepada jiran" : "Paket diserahkan kepada penerima";
+  const reason = toNeighbour ? "Parsel diserahkan kepada jiran" : "Parsel diserahkan kepada penerima";
   const delivered = transition(packet, "delivered", reason, now, {
     inOpenManifest: isCarrying(session.manifest, packet.id),
     hasHandover: true,
@@ -58,7 +58,7 @@ function deliverPacket(
   if (left === 0) {
     next.phase = "returning";
     next.completedAt = now;
-    next.completeMessage = "Semua paket dihantar — kembali ke gudang";
+    next.completeMessage = "Semua parsel dihantar — kembali ke gudang";
     next.completeMessageTime = now;
   }
 
@@ -116,7 +116,7 @@ export function completeHandover(
   const titip = mood === "absent" && h.neighbourAvailable === true;
 
   if (mood === "refuse") {
-    return { result: { action: "nothing", message: "Pelanggan menolak paket" }, session };
+    return { result: { action: "nothing", message: "Pelanggan menolak parsel" }, session };
   }
   if (mood === "absent" && !titip) {
     return { result: { action: "nothing", message: "Tiada orang di rumah" }, session };
@@ -128,7 +128,7 @@ export function completeHandover(
 
   const packet = session.cargo.find((p) => p.id === h.packetId);
   if (!packet) {
-    return { result: { action: "nothing", message: "Paket tidak ditemui" }, session };
+    return { result: { action: "nothing", message: "Parsel tidak ditemui" }, session };
   }
 
   if (packet.paymentMethod === "cod" && canCollectCustomerCod(mood) && !h.codCollected) {
@@ -144,7 +144,7 @@ export function completeHandover(
     titip,
     reputation,
   );
-  // Paket berpindah dari tangan kurier kepada penerima.
+  // Parsel berpindah dari tangan kurier kepada penerima.
   const carry = (delivered.carry ?? []).filter((id) => id !== packet.id);
   return {
     result,
@@ -153,7 +153,7 @@ export function completeHandover(
 }
 
 /**
- * Tandakan paket gagal kerana penerima tiada atau menolak paket.
+ * Tandakan parsel gagal kerana penerima tiada atau menolak parsel.
  */
 export function failHandover(session: DeliverySession, now: number): DeliverySession {
   if (!session.handover) return session;
@@ -165,7 +165,7 @@ export function failHandover(session: DeliverySession, now: number): DeliverySes
   }
 
   const refused = h.mood === "refuse";
-  const message = refused ? "Pelanggan menolak paket" : "Penerima tiada di rumah";
+  const message = refused ? "Pelanggan menolak parsel" : "Penerima tiada di rumah";
   const failed = transition(packet, "failed", refused ? "refused" : message, now, {
     inOpenManifest: isCarrying(session.manifest, packet.id),
     hasHandover: true,

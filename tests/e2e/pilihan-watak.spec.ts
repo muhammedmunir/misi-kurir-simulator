@@ -7,7 +7,7 @@ for (const set of ["asal", "quaternius"] as const) {
     const model = page.waitForResponse((r) => r.url().endsWith(`/models/${directory}/${file}`));
     await page.goto(`/?touch=${isMobile ? 1 : 0}&watak=${set}`);
     await page.getByRole("button", { name: /Permainan Baru/ }).click();
-    await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+    await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
     await page.getByRole("button", { name: "Mula Misi" }).click();
     expect((await model).ok()).toBe(true);
     await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);

@@ -23,7 +23,7 @@ test("serahan kekal selepas lima muat semula segera", async ({ page, isMobile },
   });
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Ujian Muat Semula");
+  await page.getByPlaceholder("Nama kurier...").fill("Ujian Muat Semula");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await ready(page);
 
@@ -33,7 +33,7 @@ test("serahan kekal selepas lima muat semula segera", async ({ page, isMobile },
       await act(page, isMobile, "BUKA GUDANG");
       await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
       await page.getByRole("button", { name: "Muat", exact: true }).first().click();
-      await page.getByRole("button", { name: "Berangkat (1 paket)" }).click();
+      await page.getByRole("button", { name: "Bertolak (1 parsel)" }).click();
       const before = await state(page);
       const packet = before?.cargo[0];
       expect(packet?.status).toBe("out_for_delivery");
@@ -43,9 +43,9 @@ test("serahan kekal selepas lima muat semula segera", async ({ page, isMobile },
         window.__mks?.goTo(target);
         window.__mks?.setNextCustomer("home");
       }, packet.target);
-      await act(page, isMobile, "SERAH PAKET");
+      await act(page, isMobile, "SERAH PARSEL");
       await page.getByRole("button", { name: "Ambil bukti" }).click();
-      const confirm = page.getByRole("button", { name: "Serahkan paket" });
+      const confirm = page.getByRole("button", { name: "Serahkan parsel" });
       await expect(confirm).toBeEnabled();
 
       // Pastikan simpanan berangkat sudah selesai sebelum menguji perlumbaan serahan.

@@ -60,9 +60,9 @@ describe("Pilihan pelanggan pada panel serah terima", () => {
     open();
     const before = money();
     expect(button("Penerima tiada")).toBeDefined();
-    expect(button("Serahkan paket")?.disabled).toBe(true);
+    expect(button("Serahkan parsel")?.disabled).toBe(true);
     click("Ambil bukti");
-    click("Serahkan paket");
+    click("Serahkan parsel");
     expect(store().session.cargo[0].status).toBe("delivered");
     expect(money()).toBeGreaterThan(before);
   });
@@ -75,7 +75,7 @@ describe("Pilihan pelanggan pada panel serah terima", () => {
     expect(container.querySelector('[aria-label^="Baki"]')).toBeNull();
     act(() => store().collectCod(codChange(14), 5100));
     expect(store().session.handover?.codCollected).toBeUndefined();
-    click("Titip pada jiran");
+    click("Tinggal pada jiran");
     expect(store().session.cargo[0].status).toBe("delivered");
     closeAtDesk();
     expect(store().session.summary?.codCollected).toBe(0);
@@ -85,7 +85,7 @@ describe("Pilihan pelanggan pada panel serah terima", () => {
     open();
     const baseline = money();
     click("Ambil bukti");
-    click("Serahkan paket");
+    click("Serahkan parsel");
     expect(discounted).toBeCloseTo((money() - baseline) * 0.8);
   });
 
@@ -93,7 +93,7 @@ describe("Pilihan pelanggan pada panel serah terima", () => {
     prepare([0.8, 0.5]);
     open();
     const before = money();
-    expect(button("Titip pada jiran")).toBeUndefined();
+    expect(button("Tinggal pada jiran")).toBeUndefined();
     click("Penerima tiada");
     closeAtDesk();
     expect(store().session.cargo[0].status).toBe("returned");
@@ -121,7 +121,7 @@ describe("Pilihan pelanggan pada panel serah terima", () => {
     open();
     const baseline = money();
     click("Ambil bukti");
-    click("Serahkan paket");
+    click("Serahkan parsel");
     expect(earned).toBe(money() - baseline);
   });
 
@@ -129,7 +129,7 @@ describe("Pilihan pelanggan pada panel serah terima", () => {
     prepare([0.95], SHOP, true);
     open();
     const before = money();
-    expect(container.textContent).toContain("Pelanggan menolak paket");
+    expect(container.textContent).toContain("Pelanggan menolak parsel");
     expect(Array.from(container.querySelectorAll("button"), (b) => b.textContent)).toEqual(["Pelanggan menolak"]);
     click("Pelanggan menolak");
     expect(store().session.cargo[0].history.slice(-1)[0]).toMatchObject({ status: "failed", reason: "refused" });

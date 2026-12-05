@@ -9,15 +9,14 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
 import { consumeEnergy, energySpeedFactor, lowEnergyPercent } from "@/vehicles/energy";
-import { STATION_GUIDANCE_FRACTION, stationAtPump, useFuelStation } from "@/vehicles/fuel-stations";
+import { STATION_GUIDANCE_FRACTION, pumpFor, useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { MOTOR_PHYS, stepMotor } from "@/vehicles/motor-physics";
 import { type MotorState, canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
 import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
 import { isRaining, scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
-import { Suspense } from "react";
+import { Suspense, useLayoutEffect, useRef, useState } from "react";
 import {
   AdditiveBlending,
   Euler,
@@ -38,6 +37,7 @@ import { SPRINT_FROM, courierClip, footTargetSpeed, stepFootVelocity } from "./c
 import { MOTOR_TRANSITION_S, motorTransitionProgress } from "./motor-transition";
 import { bindParcelRig } from "./parcel-pose";
 import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "./rider-ik";
+import { ROAD_WIDTH, WORLD_RING } from "./road-tiles";
 import { setScooterRidden } from "./scooter-ride";
 import { canSprint, fullStamina, stepStamina } from "./stamina";
 import { MOTOR_RADIUS, PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle, worldColliders } from "./world-collision";
@@ -156,8 +156,10 @@ export function restoreWorld(w: WorldState): void {
   vehicleMetres = 0;
   transition = null;
   onFoot = w.onFoot;
-  motor.x = w.motor.x;
-  motor.z = w.motor.z;
+  const edge = WORLD_RING + ROAD_WIDTH / 2;
+  const inside = (value: number) => MathUtils.clamp(value, -edge, edge);
+  motor.x = inside(w.motor.x);
+  motor.z = inside(w.motor.z);
   motor.heading = w.motor.heading;
   motor.speed = 0;
   motorSteer = 0;
@@ -167,7 +169,7 @@ export function restoreWorld(w: WorldState): void {
   footSpeed = 0;
   stamina = fullStamina;
   clearSprintInput();
-  pos.set(w.pos.x, onFoot ? GROUND_Y : MOTOR_Y, w.pos.z);
+  pos.set(inside(w.pos.x), onFoot ? GROUND_Y : MOTOR_Y, inside(w.pos.z));
 }
 
 // Exposed for camera, HUD and touch controls
@@ -233,7 +235,7 @@ export function performInteract(): void {
   if (interactBlocksMotorSwap(result?.action ?? null)) return;
   const store = useDeliveryStore.getState();
   if (onFoot && canMount(pos, motor)) {
-    // Di sebelah motor: letak barang dahulu, kemudian ambil paket, barulah naik.
+    // Di sebelah motor: letak barang dahulu, kemudian ambil parsel, barulah naik.
     if (inHand(store.session).length > 0) {
       store.stowCarry(now);
       return;
@@ -329,7 +331,12 @@ function interactPaused() {
 }
 
 function availablePump() {
-  return onFoot && !canMount(pos, motor) ? stationAtPump(pos) : undefined;
+  if (!onFoot) return undefined;
+  const { vehicles, activeVehicleId } = useGameStateStore.getState();
+  const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+  const model = modelOf(activeVehicleId);
+  if (!vehicle || !model) return undefined;
+  return pumpFor(pos, { full: vehicle.fuel >= vehicle.specs.fuelCapacity, human: model.energy === "manusia" });
 }
 
 export function readActionButton() {
@@ -532,8 +539,8 @@ export function PlayerController() {
     }
   }
 
-  // Keyboard handlers inside useEffect (not module level)
-  useEffect(() => {
+  // Pasang listener sebelum bingkai pertama pemain menandakan dunia sedia.
+  useLayoutEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
         const { session, handoverPreview } = useDeliveryStore.getState();
@@ -569,7 +576,7 @@ export function PlayerController() {
   }, []);
 
   // E key interaction
-  useEffect(() => {
+  useLayoutEffect(() => {
     const handler = (e: KeyboardEvent) => {
       // Ignore auto-repeat
       if (e.code !== "KeyE" || e.repeat) return;

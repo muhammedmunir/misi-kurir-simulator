@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -128,7 +129,7 @@ function CharacterInstance({
   afterAnimate,
   set,
 }: Parameters<typeof CharacterGLB>[0] & { set: CharacterSet; clip: Clip }) {
-  const { scene, animations } = useGLTF(characterUrl(model, set));
+  const { scene, animations } = useGLTF(assetUrl(characterUrl(model, set)));
   const clips = useMemo(() => retargetClips(animations, model === "courier", set), [animations, model, set]);
   const root = useRef<THREE.Group>(null);
   const instance = useMemo(() => {
@@ -179,4 +180,4 @@ function CharacterInstance({
 }
 
 for (const model of Object.keys(CHARACTER_URL) as CharacterKey[])
-  useGLTF.preload(characterUrl(model, DEFAULT_CHARACTER_SET));
+  useGLTF.preload(assetUrl(characterUrl(model, DEFAULT_CHARACTER_SET)));

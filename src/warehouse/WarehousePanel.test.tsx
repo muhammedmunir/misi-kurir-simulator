@@ -43,7 +43,7 @@ afterEach(() => {
 
 it("memaparkan had basikal dan menyembunyikan Bengkel walaupun Gen-2 dimiliki", () => {
   act(() => useGameStateStore.setState({ activeVehicleId: "basikal" }));
-  expect(container.querySelector(".wh-panel__usage")?.textContent).toBe("Basikal: 0 paket · 0/10 kg · 0/12 unit");
+  expect(container.querySelector(".wh-panel__usage")?.textContent).toBe("Basikal: 0 parsel · 0/10 kg · 0/12 unit");
   expect(container.querySelector(".wh-workshop")).toBeNull();
 });
 

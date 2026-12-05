@@ -31,7 +31,7 @@ describe("getInteractButtonInfo — sepadan dengan interact()", () => {
 
   it("alamat paket semasa menghantar → SERAH PAKET", () => {
     expect(getInteractButtonInfo({ ...deliveringTo([SHOP]), nearbyZone: SHOP }, now)).toEqual({
-      label: "SERAH PAKET",
+      label: "SERAH PARSEL",
       enabled: true,
       needsOnFoot: true,
     });
@@ -45,7 +45,7 @@ describe("getInteractButtonInfo — sepadan dengan interact()", () => {
   });
 
   it("zon penghantaran tanpa kargo → Tiada paket", () => {
-    expect(getInteractButtonInfo(withSession({ nearbyZone: SHOP }), now).label).toBe("Tiada paket");
+    expect(getInteractButtonInfo(withSession({ nearbyZone: SHOP }), now).label).toBe("Tiada parsel");
   });
 
   it("cooldown dalam zon → Tunggu...", () => {

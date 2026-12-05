@@ -45,6 +45,8 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Ciri | Status | Catatan |
 |------|--------|---------|
 | Grid jalan bandar kecil | Tested | Satu kawasan; jalan utara–selatan kini rata (B29, Pelan 009) |
+| Jalan lingkar dan sempadan dunia (037) | Tested | `WORLD_RING = 160` dengan lebar 12 m; setiap jalan grid berakhir pada simpang T di lingkar, jubin di luar lingkar dibuang. `worldBoundary()` menambah empat kotak halangan pada ±169 dengan kedalaman 20 m, dan `restoreWorld` mengepung kedudukan serta motor pada ±166 supaya simpanan lama yang di luar sempadan masuk ke dalam dunia. Tepi semula jadi: hutan pokok di utara, sungai berpagar di timur, ladang sawit di selatan, bukit di barat (`WorldEdges.tsx`). Motor dipandu lurus ke utara tersekat pada z = 168.30 pada kedua-dua profil; jalan lingkar boleh dipandu sepenuhnya (304.53 m dalam 30 s, tanpa tersangkut). |
+| Bahasa Melayu Malaysia (037) | Tested | Semua teks paparan (HUD, panel, butang, mesej, `aria-label`, tajuk halaman, manifest) dalam BM: `paket` → `parsel`, `meja sortir` → `meja isihan`, `Motor Matic Gen-2` → `Skuter Gen-2`, `berangkat` → `bertolak`. Id dalaman (`"titip"`, `"matic"`, `"truk"`, `"sortir"`) tidak ditukar. Kontrak 037 menyekat 17 perkataan Indonesia dalam `src/`. |
 | Bangunan, rumah dan pokok Kenney | Tested | Pelan 025: rumah dan bangunan komersial menggunakan dimensi asli GLB × 7.8 pada semua paksi. Kotak kamera dan perlanggaran ikut saiz model; kepadatan blok dan laluan ke pintu kekal lulus kontrak Pelan 023. |
 | Kawasan bersambung (perumahan, kampung, dll.) | Not started | |
 | Navigasi / minimap | Tested | Anak panah dan minimap (Pelan 010); E2E minimap tidak menutup butang |
@@ -54,7 +56,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 | Ciri | Status | Catatan |
 |------|--------|---------|
-| Gudang 3D (bangunan, rak, meja sortir) | Tested | Dinding zink, pintu gulung, papan tanda PUSAT POS KURIR dan van penghantaran (Pelan 023); halangan gudang Pelan 007 dikekalkan. |
+| Gudang 3D (bangunan, rak, meja isihan) | Tested | Dinding zink, pintu gulung, papan tanda PUSAT POS KURIR dan van penghantaran (Pelan 023); halangan gudang Pelan 007 dikekalkan. Pelan 037: bumbung zink bertutup penuh dan legap dari luar, kekal legap pada malam (22:00), dan masih kelihatan dari dalam pada paras mata di meja isihan. |
 | Imbas (simulasi), muat, kapasiti berat/isipadu, berangkat | Tested | Ujian unit + Chrome: paket ke-5 ditolak pada 20/20 unit |
 | Manifest | Tested | Dibuka pada muatan pertama, ditutup di meja gudang dengan ringkasan (Langkah 6, `2600f2f`); E2E |
 
@@ -94,8 +96,9 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Ciri | Status | Catatan |
 |------|--------|---------|
 | Semua ciri | Not started | Model 3D, animasi, audio, service worker, Cloudflare deploy |
+| Terbit di GitHub Pages (037) | Implemented | `vite.config.ts` membaca `VITE_BASE_PATH`; `index.html` dan `manifest.json` memakai `%BASE_URL%` dan laluan relatif `./`; `assetUrl()` dalam `src/lib/asset-url.ts` memetakan setiap URL aset (`/models/...`) kepada `BASE_URL`. Kontrak 037 menyemak setiap `useGLTF`, `useGLTF.preload` dan `fetch` dalam `src/` melalui `assetUrl`. `.github/workflows/` menambah alur terbit. **Belum diukur:** `favicon.svg`, `apple-touch-icon.png`, `icon-192.png` dan `icon-512.png` dirujuk tetapi tiada dalam repo (lihat `BUG_TRACKER.md`); Pages belum dihidupkan oleh pemilik. |
 
 ---
 
-**Kemas kini terakhir:** 2026-12-05 (Pelan 036: basikal, Pengedar dan stesen isi minyak/cas)
+**Kemas kini terakhir:** 2026-12-06 (Pelan 037: jalan lingkar dan sempadan dunia, bumbung gudang, Bahasa Melayu, terbit di web)
 **Versi:** 0.0.0-alpha

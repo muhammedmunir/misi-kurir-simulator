@@ -26,13 +26,13 @@ export function findNearbyInteractable(
 
 export function getInteractionMessage(zone: DeliveryZone, hasPacket: boolean, deliveryTargetId: string | null): string {
   if (zone.type === "pickup" && !hasPacket) {
-    return `Pilih paket dari ${zone.name}`;
+    return `Pilih parsel dari ${zone.name}`;
   }
   if (zone.type === "delivery" && hasPacket && zone.id === deliveryTargetId) {
-    return `Serahkan paket ke ${zone.name}`;
+    return `Serahkan parsel ke ${zone.name}`;
   }
   if (zone.type === "pickup" && hasPacket) {
-    return "Anda sudah ada paket. Hantar dulu yang sedia ada.";
+    return "Anda sudah ada parsel. Hantar dulu yang sedia ada.";
   }
   return "Tiada aktiviti di sini";
 }

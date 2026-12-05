@@ -23,7 +23,7 @@ const ROADS = "city-kit-roads";
 const QUARTER = Math.PI / 2;
 const HALF = 14;
 const HOUSE_MODELS = ["building-type-m", "building-type-o", "building-type-r"];
-const SHOP_MODELS = ["low-detail-building-c", "low-detail-building-j"];
+const SHOP_MODELS = ["building-a", "building-c"];
 const CAR_MODELS = ["car-kit/sedan", "car-kit/hatchback-sports", "car-kit/suv", "car-kit/van"];
 
 function prop(
@@ -148,12 +148,10 @@ export function blockPlacements(): Placement[] {
           x: x + u * Math.cos(rotY) + v * Math.sin(rotY),
           z: z - u * Math.sin(rotY) + v * Math.cos(rotY),
         });
-        for (const u of [-10.2, -3.4, 3.4, 10.2]) {
+        for (const u of [-10.5, -3.5, 3.5, 10.5]) {
           const shop = row(u, 1);
-          const canopy = row(u, 5.6);
           const model = pick(SHOP_MODELS);
           add({ model: `${COM}/${model}`, ...shop, ...commercialBuildingSize(model), solid: true, rotY });
-          add(prop(`${COM}/detail-awning-wide`, canopy.x, canopy.z, 5.8, 0.85, 2.2, false, rotY));
         }
         const bin = row(-10, 8);
         const parasol = row(7, 8.5);
@@ -171,7 +169,7 @@ export function streetProps(): Placement[] {
     for (const line of ROAD_LINES) {
       for (const offset of [10, 30]) {
         const z = line + offset;
-        props.push(prop(`${ROADS}/electricity-pole`, road + 7.2, z, 1.6, 7, 0.45));
+        props.push(prop(`${ROADS}/electricity-pole`, road + 6.7, z, 1.6, 7, 0.45));
       }
     }
   }

@@ -11,7 +11,7 @@ test("E menyerahkan paket yang dipegang apabila dua paket menuju Flat Sri Mawar"
   });
   await page.goto("/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+  await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   const state = () => page.evaluate(() => window.__mks?.state());
   await expect.poll(state).toBeDefined();
@@ -22,7 +22,7 @@ test("E menyerahkan paket yang dipegang apabila dua paket menuju Flat Sri Mawar"
     await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
     await page.getByRole("button", { name: "Muat", exact: true }).first().click();
   }
-  await page.getByRole("button", { name: "Berangkat (2 paket)" }).click();
+  await page.getByRole("button", { name: "Bertolak (2 parsel)" }).click();
   const before = await state();
   const [first, second] = before?.cargo ?? [];
   expect(first?.target).toBe(target);
@@ -44,7 +44,7 @@ test("E menyerahkan paket yang dipegang apabila dua paket menuju Flat Sri Mawar"
   await page.keyboard.press("KeyE");
   await expect(page.getByRole("dialog", { name: "Panel Serah Terima" })).toBeVisible();
   await page.getByRole("button", { name: "Ambil bukti" }).click();
-  await page.getByRole("button", { name: "Serahkan paket" }).click();
+  await page.getByRole("button", { name: "Serahkan parsel" }).click();
   await expect
     .poll(async () => (await state())?.cargo.find((packet) => packet.id === held[0])?.status)
     .toBe("delivered");

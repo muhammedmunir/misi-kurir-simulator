@@ -1,20 +1,20 @@
 /**
- * Paket di tangan kurier — data tulen.
+ * Parsel di tangan kurier — data tulen.
  *
  * Aliran fizikal:
- *  - "Berangkat" di gudang: kurier mengangkat semua paket yang dimuat
+ *  - "Bertolak" di gudang: kurier mengangkat semua parsel yang dimuat
  *    (1–3 kotak bertindan; ≥ 4 dalam guni) dan mesti meletakkannya dalam motor.
  *  - Tidak boleh menunggang sambil memegang barang.
- *  - Di alamat: ambil paket untuk alamat berdekatan dari motor, bawa ke penerima.
- *  - Penerima tiada: paket kekal di tangan dan mesti diletak semula dalam motor.
+ *  - Di alamat: ambil parsel untuk alamat berdekatan dari motor, bawa ke penerima.
+ *  - Penerima tiada: parsel kekal di tangan dan mesti diletak semula dalam motor.
  */
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import type { DeliverySession } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 
-/** Jarak maksimum (m) dari motor ke pintu alamat untuk mengambil paket alamat itu. */
+/** Jarak maksimum (m) dari motor ke pintu alamat untuk mengambil parsel alamat itu. */
 export const TAKE_RADIUS = 30;
-/** Bilangan paket di mana kurier memakai guni, bukan kotak bertindan. */
+/** Bilangan parsel di mana kurier memakai guni, bukan kotak bertindan. */
 export const SACK_FROM = 4;
 
 export type CarryKind = "none" | "box" | "stack" | "sack";
@@ -36,13 +36,13 @@ export function stowCarry(s: DeliverySession, now: number): DeliverySession {
   return {
     ...s,
     carry: [],
-    interactionMessage: n >= SACK_FROM ? "Guni paket diikat pada motor" : "Paket diletak dalam motor",
+    interactionMessage: n >= SACK_FROM ? "Guni parsel diikat pada motor" : "Parsel diletak dalam motor",
     interactionMessageTime: now,
   };
 }
 
 /**
- * Paket dalam motor (belum di tangan, masih untuk dihantar) yang alamatnya
+ * Parsel dalam motor (belum di tangan, masih untuk dihantar) yang alamatnya
  * paling dekat dengan motor, dalam TAKE_RADIUS. `null` jika tiada.
  */
 export function takeableFromMotor(s: DeliverySession, motor: { x: number; z: number }): Packet | null {
@@ -63,14 +63,14 @@ export function takeableFromMotor(s: DeliverySession, motor: { x: number; z: num
   return best;
 }
 
-/** Ambil paket untuk alamat berdekatan dari motor. */
+/** Ambil parsel untuk alamat berdekatan dari motor. */
 export function takeFromMotor(s: DeliverySession, motor: { x: number; z: number }, now: number): DeliverySession {
   const p = takeableFromMotor(s, motor);
-  if (!p) return { ...s, interactionMessage: "Tiada paket untuk alamat ini", interactionMessageTime: now };
+  if (!p) return { ...s, interactionMessage: "Tiada parsel untuk alamat ini", interactionMessageTime: now };
   return {
     ...s,
     carry: [...inHand(s), p.id],
-    interactionMessage: `Paket untuk ${p.receiverName} diambil`,
+    interactionMessage: `Parsel untuk ${p.receiverName} diambil`,
     interactionMessageTime: now,
   };
 }

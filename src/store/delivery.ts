@@ -93,7 +93,7 @@ interface DeliveryStore {
   takeProof: () => void;
   /** Letak barang di tangan ke dalam motor. */
   stowCarry: (now: number) => void;
-  /** Ambil paket untuk alamat berdekatan dari motor di `motor`. */
+  /** Ambil parsel untuk alamat berdekatan dari motor di `motor`. */
   takeFromMotor: (motor: { x: number; z: number }, now: number) => void;
   /** Collect COD cash for the active handover. Does NOT add money to the player. */
   collectCod: (change: number, now: number) => void;

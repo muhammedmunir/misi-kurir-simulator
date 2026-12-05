@@ -8,7 +8,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   const name = info.project.name;
   await page.goto(`/?touch=${isMobile ? 1 : 0}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+  await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   const state = () => page.evaluate(() => window.__mks?.state());
   await expect
@@ -102,7 +102,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await expect.poll(async () => (await state())?.motorTransition).toBeNull();
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
   await action("BUKA GUDANG");
-  const panel = page.getByRole("region", { name: "Gudang: meja sortir" });
+  const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   await panel.getByText("Bengkel", { exact: true }).click();
   const charge = panel.getByRole("button", { name: /^Cas bateri/ });
   const cost = Number((await charge.innerText()).split("RM ")[1]);
@@ -117,7 +117,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   expect((await state())?.money).toBeCloseTo(initial.money! - cost, 2);
 
   await page.evaluate(() => window.__mks?.prepareWorkshopCargo());
-  await panel.getByRole("button", { name: "Sortir", exact: true }).click();
+  await panel.getByRole("button", { name: "Isihan", exact: true }).click();
   const rows = panel.getByRole("listitem").filter({ hasText: /MSK-/ });
   await expect(rows).toHaveCount(5);
   const tracking = (await rows.locator(".wh-row__meta").allTextContents()).map((meta) => meta.split(" · ")[0]);
@@ -149,12 +149,12 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   }
   await upgrade.click();
   await expect(panel.getByText(/Tahap 1\/3 · Muatan 26 → 32 unit/)).toBeVisible();
-  await panel.getByRole("button", { name: "Sortir", exact: true }).click();
+  await panel.getByRole("button", { name: "Isihan", exact: true }).click();
   const lastPacket = packetRow(tracking[4]);
   await lastPacket.getByRole("button", { name: "Muat", exact: true }).click();
   await expect(lastPacket.getByText("Dalam motor", { exact: true })).toBeVisible();
   await expect(panel.getByText(/25\/26 unit/)).toBeVisible();
-  await panel.getByRole("button", { name: "Berangkat (5 paket)" }).click();
+  await panel.getByRole("button", { name: "Bertolak (5 parsel)" }).click();
   const paid = initial.money! - cost - 120;
   expect((await state())?.money).toBeCloseTo(paid, 2);
 

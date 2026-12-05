@@ -25,7 +25,7 @@ const CAMERA_PADDING = 0.3;
 /**
  * Kotak halangan kamera: badan setiap bangunan bandar (lantai hingga
  * bumbung) dan badan setiap rumah alamat. Gudang sengaja dikecualikan —
- * pemain perlu melihat ke dalamnya semasa memuat paket.
+ * pemain perlu melihat ke dalamnya semasa memuat parsel.
  */
 export function cameraObstacles(): Aabb[] {
   const boxes: Aabb[] = [];

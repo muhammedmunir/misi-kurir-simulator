@@ -19,7 +19,7 @@ import { cargoUsage } from "./warehouse-logic";
 
 const STATUS_LABEL: Partial<Record<Packet["status"], string>> = {
   received: "Belum imbas",
-  sorting: "Disortir",
+  sorting: "Sedang diisih",
   ready_to_dispatch: "Sedia dimuat",
   loaded: "Dalam motor",
 };
@@ -130,12 +130,12 @@ function WarehouseContents() {
   const usage = cargoUsage(session, cargoLimitsOf(vehicle));
 
   return (
-    <section className="wh-panel" aria-label="Gudang: meja sortir">
+    <section className="wh-panel" aria-label="Gudang: meja isihan">
       <header className="wh-panel__head">
         <div>
-          <h2 className="wh-panel__title">Meja Sortir</h2>
+          <h2 className="wh-panel__title">Meja Isihan</h2>
           <p className="wh-panel__usage">
-            {model?.name ?? "Kenderaan"}: {usage.packets} paket · {usage.weight}/{usage.maxWeight} kg · {usage.volume}/
+            {model?.name ?? "Kenderaan"}: {usage.packets} parsel · {usage.weight}/{usage.maxWeight} kg · {usage.volume}/
             {usage.maxVolume} unit
           </p>
         </div>
@@ -148,7 +148,7 @@ function WarehouseContents() {
 
       <nav className="wh-panel__row" aria-label="Bahagian gudang">
         <button type="button" className="wh-btn" aria-pressed={page === "sortir"} onClick={() => setPage("sortir")}>
-          Sortir
+          Isihan
         </button>
         {model?.energy === "elektrik" && (
           <button type="button" className="wh-btn" aria-pressed={page === "bengkel"} onClick={() => setPage("bengkel")}>
@@ -191,7 +191,7 @@ function WarehouseContents() {
             />
           ))}
           {session.inbound.length === 0 && session.cargo.length === 0 && (
-            <li className="wh-empty">Tiada paket di gudang.</li>
+            <li className="wh-empty">Tiada parsel di gudang.</li>
           )}
         </ul>
 
@@ -201,7 +201,7 @@ function WarehouseContents() {
           disabled={session.cargo.length === 0}
           onClick={() => dispatch(Date.now())}
         >
-          {session.cargo.length === 0 ? "Muat paket untuk berangkat" : `Berangkat (${session.cargo.length} paket)`}
+          {session.cargo.length === 0 ? "Muat parsel untuk bertolak" : `Bertolak (${session.cargo.length} parsel)`}
         </button>
       </div>
       {vehicle && model?.energy === "elektrik" && (

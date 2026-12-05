@@ -53,7 +53,7 @@ export const DELIVERY_ZONES: DeliveryZone[] = [
     // Sorting desk, inside the warehouse building
     position: { x: WAREHOUSE.center.x, z: WAREHOUSE.center.z + 1 },
     areaCode: "bandar",
-    description: "Meja sortir gudang",
+    description: "Meja isihan gudang",
     interactable: true,
     lot: WAREHOUSE.center,
   },
@@ -103,7 +103,7 @@ export function pendingCargo(s: DeliverySession): Packet[] {
   return s.cargo.filter((p) => p.status === "out_for_delivery");
 }
 
-/** Utamakan paket di tangan apabila beberapa paket menuju alamat yang sama. */
+/** Utamakan parsel di tangan apabila beberapa parsel menuju alamat yang sama. */
 export function deliverableAt(s: DeliverySession, zone: DeliveryZone): Packet | null {
   if (s.phase !== "delivering") return null;
   const matching = pendingCargo(s).filter((p) => s.targets[p.id] === zone.id);
@@ -173,18 +173,18 @@ export function interact(
       const action: DeliveryAction = hasFailed ? "return_packets" : "close_manifest";
 
       return {
-        result: { action, message: hasFailed ? "Paket dipulangkan" : "Manifest ditutup" },
+        result: { action, message: hasFailed ? "Parsel dipulangkan" : "Manifest ditutup" },
         session: {
           ...returned,
           handover: null,
           cooldownUntil: now + 300,
-          interactionMessage: hasFailed ? "Paket dipulangkan ke gudang" : "Manifest ditutup",
+          interactionMessage: hasFailed ? "Parsel dipulangkan ke gudang" : "Manifest ditutup",
           interactionMessageTime: now,
         },
       };
     }
 
-    if (session.phase === "delivering") return say(session, "nothing", "Hantar paket dalam motor dahulu", now);
+    if (session.phase === "delivering") return say(session, "nothing", "Hantar parsel dalam motor dahulu", now);
     if (session.phase === "complete") return say(session, "nothing", "Manifest selesai. Tunggu sebentar.", now);
 
     let next: DeliverySession = { ...session, panelOpen: true, cooldownUntil: now + 300 };
@@ -204,13 +204,13 @@ export function interact(
   const packet = deliverableAt(session, zone);
   if (!packet) {
     const msg =
-      session.phase === "delivering" ? "Tiada paket untuk alamat ini" : "Tiada paket. Muat paket di gudang dahulu.";
+      session.phase === "delivering" ? "Tiada parsel untuk alamat ini" : "Tiada parsel. Muat parsel di gudang dahulu.";
     return say(session, "nothing", msg, now);
   }
 
-  // Paket mesti di tangan: ambil dari motor dahulu.
+  // Parsel mesti di tangan: ambil dari motor dahulu.
   if (!(session.carry ?? []).includes(packet.id)) {
-    return say(session, "nothing", "Ambil paket dari motor dahulu", now);
+    return say(session, "nothing", "Ambil parsel dari motor dahulu", now);
   }
 
   if (session.handover?.packetId === packet.id) {

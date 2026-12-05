@@ -1,11 +1,8 @@
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "@/components/3d/car-models";
 
-const NPC_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#8b5cf6", "#06b6d4", "#f97316"];
+import { ROAD_LINES, WORLD_RING } from "@/components/3d/road-tiles";
 
-const ROAD_VALUES: number[] = [];
-for (let i = -3; i <= 3; i++) {
-  ROAD_VALUES.push(i * 40);
-}
+const NPC_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#8b5cf6", "#06b6d4", "#f97316"];
 
 /** Jarak lorong dari garis tengah jalan (jalan 12 lebar). */
 export const LANE_OFFSET = 3;
@@ -20,8 +17,6 @@ export const FOLLOW_GAP = 7;
 const ACCEL = 4;
 /** Had brek (m/s²). */
 const BRAKE = 9;
-/** Pusingan dunia: kenderaan melimpah di ±200. */
-const BOUND = 200;
 
 export interface NPCTrafficVehicle {
   id: string;
@@ -45,8 +40,8 @@ export function generateNPCTraffic(count: number, rng: () => number = Math.rando
 
   for (let i = 0; i < count; i++) {
     const r = rng;
-    const roadIdx = Math.floor(r() * ROAD_VALUES.length);
-    const roadValue = ROAD_VALUES[roadIdx];
+    const roadIdx = Math.floor(r() * ROAD_LINES.length);
+    const roadValue = ROAD_LINES[roadIdx];
     const isZAxis = r() > 0.5;
     const direction = (r() > 0.5 ? 1 : -1) as 1 | -1;
 
@@ -54,8 +49,8 @@ export function generateNPCTraffic(count: number, rng: () => number = Math.rando
       id: `npc-${i}`,
       position: {
         // Pandu di sebelah kiri jalan (Malaysia): lorong LANE_OFFSET dari garis tengah.
-        x: isZAxis ? roadValue + LANE_OFFSET * direction : (r() - 0.5) * 400,
-        z: isZAxis ? (r() - 0.5) * 400 : roadValue - LANE_OFFSET * direction,
+        x: isZAxis ? roadValue + LANE_OFFSET * direction : (r() - 0.5) * 2 * WORLD_RING,
+        z: isZAxis ? (r() - 0.5) * 2 * WORLD_RING : roadValue - LANE_OFFSET * direction,
       },
       heading: isZAxis ? (direction === 1 ? 0 : Math.PI) : direction === 1 ? Math.PI / 2 : -Math.PI / 2,
       speed: 2 + r() * 4,
@@ -152,11 +147,21 @@ export function updateNPCTraffic(
     let s2 = s + displacement * dir;
     if (stopCenter !== null) s2 = stopCenter - STOP_LINE * dir;
 
-    // Pusingan dunia -200…200.
-    if (s2 > BOUND) s2 = -BOUND;
-    else if (s2 < -BOUND) s2 = BOUND;
+    // Berpatah balik di simpang lingkar, bukan muncul di hujung bertentangan.
+    if (dir * s2 >= WORLD_RING) {
+      s2 = dir * WORLD_RING;
+      v.direction = dir === 1 ? -1 : 1;
+      if (v.roadAxis === "z") {
+        v.position.x = v.roadValue + LANE_OFFSET * v.direction;
+        v.heading = v.direction === 1 ? 0 : Math.PI;
+      } else {
+        v.position.z = v.roadValue - LANE_OFFSET * v.direction;
+        v.heading = v.direction === 1 ? Math.PI / 2 : -Math.PI / 2;
+      }
+      v.lastStop = null;
+    }
 
-    setAxisPos(v, s2);
+    setAxisPos(v, Math.max(-WORLD_RING, Math.min(WORLD_RING, s2)));
     v.speed = speed;
     if (stopCenter !== null) {
       v.waitLeft = STOP_SECONDS;

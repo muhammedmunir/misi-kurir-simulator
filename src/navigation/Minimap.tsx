@@ -1,4 +1,5 @@
 import { playerState } from "@/components/3d/PlayerController";
+import { ROAD_LINES, ROAD_WIDTH, WORLD_RING } from "@/components/3d/road-tiles";
 import { pendingCargo } from "@/lib/delivery-system";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
@@ -7,13 +8,17 @@ import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { useEffect, useRef } from "react";
 import { MINIMAP_RANGE, clampToRadius, toMinimap } from "./minimap-math";
 
-const ROAD_LINES = [-120, -80, -40, 0, 40, 80, 120];
-const ROAD_W = 12;
-const ROAD_HALF_LEN = 200;
+const EDGE = WORLD_RING + ROAD_WIDTH / 2;
+const TERRAIN = [
+  [-250, -250, 250, -EDGE, "#35582e"],
+  [176, -250, 201, 250, "#396c7a"],
+  [-250, EDGE, 176, 250, "#587c32"],
+  [-250, -EDGE, -EDGE, EDGE, "#6d7c46"],
+] as const;
 
 /**
  * Minimap bulat, arah hadapan ke atas. Dilukis terus ke kanvas pada ~15 Hz
- * (tiada render semula React). Jalan, gudang (hijau), alamat dengan paket
+ * (tiada render semula React). Jalan, gudang (hijau), alamat dengan parsel
  * (amber; di tepi jika jauh) dan alamat lain (kelabu). Disorok semasa panel terbuka.
  */
 export function Minimap() {
@@ -26,8 +31,9 @@ export function Minimap() {
     if (!canvas || !ctx) return;
 
     const draw = () => {
-      const { session, handoverPreview } = useDeliveryStore.getState();
+      const { playerPos, session, handoverPreview } = useDeliveryStore.getState();
       const hidden =
+        playerPos === null ||
         session.panelOpen ||
         session.handover !== null ||
         handoverPreview !== undefined ||
@@ -58,21 +64,47 @@ export function Minimap() {
       ctx.fillStyle = "#4d7438";
       ctx.fillRect(0, 0, size, size);
 
-      // Jalan: setiap jalan sebagai garis tebal.
+      const trace = (points: readonly [number, number][]) => {
+        points.forEach(([x, z], i) => {
+          const a = proj(x, z);
+          if (i === 0) ctx.moveTo(r + a.x * k, r + a.y * k);
+          else ctx.lineTo(r + a.x * k, r + a.y * k);
+        });
+      };
+      for (const [x0, z0, x1, z1, color] of TERRAIN) {
+        ctx.beginPath();
+        trace([
+          [x0, z0],
+          [x1, z0],
+          [x1, z1],
+          [x0, z1],
+        ]);
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
       ctx.strokeStyle = "#5c5e63";
-      ctx.lineWidth = ROAD_W * k;
+      ctx.lineWidth = ROAD_WIDTH * k;
       ctx.lineCap = "butt";
+      ctx.lineJoin = "miter";
       ctx.beginPath();
+      const b = WORLD_RING;
+      trace([
+        [-b, -b],
+        [b, -b],
+        [b, b],
+        [-b, b],
+      ]);
+      ctx.closePath();
       for (const v of ROAD_LINES) {
-        for (const [ax, az, bx, bz] of [
-          [v, -ROAD_HALF_LEN, v, ROAD_HALF_LEN],
-          [-ROAD_HALF_LEN, v, ROAD_HALF_LEN, v],
-        ]) {
-          const a = proj(ax, az);
-          const b = proj(bx, bz);
-          ctx.moveTo(r + a.x * k, r + a.y * k);
-          ctx.lineTo(r + b.x * k, r + b.y * k);
-        }
+        trace([
+          [v, -b],
+          [v, b],
+        ]);
+        trace([
+          [-b, v],
+          [b, v],
+        ]);
       }
       ctx.stroke();
 
@@ -95,7 +127,7 @@ export function Minimap() {
         ctx.fillRect(x - 3, y - 4, 5, 3);
       }
 
-      // Alamat: amber jika ada paket menunggu, kelabu jika tidak.
+      // Alamat: amber jika ada parsel menunggu, kelabu jika tidak.
       const targets = new Set(pendingCargo(session).map((pk) => session.targets[pk.id]));
       for (const z of useDeliveryStore.getState().zones) {
         if (z.type !== "delivery") continue;

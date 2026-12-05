@@ -6,9 +6,16 @@ import { FUEL_STATIONS, useFuelStation } from "./fuel-stations";
 
 it("E di stesen membuka panel hanya apabila berjalan kaki", () => {
   const previous = getWorldState();
+  const { vehicles, activeVehicleId } = useGameStateStore.getState();
   const [{ position }] = FUEL_STATIONS;
   useDeliveryStore.getState().reset();
   try {
+    useGameStateStore.setState({
+      vehicles: vehicles.map((v) =>
+        v.id === "kapcai-110" ? { ...v, owned: true, fuel: v.specs.fuelCapacity / 2 } : v,
+      ),
+      activeVehicleId: "kapcai-110",
+    });
     restoreWorld({ pos: position, onFoot: true, motor: { x: 2, z: 2, heading: 0 } });
     performInteract();
     expect(useFuelStation.getState().station?.position).toEqual(position);
@@ -17,6 +24,8 @@ it("E di stesen membuka panel hanya apabila berjalan kaki", () => {
     performInteract();
     expect(useFuelStation.getState().station).toBeNull();
   } finally {
+    useFuelStation.setState({ station: null });
+    useGameStateStore.setState({ vehicles, activeVehicleId });
     restoreWorld(previous);
   }
 });

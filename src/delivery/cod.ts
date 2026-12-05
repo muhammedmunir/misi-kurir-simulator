@@ -33,7 +33,7 @@ export function codChangeOptions(amount: number): number[] {
 }
 
 /**
- * Kutip bayaran COD: bandingkan baki dengan baki yang betul bagi paket
+ * Kutip bayaran COD: bandingkan baki dengan baki yang betul bagi parsel
  * serah terima aktif. Baki salah hanya memaparkan amaran; baki betul
  * menanda handover.codCollected. Tiada wang ditambah kepada pemain.
  */
@@ -59,7 +59,7 @@ export function collectCod(session: DeliverySession, change: number, now: number
   };
 }
 
-/** Jumlah tunai COD yang disetor, tidak termasuk paket yang dititip tanpa kutipan. */
+/** Jumlah tunai COD yang disetor, tidak termasuk parsel yang dititip tanpa kutipan. */
 export function codCollectedTotal(cargo: readonly Packet[]): number {
   return sen(
     cargo.reduce(

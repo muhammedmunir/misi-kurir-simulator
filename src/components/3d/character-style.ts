@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import { create } from "zustand";
 
 export const CHARACTER_URL = {
@@ -116,7 +117,7 @@ export async function resolveInitialCharacterSet(): Promise<void> {
   const available = await Promise.all(
     Object.values(CHARACTER_URL).map(async (url) => {
       try {
-        const response = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(3000) });
+        const response = await fetch(assetUrl(url), { method: "HEAD", signal: AbortSignal.timeout(3000) });
         const type = response.headers.get("content-type")?.split(";")[0];
         return response.ok && (type === "model/gltf-binary" || type === "application/octet-stream");
       } catch {

@@ -400,10 +400,10 @@ export function HUD() {
           >
             <p style={{ fontSize: "12px", color: hasPacket ? "#f59e0b" : "#22c55e", margin: "0 0 2px" }}>
               {session.phase === "loading"
-                ? `📦 Memuat: ${session.cargo.length} paket`
+                ? `📦 Memuat: ${session.cargo.length} parsel`
                 : pending.length > 0
-                  ? `📦 ${pending.length} paket untuk dihantar`
-                  : "🔍 Ambil paket di gudang"}
+                  ? `📦 ${pending.length} parsel untuk dihantar`
+                  : "🔍 Ambil parsel di gudang"}
             </p>
             {nextPacket && targetZone && (
               <>
@@ -430,7 +430,7 @@ export function HUD() {
               )}
             {!hasPacket && !interactionMessage && (
               <p style={{ fontSize: "12px", fontWeight: 600 }}>
-                {touch ? "Masuk gudang, ketik butang tindakan di meja sortir" : "Masuk gudang, tekan E di meja sortir"}
+                {touch ? "Masuk gudang, ketik butang tindakan di meja isihan" : "Masuk gudang, tekan E di meja isihan"}
               </p>
             )}
           </div>

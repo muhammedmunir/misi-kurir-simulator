@@ -18,7 +18,7 @@ export function DeliveryZones() {
     <group userData={{ noCastShadow: true }}>
       {zones.map((zone) => {
         const isActive = activeIds.includes(zone.id);
-        // Penanda hanya untuk gudang dan alamat yang masih ada paket (seperti aplikasi kurir sebenar).
+        // Penanda hanya untuk gudang dan alamat yang masih ada parsel (seperti aplikasi kurir sebenar).
         if (zone.type === "delivery" && !isActive) return null;
         const color = zone.type === "pickup" ? "#22c55e" : isActive ? "#f59e0b" : "#3b82f6";
         const emissive = zone.type === "pickup" ? "#22c55e" : isActive ? "#f59e0b" : "#1e40af";

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Buildings } from "./Buildings";
 import { CityRoads } from "./CityRoads";
 import { FuelStationMeshes } from "./FuelStationMeshes";
+import { WorldEdges } from "./WorldEdges";
 
 export function WorldEnvironment() {
   return (
@@ -15,6 +16,9 @@ export function WorldEnvironment() {
       {/* Jalan, simpang dan lampu jalan Kenney (Pelan 012b) */}
       <Suspense fallback={null}>
         <CityRoads />
+      </Suspense>
+      <Suspense fallback={null}>
+        <WorldEdges />
       </Suspense>
       <Buildings />
       <FuelStationMeshes />

@@ -45,7 +45,7 @@ describe("scanPacket", () => {
   it("tolak imbas kali kedua", () => {
     const s = withInbound([1]);
     const id = s.inbound[0].id;
-    expect(scanPacket(ok(scanPacket(s, id, 1)), id, 2)).toEqual({ ok: false, error: "Paket sudah diimbas" });
+    expect(scanPacket(ok(scanPacket(s, id, 1)), id, 2)).toEqual({ ok: false, error: "Parsel sudah diimbas" });
   });
 });
 
@@ -78,7 +78,7 @@ describe("loadOntoVehicle", () => {
     const s = withInbound([1]);
     expect(loadOntoVehicle(s, s.inbound[0].id, limits, testDeps().createId, 1)).toEqual({
       ok: false,
-      error: "Imbas paket dahulu",
+      error: "Imbas parsel dahulu",
     });
   });
 
