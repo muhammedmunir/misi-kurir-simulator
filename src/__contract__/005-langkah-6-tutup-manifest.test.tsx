@@ -49,7 +49,7 @@ describe("paket terakhir selesai → kembali ke gudang (manifest belum ditutup)"
     expect(currentNavTarget(session)?.id).toBe(DESK.id);
   });
 
-  it("butang di meja: semua dihantar → TUTUP MANIFEST; ada gagal → PULANGKAN PAKET", () => {
+  it("butang di meja: semua dihantar → TUTUP MANIFEST; ada gagal → PULANGKAN PARSEL", () => {
     const allDone = deliverAt(deliveringTo([SHOP]), SHOP, 5000).session;
     expect(getInteractButtonInfo({ ...allDone, nearbyZone: DESK }, 50_000)).toEqual({
       label: "TUTUP MANIFEST",
@@ -57,7 +57,7 @@ describe("paket terakhir selesai → kembali ke gudang (manifest belum ditutup)"
     });
     const withFailed = failAt(deliveringTo([INDUSTRI]), INDUSTRI, 5000);
     expect(getInteractButtonInfo({ ...withFailed, nearbyZone: DESK }, 50_000)).toEqual({
-      label: "PULANGKAN PAKET",
+      label: "PULANGKAN PARSEL",
       enabled: true,
     });
   });

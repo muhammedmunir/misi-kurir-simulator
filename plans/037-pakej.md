@@ -1,8 +1,6 @@
 # Pelan 037 — Pakej penuh: sedia untuk dimainkan (sempadan dunia, bumbung gudang, Bahasa Melayu, terbit di web)
 
-**Status: DRAF (perancang, 2026-12-04).** Belum boleh dilaksanakan:
-- Pelan ini menunggu Pelan 036 disemak dan di-merge.
-- Selepas itu perancang akan menulis kontrak `src/__contract__/037-sedia-main.test.ts` dan meminda kontrak jalan serta teks yang berkaitan (senarai di bawah). Status kemudian ditukar kepada DILULUSKAN.
+**Status: DILULUSKAN (perancang, 2026-12-05).** Asas: master `d0765de` (036 sudah di-merge). Kontrak `src/__contract__/037-sedia-main.test.ts` dan pindaan kontrak sedia ada sudah ditulis (lihat "Kontrak dan pindaan"). Sebelum mula, kontrak yang gagal hanyalah yang menunggu kerja pakej ini.
 
 Pelaksana: **C9, dari mula hingga akhir, tanpa berhenti di tengah.** Penyemak: Claude, **sekali di hujung**. Lihat `plans/HALA-TUJU.md` untuk kedudukan pakej ini.
 
@@ -16,7 +14,7 @@ Pemilik mahu permainan "hidup" dahulu: boleh dimainkan oleh orang lain melalui p
 
 ## Cara kerja (BACA)
 
-- Buat **A → E** berturut-turut. **SATU commit untuk seluruh pakej** selepas gate penuh lulus.
+- Buat **A → F** berturut-turut. **SATU commit untuk seluruh pakej** selepas gate penuh lulus.
 - **STOP hanya jika:**
   - perlu menyunting `src/__contract__/` atau `tests/contract/`;
   - ada risiko simpanan hilang;
@@ -123,20 +121,48 @@ Semua **teks paparan** ditukar kepada BM: HUD, panel, butang, mesej, notis, `ari
    - ciri yang **benar-benar ada** dipisahkan daripada ciri "dirancang". Rujuk `plans/HALA-TUJU.md`.
 2. `THIRD_PARTY_NOTICES.md` mesti lengkap untuk semua aset yang di-commit: Kenney, Quaternius, skuter.
 
-## Kontrak dan pindaan (akan ditulis oleh perancang selepas 036 di-merge)
+## F — Pindahan semakan 036: pam didahulukan
 
-- **Baharu:** `037-sedia-main.test.ts`, yang menyemak:
-  - `WORLD_RING`;
-  - setiap jalan grid bersambung dengan lingkar tanpa jurang;
-  - tiada jubin di luar lingkar;
-  - titik jauh di luar dunia ditolak masuk oleh `resolveCircle` + `worldColliders`;
-  - titik di atas jalan lingkar tidak terlanggar;
-  - tiada URL aset mutlak;
-  - teks paparan utama tiada perkataan glosari Indonesia.
-- **Pindaan:**
-  - `005-langkah-11b-instancing` (49 simpang → grid + lingkar; liputan −200…200 → −160…160);
-  - `007-asas-pergerakan` (bilangan `worldColliders` termasuk sempadan);
-  - semua kontrak yang mengunci teks "paket", "kurir", "Sortir", "titip" atau "berangkat" (≈ 25 fail).
+Masalah: jika motor diletak di lorong antara dua pam, setiap kedudukan di pulau pam berada dalam `MOUNT_DISTANCE` motor. E sentiasa naik motor dan panel isi minyak tidak dapat dibuka.
+
+1. `pumpFor(point, { full, human })` dalam `src/vehicles/fuel-stations.ts`: pulangkan stesen jika `point` di pulau pam (`stationAtPump`), kenderaan aktif bukan tenaga manusia, dan belum penuh. Selain itu `undefined`.
+2. `PlayerController` memakai `pumpFor` (berjalan kaki sahaja) dan tidak lagi mengetepikan pam bila boleh naik motor.
+3. `getActionButton`: `atPump` mengatasi `NAIK MOTOR`. Barang di tangan (`LETAK DALAM MOTOR`) dan `AMBIL PARSEL` kekal didahulukan.
+4. e2e `kenderaan.spec.ts`: tambah kes motor diletak di tengah pulau pam → E buka panel → isi → tutup → E naik motor (tangki penuh).
+
+## Kontrak dan pindaan (DITULIS oleh perancang, 2026-12-05)
+
+**Baharu: `src/__contract__/037-sedia-main.test.ts`.** API yang perlu disediakan oleh C9:
+
+| Eksport | Fail | Kehendak kontrak |
+|---|---|---|
+| `WORLD_RING = 160` | `road-tiles.ts` | 81 simpang (49 grid + 28 T + 4 penjuru); setiap jalan grid dan sisi lingkar ditutup −166…166 tanpa jurang; tiada jubin/lampu di luar 166 |
+| `worldBoundary(): Rect[]` | `world-collision.ts` | 4 kotak, muka dalam pada ±169, tebal ≥ 20 m, panjang ≥ 378 m (menutup penjuru); termasuk dalam `worldColliders()` |
+| — | `world-collision.ts` | motor 40 m/s dan pemain 8 m/s pada 30/144 fps tidak melepasi ±169; seluruh jalan lingkar (tengah, lorong ±3) bebas halangan |
+| `restoreWorld` | `PlayerController.tsx` | kedudukan pemain/motor simpanan lama di luar ±166 dimuat ke dalam dunia; kedudukan sah tidak berubah |
+| trafik NPC | `npc-traffic.ts` | kekal dalam ±166 (berpatah balik atau membelok di lingkar; bukan balut ke ±200) |
+| `pumpFor` | `fuel-stations.ts` | lihat F |
+| `assetUrl(path)` | `src/lib/asset-url.ts` (baharu) | `BASE_URL` + laluan tanpa `/` awal. Setiap `useGLTF(`, `useGLTF.preload(`, `useTexture(`, `fetch(` dalam `src/` mesti bermula dengan `assetUrl(` atau `x.map(assetUrl)`. Pemalar URL (`/models/...`) boleh kekal kerana kontrak 008/015 menguncinya |
+| `index.html`, `public/manifest.json` | — | tiada `href`/`src`/`start_url`/`scope`/ikon bermula `/` (kecuali `/src/main.tsx`); guna `%BASE_URL%` atau laluan relatif |
+| `vite.config.ts` | — | `base: process.env.<NAMA> ?? "/"` |
+| teks | `src/**` | tiada perkataan glosari Indonesia dalam rentetan atau teks JSX (kecuali jenama "Misi Kurir Simulator", rentetan seperti id, laluan import, dan `src/dev/`). Contoh: tab `Sortir` → `Isihan`, `aria-label="Gudang: meja isihan"`, "Titip pada jiran" → "Tinggal pada jiran", "Motor Matic Gen-2" → "Skuter Gen-2", "PUSAT POS KURIR" → "PUSAT POS KURIER" |
+
+Id simpanan (`"titip"`, `"matic"`, `"truk"`, `"sortir"` sebagai keadaan dalaman) tidak ditukar.
+
+**Pindaan kontrak sedia ada (sudah dibuat oleh perancang):**
+- `005-langkah-11b-instancing`: 49 → 81 simpang; liputan −166…166; lampu boleh di kaki lima jalan lingkar; laluan `models/city-kit-commercial/` tanpa `/` awal.
+- `010-alamat-minimap`: laluan `models/city-kit-suburban/` tanpa `/` awal.
+- `007-asas-pergerakan`: bilangan `worldColliders` + `worldBoundary().length`.
+- `014-trafik`: had ±200 → ±166.
+- Teks: `005-langkah-10`, `005-langkah-5-serah-terima`, `005-langkah-6`, `005-langkah-8`, `006-cod`, `013-angkat-paket`, dan e2e kontrak `landscape-overlap`, `landscape-panels`, `minimap`, `pergerakan`, `render-budget`, `render-budget-serah`, `render-info`, `vertical-slice`:
+  - `SERAH/PULANGKAN/AMBIL PAKET` → `… PARSEL`;
+  - `Serahkan paket` → `Serahkan parsel`;
+  - `Parsel diletak dalam motor`, `Ambil parsel dari motor dahulu`;
+  - `meja sortir` → `meja isihan`;
+  - `Nama kurier...`;
+  - `Berangkat (N paket)` → `Bertolak (N parsel)`.
+
+Ujian biasa dan e2e C9 (`tests/e2e/*`, `src/**/*.test.ts`) dikemas kini oleh C9 sendiri.
 
 ## Gate akhir
 

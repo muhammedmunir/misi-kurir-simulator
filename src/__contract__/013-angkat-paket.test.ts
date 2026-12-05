@@ -30,7 +30,7 @@ describe("motor", () => {
   it("letak dalam motor mengosongkan tangan", () => {
     const s = stowCarry(deliveringTo([SHOP]), 10);
     expect(s.carry).toEqual([]);
-    expect(s.interactionMessage).toBe("Paket diletak dalam motor");
+    expect(s.interactionMessage).toBe("Parsel diletak dalam motor");
   });
 
   it("ambil dari motor: hanya paket untuk alamat dalam TAKE_RADIUS", () => {
@@ -43,11 +43,11 @@ describe("motor", () => {
 });
 
 describe("serahan memerlukan paket di tangan", () => {
-  it("tangan kosong di pintu → 'Ambil paket dari motor dahulu', butang AMBIL DI MOTOR (tidak aktif)", () => {
+  it("tangan kosong di pintu → 'Ambil parsel dari motor dahulu', butang AMBIL DI MOTOR (tidak aktif)", () => {
     const s = { ...stowCarry(deliveringTo([SHOP]), 10), nearbyZone: SHOP };
     const r = interact(s, SHOP, 2000, testDeps(), onFoot);
     expect(r.result.action).toBe("nothing");
-    expect(r.session.interactionMessage).toBe("Ambil paket dari motor dahulu");
+    expect(r.session.interactionMessage).toBe("Ambil parsel dari motor dahulu");
     expect(getInteractButtonInfo(s, 2000)).toEqual({ label: "AMBIL DI MOTOR", enabled: false });
   });
 
@@ -64,10 +64,10 @@ describe("serahan memerlukan paket di tangan", () => {
 
 describe("butang tindakan di sebelah motor", () => {
   const none = { label: "Tiada zon", enabled: false };
-  it("memegang barang → LETAK DALAM MOTOR; ada paket untuk alamat → AMBIL PAKET; selain itu NAIK MOTOR", () => {
+  it("memegang barang → LETAK DALAM MOTOR; ada paket untuk alamat → AMBIL PARSEL; selain itu NAIK MOTOR", () => {
     const ctx = { onFoot: true, nearMotor: true, speed: 0 };
     expect(getActionButton(none, { ...ctx, carrying: true }).label).toBe("LETAK DALAM MOTOR");
-    expect(getActionButton(none, { ...ctx, canTake: true }).label).toBe("AMBIL PAKET");
+    expect(getActionButton(none, { ...ctx, canTake: true }).label).toBe("AMBIL PARSEL");
     expect(getActionButton(none, ctx).label).toBe("NAIK MOTOR");
   });
 });

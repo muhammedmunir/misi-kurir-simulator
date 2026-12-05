@@ -84,7 +84,7 @@ test("vertical slice: gudang → hantar → muat semula → gagal → pulang →
   // ── Permainan baharu ──
   await expect(page.getByRole("button", { name: /Teruskan/ })).toHaveCount(0);
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Ujian E2E");
+  await page.getByPlaceholder("Nama kurier...").fill("Ujian E2E");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
@@ -97,7 +97,7 @@ test("vertical slice: gudang → hantar → muat semula → gagal → pulang →
     await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
     await page.getByRole("button", { name: "Muat", exact: true }).first().click();
   }
-  await page.getByRole("button", { name: "Berangkat (2 paket)" }).click();
+  await page.getByRole("button", { name: "Bertolak (2 parsel)" }).click();
   await expect.poll(async () => (await state(page)).phase).toBe("delivering");
   const [first, second] = (await state(page)).cargo;
   expect(first.status).toBe("out_for_delivery");
@@ -106,14 +106,14 @@ test("vertical slice: gudang → hantar → muat semula → gagal → pulang →
   // ── Paket 1: serah (jika ada penerima) atau penerima tiada ──
   await goTo(page, first.target);
   await setNextCustomer(page, "home");
-  await action(page, isMobile, "SERAH PAKET");
+  await action(page, isMobile, "SERAH PARSEL");
   await expect(page.getByRole("button", { name: "Penerima tiada" })).toBeVisible();
   const proof = page.getByRole("button", { name: "Ambil bukti" });
   let firstDelivered = false;
   if ((await proof.count()) > 0) {
     await payCod(page, first.cod);
     await proof.click();
-    await page.getByRole("button", { name: "Serahkan paket" }).click();
+    await page.getByRole("button", { name: "Serahkan parsel" }).click();
     firstDelivered = true;
   } else {
     await page.getByRole("button", { name: "Penerima tiada" }).click();
@@ -140,13 +140,13 @@ test("vertical slice: gudang → hantar → muat semula → gagal → pulang →
   // ── Paket 2: penerima tiada → returning ──
   await goTo(page, second.target);
   await setNextCustomer(page, "absent");
-  await action(page, isMobile, "SERAH PAKET");
+  await action(page, isMobile, "SERAH PARSEL");
   await page.getByRole("button", { name: "Penerima tiada" }).click();
   await expect.poll(async () => (await state(page)).phase).toBe("returning");
 
   // ── Kembali ke gudang: pulangkan, tutup manifest, ringkasan ──
   await goTo(page, DESK);
-  await action(page, isMobile, "PULANGKAN PAKET");
+  await action(page, isMobile, "PULANGKAN PARSEL");
   await expect(page.getByText("Ringkasan Manifest")).toBeVisible();
   const done = await state(page);
   expect(done.phase).toBe("complete");

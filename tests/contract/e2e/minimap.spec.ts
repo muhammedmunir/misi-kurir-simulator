@@ -12,7 +12,7 @@ test("minimap tidak menutup butang", async ({ page, isMobile }) => {
   if (isMobile) await page.setViewportSize({ width: 823, height: 309 });
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Peta");
+  await page.getByPlaceholder("Nama kurier...").fill("Peta");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
 

@@ -59,7 +59,7 @@ describe("createTestApi().state()", () => {
 
     restoreWorld({ pos: { x: 60, z: 29 }, onFoot: true, motor: { x: 0, z: 0, heading: 0 } });
     expect(createTestApi().state().actionLabel).toBe(expected(true));
-    expect(createTestApi().state().actionLabel).toBe("SERAH PAKET");
+    expect(createTestApi().state().actionLabel).toBe("SERAH PARSEL");
 
     restoreWorld({ pos: { x: 60, z: 29 }, onFoot: false, motor: { x: 60, z: 29, heading: 0 } });
     expect(createTestApi().state().actionLabel).toBe("TURUN MOTOR");

@@ -67,7 +67,8 @@ describe("kos render alamat", () => {
     expect(destinationsSrc).toMatch(/useMergedModels\(/);
     expect(destinationsSrc).toMatch(/fitMatrix\(/);
     expect(destinationsSrc).toMatch(/<Suspense\b/);
-    expect(destinationsSrc).toMatch(/\/models\/city-kit-suburban\//);
+    // Pelan 037 (dipinda oleh perancang): URL melalui assetUrl/BASE_URL.
+    expect(destinationsSrc).toMatch(/models\/city-kit-suburban\//);
     expect(destinationsSrc).toMatch(/\.map\([\s\S]*?<instancedMesh\b/);
     expect(destinationsSrc).not.toMatch(/<mesh\b/);
     expect(destinationsSrc).not.toMatch(/<boxGeometry\b/);

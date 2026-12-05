@@ -12,7 +12,7 @@
 import buildingsSrc from "@/components/3d/Buildings.tsx?raw";
 import roadsSrc from "@/components/3d/CityRoads.tsx?raw";
 import { buildingLayout, doorPosition, windowPositions } from "@/components/3d/city-layout";
-import { ROAD_LINES, roadTiles, streetLamps } from "@/components/3d/road-tiles";
+import { ROAD_LINES, WORLD_RING, roadTiles, streetLamps } from "@/components/3d/road-tiles";
 import { describe, expect, it } from "vitest";
 
 type V3 = [number, number, number];
@@ -79,24 +79,27 @@ describe("tingkap & pintu dalam koordinat dunia", () => {
 
 // Pelan 012b: jalan rata lama (14 satah + garisan + lampu kotak) diganti dengan jubin
 // jalan Kenney (CC0): jubin simpang empat di setiap persilangan dan jubin lurus di antaranya.
+// Pelan 037 (dipinda oleh perancang): jalan lingkar ±160 menambah 28 simpang T + 4 penjuru (lihat kontrak 037);
+// jalan grid kini berakhir pada lingkar, jadi liputan −200…200 menjadi −160…160.
 describe("jubin jalan, simpang dan lampu jalan", () => {
-  it("49 jubin simpang 12×12 di setiap persilangan grid 40 m", () => {
+  it("49 jubin simpang 12×12 di setiap persilangan grid 40 m (+ 32 di jalan lingkar)", () => {
     const cross = roadTiles().filter((t) => t.kind === "cross");
-    expect(cross).toHaveLength(49);
+    expect(cross).toHaveLength(49 + 32);
     for (const x of ROAD_LINES)
       for (const z of ROAD_LINES) expect(cross).toContainEqual(expect.objectContaining({ x, z, w: 12, len: 12 }));
   });
 
-  it("jubin lurus menutup setiap jalan dari −200 hingga 200 tanpa jurang atau tindihan", () => {
+  it("jubin lurus menutup setiap jalan dari −166 hingga 166 (tepi luar lingkar) tanpa jurang atau tindihan", () => {
     const straight = roadTiles().filter((t) => t.kind === "straight" && t.axis === "z" && t.x === 0);
-    const covered = straight.reduce((sum, t) => sum + t.len, 0) + ROAD_LINES.length * 12;
-    expect(covered).toBeCloseTo(400);
+    const covered = straight.reduce((sum, t) => sum + t.len, 0) + (ROAD_LINES.length + 2) * 12;
+    expect(covered).toBeCloseTo(2 * (WORLD_RING + 6));
     for (const t of straight) expect(t.len).toBeGreaterThan(8);
   });
 
   it("lampu jalan di kaki lima (dalam jalan, ≤ 0.6 m dari tepi) dan tidak di tengah blok (kotak parkir)", () => {
     for (const l of streetLamps()) {
-      const off = Math.min(...ROAD_LINES.map((c) => Math.min(Math.abs(l.x - c), Math.abs(l.z - c))));
+      const lines = [...ROAD_LINES, -WORLD_RING, WORLD_RING];
+      const off = Math.min(...lines.map((c) => Math.min(Math.abs(l.x - c), Math.abs(l.z - c))));
       expect(off).toBeCloseTo(5.4);
       const along = Math.abs(l.x - Math.round(l.x / 40) * 40) < 6 ? l.z : l.x;
       expect(Math.abs(((along - 20) % 40) + 0)).not.toBe(0);
@@ -116,7 +119,8 @@ describe("komponen melukis dengan instancedMesh", () => {
     expect(buildingsSrc).toMatch(/useMergedModels\(/);
     expect(buildingsSrc).toMatch(/fitMatrix\(/);
     expect(buildingsSrc).toMatch(/<Suspense\b/);
-    expect(buildingsSrc).toMatch(/\/models\/city-kit-commercial\//);
+    // Pelan 037 (dipinda oleh perancang): URL melalui assetUrl/BASE_URL, jadi garis miring awal tidak diwajibkan.
+    expect(buildingsSrc).toMatch(/models\/city-kit-commercial\//);
     // Satu instancedMesh dijana bagi setiap model (bukan mesh setiap bangunan).
     expect(buildingsSrc).toMatch(/\.map\([\s\S]*?<instancedMesh\b/);
     expect(buildingsSrc).toMatch(/computeBoundingSphere\(\)/);

@@ -13,6 +13,7 @@ import {
   moveHeading,
   resolveCircle,
   warehouseColliders,
+  worldBoundary,
   worldColliders,
 } from "@/components/3d/world-collision";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
@@ -77,7 +78,8 @@ describe("worldColliders", () => {
     // Pelan 023 (dikemas kini oleh perancang): placement pejal rendah (< 2 m: pagar, kereta, dumpster) menyekat
     // pergerakan tetapi bukan kamera; placement pejal tinggi sudah dikira dalam cameraObstacles().
     const low = blockPlacements().filter((p) => p.solid && p.h < 2).length;
-    expect(all.length).toBe(cameraObstacles().length + warehouseColliders().length + low);
+    // Pelan 037 (dipinda oleh perancang): + 4 kotak sempadan dunia (worldBoundary, kontrak 037).
+    expect(all.length).toBe(cameraObstacles().length + warehouseColliders().length + low + worldBoundary().length);
     for (const b of cameraObstacles()) {
       expect(all).toContainEqual({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ });
     }

@@ -59,7 +59,7 @@ test("bajet draw call: panel serah terima terbuka di setiap alamat yang dimuat",
   expect(budget).toBeDefined();
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Bajet Serah");
+  await page.getByPlaceholder("Nama kurier...").fill("Bajet Serah");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
@@ -72,7 +72,7 @@ test("bajet draw call: panel serah terima terbuka di setiap alamat yang dimuat",
     await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
     await page.getByRole("button", { name: "Muat", exact: true }).first().click();
   }
-  await page.getByRole("button", { name: "Berangkat (3 paket)" }).click();
+  await page.getByRole("button", { name: "Bertolak (3 parsel)" }).click();
   await expect.poll(async () => (await state(page)).phase).toBe("delivering");
 
   const cargo = (await state(page)).cargo;
@@ -80,7 +80,7 @@ test("bajet draw call: panel serah terima terbuka di setiap alamat yang dimuat",
   for (const p of cargo) {
     await goTo(page, p.target);
     await page.evaluate(() => (window as unknown as { __mks: Api }).__mks.setNextCustomer("home"));
-    await action(page, isMobile, "SERAH PAKET");
+    await action(page, isMobile, "SERAH PARSEL");
     const absent = page.getByRole("button", { name: "Penerima tiada" });
     await expect(absent).toBeVisible();
     await page.waitForTimeout(1500); // kamera serah terima tiba
@@ -101,7 +101,7 @@ test("bajet draw call: serah terima di kesemua 9 alamat (previewHandover)", asyn
   const budget = BUDGET[testInfo.project.name];
   await page.goto(testInfo.project.name === "pixel-7" ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Bajet Serah 9");
+  await page.getByPlaceholder("Nama kurier...").fill("Bajet Serah 9");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);

@@ -78,7 +78,7 @@ test("B18: landskap 823×309 — serah terima, penerima tiada dan ringkasan bole
 
   await page.goto("/?touch=1");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Landskap");
+  await page.getByPlaceholder("Nama kurier...").fill("Landskap");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
@@ -90,24 +90,24 @@ test("B18: landskap 823×309 — serah terima, penerima tiada dan ringkasan bole
     await (await reachable(page, "Imbas")).click();
     await (await reachable(page, "Muat")).click();
   }
-  await (await reachable(page, "Berangkat (2 paket)")).click();
+  await (await reachable(page, "Bertolak (2 parsel)")).click();
   await expect.poll(async () => (await state(page)).phase).toBe("delivering");
   const [first, second] = (await state(page)).cargo;
 
   // Paket 1: setiap butang panel boleh dicapai; Batal menutup panel
   await goTo(page, first.target);
   await setNextCustomer(page, "home");
-  await action(page, "SERAH PAKET");
+  await action(page, "SERAH PARSEL");
   await (await reachable(page, "Batal")).click();
   await expect(page.getByRole("button", { name: "Penerima tiada" })).toHaveCount(0);
 
   await setNextCustomer(page, "home");
-  await action(page, "SERAH PAKET");
+  await action(page, "SERAH PARSEL");
   const proof = page.getByRole("button", { name: "Ambil bukti", exact: true });
   if ((await proof.count()) > 0) {
     await payCod(page, first.cod);
     await (await reachable(page, "Ambil bukti")).click();
-    await (await reachable(page, "Serahkan paket")).click();
+    await (await reachable(page, "Serahkan parsel")).click();
     await expect.poll(async () => (await state(page)).cargo.find((p) => p.id === first.id)?.status).toBe("delivered");
   } else {
     await (await reachable(page, "Penerima tiada")).click();
@@ -117,13 +117,13 @@ test("B18: landskap 823×309 — serah terima, penerima tiada dan ringkasan bole
   // Paket 2: Penerima tiada
   await goTo(page, second.target);
   await setNextCustomer(page, "absent");
-  await action(page, "SERAH PAKET");
+  await action(page, "SERAH PARSEL");
   await (await reachable(page, "Penerima tiada")).click();
   await expect.poll(async () => (await state(page)).phase).toBe("returning");
 
   // Ringkasan dalam landskap
   await goTo(page, DESK);
-  await action(page, "PULANGKAN PAKET");
+  await action(page, "PULANGKAN PARSEL");
   await expect(page.getByText("Ringkasan Manifest")).toBeVisible();
   await (await reachable(page, "Manifest baharu")).click();
   await expect.poll(async () => (await state(page)).phase).toBe("idle");

@@ -126,22 +126,22 @@ describe("penerima tiada → failed → pulang ke gudang", () => {
 });
 
 describe("butang tindakan", () => {
-  it("alamat dengan paket → SERAH PAKET, perlu berjalan kaki", () => {
+  it("alamat dengan paket → SERAH PARSEL, perlu berjalan kaki", () => {
     const info = getInteractButtonInfo({ ...deliveringTo([SHOP]), nearbyZone: SHOP }, 50_000);
-    expect(info).toEqual({ label: "SERAH PAKET", enabled: true, needsOnFoot: true });
+    expect(info).toEqual({ label: "SERAH PARSEL", enabled: true, needsOnFoot: true });
   });
 
-  it("atas motor di alamat → TURUN MOTOR / BERHENTI DULU, bukan SERAH PAKET", () => {
+  it("atas motor di alamat → TURUN MOTOR / BERHENTI DULU, bukan SERAH PARSEL", () => {
     const info = getInteractButtonInfo({ ...deliveringTo([SHOP]), nearbyZone: SHOP }, 50_000);
     expect(getActionButton(info, { onFoot: false, nearMotor: false, speed: 0 }).label).toBe("TURUN MOTOR");
     expect(getActionButton(info, { onFoot: false, nearMotor: false, speed: 5 }).label).toBe("BERHENTI DULU");
-    expect(getActionButton(info, { onFoot: true, nearMotor: false, speed: 0 }).label).toBe("SERAH PAKET");
+    expect(getActionButton(info, { onFoot: true, nearMotor: false, speed: 0 }).label).toBe("SERAH PARSEL");
   });
 
-  it("meja gudang semasa returning → PULANGKAN PAKET", () => {
+  it("meja gudang semasa returning → PULANGKAN PARSEL", () => {
     const returning = failHandover(openAt(deliveringTo([INDUSTRI]), INDUSTRI), 6000);
     expect(getInteractButtonInfo({ ...returning, nearbyZone: DESK }, 50_000)).toEqual({
-      label: "PULANGKAN PAKET",
+      label: "PULANGKAN PARSEL",
       enabled: true,
     });
   });
@@ -193,12 +193,12 @@ describe("HandoverPanel + stor — wang pemain", () => {
     const packet = store().session.cargo[0];
     expect(text()).toContain(packet.receiverName);
     expect(text()).toContain(packet.trackingNumber);
-    expect(button("Serahkan paket")?.disabled).toBe(true);
+    expect(button("Serahkan parsel")?.disabled).toBe(true);
 
     const before = money();
     click("Ambil bukti");
-    expect(button("Serahkan paket")?.disabled).toBe(false);
-    click("Serahkan paket");
+    expect(button("Serahkan parsel")?.disabled).toBe(false);
+    click("Serahkan parsel");
     expect(money()).toBeGreaterThan(before);
     expect(store().session.cargo[0].status).toBe("delivered");
     expect(text()).toBe("");
@@ -210,7 +210,7 @@ describe("HandoverPanel + stor — wang pemain", () => {
       store().interact(5000, onFoot);
     });
     act(() => root.render(<HandoverPanel />));
-    expect(button("Serahkan paket")).toBeNull();
+    expect(button("Serahkan parsel")).toBeNull();
     const before = money();
     click("Penerima tiada");
     expect(store().session.cargo[0].status).toBe("failed");

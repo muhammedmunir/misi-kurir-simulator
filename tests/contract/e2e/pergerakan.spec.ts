@@ -34,7 +34,7 @@ test.beforeEach(async ({ page, isMobile }) => {
   test.skip(isMobile, "kawalan papan kekunci: desktop sahaja");
   await page.goto("/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Gerak");
+  await page.getByPlaceholder("Nama kurier...").fill("Gerak");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);

@@ -122,7 +122,8 @@ describe("perubahan laju beransur", () => {
 });
 
 describe("serasi dengan kod sedia ada", () => {
-  it("generateNPCTraffic + langkah besar kekal dalam −200…200", () => {
+  // Pelan 037 (dipinda oleh perancang): dunia kini berakhir pada jalan lingkar ±160 (tepi luar 166).
+  it("generateNPCTraffic + langkah besar kekal dalam jalan lingkar (−166…166)", () => {
     let seed = 3;
     const rng = () => {
       seed = (seed * 16807) % 2147483647;
@@ -130,8 +131,8 @@ describe("serasi dengan kod sedia ada", () => {
     };
     const out = updateNPCTraffic(generateNPCTraffic(20, rng), 50);
     for (const v of out) {
-      expect(Math.abs(v.position.x)).toBeLessThanOrEqual(200);
-      expect(Math.abs(v.position.z)).toBeLessThanOrEqual(200);
+      expect(Math.abs(v.position.x)).toBeLessThanOrEqual(166);
+      expect(Math.abs(v.position.z)).toBeLessThanOrEqual(166);
     }
   });
 

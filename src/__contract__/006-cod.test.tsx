@@ -253,18 +253,18 @@ describe("UI", () => {
     for (const v of ["12.50", "13.50", "14.50"]) expect(button(`Baki ${v}`), `Baki ${v}`).not.toBeNull();
 
     act(() => byText("Ambil bukti")?.click());
-    expect(byText("Serahkan paket")?.disabled).toBe(true);
+    expect(byText("Serahkan parsel")?.disabled).toBe(true);
 
     act(() => button("Baki 13.50")?.click());
-    expect(byText("Serahkan paket")?.disabled).toBe(true);
+    expect(byText("Serahkan parsel")?.disabled).toBe(true);
     expect(useDeliveryStore.getState().session.interactionMessage).toBe("Baki salah — kira semula");
 
     act(() => button("Baki 12.50")?.click());
     expect(button("Baki 12.50")).toBeNull();
     expect(text()).toContain(`COD diterima: ${formatRinggit(37.5)}`);
-    expect(byText("Serahkan paket")?.disabled).toBe(false);
+    expect(byText("Serahkan parsel")?.disabled).toBe(false);
 
-    act(() => byText("Serahkan paket")?.click());
+    act(() => byText("Serahkan parsel")?.click());
     expect(useDeliveryStore.getState().session.cargo[0].status).toBe("delivered");
   });
 

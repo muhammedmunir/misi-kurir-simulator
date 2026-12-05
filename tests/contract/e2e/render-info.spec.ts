@@ -21,7 +21,7 @@ test("renderInfo(): draw call dan segi tiga daripada renderer sebenar", async ({
 
   await page.goto(info.project.name === "pixel-7" ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Bajet");
+  await page.getByPlaceholder("Nama kurier...").fill("Bajet");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);

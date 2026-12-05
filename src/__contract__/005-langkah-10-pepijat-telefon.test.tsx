@@ -161,7 +161,7 @@ describe("B20 — teks petunjuk ikut mod input", () => {
     const text = el.textContent ?? "";
     expect(text).not.toMatch(/tekan E\b/i);
     expect(text).toMatch(/Ketik butang tindakan untuk naik motor/);
-    expect(text).toMatch(/Masuk gudang, ketik butang tindakan di meja sortir/);
+    expect(text).toMatch(/Masuk gudang, ketik butang tindakan di meja isihan/);
   });
 
   it("mod sentuh melalui pointer: coarse (telefon sebenar, tanpa ?touch)", () => {
@@ -185,7 +185,7 @@ describe("B20 — teks petunjuk ikut mod input", () => {
     restoreWorld(WALK);
     const el = renderHud();
     expect(el.textContent).toMatch(/Tekan E untuk naik motor/);
-    expect(el.textContent).toMatch(/Masuk gudang, tekan E di meja sortir/);
+    expect(el.textContent).toMatch(/Masuk gudang, tekan E di meja isihan/);
     expect(el.textContent).not.toMatch(/ketik butang/i);
   });
 });

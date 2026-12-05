@@ -29,7 +29,7 @@ test("bajet draw call: mula, gudang dan alamat", async ({ page }, testInfo) => {
 
   await page.goto(testInfo.project.name === "pixel-7" ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Bajet");
+  await page.getByPlaceholder("Nama kurier...").fill("Bajet");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(async () => (await info(page))?.calls ?? 0, { timeout: 10_000 }).toBeGreaterThan(0);

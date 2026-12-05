@@ -72,7 +72,7 @@ test("B21: panel Serah Terima landskap — penunjuk arah disembunyikan", async (
   test.skip(info.project.name !== "pixel-7", "landskap telefon: projek sentuh sahaja");
   await page.goto("/?touch=1");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Tindih");
+  await page.getByPlaceholder("Nama kurier...").fill("Tindih");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
@@ -85,7 +85,7 @@ test("B21: panel Serah Terima landskap — penunjuk arah disembunyikan", async (
   const muat = page.getByRole("button", { name: "Muat", exact: true }).first();
   await muat.scrollIntoViewIfNeeded();
   await muat.click();
-  const go = page.getByRole("button", { name: "Berangkat (1 paket)", exact: true });
+  const go = page.getByRole("button", { name: "Bertolak (1 parsel)", exact: true });
   await go.scrollIntoViewIfNeeded();
   await go.click();
   await expect.poll(async () => (await state(page)).phase).toBe("delivering");
@@ -98,7 +98,7 @@ test("B21: panel Serah Terima landskap — penunjuk arah disembunyikan", async (
   await page.evaluate(() =>
     (window as unknown as { __mks: { setNextCustomer(m: string): void } }).__mks.setNextCustomer("home"),
   );
-  await action(page, "SERAH PAKET");
+  await action(page, "SERAH PARSEL");
   await expect(page.getByRole("dialog", { name: "Panel Serah Terima" })).toBeVisible();
   await expect(page.locator(".nav-hud")).toHaveCount(0);
 
