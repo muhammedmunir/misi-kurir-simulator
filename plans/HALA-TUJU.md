@@ -16,8 +16,8 @@ Dikemas kini: 2026-12-05, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 |---|---|---|
 | 036 | Kenderaan: basikal permulaan, motor petrol/elektrik tahap 1–3, stesen minyak, Pengedar, tukar kenderaan | Siap (master d0765de) |
 | 037 | Sedia dimainkan: jalan lingkar + sempadan dunia, bumbung gudang, bahasa BM, terbit di web, README | Siap (`master` 8733db5) |
-| 038 | Satu gaya seni: watak dan kenderaan mengikut gaya dunia | Disepadukan pada `c9/038-integrasi`; Quaternius kekal lalai; belum di-merge ke `master` |
-| 039 | Pecah `PlayerController.tsx` (901 baris) kepada modul kecil, tanpa ciri baharu | Siap (`master` 8733db5); kemasan pada `c9/039-kemas` |
+| 038 | Satu gaya seni: watak dan kenderaan mengikut gaya dunia | Siap (`master` 098959d); Quaternius kekal lalai |
+| 039 | Pecah `PlayerController.tsx` (901 baris) kepada modul kecil, tanpa ciri baharu | Siap (`master` 098959d) |
 | — | Ujian telefon Redmi 9 (Claude, USB) dan 3–5 pemain sebenar melalui pautan web | Selepas 037 diterbitkan |
 | 040 | Baiki berdasarkan maklum balas pemain: kekeliruan, kebosanan, keseimbangan ekonomi | Bergantung pada maklum balas |
 
