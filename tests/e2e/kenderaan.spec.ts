@@ -308,7 +308,7 @@ test("Teruskan memulihkan skuter UUID daripada simpanan v1", async ({ page, isMo
       world: { pos: { x: 2, z: -66 }, onFoot: true, motor: { x: 2, z: -65, heading: 0 } },
       session: { phase: "idle", inbound: [], cargo: [], targets: {}, manifest: null, tally: { earned: 0, xp: 0 } },
     };
-    const request = indexedDB.open("misikurir-db", 1);
+    const request = indexedDB.open("misikurir-db", 2);
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       request.onupgradeneeded = () => request.result.createObjectStore("saves", { keyPath: "id" });
       request.onsuccess = () => resolve(request.result);

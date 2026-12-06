@@ -98,6 +98,9 @@ export function MainMenu() {
         <button type="button" onClick={() => navigate(Scene.SETTINGS)} style={menuButtonStyle("Tetapan")}>
           <span style={{ fontSize: "16px" }}>⚙️ Tetapan</span>
         </button>
+        <button type="button" onClick={() => navigate(Scene.FEEDBACK)} style={menuButtonStyle("Maklum balas")}>
+          <span style={{ fontSize: "16px" }}>✉️ Maklum balas</span>
+        </button>
       </div>
 
       {/* Error message */}

@@ -9,6 +9,9 @@ export enum Scene {
   SHOP = "shop",
   BUSINESS = "business",
   SETTINGS = "settings",
+  // Pelan 040: borang maklum balas. Scene baharu supaya borang tidak berada
+  // dalam scene GAME — fizik permainan tidak perlu dijeda untuk membukanya.
+  FEEDBACK = "feedback",
 }
 
 export type AppStateAction =

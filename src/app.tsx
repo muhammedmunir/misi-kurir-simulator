@@ -6,6 +6,7 @@ import { HUD } from "./components/HUD";
 import { LoadSavePanel } from "./components/LoadSavePanel";
 import { MainMenu } from "./components/MainMenu";
 import { SettingsPanel } from "./components/SettingsPanel";
+import { FeedbackForm } from "./feedback/FeedbackForm";
 
 export function App() {
   const { currentScene, nextScene, confirmScene } = useSceneStore();
@@ -23,6 +24,7 @@ export function App() {
       {currentScene === Scene.LOAD_SAVE && <LoadSavePanel />}
       {currentScene === Scene.GAME && <GameScene3D />}
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
+      {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
     </div>
   );

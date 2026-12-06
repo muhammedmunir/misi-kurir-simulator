@@ -20,7 +20,8 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 038b | Mini Characters menjadi watak lalai | Siap (`master` d83ce31) |
 | 039 | Pecah `PlayerController.tsx` (901 baris) kepada modul kecil, tanpa ciri baharu | Siap (`master` 098959d) |
 | — | Ujian telefon Redmi 9 (Claude, USB) dan 3–5 pemain sebenar melalui pautan web | Selepas 037 diterbitkan |
-| 040 | Baiki berdasarkan maklum balas pemain: kekeliruan, kebosanan, keseimbangan ekonomi | Bergantung pada maklum balas |
+| 040 | Borang maklum balas dalam permainan (menu utama → muat turun `.json`) + senarai kekeliruan boleh ukur | Siap (`plans/040-maklum-balas.md`) |
+| 040b | Baiki berdasarkan maklum balas pemain: kekeliruan, kebosanan, keseimbangan ekonomi | Bergantung pada maklum balas |
 
 ## Fasa 2 — Kemajuan kenderaan
 
@@ -36,7 +37,8 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | Pakej | Isi |
 |---|---|
 | 045 | Dokumen seni bina online (tanpa kod): bilik 20–30 pemain, pelayan hanya menyampaikan kedudukan pemain berdekatan 5–10 kali sesaat, pengesahan wang dan penghantaran di pelayan, perkhidmatan bayar-ikut-guna (Cloudflare Durable Objects atau Supabase Realtime) |
-| 046+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
+| 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) |
+| 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
 ## Senarai idea (belum dijadualkan)
 

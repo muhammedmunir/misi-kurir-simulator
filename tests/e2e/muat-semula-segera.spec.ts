@@ -53,7 +53,7 @@ test("serahan kekal selepas lima muat semula segera", async ({ page, isMobile },
         .poll(() =>
           page.evaluate(async (id) => {
             const db = await new Promise<IDBDatabase>((resolve, reject) => {
-              const open = indexedDB.open("misikurir-db", 1);
+              const open = indexedDB.open("misikurir-db", 2);
               open.onsuccess = () => resolve(open.result);
               open.onerror = () => reject(open.error);
             });
