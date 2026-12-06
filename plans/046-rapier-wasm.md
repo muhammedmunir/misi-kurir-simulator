@@ -106,7 +106,8 @@ Probe ada di `.probe/probe5.mjs` (jangan commit — buang sebelum siap).
 
 - [x] **1.** Tulis `tests/e2e/bundle.spec.ts` (merah: bundle sekarang 1 chunk dengan base64 besar).
   - Dilaksana 2026-12-06: 3/4 ujian merah pada bundle semasa (base64 besar, wasm tiada, 1 chunk). Ujian "entry tiada rapier" LULUS sejak awal — minifier membuang string `@dimforge/rapier3d-compat` (0 kejadian dalam chunk), jadi penanda itu tidak dapat membezakan keadaan; bukti sebenar ialah base64 + bilangan chunk + ujian e2e fizik. Nota Windows: `npx` tidak boleh di-spawn (shell=false) — ujian panggil `node_modules/vite/bin/vite.js` terus; `--emptyOutDir` GAGAL ENOTEMPTY bila worker serentak kongsi folder — outDir unik `dist-bundle-test-<pid>`; bacaan output mesti dalam ujian, bukan masa import modul.
-- [ ] **2.** Tulis `scripts/salin-wasm.mjs` + sambung ke `prebuild`. *Test: `public/rapier_wasm3d_bg.wasm` wujud, saiz 1,569,397.*
+- [x] **2.** Tulis `scripts/salin-wasm.mjs` + sambung ke `prebuild`. *Test: `public/rapier_wasm3d_bg.wasm` wujud, saiz 1,569,397.*
+  - Dilaksana 2026-12-06: ujian "wasm wujud sebagai aset binari" hijau (1,569,397 bait). `prebuild` dalam `package.json`; wasm ditambah ke `.gitignore`. Bundle ujian turun ke 2 merah (base64 + bilangan chunk) seperti dijangka.
 - [ ] **3.** Tambah plugin `rapier-wasm-external` + `RAPIER_WASM_URL` dalam `vite.config.ts`. *Test: tiada base64 ≥ 100k dalam sebarang chunk.*
 - [ ] **4.** Tambah `manualChunks` (three/react/rapier). *Test: ≥ 3 chunk JS.*
 - [ ] **5.** Lazy-load `GameScene3D` dalam `src/app.tsx`. *Test: chunk entry tiada rapier.*

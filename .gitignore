@@ -60,3 +60,6 @@ assets-src/
 # Model Mixamo: lesen tidak membenarkan pengedaran fail mentah dalam repo awam.
 # Jana semula: npx vite --port 5190 & node tools/convert/run.mjs
 public/models/mixamo/
+
+# Wasm Rapier: aset binaan, jana semula dengan scripts/salin-wasm.mjs (prebuild)
+public/rapier_wasm3d_bg.wasm
