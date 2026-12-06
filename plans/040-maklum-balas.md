@@ -101,6 +101,31 @@ Semua angka diukur pada `master` 85439a4 dengan skrip node.
 | B-6 | Versi paparan palsu | "Versi 0.0.0-alpha (Phase 0)" — pemain tidak boleh melaporkan versi dengan tepat |
 | B-7 | Tiada jalan keluar selepas gagal | Satu-satunya jalan ialah buang simpanan |
 
+### Butiran setiap dapatan
+
+**B-1. Emoji dalam teks paparan — 14 aksara dalam 8 fail.** Kaedah: regex `[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]` atas fail `.tsx` bukan ujian.
+
+| Fail | Baris | Aksara |
+|---|---|---|
+| `src/components/HUD.tsx` | 208, 254, 297, 403, 405, 406, 424 | `★ 💾 👤 📦 🔍 ✅` |
+| `src/components/MainMenu.tsx` | 88, 96, 99 | `🚀 📦 💾 ⚙️` |
+| `src/delivery/ManifestSummaryPanel.tsx` | 68 | `★` |
+| `src/delivery/ProfilePanel.tsx` | 149 | `★` |
+
+Emoji tidak diterjemah antara fon, hilang pada sesetengah peranti Android lama, dan `📦`/`💾` membawa makna yang sudah ada dalam teks bersebelahan. `★` pada HUD 208 ialah reputasi — tanpa teks "Reputasi" bersebelahan, pemain tidak tahu itu apa.
+
+**B-2. Warna hardcode — 164 hex `#rrggbb` lwn 4 guna `var(--color-…)`.** `src/index.css` sudah mendefinisi 12 token warna (baris 5–16) tetapi komponen hampir tidak menggunakannya. Akibat: satu perubahan palet tidak sampai ke UI; kontras sukar diagihkan.
+
+**B-3. Saiz fon berpecah — 58 deklarasi, 8 saiz berbeza.** Taburan: `10px`×1, `11px`×5, `12px`×13, `13px`×5, `14px`×13, `15px`×2, `16px`×15, `18px`×1, `20px`×3. `11px` dan `10px` tidak dibaca pada telefon; tiada skala tipografi.
+
+**B-4. 113 blok `style={{}}` inline dalam `.tsx`.** Tiada fail CSS komponen; semua gaya dalam JS. Akibat: sukar audit kontras secara berpusat; `:focus-visible` dan media query sukar ditambah.
+
+**B-5. Label butang tidak konsisten.** `src/components/MainMenu.tsx:87` → `menuButtonStyle("Mulakan Misi")` tetapi baris 88 memaparkan `🚀 Mula Misi`. `src/components/LoadSavePanel.tsx:99` → `Mula Misi`. Ujian e2e mencari `"Mula Misi"`. Menu utama dan panel muat/simpan memanggil tindakan sama dengan dua nama.
+
+**B-6. Versi paparan palsu — "Versi 0.0.0-alpha (Phase 0)".** Footer `MainMenu.tsx`. Pemain tidak boleh melaporkan versi apabila ada pepijat. Berkait terus dengan Bahagian A: `FeedbackEntry.appVersion` ada supaya setiap maklum balas bawa versi.
+
+**B-7. Tiada jalan keluar selepas gagal.** Blok ralat `MainMenu.tsx": "Mulakan Permainan Baru untuk bermain semula." Satu-satunya jalan ialah buang simpanan; tiada butang "Kembali".
+
 **Belum diukur (jujur):** kontras sebenar (perlu pelayar + alat kontras), kekeliruan sebenar pemain (hanya borang ini boleh jawab), prestasi pada Redmi 9.
 
 ## 8. Langkah
