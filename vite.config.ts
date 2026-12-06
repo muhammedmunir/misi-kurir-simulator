@@ -63,6 +63,20 @@ export default defineConfig({
     target: "es2020",
     sourcemap: false,
     chunkSizeWarningLimit: 3000,
+    rollupOptions: {
+      output: {
+        // Pelan 046 langkah 4: pisahkan three/react/rapier supaya menu utama
+        // tidak perlu memuat kod fizik.
+        manualChunks(id) {
+          const norm = id.split("\\").join("/");
+          if (norm.includes("node_modules/three/")) return "three";
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(norm)) return "react";
+          if (norm.includes("node_modules/@dimforge/rapier3d-compat/") || norm.includes("node_modules/@react-three/rapier/"))
+            return "rapier";
+          return null;
+        },
+      },
+    },
   },
   server: {
     port: 3000,

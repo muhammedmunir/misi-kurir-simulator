@@ -110,7 +110,8 @@ Probe ada di `.probe/probe5.mjs` (jangan commit — buang sebelum siap).
   - Dilaksana 2026-12-06: ujian "wasm wujud sebagai aset binari" hijau (1,569,397 bait). `prebuild` dalam `package.json`; wasm ditambah ke `.gitignore`. Bundle ujian turun ke 2 merah (base64 + bilangan chunk) seperti dijangka.
 - [x] **3.** Tambah plugin `rapier-wasm-external` + `RAPIER_WASM_URL` dalam `vite.config.ts`. *Test: tiada base64 ≥ 100k dalam sebarang chunk.*
   - Dilaksana 2026-12-06: ujian base64 hijau — chunk turun 3,625.81 kB → 1,533.33 kB (gzip 1,233.06 → 427.26 kB), 0 jujukan base64 ≥ 100k, `yield fetch("<base>rapier_wasm3d_bg.wasm")` wujud. Perincian: URL wasm dibina terus dalam transform (bukan `define` global — lebih ringkas, ikut `base` yang sama). PENING: tampalan mesti ganti SELURUH `toByteArray("<b64>")` dan kekalkan `.buffer)}))` asal — versi pertama menambah `)` berlebihan → sintaks rosak. Plugin reject dengan mesej jelas jika penanda hilang.
-- [ ] **4.** Tambah `manualChunks` (three/react/rapier). *Test: ≥ 3 chunk JS.*
+- [x] **4.** Tambah `manualChunks` (three/react/rapier). *Test: ≥ 3 chunk JS.*
+  - Dilaksana 2026-12-06: 4 chunk JS — entry 188.43 kB, react 223.23 kB, rapier 422.25 kB, three 694.21 kB. Ujian bundle 4/4 hijau.
 - [ ] **5.** Lazy-load `GameScene3D` dalam `src/app.tsx`. *Test: chunk entry tiada rapier.*
 - [ ] **6.** Ukur semula, banding dengan §2, rekod dalam fail ini.
 - [ ] **7.** Gelung penuh + commit pada `master`.
