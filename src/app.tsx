@@ -1,12 +1,15 @@
 import { useSceneStore } from "@/store/game";
 import { Scene } from "@/types/scene";
-import { useEffect } from "react";
-import { GameScene3D } from "./components/GameScene3D";
+import { Suspense, lazy, useEffect } from "react";
 import { HUD } from "./components/HUD";
 import { LoadSavePanel } from "./components/LoadSavePanel";
 import { MainMenu } from "./components/MainMenu";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { FeedbackForm } from "./feedback/FeedbackForm";
+
+// Pelan 046 langkah 5: chunk rapier/three hanya dimuat apabila Scene.GAME —
+// menu utama tidak perlu memuat kod fizik.
+const GameScene3D = lazy(() => import("./components/GameScene3D").then((m) => ({ default: m.GameScene3D })));
 
 export function App() {
   const { currentScene, nextScene, confirmScene } = useSceneStore();
@@ -22,7 +25,11 @@ export function App() {
     <div className="app-root" style={{ height: "100dvh", width: "100vw", overflow: "hidden", background: "#0a0a0f" }}>
       {currentScene === Scene.MENU && <MainMenu />}
       {currentScene === Scene.LOAD_SAVE && <LoadSavePanel />}
-      {currentScene === Scene.GAME && <GameScene3D />}
+      {currentScene === Scene.GAME && (
+        <Suspense fallback={null}>
+          <GameScene3D />
+        </Suspense>
+      )}
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />

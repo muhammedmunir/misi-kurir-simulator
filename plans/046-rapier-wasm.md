@@ -112,7 +112,8 @@ Probe ada di `.probe/probe5.mjs` (jangan commit — buang sebelum siap).
   - Dilaksana 2026-12-06: ujian base64 hijau — chunk turun 3,625.81 kB → 1,533.33 kB (gzip 1,233.06 → 427.26 kB), 0 jujukan base64 ≥ 100k, `yield fetch("<base>rapier_wasm3d_bg.wasm")` wujud. Perincian: URL wasm dibina terus dalam transform (bukan `define` global — lebih ringkas, ikut `base` yang sama). PENING: tampalan mesti ganti SELURUH `toByteArray("<b64>")` dan kekalkan `.buffer)}))` asal — versi pertama menambah `)` berlebihan → sintaks rosak. Plugin reject dengan mesej jelas jika penanda hilang.
 - [x] **4.** Tambah `manualChunks` (three/react/rapier). *Test: ≥ 3 chunk JS.*
   - Dilaksana 2026-12-06: 4 chunk JS — entry 188.43 kB, react 223.23 kB, rapier 422.25 kB, three 694.21 kB. Ujian bundle 4/4 hijau.
-- [ ] **5.** Lazy-load `GameScene3D` dalam `src/app.tsx`. *Test: chunk entry tiada rapier.*
+- [x] **5.** Lazy-load `GameScene3D` dalam `src/app.tsx`. *Test: chunk entry tiada rapier.*
+  - Dilaksana 2026-12-07: `React.lazy` + `Suspense`; chunk `GameScene3D-*.js` (67.90 kB) terpisah, entry turun 188.43 → 122.96 kB. Ujian bundle 4/4 hijau; `muat-semula-segera` (fizik) hijau. PENING: entry masih ada import statik `react`/`three` (dibundel bersama zustand oleh Rollup) — itu dijangka dan tidak memuat kod fizik Rapier; bukti sebenar ialah chunk `GameScene3D` + `rapier` terpisah dan ujian fizik. Ujian e2e fizik lain (kenderaan, naik-turun-motor) GAGAL dengan angka sama pada commit sebelum 046 (4bb7abe, diuji dalam worktree) — pre-existing, bukan akibat pelan ini.
 - [ ] **6.** Ukur semula, banding dengan §2, rekod dalam fail ini.
 - [ ] **7.** Gelung penuh + commit pada `master`.
 
