@@ -1,8 +1,8 @@
 const DB_NAME = "misikurir-db";
 // v2 (Pelan 040): stor "feedback" ditambah. Stor "saves" TIDAK berubah, jadi
 // simpanan pemain v1 terus dibaca tanpa migrasi dan SAVE_VERSION kekal 1.
-export const DB_VERSION = 2;
-export const STORE_NAME = "saves";
+const DB_VERSION = 2;
+const STORE_NAME = "saves";
 export const FEEDBACK_STORE = "feedback";
 
 export async function openDB(): Promise<IDBDatabase> {
