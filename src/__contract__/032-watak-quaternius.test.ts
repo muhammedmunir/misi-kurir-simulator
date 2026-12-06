@@ -16,9 +16,20 @@ const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as NodeFs;
 
 const files = Object.values(CHARACTER_SETS.quaternius.urls).map((u) => `public${u}`);
 
+// Pelan 038b (dipinda oleh perancang): pemilik meluluskan Kenney Mini Characters sebagai lalai (2026-12-06).
+// Quaternius kekal sebagai pilihan melalui ?watak=quaternius, jadi semakan aset di bawah dikekalkan.
 describe("set watak lalai", () => {
-  it("lalai = quaternius", () => {
-    expect(useCharacterSet.getState().id).toBe("quaternius");
+  it("lalai = mini", () => {
+    expect(useCharacterSet.getState().id).toBe("mini");
+  });
+
+  it("GLB Mini Characters wujud dan lesen CC0 Kenney disertakan", () => {
+    const mini = Object.values(CHARACTER_SETS.mini.urls).map((u) => `public${u}`);
+    expect(mini.length).toBeGreaterThanOrEqual(3);
+    for (const f of mini) expect(readFileSync(f, "latin1").length).toBeGreaterThan(1000);
+    const license = readFileSync("public/models/mini-characters/LICENSE.txt", "utf8");
+    expect(license).toMatch(/Kenney/);
+    expect(license).toMatch(/CC0|Creative Commons Zero/i);
   });
 });
 
