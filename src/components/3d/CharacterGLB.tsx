@@ -18,8 +18,11 @@ import {
 
 export { CHARACTER_URL, type CharacterKey, type Clip };
 
+import { buildMiniCourierRig } from "./mini-courier-rig";
+
 const UPPER_BY_SET = {
   asal: /^mixamorig\d*:?(?:Spine|Neck|Head|(?:Left|Right)(?:Shoulder|Arm|ForeArm|Hand))/,
+  mini: /^(?:torso|head|arm-)/,
   quaternius: /^(?:spine|neck|Head|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)/,
 };
 const FADE = 0.25;
@@ -59,12 +62,13 @@ export function retargetClips(
     const name =
       set === "asal" ? a.name : Object.entries(CHARACTER_SETS[set].clips).find(([, source]) => source === a.name)?.[0];
     if (!name) return [];
-    if (a.name === name && keepHipsPosition) return [a];
-    const tracks = keepHipsPosition
-      ? a.tracks
-      : a.tracks.filter((t) =>
-          set === "asal" ? !isHipsPosition(t.name) : t.name !== `${CHARACTER_SETS[set].bones.hips}.position`,
-        );
+    if (a.name === name && keepHipsPosition && set !== "mini") return [a];
+    const tracks =
+      keepHipsPosition && (set !== "mini" || name === "drive")
+        ? a.tracks
+        : a.tracks.filter((t) =>
+            set === "asal" ? !isHipsPosition(t.name) : t.name !== `${CHARACTER_SETS[set].bones.hips}.position`,
+          );
     return [new THREE.AnimationClip(name, a.duration, tracks)];
   });
   const walk = clips.find((a) => a.name === "walk");
@@ -135,7 +139,8 @@ function CharacterInstance({
   const instance = useMemo(() => {
     const c = cloneSkinned(scene) as THREE.Group;
     const heights = { courier: 1.75, receiverF: 1.66, receiverM: 1.72 } satisfies Record<CharacterKey, number>;
-    const sample = cloneSkinned(scene);
+    if (set === "mini" && model === "courier") buildMiniCourierRig(c);
+    const sample = cloneSkinned(c);
     const idle = clips.find((clip) => clip.name === "idle");
     normalizeIdleHeight(c, sample, idle, heights[model]);
     c.traverse((o) => {
@@ -143,7 +148,14 @@ function CharacterInstance({
       if (m.isMesh) m.frustumCulled = false; // rangka bergerak di luar kotak asal
     });
     return c;
-  }, [scene, clips, model]);
+  }, [scene, clips, model, set]);
+  useEffect(() => {
+    if (set !== "mini" || model !== "courier") return;
+    return () =>
+      instance.traverse((node) => {
+        if (node instanceof THREE.SkinnedMesh) node.geometry.dispose();
+      });
+  }, [instance, model, set]);
   // Pulihkan pose klip sebelum mixer: Three.js tidak menulis semula trek yang tidak berubah.
   useFrame(() => beforeAnimate?.());
   const { actions } = useAnimations(clips, root);
@@ -155,7 +167,12 @@ function CharacterInstance({
     a.timeScale = speed;
     if (current.current === next && a.isScheduled()) return;
     const prev = current.current && current.current !== next ? actions[current.current] : null;
-    a.reset().fadeIn(FADE).play();
+    a.reset();
+    if (set === "mini" && next === "pickup") {
+      a.setLoop(THREE.LoopOnce, 1);
+      a.clampWhenFinished = true;
+    }
+    a.fadeIn(set === "mini" && next === "pickup" ? 0.08 : FADE).play();
     prev?.fadeOut(FADE);
     current.current = next;
   };

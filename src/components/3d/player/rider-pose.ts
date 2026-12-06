@@ -1,4 +1,5 @@
 import { Euler, type Group, MathUtils, type Object3D, Quaternion, Vector3 } from "three";
+import { BICYCLE_SEAT } from "../bicycle-motion";
 import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "../character-style";
 /**
  * Pose penunggang (Pelan 039).
@@ -11,6 +12,7 @@ import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "../character-st
  */
 import { courierClip } from "../courier-anim";
 import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "../rider-ik";
+import { SCOOTER_SEAT } from "../scooter-layout";
 import { GROUND_Y } from "./constants";
 import { playerMutable } from "./state";
 
@@ -47,9 +49,9 @@ function findRiderRig(root: Object3D) {
   const leftLeg = chain("leftUpLeg", "leftLeg", "leftFoot");
   const rightLeg = chain("rightUpLeg", "rightLeg", "rightFoot");
   const spine = bone(hips, "spine");
-  const spine1 = bone(spine, "spine1");
+  const spine1 = set === "mini" ? spine : bone(spine, "spine1");
   if (!leftArm || !rightArm || !leftLeg || !rightLeg || !spine || !spine1) return null;
-  const baseRotations = [spine, spine1, ...leftArm, ...rightArm, ...leftLeg, ...rightLeg].map(
+  const baseRotations = [...new Set([spine, spine1, ...leftArm, ...rightArm, ...leftLeg, ...rightLeg])].map(
     (bone) => [bone, bone.quaternion.clone()] as const,
   );
   return { hips, leftArm, rightArm, leftLeg, rightLeg, spine, spine1, baseRotations, posed: false };
@@ -59,6 +61,7 @@ function findRiderRig(root: Object3D) {
 const riderScratch = {
   pole: new Vector3(),
   hipPosition: new Vector3(),
+  otherHip: new Vector3(),
   endRotation: new Quaternion(),
   motorRotation: new Quaternion(),
   endEuler: new Euler(0, 0, 0, "YXZ"),
@@ -123,8 +126,10 @@ export function resetIK(): void {
     }
     blend.applied = false;
   }
-  const rig = poseState.riderRig?.rig;
-  if (!rig?.posed) return;
+  const binding = poseState.riderRig;
+  const rig = binding?.rig;
+  if (!binding || !rig?.posed) return;
+  if (useCharacterSet.getState().id === "mini") binding.root.position.set(0, 0, 0);
   for (const [bone, base] of rig.baseRotations) bone.quaternion.copy(base);
   rig.posed = false;
 }
@@ -137,6 +142,7 @@ interface RiderPoseContext {
   /** Offset duduk semasa (berbeza untuk motor dan basikal). */
   riderOffset: [number, number, number];
   quaternius: boolean;
+  mini: boolean;
   bicycle: boolean;
   /** Putaran engkol basikal untuk sasaran picak. */
   crank: number;
@@ -148,7 +154,7 @@ interface RiderPoseContext {
  * berjalan kaki dan tinggi pinggul dibetulkan supaya tidak melompat.
  */
 export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
-  const { motor: motorGroup, rider, riderOffset, quaternius, bicycle, crank } = ctx;
+  const { motor: motorGroup, rider, riderOffset, quaternius, mini, bicycle, crank } = ctx;
   if (!rider?.visible) return;
   if (poseState.riderRig?.root !== root) poseState.riderRig = { root, rig: findRiderRig(root) };
   const rig = poseState.riderRig.rig;
@@ -160,12 +166,27 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
   for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
   rig.posed = true;
   const solvePose = () => {
-    rig.spine.rotateX((quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) + (bicycle ? 0.11 : 0));
+    rig.spine.rotateX(
+      mini ? (bicycle ? 0.48 : 0) : (quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) + (bicycle ? 0.11 : 0),
+    );
     rig.spine1.rotateZ(-playerMutable.motorLean * 0.4);
+    if (mini) {
+      const { hipPosition, otherHip } = riderScratch;
+      rig.leftLeg[0].getWorldPosition(hipPosition);
+      rig.rightLeg[0].getWorldPosition(otherHip);
+      rider.worldToLocal(hipPosition.lerp(otherHip, 0.5));
+      const seat = bicycle ? BICYCLE_SEAT : SCOOTER_SEAT;
+      root.position.set(
+        -hipPosition.x - riderOffset[0],
+        seat.y + 0.065 - hipPosition.y - riderOffset[1],
+        seat.z - hipPosition.z - riderOffset[2],
+      );
+      if (playerMutable.transition) root.position.multiplyScalar(playerMutable.seatBlend);
+    }
     const motorSteer = playerMutable.motorSteer;
     const { leftHand, rightHand, leftFoot, rightFoot } = bicycle
-      ? bicycleTargets(playerMutable.transition ? 0 : motorSteer, crank, quaternius)
-      : riderTargets(motorSteer, quaternius);
+      ? bicycleTargets(playerMutable.transition ? 0 : motorSteer, crank, quaternius, mini)
+      : riderTargets(motorSteer, quaternius, mini);
     motorGroup.getWorldQuaternion(riderScratch.motorRotation);
     for (const [chain, target, arm] of [
       [rig.leftArm, leftHand, true],
@@ -173,10 +194,12 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       [rig.leftLeg, leftFoot, false],
       [rig.rightLeg, rightFoot, false],
     ] as const) {
-      riderScratch.pole.set(arm ? target.x * 1.5 : target.x, arm ? 0.9 : 0.6, arm ? -0.4 : 0.6);
+      if (mini) riderScratch.pole.set(Math.sign(target.x) * (arm ? 0.7 : 0.24), arm ? 0.8 : 0.85, arm ? -0.4 : 0.75);
+      else riderScratch.pole.set(arm ? target.x * 1.5 : target.x, arm ? 0.9 : 0.6, arm ? -0.4 : 0.6);
       motorGroup.localToWorld(riderScratch.pole);
       motorGroup.localToWorld(target);
       solveTwoBoneIK(...chain, target, riderScratch.pole);
+      if (mini) continue;
       riderScratch.endEuler.set(arm ? Math.PI / 2 : Math.PI / 2 - 0.18, arm ? -motorSteer * RIDER_STEER_ANGLE : 0, 0);
       chain[1].getWorldQuaternion(riderScratch.endRotation).invert();
       chain[2].quaternion
@@ -195,7 +218,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     seatedHipY = rig.hips.getWorldPosition(riderScratch.hipPosition).y;
   });
   blendRiderPose(root);
-  const footHip = bicycle && poseState.footRoot?.getObjectByName(rig.hips.name);
+  const footHip = bicycle && !mini && poseState.footRoot?.getObjectByName(rig.hips.name);
   if (footHip) {
     // Guna tinggi pinggul kedua-dua pose, bukan tinggi akar atau hasil campuran putaran tulang.
     const standingHipY =

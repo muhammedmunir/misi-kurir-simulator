@@ -159,12 +159,15 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
     // ── ON MOTOR ──────────────────────────────────────────────
   } else {
     const { metres } = stepVehicle(input, bicycle, dt);
-    if (bicycle)
-      ctx.bicycleMotion = advanceBicycle(
+    if (bicycle) {
+      const { wheel, crank } = advanceBicycle(
         ctx.bicycleMotion.wheel,
         ctx.bicycleMotion.crank,
         Math.sign(s.motor.speed) * metres,
       );
+      ctx.bicycleMotion.wheel = wheel;
+      ctx.bicycleMotion.crank = crank;
+    }
 
     // Penunggang ialah anak kumpulan motor (condong bersama); kurier berjalan disorok.
     group.visible = false;

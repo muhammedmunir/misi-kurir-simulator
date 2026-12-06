@@ -1,7 +1,7 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { trafficCarSize } from "./car-models";
-import { buildingLayout } from "./city-layout";
+import { buildingLayout, cityZone } from "./city-layout";
 import { destinationHouses, emptyLotTrees } from "./kenney-building-model";
 import { commercialBuildingSize, suburbanBuildingSize } from "./kenney-building-size";
 import { ROAD_LINES } from "./road-tiles";
@@ -15,6 +15,7 @@ export type Placement = {
   h: number;
   d: number;
   solid: boolean;
+  sign?: "Kedai Runcit" | "Gerai Minuman";
 };
 
 const SUB = "city-kit-suburban";
@@ -54,7 +55,7 @@ function overlaps(a: Footprint, b: Footprint, gap = 0) {
 
 export function blockPlacements(): Placement[] {
   const placements: Placement[] = [];
-  const towers = buildingLayout();
+  const buildings = buildingLayout();
   const houses = destinationHouses();
   const legacyTrees = emptyLotTrees();
   let seed = 239;
@@ -68,8 +69,9 @@ export function blockPlacements(): Placement[] {
       const x = minX + 20;
       const z = minZ + 20;
       if (x === WAREHOUSE.center.x && z === WAREHOUSE.center.z) continue;
+      const zoneType = cityZone(x, z);
       const address = DELIVERY_ZONES.find((zone) => zone.type === "delivery" && zone.lot?.x === x && zone.lot.z === z);
-      const tower = towers.find((b) => Math.abs(b.x - x) < HALF && Math.abs(b.z - z) < HALF);
+      const tower = buildings.find((b) => Math.abs(b.x - x) < HALF && Math.abs(b.z - z) < HALF);
       const gardens: Footprint[] = [];
       const keepClear: { box: Footprint; gap: number }[] = [];
       const house = address && houses.find((h) => h.x === x && Math.abs(h.z - z) < HALF);
@@ -99,7 +101,7 @@ export function blockPlacements(): Placement[] {
         return true;
       }
 
-      if (address || (!tower && Math.abs(x) !== 20 && Math.abs(z) !== 20)) {
+      if (address || (!tower && zoneType === "pinggir")) {
         const plots = address
           ? [
               [-9.9, -10],
@@ -151,12 +153,22 @@ export function blockPlacements(): Placement[] {
         for (const u of [-10.5, -3.5, 3.5, 10.5]) {
           const shop = row(u, 1);
           const model = pick(SHOP_MODELS);
-          add({ model: `${COM}/${model}`, ...shop, ...commercialBuildingSize(model), solid: true, rotY });
+          add({
+            model: `${COM}/${model}`,
+            ...shop,
+            ...commercialBuildingSize(model),
+            solid: true,
+            rotY,
+            sign: zoneType === "jalan-utama" && u === -3.5 ? "Kedai Runcit" : undefined,
+          });
         }
         const bin = row(-10, 8);
         const parasol = row(7, 8.5);
         add(prop(`${ROADS}/dumpster`, bin.x, bin.z, 1.8, 1.15, 1.2, true, rotY));
-        add(prop(`${COM}/detail-parasol-a`, parasol.x, parasol.z, 2.2, 2.45, 2.2, false, rotY));
+        add({
+          ...prop(`${COM}/detail-parasol-a`, parasol.x, parasol.z, 2.2, 2.45, 2.2, false, rotY),
+          sign: zoneType === "jalan-utama" ? "Gerai Minuman" : undefined,
+        });
       }
     }
   }

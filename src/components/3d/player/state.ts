@@ -33,6 +33,7 @@ interface PlayerMutable {
   lastThrottle: number;
   /** Laju berjalan kaki semasa (m/s), untuk animasi. */
   footSpeed: number;
+  miniPickupStarted: number;
   stamina: Stamina;
   /** The motor stays wherever it was left. */
   motor: MotorState;
@@ -61,6 +62,7 @@ export const playerMutable: PlayerMutable = {
   lastCrashNotice: 0,
   lastThrottle: 0,
   footSpeed: 0,
+  miniPickupStarted: Number.NEGATIVE_INFINITY,
   stamina: FULL_STAMINA,
   motor: { x: MOTOR_START.x, z: MOTOR_START.z, heading: 0, speed: 0 },
   transition: null,

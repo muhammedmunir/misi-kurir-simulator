@@ -41,12 +41,25 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       for (const { bone, rotation } of base) bone.quaternion.copy(rotation);
       posed = false;
     },
-    update(parent: Object3D, out: Matrix4, kind: "box" | "stack" | "sack") {
+    update(
+      parent: Object3D,
+      out: Matrix4,
+      kind: "box" | "stack" | "sack",
+      pose: "carry" | "take" = "carry",
+      liftPhase = 1,
+    ) {
       for (const { bone, rotation } of base) rotation.copy(bone.quaternion);
       posed = true;
       parent.worldToLocal(chest.getWorldPosition(center));
       // Kekalkan sebahagian ayunan dada tanpa memindahkan seluruh beban pada setiap langkah.
       if (set === "quaternius") center.lerp(carryAnchor, kind === "sack" ? 0.55 : 0.7);
+      if (set === "mini") {
+        const lift = Math.sin(Math.PI * liftPhase) ** 2;
+        if (liftPhase < 1)
+          center.set(0, 0.87 - 0.23 * lift + 0.04 * Math.sin(2 * Math.PI * liftPhase) ** 2, 0.49 + 0.13 * lift);
+        else if (pose === "take") center.set(0, 0.93, 0.5);
+        else center.set(0, 0.88, 0.42);
+      }
       chestParcelPose(center, offset, scale, out);
       for (const [i, [upper, lower, hand]] of arms.entries()) {
         const side = i === 0 ? 1 : -1;
@@ -56,7 +69,14 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
         const gripZ = kind === "sack" && lower ? -0.09 : 0;
         parent.localToWorld(target.set(side * gripX, 0, gripZ - palmZ / scale.z).applyMatrix4(out));
         parent.localToWorld(pole.set(side * 0.55, -0.25, -0.2).applyMatrix4(out));
-        if (lower && hand) {
+        if (set === "mini" && lower && hand) {
+          const x = kind === "sack" ? 0.17 : 0.23;
+          parent.localToWorld(
+            target.set(side * x, kind === "sack" ? -0.03 : -0.11, kind === "sack" ? -0.08 : -0.155).applyMatrix4(out),
+          );
+          parent.localToWorld(pole.set(side * 0.7, 0.8, -0.4));
+          solveTwoBoneIK(upper, lower, hand, target, pole);
+        } else if (lower && hand) {
           if (set === "quaternius" && kind === "sack") {
             // Sentuh sisi belakang guni; sasaran IK ialah pergelangan, bukan tapak tangan.
             const z = -0.12;

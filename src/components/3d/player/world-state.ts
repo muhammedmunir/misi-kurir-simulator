@@ -37,6 +37,7 @@ export function getWorldState(): WorldState {
 
 export function restoreWorld(w: WorldState): void {
   const s = playerMutable;
+  s.miniPickupStarted = Number.NEGATIVE_INFINITY;
   useFuelStation.setState({ station: null });
   s.vehicleMetres = 0;
   s.transition = null;

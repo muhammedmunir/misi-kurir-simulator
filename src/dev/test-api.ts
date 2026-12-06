@@ -17,7 +17,7 @@ import { SCOOTER_ID, modelOf } from "@/vehicles/catalog";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { upgradeLevel } from "@/vehicles/scooter-economy";
-import { type CameraSample, readCameraSamples, readRenderInfo } from "./render-info";
+import { type CameraSample, readCameraSamples, readMiniParcelGrip, readRenderInfo } from "./render-info";
 
 export type { ManifestSummary } from "@/types/delivery";
 
@@ -67,6 +67,7 @@ export interface MksTestApi {
   parkAtPump(): void;
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
+  miniParcelGrip(): ReturnType<typeof readMiniParcelGrip>;
   renderInfo(): { calls: number; triangles: number } | null;
   /** Sampel kamera per frame (dev): untuk mengukur gegaran kamera. */
   cameraSamples(): CameraSample[];
@@ -248,6 +249,7 @@ export function createTestApi(): MksTestApi {
       return readCameraSamples();
     },
 
+    miniParcelGrip: readMiniParcelGrip,
     renderInfo() {
       return readRenderInfo();
     },

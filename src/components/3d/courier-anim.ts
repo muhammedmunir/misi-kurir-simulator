@@ -2,6 +2,7 @@ import { type CharacterSet, type Clip, DEFAULT_CHARACTER_SET } from "./character
 
 // Diukur dengan tools/measure-courier-ground-speed.mjs (m/s, klip in-place).
 const SET_GROUND_SPEED = {
+  mini: { walk: 1.46, run: 4.26, carryWalk: 1.46 },
   asal: { walk: 1.469819, run: 4.776801, carryWalk: 1.469819 },
   quaternius: { walk: 1.462727, run: 4.264873, carryWalk: 1.442195 },
 };

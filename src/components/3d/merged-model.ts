@@ -137,9 +137,36 @@ function compileWindows(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]
   );
 }
 
-export function windowMaterial(material: THREE.Material): THREE.Material {
+const roofMaterials = new WeakMap<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
+
+function compileRoofWindows(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]) {
+  compileWindows(shader);
+  shader.vertexShader = `varying float vRoofTile;\n${shader.vertexShader}`.replace(
+    "#include <begin_vertex>",
+    `#include <begin_vertex>
+    vRoofTile = 0.0;
+    #ifdef USE_INSTANCING
+      vec2 lot = floor(instanceMatrix[3].xz + 0.5);
+      vRoofTile = fract(dot(lot, vec2(0.381966, 0.618034)));
+    #endif`,
+  );
+  // UV genting building-type-m; dinding, tumbuhan dan kaca di luar julat ini.
+  shader.fragmentShader = `varying float vRoofTile;\n${shader.fragmentShader}`.replace(
+    "#include <map_fragment>",
+    `#include <map_fragment>
+    #ifdef USE_MAP
+      if (vMapUv.x > 0.09 && vMapUv.x < 0.10 && vMapUv.y > 0.27 && vMapUv.y < 0.41) {
+        if (vRoofTile > 0.66) diffuseColor.rgb = vec3(0.31, 0.095, 0.057);
+        else if (vRoofTile > 0.33) diffuseColor.rgb = vec3(0.082, 0.123, 0.152);
+      }
+    #endif`,
+  );
+}
+
+export function windowMaterial(material: THREE.Material, varyRoof = false): THREE.Material {
   if (!(material instanceof THREE.MeshStandardMaterial) || !material.map) return material;
-  const hit = windowMaterials.get(material);
+  const materials = varyRoof ? roofMaterials : windowMaterials;
+  const hit = materials.get(material);
   if (hit) return hit;
   const mask = windowMask(material.map);
   if (!mask) return material;
@@ -147,7 +174,7 @@ export function windowMaterial(material: THREE.Material): THREE.Material {
   lit.emissive.set("#ffcb81");
   lit.emissiveMap = mask;
   lit.emissiveIntensity = 0.75;
-  lit.onBeforeCompile = compileWindows;
-  windowMaterials.set(material, lit);
+  lit.onBeforeCompile = varyRoof ? compileRoofWindows : compileWindows;
+  materials.set(material, lit);
   return lit;
 }

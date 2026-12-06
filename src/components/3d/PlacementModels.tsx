@@ -56,7 +56,9 @@ export function PlacementModels({ data }: { data: ReturnType<typeof batchPlaceme
       }}
       args={[
         models[i].geometry,
-        model.startsWith("city-kit-suburban/building-type-") ? windowMaterial(models[i].material) : models[i].material,
+        model.startsWith("city-kit-suburban/building-type-")
+          ? windowMaterial(models[i].material, model === "city-kit-suburban/building-type-m")
+          : models[i].material,
         batch.placements.length,
       ]}
       userData={obstacles[i].length ? undefined : { noShadow: true }}

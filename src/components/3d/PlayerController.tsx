@@ -39,7 +39,8 @@ export function PlayerController() {
   const scooterLightsOn = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
   const motorRef = useRef<Group>(null);
   const riderRef = useRef<Group>(null);
-  const quaternius = useCharacterSet((s) => s.id === "quaternius");
+  const characterSet = useCharacterSet((s) => s.id);
+  const quaternius = characterSet === "quaternius";
   const activeId = useGameStateStore((s) => s.activeVehicleId);
   const bicycle = activeId === STARTER_VEHICLE_ID;
   const bicycleMotion = useRef({ wheel: 0, crank: 0 });
@@ -61,14 +62,17 @@ export function PlayerController() {
   const resetParcelFor = () => {
     if (walkingRoot.current) resetParcel(walkingRoot.current);
   };
-  const poseParcelFor = () => poseParcel(parcelRef.current, Boolean(groupRef.current?.visible));
-  const poseRiderFor = (root: Object3D) => {
+  const poseParcelFor = (root: Object3D) => {
     noteWalkingRoot(root);
+    poseParcel(parcelRef.current, Boolean(groupRef.current?.visible));
+  };
+  const poseRiderFor = (root: Object3D) => {
     poseRider(root, {
       motor: motorRef.current as Group,
       rider: riderRef.current as Group,
       riderOffset,
       quaternius,
+      mini: characterSet === "mini",
       bicycle,
       crank: bicycleMotion.current.crank,
     });
@@ -148,7 +152,6 @@ export function PlayerController() {
             <Bicycle />
           ) : (
             <>
-              {/* Skuter penghantaran (Sketchfab, CC-BY-4.0) */}
               <Suspense fallback={null}>
                 <ScooterGLB />
               </Suspense>
