@@ -100,8 +100,12 @@ export function PlayerController() {
         {/* ── Kurier berjalan kaki ── */}
         <group name="player">
           <Suspense fallback={null}>
-            {/* biome-ignore format: Kontrak 008 menyemak pembukaan JSX secara literal. */}
-            <CharacterGLB model="courier" pickClip={pickCourierClip} beforeAnimate={resetParcelFor} afterAnimate={poseParcelFor} />
+            <CharacterGLB
+              model="courier"
+              pickClip={pickCourierClip}
+              beforeAnimate={resetParcelFor}
+              afterAnimate={poseParcelFor}
+            />
           </Suspense>
           <group name="parcel-grip" ref={parcelRef} matrixAutoUpdate={false} visible={false}>
             {[0, 1, 2].map((i) => (
@@ -163,8 +167,12 @@ export function PlayerController() {
           {/* Penunggang (postur duduk), disorok bila berjalan kaki */}
           <group ref={riderRef} position={riderOffset} visible={false}>
             <Suspense fallback={null}>
-              {/* biome-ignore format: Kontrak 008 menyemak pembukaan JSX secara literal. */}
-              <CharacterGLB model="courier" pickClip={pickRiderClip} beforeAnimate={resetIK} afterAnimate={poseRiderFor} />
+              <CharacterGLB
+                model="courier"
+                pickClip={pickRiderClip}
+                beforeAnimate={resetIK}
+                afterAnimate={poseRiderFor}
+              />
             </Suspense>
           </group>
         </group>
