@@ -15,6 +15,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { pumpFor, useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { canMount } from "@/vehicles/motor-state";
+import { useCharacterSet } from "../character-style";
 import { playerMutable } from "./state";
 import { toggleMotor } from "./transition";
 import { flushVehicleDistance } from "./vehicle";
@@ -86,6 +87,7 @@ export function performInteract(): void {
       return;
     }
     if (takeableFromMotor(store.session, playerMutable.motor)) {
+      if (useCharacterSet.getState().id === "mini") playerMutable.miniPickupStarted = performance.now();
       store.takeFromMotor({ x: playerMutable.motor.x, z: playerMutable.motor.z }, now);
       return;
     }

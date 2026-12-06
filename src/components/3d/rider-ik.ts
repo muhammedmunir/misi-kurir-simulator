@@ -1,18 +1,19 @@
 import { MathUtils, type Object3D, Quaternion, Vector3 } from "three";
 import { BICYCLE_FRONT, BICYCLE_GRIP, bicyclePedal } from "./bicycle-motion";
+import { SCOOTER_GRIP, SCOOTER_PEG } from "./scooter-layout";
 
 export const RIDER_STEER_ANGLE = 0.22;
 export const RIDER_STEER_PIVOT_Z = 0.42;
 const Y_AXIS = new Vector3(0, 1, 0);
 
-export function riderTargets(steer: number, quaternius = false) {
+export function riderTargets(steer: number, quaternius = false, mini = false) {
   const angle = -MathUtils.clamp(steer, -1, 1) * RIDER_STEER_ANGLE;
   const grip = (side: number) => {
     // Sasaran pergelangan di belakang getah hendal, bukan di tengah genggaman.
     const hand = new Vector3(
-      side * (quaternius ? 0.33 : 0.29),
-      quaternius ? 1.085 : 1.07,
-      (quaternius ? 0.265 : 0.31) - RIDER_STEER_PIVOT_Z,
+      side * (mini ? SCOOTER_GRIP.x : quaternius ? 0.33 : 0.29),
+      mini ? SCOOTER_GRIP.y : quaternius ? 1.085 : 1.07,
+      (mini ? SCOOTER_GRIP.z : quaternius ? 0.265 : 0.31) - RIDER_STEER_PIVOT_Z,
     ).applyAxisAngle(Y_AXIS, angle);
     hand.z += RIDER_STEER_PIVOT_Z;
     return hand;
@@ -21,21 +22,26 @@ export function riderTargets(steer: number, quaternius = false) {
     leftHand: grip(1),
     rightHand: grip(-1),
     // Tapak Mixamo berada lebih hampir kepada tulang buku lali dan memanjang ke hadapan.
-    leftFoot: new Vector3(0.14, quaternius ? 0.316 : 0.279, quaternius ? -0.07 : -0.015),
-    rightFoot: new Vector3(-0.14, quaternius ? 0.316 : 0.279, quaternius ? -0.07 : -0.015),
+    leftFoot: mini
+      ? new Vector3(SCOOTER_PEG.x, SCOOTER_PEG.y + 0.027, SCOOTER_PEG.z)
+      : new Vector3(0.14, quaternius ? 0.316 : 0.279, quaternius ? -0.07 : -0.015),
+    rightFoot: mini
+      ? new Vector3(-SCOOTER_PEG.x, SCOOTER_PEG.y + 0.027, SCOOTER_PEG.z)
+      : new Vector3(-0.14, quaternius ? 0.316 : 0.279, quaternius ? -0.07 : -0.015),
   };
 }
 
-export function bicycleTargets(steer: number, crank: number, quaternius: boolean) {
+export function bicycleTargets(steer: number, crank: number, quaternius: boolean, mini = false) {
   const angle = -MathUtils.clamp(steer, -1, 1) * RIDER_STEER_ANGLE;
   const hand = (side: number) => {
-    const grip = new Vector3(side * BICYCLE_GRIP.x, BICYCLE_GRIP.y, BICYCLE_GRIP.z - BICYCLE_FRONT - 0.03);
+    const grip = new Vector3(side * BICYCLE_GRIP.x, BICYCLE_GRIP.y, BICYCLE_GRIP.z - BICYCLE_FRONT - (mini ? 0 : 0.03));
     grip.applyAxisAngle(Y_AXIS, angle);
     grip.z += BICYCLE_FRONT;
     return grip;
   };
   const foot = (side: number) => {
     const pedal = bicyclePedal(side, crank);
+    if (mini) return new Vector3(pedal.x + side * 0.035, pedal.y + 0.027, pedal.z);
     return new Vector3(pedal.x, pedal.y + (quaternius ? 0.07 : 0.05), pedal.z - 0.045);
   };
   return { leftHand: hand(1), rightHand: hand(-1), leftFoot: foot(1), rightFoot: foot(-1) };

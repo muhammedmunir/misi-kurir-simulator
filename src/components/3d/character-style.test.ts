@@ -71,3 +71,36 @@ describe("watak Mixamo", () => {
 it("mengekalkan URL Quaternius untuk kurier lalai", () => {
   expect(characterUrl("courier", "quaternius")).toBe("/models/quaternius/courier.glb");
 });
+
+it("memetakan klip Mini Characters dan mengekalkan langkah kaki dalam carryWalk", () => {
+  const root = new THREE.VectorKeyframeTrack("root.position", [0], [0, 0, 1]);
+  const walkLeg = track("leg-left");
+  const carryArm = track("arm-left");
+  const sources = [
+    new THREE.AnimationClip("idle", 1, []),
+    new THREE.AnimationClip("walk", 1, [root, walkLeg, track("arm-right")]),
+    new THREE.AnimationClip("sprint", 1, [root]),
+    new THREE.AnimationClip("holding-both", 1, [carryArm, track("leg-right")]),
+    new THREE.AnimationClip("pick-up", 1, []),
+    new THREE.AnimationClip("interact-right", 1, []),
+    new THREE.AnimationClip("drive", 1, [root]),
+  ];
+  const clips = retargetClips(sources, true, "mini");
+  expect(clips.map(({ name }) => name)).toEqual([
+    "idle",
+    "walk",
+    "run",
+    "carry",
+    "pickup",
+    "take",
+    "drive",
+    "carryWalk",
+  ]);
+  expect(clips.find(({ name }) => name === "carryWalk")?.tracks.map(({ name }) => name)).toEqual([
+    "leg-left.quaternion",
+    "arm-left.quaternion",
+  ]);
+  expect(clips.find(({ name }) => name === "run")?.tracks).toEqual([]);
+  expect(clips.find(({ name }) => name === "drive")?.tracks).toContain(root);
+  expect(characterUrl("courier", "mini")).toBe("/models/mini-characters/character-worker.glb");
+});

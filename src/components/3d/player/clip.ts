@@ -11,14 +11,23 @@ import { useCharacterSet } from "../character-style";
 import { courierClip } from "../courier-anim";
 import { playerMutable } from "./state";
 
+const MINI_PICKUP_MS = 480;
+
+export function miniPickupPhase(): number {
+  return Math.min(1, (performance.now() - playerMutable.miniPickupStarted) / MINI_PICKUP_MS);
+}
+
 /** Klip animasi kurier berjalan kaki setiap frame. */
 export function pickCourierClip() {
+  const set = useCharacterSet.getState().id;
+  const carrying = inHand(useDeliveryStore.getState().session).length > 0;
+  if (set === "mini" && carrying && miniPickupPhase() < 1) return { clip: "pickup" as const, timeScale: 0.7 };
   return courierClip(
     {
       riding: false,
       speed: playerMutable.footSpeed,
-      carrying: inHand(useDeliveryStore.getState().session).length > 0,
+      carrying,
     },
-    useCharacterSet.getState().id,
+    set,
   );
 }

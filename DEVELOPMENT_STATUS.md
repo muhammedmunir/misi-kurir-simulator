@@ -70,6 +70,9 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Pelanggan NPC, serah terima, bukti | Tested | Pelan 018: penerima di rumah, tiada, diwakili jiran atau menolak; bukti dan COD mengikut laluan, penolakan dikira dalam ringkasan |
 | Penghantaran gagal / retur | Tested | Penerima tiada → failed → PULANGKAN PAKET → returned (Langkah 5–6); E2E |
 | COD | Tested | Pelan 006 (`75883b4`): ~40% paket COD, baki wang kertas (3 pilihan), Serahkan dikunci sehingga dikutip, "COD disetor" dalam ringkasan; kontrak 006 dan E2E `payCod`. B23 dibaiki (Pelan 006b) |
+| Watak Mini Characters pilihan (038) | Tested | `?watak=mini` memuatkan kurier dan penerima Kenney Mini Characters (CC0) melalui `assetUrl`; Quaternius kekal lalai (kontrak 032). Kurier Mini mempunyai tulang siku/lutut tambahan dengan IK selepas mixer; pose angkat, bawa, serah, basikal dan motor disemak dalam matriks Chrome. Aliran gudang → serahan mengredit `RM8` pada Chrome desktop dan emulasi Pixel 7. |
+| Motor prosedur gaya Kenney (038) | Tested | `buildScooter()` dalam `scooter-geometry.ts` menjana E-Skuter Gen-2 (elektrik) dan varian petrol (tangki + ekzos) dengan warna verteks; tapak tayar pada sifar melalui `axleY = radius - VEHICLE_ROOT_Y`. Model skuter lama (CC-BY-4.0) kekal sebagai sandaran. Regresi kenderaan `10 passed`; matriks 037 vs 038 menunjukkan draw call +2 hingga +5 dan segi tiga menurun. |
+| Zon bandar dan papan tanda (038) | Tested | `cityZone()` membahagikan lot secara deterministik (menara pusat, kedai jalan utama, rumah pinggir); tint UV genting hanya pada `building-type-m`; papan tanda `Kedai Runcit`/`Gerai Minuman` pada lot bebas. Alamat, zon interaksi dan laluan 037 tidak berubah. |
 
 ## Phase 5 — Realism
 
@@ -101,5 +104,5 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-12-06 (Pelan 039: `PlayerController.tsx` dipecah kepada modul `player/`)
+**Kemas kini terakhir:** 2026-12-06 (Pelan 039: `PlayerController.tsx` dipecah kepada modul `player/`; Pelan 038: watak Mini Characters pilihan, motor prosedur, zon bandar dan papan tanda)
 **Versi:** 0.0.0-alpha

@@ -1,6 +1,7 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { describe, expect, it } from "vitest";
-import { buildingLayout } from "./city-layout";
+import { blockPlacements } from "./city-blocks";
+import { buildingLayout, cityZone } from "./city-layout";
 import { commercialBuildingModel, destinationHouses, emptyLotTrees } from "./kenney-building-model";
 import { ROAD_LINES } from "./road-tiles";
 
@@ -21,6 +22,25 @@ describe("model bangunan Kenney", () => {
     expect(houses[0].z + houses[0].d / 2).toBeLessThan(
       DELIVERY_ZONES.find((z) => z.lot?.x === 60 && z.type === "delivery")?.position.z ?? 0,
     );
+  });
+});
+
+describe("zon bandar", () => {
+  it("menempatkan menara pusat dan papan tanda di lot bebas sepanjang jalan utama", () => {
+    const block = (v: number) => Math.floor(v / 40) * 40 + 20;
+    const zoneOf = (p: { x: number; z: number }) => cityZone(block(p.x), block(p.z));
+    expect(cityZone(20, 20)).toBe("pusat");
+    expect(cityZone(20, 100)).toBe("jalan-utama");
+    expect(cityZone(100, 100)).toBe("pinggir");
+    const towers = buildingLayout().filter((p) => zoneOf(p) === "pusat");
+    expect(towers.length).toBeGreaterThan(0);
+    expect(towers.every((p) => p.height > 15)).toBe(true);
+    const signs = blockPlacements().filter((p) => p.sign);
+    expect(new Set(signs.map((p) => p.sign))).toEqual(new Set(["Kedai Runcit", "Gerai Minuman"]));
+    for (const p of signs) {
+      expect(zoneOf(p)).toBe("jalan-utama");
+      expect(DELIVERY_ZONES.some(({ lot }) => lot?.x === block(p.x) && lot.z === block(p.z))).toBe(false);
+    }
   });
 });
 

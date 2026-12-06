@@ -1,15 +1,13 @@
 /**
  * Pemalar geometri pemain (Pelan 039).
  *
- * Semua nilai ini hanya angka; tiada keadaan dan tiada import lain, supaya
- * setiap modul dalam `player/` boleh berkongsi ukuran yang sama.
+ * Setiap modul dalam `player/` berkongsi ukuran yang sama.
  */
 
 /** Kedudukan motor apabila permainan baru bermula. */
 export const MOTOR_START = { x: 2, z: 2 };
 
-/** Tinggi y badan motor semasa tunggang. */
-export const MOTOR_Y = 0.05;
+export { VEHICLE_ROOT_Y as MOTOR_Y } from "../scooter-layout";
 
 /** Tinggi y kaki semasa berjalan. */
 export const GROUND_Y = 0;

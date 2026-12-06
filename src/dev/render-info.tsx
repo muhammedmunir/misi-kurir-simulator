@@ -5,6 +5,23 @@
 import { playerState } from "@/components/3d/PlayerController";
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
+import { type Scene, Vector3 } from "three";
+
+let activeScene: Scene | null = null;
+
+export function readMiniParcelGrip() {
+  const player = activeScene?.getObjectByName("player");
+  const parcel = player?.getObjectByName("parcel-grip");
+  if (!player?.parent?.visible || !parcel?.visible || !parcel.children[0]?.visible) return null;
+  const gaps = [1, -1].map((side) => {
+    const tip = player.getObjectByName(`tangan-${side}`);
+    return (
+      tip?.getWorldPosition(new Vector3()).distanceTo(parcel.localToWorld(new Vector3(side * 0.23, -0.11, -0.155))) ??
+      Number.POSITIVE_INFINITY
+    );
+  });
+  return { maxGap: Math.max(...gaps) };
+}
 
 type InfoSource = { info: { render: { calls: number; triangles: number } } };
 
@@ -42,6 +59,7 @@ export function RenderInfoProbe(): null {
     return () => registerRenderer(null);
   }, [gl]);
   useEffect(() => {
+    activeScene = scene;
     // onAfterRender: dipanggil selepas SEMUA useFrame dan render, jadi ini ialah apa yang pemain lihat.
     scene.onAfterRender = () => {
       const p = playerState.getPosition();
@@ -57,6 +75,7 @@ export function RenderInfoProbe(): null {
     };
     return () => {
       scene.onAfterRender = () => {};
+      activeScene = null;
     };
   }, [scene, camera]);
   return null;

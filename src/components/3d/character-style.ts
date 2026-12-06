@@ -32,7 +32,7 @@ export const RIG_BONES = {
   rightFoot: "RightFoot",
 };
 
-export type CharacterSet = "asal" | "quaternius";
+export type CharacterSet = "asal" | "quaternius" | "mini";
 export type Clip = "idle" | "walk" | "run" | "carry" | "carryWalk" | "pickup" | "take" | "drive";
 
 const mixamoClips = {
@@ -89,6 +89,41 @@ export const CHARACTER_SETS = {
       rightFoot: "foot_r",
     },
   },
+  mini: {
+    urls: {
+      courier: "/models/mini-characters/character-worker.glb",
+      receiverF: "/models/mini-characters/character-female-a.glb",
+      receiverM: "/models/mini-characters/character-male-a.glb",
+    },
+    height: 1.75,
+    clips: {
+      idle: "idle",
+      walk: "walk",
+      run: "sprint",
+      carry: "holding-both",
+      pickup: "pick-up",
+      take: "interact-right",
+      drive: "drive",
+    },
+    bones: {
+      hips: "root",
+      spine: "torso",
+      spine1: "torso",
+      leftArm: "arm-left",
+      leftForeArm: "siku-1",
+      leftHand: "tangan-1",
+      rightArm: "arm-right",
+      rightForeArm: "siku--1",
+      rightHand: "tangan--1",
+      leftUpLeg: "leg-left",
+      leftLeg: "lutut-1",
+      leftFoot: "kasut-1",
+      rightUpLeg: "leg-right",
+      rightLeg: "lutut--1",
+      rightFoot: "kasut--1",
+    },
+    parcel: { palmX: 0, palmZ: 0, height: 1, depth: 1, offset: [0, 0, 0] as const },
+  },
 } satisfies Record<
   CharacterSet,
   {
@@ -101,7 +136,7 @@ export const CHARACTER_SETS = {
 >;
 
 export function isCharacterSet(value: unknown): value is CharacterSet {
-  return value === "asal" || value === "quaternius";
+  return value === "asal" || value === "quaternius" || value === "mini";
 }
 
 export const DEFAULT_CHARACTER_SET = "quaternius";

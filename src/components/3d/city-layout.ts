@@ -17,6 +17,12 @@ const RESERVED_LOTS = new Set(DELIVERY_ZONES.flatMap((z) => (z.lot ? [`${z.lot.x
 
 const BUILDING_COLORS = ["#4a5568", "#5a6578", "#6a7588", "#3d4f5f", "#7a8a9a", "#4b5c6d"];
 
+export function cityZone(x: number, z: number): "pusat" | "jalan-utama" | "pinggir" {
+  if (Math.max(Math.abs(x), Math.abs(z)) <= 60) return "pusat";
+  if (Math.min(Math.abs(x), Math.abs(z)) <= 20) return "jalan-utama";
+  return "pinggir";
+}
+
 export function buildingLayout(): BuildingLot[] {
   const result: BuildingLot[] = [];
   const seed = 42;
@@ -41,14 +47,15 @@ export function buildingLayout(): BuildingLot[] {
       if (emptyLot) continue;
       // The warehouse and delivery addresses occupy their own blocks.
       if (RESERVED_LOTS.has(`${gx * 40 + 20},${gz * 40 + 20}`)) continue;
-      const preferTower = pseudoRandom() > 0.5;
+      pseudoRandom(); // Kekalkan cabutan warna asal bagi lot ini.
+      const zone = cityZone(gx * 40 + 20, gz * 40 + 20);
       const regular = commercialBuildingSize(commercialBuildingModel(0, result.length));
       // Model yang dipilih mesti masih berada dalam kumpulan yang sama selepas diskalakan.
       const {
         w: width,
         h: height,
         d: depth,
-      } = preferTower || regular.h > 15 || regular.w > 12 || regular.d > 12
+      } = zone === "pusat" || regular.h > 15 || regular.w > 12 || regular.d > 12
         ? commercialBuildingSize(commercialBuildingModel(16, result.length))
         : regular;
       const floors = Math.floor(height / 3);

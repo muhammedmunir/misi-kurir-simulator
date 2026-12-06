@@ -10,6 +10,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import type { Object3D } from "three";
 import { useCharacterSet } from "../character-style";
 import { bindParcelRig } from "../parcel-pose";
+import { miniPickupPhase } from "./clip";
 import { playerMutable } from "./state";
 
 /** Rigu parsel yang terikat pada akar model semasa. */
@@ -30,13 +31,15 @@ export function resetParcel(root: Object3D): void {
  */
 export function poseParcel(parcel: Object3D | null, visible: boolean): void {
   if (playerMutable.transition || !parcel?.parent || !visible) return;
-  const kind = carryKind(inHand(useDeliveryStore.getState().session).length);
+  const { session } = useDeliveryStore.getState();
+  const kind = carryKind(inHand(session).length);
   if (kind === "none") return;
   const root = footRoot;
   if (!root) return;
   const bound = rig?.root === root ? rig.update : bindParcelRig(root, useCharacterSet.getState().id);
   if (!bound) return;
   rig = { root, update: bound };
-  parcel.visible = bound.update(parcel.parent, parcel.matrix, kind) ?? false;
+  const pose = useCharacterSet.getState().id === "mini" && session.handover ? "take" : "carry";
+  parcel.visible = bound.update(parcel.parent, parcel.matrix, kind, pose, miniPickupPhase()) ?? false;
   parcel.matrixWorldNeedsUpdate = true;
 }

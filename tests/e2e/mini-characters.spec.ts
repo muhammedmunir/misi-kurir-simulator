@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+
+test("Mini Characters: gudang, ambil parsel, serah dan kredit ganjaran", async ({ page, isMobile }, testInfo) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    Math.random = () => 0.95;
+  });
+  const miniAsset = (path: string) => page.waitForResponse((r) => r.url().endsWith(`/models/mini-characters/${path}`));
+  const courier = miniAsset("character-worker.glb");
+  const atlas = miniAsset("Textures/colormap.png");
+  await page.goto(`/?touch=${isMobile ? 1 : 0}&watak=mini`);
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  expect((await courier).ok()).toBe(true);
+  expect((await atlas).ok()).toBe(true);
+  const state = () => page.evaluate(() => window.__mks?.state());
+  const act = async (label: string) => {
+    await expect.poll(async () => (await state())?.actionLabel).toBe(label);
+    if (isMobile) await page.getByRole("button", { name: label, exact: true }).click();
+    else await page.keyboard.press("KeyE");
+  };
+  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  const money = (await state())?.money;
+  expect(typeof money).toBe("number");
+  await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
+  await act("BUKA GUDANG");
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
+    await page.getByRole("button", { name: "Muat", exact: true }).first().click();
+  }
+  await page.getByRole("button", { name: "Bertolak (2 parsel)" }).click();
+  const target = (await state())?.cargo[0]?.target ?? "";
+  expect(target).toBe("zone-delivery-9");
+  const receiver = page.waitForResponse((r) => /\/mini-characters\/character-(female|male)-a\.glb$/.test(r.url()));
+  await page.evaluate(() => window.__mks?.goToMotor());
+  await act("LETAK DALAM MOTOR");
+  await expect.poll(async () => (await state())?.carry).toEqual([]);
+  await page.evaluate((id) => window.__mks?.parkAt(id), target);
+  await act("AMBIL PARSEL");
+  await expect.poll(async () => (await state())?.carry.length).toBe(1);
+  const held = (await state())?.carry[0];
+  await page.evaluate((id) => {
+    window.__mks?.goTo(id);
+    window.__mks?.setNextCustomer("home");
+  }, target);
+  expect((await receiver).ok()).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.miniParcelGrip()?.maxGap ?? Number.POSITIVE_INFINITY))
+    .toBeLessThan(0.01);
+  await page.screenshot({ path: testInfo.outputPath("mini-bawa.png") });
+  await act("SERAH PARSEL");
+  await expect(page.getByRole("dialog", { name: "Panel Serah Terima" })).toBeVisible();
+  await page.getByRole("button", { name: "Ambil bukti" }).click();
+  await page.getByRole("button", { name: "Serahkan parsel" }).click();
+  await expect.poll(async () => (await state())?.cargo.find((p) => p.id === held)?.status).toBe("delivered");
+  await expect.poll(async () => ((await state())?.money ?? 0) - Number(money)).toBe(8);
+  console.log(`Ganjaran Mini Characters: RM${Number((await state())?.money) - Number(money)}`);
+  expect(errors).toEqual([]);
+});
