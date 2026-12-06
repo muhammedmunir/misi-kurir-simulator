@@ -1,6 +1,6 @@
 # Pelan 046 — Asingkan wasm Rapier + pecah chunk
 
-**Status: BELUM DIMULAKAN.** Nombor disahkan pemilik 2026-12-06 (046, bukan 045 — baris 045 `plans/HALA-TUJU.md` sudah diisi "Dokumen seni bina online").
+**Status: LANGKAH 1/7 SELESAI.** Nombor disahkan pemilik 2026-12-06 (046, bukan 045 — baris 045 `plans/HALA-TUJU.md` sudah diisi "Dokumen seni bina online").
 
 ## 1. Matlamat
 
@@ -104,7 +104,8 @@ Probe ada di `.probe/probe5.mjs` (jangan commit — buang sebelum siap).
 
 ## 8. Langkah
 
-- [ ] **1.** Tulis `tests/e2e/bundle.spec.ts` (merah: bundle sekarang 1 chunk dengan base64 besar).
+- [x] **1.** Tulis `tests/e2e/bundle.spec.ts` (merah: bundle sekarang 1 chunk dengan base64 besar).
+  - Dilaksana 2026-12-06: 4/4 ujian merah pada bundle semasa (base64 besar, wasm tiada, entry ada rapier, 1 chunk). Nota: `npx` tidak boleh di-spawn pada Windows — ujian panggil `node_modules/vite/bin/vite.js` secara terus.
 - [ ] **2.** Tulis `scripts/salin-wasm.mjs` + sambung ke `prebuild`. *Test: `public/rapier_wasm3d_bg.wasm` wujud, saiz 1,569,397.*
 - [ ] **3.** Tambah plugin `rapier-wasm-external` + `RAPIER_WASM_URL` dalam `vite.config.ts`. *Test: tiada base64 ≥ 100k dalam sebarang chunk.*
 - [ ] **4.** Tambah `manualChunks` (three/react/rapier). *Test: ≥ 3 chunk JS.*
