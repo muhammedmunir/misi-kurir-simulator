@@ -151,13 +151,13 @@ Checked 205 files in 125ms. No fixes applied.
   48 passed (13.8m)          <- npm run test:e2e --workers=3, 12 skipped, exit 0
 ```
 
-## 10. Percanggahan nombor
+## 10. Nombor pelan Rapier — DISEHKAN 2026-12-06
 
-Pemilik menetapkan pelan bundle/wasm Rapier = **045**. Tetapi `plans/HALA-TUJU.md` baris 045 sudah diisi oleh "Dokumen seni bina online (tanpa kod)". Pelan Rapier dengan itu diberi **046** dan "Dokumen seni bina online" kekal 045. **Perlu pengesahan pemilik** — jika pemilik mahu Rapier = 045, baris 045 sedia ada perlu dinombor semula.
+Pemilik mengesahkan **046** untuk pelan bundle/wasm Rapier. "Dokumen seni bina online" kekal 045. `MAXGEN.md` dipadam atas arahan pemilik; semua isinya sudah ada dalam fail ini.
 
 ## 11. Yang belum dibuat
 
-- Pelan bundle/wasm Rapier (046) — belum dimulakan.
+- Pelan bundle/wasm Rapier (046) — pelan ditulis dalam `plans/046-rapier-wasm.md`, kerja belum dimulakan.
 - Ujian telefon Redmi 9 dan 3–5 pemain sebenar melalui pautan web.
 - `npx knip` gagal dalam persekitaran ini (`Cannot find module './parser.wasi.cjs'` — cache npx rosak); knip tiada dalam `package.json`. Sambungan kod disahkan dengan `grep -rn`, bukan knip.
 - `mini-characters.spec.ts` gagal **sebelum** pelan ini (dibuktikan pada commit bersih 85439a4 dalam worktree baca-sahaja: `page.waitForResponse` timeout pada baris 36). Bukan akibat pelan 040.
