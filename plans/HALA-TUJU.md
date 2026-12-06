@@ -37,7 +37,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | Pakej | Isi |
 |---|---|
 | 045 | Dokumen seni bina online (tanpa kod): bilik 20–30 pemain, pelayan hanya menyampaikan kedudukan pemain berdekatan 5–10 kali sesaat, pengesahan wang dan penghantaran di pelayan, perkhidmatan bayar-ikut-guna (Cloudflare Durable Objects atau Supabase Realtime) |
-| 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) |
+| 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
 ## Senarai idea (belum dijadualkan)
