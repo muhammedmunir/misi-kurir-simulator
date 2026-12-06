@@ -1,6 +1,6 @@
 # Pelan 046 — Asingkan wasm Rapier + pecah chunk
 
-**Status: LANGKAH 1/7 SELESAI.** Nombor disahkan pemilik 2026-12-06 (046, bukan 045 — baris 045 `plans/HALA-TUJU.md` sudah diisi "Dokumen seni bina online").
+**Status: SELESAI (7/7, 2026-12-07).** Nombor disahkan pemilik 2026-12-06 (046, bukan 045 — baris 045 `plans/HALA-TUJU.md` sudah diisi "Dokumen seni bina online").
 
 ## 1. Matlamat
 
@@ -114,8 +114,19 @@ Probe ada di `.probe/probe5.mjs` (jangan commit — buang sebelum siap).
   - Dilaksana 2026-12-06: 4 chunk JS — entry 188.43 kB, react 223.23 kB, rapier 422.25 kB, three 694.21 kB. Ujian bundle 4/4 hijau.
 - [x] **5.** Lazy-load `GameScene3D` dalam `src/app.tsx`. *Test: chunk entry tiada rapier.*
   - Dilaksana 2026-12-07: `React.lazy` + `Suspense`; chunk `GameScene3D-*.js` (67.90 kB) terpisah, entry turun 188.43 → 122.96 kB. Ujian bundle 4/4 hijau; `muat-semula-segera` (fizik) hijau. PENING: entry masih ada import statik `react`/`three` (dibundel bersama zustand oleh Rollup) — itu dijangka dan tidak memuat kod fizik Rapier; bukti sebenar ialah chunk `GameScene3D` + `rapier` terpisah dan ujian fizik. Ujian e2e fizik lain (kenderaan, naik-turun-motor) GAGAL dengan angka sama pada commit sebelum 046 (4bb7abe, diuji dalam worktree) — pre-existing, bukan akibat pelan ini.
-- [ ] **6.** Ukur semula, banding dengan §2, rekod dalam fail ini.
-- [ ] **7.** Gelung penuh + commit pada `master`.
+- [x] **6.** Ukur semula, banding dengan §2, rekod dalam fail ini.
+  - Dilaksana 2026-12-07 (`dist-final/`, `vite build --outDir dist-final --emptyOutDir`):
+
+    | Item | Sebelum (§2) | Selepas |
+    |---|---|---|
+    | Chunk JS | 1 chunk | **5 chunk** (entry, react, rapier, three, GameScene3D) |
+    | Saiz JS | 3.46 MB (gzip 1,233.06 kB) | **1.46 MB** (gzip **415.94 kB**) |
+    | Wasm | base64 2.00 MB inline dalam JS | **aset binari** `rapier_wasm3d_bg.wasm`, 1,569,397 bait, `fetch` semasa init fizik |
+    | Muat turun pertama (menu) | 1,233.06 kB gzip (semua JS) | **111.23 kB gzip** (entry 40.65 + react 67.64 + CSS 2.94) |
+
+    Pecahan gzip: entry 40.65 kB, react 67.64 kB, rapier 110.09 kB, three 174.21 kB, GameScene3D 23.36 kB. Chunk rapier + three + GameScene3D (307.66 kB gzip + wasm) hanya dimuat apabila `Scene.GAME`.
+- [x] **7.** Gelung penuh + commit pada `master`.
+  - Dilaksana 2026-12-07: `tsc --noEmit` lulus; `biome check` 205 fail, tiada pembetulan; vitest `Test Files 71 passed (71)` / `Tests 773 passed (773)`; `playwright test tests/e2e/bundle.spec.ts` → `8 passed (29.2s)` (4 ujian × 2 worker). Folder binaan sementara (`dist-final`, `dist-bundle-test-*`) dan `.probe/` dibuang.
 
 ## 9. Yang TIDAK dibuat dalam pelan ini
 
