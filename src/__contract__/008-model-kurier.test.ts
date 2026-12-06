@@ -94,7 +94,8 @@ describe("courierClip", () => {
 
 describe("PlayerController", () => {
   it("kurier berjalan dan penunggang memakai CharacterGLB; barang di tangan kelihatan", () => {
-    expect(playerSrc.match(/<CharacterGLB model="courier"/g)?.length).toBe(2);
+    // Pelan 039 (dipinda oleh perancang): atribut JSX boleh dipecah ke baris baharu oleh pemformat.
+    expect(playerSrc.match(/<CharacterGLB\s+model="courier"/g)?.length).toBe(2);
     expect(playerSrc).toMatch(/pickClip=\{pickRiderClip\}/);
     expect(playerSrc).toMatch(/<ScooterGLB \/>/);
     expect(playerSrc).toMatch(/carryKind\(held\)/);

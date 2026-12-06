@@ -127,7 +127,8 @@ describe("sambungan dalam permainan", () => {
   });
 
   it("PlayerController: penunggang guna riderTargets + solveTwoBoneIK dengan steer motor semasa", () => {
-    expect(playerSrc).toMatch(/from "\.\/rider-ik"/);
+    // Pelan 039 (dipinda oleh perancang): modul player/ boleh mengimport ../rider-ik terus.
+    expect(playerSrc).toMatch(/from "\.\.?\/rider-ik"/);
     expect(playerSrc).toMatch(/riderTargets\(\s*motorSteer/);
     expect(playerSrc).toMatch(/solveTwoBoneIK\(/);
     expect(playerSrc).toMatch(/afterAnimate=\{/);
