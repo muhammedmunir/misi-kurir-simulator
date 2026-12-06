@@ -68,7 +68,7 @@ export function createSettings(): GameSettings {
 export const DEFAULT_VEHICLES: Vehicle[] = [
   {
     id: "gen-2-matic",
-    name: "Motor Matic Gen-2",
+    name: "Skuter Gen-2",
     type: "matic",
     price: VEHICLE_PRICES.matic,
     specs: {

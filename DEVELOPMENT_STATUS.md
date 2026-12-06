@@ -26,6 +26,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 |------|--------|---------|
 | Navigasi menu → permainan | Tested | Dibaiki `dc5d761`; disahkan di Chrome |
 | Scene 3D: tanah, jalan, bangunan | Tested | Jalan dan bangunan Kenney; blok perumahan, kedai dan perabot jalan (Pelan 023) |
+| Seni bina kod pemain (039) | Tested | Pelan 039 (DONE): `src/components/3d/PlayerController.tsx` 901 baris dipecah kepada 15 modul dalam `src/components/3d/player/`; `PlayerController.tsx` tinggal 174 baris (rujukan mesh, JSX dan satu `useFrame` yang memanggil `stepPlayerFrame`). Tiada ciri baharu dan tiada perubahan tingkah laku: 69 fail ujian / 739 ujian lulus tanpa pindaan jangkaan. Draw call purata semasa memandu 71.8 (039) berbanding 72.2 (037); FPS purata 216.1 lwn 216.7 — dalam ±2 draw call dan < 5% FPS. |
 | Karakter berjalan/berlari | Tested | Pelan 035 (DONE): berjalan secara lalai; tahan `Shift` atau butang `Lari` untuk berlari apabila stamina mencukupi. Animasi mengikut anjakan sebenar selepas perlanggaran. Meter stamina dan notis letih disemak dengan NVDA. Desktop Chrome dan emulasi Pixel 7 lulus; telefon fizikal tidak diuji untuk pelan ini. |
 | Optimasi watak Mixamo | Tested | Pelan 017: geometri berkulit dikurangkan, tekstur penerima dikecilkan dan penerima ditapis ikut paket aktif. Pose berjalan, menunggang dan penerima di pintu disemak dalam Chrome. |
 | Gaya watak (031/032) | Tested | Pemilik memilih watak low-poly Quaternius (Universal Base Characters + animasi UAL1/UAL2, CC0) sebagai lalai, menggantikan Mixamo. Model di-commit dengan `public/models/quaternius/SOURCES.md`; `?watak=asal` jatuh balik ke Quaternius bila fail Mixamo tiada. Kotak, timbunan dan guni dipegang dua tangan di hadapan dada (tapak tangan ≤ 2.6 cm, gegaran ≤ 1.2 cm dalam 32 bingkai); naik/turun motor beranimasi ~0.8 s. Disahkan dalam salinan repo tanpa Mixamo, Chrome desktop dan emulasi Pixel 7. |
@@ -45,6 +46,8 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Ciri | Status | Catatan |
 |------|--------|---------|
 | Grid jalan bandar kecil | Tested | Satu kawasan; jalan utara–selatan kini rata (B29, Pelan 009) |
+| Jalan lingkar dan sempadan dunia (037) | Tested | `WORLD_RING = 160` dengan lebar 12 m; setiap jalan grid berakhir pada simpang T di lingkar, jubin di luar lingkar dibuang. `worldBoundary()` menambah empat kotak halangan pada ±169 dengan kedalaman 20 m, dan `restoreWorld` mengepung kedudukan serta motor pada ±166 supaya simpanan lama yang di luar sempadan masuk ke dalam dunia. Tepi semula jadi: hutan pokok di utara, sungai berpagar di timur, ladang sawit di selatan, bukit di barat (`WorldEdges.tsx`). Motor dipandu lurus ke utara tersekat pada z = 168.30 pada kedua-dua profil; jalan lingkar boleh dipandu sepenuhnya (304.53 m dalam 30 s, tanpa tersangkut). |
+| Bahasa Melayu Malaysia (037) | Tested | Semua teks paparan (HUD, panel, butang, mesej, `aria-label`, tajuk halaman, manifest) dalam BM: `paket` → `parsel`, `meja sortir` → `meja isihan`, `Motor Matic Gen-2` → `Skuter Gen-2`, `berangkat` → `bertolak`. Id dalaman (`"titip"`, `"matic"`, `"truk"`, `"sortir"`) tidak ditukar. Kontrak 037 menyekat 17 perkataan Indonesia dalam `src/`. |
 | Bangunan, rumah dan pokok Kenney | Tested | Pelan 025: rumah dan bangunan komersial menggunakan dimensi asli GLB × 7.8 pada semua paksi. Kotak kamera dan perlanggaran ikut saiz model; kepadatan blok dan laluan ke pintu kekal lulus kontrak Pelan 023. |
 | Kawasan bersambung (perumahan, kampung, dll.) | Not started | |
 | Navigasi / minimap | Tested | Anak panah dan minimap (Pelan 010); E2E minimap tidak menutup butang |
@@ -54,7 +57,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 | Ciri | Status | Catatan |
 |------|--------|---------|
-| Gudang 3D (bangunan, rak, meja sortir) | Tested | Dinding zink, pintu gulung, papan tanda PUSAT POS KURIR dan van penghantaran (Pelan 023); halangan gudang Pelan 007 dikekalkan. |
+| Gudang 3D (bangunan, rak, meja isihan) | Tested | Dinding zink, pintu gulung, papan tanda PUSAT POS KURIR dan van penghantaran (Pelan 023); halangan gudang Pelan 007 dikekalkan. Pelan 037: bumbung zink bertutup penuh dan legap dari luar, kekal legap pada malam (22:00), dan masih kelihatan dari dalam pada paras mata di meja isihan. |
 | Imbas (simulasi), muat, kapasiti berat/isipadu, berangkat | Tested | Ujian unit + Chrome: paket ke-5 ditolak pada 20/20 unit |
 | Manifest | Tested | Dibuka pada muatan pertama, ditutup di meja gudang dengan ringkasan (Langkah 6, `2600f2f`); E2E |
 
@@ -94,8 +97,9 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Ciri | Status | Catatan |
 |------|--------|---------|
 | Semua ciri | Not started | Model 3D, animasi, audio, service worker, Cloudflare deploy |
+| Terbit di GitHub Pages (037) | Implemented | `vite.config.ts` membaca `VITE_BASE_PATH`; `index.html` dan `manifest.json` memakai `%BASE_URL%` dan laluan relatif `./`; `assetUrl()` dalam `src/lib/asset-url.ts` memetakan setiap URL aset (`/models/...`) kepada `BASE_URL`. Kontrak 037 menyemak setiap `useGLTF`, `useGLTF.preload` dan `fetch` dalam `src/` melalui `assetUrl`. `.github/workflows/` menambah alur terbit. **Belum diukur:** `favicon.svg`, `apple-touch-icon.png`, `icon-192.png` dan `icon-512.png` dirujuk tetapi tiada dalam repo (lihat `BUG_TRACKER.md`); Pages belum dihidupkan oleh pemilik. |
 
 ---
 
-**Kemas kini terakhir:** 2026-12-05 (Pelan 036: basikal, Pengedar dan stesen isi minyak/cas)
+**Kemas kini terakhir:** 2026-12-06 (Pelan 039: `PlayerController.tsx` dipecah kepada modul `player/`)
 **Versi:** 0.0.0-alpha

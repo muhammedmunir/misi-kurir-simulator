@@ -27,7 +27,7 @@ export function startAutosave(backend: SaveBackend): () => void {
       return;
     }
 
-    // Simpan kemajuan misi bersama penanda paket, sebelum serahan selesai.
+    // Simpan kemajuan misi bersama penanda parsel, sebelum serahan selesai.
     if (
       state.session.handover?.codCollected &&
       !prev.session.handover?.codCollected &&
@@ -39,7 +39,7 @@ export function startAutosave(backend: SaveBackend): () => void {
       return;
     }
 
-    // Bandarkan senarai id:status untuk paket berstatus delivered/failed/returned
+    // Bandarkan senarai id:status untuk parsel berstatus delivered/failed/returned
     const toIdStatus = (session: Pick<DeliverySession, "cargo">): string => {
       return session.cargo
         .filter((p) => p.status === "delivered" || p.status === "failed" || p.status === "returned")

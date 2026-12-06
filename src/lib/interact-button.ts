@@ -22,7 +22,7 @@ export function getInteractButtonInfo(session: DeliverySession, now: number): Bu
   if (zone.type === "pickup") {
     if (session.phase === "returning") {
       const hasFailed = session.cargo.some((p) => p.status === "failed");
-      if (hasFailed) return { label: "PULANGKAN PAKET", enabled: true };
+      if (hasFailed) return { label: "PULANGKAN PARSEL", enabled: true };
       return { label: "TUTUP MANIFEST", enabled: true };
     }
     if (session.phase === "delivering") return { label: "Hantar dulu", enabled: false };
@@ -33,10 +33,10 @@ export function getInteractButtonInfo(session: DeliverySession, now: number): Bu
   const deliverable = deliverableAt(session, zone);
   if (deliverable) {
     if (!(session.carry ?? []).includes(deliverable.id)) return { label: "AMBIL DI MOTOR", enabled: false };
-    return { label: "SERAH PAKET", enabled: true, needsOnFoot: true };
+    return { label: "SERAH PARSEL", enabled: true, needsOnFoot: true };
   }
   if (session.phase === "delivering") return { label: "Bukan sini", enabled: false };
-  return { label: "Tiada paket", enabled: false };
+  return { label: "Tiada parsel", enabled: false };
 }
 
 export interface MotorContext {
@@ -48,7 +48,7 @@ export interface MotorContext {
   speed: number;
   /** Kurier memegang barang (mesti diletak dalam motor sebelum menunggang). */
   carrying?: boolean;
-  /** Ada paket dalam motor untuk alamat berdekatan. */
+  /** Ada parsel dalam motor untuk alamat berdekatan. */
   canTake?: boolean;
 }
 
@@ -74,9 +74,9 @@ export function getActionButton(delivery: ButtonInfo, motor: MotorContext): Butt
   }
   if (motor.nearMotor) {
     if (motor.carrying) return { label: "LETAK DALAM MOTOR", enabled: true };
-    if (motor.canTake) return { label: "AMBIL PAKET", enabled: true };
-    return { label: `NAIK ${vehicle}`, enabled: true };
+    if (motor.canTake) return { label: "AMBIL PARSEL", enabled: true };
   }
   if (motor.atPump) return { label: "ISI MINYAK / CAS", enabled: true };
+  if (motor.nearMotor) return { label: `NAIK ${vehicle}`, enabled: true };
   return delivery;
 }

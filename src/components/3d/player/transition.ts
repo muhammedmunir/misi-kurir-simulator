@@ -1,0 +1,106 @@
+/**
+ * Naik dan turun motor (Pelan 039).
+ *
+ * Semasa peralihan, kamera bergerak dari kedudukan lama ke tempat duduk (atau
+ * sebaliknya) dan pose penunggang dicampurkan dengan pose berjalan. Modul ini
+ * memiliki `transition`, `seatBlend` dan `transitionHeading` dalam keadaan
+ * pemain, serta `toggleMotor` sebagai satu-satunya tempat naik/turun berlaku.
+ */
+import { PARKING_BOXES } from "@/lib/delivery-system";
+import { useDeliveryStore } from "@/store/delivery";
+import { canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
+import { Vector3 } from "three";
+import { MOTOR_TRANSITION_S, motorTransitionProgress } from "../motor-transition";
+import { PLAYER_RADIUS, angleDelta, resolveCircle } from "../world-collision";
+import { COLLIDERS } from "./colliders";
+import { GROUND_Y, MOTOR_Y } from "./constants";
+import { clearSprintInput } from "./input";
+import { playerMutable, stopped } from "./state";
+import { flushVehicleDistance } from "./vehicle";
+
+/** Kadar kamera menyusul ke sisi motor semasa naik (m/s). */
+const APPROACH_SPEED = 2.5;
+
+/** Naik atau turun motor; tidak melakukan apa-apa apabila belum boleh. */
+export function toggleMotor(): void {
+  const s = playerMutable;
+  if (s.onFoot) {
+    if (!canMount(s.pos, s.motor)) return;
+    const beside = resolveCircle(dismountPosition(s.motor), PLAYER_RADIUS, COLLIDERS);
+    const side = new Vector3(beside.x, GROUND_Y, beside.z);
+    const start = s.pos.clone();
+    const approachTime = start.distanceTo(side) / APPROACH_SPEED;
+    s.onFoot = false;
+    clearSprintInput();
+    s.motor.speed = 0;
+    s.pos.set(s.motor.x, MOTOR_Y, s.motor.z);
+    s.transition = { kind: "mounting", elapsed: 0, start, side, end: s.pos.clone(), approachTime };
+    s.transitionPosition.copy(start);
+    s.transitionHeading = s.viewYaw;
+    s.seatBlend = 0;
+    return;
+  }
+  if (!canDismount(s.motor.speed)) {
+    useDeliveryStore.getState().notify("Berhenti dulu sebelum turun motor", Date.now());
+    return;
+  }
+  flushVehicleDistance();
+  const start = s.pos.clone();
+  s.onFoot = true;
+  s.motor.speed = 0;
+  const step = dismountPosition(s.motor);
+  const safe = resolveCircle(step, PLAYER_RADIUS, COLLIDERS);
+  s.pos.set(safe.x, GROUND_Y, safe.z);
+  s.vel = stopped;
+  s.footSpeed = 0;
+  s.viewYaw = s.motor.heading;
+  s.transition = { kind: "dismounting", elapsed: 0, start, end: s.pos.clone() };
+  s.transitionPosition.copy(start);
+  s.transitionHeading = s.motor.heading;
+  s.seatBlend = 1;
+}
+
+/** Tamatkan peralihan yang sedang berjalan; rekod parkir bila turun. */
+export function finishMotorTransition(): void {
+  const active = playerMutable.transition;
+  if (!active) return;
+  playerMutable.transition = null;
+  if (active.kind === "dismounting") {
+    useDeliveryStore.getState().recordParking(checkParking(playerMutable.motor, PARKING_BOXES), Date.now());
+  }
+}
+
+/** Hasil satu langkah peralihan; jenis ini tidak dieksport kerana hanya digunakan di sini. */
+type TransitionFrame = {
+  /** Kamera sedang menyusul ke sisi motor, belum sampai ke tempat duduk. */
+  approaching: boolean;
+  /** Permalihan 0..1; 1 ertikan peralihan selesai. */
+  progress: number;
+};
+
+/**
+ * Satu langkah peralihan naik/turun. Kedudukan kamera, pose duduk dan arah
+ * pandangan dikemas kini di sini; pemanggil hanya menyalin ke mesh.
+ */
+export function stepTransition(dt: number): TransitionFrame {
+  const s = playerMutable;
+  const active = s.transition;
+  if (!active) return { approaching: false, progress: 1 };
+  const mounting = active.kind === "mounting";
+  const duration = mounting ? MOTOR_TRANSITION_S.mount : MOTOR_TRANSITION_S.dismount;
+  active.elapsed += dt;
+  const approachTime = mounting ? active.approachTime : 0;
+  const approaching = active.elapsed < approachTime;
+  const progress = motorTransitionProgress(active.elapsed - approachTime, duration);
+  if (mounting && approaching) {
+    s.transitionPosition.lerpVectors(active.start, active.side, active.elapsed / approachTime);
+  } else {
+    s.transitionPosition.lerpVectors(mounting ? active.side : active.start, active.end, progress);
+  }
+  s.seatBlend = mounting ? progress : 1 - progress;
+  const turn = motorTransitionProgress(active.elapsed, approachTime || duration / 2);
+  s.transitionHeading = mounting ? s.viewYaw + angleDelta(s.motor.heading, s.viewYaw) * turn : s.motor.heading;
+  s.lastThrottle = 0;
+  s.footSpeed = approaching ? APPROACH_SPEED : 0;
+  return { approaching, progress };
+}

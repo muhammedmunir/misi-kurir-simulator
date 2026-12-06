@@ -7,7 +7,7 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await page.addInitScript(() => { Math.random = () => 0.1; });
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+  await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   const state = () => page.evaluate(() => window.__mks?.state());
   const read = () => page.evaluate(() => {
@@ -53,13 +53,13 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   };
   const before = (await read()).player.money;
   await act("BUKA GUDANG");
-  const panel = page.getByRole("region", { name: "Gudang: meja sortir" });
+  const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   await expect(panel.getByText("EKSPRES", { exact: true }).first()).toBeVisible();
   for (let i = 0; i < 2; i++) {
     await panel.getByRole("button", { name: "Imbas", exact: true }).first().click();
     await panel.getByRole("button", { name: "Muat", exact: true }).first().click();
   }
-  await panel.getByRole("button", { name: "Berangkat (2 paket)" }).click();
+  await panel.getByRole("button", { name: "Bertolak (2 parsel)" }).click();
   await expect(page.getByRole("timer", { name: /Baki masa ekspres: \d\d:\d\d/ })).toBeVisible();
   await shot("hud-ekspres");
   const [first, second] = (await state())!.cargo;
@@ -72,12 +72,12 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await act("LETAK DALAM MOTOR");
   await page.evaluate((id) => window.__mks!.parkAt(id), first.target);
   for (const [index, packet] of [first, second].entries()) {
-    if (index > 0) await walk(true, "AMBIL PAKET");
-    await act("AMBIL PAKET");
+    if (index > 0) await walk(true, "AMBIL PARSEL");
+    await act("AMBIL PARSEL");
     const held = (await state())!.carry[0];
     await page.evaluate(() => window.__mks!.setNextCustomer("home"));
-    await walk(false, "SERAH PAKET");
-    await act("SERAH PAKET");
+    await walk(false, "SERAH PARSEL");
+    await act("SERAH PARSEL");
     const handover = page.getByRole("dialog", { name: "Panel Serah Terima" });
     await expect(handover.getByRole("button", { name: "Ambil bukti", exact: true })).toBeEnabled();
     const press = async (name: string) => {
@@ -90,7 +90,7 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     const banknote = packet.cod <= 20 ? 20 : packet.cod <= 50 ? 50 : 100;
     await press(`Baki ${(banknote - packet.cod).toFixed(2)}`);
     await expect(handover.getByText(/^COD diterima:/)).toBeVisible();
-    await press("Serahkan paket");
+    await press("Serahkan parsel");
     await expect.poll(async () => (await state())?.cargo.find((p) => p.id === held)?.status).toBe("delivered");
     const { player, career } = await read();
     expect(player.money).toBeCloseTo(before + 4.73 * (index + 1) + (index === 1 ? 8 : 0), 2);
@@ -120,7 +120,7 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     expect(autosavedAt).toBeGreaterThan(0);
     const manualSaveTime = await page.evaluate((previous) => Math.max(Date.now(), previous + 1), autosavedAt);
     await page.clock.setFixedTime(manualSaveTime);
-    const notice = "Paket telah diserahkan.";
+    const notice = "Parsel telah diserahkan.";
     // Melalui __mks supaya keadaan ditukar pada stor yang sama dengan aplikasi.
     await page.evaluate((text) => window.__mks!.showCompleteMessage(text), notice);
     const deliveryNotice = page.getByText(`✅ ${notice}`, { exact: true });
@@ -137,12 +137,12 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   expect((await read()).career).toEqual(completed.career);
 });
 
-test("Meja Sortir potret dan butang terakhir Bengkel landskap", async ({ page, isMobile }) => {
+test("Meja Isihan potret dan butang terakhir Bengkel landskap", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Semakan susun atur dan input sentuh telefon");
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto("/?touch=1");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+  await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
   await page.evaluate(() => {
@@ -150,7 +150,7 @@ test("Meja Sortir potret dan butang terakhir Bengkel landskap", async ({ page, i
     window.__mks!.goTo("zone-pickup-1");
   });
   await page.getByRole("button", { name: "BUKA GUDANG", exact: true }).tap();
-  const panel = page.getByRole("region", { name: "Gudang: meja sortir" });
+  const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   const header = panel.locator(".wh-panel__head");
   const top = (await header.boundingBox())!.y;
   await panel.evaluate((el) => { el.scrollTop = 120; });

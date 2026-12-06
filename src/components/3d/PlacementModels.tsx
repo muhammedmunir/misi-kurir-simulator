@@ -32,12 +32,11 @@ export function PlacementModels({ data }: { data: ReturnType<typeof batchPlaceme
 
   useLayoutEffect(() => {
     const matrix = new Matrix4();
-    batches.forEach(([model, batch], i) => {
+    batches.forEach(([, batch], i) => {
       const mesh = meshes.current[i];
       if (!mesh) return;
       batch.placements.forEach((p, j) => {
         fitMatrix(models[i].box, p, matrix);
-        if (model.endsWith("/detail-awning-wide")) matrix.elements[13] += 2.65;
         mesh.setMatrixAt(j, matrix);
       });
       mesh.instanceMatrix.needsUpdate = true;

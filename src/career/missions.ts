@@ -25,7 +25,7 @@ const templates: ReadonlyArray<Omit<Mission, "progress">> = [
 ];
 
 export const missionLabels: Record<MissionEvent, string> = {
-  delivered: "Hantar paket",
+  delivered: "Hantar parsel",
   parkedProper: "Parkir dalam kotak",
   codCollected: "Kutip bayaran COD",
   expressOnTime: "Hantar ekspres tepat masa",

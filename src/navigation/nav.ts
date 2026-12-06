@@ -53,7 +53,7 @@ export function formatDistance(m: number): string {
  * Tentukan sasaran navigasi semasa dari sesi penghantaran.
  *
  * - `complete` → null (tiada sasaran)
- * - `delivering` → zon alamat paket seterusnya (guna `nextTargetZone`)
+ * - `delivering` → zon alamat parsel seterusnya (guna `nextTargetZone`)
  * - `idle` / `loading` → meja gudang (zon `pickup`)
  */
 export function currentNavTarget(session: DeliverySession): DeliveryZone | null {

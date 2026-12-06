@@ -1,0 +1,115 @@
+/**
+ * Fizik kenderaan + tenaga (Pelan 039).
+ *
+ * `stepVehicle` menggerakkan motor mengikut `stepMotor`, menyelesaikan
+ * perlanggaran dengan dunia dan trafik, mengira jarak yang diukur untuk
+ * tenaga, dan memaklumkan notis langgar. Notis tenaga rendah diproses oleh
+ * `flushVehicleDistance` (dipanggil daripada stor, bukan di sini).
+ */
+import { liveTrafficRects } from "@/lib/npc-traffic";
+import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
+import { consumeEnergy, energySpeedFactor, lowEnergyPercent } from "@/vehicles/energy";
+import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
+import { activeVehicleOf } from "@/vehicles/garage";
+import { MOTOR_PHYS, stepMotor } from "@/vehicles/motor-physics";
+import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
+import { isRaining } from "@/world/daytime";
+import { MOTOR_RADIUS, resolveCircle } from "../world-collision";
+import { COLLIDERS } from "./colliders";
+import { MOTOR_Y } from "./constants";
+import type { PlayerInput } from "./input";
+import { playerMutable } from "./state";
+
+/** Jarak minimum (m) sebelum notis tenaga dipaparkan. */
+const NOTICE_METRES = 50;
+
+/** Notis tenaga rendah: kosongkan jarak terkumpul dan beritahu pemain. */
+export function flushVehicleDistance(): void {
+  const s = playerMutable;
+  if (s.vehicleMetres === 0) return;
+  const metres = s.vehicleMetres;
+  s.vehicleMetres = 0;
+  if (useGameStateStore.getState().drainActive(metres)) {
+    const model = modelOf(useGameStateStore.getState().activeVehicleId);
+    useDeliveryStore
+      .getState()
+      .notify(
+        model?.energy === "petrol" ? "Minyak hampir habis — isi di stesen" : "Bateri lemah — cas di gudang atau stesen",
+        Date.now(),
+      );
+  }
+}
+
+/** Hasil satu langkah pemanduan; jenis ini tidak dieksport kerana hanya digunakan di sini. */
+type VehicleResult = {
+  /** Jarak yang diukur bingkai ini (m), untuk animasi roda basikal. */
+  metres: number;
+};
+
+/** Satu langkah pemanduan; `dt` sudah diklimkan (maks 0.05). */
+export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): VehicleResult {
+  const s = playerMutable;
+  const motor = s.motor;
+  s.lastThrottle = input.forward;
+  const { settings, worldMinutes, vehicles, activeVehicleId } = useGameStateStore.getState();
+  const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+  const model = modelOf(activeVehicleId);
+  const next = stepMotor(
+    { speed: motor.speed, heading: motor.heading, steer: s.motorSteer, lean: s.motorLean },
+    { throttle: input.forward, steer: input.right, handBrake: input.brake },
+    dt,
+    isRaining(settings.rainMode, worldMinutes),
+    vehicle &&
+      model && {
+        speedFactor:
+          (model.topSpeed / MOTOR_PHYS.maxSpeed) *
+          energySpeedFactor(model, consumeEnergy(model, vehicle.fuel, s.vehicleMetres), vehicle.specs.fuelCapacity),
+        accelFactor: vehicle.specs.acceleration / SCOOTER_BASE_ACCEL,
+      },
+  );
+  motor.speed = next.speed;
+  motor.heading = next.heading;
+  s.motorSteer = next.steer;
+  s.motorLean = next.lean;
+
+  // Move motor; the rider (and camera target) moves with it
+  const { x: prevX, z: prevZ } = motor;
+  motor.x += Math.sin(motor.heading) * motor.speed * dt;
+  motor.z += Math.cos(motor.heading) * motor.speed * dt;
+  const solved = resolveCircle(motor, MOTOR_RADIUS, COLLIDERS);
+  if (solved.hit) {
+    motor.x = solved.x;
+    motor.z = solved.z;
+    motor.speed *= 0.5; // hentaman: hilang separuh laju
+  }
+  const hitCar = resolveCircle(motor, MOTOR_RADIUS, liveTrafficRects());
+  if (hitCar.hit) {
+    motor.x = hitCar.x;
+    motor.z = hitCar.z;
+    const now = Date.now();
+    if (Math.abs(motor.speed) > 4 && now - s.lastCrashNotice > 2500) {
+      s.lastCrashNotice = now;
+      useDeliveryStore.getState().notify("Hati-hati! Anda melanggar kenderaan", now);
+    }
+    motor.speed *= 0.2;
+  }
+  s.pos.set(motor.x, MOTOR_Y, motor.z);
+
+  const metres = Math.hypot(motor.x - prevX, motor.z - prevZ);
+  if (!bicycle && vehicle && model && model.energy !== "manusia") {
+    s.vehicleMetres += metres;
+    const capacity = vehicle.specs.fuelCapacity;
+    const remaining = consumeEnergy(model, vehicle.fuel, s.vehicleMetres);
+    const crossed = (threshold: number) => vehicle.fuel >= threshold && remaining < threshold;
+    if (
+      s.vehicleMetres >= NOTICE_METRES ||
+      crossed((capacity * lowEnergyPercent(model.energy)) / 100) ||
+      crossed(capacity * STATION_GUIDANCE_FRACTION)
+    ) {
+      flushVehicleDistance();
+    }
+  }
+  return { metres };
+}

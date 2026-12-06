@@ -14,10 +14,14 @@ export function stationWithin(point: Point, radius?: number) {
 }
 
 /** Pulau di antara dua pam, bukan seluruh kawasan parkir. */
-export function stationAtPump(point: Point) {
+function stationAtPump(point: Point) {
   return FUEL_STATIONS.find(
     ({ position }) => Math.abs(point.x - position.x) <= 1.65 && Math.abs(point.z - position.z) <= 1.25,
   );
+}
+
+export function pumpFor(point: Point, { full, human }: { full: boolean; human: boolean }) {
+  return full || human ? undefined : stationAtPump(point);
 }
 
 export const useFuelStation = create<{ station: FuelStation | null }>(() => ({ station: null }));

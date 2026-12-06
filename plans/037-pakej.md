@@ -1,6 +1,6 @@
 # Pelan 037 — Pakej penuh: sedia untuk dimainkan (sempadan dunia, bumbung gudang, Bahasa Melayu, terbit di web)
 
-**Status: DILULUSKAN (perancang, 2026-12-05).** Asas: master `d0765de` (036 sudah di-merge). Kontrak `src/__contract__/037-sedia-main.test.ts` dan pindaan kontrak sedia ada sudah ditulis (lihat "Kontrak dan pindaan"). Sebelum mula, kontrak yang gagal hanyalah yang menunggu kerja pakej ini.
+**Status: DONE (2026-12-06, commit `5d68a2d` pada `c9/037-pakej`; belum di-merge).** Diluluskan (perancang, 2026-12-05). Asas: master `d0765de` (036 sudah di-merge). Kontrak `src/__contract__/037-sedia-main.test.ts` dan pindaan kontrak sedia ada sudah ditulis (lihat "Kontrak dan pindaan"). Sebelum mula, kontrak yang gagal hanyalah yang menunggu kerja pakej ini.
 
 Pelaksana: **C9, dari mula hingga akhir, tanpa berhenti di tengah.** Penyemak: Claude, **sekali di hujung**. Lihat `plans/HALA-TUJU.md` untuk kedudukan pakej ini.
 

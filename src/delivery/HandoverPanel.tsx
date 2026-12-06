@@ -67,12 +67,12 @@ export function HandoverPanel() {
               style={{ minHeight: 48, marginBottom: 8 }}
               onClick={() => confirmHandover(now)}
             >
-              Titip pada jiran
+              Tinggal pada jiran
             </button>
           )}
         </>
       )}
-      {mood === "refuse" && <p className="wh-panel__note">Pelanggan menolak paket</p>}
+      {mood === "refuse" && <p className="wh-panel__note">Pelanggan menolak parsel</p>}
       {canCollect && (
         <>
           {session.interactionMessage === COD_WRONG_CHANGE && (
@@ -120,7 +120,7 @@ export function HandoverPanel() {
             }}
             disabled={!hasProof || !codDone}
           >
-            {mood === "neighbour" ? "Serahkan kepada jiran" : "Serahkan paket"}
+            {mood === "neighbour" ? "Serahkan kepada jiran" : "Serahkan parsel"}
           </button>
         </>
       )}

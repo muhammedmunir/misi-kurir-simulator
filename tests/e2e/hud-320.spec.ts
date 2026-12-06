@@ -6,7 +6,7 @@ for (const [width, height] of [[320, 568], [360, 640], [640, 360]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto("/?touch=1", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Permainan Baru/ }).click();
-    await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+    await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
     await page.getByRole("button", { name: "Mula Misi" }).click();
     await expect(page.locator("canvas[data-engine]")).toBeVisible();
 

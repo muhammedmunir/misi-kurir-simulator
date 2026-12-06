@@ -32,9 +32,9 @@ export interface Packet {
   specialInstructions: string;
   status: PacketStatus;
   history: PacketHistoryEntry[];
-  /** False jika paket COD dititip tanpa kutipan; rekod lama menganggap COD paket dihantar telah dikutip. */
+  /** False jika parsel COD dititip tanpa kutipan; rekod lama menganggap COD parsel dihantar telah dikutip. */
   codCollected?: boolean;
-  /** Kutipan paket ini sudah direkod untuk misi, walaupun serah terima dibatalkan. */
+  /** Kutipan parsel ini sudah direkod untuk misi, walaupun serah terima dibatalkan. */
   codMissionCredited?: boolean;
   createdAt: number;
   updatedAt: number;

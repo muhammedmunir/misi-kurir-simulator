@@ -359,7 +359,7 @@ describe("useDeliveryStore — gelung penuh dengan wang pemain", () => {
     const id = store().session.inbound[0].id;
     store().load(id, 1000);
     expect(store().session.cargo).toHaveLength(0);
-    expect(store().session.interactionMessage).toBe("Imbas paket dahulu");
+    expect(store().session.interactionMessage).toBe("Imbas parsel dahulu");
   });
 
   it("berjalan jauh dari meja menutup panel", () => {

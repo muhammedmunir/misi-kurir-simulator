@@ -11,7 +11,7 @@ export function LoadSavePanel() {
 
   function handleNewGame() {
     if (!playerName.trim()) {
-      setNameError("Sila masukkan nama kurir");
+      setNameError("Sila masukkan nama kurier");
       return;
     }
     if (playerName.trim().length < 2) {
@@ -57,7 +57,7 @@ export function LoadSavePanel() {
         <h3 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "12px" }}>Permainan Baru</h3>
         <input
           type="text"
-          placeholder="Nama kurir..."
+          placeholder="Nama kurier..."
           value={playerName}
           onChange={(e) => {
             setPlayerName(e.target.value);

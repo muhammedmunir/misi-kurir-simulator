@@ -15,9 +15,9 @@ Dikemas kini: 2026-12-05, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | Pakej | Isi | Status |
 |---|---|---|
 | 036 | Kenderaan: basikal permulaan, motor petrol/elektrik tahap 1–3, stesen minyak, Pengedar, tukar kenderaan | Siap (master d0765de) |
-| 037 | Sedia dimainkan: jalan lingkar + sempadan dunia, bumbung gudang, bahasa BM, terbit di web, README | C9 sedang buat (`c9/037-pakej`) |
+| 037 | Sedia dimainkan: jalan lingkar + sempadan dunia, bumbung gudang, bahasa BM, terbit di web, README | Siap (`c9/037-pakej`, 2026-12-06); belum di-merge ke master |
 | 038 | Satu gaya seni: watak dan kenderaan mengikut gaya dunia | Menunggu kelulusan aset pemilik |
-| 039 | Pecah `PlayerController.tsx` (833 baris) kepada modul kecil, tanpa ciri baharu | Pelan sedia (`plans/039-pakej.md`); C9 buat terus selepas 037 |
+| 039 | Pecah `PlayerController.tsx` (901 baris) kepada modul kecil, tanpa ciri baharu | Siap (`c9/039-pakej`, 2026-12-06); belum di-merge ke master |
 | — | Ujian telefon Redmi 9 (Claude, USB) dan 3–5 pemain sebenar melalui pautan web | Selepas 037 diterbitkan |
 | 040 | Baiki berdasarkan maklum balas pemain: kekeliruan, kebosanan, keseimbangan ekonomi | Bergantung pada maklum balas |
 

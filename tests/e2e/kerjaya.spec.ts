@@ -17,7 +17,7 @@ async function startNewGame(page: Page, name: string, isMobile: boolean) {
   });
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill(name);
+  await page.getByPlaceholder("Nama kurier...").fill(name);
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await ready(page);
 }
@@ -37,7 +37,7 @@ async function act(page: Page, isMobile: boolean, label: string) {
 
 /**
  * Selesaikan aliran serah terima yang aktif.
- * - Absent + jiran: klik "Titip pada jiran" (serahan terus, tiada bukti).
+ * - Absent + jiran: klik "Tinggal pada jiran" (serahan terus, tiada bukti).
  * - Absent tanpa jiran: klik "Penerima tiada".
  * - Refuse: klik "Pelanggan menolak".
  * - Home/neighbour: kutip COD (jika ada), ambil bukti, sahkan.
@@ -52,7 +52,7 @@ async function completeHandover(page: Page, packet: { cod: number }) {
       .isVisible({ timeout: 2_000 })
       .catch(() => false)
   ) {
-    const titipBtn = page.getByRole("button", { name: "Titip pada jiran" });
+    const titipBtn = page.getByRole("button", { name: "Tinggal pada jiran" });
     if (await titipBtn.isVisible({ timeout: 1_000 }).catch(() => false)) {
       await titipBtn.click();
     } else {
@@ -64,7 +64,7 @@ async function completeHandover(page: Page, packet: { cod: number }) {
   // Refuse mood
   if (
     await page
-      .locator("dialog:has-text('Pelanggan menolak paket')")
+      .locator("dialog:has-text('Pelanggan menolak parsel')")
       .isVisible({ timeout: 1_000 })
       .catch(() => false)
   ) {
@@ -98,7 +98,7 @@ async function warehouseDispatch(page: Page, isMobile: boolean) {
   await act(page, isMobile, "BUKA GUDANG");
   await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
   await page.getByRole("button", { name: "Muat", exact: true }).first().click();
-  await page.getByRole("button", { name: "Berangkat (1 paket)" }).click();
+  await page.getByRole("button", { name: "Bertolak (1 parsel)" }).click();
 }
 
 async function readPlayer(page: Page) {
@@ -164,7 +164,7 @@ test("bar XP dan nilai reputasi berubah selepas serahan", async ({ page, isMobil
     window.__mks?.goTo(target);
     window.__mks?.setNextCustomer("home");
   }, packet.target);
-  await act(page, isMobile, "SERAH PAKET");
+  await act(page, isMobile, "SERAH PARSEL");
   await completeHandover(page, packet);
 
   await completeDeliveryAndCloseManifest(page, isMobile);
@@ -206,7 +206,7 @@ test("notis naik level kelihatan dan hilang", async ({ page, isMobile }) => {
     window.__mks?.goTo(target);
     window.__mks?.setNextCustomer("home");
   }, packet.target);
-  await act(page, isMobile, "SERAH PAKET");
+  await act(page, isMobile, "SERAH PARSEL");
   await completeHandover(page, packet);
 
   await expect(page.getByText("Naik ke Lv.2")).toBeVisible({ timeout: 5_000 });
@@ -235,7 +235,7 @@ test("muat semula → level, XP dan reputasi kekal, tiada notis naik level", asy
     window.__mks?.goTo(target);
     window.__mks?.setNextCustomer("home");
   }, packet.target);
-  await act(page, isMobile, "SERAH PAKET");
+  await act(page, isMobile, "SERAH PARSEL");
   await completeHandover(page, packet);
 
   // Tunggu autosave selesai sebelum reload.

@@ -36,7 +36,7 @@ export function generateInbound(
     const receiverName = RECEIVER_NAMES[Math.floor(deps.rng() * RECEIVER_NAMES.length)];
     const weight = Math.round((0.5 + deps.rng() * 4.5) * 10) / 10;
     const volume = 2 + Math.floor(deps.rng() * 5);
-    // ~40% paket adalah COD; jumlah RM10.00–RM95.50 dalam gandaan 50 sen.
+    // ~40% parsel adalah COD; jumlah RM10.00–RM95.50 dalam gandaan 50 sen.
     // Turutan gulungan rng adalah kontrak: destinasi, penerima, berat, isi padu, COD?, jumlah.
     const isCod = deps.rng() < 0.4;
     const codAmount = isCod ? 10 + Math.floor(deps.rng() * 172) * 0.5 : 0;
@@ -67,17 +67,17 @@ const canEditLoad = (s: DeliverySession) => s.phase === "idle" || s.phase === "l
 /** Simulated barcode scan: received → sorting → ready_to_dispatch. */
 export function scanPacket(s: DeliverySession, packetId: string, now: number): Outcome {
   const p = s.inbound.find((x) => x.id === packetId);
-  if (!p) return { ok: false, error: "Paket tiada di gudang" };
-  if (p.status !== "received") return { ok: false, error: "Paket sudah diimbas" };
-  const ready = advance(p, ["sorting", "ready_to_dispatch"], "Diimbas dan disortir", now);
+  if (!p) return { ok: false, error: "Parsel tiada di gudang" };
+  if (p.status !== "received") return { ok: false, error: "Parsel sudah diimbas" };
+  const ready = advance(p, ["sorting", "ready_to_dispatch"], "Diimbas dan diisih", now);
   return { ok: true, session: { ...s, inbound: s.inbound.map((x) => (x.id === packetId ? ready : x)) } };
 }
 
 const LOAD_ERRORS: Record<string, string> = {
-  not_ready: "Imbas paket dahulu",
+  not_ready: "Imbas parsel dahulu",
   over_weight: "Melebihi had berat motor",
   over_volume: "Tiada ruang dalam kotak motor",
-  already_loaded: "Paket sudah dimuat",
+  already_loaded: "Parsel sudah dimuat",
   manifest_closed: "Manifest sudah ditutup",
 };
 
@@ -91,7 +91,7 @@ export function loadOntoVehicle(
 ): Outcome {
   if (!canEditLoad(s)) return { ok: false, error: "Tidak boleh memuat semasa penghantaran" };
   const p = s.inbound.find((x) => x.id === packetId);
-  if (!p) return { ok: false, error: "Paket tiada di gudang" };
+  if (!p) return { ok: false, error: "Parsel tiada di gudang" };
   const manifest = s.manifest ?? createManifest(createId(), now);
   const r = loadPacket(manifest, p, limits, now);
   if (!r.ok) return { ok: false, error: LOAD_ERRORS[r.error] };
@@ -109,13 +109,13 @@ export function loadOntoVehicle(
 
 /** Leave the warehouse: every loaded packet goes out for delivery. */
 export function dispatch(s: DeliverySession, now: number): Outcome {
-  if (s.phase !== "loading" || s.cargo.length === 0) return { ok: false, error: "Muat sekurang-kurangnya satu paket" };
+  if (s.phase !== "loading" || s.cargo.length === 0) return { ok: false, error: "Muat sekurang-kurangnya satu parsel" };
   const cargo = s.cargo.map((p) => advance(p, ["in_transit", "out_for_delivery"], "Keluar untuk penghantaran", now));
-  // Kurier mengangkat semua paket yang dimuat; mesti diletak dalam motor sebelum menunggang.
+  // Kurier mengangkat semua parsel yang dimuat; mesti diletak dalam motor sebelum menunggang.
   return { ok: true, session: { ...s, phase: "delivering", cargo, panelOpen: false, carry: cargo.map((p) => p.id) } };
 }
 
-/** Cargo load against limits, for the "2/3 paket, 4.1/15 kg" indicator. */
+/** Cargo load against limits, for the "2/3 parsel, 4.1/15 kg" indicator. */
 export function cargoUsage(s: DeliverySession, limits: CargoLimits) {
   return {
     packets: s.cargo.length,

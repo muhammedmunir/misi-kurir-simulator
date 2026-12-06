@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 /**
  * Pemuat model statik Kenney untuk instancing: semua mesh dalam satu GLB
  * digabungkan menjadi SATU geometri (dalam ruang model), dengan bahan
@@ -48,7 +49,7 @@ function mergeScene(scene: THREE.Object3D): MergedModel {
 
 /** Muat beberapa GLB dan gabungkan setiap satu. Menggantung (Suspense) sehingga dimuat. */
 export function useMergedModels(urls: readonly string[]): MergedModel[] {
-  const gltfs = useGLTF(urls as string[]);
+  const gltfs = useGLTF(urls.map(assetUrl));
   const list = Array.isArray(gltfs) ? gltfs : [gltfs];
   return useMemo(() => list.map((g) => mergeScene(g.scene)), [list]);
 }

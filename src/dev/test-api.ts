@@ -64,6 +64,7 @@ export interface MksTestApi {
   setMoney(amount: number): void;
   setActiveFuel(amount: number): void;
   prepareVehicleRoute(route: "jalan" | "pam"): void;
+  parkAtPump(): void;
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
   renderInfo(): { calls: number; triangles: number } | null;
@@ -217,16 +218,21 @@ export function createTestApi(): MksTestApi {
       restoreWorld({ pos, onFoot: true, motor });
     },
 
+    parkAtPump() {
+      const { x, z } = FUEL_STATIONS[0].position;
+      restoreWorld({ pos: { x, z: z + 1 }, onFoot: true, motor: { x, z, heading: Math.PI / 2 } });
+    },
+
     prepareWorkshopCargo() {
       const { session } = useDeliveryStore.getState();
-      if (!session.panelOpen || session.cargo.length > 0) throw new Error("Meja sortir belum sedia");
+      if (!session.panelOpen || session.cargo.length > 0) throw new Error("Meja isihan belum sedia");
       const inbound = session.inbound.map((p) => ({ ...p, weight: 2, volume: 5 }));
       useDeliveryStore.setState({ session: { ...session, inbound } });
     },
 
     prepareBicycleCargo() {
       const { session } = useDeliveryStore.getState();
-      if (!session.panelOpen || session.cargo.length > 0) throw new Error("Meja sortir belum sedia");
+      if (!session.panelOpen || session.cargo.length > 0) throw new Error("Meja isihan belum sedia");
       const inbound = session.inbound.map((p) => ({ ...p, weight: 2, volume: 3 }));
       useDeliveryStore.setState({ session: { ...session, inbound } });
     },

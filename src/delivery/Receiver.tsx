@@ -17,7 +17,7 @@ export function visibleReceivers(spots: readonly Spot[], p: { x: number; z: numb
   return spots.filter((s) => Math.hypot(s.x - p.x, s.z - p.z) <= RECEIVER_SHOW_RADIUS).map((s) => s.id);
 }
 
-/** Tapis alamat paket aktif dahulu, kemudian guna jejari paparan asal. */
+/** Tapis alamat parsel aktif dahulu, kemudian guna jejari paparan asal. */
 export function visiblePendingReceivers(
   spots: readonly Spot[],
   position: { x: number; z: number },

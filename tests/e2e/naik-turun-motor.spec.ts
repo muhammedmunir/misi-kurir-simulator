@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, testInfo) => {
   await page.goto(`/?touch=${isMobile ? 1 : 0}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+  await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   const state = () => page.evaluate(() => window.__mks?.state());
   await expect.poll(async () => (await state())?.onFoot).toBe(true);

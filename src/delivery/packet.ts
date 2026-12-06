@@ -43,7 +43,7 @@ export function transition(
     throw new Error(`Peralihan tidak sah: "${packet.status}" → "${to}"`);
   }
   if (to === "delivered" && !(proof?.inOpenManifest && proof.hasHandover)) {
-    throw new Error("Paket hanya boleh 'delivered' dalam manifest terbuka dengan serah terima sah");
+    throw new Error("Parsel hanya boleh 'delivered' dalam manifest terbuka dengan serah terima sah");
   }
   const entry: PacketHistoryEntry = { status: to, timestamp: now, reason };
   return { ...packet, status: to, updatedAt: now, history: [...packet.history, entry] };

@@ -7,6 +7,9 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 Vertical slice mudah alih (Pelan 004 & 005).
 
 ### Ditambah
+- **Seni bina kod pemain (Pelan 039):** tiada perubahan permainan — `PlayerController.tsx` (901 baris) dipecah kepada modul `src/components/3d/player/` (input, gerakan kaki, kenderaan, peralihan, interaksi, pose penunggang, pose parsel, keadaan dunia, lampu) dengan satu objek keadaan dikongsi. Semua 739 ujian dan kontrak lulus tanpa pindaan jangkaan; draw call 71.8 lwn 72.2 dan FPS 216.1 lwn 216.7 (037) — dalam had ±2 draw call dan < 5% FPS.
+- **Sedia dimainkan sehingga ke hujung dunia (Pelan 037):** jalan grid kini bersambung pada jalan lingkar 160 m, setiap jalan berakhir pada simpang T dan jubin di luar lingkar dibuang. Dunia mempunyai empat tepi semula jadi — hutan di utara, sungai berpagar di timur, ladang sawit di selatan dan bukit di barat — dengan halangan pada ±169 m; simpanan lama yang berada di luar sempadan dibawa masuk ke dalam dunia. Bumbung gudang bertutup penuh dan kekal legap pada malam.
+- **Terbit di GitHub Pages (Pelan 037):** `vite.config.ts` membaca `VITE_BASE_PATH`, `index.html` dan `manifest.json` memakai `%BASE_URL%` dan laluan relatif, dan setiap URL aset 3D melalui `assetUrl()`. Alur terbit ditambah dalam `.github/workflows/`.
 - **Basikal dan motosikal (Pelan 036):** permainan baharu bermula dengan basikal. Di Pengedar gudang, pemain boleh membandingkan, membeli dan menukar motosikal petrol atau elektrik. Muatan dan tolok HUD mengikut kenderaan aktif. Stesen bandar menawarkan isi minyak dan cas. Simpanan v1 dengan skuter lama memulihkan pemilikan Gen-2, naik taraf dan baki bateri.
 - **Kerjaya dan misi harian (Pelan 034):** apabila reputasi mencapai 20, Meja Sortir boleh menawarkan paket ekspres dengan had empat minit. Serahan tepat masa mendapat gandaan ganjaran, dan reputasi menaikkan pendapatan sehingga 25%. Misi harian memberi wang dan XP; kemajuan dipaparkan dalam Profil dan kekal selepas muat semula. Simpanan v1 lama masih boleh dimuat.
 - **Ekonomi skuter (Pelan 033):** bateri susut mengikut jarak sebenar dan memperlahankan skuter apabila lemah. Bengkel di Meja Sortir menawarkan cas berbayar dan naik taraf muatan, pecutan dan bateri. Pembelian disimpan secara automatik tanpa menukar format simpanan.
@@ -48,6 +51,8 @@ Vertical slice mudah alih (Pelan 004 & 005).
 - **Dokumen:** `THIRD_PARTY_NOTICES.md`, `QA_REPORT.md` dan `CHANGELOG.md`.
 
 ### Diubah
+- **Bahasa Melayu Malaysia (Pelan 037):** semua teks paparan ditukar ke BM — `paket` → `parsel`, `meja sortir` → `meja isihan`, `Motor Matic Gen-2` → `Skuter Gen-2`, `berangkat` → `bertolak`. Tajuk halaman, huraian manifest dan `aria-label` turut ditukar. Id dalaman (`"titip"`, `"matic"`, `"truk"`, `"sortir"`) tidak berubah, jadi simpanan v1 masih boleh dimuat. Kontrak 037 menyekat 17 perkataan Indonesia dalam `src/`.
+- **README (Pelan 037):** ditulis semula dalam BM mengikut keadaan sebenar permainan — apa yang boleh dimainkan, cara menjalankan secara tempatan, dan apa yang belum ada.
 - **Berjalan dan lari (Pelan 035):** kurier berjalan secara lalai. Tahan `Shift` atau butang `Lari` untuk berlari apabila stamina mencukupi dan tangan tidak membawa paket. HUD memaparkan baki stamina dan memberi notis apabila kurier letih. Format simpanan v1 tidak berubah.
 - **Gaya watak (Pelan 022b):** pemilik memilih `asal`, iaitu Mixamo bertekstur. Pilihan `rata` menjadikan penerima perempuan kelabu. Model `quaternius` berkadar adiwira dan tiada baju sebenar; tangan kurier tersasar 0.21–0.25 m daripada pemegang skuter selepas IK. Kod perbandingan dan kredit prototaip dibuang.
 - **Postur skuter (Pelan 021):** penunggang membengkokkan siku dan lutut secara analitik supaya tangan mengikut pemegang yang berpusing dan kaki kekal di lantai skuter. Badan condong ke hadapan dan mengimbangi sedikit condongan skuter ketika membelok.
@@ -74,4 +79,4 @@ Vertical slice mudah alih (Pelan 004 & 005).
 - Simpan sebelum ini gagal secara senyap (rekod IndexedDB tanpa `id`); diganti dengan backend baharu.
 
 ### Diketahui
-- B14 (kamera dalam rumah), B17 (ikon PWA tiada), Rapier tidak digunakan (TPD-017). Lihat `QA_REPORT.md`.
+- B14 (kamera dalam rumah), B17 (ikon PWA tiada — kini juga menyekat ikon PWA di GitHub Pages), Rapier tidak digunakan (TPD-017). Lihat `QA_REPORT.md`.

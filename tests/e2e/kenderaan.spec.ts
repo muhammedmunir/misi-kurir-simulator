@@ -8,7 +8,7 @@ const capture = process.env.CAPTURE_036 === "1";
 async function start(page: Page, isMobile: boolean) {
   await page.goto(`/?touch=${isMobile ? 1 : 0}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
-  await page.getByPlaceholder("Nama kurir...").fill("Kurir Ujian");
+  await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
 }
@@ -105,8 +105,8 @@ test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobil
     mks.goTo("zone-pickup-1");
   });
   await action("BUKA GUDANG");
-  const panel = page.getByRole("region", { name: "Gudang: meja sortir" });
-  await expect(panel.getByText(/Basikal: 0 paket · 0\/10 kg · 0\/12 unit/)).toBeVisible();
+  const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
+  await expect(panel.getByText(/Basikal: 0 parsel · 0\/10 kg · 0\/12 unit/)).toBeVisible();
   await press(panel.getByRole("button", { name: "Tutup" }));
   await page.evaluate(() => {
     const mks = window.__mks;
@@ -132,11 +132,11 @@ test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobil
 
 test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isMobile }, info) => {
   await start(page, isMobile);
-  const { state, press, action, forward, backward, mounted, stop } = controls(page, isMobile);
+  const { state, press, action, forward, mounted, stop } = controls(page, isMobile);
   const kapcai = requireModel("kapcai-110");
   await page.evaluate(readSetup, 1000);
   await action("BUKA GUDANG");
-  const panel = page.getByRole("region", { name: "Gudang: meja sortir" });
+  const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   const tab = (name: string) => panel.getByRole("button", { name, exact: true });
   await press(tab("Pengedar"));
   const last = tab("Beli Sport 250");
@@ -167,7 +167,7 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   });
   await press(tab("Guna Kapcai 110"));
   expect(await state()).toMatchObject({ activeVehicleId: kapcai.id, motor: { x: 2, z: 2 } });
-  await press(tab("Sortir"));
+  await press(tab("Isihan"));
   await page.evaluate(() => {
     const mks = window.__mks;
     if (!mks) throw new Error("window.__mks tidak tersedia");
@@ -197,7 +197,6 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   await stop();
   await action("TURUN MOTOR");
   await mounted(true);
-  const parked = (await state()).motor;
   const pump = page.getByRole("region", { name: "Isi minyak / Cas" });
   // Di sebelah motor walaupun sudah dalam kawasan parkir, E/tap mesti menaiki motor.
   await action("NAIK MOTOR");
@@ -206,8 +205,14 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   await action("TURUN MOTOR");
   await mounted(true);
   if (capture) await page.screenshot({ path: `${proof}/stesen-${info.project.name}.png` });
-  await forward(() => expect.poll(async () => (await state()).actionLabel).toBe("ISI MINYAK / CAS"));
+  await page.evaluate(() => {
+    const mks = window.__mks;
+    if (!mks) throw new Error("window.__mks tidak tersedia");
+    mks.parkAtPump();
+  });
+  const parked = (await state()).motor;
   await action("ISI MINYAK / CAS");
+  expect((await state()).onFoot).toBe(true);
   await expect(pump.getByText(/Stesen Minyak Bandar/)).toBeVisible();
   const before = (await state()).money;
   if (before === null) throw new Error("Wang pemain tidak diketahui");
@@ -223,7 +228,6 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   await press(pump.getByRole("button", { name: "Tutup" }));
   await expect(pump).toHaveCount(0);
   expect((await state()).motor).toEqual(parked);
-  await backward(() => expect.poll(async () => (await state()).actionLabel).toBe("NAIK MOTOR"));
   await action("NAIK MOTOR");
   await mounted(false);
   expect((await state()).motor).toEqual(parked);

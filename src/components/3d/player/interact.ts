@@ -1,0 +1,100 @@
+/**
+ * Interaksi satu butang (Pelan 039).
+ *
+ * Satu tekanan (kekunci E atau butang sentuh) membuat satu keputusan: serahan
+ * dahulu; jika keputusan itu tidak menelan tekanan, barulah naik/turun motor.
+ * Modul ini juga membaca label butang untuk HUD dan konteks kenderaan semasa.
+ */
+import { inHand, takeableFromMotor } from "@/delivery/carry";
+import { interactBlocksMotorSwap } from "@/lib/delivery-system";
+import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
+import { isProfileOpen } from "@/lib/profile-panel";
+import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
+import { pumpFor, useFuelStation } from "@/vehicles/fuel-stations";
+import { activeVehicleOf } from "@/vehicles/garage";
+import { canMount } from "@/vehicles/motor-state";
+import { playerMutable } from "./state";
+import { toggleMotor } from "./transition";
+import { flushVehicleDistance } from "./vehicle";
+
+/** Konteks motor untuk butang tindakan (sama keutamaan dengan performInteract). */
+function vehicleLabel(): "basikal" | "motor" {
+  return modelOf(useGameStateStore.getState().activeVehicleId)?.energy === "manusia" ? "basikal" : "motor";
+}
+
+/** Interaksi dilumpuhkan: peralihan, panel, stesen minyak, atau sesi terbuka. */
+function interactPaused(): boolean {
+  const { session, handoverPreview } = useDeliveryStore.getState();
+  return !!(
+    playerMutable.transition ||
+    isProfileOpen() ||
+    useFuelStation.getState().station ||
+    handoverPreview ||
+    session.panelOpen ||
+    session.handover ||
+    session.summary
+  );
+}
+
+/** Pam yang boleh digunakan pemain yang sedang berjalan kaki, jika ada. */
+function availablePump() {
+  if (!playerMutable.onFoot) return undefined;
+  const { vehicles, activeVehicleId } = useGameStateStore.getState();
+  const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+  const model = modelOf(activeVehicleId);
+  if (!vehicle || !model) return undefined;
+  return pumpFor(playerMutable.pos, {
+    full: vehicle.fuel >= vehicle.specs.fuelCapacity,
+    human: model.energy === "manusia",
+  });
+}
+
+/** Keadaan butang tindakan untuk HUD: label dan sama ada butang boleh ditekan. */
+export function readActionButton(): ButtonInfo {
+  if (interactPaused()) return { label: "Tunggu...", enabled: false };
+  const session = useDeliveryStore.getState().session;
+  return getActionButton(getInteractButtonInfo(session, Date.now()), {
+    onFoot: playerMutable.onFoot,
+    nearMotor: playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),
+    atPump: !!availablePump(),
+    vehicle: vehicleLabel(),
+    speed: playerMutable.motor.speed,
+    carrying: inHand(session).length > 0,
+    canTake: takeableFromMotor(session, playerMutable.motor) !== null,
+  });
+}
+
+/**
+ * One interaction (E key or touch action button): delivery first; if the
+ * delivery result does not consume the press, mount/dismount the motor.
+ */
+export function performInteract(): void {
+  if (interactPaused()) return;
+  const now = Date.now();
+  const { result } = useDeliveryStore.getState().interact(now, {
+    onFoot: playerMutable.onFoot,
+    vehicle: vehicleLabel(),
+  });
+  if (interactBlocksMotorSwap(result?.action ?? null)) return;
+  const store = useDeliveryStore.getState();
+  if (playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor)) {
+    // Di sebelah motor: letak barang dahulu, kemudian ambil parsel, barulah naik.
+    if (inHand(store.session).length > 0) {
+      store.stowCarry(now);
+      return;
+    }
+    if (takeableFromMotor(store.session, playerMutable.motor)) {
+      store.takeFromMotor({ x: playerMutable.motor.x, z: playerMutable.motor.z }, now);
+      return;
+    }
+  }
+  const station = availablePump();
+  if (station) {
+    flushVehicleDistance();
+    useFuelStation.setState({ station });
+    return;
+  }
+  toggleMotor();
+}

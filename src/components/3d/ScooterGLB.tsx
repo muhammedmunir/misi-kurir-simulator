@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { scooterLightingOn } from "@/world/daytime";
@@ -31,7 +32,7 @@ export function ScooterGLB() {
   const paint = BODY_PAINT[id];
   const petrol = modelOf(id)?.energy === "petrol";
   const lightsOn = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
-  const { scene } = useGLTF(SCOOTER_URL);
+  const { scene } = useGLTF(assetUrl(SCOOTER_URL));
   const { model, lenses, body } = useMemo(() => {
     const lenses: THREE.MeshStandardMaterial[] = [];
     let body: THREE.MeshStandardMaterial | undefined;
@@ -109,4 +110,4 @@ export function ScooterGLB() {
   );
 }
 
-useGLTF.preload(SCOOTER_URL);
+useGLTF.preload(assetUrl(SCOOTER_URL));

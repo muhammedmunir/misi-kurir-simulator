@@ -129,6 +129,7 @@ Belum diuji: skrin 360px, iPhone/Safari.
 - **Kesan:** "Tambah ke skrin utama" di Android tanpa ikon; audit PWA gagal.
 - **Ditemui:** semakan untuk Pelan 005 Langkah 9.
 - **Status:** DIRAKAM — memerlukan reka bentuk ikon (keputusan visual pemilik); bukan dalam Langkah 9a
+- **Kemas kini Pelan 037 (2026-12-06):** masih tiada. `index.html` kini merujuk keempat-empat fail itu melalui `%BASE_URL%` (`favicon.svg`, `apple-touch-icon.png`) dan `public/manifest.json` merujuk `./icon-192.png` dan `./icon-512.png`. Di GitHub Pages laluan relatif ini betul, tetapi fail tetap tiada, jadi ikon "Tambah ke skrin utama" dan favicon akan kekal rosak selepas terbit. Disahkan dengan `git ls-files | grep -iE "favicon|icon-192|icon-512|apple-touch"` (kosong).
 
 ### B18 — Landskap: panel Serah Terima tidak boleh ditatal (pemain tersekat)
 - **Fail:** `src/index.css` (`.wh-panel`)

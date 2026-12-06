@@ -44,7 +44,7 @@ export function buildSave(now: number): SaveV1 {
     tally: deliveryState.session.tally,
     summary: deliveryState.session.summary,
     completedAt: deliveryState.session.completedAt,
-    // Pelan 013: paket di tangan kurier (medan tambahan; simpanan lama tanpanya = tangan kosong).
+    // Pelan 013: parsel di tangan kurier (medan tambahan; simpanan lama tanpanya = tangan kosong).
     carry: [...(deliveryState.session.carry ?? [])],
   };
 
@@ -217,7 +217,7 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
   if (session.carry !== undefined) {
     const ids = new Set((session.cargo as Packet[]).map((p) => p.id));
     if (!Array.isArray(session.carry) || !session.carry.every((id) => typeof id === "string" && ids.has(id))) {
-      return { ok: false, error: "Paket di tangan tidak sah" };
+      return { ok: false, error: "Parsel di tangan tidak sah" };
     }
   }
 
