@@ -1,9 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-for (const set of ["asal", "quaternius"] as const) {
+// Pelan 038b: Mini Characters ialah set lalai. Kurier = character-worker.glb; penerima
+// memakai character-female-a.glb dan character-male-a.glb.
+const SETS = {
+  mini: { directory: "mini-characters", file: "character-worker.glb" },
+  quaternius: { directory: "quaternius", file: "courier.glb" },
+  asal: { directory: "mixamo", file: "courier.glb" },
+} as const;
+
+for (const set of Object.keys(SETS) as (keyof typeof SETS)[]) {
   test(`watak ${set}: model dimuat dan alamat dalam bajet render`, async ({ page, isMobile }) => {
-    const directory = { asal: "mixamo", quaternius: "quaternius" }[set];
-    const file = "courier.glb";
+    const { directory, file } = SETS[set];
     const model = page.waitForResponse((r) => r.url().endsWith(`/models/${directory}/${file}`));
     await page.goto(`/?touch=${isMobile ? 1 : 0}&watak=${set}`);
     await page.getByRole("button", { name: /Permainan Baru/ }).click();
@@ -19,3 +26,19 @@ for (const set of ["asal", "quaternius"] as const) {
     expect(info?.triangles).toBeGreaterThan(2500);
   });
 }
+
+// Pelan 038b: tanpa parameter URL, permainan mesti memuat aset Mini — dan bukan Quaternius.
+test("tanpa parameter URL: lalai memuat Mini, bukan Quaternius", async ({ page }) => {
+  const mini = page.waitForResponse((r) => r.url().endsWith("/models/mini-characters/character-worker.glb"));
+  const quaternius: string[] = [];
+  page.on("response", (r) => {
+    if (r.url().includes("/models/quaternius/")) quaternius.push(r.url());
+  });
+  await page.goto("/?touch=0");
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurier...").fill("Kurir Lalai");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  expect((await mini).ok()).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  expect(quaternius, "set bukan lalai tidak boleh dimuat").toEqual([]);
+});
