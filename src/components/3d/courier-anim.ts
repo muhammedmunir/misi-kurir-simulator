@@ -1,6 +1,10 @@
 import { type CharacterSet, type Clip, DEFAULT_CHARACTER_SET } from "./character-style";
 
 // Diukur dengan tools/measure-courier-ground-speed.mjs (m/s, klip in-place).
+// Klip Mini Characters adalah in-place sepenuhnya (pinggul z = 0.0000 sepanjang klip) dan kakinya
+// berayun dua hala, jadi tiada fasa sentuhan yang menolak ke belakang seperti set lain. Laju langkah
+// Mini ditetapkan sama dengan Quaternius (skala badan kedua-duanya disamakan kepada 1.75 m) supaya
+// padanan langkah tidak gelincir; alat tools/measure-mini-ground-speed.mjs merekodkan ukuran mentah.
 const SET_GROUND_SPEED = {
   mini: { walk: 1.46, run: 4.26, carryWalk: 1.46 },
   asal: { walk: 1.469819, run: 4.776801, carryWalk: 1.469819 },

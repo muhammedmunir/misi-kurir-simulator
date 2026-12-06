@@ -10,7 +10,6 @@ import {
   type CharacterKey,
   type CharacterSet,
   type Clip,
-  DEFAULT_CHARACTER_SET,
   RIG_BONES,
   characterUrl,
   useCharacterSet,
@@ -196,5 +195,8 @@ function CharacterInstance({
   );
 }
 
+// Preload ikut set yang betul-betul akan dipaparkan. DEFAULT_CHARACTER_SET sahaja tidak cukup:
+// dengan ?watak=quaternius, preload Mini menarik 3 GLB yang tidak pernah dirender.
+const preloadedSet = useCharacterSet.getState().id;
 for (const model of Object.keys(CHARACTER_URL) as CharacterKey[])
-  useGLTF.preload(assetUrl(characterUrl(model, DEFAULT_CHARACTER_SET)));
+  useGLTF.preload(assetUrl(characterUrl(model, preloadedSet)));

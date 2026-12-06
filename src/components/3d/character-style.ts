@@ -139,18 +139,19 @@ export function isCharacterSet(value: unknown): value is CharacterSet {
   return value === "asal" || value === "quaternius" || value === "mini";
 }
 
-export const DEFAULT_CHARACTER_SET = "quaternius";
+export const DEFAULT_CHARACTER_SET = "mini";
 
 const requested = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("watak");
 export const useCharacterSet = create<{ id: CharacterSet }>(() => ({
   id: isCharacterSet(requested) ? requested : DEFAULT_CHARACTER_SET,
 }));
 
-// Vite boleh memulangkan HTML dengan status 200 apabila aset tempatan tiada.
-export async function resolveInitialCharacterSet(): Promise<void> {
-  if (useCharacterSet.getState().id !== "asal") return;
-  const available = await Promise.all(
-    Object.values(CHARACTER_URL).map(async (url) => {
+/** Set yang asetnya benar-benar ada dalam binaan, ikut keutamaan. */
+const COMMITTED_SETS: CharacterSet[] = ["mini", "quaternius"];
+
+async function setAvailable(set: CharacterSet): Promise<boolean> {
+  const results = await Promise.all(
+    Object.values(CHARACTER_SETS[set].urls).map(async (url) => {
       try {
         const response = await fetch(assetUrl(url), { method: "HEAD", signal: AbortSignal.timeout(3000) });
         const type = response.headers.get("content-type")?.split(";")[0];
@@ -160,5 +161,19 @@ export async function resolveInitialCharacterSet(): Promise<void> {
       }
     }),
   );
-  if (!available.every(Boolean)) useCharacterSet.setState({ id: DEFAULT_CHARACTER_SET });
+  return results.every(Boolean);
+}
+
+// Vite boleh memulangkan HTML dengan status 200 apabila aset tempatan tiada.
+// Peralihan jatuh ke set yang di-commit sahaja: Mixamo tidak ada dalam binaan awam.
+export async function resolveInitialCharacterSet(): Promise<void> {
+  const id = useCharacterSet.getState().id;
+  if (await setAvailable(id)) return;
+  for (const fallback of COMMITTED_SETS) {
+    if (fallback === id) continue;
+    if (await setAvailable(fallback)) {
+      useCharacterSet.setState({ id: fallback });
+      return;
+    }
+  }
 }
