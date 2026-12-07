@@ -43,7 +43,7 @@ export interface MotorContext {
   onFoot: boolean;
   nearMotor: boolean;
   atPump?: boolean;
-  vehicle?: "basikal" | "motor";
+  vehicle?: "basikal" | "motor" | "kereta";
   /** Motor speed (units/s); dismounting needs canDismount(speed). */
   speed: number;
   /** Kurier memegang barang (mesti diletak dalam motor sebelum menunggang). */
@@ -59,17 +59,21 @@ export interface MotorContext {
  */
 export function getActionButton(delivery: ButtonInfo, motor: MotorContext): ButtonInfo {
   const vehicle = (motor.vehicle ?? "motor").toUpperCase();
+  // Kereta guna MASUK/KELUAR KERETA (pelan 041 D4); motor/basikal kekal NAIK/TURUN (kontrak 013/037/005).
+  const isCar = motor.vehicle === "kereta";
+  const mountLabel = isCar ? "MASUK KERETA" : `NAIK ${vehicle}`;
+  const dismountLabel = isCar ? "KELUAR KERETA" : `TURUN ${vehicle}`;
   // Needs on foot but rider is on motor → suggest dismount instead of delivery action
   if (delivery.needsOnFoot && !motor.onFoot) {
     return canDismount(motor.speed)
-      ? { label: `TURUN ${vehicle}`, enabled: true }
+      ? { label: dismountLabel, enabled: true }
       : { label: "BERHENTI DULU", enabled: false };
   }
   if (delivery.enabled) return delivery;
   if (delivery.label === "Tunggu...") return delivery;
   if (!motor.onFoot) {
     return canDismount(motor.speed)
-      ? { label: `TURUN ${vehicle}`, enabled: true }
+      ? { label: dismountLabel, enabled: true }
       : { label: "BERHENTI DULU", enabled: false };
   }
   if (motor.nearMotor) {
@@ -77,6 +81,6 @@ export function getActionButton(delivery: ButtonInfo, motor: MotorContext): Butt
     if (motor.canTake) return { label: "AMBIL PARSEL", enabled: true };
   }
   if (motor.atPump) return { label: "ISI MINYAK / CAS", enabled: true };
-  if (motor.nearMotor) return { label: `NAIK ${vehicle}`, enabled: true };
+  if (motor.nearMotor) return { label: mountLabel, enabled: true };
   return delivery;
 }

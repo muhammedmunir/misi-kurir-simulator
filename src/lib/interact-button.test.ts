@@ -94,3 +94,51 @@ describe("getActionButton — keutamaan sama seperti performInteract()", () => {
     expect(getActionButton(tiadaZon, { onFoot: true, nearMotor: false, speed: 0 })).toEqual(tiadaZon);
   });
 });
+
+describe("getActionButton — label kereta (MASUK/KELUAR KERETA, pelan 041 D4)", () => {
+  const tiadaZon = { label: "Tiada zon", enabled: false };
+
+  it("berjalan dekat kereta → MASUK KERETA", () => {
+    expect(getActionButton(tiadaZon, { onFoot: true, nearMotor: true, speed: 0, vehicle: "kereta" })).toEqual({
+      label: "MASUK KERETA",
+      enabled: true,
+    });
+  });
+
+  it("di dalam kereta + tiada tindakan → KELUAR KERETA", () => {
+    expect(getActionButton(tiadaZon, { onFoot: false, nearMotor: false, speed: 0, vehicle: "kereta" })).toEqual({
+      label: "KELUAR KERETA",
+      enabled: true,
+    });
+  });
+
+  it("di dalam kereta masih bergerak → BERHENTI DULU, nyahaktif", () => {
+    expect(getActionButton(tiadaZon, { onFoot: false, nearMotor: false, speed: 5, vehicle: "kereta" })).toEqual({
+      label: "BERHENTI DULU",
+      enabled: false,
+    });
+  });
+
+  it("tindakan SERAH PARSEL perlukan kaki → KELUAR KERETA walaupun di dalam kereta", () => {
+    const serah = { label: "SERAH PARSEL", enabled: true, needsOnFoot: true };
+    expect(getActionButton(serah, { onFoot: false, nearMotor: false, speed: 0, vehicle: "kereta" })).toEqual({
+      label: "KELUAR KERETA",
+      enabled: true,
+    });
+  });
+
+  it("motor dan basikal kekal NAIK/TURUN (kontrak 013/037/005)", () => {
+    expect(getActionButton(tiadaZon, { onFoot: true, nearMotor: true, speed: 0, vehicle: "motor" }).label).toBe(
+      "NAIK MOTOR",
+    );
+    expect(getActionButton(tiadaZon, { onFoot: false, nearMotor: false, speed: 0, vehicle: "motor" }).label).toBe(
+      "TURUN MOTOR",
+    );
+    expect(getActionButton(tiadaZon, { onFoot: true, nearMotor: true, speed: 0, vehicle: "basikal" }).label).toBe(
+      "NAIK BASIKAL",
+    );
+    expect(getActionButton(tiadaZon, { onFoot: false, nearMotor: false, speed: 0, vehicle: "basikal" }).label).toBe(
+      "TURUN BASIKAL",
+    );
+  });
+});

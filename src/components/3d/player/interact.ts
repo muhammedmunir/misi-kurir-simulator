@@ -20,9 +20,11 @@ import { playerMutable } from "./state";
 import { toggleMotor } from "./transition";
 import { flushVehicleDistance } from "./vehicle";
 
-/** Konteks motor untuk butang tindakan (sama keutamaan dengan performInteract). */
-function vehicleLabel(): "basikal" | "motor" {
-  return modelOf(useGameStateStore.getState().activeVehicleId)?.energy === "manusia" ? "basikal" : "motor";
+/** Konteks kenderaan untuk butang tindakan (sama keutamaan dengan performInteract). */
+function vehicleLabel(): "basikal" | "motor" | "kereta" {
+  const model = modelOf(useGameStateStore.getState().activeVehicleId);
+  if (model?.kind === "kereta") return "kereta";
+  return model?.energy === "manusia" ? "basikal" : "motor";
 }
 
 /** Interaksi dilumpuhkan: peralihan, panel, stesen minyak, atau sesi terbuka. */

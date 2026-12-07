@@ -1,5 +1,7 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
 import { MOTOR_PHYS, speedFov } from "@/vehicles/motor-physics";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
@@ -15,6 +17,9 @@ const CAMERA_DISTANCE = 8;
 const CAMERA_LERP = 6;
 /** Jarak tambahan kamera di belakang motor pada laju maksimum. */
 const CAMERA_SPEED_PULLBACK = 2;
+/** Kamera dalam kereta lebih jauh dan tinggi (Pelan 041): jarak 10 m, tinggi 5.5 m. */
+const CAR_CAMERA_HEIGHT = 5.5;
+const CAR_CAMERA_DISTANCE = 10;
 
 /**
  * Sudut kamera serah terima di pintu `door` (rumah di −z). Kamera di sisi jalan,
@@ -54,11 +59,15 @@ export function CameraFollow() {
 
     // Behind the player/motor
     const speed = isOnFoot ? 0 : Math.abs(playerState.getSpeed());
-    const dist = CAMERA_DISTANCE + CAMERA_SPEED_PULLBACK * Math.min(speed / MOTOR_PHYS.maxSpeed, 1);
+    // Dalam kereta: kamera lebih jauh dan tinggi (Pelan 041).
+    const inCar = !isOnFoot && modelOf(useGameStateStore.getState().activeVehicleId)?.kind === "kereta";
+    const baseDistance = inCar ? CAR_CAMERA_DISTANCE : CAMERA_DISTANCE;
+    const baseHeight = inCar ? CAR_CAMERA_HEIGHT : CAMERA_HEIGHT_MOTOR;
+    const dist = baseDistance + CAMERA_SPEED_PULLBACK * Math.min(speed / MOTOR_PHYS.maxSpeed, 1);
     const camTargetX = target.x - Math.sin(heading) * dist;
     const camTargetZ = target.z - Math.cos(heading) * dist;
     const seat = playerState.getCameraSeatBlend();
-    const targetHeight = CAMERA_HEIGHT_FOOT + (CAMERA_HEIGHT_MOTOR - CAMERA_HEIGHT_FOOT) * seat;
+    const targetHeight = CAMERA_HEIGHT_FOOT + (baseHeight - CAMERA_HEIGHT_FOOT) * seat;
 
     // Redaman eksponen: hasil sama tanpa mengira FPS (30 atau 120).
     const lerpFactor = 1 - Math.exp(-CAMERA_LERP * dt);

@@ -8,6 +8,9 @@
  */
 import { PARKING_BOXES } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { carExitPosition, carExitPositionLeft } from "@/vehicles/car";
+import { modelOf } from "@/vehicles/catalog";
 import { canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
 import { Vector3 } from "three";
 import { MOTOR_TRANSITION_S, motorTransitionProgress } from "../motor-transition";
@@ -21,12 +24,24 @@ import { flushVehicleDistance } from "./vehicle";
 /** Kadar kamera menyusul ke sisi motor semasa naik (m/s). */
 const APPROACH_SPEED = 2.5;
 
-/** Naik atau turun motor; tidak melakukan apa-apa apabila belum boleh. */
+/** Kenderaan aktif ialah kereta (Pelan 041): pintu pemandu kanan, badan lebih lebar. */
+function isCar(): boolean {
+  return modelOf(useGameStateStore.getState().activeVehicleId)?.kind === "kereta";
+}
+
+/** Titik sisi untuk naik/terturun: kereta guna pintu kanan, motor guna sebelah kanan biasa. */
+function sidePoint(): { x: number; z: number } {
+  const motor = playerMutable.motor;
+  return isCar() ? carExitPosition(motor) : dismountPosition(motor);
+}
+
+/** Naik atau turun kenderaan; tidak melakukan apa-apa apabila belum boleh. */
 export function toggleMotor(): void {
   const s = playerMutable;
+  const car = isCar();
   if (s.onFoot) {
     if (!canMount(s.pos, s.motor)) return;
-    const beside = resolveCircle(dismountPosition(s.motor), PLAYER_RADIUS, COLLIDERS);
+    const beside = resolveCircle(sidePoint(), PLAYER_RADIUS, COLLIDERS);
     const side = new Vector3(beside.x, GROUND_Y, beside.z);
     const start = s.pos.clone();
     const approachTime = start.distanceTo(side) / APPROACH_SPEED;
@@ -41,11 +56,41 @@ export function toggleMotor(): void {
     return;
   }
   if (!canDismount(s.motor.speed)) {
-    useDeliveryStore.getState().notify("Berhenti dulu sebelum turun motor", Date.now());
+    useDeliveryStore
+      .getState()
+      .notify(car ? "Berhenti dulu sebelum keluar kereta" : "Berhenti dulu sebelum turun motor", Date.now());
     return;
   }
   flushVehicleDistance();
   const start = s.pos.clone();
+  // Kereta: cuba pintu kanan, jika terhalang cuba kiri, jika kedua-dua terhalang tolak keluar.
+  if (car) {
+    const right = carExitPosition(s.motor);
+    const rightSafe = resolveCircle(right, PLAYER_RADIUS, COLLIDERS);
+    const rightBlocked = Math.hypot(rightSafe.x - right.x, rightSafe.z - right.z) > 1e-3;
+    let exit = rightSafe;
+    if (rightBlocked) {
+      const left = carExitPositionLeft(s.motor);
+      const leftSafe = resolveCircle(left, PLAYER_RADIUS, COLLIDERS);
+      const leftBlocked = Math.hypot(leftSafe.x - left.x, leftSafe.z - left.z) > 1e-3;
+      if (leftBlocked) {
+        useDeliveryStore.getState().notify("Tiada ruang untuk keluar", Date.now());
+        return;
+      }
+      exit = leftSafe;
+    }
+    s.onFoot = true;
+    s.motor.speed = 0;
+    s.pos.set(exit.x, GROUND_Y, exit.z);
+    s.vel = stopped;
+    s.footSpeed = 0;
+    s.viewYaw = s.motor.heading;
+    s.transition = { kind: "dismounting", elapsed: 0, start, end: s.pos.clone() };
+    s.transitionPosition.copy(start);
+    s.transitionHeading = s.motor.heading;
+    s.seatBlend = 1;
+    return;
+  }
   s.onFoot = true;
   s.motor.speed = 0;
   const step = dismountPosition(s.motor);

@@ -67,6 +67,8 @@ export const playerState = {
     return s.transition ? s.transitionHeading : s.onFoot ? s.viewYaw : s.motor.heading;
   },
   getSpeed: () => playerMutable.motor.speed,
+  /** Condongan semasa (rad); 0 untuk kereta (Pelan 041). */
+  getLean: () => playerMutable.motorLean,
   getStamina: () => playerMutable.stamina,
   getThrottle: () => playerMutable.lastThrottle,
   isOnFoot: () => playerMutable.onFoot,

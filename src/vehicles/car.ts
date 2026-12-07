@@ -66,3 +66,11 @@ const EXIT_OFFSET = 1.9;
 export function carExitPosition(state: CarState): { x: number; z: number } {
   return { x: state.x - Math.cos(state.heading) * EXIT_OFFSET, z: state.z + Math.sin(state.heading) * EXIT_OFFSET };
 }
+
+/**
+ * Kedudukan keluar sebelah kiri (pintu penumpang), digunakan sebagai simpanan
+ * apabila pintu kanan terhalang. Kanan = (−cos h, sin h), jadi kiri = (cos h, −sin h).
+ */
+export function carExitPositionLeft(state: CarState): { x: number; z: number } {
+  return { x: state.x + Math.cos(state.heading) * EXIT_OFFSET, z: state.z - Math.sin(state.heading) * EXIT_OFFSET };
+}

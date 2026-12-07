@@ -186,7 +186,7 @@ function TouchControls() {
   };
 
   // Naik/turun motor bermula semasa ditekan; panel dibuka selepas ketikan selesai.
-  const motorAction = /^(NAIK|TURUN) (MOTOR|BASIKAL)$/.test(action.label);
+  const motorAction = /^(NAIK|TURUN) (MOTOR|BASIKAL|KERETA)$|^(MASUK|KELUAR) KERETA$/.test(action.label);
   const pressedMotor = useRef(false);
 
   const setBrake = (on: boolean) => {
