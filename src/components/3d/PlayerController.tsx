@@ -7,13 +7,14 @@
  * kamera dan simpanan.
  */
 import { useGameStateStore } from "@/store/gamestate";
-import { STARTER_VEHICLE_ID } from "@/vehicles/catalog";
+import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
 import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useLayoutEffect, useRef } from "react";
 import type { Group, Object3D } from "three";
 import { Bicycle } from "./Bicycle";
 import { CharacterGLB } from "./CharacterGLB";
+import { PlayerCar } from "./PlayerCar";
 import { ScooterGLB } from "./ScooterGLB";
 import { useCharacterSet } from "./character-style";
 import { pickCourierClip } from "./player/clip";
@@ -43,6 +44,7 @@ export function PlayerController() {
   const quaternius = characterSet === "quaternius";
   const activeId = useGameStateStore((s) => s.activeVehicleId);
   const bicycle = activeId === STARTER_VEHICLE_ID;
+  const car = modelOf(activeId)?.kind === "kereta";
   const bicycleMotion = useRef({ wheel: 0, crank: 0 });
   const riderOffset = riderOffsetFor(quaternius, bicycle);
   const boxRefs = useRef<(Group | null)[]>([]);
@@ -145,10 +147,14 @@ export function PlayerController() {
         </group>
       </group>
 
-      {/* ── Motor ── */}
+      {/* ── Kenderaan ── */}
       <group ref={motorRef} position={[MOTOR_START.x, MOTOR_Y, MOTOR_START.z]}>
         <group name="motor">
-          {bicycle ? (
+          {car ? (
+            <Suspense fallback={null}>
+              <PlayerCar />
+            </Suspense>
+          ) : bicycle ? (
             <Bicycle />
           ) : (
             <>
@@ -167,17 +173,20 @@ export function PlayerController() {
               </mesh>
             </>
           )}
-          {/* Penunggang (postur duduk), disorok bila berjalan kaki */}
-          <group ref={riderRef} position={riderOffset} visible={false}>
-            <Suspense fallback={null}>
-              <CharacterGLB
-                model="courier"
-                pickClip={pickRiderClip}
-                beforeAnimate={resetIK}
-                afterAnimate={poseRiderFor}
-              />
-            </Suspense>
-          </group>
+          {/* Penunggang (postur duduk), disorok bila berjalan kaki. Kereta Kenney
+              tiada bahagian dalam, jadi kurier disorok dan tiada penunggang dilukis. */}
+          {!car && (
+            <group ref={riderRef} position={riderOffset} visible={false}>
+              <Suspense fallback={null}>
+                <CharacterGLB
+                  model="courier"
+                  pickClip={pickRiderClip}
+                  beforeAnimate={resetIK}
+                  afterAnimate={poseRiderFor}
+                />
+              </Suspense>
+            </group>
+          )}
         </group>
       </group>
     </>
