@@ -39,7 +39,8 @@ const must = (id: string): VehicleModel => {
   return m;
 };
 const motors = (energy: "petrol" | "elektrik") =>
-  VEHICLE_CATALOG.filter((m) => m.energy === energy).sort((a, b) => a.tier - b.tier);
+  // Pindaan perancang 2026-12-07 (Pelan 041): kereta petrol bukan motor; hanya `kind: "motor"` dikira.
+  VEHICLE_CATALOG.filter((m) => m.energy === energy && m.kind === "motor").sort((a, b) => a.tier - b.tier);
 const costPerKm = (m: VehicleModel) => refillCost(m, 0, m.capacity) / rangeKm(m, m.capacity);
 
 /** Rekod `Vehicle` gaya simpanan lama (sebelum Pelan 036). */

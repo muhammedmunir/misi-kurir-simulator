@@ -12,7 +12,7 @@ export const HOUSE = { doorOffset: 9 } as const;
 /** Starter motor (Motor Matic) cargo, matching DEFAULT_VEHICLES specs. */
 export const STARTER_CARGO: CargoLimits = { maxVolume: 20, maxWeight: 15 };
 
-/** How many new packets arrive when the warehouse runs empty. */
+/** How many new packets arrive when the warehouse runs empty (kenderaan bukan kereta). */
 export const INBOUND_BATCH = 5;
 
 /**
@@ -153,7 +153,15 @@ export function interact(
   zone: DeliveryZone | null,
   now: number,
   deps: Deps,
-  ctx?: { onFoot: boolean; vehicle?: "basikal" | "motor"; nextCustomer?: CustomerMood; reputation?: number },
+  ctx?: {
+    onFoot: boolean;
+    /** Kenderaan aktif pemain; menentukan kata "motor" atau "kereta" dalam mesej. */
+    vehicle?: "basikal" | "motor" | "kereta";
+    /** Saiz kumpulan parsel gudang (Pelan 041); lalai `INBOUND_BATCH`. */
+    inboundBatch?: number;
+    nextCustomer?: CustomerMood;
+    reputation?: number;
+  },
 ): { result: DeliveryResult; session: DeliverySession } {
   // Default: no context = onFoot is false (not inferred from zone type).
   const flag = ctx?.onFoot ?? false;
@@ -184,12 +192,25 @@ export function interact(
       };
     }
 
-    if (session.phase === "delivering") return say(session, "nothing", "Hantar parsel dalam motor dahulu", now);
+    if (session.phase === "delivering")
+      return say(
+        session,
+        "nothing",
+        `Hantar parsel dalam ${ctx?.vehicle === "kereta" ? "kereta" : "motor"} dahulu`,
+        now,
+      );
     if (session.phase === "complete") return say(session, "nothing", "Manifest selesai. Tunggu sebentar.", now);
 
     let next: DeliverySession = { ...session, panelOpen: true, cooldownUntil: now + 300 };
     if (next.inbound.length === 0 && next.cargo.length === 0) {
-      const batch = generateInbound(INBOUND_BATCH, DESTINATIONS, zone.name, deps, now, ctx?.reputation);
+      const batch = generateInbound(
+        ctx?.inboundBatch ?? INBOUND_BATCH,
+        DESTINATIONS,
+        zone.name,
+        deps,
+        now,
+        ctx?.reputation,
+      );
       next = { ...next, inbound: batch.packets, targets: { ...next.targets, ...batch.targets } };
     }
     return { result: { action: "open_warehouse", message: "Gudang dibuka" }, session: next };
@@ -197,7 +218,8 @@ export function interact(
 
   // ── Delivery zone ─────────────────────────────────────────────
   if (!flag) {
-    // Still on motor — do nothing so the press dismounts first
+    // Masih menunggang — tekan butang turun dahulu. Kereta: kunci, perlu keluar.
+    if (ctx?.vehicle === "kereta") return say(session, "nothing", "Keluar dari kereta dahulu", now);
     return say(session, "nothing", `Turun dari ${ctx?.vehicle ?? "motor"} dahulu`, now);
   }
 
@@ -210,7 +232,7 @@ export function interact(
 
   // Parsel mesti di tangan: ambil dari motor dahulu.
   if (!(session.carry ?? []).includes(packet.id)) {
-    return say(session, "nothing", "Ambil parsel dari motor dahulu", now);
+    return say(session, "nothing", `Ambil parsel dari ${ctx?.vehicle === "kereta" ? "kereta" : "motor"} dahulu`, now);
   }
 
   if (session.handover?.packetId === packet.id) {

@@ -42,6 +42,16 @@ export type MotorInput = {
   handBrake: boolean;
 };
 
+/**
+ * Casis kenderaan (Pelan 041). `"motor"` ialah fizik asal (kontrak 009:
+ * output mesti sama tepat). `"kereta"`: tanpa condong, belok lebih lebar
+ * (0.7 × kadar motor) dan undur lebih laju (6 m/s).
+ */
+export type Chassis = "motor" | "kereta";
+
+/** Pelarasan casis kereta; semua nilai motor ialah 1 / 0 seperti asal. */
+const CAR_CHASSIS = { turnScale: 0.7, maxReverse: 6, lean: 0 } as const;
+
 const approach = (cur: number, target: number, rate: number, dt: number) =>
   cur + (target - cur) * (1 - Math.exp(-rate * dt));
 
@@ -51,9 +61,15 @@ export function stepMotor(
   input: MotorInput,
   dt: number,
   raining = false,
-  { speedFactor = 1, accelFactor = 1 }: { speedFactor?: number; accelFactor?: number } = {},
+  {
+    speedFactor = 1,
+    accelFactor = 1,
+    chassis = "motor",
+  }: { speedFactor?: number; accelFactor?: number; chassis?: Chassis } = {},
 ): MotorPhysState {
   const P = MOTOR_PHYS;
+  const car = chassis === "kereta";
+  const maxReverse = car ? CAR_CHASSIS.maxReverse : P.maxReverse;
   const maxSpeed = P.maxSpeed * speedFactor;
   const accelerationScale = speedFactor * accelFactor;
   const brakeFactor = raining ? 0.8 : 1;
@@ -71,19 +87,23 @@ export function stepMotor(
   } else {
     speed = towardZero(speed, (P.rollDrag + P.airDrag * speed * speed) * dt);
   }
-  speed = Math.max(-P.maxReverse * speedFactor, Math.min(maxSpeed, speed));
+  speed = Math.max(-maxReverse * speedFactor, Math.min(maxSpeed, speed));
 
   // ── Stereng: ditapis supaya papan kekunci (0/1) terasa seperti memusing hendal ──
   const steer = approach(s.steer, Math.max(-1, Math.min(1, input.steer)), P.steerResponse, dt);
 
   // ── Belok: perlahan pada laju rendah, stabil pada laju tinggi; undur membalikkan arah ──
   const abs = Math.abs(speed);
-  const turn = P.turnRate * Math.min(abs / P.turnFullAt, 1) * (1 - P.turnHighSpeedLoss * Math.min(abs / P.maxSpeed, 1));
+  const turn =
+    P.turnRate *
+    (car ? CAR_CHASSIS.turnScale : 1) *
+    Math.min(abs / P.turnFullAt, 1) *
+    (1 - P.turnHighSpeedLoss * Math.min(abs / P.maxSpeed, 1));
   const heading = s.heading - steer * Math.sign(speed) * turn * (raining ? 0.85 : 1) * dt;
 
-  // ── Condong ke arah belokan, lebih banyak bila laju ──
-  const leanTarget = speed > 0.5 ? steer * P.maxLean * Math.min(abs / (P.maxSpeed * 0.6), 1) : 0;
-  const lean = approach(s.lean, leanTarget, P.leanResponse, dt);
+  // ── Condong ke arah belokan, lebih banyak bila laju; kereta tidak condong ──
+  const leanTarget = car || speed <= 0.5 ? 0 : steer * P.maxLean * Math.min(abs / (P.maxSpeed * 0.6), 1);
+  const lean = car ? 0 : approach(s.lean, leanTarget, P.leanResponse, dt);
 
   return { speed, heading, steer, lean };
 }

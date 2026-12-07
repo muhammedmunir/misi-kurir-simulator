@@ -3,6 +3,15 @@ import { type CargoLimits, createManifest, loadPacket } from "@/delivery/manifes
 import { advance, createPacket } from "@/delivery/packet";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
+import type { VehicleModel } from "@/vehicles/catalog";
+
+/** Paket terbesar yang boleh dijana `generateInbound`: isi padu 6 L, berat 5 kg. */
+const LARGEST_PACKET_VOLUME = 6;
+const LARGEST_PACKET_WEIGHT = 5;
+/** Langka maksimum parsel gudang dalam satu kumpulan (kereta besar). */
+const CAR_MAX_BATCH = 10;
+/** Kumpulan lalai gudang; sama dengan `INBOUND_BATCH` di delivery-system (tiada import balikan). */
+const DEFAULT_BATCH = 5;
 
 export interface Deps {
   createId: () => string;
@@ -19,6 +28,21 @@ export const WAREHOUSE = {
   depth: 14,
   doorWidth: 6,
 } as const;
+
+/**
+ * Saiz kumpulan parsel gudang ikut kenderaan aktif (Pelan 041).
+ *
+ * Bukan kereta → `INBOUND_BATCH` (5): ekonomi sedia ada tidak berubah.
+ * Kereta → kes terburuk setiap paket (6 L, 5 kg) tetap muat:
+ * `min(10, floor(min(maxVolume / 6, maxWeight / 5)))` → Hatchback 8, Sedan 10.
+ */
+export function inboundBatchFor(model?: VehicleModel): number {
+  if (!model || model.kind !== "kereta") return DEFAULT_BATCH;
+  return Math.min(
+    CAR_MAX_BATCH,
+    Math.floor(Math.min(model.cargo.maxVolume / LARGEST_PACKET_VOLUME, model.cargo.maxWeight / LARGEST_PACKET_WEIGHT)),
+  );
+}
 
 /** New arrivals at the warehouse, each addressed to one of `destinations`. */
 export function generateInbound(

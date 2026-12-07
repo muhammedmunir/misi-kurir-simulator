@@ -6,7 +6,10 @@ import { BATTERY_PER_KM, SCOOTER_BASE_ACCEL } from "./scooter-economy";
 export interface VehicleModel {
   id: string;
   name: string;
+  /** Jenis tenaga: manusia = kayuh, elektrik = bateri, petrol = enjin. */
   energy: "manusia" | "petrol" | "elektrik";
+  /** Jenis kenderaan (Pelan 041): penentu model 3D, label dan physics casis. */
+  kind: "basikal" | "motor" | "kereta";
   tier: number;
   price: number;
   topSpeed: number;
@@ -25,6 +28,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     id: STARTER_VEHICLE_ID,
     name: "Basikal",
     energy: "manusia",
+    kind: "basikal",
     tier: 0,
     price: 0,
     topSpeed: 6.5,
@@ -37,6 +41,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     id: SCOOTER_ID,
     name: "E-Skuter Gen-2",
     energy: "elektrik",
+    kind: "motor",
     tier: 1,
     price: 650,
     topSpeed: MOTOR_PHYS.maxSpeed,
@@ -49,6 +54,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     id: "e-moto-pantas",
     name: "E-Moto Pantas",
     energy: "elektrik",
+    kind: "motor",
     tier: 2,
     price: 1500,
     topSpeed: 26,
@@ -61,6 +67,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     id: "e-moto-prestasi",
     name: "E-Moto Prestasi",
     energy: "elektrik",
+    kind: "motor",
     tier: 3,
     price: 3600,
     topSpeed: 29,
@@ -73,6 +80,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     id: "kapcai-110",
     name: "Kapcai 110",
     energy: "petrol",
+    kind: "motor",
     tier: 1,
     price: 800,
     topSpeed: 24,
@@ -85,6 +93,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     id: "motor-150",
     name: "Motor 150",
     energy: "petrol",
+    kind: "motor",
     tier: 2,
     price: 1800,
     topSpeed: 27,
@@ -97,6 +106,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     id: "sport-250",
     name: "Sport 250",
     energy: "petrol",
+    kind: "motor",
     tier: 3,
     price: 4000,
     topSpeed: 30,
@@ -104,6 +114,32 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     capacity: 10,
     perKm: 0.22,
     cargo: { maxVolume: 38, maxWeight: 30 },
+  },
+  {
+    id: "hatchback-13",
+    name: "Hatchback 1.3",
+    energy: "petrol",
+    kind: "kereta",
+    tier: 1,
+    price: 6000,
+    topSpeed: 25,
+    accel: 0.55,
+    capacity: 30,
+    perKm: 0.3,
+    cargo: { maxVolume: 50, maxWeight: 40 },
+  },
+  {
+    id: "sedan-16",
+    name: "Sedan 1.6",
+    energy: "petrol",
+    kind: "kereta",
+    tier: 2,
+    price: 10000,
+    topSpeed: 28,
+    accel: 0.7,
+    capacity: 40,
+    perKm: 0.34,
+    cargo: { maxVolume: 62, maxWeight: 52 },
   },
 ];
 
