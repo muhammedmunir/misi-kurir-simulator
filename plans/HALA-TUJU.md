@@ -27,7 +27,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 
 | Pakej | Isi |
 |---|---|
-| 041 | Kereta (tahap 1–2), menggunakan garaj Pelan 036 |
+| 041 | Kereta (tahap 1–2), menggunakan garaj Pelan 036 | Siap (`master` c8f2394) |
 | 042 | Van + **kerja pukal** (parsel besar ke kedai dan kilang). Tanpa jenis kerja sendiri, van tiada makna |
 | 043 | Lori + kawasan industri, dengan jalan yang lebih lebar |
 | 044 | Stesen cas elektrik dan **stesen tukar bateri** (swap pantas, kos lebih tinggi) |

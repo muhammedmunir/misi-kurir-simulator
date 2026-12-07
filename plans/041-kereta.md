@@ -1,6 +1,6 @@
 # Pelan 041 — Kereta tahap 1–2 (garaj Pelan 036)
 
-**Status: SEDIA (ditulis perancang 2026-12-07).** Garis dasar `master` 2b6c202. Belum dimulakan.
+**Status: DONE (2026-12-07).** Garis dasar `master` 2b6c202. Commit setiap bahagian pada `master`: A–C `8768cbd`, B3 `360ba62`, D `c2b58aa`, E `d03b7da`, F+G `a85a94f`, G6 (pembetulan ujian) `95c5f39`, docs `c8f2394`. Gate lulus: tsc exit 0; biome 0; vitest `Test Files 73 passed (73)` / `Tests 800 passed (800)`; knip tanpa baris baharu; e2e kereta G1–G8 lulus pada kedua-dua profil (desktop 8 lulus + 1 dilangkau, Pixel 7 9 lulus); draw call dalam bajet. Kegagalan suite penuh (6 spec, 12 ujian) dibuktikan pre-existing pada garis dasar 2b6c202 melalui worktree baca-sahaja — bukan regressi 041.
 
 ## Kenapa
 
