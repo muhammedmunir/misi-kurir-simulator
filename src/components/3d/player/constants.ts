@@ -27,6 +27,16 @@ export const RIDER_OFFSET: [number, number, number] = [0, SEAT_TOP - 0.54, -0.04
 /** Anjakan offset penunggang untuk watak Quaternius (rig lebih tinggi). */
 export const QUATERNIUS_RIDER_OFFSET: [number, number, number] = [0, 0.29, 0.155];
 
+/**
+ * Penurunan paras duduk untuk watak Mini (Pelan 041b C).
+ *
+ * Kadar GLB asal Kenney menjadikan kaki Mini lebih pendek daripada rig lain;
+ * tanpa penurunan ini jarak pinggul ke picak skuter (0.715 m) melebihi jangkauan
+ * IK (0.384 m). Penurunan 0.36 m membawa paras duduk ke ~0.50 m supaya kaki
+ * (~89–98% jangkauan) sampai ke picak tanpa mengubah `riderTargets`.
+ */
+export const MINI_SEAT_DROP = 0.36;
+
 /** Kecepatan kamera mengikuti pemain (konstanta pelinciran eksponen). */
 export const VIEW_FOLLOW = 2.5;
 

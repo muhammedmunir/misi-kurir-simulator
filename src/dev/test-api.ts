@@ -21,7 +21,14 @@ import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { upgradeLevel } from "@/vehicles/scooter-economy";
 import { MINUTES_PER_DAY } from "@/world/daytime";
-import { type CameraSample, readCameraSamples, readMiniParcelGrip, readRenderInfo } from "./render-info";
+import {
+  type CameraSample,
+  type RigProportion,
+  readCameraSamples,
+  readMiniParcelGrip,
+  readRenderInfo,
+  readRigProportions,
+} from "./render-info";
 
 export type { ManifestSummary } from "@/types/delivery";
 
@@ -92,6 +99,8 @@ export interface MksTestApi {
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
   miniParcelGrip(): ReturnType<typeof readMiniParcelGrip>;
+  /** Nisbah kadar badan setiap watak Mini yang dipaparkan (dev, Pelan 041b C). */
+  rigProportions(): RigProportion[];
   renderInfo(): { calls: number; triangles: number } | null;
   /** Sampel kamera per frame (dev): untuk mengukur gegaran kamera. */
   cameraSamples(): CameraSample[];
@@ -374,6 +383,7 @@ export function createTestApi(): MksTestApi {
     },
 
     miniParcelGrip: readMiniParcelGrip,
+    rigProportions: readRigProportions,
     renderInfo() {
       return readRenderInfo();
     },

@@ -15,7 +15,7 @@ import { BICYCLE_SEAT, advanceBicycle } from "../bicycle-motion";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
-import { MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
+import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
 import { stepFoot } from "./foot";
 import { clearSprintInput, freezeInput, readInput } from "./input";
 import { playerMutable, stopped } from "./state";
@@ -49,12 +49,25 @@ interface PlayerFrameContext {
   bicycleMotion: { wheel: number; crank: number };
 }
 
-/** Offset duduk semasa; sama untuk semua set watak, lebih rendah untuk basikal. */
-export function riderOffsetFor(quaternius: boolean, bicycle: boolean): [number, number, number] {
+/**
+ * Offset duduk semasa; sama untuk semua set watak, lebih rendah untuk basikal.
+ *
+ * Mini (kadar GLB asal Kenney, kaki lebih pendek) duduk lebih rendah pada pelana
+ * supaya kaki sampai ke picak dalam jangkauan IK (Pelan 041b C); `poseRider`
+ * menurunkan paras duduk Mini mengikut nilai ini.
+ */
+export function riderOffsetFor(quaternius: boolean, bicycle: boolean, mini = false): [number, number, number] {
   const motorOffset = quaternius ? QUATERNIUS_RIDER_OFFSET : RIDER_OFFSET;
-  return bicycle
+  const base: [number, number, number] = bicycle
     ? [0, motorOffset[1] + BICYCLE_SEAT.y - SEAT_TOP, motorOffset[2] + BICYCLE_SEAT.z + 0.04]
     : motorOffset;
+  return mini ? [base[0], base[1] - MINI_SEAT_DROP, base[2]] : base;
+}
+
+/** Paras duduk semasa mengikut set watak: pelana asal, lebih rendah untuk Mini. */
+export function seatYFor(bicycle: boolean, mini = false): number {
+  const seat = bicycle ? BICYCLE_SEAT.y : SEAT_TOP;
+  return mini ? seat - MINI_SEAT_DROP : seat;
 }
 
 /**

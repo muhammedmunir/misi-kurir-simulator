@@ -14,6 +14,7 @@ import { courierClip } from "../courier-anim";
 import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "../rider-ik";
 import { SCOOTER_SEAT } from "../scooter-layout";
 import { GROUND_Y } from "./constants";
+import { seatYFor } from "./frame";
 import { playerMutable } from "./state";
 
 /** Penunggang sentiasa dalam klip menunggang. */
@@ -175,11 +176,11 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       rig.leftLeg[0].getWorldPosition(hipPosition);
       rig.rightLeg[0].getWorldPosition(otherHip);
       rider.worldToLocal(hipPosition.lerp(otherHip, 0.5));
-      const seat = bicycle ? BICYCLE_SEAT : SCOOTER_SEAT;
+      const seatZ = bicycle ? BICYCLE_SEAT.z : SCOOTER_SEAT.z;
       root.position.set(
         -hipPosition.x - riderOffset[0],
-        seat.y + 0.065 - hipPosition.y - riderOffset[1],
-        seat.z - hipPosition.z - riderOffset[2],
+        seatYFor(bicycle, mini) + 0.065 - hipPosition.y - riderOffset[1],
+        seatZ - hipPosition.z - riderOffset[2],
       );
       if (playerMutable.transition) root.position.multiplyScalar(playerMutable.seatBlend);
     }
