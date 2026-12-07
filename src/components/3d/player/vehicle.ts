@@ -9,6 +9,7 @@
 import { liveTrafficRects } from "@/lib/npc-traffic";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { resolveCar } from "@/vehicles/car";
 import { modelOf } from "@/vehicles/catalog";
 import { consumeEnergy, energySpeedFactor, lowEnergyPercent } from "@/vehicles/energy";
 import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
@@ -56,6 +57,8 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   const { settings, worldMinutes, vehicles, activeVehicleId } = useGameStateStore.getState();
   const vehicle = activeVehicleOf(vehicles, activeVehicleId);
   const model = modelOf(activeVehicleId);
+  // Kereta: casis berbeza (tanpa condong, belok lebih lebar) dan badan dua bulatan (Pelan 041).
+  const car = model?.kind === "kereta";
   const next = stepMotor(
     { speed: motor.speed, heading: motor.heading, steer: s.motorSteer, lean: s.motorLean },
     { throttle: input.forward, steer: input.right, handBrake: input.brake },
@@ -67,6 +70,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
           (model.topSpeed / MOTOR_PHYS.maxSpeed) *
           energySpeedFactor(model, consumeEnergy(model, vehicle.fuel, s.vehicleMetres), vehicle.specs.fuelCapacity),
         accelFactor: vehicle.specs.acceleration / SCOOTER_BASE_ACCEL,
+        chassis: car ? "kereta" : "motor",
       },
   );
   motor.speed = next.speed;
@@ -78,13 +82,13 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   const { x: prevX, z: prevZ } = motor;
   motor.x += Math.sin(motor.heading) * motor.speed * dt;
   motor.z += Math.cos(motor.heading) * motor.speed * dt;
-  const solved = resolveCircle(motor, MOTOR_RADIUS, COLLIDERS);
+  const solved = car ? resolveCar(motor, COLLIDERS) : resolveCircle(motor, MOTOR_RADIUS, COLLIDERS);
   if (solved.hit) {
     motor.x = solved.x;
     motor.z = solved.z;
     motor.speed *= 0.5; // hentaman: hilang separuh laju
   }
-  const hitCar = resolveCircle(motor, MOTOR_RADIUS, liveTrafficRects());
+  const hitCar = car ? resolveCar(motor, liveTrafficRects()) : resolveCircle(motor, MOTOR_RADIUS, liveTrafficRects());
   if (hitCar.hit) {
     motor.x = hitCar.x;
     motor.z = hitCar.z;
