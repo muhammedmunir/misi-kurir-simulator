@@ -44,16 +44,16 @@ export function ScooterGLB() {
       <mesh geometry={geometry.chassis} castShadow>
         <meshStandardMaterial vertexColors roughness={0.85} flatShading />
       </mesh>
-      <mesh position={[0, 0.72, -0.634]}>
-        <boxGeometry args={[0.16, 0.057, 0.024]} />
+      <mesh position={[0, 0.72, -0.634]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.028, 0.028, 0.024, 12]} />
         <meshStandardMaterial ref={tail} color="#9e2522" emissive="#ff3823" emissiveIntensity={0} />
       </mesh>
       <group name="scooter-steering" position-z={RIDER_STEER_PIVOT_Z}>
         <mesh geometry={geometry.steering} castShadow>
           <meshStandardMaterial vertexColors roughness={0.85} flatShading />
         </mesh>
-        <mesh position={[0, 0.89, 0.14]}>
-          <boxGeometry args={[0.17, 0.07, 0.025]} />
+        <mesh position={[0, 0.89, 0.14]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.035, 0.035, 0.025, 12]} />
           <meshStandardMaterial ref={head} color="#cbbd96" emissive="#ffe3b5" emissiveIntensity={0} />
         </mesh>
       </group>
