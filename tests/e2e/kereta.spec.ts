@@ -313,15 +313,23 @@ test("G6: tangki kosong laju ≤ 1.6 m/s; isi wang ditolak = refillCost", async 
   await forward(async () => {
     await expect.poll(async () => (await state()).motorSpeed, { timeout: 15000 }).toBeGreaterThan(0.5);
     expect((await state()).motorSpeed).toBeLessThanOrEqual(1.6);
+    // Tangki kosong membataskan laju kepada 1.6 m/s, jadi 10 m ke pam mengambil ~31 s
+    // nyata (4 FPS). Tunggu kereta benar-benar sampai ke pulau pam, bukan sekadar
+    // sudah bergerak: jika tidak, pemain turun ~10 m jauh dan butang menjadi
+    // "MASUK KERETA" (kereta masih dalam 3 m, `nearMotor` menang atas `atPump`).
+    await expect.poll(async () => (await state()).motor.x, { timeout: 120_000 }).toBeGreaterThan(-21);
   });
   await stop();
   await action("KELUAR KERETA");
   await mounted(true);
-  // Tangkap di pam dengan kamera sudah beralih ke kedudukan berjalan kaki: tanpa
-  // menunggu bingkai, kamera masih di kedudukan pemandu (10 m di belakang) dan kereta
-  // keluar dari bingkai.
+  // Parkir tepat di tengah pulau pam melalui `__mks` (selaras kenderaan.spec): pemain
+  // berdiri 1 m di belakang kereta mengikut heading, jadi `atPump` benar walaupun
+  // pemanduan terakhir berhenti sebelum pulau.
+  await page.evaluate(() => window.__mks?.parkAtPump());
+  // Tangkap dengan kamera sudah beralih ke kedudukan berjalan kaki: tanpa menunggu
+  // bingkai, kamera masih di kedudukan pemandu (10 m di belakang) dan kereta keluar
+  // dari bingkai.
   if (capture) {
-    await page.evaluate(() => window.__mks?.parkAtPump());
     await expect
       .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 30_000 })
       .toBeGreaterThan(0);
