@@ -182,6 +182,23 @@ export function setLiveTraffic(vehicles: readonly NPCTrafficVehicle[]): void {
   live = vehicles;
 }
 
+/**
+ * Kosongkan senarai trafik yang hidup. Dipakai oleh laluan ujian yang perlu
+ * mengukur laju tanpa kereta NPC melanggar (Pelan 041 G3); `NPCTraffic`
+ * mengisinya semula pada frame berikutnya.
+ */
+export function clearLiveTraffic(): void {
+  live = [];
+}
+
+/**
+ * Salinan senarai trafik yang hidup (untuk ujian yang perlu memindahkan kereta
+ * NPC keluar dari lorong pemain tanpa menunggu penjanaan rawak berikutnya).
+ */
+export function liveTraffic(): NPCTrafficVehicle[] {
+  return live.map((v) => ({ ...v, position: { ...v.position } }));
+}
+
 /** Kotak badan kenderaan pada satah XZ; trafik sentiasa sejajar paksi. */
 export function liveTrafficRects(): Rect[] {
   return live.map((v, i) => {

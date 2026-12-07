@@ -9,10 +9,11 @@ import { DELIVERY_ZONES, createSession, interact as interactPure, tickSession } 
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
+import { modelOf } from "@/vehicles/catalog";
 import { activeVehicleOf } from "@/vehicles/garage";
 import type { ParkingCheck } from "@/vehicles/motor-state";
 import { cargoLimitsOf } from "@/vehicles/scooter-economy";
-import { type Deps, dispatch, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
+import { type Deps, dispatch, inboundBatchFor, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
 import { create } from "zustand";
 
 let idCounter = 0;
@@ -71,7 +72,10 @@ interface DeliveryStore {
 
   tick: (now: number) => void;
   /** E key / action button. Applies the reward to the player on "deliver". Accepts optional onFoot context. */
-  interact(now: number, ctx?: { onFoot: boolean; vehicle?: "basikal" | "motor" }): { result: DeliveryResult | null };
+  interact(
+    now: number,
+    ctx?: { onFoot: boolean; vehicle?: "basikal" | "motor" | "kereta" },
+  ): { result: DeliveryResult | null };
 
   // Warehouse panel
   scan: (packetId: string, now: number) => void;
@@ -145,6 +149,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const { result, session } = interactPure(s, s.nearbyZone, now, deps, {
         onFoot: ctx?.onFoot ?? false,
         vehicle: ctx?.vehicle,
+        inboundBatch: inboundBatchFor(modelOf(useGameStateStore.getState().activeVehicleId)),
         nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
       });

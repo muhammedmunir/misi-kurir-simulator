@@ -1,10 +1,22 @@
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
+import type { VehicleModel } from "@/vehicles/catalog";
 import { PETROL_PRICE_PER_L, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { rangeKm } from "@/vehicles/energy";
+import { inboundBatchFor } from "@/warehouse/warehouse-logic";
 import { useState } from "react";
 
-const groups = { manusia: "Kuasa kayuhan", elektrik: "Elektrik", petrol: "Petrol" } as const;
+/**
+ * Kumpulan Pengedar ikut jenis kenderaan (Pelan 041): Basikal, Motor elektrik,
+ * Motor petrol, kemudian Kereta. Kereta dikumpul berasingan daripada motor
+ * petrol walaupun kedua-duanya petrol.
+ */
+const GROUPS: { title: string; match: (m: VehicleModel) => boolean }[] = [
+  { title: "Kuasa kayuhan", match: (m) => m.kind === "basikal" },
+  { title: "Motor elektrik", match: (m) => m.kind === "motor" && m.energy === "elektrik" },
+  { title: "Motor petrol", match: (m) => m.kind === "motor" && m.energy === "petrol" },
+  { title: "Kereta", match: (m) => m.kind === "kereta" },
+];
 
 export function Dealer() {
   const vehicles = useGameStateStore((s) => s.vehicles);
@@ -19,16 +31,18 @@ export function Dealer() {
       <output className="wh-panel__msg" role="status" data-empty={!message}>
         {message}
       </output>
-      {Object.entries(groups).map(([energy, title]) => (
-        <section key={energy}>
-          <h3>{title}</h3>
-          <ul className="wh-list">
-            {VEHICLE_CATALOG.filter((m) => m.energy === energy)
-              .sort((a, b) => a.tier - b.tier)
-              .map((m) => {
+      {GROUPS.map(({ title, match }) => {
+        const models = VEHICLE_CATALOG.filter(match).sort((a, b) => a.tier - b.tier);
+        if (models.length === 0) return null;
+        return (
+          <section key={title}>
+            <h3>{title}</h3>
+            <ul className="wh-list">
+              {models.map((m) => {
                 const owned = vehicles.some((v) => v.id === m.id && v.owned);
                 const shortfall = Math.max(0, m.price - money);
                 const cost = m.perKm * (m.energy === "petrol" ? PETROL_PRICE_PER_L : 1);
+                const batch = inboundBatchFor(m);
                 return (
                   <li className="wh-row" key={m.id}>
                     <div className="wh-row__info">
@@ -42,6 +56,7 @@ export function Dealer() {
                       </span>
                       <span className="wh-row__meta">
                         Muatan {m.cargo.maxVolume} L / {m.cargo.maxWeight} kg
+                        {m.kind === "kereta" ? ` · Parsel sekali jalan: ${batch}` : ""}
                       </span>
                       {!owned && shortfall > 0 && (
                         <span className="wh-row__meta">Kurang {formatRinggit(shortfall).replace(/^RM/, "RM ")}</span>
@@ -66,9 +81,10 @@ export function Dealer() {
                   </li>
                 );
               })}
-          </ul>
-        </section>
-      ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }

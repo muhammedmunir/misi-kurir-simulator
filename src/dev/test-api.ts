@@ -7,8 +7,11 @@ import {
   restoreWorld,
 } from "@/components/3d/PlayerController";
 import { type CharacterSet, isCharacterSet, useCharacterSet } from "@/components/3d/character-style";
+import { MOTOR_START } from "@/components/3d/player/constants";
 import type { CustomerMood } from "@/delivery/customer";
 import { createPacket } from "@/delivery/packet";
+import { LANE_OFFSET, clearLiveTraffic, liveTraffic, setLiveTraffic } from "@/lib/npc-traffic";
+import { pauseAutosave } from "@/save/autosave";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -17,6 +20,7 @@ import { SCOOTER_ID, modelOf } from "@/vehicles/catalog";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { upgradeLevel } from "@/vehicles/scooter-economy";
+import { MINUTES_PER_DAY } from "@/world/daytime";
 import { type CameraSample, readCameraSamples, readMiniParcelGrip, readRenderInfo } from "./render-info";
 
 export type { ManifestSummary } from "@/types/delivery";
@@ -29,6 +33,10 @@ export interface MksState {
   motorTransition: ReturnType<typeof playerState.motorTransition>;
   motor: ReturnType<typeof getWorldState>["motor"];
   motorSpeed: number;
+  /** Casis kenderaan aktif: "kereta" jika kind kereta, selain itu "motor". */
+  chassis: "motor" | "kereta";
+  /** Condongan semasa (rad); kereta sentiasa 0. */
+  lean: number;
   scooter: { fuel: number; cargoLevel: number } | null;
   activeVehicleId: string;
   vehicle: { id: string; fuel: number; fuelCapacity: number; energy: string } | null;
@@ -36,6 +44,8 @@ export interface MksState {
   visualPos: { x: number; y: number; z: number };
   seatBlend: number;
   nearbyZoneId: string | null;
+  /** Panel gudang/handover masih terbuka? `interactPaused` menyekat butang E. */
+  panelOpen: boolean;
   actionLabel: string;
   cargo: { id: string; status: string; target: string; cod: number }[];
   summary: ManifestSummary | null;
@@ -58,12 +68,26 @@ export interface MksTestApi {
   goTo(zoneId: string): void;
   /** Berdiri di sebelah motor (motor tidak bergerak). */
   goToMotor(): void;
+  /** Berdiri 2.5 m di belakang kenderaan di tempat letak gudang: kamera belakang membingkai pemain dan kenderaan. */
+  restoreNearCar(): void;
   prepareScooterRide(): void;
   prepareWorkshopCargo(): void;
   prepareBicycleCargo(): void;
   setMoney(amount: number): void;
+  /** Beli kenderaan (dev) — memintas butang Pengedar untuk ujian e2e. */
+  beliKenderaan(id: string): void;
+  /** Guna (tukar kenderaan aktif) — memintas butang Pengedar; perlu di gudang. */
+  gunaKenderaan(id: string): void;
+  /** Tetapkan waktu dunia (minit 0…1439) untuk tangkapan siang/malam. */
+  setWorldMinutes(minutes: number): void;
+  /** Henti autosave (dev) — dipanggil sebelum muat semula dalam ujian keserasian simpanan. */
+  hentiAutosave(): void;
   setActiveFuel(amount: number): void;
-  prepareVehicleRoute(route: "jalan" | "pam"): void;
+  prepareVehicleRoute(route: "jalan" | "pam" | "dinding" | "alamat"): void;
+  /** Letakkan satu kereta trafik di lorong sebelah kanan pemain (bukti gaya seni sama, warna berbeza). */
+  besideTraffic(): void;
+  /** Kosongkan lorong pemain (semua kereta trafik dipindah ke jalan lain) supaya ujian pecut tidak terhalang. */
+  clearLane(): void;
   parkAtPump(): void;
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
@@ -147,6 +171,8 @@ export function createTestApi(): MksTestApi {
         motorTransition: playerState.motorTransition(),
         motor: world.motor,
         motorSpeed: playerState.getSpeed(),
+        chassis: model?.kind === "kereta" ? "kereta" : "motor",
+        lean: playerState.getLean(),
         scooter: scooter ? { fuel: scooter.fuel, cargoLevel: upgradeLevel(scooter, "kapasiti") } : null,
         activeVehicleId,
         vehicle:
@@ -157,6 +183,8 @@ export function createTestApi(): MksTestApi {
         visualPos: (({ x, y, z }) => ({ x, y, z }))(playerState.getCameraPosition()),
         seatBlend: playerState.getCameraSeatBlend(),
         nearbyZoneId: session.nearbyZone?.id ?? null,
+        /** Panel gudang/handover masih terbuka? `interactPaused` menyekat butang E. */
+        panelOpen: session.panelOpen,
         actionLabel,
         cargo: session.cargo.map((p) => ({
           id: p.id,
@@ -186,6 +214,14 @@ export function createTestApi(): MksTestApi {
       restoreWorld({ pos: { x: motor.x + 1, z: motor.z }, onFoot: true, motor });
     },
 
+    restoreNearCar(): void {
+      // Berdiri 2.5 m di belakang kenderaan (heading 0 → belakang = -z): masih dalam
+      // MOUNT_DISTANCE 3, jadi butang MASUK KERETA muncul, dan kamera berjalan kaki
+      // (8 m di belakang pemain) membingkai pemain dan kereta sekali.
+      const motor = { x: MOTOR_START.x, z: MOTOR_START.z, heading: 0, speed: 0 };
+      restoreWorld({ pos: { x: MOTOR_START.x, z: MOTOR_START.z - 2.5 }, onFoot: true, motor });
+    },
+
     prepareScooterRide() {
       useGameStateStore.setState(({ vehicles }) => ({
         activeVehicleId: SCOOTER_ID,
@@ -202,6 +238,26 @@ export function createTestApi(): MksTestApi {
       useGameStateStore.setState({ player: { ...player, money: amount } });
     },
 
+    beliKenderaan(id) {
+      const result = useGameStateStore.getState().buyVehicle(id);
+      if (!result.ok) throw new Error(result.reason);
+    },
+
+    gunaKenderaan(id) {
+      const result = useGameStateStore.getState().switchVehicle(id);
+      if (!result.ok) throw new Error(result.reason);
+    },
+
+    setWorldMinutes(minutes) {
+      if (!Number.isFinite(minutes)) throw new Error("Minit tidak sah");
+      const wrapped = ((Math.floor(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+      useGameStateStore.setState({ worldMinutes: wrapped });
+    },
+
+    hentiAutosave() {
+      pauseAutosave();
+    },
+
     setActiveFuel(amount) {
       const { vehicles, activeVehicleId } = useGameStateStore.getState();
       const vehicle = activeVehicleOf(vehicles, activeVehicleId);
@@ -213,15 +269,73 @@ export function createTestApi(): MksTestApi {
 
     prepareVehicleRoute(route) {
       const pump = FUEL_STATIONS[0].position;
+      if (route === "dinding") {
+        // Depan segmen dinding gudang kanan pintu (x 23..30, z 12.8..13.2), menghala +z.
+        restoreWorld({ pos: { x: 24.6, z: 7 }, onFoot: true, motor: { x: 26.5, z: 7, heading: 0 } });
+        return;
+      }
+      if (route === "alamat") {
+        // 2 m dari pintu zone-delivery-1 supaya zon interaksi aktif semasa di dalam kereta.
+        const zone = useDeliveryStore.getState().zones.find((z) => z.id === "zone-delivery-1");
+        if (!zone) throw new Error("Zon alamat ujian tidak wujud");
+        const motor = { x: zone.position.x, z: zone.position.z + 2, heading: 0 };
+        restoreWorld({ pos: { x: motor.x - 1.9, z: motor.z }, onFoot: true, motor });
+        return;
+      }
       const motor =
         route === "pam" ? { x: pump.x - 10, z: pump.z - 1, heading: Math.PI / 2 } : { x: 2, z: -65, heading: 0 };
       const pos = route === "pam" ? { x: motor.x - 1, z: motor.z } : { x: motor.x, z: motor.z - 4 };
+      // Laluan "jalan" diukur sehingga laju maksimum: kereta NPC yang melanggar
+      // mengurangkan laju (×0.2), jadi lorong itu dikosongkan untuk ujian ini.
+      if (route === "jalan") clearLiveTraffic();
       restoreWorld({ pos, onFoot: true, motor });
     },
 
+    besideTraffic() {
+      const motor = getWorldState().motor;
+      // Lorong kanan jalan z = 0 (pemain memandu +z): kereta trafik 6 m di hadapan,
+      // menghala +z juga, supaya kamera belakang menangkap kedua-dua kereta sebelah-menyebelah.
+      setLiveTraffic([
+        {
+          id: "npc-ujian-sebelah",
+          position: { x: motor.x + LANE_OFFSET, z: motor.z + 6 },
+          heading: 0,
+          speed: 0,
+          color: "#c0392b",
+          roadAxis: "z",
+          roadValue: 0,
+          direction: 1,
+        },
+      ]);
+    },
+
+    clearLane(): void {
+      // Trafik NPC dijana secara rawak setiap muat semula; satu kereta di lorong
+      // pemain boleh memperlahankan pecut di bawah 80% topSpeed. Pindahkan setiap
+      // kereta ke jalan z = 120 (paksi-x) supaya lorong paksi-z pemain bebas.
+      setLiveTraffic(
+        liveTraffic().map((v) => ({
+          ...v,
+          position: { x: v.position.x, z: 120 - LANE_OFFSET * v.direction },
+          heading: v.direction === 1 ? Math.PI / 2 : -Math.PI / 2,
+          roadAxis: "x" as const,
+          roadValue: 120,
+        })),
+      );
+    },
+
     parkAtPump() {
+      // Pemain berdiri 1 m di belakang kenderaan MENGIKUT heading kenderaan
+      // (bukan paksi-z tetap): restoreWorld menetapkan viewYaw = heading kenderaan,
+      // jadi kamera berjalan kaki (8 m di belakang pemain) memandang melalui pemain
+      // tepat ke arah kereta, apa pun arah pemanduan terakhir.
       const { x, z } = FUEL_STATIONS[0].position;
-      restoreWorld({ pos: { x, z: z + 1 }, onFoot: true, motor: { x, z, heading: Math.PI / 2 } });
+      const { motor } = getWorldState();
+      restoreWorld({
+        pos: { x: x - Math.sin(motor.heading), z: z - Math.cos(motor.heading) },
+        onFoot: true,
+        motor: { x, z, heading: motor.heading },
+      });
     },
 
     prepareWorkshopCargo() {
@@ -241,8 +355,18 @@ export function createTestApi(): MksTestApi {
     parkAt(zoneId: string): void {
       const zone = useDeliveryStore.getState().zones.find((z) => z.id === zoneId);
       if (!zone?.parking) throw new Error(`Zon tiada kotak parkir: ${zoneId}`);
-      const motor = { x: zone.parking.x, z: zone.parking.z, heading: Math.PI / 2 };
-      restoreWorld({ pos: { x: motor.x, z: motor.z - 1 }, onFoot: true, motor });
+      // Heading kenderaan dikekalkan (bukan dipaksa): pemain berdiri 1 m di belakang
+      // kenderaan mengikut heading kenderaan supaya kamera membingkai kedua-duanya,
+      // apa pun arah pemanduan terakhir.
+      const { motor } = getWorldState();
+      restoreWorld({
+        pos: {
+          x: zone.parking.x - Math.sin(motor.heading),
+          z: zone.parking.z - Math.cos(motor.heading),
+        },
+        onFoot: true,
+        motor: { x: zone.parking.x, z: zone.parking.z, heading: motor.heading },
+      });
     },
 
     cameraSamples() {

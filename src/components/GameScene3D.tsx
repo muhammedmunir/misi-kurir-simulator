@@ -36,6 +36,7 @@ export function GameScene3D() {
     setContextLost(true);
   }, []);
 
+  // Bentuks dikunci oleh kontrak 005-langkah-7b (`useEffect(() => startAutosave(...)`).
   useEffect(() => startAutosave(saveBackends.current), []);
 
   useEffect(() => {

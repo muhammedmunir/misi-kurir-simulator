@@ -4,7 +4,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { SHOP, deliveringTo } from "@/test/delivery-fixtures";
 import { expect, it, vi } from "vitest";
-import { startAutosave } from "./autosave";
+import { pauseAutosave, resumeAutosave, startAutosave } from "./autosave";
 import type { SaveBackend } from "./backend";
 
 // Aliran alamat kini membuka serah terima. Suntik hasil terus `deliver`
@@ -48,6 +48,58 @@ it("menyimpan wang dan XP baharu apabila interact menamatkan penghantaran", asyn
   } finally {
     stop();
     delivery.reset();
+    game.resetGame();
+  }
+});
+
+it("pauseAutosave mematikan tulisan semasa meninggalkan halaman tetapi bukan autosave titik selamat", async () => {
+  const game = useGameStateStore.getState();
+  game.createNewGame("Kurir Ujian");
+  const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  let latest: unknown = null;
+  const backend: SaveBackend = {
+    async read() {
+      return latest;
+    },
+    async write(data) {
+      latest = structuredClone(data);
+    },
+    async clear() {
+      latest = null;
+    },
+  };
+  const stop = startAutosave(backend);
+  try {
+    // Tulisan pertama: pembelian kenderaan (vehicleSaveRevision) → autosave titik selamat.
+    const delivery = useDeliveryStore.getState();
+    const pickup = delivery.zones.find((zone) => zone.type === "pickup");
+    if (!pickup) throw new Error("Zon gudang tiada");
+    delivery.reset();
+    delivery.setNearbyZone(pickup);
+    useGameStateStore.getState().updatePlayer(() => ({ money: 900 }));
+    expect(useGameStateStore.getState().buyVehicle("kapcai-110")).toEqual({ ok: true });
+    const firstMoney = useGameStateStore.getState().player?.money;
+    expect(await backend.read()).toMatchObject({ player: { money: firstMoney } });
+
+    // Paused: tulisan semasa meninggalkan halaman tidak lagi menulis.
+    expect(pauseAutosave()).toBe(1);
+    useGameStateStore.getState().addMoney(7);
+    const pausedMoney = useGameStateStore.getState().player?.money;
+    window.dispatchEvent(new Event("pagehide"));
+    visibility.mockReturnValue("hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(await backend.read()).toMatchObject({ player: { money: firstMoney } });
+
+    // Autosave titik selamat masih hidup selepas pause: pertukaran fasa masih menulis.
+    const nearbyZone = delivery.zones.find((zone) => zone.id === "zone-delivery-1");
+    if (!nearbyZone) throw new Error("Zon ujian tiada");
+    useDeliveryStore.setState({ session: { ...createSession(), phase: "delivering", nearbyZone } });
+    expect(await backend.read()).toMatchObject({ player: { money: pausedMoney } });
+  } finally {
+    stop();
+    resumeAutosave();
+    visibility.mockRestore();
+    useDeliveryStore.getState().reset();
     game.resetGame();
   }
 });

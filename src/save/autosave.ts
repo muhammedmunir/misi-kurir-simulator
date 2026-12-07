@@ -10,6 +10,8 @@ import type { DeliverySession } from "@/types/delivery";
  */
 export function startAutosave(backend: SaveBackend): () => void {
   let pending = false;
+  // Dihentikan: `saveBeforeLeaving` tidak lagi menulis (dipasang semasa unmount).
+  let stopped = false;
 
   const unsub = useDeliveryStore.subscribe((state, prev) => {
     // Jika sudah ada simpanan yang menunggu, skip perubahan lain
@@ -57,7 +59,12 @@ export function startAutosave(backend: SaveBackend): () => void {
     }
   });
 
+  // Tulisan semasa meninggalkan halaman (pagehide / visibilitychange). Dipisahkan
+  // daripada autosave titik selamat supaya laluan ujian boleh mematikan yang satu
+  // sahaja: `pauseAutosave` di bawah memadam tulisan ini tetapi membiarkan
+  // autosave titik selamat terus menulis, jadi simpanan pertama masih berlaku.
   const saveBeforeLeaving = () => {
+    if (stopped || leaveWritesPaused) return;
     void saveNow(backend, Date.now());
   };
   const unsubVehicle = useGameStateStore.subscribe((state, prev) => {
@@ -68,11 +75,47 @@ export function startAutosave(backend: SaveBackend): () => void {
   };
   document.addEventListener("visibilitychange", saveWhenHidden);
   window.addEventListener("pagehide", saveBeforeLeaving);
+  activeStops.push(stop);
 
-  return () => {
+  return stop;
+
+  function stop() {
+    stopped = true;
+    const index = activeStops.indexOf(stop);
+    if (index >= 0) activeStops.splice(index, 1);
     unsub();
     unsubVehicle();
     document.removeEventListener("visibilitychange", saveWhenHidden);
     window.removeEventListener("pagehide", saveBeforeLeaving);
-  };
+  }
+}
+
+/**
+ * Autosave yang sedang hidup, didaftarkan oleh `startAutosave`.
+ * Dipakai oleh laluan ujian (Pelan 041 G7b) yang menyunting IndexedDB secara
+ * langsung: tanpa ini, `pagehide` semasa `page.reload()` menulis semula simpanan
+ * dalam memori dan suntingan ujian Tertimpa.
+ */
+const activeStops: (() => void)[] = [];
+
+/**
+ * Tulisan "semasa meninggalkan halaman" dimatikan globally. Autosave titik selamat
+ * (pertukaran fasa, status parsel, `vehicleSaveRevision`) tidak terjejas.
+ */
+let leaveWritesPaused = false;
+
+/**
+ * Matikan tulisan autosave semasa meninggalkan halaman; pulangkan bilangan autosave
+ * yang dipasung. Dipakai oleh laluan ujian (Pelan 041 G7b) sebelum `page.reload()`:
+ * tanpa ini, `pagehide` menulis semula simpanan dalam memori dan suntingan ujian
+ * Tertimpa. Autosave titik selamat kekal hidup supaya simpanan pertama masih ditulis.
+ */
+export function pauseAutosave(): number {
+  leaveWritesPaused = true;
+  return activeStops.length;
+}
+
+/** Batalkan `pauseAutosave`; tulisan semasa meninggalkan halaman menulis semula. */
+export function resumeAutosave(): void {
+  leaveWritesPaused = false;
 }

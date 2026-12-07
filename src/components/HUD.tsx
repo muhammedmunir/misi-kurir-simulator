@@ -56,6 +56,7 @@ export function HUD() {
   const otherPanelOpen = panelOpen || fuelOpen || !!session.handover;
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const energy = vehicle && modelOf(vehicle.id)?.energy;
+  const kind = vehicle && modelOf(vehicle.id)?.kind;
   const fuelPercent =
     vehicle && vehicle.specs.fuelCapacity > 0
       ? Math.floor(Math.min(1, Math.max(0, vehicle.fuel / vehicle.specs.fuelCapacity)) * 100)
@@ -351,7 +352,13 @@ export function HUD() {
             }}
           >
             <p style={{ fontSize: "12px", color: isOnFoot ? "#3b82f6" : "#dc2626", margin: "0 0 2px" }}>
-              {isOnFoot ? "Berjalan" : energy === "manusia" ? "Mengayuh basikal" : "Memandu Motor"}
+              {isOnFoot
+                ? "Berjalan"
+                : kind === "kereta"
+                  ? "Memandu Kereta"
+                  : energy === "manusia"
+                    ? "Mengayuh basikal"
+                    : "Memandu Motor"}
             </p>
             {isOnFoot && (
               <div className="hud-stamina">
@@ -383,8 +390,9 @@ export function HUD() {
               </div>
             )}
             <p style={{ fontSize: "11px", color: "#a9aec0", margin: "4px 0 0" }}>
-              {touch ? "Ketik butang tindakan" : "Tekan E"} untuk {isOnFoot ? "naik" : "turun"}{" "}
-              {energy === "manusia" ? "basikal" : "motor"} / interaksi
+              {touch ? "Ketik butang tindakan" : "Tekan E"} untuk{" "}
+              {kind === "kereta" ? (isOnFoot ? "masuk" : "keluar") : isOnFoot ? "naik" : "turun"}{" "}
+              {kind === "kereta" ? "kereta" : energy === "manusia" ? "basikal" : "motor"} / interaksi
             </p>
           </div>
 
