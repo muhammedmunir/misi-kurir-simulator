@@ -28,7 +28,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | Pakej | Isi |
 |---|---|
 | 041 | Kereta (tahap 1–2), menggunakan garaj Pelan 036 | Siap (`master` c8f2394) |
-| 041b | Kemasan maklum balas pemilik: watak Mini berkadar asal, perabot jalan tidak berhimpit, motor lebih halus, trafik tidak mengundur, suite e2e penuh hijau | Sedang (`plans/041b-kemasan.md`); 042 ditangguh sehingga 041b siap |
+| 041b | Kemasan maklum balas pemilik: watak Mini berkadar asal, perabot jalan tidak berhimpit, motor lebih halus, trafik tidak mengundur, suite e2e penuh hijau | Siap (`c9/041b-kemasan` 8c63fc4); keputusan pedal basikal Mini (a/b/c) menunggu pemilik; 042 (van) belum mula |
 | 042 | Van + **kerja pukal** (parsel besar ke kedai dan kilang). Tanpa jenis kerja sendiri, van tiada makna |
 | 043 | Lori + kawasan industri, dengan jalan yang lebih lebar |
 | 044 | Stesen cas elektrik dan **stesen tukar bateri** (swap pantas, kos lebih tinggi) |

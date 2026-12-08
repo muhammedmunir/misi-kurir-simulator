@@ -95,6 +95,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Meja Sortir dan Bengkel pada telefon (034) | Tested | Tajuk kekal kelihatan semasa tatal potret; butang terakhir Bengkel boleh diketuk dan pembelian bateri berjaya dalam landskap pada emulasi Pixel 7. |
 | Basikal, Pengedar dan stesen isi minyak/cas (036) | Tested | Basikal ialah kenderaan permulaan. Pembelian, pertukaran, had muatan, isi minyak dan pemulihan Gen-2 daripada simpanan UUID v1 diuji pada Chrome desktop dan emulasi Pixel 7. Pose basikal bagi kedua-dua rig disemak dalam rakaman setempat. |
 | Kereta tahap 1–2 (041) | Tested | `kind: "kereta"` dalam katalog menentukan model 3D, label MASUK/KELUAR KERETA dan casis pemanduan; Hatchback 1.3 (RM6000) dan Sedan 1.6 (RM10000) dibeli di Pengedar. Badan dua bulatan (`resolveCar`) menggantikan satu bulatan motor, roda berputar, dan meja gudang memberi 8/10 parsel ikut kes terburuk paket (bukan kereta kekal 5). Tangki kosong membataskan laju kepada 1.6 m/s. Kontrak 041 (20 ujian) dan 036 (18 ujian, dipinda) lulus; e2e `kereta.spec.ts` 9 ujian lulus pada Chrome desktop dan emulasi Pixel 7. Draw call dengan kereta aktif 72 (gudang) / 54 (bandar) desktop, 62 / 52 Pixel 7 — dalam bajet 110 / 80. Simpanan pra-041 dimuat tanpa ralat. |
+| Kemasan maklum balas pemilik (041b) | Tested | Mini Characters kekal pada kadar GLB asal (buang redistribute; `__mks.rigProportions()` mengukur nisbah pinggul/tinggi 0.212, kontrak 0.17–0.27). Motor Gen-2 geometri bulat (tayar torus, fender, pelana silinder) dengan draw call kekal. Tiang elektrik ≥ 14.9 m dari lampu jalan (sisi bertentangan, z = line + 20). Trafik NPC tidak mengundur (anjakan ≥ 0, berhenti pada garis). Fizik substep (maks 0.05 s, 5 s/bingkai) memulihkan jam simulasi pada FPS rendah. Kontrak 041b lulus; suite e2e penuh desktop-chrome dan pixel-7 0 failed. |
 
 ## Phase 7–9 — Business, Polish, Release
 
@@ -105,5 +106,5 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-12-07 (Pelan 041: kereta tahap 1–2 — katalog `kind`, casis dua bulatan, masuk/keluar kereta, HUD pemandu, muatan gudang ikut kereta)
+**Kemas kini terakhir:** 2026-12-08 (Pelan 041b: kemasan maklum balas pemilik — Mini berkadar asal, motor bulat, tiang elektrik berjarak, trafik tidak mengundur, fizik substep)
 **Versi:** 0.0.0-alpha
