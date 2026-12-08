@@ -215,8 +215,10 @@ test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, t
     try {
       // Bukti jam simulasi (substep `frame.ts`) kini diuji secara deterministik
       // dalam `src/components/3d/player/frame.test.ts` (vitest, kod produksi
-      // sebenar): satu bingkai mensimulasikan seluruh delta, gelung berhenti pada
-      // `progress === 1`, dan delta panjang diklimkan pada 5 s.
+      // sebenar): satu bingkai mensimulasikan seluruh delta sehingga had 0.25 s,
+      // gelung berhenti pada `progress === 1`, dan delta panjang diklimkan pada
+      // 0.25 s (5 substep 0.05 s) supaya satu bingkai tidak mensimulasikan masa
+      // jauh lebih panjang daripada masa nyatanya pada mesin perlahan.
       expect(frames.length).toBeGreaterThan(0);
       // Sekurang-kurangnya satu sampel mesti diambil SELEPAS tekanan kedua:
       // itulah sampel yang membuktikan peralihan tidak berubah walaupun E ditekan.

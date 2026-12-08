@@ -11,7 +11,7 @@ import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import type { Object3D } from "three";
-import { BICYCLE_SEAT, advanceBicycle } from "../bicycle-motion";
+import { advanceBicycle, bicycleSetFor } from "../bicycle-motion";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
@@ -43,6 +43,8 @@ interface PlayerFrameContext {
   refs: PlayerRefs;
   /** Kenderaan aktif ialah basikal permulaan. */
   bicycle: boolean;
+  /** Set watak Mini: basikal kecil (skala 0.55) dan paras duduk yang sepadan. */
+  mini: boolean;
   /** Offset duduk semasa, sudah dikira untuk motor atau basikal. */
   riderOffset: [number, number, number];
   /** Putaran roda dan engkol basikal, dikemas kini di sini. */
@@ -54,20 +56,22 @@ interface PlayerFrameContext {
  *
  * Mini (kadar GLB asal Kenney, kaki lebih pendek) duduk lebih rendah pada pelana
  * supaya kaki sampai ke picak dalam jangkauan IK (Pelan 041b C); `poseRider`
- * menurunkan paras duduk Mini mengikut nilai ini.
+ * menurunkan paras duduk Mini mengikut nilai ini. Basikal Mini pula kecil
+ * (skala 0.55, keputusan pemilik 2026-12-08): paras duduknya ialah pelana Mini
+ * yang sudah berskala, jadi penurunan `MINI_SEAT_DROP` tidak digunakan lagi untuk
+ * basikal — kayuhan penuh dengan kaki asal Mini.
  */
 export function riderOffsetFor(quaternius: boolean, bicycle: boolean, mini = false): [number, number, number] {
   const motorOffset = quaternius ? QUATERNIUS_RIDER_OFFSET : RIDER_OFFSET;
-  const base: [number, number, number] = bicycle
-    ? [0, motorOffset[1] + BICYCLE_SEAT.y - SEAT_TOP, motorOffset[2] + BICYCLE_SEAT.z + 0.04]
-    : motorOffset;
-  return mini ? [base[0], base[1] - MINI_SEAT_DROP, base[2]] : base;
+  if (!bicycle) return mini ? [motorOffset[0], motorOffset[1] - MINI_SEAT_DROP, motorOffset[2]] : motorOffset;
+  const seat = bicycleSetFor(mini).seat;
+  return [0, motorOffset[1] + seat.y - SEAT_TOP, motorOffset[2] + seat.z + 0.04];
 }
 
-/** Paras duduk semasa mengikut set watak: pelana asal, lebih rendah untuk Mini. */
+/** Paras duduk semasa mengikut set watak: pelana (Mini: basikal kecil sudah berskala). */
 export function seatYFor(bicycle: boolean, mini = false): number {
-  const seat = bicycle ? BICYCLE_SEAT.y : SEAT_TOP;
-  return mini ? seat - MINI_SEAT_DROP : seat;
+  if (!bicycle) return mini ? SEAT_TOP - MINI_SEAT_DROP : SEAT_TOP;
+  return bicycleSetFor(mini).seat.y;
 }
 
 /**
@@ -91,12 +95,18 @@ function facingOf(handover: unknown, handoverPreview: unknown): boolean {
 const MAX_SUBSTEP = 0.05;
 
 /**
- * Jumlah substep maksimum untuk satu bingkai. Menggantikan klim lama: tanpa had,
- * tab yang dibuka semula selepas lama akan mensimulasikan seluruh masa tertunggal
- * dalam satu panggilan. Had ini kekal longgar (5 s simulasi) supaya peralihan dan
- * pemanduan tetap tepat pada FPS rendah.
+ * Jumlah masa simulasi maksimum untuk satu bingkai: 0.25 s = 5 substep × 0.05 s.
+ *
+ * Had ini sengaja KETAT, bukan longgar: pada mesin perlahan (1–4 FPS dalam
+ * Chromium headless) delta satu bingkai boleh mencecah saat, dan jika seluruhnya
+ * disimulasikan, kerja substep itu sendiri melambatkan bingkai seterusnya →
+ * delta lebih besar → spiral kelambatan. Dengan klim 0.25 s, masa simulasi per
+ * bingkai sentiasa ≤ 5 langkah fizik; pada FPS rendah masa permainan berjalan
+ * lebih perlahan daripada masa nyata (jangka masa peralihan memanjang) tetapi
+ * fizik kekal stabil. Tab yang dibuka semula selepas lama tidak mensimulasikan
+ * seluruh masa tertunggal dalam satu panggilan.
  */
-const MAX_FRAME_SIM_S = 5;
+const MAX_FRAME_SIM_S = 0.25;
 
 /**
  * Satu langkah fizik: peralihan, panel terbuka, berjalan kaki atau memandu.
@@ -197,6 +207,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
         ctx.bicycleMotion.wheel,
         ctx.bicycleMotion.crank,
         Math.sign(s.motor.speed) * metres,
+        bicycleSetFor(ctx.mini),
       );
       ctx.bicycleMotion.wheel = wheel;
       ctx.bicycleMotion.crank = crank;
