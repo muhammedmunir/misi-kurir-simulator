@@ -6,6 +6,11 @@ const capture = process.env.CAPTURE_033 === "1";
 
 test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", async ({ page, isMobile }, info) => {
   const name = info.project.name;
+  // 041b E: aliran penuh (naik motor → 100 m → turun → gudang → cas → 5 parsel →
+  // naik taraf → bertolak → muat semula) mengambil ~99 s pada Chromium headless
+  // (~1–4 FPS, satu bingkai boleh mensimulasi sehingga 5 s), jadi had lalai 90 s
+  // tidak cukup. Selaras dengan muat-semula-segera (180 s) dan kerjaya-misi (120 s).
+  test.setTimeout(180_000);
   await page.goto(`/?touch=${isMobile ? 1 : 0}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
