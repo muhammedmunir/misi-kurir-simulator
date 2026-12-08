@@ -23,6 +23,29 @@ vi.mock("@/feedback/backend", () => ({
   },
 }));
 
+// FeedbackForm mengimport @/store/gamestate, yang menarik graf 3D penuh
+// (PlayerController → three/@react-three/fiber). Dalam suite penuh, transform
+// graf itu boleh mengambil masa berdetik dan membuatkan ujian render di bawah
+// melebihi had 5 s. Borang hanya membaca worldMinutes dan player dari stor
+// gamestate semasa hantar, dan navigate dari @/store/game, jadi kedua-duanya
+// dimock ringan di sini: kontrak DOM sebenar kekal diuji tanpa memuat Three.js.
+// useSceneStore mesti boleh dipanggil sebagai hook (useSceneStore(selector)).
+vi.mock("@/store/gamestate", () => ({
+  useGameStateStore: { getState: () => ({ worldMinutes: 0, player: null }) },
+}));
+
+vi.mock("@/store/game", () => {
+  const sceneState = { navigate: () => {} };
+  const useSceneStore = Object.assign((selector: (s: typeof sceneState) => unknown) => selector(sceneState), {
+    getState: () => sceneState,
+    subscribe: () => () => {},
+  });
+  return {
+    useSceneStore,
+    useGameStore: { getState: () => ({ settings: {} }) },
+  };
+});
+
 const feedbackBackendMock = await import("@/feedback/backend");
 
 const { CONFUSION_TAGS, NOTE_MAX, TAG_MAX, RATE_MIN, RATE_MAX } = await import("@/feedback/types");
