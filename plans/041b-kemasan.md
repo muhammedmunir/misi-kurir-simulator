@@ -1,6 +1,6 @@
 # Pelan 041b — Kemasan maklum balas pemilik
 
-**Status: DILULUSKAN (pemilik, 2026-12-07).** 042 (van) ditangguh sehingga pakej ini siap.
+**Status: SIAP (master, 2026-12-09).** 042 (van) boleh dimulakan selepas 041c.
 
 Pemilik bermain selepas 041 dan melaporkan:
 
