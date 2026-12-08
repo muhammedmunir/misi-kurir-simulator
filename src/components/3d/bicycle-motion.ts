@@ -8,14 +8,14 @@
  * bulat dan nisbah gear tetap.
  */
 export const BICYCLE_RADIUS = 0.33;
-export const BICYCLE_SEAT = { y: 0.9, z: -0.23 };
-export const BICYCLE_FRONT = 0.55;
-export const BICYCLE_REAR = -0.55;
-export const BICYCLE_GRIP = { x: 0.27, y: 1.02, z: 0.36 };
-export const BICYCLE_CRANK = { y: 0.29, z: -0.04 };
+const BICYCLE_SEAT = { y: 0.9, z: -0.23 };
+const BICYCLE_FRONT = 0.55;
+const BICYCLE_REAR = -0.55;
+const BICYCLE_GRIP = { x: 0.27, y: 1.02, z: 0.36 };
+const BICYCLE_CRANK = { y: 0.29, z: -0.04 };
 
 /** Skala seragam basikal Mini (keputusan pemilik 2026-12-08, pilihan (a)). */
-export const MINI_BICYCLE_SCALE = 0.55;
+const MINI_BICYCLE_SCALE = 0.55;
 
 export type BicycleSet = {
   scale: number;
