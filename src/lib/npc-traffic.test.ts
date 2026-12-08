@@ -139,3 +139,34 @@ describe("pemain berdiri di tengah lorong (Pelan 041b A)", () => {
     expect(next[0].position.z).toBeGreaterThanOrEqual(cars[0].position.z);
   });
 });
+
+describe("kereta parkir (Pelan 041c)", () => {
+  it("kereta dalam set parked tidak bergerak dan lajunya kekal", () => {
+    const cars = [laneCar(-20)];
+    const after = updateNPCTraffic(cars, 1, { parked: new Set(["npc-lane"]) });
+    expect(after[0].position.z).toBe(-20);
+    expect(after[0].speed).toBe(cars[0].speed);
+  });
+
+  it("kereta parkir bukan halangan: kereta lain di lorong sama terus memacu", () => {
+    // Dua kereta lorong sama; kereta belakang diparkir. Kereta hadapan (di
+    // belakang secara arah? tidak — kereta hadapan berada di +z) bebas bergerak.
+    const front = { ...laneCar(0), id: "npc-hadapan" };
+    const back = { ...laneCar(-30), id: "npc-belakang" };
+    const after = updateNPCTraffic([front, back], 1, { parked: new Set(["npc-belakang"]) });
+    const f = after.find((v) => v.id === "npc-hadapan")!;
+    const b = after.find((v) => v.id === "npc-belakang")!;
+    expect(b.position.z).toBe(-30);
+    expect(f.position.z).toBeGreaterThan(0);
+  });
+
+  it("kereta parkir di lorong pemain tidak memperlahankan kereta lain (tiada FOLLOW_GAP)", () => {
+    // Kereta parkir berada 5 m di belakang kereta pemandu pada paksi-z;
+    // tanpa pengecualian, kereta pemandu akan mengira jarak negatif.
+    const parked = { ...laneCar(-5), id: "npc-parkir" };
+    const driver = { ...laneCar(0), id: "npc-pandu" };
+    const after = updateNPCTraffic([driver, parked], 0.5, { parked: new Set(["npc-parkir"]) });
+    const d = after.find((v) => v.id === "npc-pandu")!;
+    expect(d.position.z).toBeGreaterThan(0);
+  });
+});
