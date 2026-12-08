@@ -23,10 +23,13 @@ function TrafficModels() {
   const matrix = useMemo(() => new Matrix4(), []);
   const bounds = useMemo(() => CAR_MODELS.map(() => new Box3()), []);
   const carBounds = useMemo(() => new Box3(), []);
+  // Kapasiti instans: setiap model boleh memuat 2 kereta (8 NPC + 1 kereta ujian
+  // `npc-ujian-*` yang dipindah/spawn melalui dev API). Tanpa ruang lebih, kereta
+  // ke-9 melimpah slot dan tidak dirender (punca tangkapan sebelah-trafik 041c).
   const counts = useMemo(() => {
     const counts = Array.from(CAR_MODELS, () => 0);
     initial.forEach((_, i) => counts[carModelFor(i)]++);
-    return counts;
+    return counts.map((n) => n + 2);
   }, [initial]);
 
   useFrame((_state, delta) => {
