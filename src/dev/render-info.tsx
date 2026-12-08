@@ -1,13 +1,91 @@
 /**
- * Dev-only: mendedahkan kiraan draw call renderer (`window.__mks.renderInfo()`)
- * dan sampel kamera per frame (`window.__mks.cameraSamples()`) kepada ujian.
+ * Dev-only: mendedahkan kiraan draw call renderer (`window.__mks.renderInfo()`),
+ * sampel kamera per frame (`window.__mks.cameraSamples()`) dan nisbah kadar
+ * watak Mini (`window.__mks.rigProportions()`) kepada ujian.
  */
 import { playerState } from "@/components/3d/PlayerController";
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
-import { type Scene, Vector3 } from "three";
+import { Box3, Mesh, type Object3D, type Scene, Vector3 } from "three";
 
 let activeScene: Scene | null = null;
+
+/** Nisbah kadar badan satu watak: pinggul dan mercu diukur dari tapak kaki (m, ruang dunia). */
+export type RigProportion = { name: string; hip: number; top: number; riding: boolean };
+
+/**
+ * Kadar badan setiap watak Mini yang sedang dipaparkan (Pelan 041b C).
+ *
+ * `hip` ialah purata kedudukan tulang pinggul (`leg-left` / `leg-right` untuk
+ * kurier Mini, `pelvis` untuk penerima Quaternius, `Hips` untuk Mixamo); `top`
+ * ialah mercu kotak dunia watak diukur dari tapak kaki. Watak penunggang (anak
+ * kepada kumpulan `rider`) dilabel `riding: true`.
+ */
+export function readRigProportions(): RigProportion[] {
+  if (!activeScene) return [];
+  const result: RigProportion[] = [];
+  const feet = new Vector3();
+  const hip = new Vector3();
+  const box = new Box3();
+  // Kesan: watak boleh bersarang (sample di bawah instance, instance di bawah
+  // `player`/`rider`), jadi kumpul semua group `character-*` melalui traverse.
+  const characters: Object3D[] = [];
+  activeScene.traverse((o) => {
+    if (o.name.startsWith("character-")) characters.push(o);
+  });
+  // Group `character-*` yang bersarang di bawah watak lain ialah tulang/bone
+  // GLB yang dinamakan sama, bukan watak kedua — ambil yang terluar sahaja.
+  const outer = characters.filter((c) => {
+    for (let p: Object3D | null = c.parent; p; p = p.parent) {
+      if (p.name.startsWith("character-")) return false;
+    }
+    return true;
+  });
+  for (const character of outer) {
+    // Hanya watak yang benar-benar dipaparkan: sample clone tidak ada mesh
+    // (kosong), watak tersembunyi (contoh: penerima yang tidak dimuat) dikecualikan.
+    let meshCount = 0;
+    let visible = true;
+    character.traverse((o) => {
+      if (o instanceof Mesh) meshCount += 1;
+    });
+    if (!meshCount) continue;
+    for (let p: Object3D | null = character; p; p = p.parent) {
+      if (!p.visible) {
+        visible = false;
+        break;
+      }
+    }
+    if (!visible) continue;
+    const name = character.name.slice("character-".length);
+    const hips: Object3D[] = [];
+    const footBones: Object3D[] = [];
+    character.traverse((o) => {
+      if (o.type !== "Bone") return;
+      if (["leg-left", "leg-right", "pelvis", "Hips"].includes(o.name)) hips.push(o);
+      // Tapak: kasut Mini (`kasut-±1`), kaki Quaternius (`foot_l/r`), Mixamo (`LeftFoot`).
+      if (/^(?:kasut|lutut|calf|Leg|foot)/i.test(o.name) || /foot/i.test(o.name)) footBones.push(o);
+    });
+    if (!hips.length) continue;
+    // Tapak kaki: titik terendah tulang kaki (kasut) dalam ruang dunia.
+    box.setFromObject(character, true);
+    let footY = Number.POSITIVE_INFINITY;
+    for (const bone of footBones) footY = Math.min(footY, bone.getWorldPosition(feet).y);
+    if (!Number.isFinite(footY)) continue;
+    hip.set(0, 0, 0);
+    for (const bone of hips) hip.add(bone.getWorldPosition(new Vector3()));
+    hip.divideScalar(hips.length);
+    let riding = false;
+    for (let p: Object3D | null = character; p; p = p.parent) {
+      if (p.name === "rider") {
+        riding = true;
+        break;
+      }
+    }
+    result.push({ name, hip: hip.y - footY, top: box.max.y - footY, riding });
+  }
+  return result;
+}
 
 export function readMiniParcelGrip() {
   const player = activeScene?.getObjectByName("player");

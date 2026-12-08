@@ -177,12 +177,14 @@ export function blockPlacements(): Placement[] {
 
 export function streetProps(): Placement[] {
   const props: Placement[] = [];
+  // Tiang elektrik (Pelan 041b B): satu tiang setiap segmen jalan, di tengah blok
+  // (z = line + 20) pada sisi bertentangan dengan lampu jalan. Lampu jalan berada
+  // di x = line + 5.4 (utara-selatan) dan z = line − 5.4 (timur-barat); tiang di
+  // road − 6.7 memberi jarak ≥ 12 m ke lampu, ≥ 40 m antara tiang berjiran, dan
+  // 6.7 m dari jalan (kontrak 023: 6–9 m). Kabel kekal bersambung dalam lajur x.
   for (const road of ROAD_LINES) {
     for (const line of ROAD_LINES) {
-      for (const offset of [10, 30]) {
-        const z = line + offset;
-        props.push(prop(`${ROADS}/electricity-pole`, road + 6.7, z, 1.6, 7, 0.45));
-      }
+      props.push(prop(`${ROADS}/electricity-pole`, road - 6.7, line + 20, 1.6, 7, 0.45));
     }
   }
   for (const road of ROAD_LINES) {

@@ -28,11 +28,13 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   const shot = async (name: string) => {
     if (process.env.CAPTURE_034 === "1") await page.screenshot({ path: `.playwright-mcp/plan-034/${name}-${info.project.name}.png` });
   };
-  // parkAt menghadap +X; kanan skrin membawa watak ke +Z, kiri ke pintu (-Z).
+  // 041b E: parkAt mengekalkan heading motor (0 sejak a85a94f), jadi pemain
+  // berdiri menghadap +Z: KeyW/joystick atas membawa ke motor (+Z),
+  // KeyS/joystick bawah ke pintu (-Z).
   const cdp = isMobile ? await page.context().newCDPSession(page) : null;
   const walk = async (right: boolean, label: string) => {
     const start = (await state())!.pos.z;
-    const key = right ? "KeyD" : "KeyA";
+    const key = right ? "KeyW" : "KeyS";
     if (cdp) {
       const box = (await page.locator(".touch-stick").boundingBox())!;
       const x = box.x + box.width / 2;
@@ -40,7 +42,7 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
       await cdp.send("Input.dispatchTouchEvent", {
         type: "touchMove",
-        touchPoints: [{ x: x + (right ? 42 : -42), y }],
+        touchPoints: [{ x, y: y + (right ? -42 : 42) }],
       });
     } else await page.keyboard.down(key);
     try {
@@ -131,9 +133,15 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     await expect.poll(savedAt).toBe(manualSaveTime);
     await expect(deliveryNotice.or(saveNotice).filter({ visible: true })).toHaveCount(2);
   });
-  await page.reload();
+  // 041b E: selepas reload, halaman sejuk memuat semula chunk lazy GameScene3D
+  // dan handleContinue membaca IndexedDB secara async; pada Chromium headless
+  // (~1–4 FPS) ini mengambil masa, jadi callback poll mesti toleran null
+  // (player === null ketika menu masih dipapar) dan diberi masa yang cukup.
+  // Jangkaan nilai kekal tepat — tiada assertion dilonggarkan.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.getByRole("button", { name: /Teruskan/ })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: /Teruskan/ }).click();
-  await expect.poll(async () => (await read()).player.money).toBe(completed.player.money);
+  await expect.poll(async () => (await read()).player?.money, { timeout: 60_000 }).toBe(completed.player.money);
   expect((await read()).career).toEqual(completed.career);
 });
 

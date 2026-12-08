@@ -8,7 +8,12 @@ export const CABLE_ANCHORS = [
 ] as const;
 export const CABLE_SAG = 0.55;
 const SEGMENTS = 8;
-const MAX_SPAN = 21;
+/**
+ * Rentang maksimum yang masih ada kabel (m). Tiang elektrik 041b berada setiap
+ * 40 m (satu setiap segmen jalan), jadi kabel merentang penuh 40 m; nilai ini
+ * kekal longgar supaya tiang yang berjiran rapat (ujian) tetap bersambung.
+ */
+const MAX_SPAN = 45;
 
 /**
  * Kabel elektrik melendut antara tiang berjiran dalam lajur yang sama (x sama, jarak z ≤ MAX_SPAN).

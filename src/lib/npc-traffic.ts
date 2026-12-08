@@ -138,14 +138,19 @@ export function updateNPCTraffic(
     if (target < speed) speed = Math.max(target, speed - BRAKE * delta);
     else speed = Math.min(target, speed + ACCEL * delta);
 
-    // Langkah kedudukan: displacement dihadkan kepada jarak bebas
-    // supaya kereta tidak merempuh halangan; laju terus turun mengikut brek.
-    // Semasa menunggu di garis berhenti, kereta pegang brek (tidak bergerak).
+    // Langkah kedudukan: displacement dihadkan kepada jarak bebas supaya kereta
+    // tidak merempuh halangan; laju terus turun mengikut brek. Semasa menunggu di
+    // garis berhenti, kereta pegang brek (tidak bergerak).
+    //
+    // Anjakan tidak pernah negatif (Pelan 041b A): bila halangan sudah lebih dekat
+    // daripada FOLLOW_GAP (pemain melawan arus, kereta hadapan perlahan), `free`
+    // menjadi negatif dan kereta berhenti pada tempatnya — ia tidak mengundur.
+    // Kereta yang sudah melepasi garis berhenti tidak dipaparkan semula ke garis
+    // (itu lonjakan ke belakang); ia terus bergerak keluar dari simpang.
     let displacement = speed * delta;
     if (v.waitLeft > 0) displacement = 0;
-    else if (free < Number.POSITIVE_INFINITY) displacement = Math.min(displacement, free);
+    else if (free < Number.POSITIVE_INFINITY) displacement = Math.max(0, Math.min(displacement, free));
     let s2 = s + displacement * dir;
-    if (stopCenter !== null) s2 = stopCenter - STOP_LINE * dir;
 
     // Berpatah balik di simpang lingkar, bukan muncul di hujung bertentangan.
     if (dir * s2 >= WORLD_RING) {

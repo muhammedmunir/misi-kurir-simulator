@@ -9,6 +9,10 @@ test("Mini Characters: gudang, ambil parsel, serah dan kredit ganjaran", async (
   const miniAsset = (path: string) => page.waitForResponse((r) => r.url().endsWith(`/models/mini-characters/${path}`));
   const courier = miniAsset("character-worker.glb");
   const atlas = miniAsset("Textures/colormap.png");
+  // 041b E: preload set Mini (CharacterGLB.tsx) memuat SEMUA GLB set aktif
+  // sebelum halaman interaktif, jadi respons receiver berlaku sebelum
+  // waitForResponse didaftar selepas goto. Daftar promise SEBELUM goto.
+  const receiver = page.waitForResponse((r) => /\/mini-characters\/character-(female|male)-a\.glb$/.test(r.url()));
   await page.goto(`/?touch=${isMobile ? 1 : 0}&watak=mini`);
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
@@ -21,7 +25,15 @@ test("Mini Characters: gudang, ambil parsel, serah dan kredit ganjaran", async (
     if (isMobile) await page.getByRole("button", { name: label, exact: true }).click();
     else await page.keyboard.press("KeyE");
   };
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  // 041b E: pada boot sejuk (resolveInitialCharacterSet + preload 3 GLB Mini +
+  // chunk lazy GameScene3D) pada Chromium headless (~1–4 FPS), RenderInfoProbe
+  // belum sempat mendaftar renderer dalam lalai 5 s poll. Tunggu canvas dahulu
+  // (pola kerjaya.spec.ts) dan beri masa 60 s (pola kereta.spec.ts); jangkaan
+  // calls > 0 kekal — tiada assertion dilonggarkan.
+  await expect(page.locator("canvas[data-engine]")).toBeVisible({ timeout: 15_000 });
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
+    .toBeGreaterThan(0);
   const money = (await state())?.money;
   expect(typeof money).toBe("number");
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
@@ -33,7 +45,6 @@ test("Mini Characters: gudang, ambil parsel, serah dan kredit ganjaran", async (
   await page.getByRole("button", { name: "Bertolak (2 parsel)" }).click();
   const target = (await state())?.cargo[0]?.target ?? "";
   expect(target).toBe("zone-delivery-9");
-  const receiver = page.waitForResponse((r) => /\/mini-characters\/character-(female|male)-a\.glb$/.test(r.url()));
   await page.evaluate(() => window.__mks?.goToMotor());
   await act("LETAK DALAM MOTOR");
   await expect.poll(async () => (await state())?.carry).toEqual([]);

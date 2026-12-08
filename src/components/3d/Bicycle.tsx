@@ -2,10 +2,12 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { type Group, type InstancedMesh, Matrix4, type Object3D } from "three";
 import { buildBicycle } from "./bicycle-geometry";
-import { BICYCLE_CRANK, BICYCLE_FRONT, BICYCLE_RADIUS, BICYCLE_REAR } from "./bicycle-motion";
+import { bicycleSetFor } from "./bicycle-motion";
 
-export function Bicycle() {
-  const geometry = useMemo(buildBicycle, []);
+/** Basikal untuk set watak semasa: Mini → skala 0.55, selain itu → skala penuh. */
+export function Bicycle({ mini = false }: { mini?: boolean }) {
+  const set = useMemo(() => bicycleSetFor(mini), [mini]);
+  const geometry = useMemo(() => buildBicycle(set), [set]);
   const rear = useRef<Object3D>(null);
   const front = useRef<Object3D>(null);
   const steering = useRef<Group>(null);
@@ -34,14 +36,14 @@ export function Bicycle() {
       <instancedMesh ref={wheels} args={[geometry.wheel, undefined, 2]} frustumCulled={false}>
         <meshStandardMaterial vertexColors roughness={0.8} />
       </instancedMesh>
-      <object3D ref={rear} name="bicycle-rear-wheel" position={[0, BICYCLE_RADIUS, BICYCLE_REAR]} />
-      <group ref={steering} name="bicycle-steering" position={[0, 0, BICYCLE_FRONT]}>
+      <object3D ref={rear} name="bicycle-rear-wheel" position={[0, set.radius, set.rear]} />
+      <group ref={steering} name="bicycle-steering" position={[0, 0, set.front]}>
         <mesh geometry={geometry.fork}>
           <meshStandardMaterial vertexColors roughness={0.85} flatShading />
         </mesh>
-        <object3D ref={front} name="bicycle-front-wheel" position={[0, BICYCLE_RADIUS, 0]} />
+        <object3D ref={front} name="bicycle-front-wheel" position={[0, set.radius, 0]} />
       </group>
-      <mesh name="bicycle-crank" geometry={geometry.pedals} position={[0, BICYCLE_CRANK.y, BICYCLE_CRANK.z]}>
+      <mesh name="bicycle-crank" geometry={geometry.pedals} position={[0, set.crank.y, set.crank.z]}>
         <meshStandardMaterial vertexColors roughness={0.65} />
       </mesh>
     </group>

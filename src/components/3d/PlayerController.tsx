@@ -46,7 +46,7 @@ export function PlayerController() {
   const bicycle = activeId === STARTER_VEHICLE_ID;
   const car = modelOf(activeId)?.kind === "kereta";
   const bicycleMotion = useRef({ wheel: 0, crank: 0 });
-  const riderOffset = riderOffsetFor(quaternius, bicycle);
+  const riderOffset = riderOffsetFor(quaternius, bicycle, characterSet === "mini");
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
   const parcelRef = useRef<Group>(null);
@@ -95,6 +95,7 @@ export function PlayerController() {
         sack: sackRef.current,
       },
       bicycle,
+      mini: characterSet === "mini",
       riderOffset,
       bicycleMotion: bicycleMotion.current,
     });
@@ -155,7 +156,7 @@ export function PlayerController() {
               <PlayerCar />
             </Suspense>
           ) : bicycle ? (
-            <Bicycle />
+            <Bicycle mini={characterSet === "mini"} />
           ) : (
             <>
               <Suspense fallback={null}>
@@ -176,7 +177,7 @@ export function PlayerController() {
           {/* Penunggang (postur duduk), disorok bila berjalan kaki. Kereta Kenney
               tiada bahagian dalam, jadi kurier disorok dan tiada penunggang dilukis. */}
           {!car && (
-            <group ref={riderRef} position={riderOffset} visible={false}>
+            <group ref={riderRef} name="rider" position={riderOffset} visible={false}>
               <Suspense fallback={null}>
                 <CharacterGLB
                   model="courier"

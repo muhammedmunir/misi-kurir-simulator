@@ -1,5 +1,5 @@
 import { Euler, type Group, MathUtils, type Object3D, Quaternion, Vector3 } from "three";
-import { BICYCLE_SEAT } from "../bicycle-motion";
+import { bicycleSetFor } from "../bicycle-motion";
 import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "../character-style";
 /**
  * Pose penunggang (Pelan 039).
@@ -14,6 +14,7 @@ import { courierClip } from "../courier-anim";
 import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "../rider-ik";
 import { SCOOTER_SEAT } from "../scooter-layout";
 import { GROUND_Y } from "./constants";
+import { seatYFor } from "./frame";
 import { playerMutable } from "./state";
 
 /** Penunggang sentiasa dalam klip menunggang. */
@@ -166,8 +167,10 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
   for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
   rig.posed = true;
   const solvePose = () => {
+    // Mini pada basikal kecil (skala 0.55) duduk lebih tegak daripada pada skuter:
+    // paras duduk sudah lebih rendah, jadi condong 0.48 rad tidak lagi diperlukan.
     rig.spine.rotateX(
-      mini ? (bicycle ? 0.48 : 0) : (quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) + (bicycle ? 0.11 : 0),
+      mini ? (bicycle ? 0.2 : 0) : (quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) + (bicycle ? 0.11 : 0),
     );
     rig.spine1.rotateZ(-playerMutable.motorLean * 0.4);
     if (mini) {
@@ -175,11 +178,11 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       rig.leftLeg[0].getWorldPosition(hipPosition);
       rig.rightLeg[0].getWorldPosition(otherHip);
       rider.worldToLocal(hipPosition.lerp(otherHip, 0.5));
-      const seat = bicycle ? BICYCLE_SEAT : SCOOTER_SEAT;
+      const seatZ = bicycle ? bicycleSetFor(mini).seat.z : SCOOTER_SEAT.z;
       root.position.set(
         -hipPosition.x - riderOffset[0],
-        seat.y + 0.065 - hipPosition.y - riderOffset[1],
-        seat.z - hipPosition.z - riderOffset[2],
+        seatYFor(bicycle, mini) + 0.065 - hipPosition.y - riderOffset[1],
+        seatZ - hipPosition.z - riderOffset[2],
       );
       if (playerMutable.transition) root.position.multiplyScalar(playerMutable.seatBlend);
     }

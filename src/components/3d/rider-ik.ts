@@ -1,5 +1,5 @@
 import { MathUtils, type Object3D, Quaternion, Vector3 } from "three";
-import { BICYCLE_FRONT, BICYCLE_GRIP, bicyclePedal } from "./bicycle-motion";
+import { type BicycleSet, bicyclePedal, bicycleSetFor } from "./bicycle-motion";
 import { SCOOTER_GRIP, SCOOTER_PEG } from "./scooter-layout";
 
 export const RIDER_STEER_ANGLE = 0.22;
@@ -31,16 +31,25 @@ export function riderTargets(steer: number, quaternius = false, mini = false) {
   };
 }
 
+/**
+ * Sasaran tangan dan kaki basikal (Pelan 041b §C).
+ *
+ * Mini menunggang basikal kecil (skala 0.55): sasaran dikira daripada set Mini
+ * supaya tangan sampai ke pemegang kecil dan kaki sampai ke pedal kecil dengan
+ * kayuhan penuh. Set lain kekal seperti dahulu (genggaman 0.03 m lebih dalam,
+ * kaki di atas pedal).
+ */
 export function bicycleTargets(steer: number, crank: number, quaternius: boolean, mini = false) {
+  const set: BicycleSet = bicycleSetFor(mini);
   const angle = -MathUtils.clamp(steer, -1, 1) * RIDER_STEER_ANGLE;
   const hand = (side: number) => {
-    const grip = new Vector3(side * BICYCLE_GRIP.x, BICYCLE_GRIP.y, BICYCLE_GRIP.z - BICYCLE_FRONT - (mini ? 0 : 0.03));
+    const grip = new Vector3(side * set.grip.x, set.grip.y, set.grip.z - set.front - (mini ? 0 : 0.03));
     grip.applyAxisAngle(Y_AXIS, angle);
-    grip.z += BICYCLE_FRONT;
+    grip.z += set.front;
     return grip;
   };
   const foot = (side: number) => {
-    const pedal = bicyclePedal(side, crank);
+    const pedal = bicyclePedal(side, crank, set);
     if (mini) return new Vector3(pedal.x + side * 0.035, pedal.y + 0.027, pedal.z);
     return new Vector3(pedal.x, pedal.y + (quaternius ? 0.07 : 0.05), pedal.z - 0.045);
   };

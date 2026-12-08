@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateNPCTraffic, updateNPCTraffic } from "./npc-traffic";
+import { type NPCTrafficVehicle, generateNPCTraffic, updateNPCTraffic } from "./npc-traffic";
 
 // ── NPC Traffic ──────────────────────────────────────────────────
 
@@ -73,5 +73,69 @@ describe("updateNPCTraffic", () => {
       expect(result[i].position.x).toBe(positions[i].x);
       expect(result[i].position.z).toBe(positions[i].z);
     }
+  });
+});
+
+// ── Pelan 041b A: pemain berdiri di tengah lorong ────────────────
+
+/** Kereta di jalan utara-selatan x = 20, lorong kanan (+3), menuju +z, jauh dari simpang 0/40. */
+function laneCar(z: number, speed = 6): NPCTrafficVehicle {
+  return {
+    id: "npc-lane",
+    position: { x: 23, z },
+    heading: 0,
+    speed,
+    color: "#fff",
+    roadAxis: "z",
+    roadValue: 20,
+    direction: 1,
+  };
+}
+
+describe("pemain berdiri di tengah lorong (Pelan 041b A)", () => {
+  const DT = 1 / 60;
+
+  it("10 s: kereta tidak menembusi pemain, tidak mengundur, lalu bergerak semula selepas pemain beredar", () => {
+    const player = { x: 23, z: 22 };
+    let cars = [laneCar(10)];
+    let minGap = Number.POSITIVE_INFINITY;
+    let reversed = 0;
+    for (let t = 0; t < 10; t += DT) {
+      const before = cars[0].position.z;
+      cars = updateNPCTraffic(cars, DT, { player });
+      if (cars[0].position.z < before - 1e-9) reversed++;
+      minGap = Math.min(minGap, player.z - cars[0].position.z);
+    }
+    expect(reversed).toBe(0);
+    expect(minGap).toBeGreaterThanOrEqual(0);
+    expect(cars[0].speed).toBe(0);
+
+    const after = updateNPCTraffic(cars, 2, undefined);
+    expect(after[0].position.z).toBeGreaterThan(cars[0].position.z + 1);
+  });
+
+  it("kereta sudah terlalu rapat dengan pemain (jarak < FOLLOW_GAP): berhenti di tempat, tidak mengundur", () => {
+    // Jarak 5 m < FOLLOW_GAP: kereta sudah berhenti pada langkah pertama dan
+    // kekal di situ — ia tidak mengundur walaupun pemain masih berdiri di hadapan.
+    const player = { x: 23, z: 20 };
+    let cars = [laneCar(20 - 5)];
+    const start = cars[0].position.z;
+    let minGap = Number.POSITIVE_INFINITY;
+    for (let t = 0; t < 3; t += DT) {
+      cars = updateNPCTraffic(cars, DT, { player });
+      minGap = Math.min(minGap, player.z - cars[0].position.z);
+    }
+    expect(cars[0].position.z).toBe(start);
+    expect(minGap).toBeGreaterThanOrEqual(5 - 1e-9);
+    expect(cars[0].speed).toBe(0);
+  });
+
+  it("kereta yang sudah melepasi garis berhenti tidak dipaparkan semula ke garis", () => {
+    // z = 33.5: dalam langkah pertama ia bergerak 0.15 m (melepasi garis 32) dan
+    // berhenti di situ; langkah berikutnya tidak boleh menolak ia kembali ke 32.
+    const cars = updateNPCTraffic([laneCar(33.35)], DT);
+    expect(cars[0].position.z).toBeGreaterThanOrEqual(33.35);
+    const next = updateNPCTraffic(cars, DT);
+    expect(next[0].position.z).toBeGreaterThanOrEqual(cars[0].position.z);
   });
 });

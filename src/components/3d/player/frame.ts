@@ -11,13 +11,13 @@ import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import type { Object3D } from "three";
-import { BICYCLE_SEAT, advanceBicycle } from "../bicycle-motion";
+import { advanceBicycle, bicycleSetFor } from "../bicycle-motion";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
-import { MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
+import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
 import { stepFoot } from "./foot";
-import { clearSprintInput, freezeInput, readInput } from "./input";
+import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
 import { playerMutable, stopped } from "./state";
 import { finishMotorTransition, stepTransition } from "./transition";
 import { stepVehicle } from "./vehicle";
@@ -43,18 +43,35 @@ interface PlayerFrameContext {
   refs: PlayerRefs;
   /** Kenderaan aktif ialah basikal permulaan. */
   bicycle: boolean;
+  /** Set watak Mini: basikal kecil (skala 0.55) dan paras duduk yang sepadan. */
+  mini: boolean;
   /** Offset duduk semasa, sudah dikira untuk motor atau basikal. */
   riderOffset: [number, number, number];
   /** Putaran roda dan engkol basikal, dikemas kini di sini. */
   bicycleMotion: { wheel: number; crank: number };
 }
 
-/** Offset duduk semasa; sama untuk semua set watak, lebih rendah untuk basikal. */
-export function riderOffsetFor(quaternius: boolean, bicycle: boolean): [number, number, number] {
+/**
+ * Offset duduk semasa; sama untuk semua set watak, lebih rendah untuk basikal.
+ *
+ * Mini (kadar GLB asal Kenney, kaki lebih pendek) duduk lebih rendah pada pelana
+ * supaya kaki sampai ke picak dalam jangkauan IK (Pelan 041b C); `poseRider`
+ * menurunkan paras duduk Mini mengikut nilai ini. Basikal Mini pula kecil
+ * (skala 0.55, keputusan pemilik 2026-12-08): paras duduknya ialah pelana Mini
+ * yang sudah berskala, jadi penurunan `MINI_SEAT_DROP` tidak digunakan lagi untuk
+ * basikal — kayuhan penuh dengan kaki asal Mini.
+ */
+export function riderOffsetFor(quaternius: boolean, bicycle: boolean, mini = false): [number, number, number] {
   const motorOffset = quaternius ? QUATERNIUS_RIDER_OFFSET : RIDER_OFFSET;
-  return bicycle
-    ? [0, motorOffset[1] + BICYCLE_SEAT.y - SEAT_TOP, motorOffset[2] + BICYCLE_SEAT.z + 0.04]
-    : motorOffset;
+  if (!bicycle) return mini ? [motorOffset[0], motorOffset[1] - MINI_SEAT_DROP, motorOffset[2]] : motorOffset;
+  const seat = bicycleSetFor(mini).seat;
+  return [0, motorOffset[1] + seat.y - SEAT_TOP, motorOffset[2] + seat.z + 0.04];
+}
+
+/** Paras duduk semasa mengikut set watak: pelana (Mini: basikal kecil sudah berskala). */
+export function seatYFor(bicycle: boolean, mini = false): number {
+  if (!bicycle) return mini ? SEAT_TOP - MINI_SEAT_DROP : SEAT_TOP;
+  return bicycleSetFor(mini).seat.y;
 }
 
 /**
@@ -65,16 +82,43 @@ function facingOf(handover: unknown, handoverPreview: unknown): boolean {
   return !document.hidden && (!!handover || !!handoverPreview);
 }
 
-/** Satu langkah bingkai pemain; `delta` dari `useFrame`, belum diklimkan. */
-export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
+/**
+ * Substep maksimum (s) untuk satu langkah fizik.
+ *
+ * `delta` dari `useFrame` tidak boleh digunakan terus: pada mesin perlahan
+ * (diukur 1–4 FPS dalam Chromium headless) satu bingkai boleh bermasa 250 ms–1 s,
+ * dan klim `Math.min(delta, 0.05)` akan mengundur jam simulasi ~6× — peralihan naik
+ * motor 1.97 s masa permainan menjadi ~12 s masa nyata. Dengan substep, setiap
+ * langkah fizik kekal ≤ `MAX_SUBSTEP` dan jumlah masa simulasi sama dengan masa
+ * nyata apa pun kadar frame-nya (Pelan 041b E).
+ */
+const MAX_SUBSTEP = 0.05;
+
+/**
+ * Jumlah masa simulasi maksimum untuk satu bingkai: 0.25 s = 5 substep × 0.05 s.
+ *
+ * Had ini sengaja KETAT, bukan longgar: pada mesin perlahan (1–4 FPS dalam
+ * Chromium headless) delta satu bingkai boleh mencecah saat, dan jika seluruhnya
+ * disimulasikan, kerja substep itu sendiri melambatkan bingkai seterusnya →
+ * delta lebih besar → spiral kelambatan. Dengan klim 0.25 s, masa simulasi per
+ * bingkai sentiasa ≤ 5 langkah fizik; pada FPS rendah masa permainan berjalan
+ * lebih perlahan daripada masa nyata (jangka masa peralihan memanjang) tetapi
+ * fizik kekal stabil. Tab yang dibuka semula selepas lama tidak mensimulasikan
+ * seluruh masa tertunggal dalam satu panggilan.
+ */
+const MAX_FRAME_SIM_S = 0.25;
+
+/**
+ * Satu langkah fizik: peralihan, panel terbuka, berjalan kaki atau memandu.
+ *
+ * Mengembalikan `false` apabila gelung substep perlu berhenti serta-merta
+ * (peralihan baru tamat, panel profil dibuka semasa langkah).
+ */
+function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput): boolean {
   const { refs, bicycle, riderOffset } = ctx;
   const { player: group, motor: motorGroup, rider: riderGroup } = refs;
-  if (!group) return;
-  const dt = Math.min(delta, 0.05);
+  if (!group) return false;
   const s = playerMutable;
-
-  // ── Sync player position to delivery system ───────────────
-  useDeliveryStore.getState().setPlayerPosition({ x: s.pos.x, z: s.pos.z });
 
   if (s.transition) {
     const { approaching, progress } = stepTransition(dt);
@@ -98,8 +142,9 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
       finishMotorTransition();
       group.visible = s.onFoot;
       if (riderGroup) riderGroup.visible = !s.onFoot;
+      return false;
     }
-    return;
+    return true;
   }
   if (riderGroup) {
     riderGroup.position.set(...riderOffset);
@@ -118,10 +163,8 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
     group.position.copy(s.pos);
     group.visible = s.onFoot;
     if (riderGroup) riderGroup.visible = !s.onFoot;
-    return;
+    return false;
   }
-
-  const input = readInput();
 
   // ── ON FOOT ───────────────────────────────────────────────
   if (s.onFoot) {
@@ -164,6 +207,7 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
         ctx.bicycleMotion.wheel,
         ctx.bicycleMotion.crank,
         Math.sign(s.motor.speed) * metres,
+        bicycleSetFor(ctx.mini),
       );
       ctx.bicycleMotion.wheel = wheel;
       ctx.bicycleMotion.crank = crank;
@@ -188,5 +232,29 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
       }
     }
     if (steering) steering.rotation.y = s.onFoot ? 0 : -s.motorSteer * RIDER_STEER_ANGLE;
+  }
+  return true;
+}
+
+/** Satu langkah bingkai pemain; `delta` dari `useFrame`, belum diklimkan. */
+export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
+  const { refs } = ctx;
+  const { player: group } = refs;
+  if (!group) return;
+  const s = playerMutable;
+  const remaining = Math.min(Math.max(delta, 0), MAX_FRAME_SIM_S);
+  const steps = Math.max(1, Math.ceil(remaining / MAX_SUBSTEP));
+  const dt = remaining / steps;
+
+  // ── Sync player position to delivery system ───────────────
+  useDeliveryStore.getState().setPlayerPosition({ x: s.pos.x, z: s.pos.z });
+
+  // Input dibaca sekali per bingkai: kekunci tidak berubah antara substep.
+  const input = readInput();
+
+  // Setiap substep berjalan sehingga jumlah masa simulasi sama dengan `delta`,
+  // supaya masa permainan kekal sama dengan masa nyata pada apa pun kadar frame.
+  for (let i = 0; i < steps; i++) {
+    if (!stepSimulation(dt, ctx, input)) break;
   }
 }

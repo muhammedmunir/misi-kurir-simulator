@@ -19,31 +19,26 @@ function rapierWasmExternal(base: string): Plugin {
     name: "rapier-wasm-external",
     transform(code, id) {
       if (!id.split("\\").join("/").includes("@dimforge/rapier3d-compat/rapier.mjs")) return null;
-      const marker = 'toByteArray("';
-      const start = code.indexOf(marker);
-      if (start === -1) {
+      // Struktur asal: `yield xA(<recv>.toByteArray("<b64>").buffer)`. toByteArray ialah
+      // PENYAHKOD base64 (memanggil A.indexOf); hantar ArrayBuffer padanya = ralat
+      // "s.indexOf is not a function". xA ialah initWasm yang menerima Uint8Array/ArrayBuffer
+      // terus. Ganti SELURUH ungkapan `<recv>.toByteArray("...").buffer` (receiver + panggilan
+      // + suffix .buffer) dengan fetch, supaya `xA(` dan `)` penutup kekal → `xA(fetch(...))`.
+      const match = code.match(/([A-Za-z_$][\w$]*)\.toByteArray\("([A-Za-z0-9+/=]+)"\)\.buffer/);
+      if (!match) {
         throw new Error(
-          "rapier-wasm-external: penanda `toByteArray(\"` tidak ditemui dalam rapier.mjs — " +
+          "rapier-wasm-external: corak `<recv>.toByteArray(\"<b64>\").buffer` tidak ditemui dalam rapier.mjs — " +
             "versi @dimforge/rapier3d-compat mungkin berubah; kemas kini plugin ini.",
         );
       }
-      const b64Start = start + marker.length;
-      const end = code.indexOf('"', b64Start);
-      if (end === -1) {
-        throw new Error("rapier-wasm-external: petik penutup jujukan base64 tidak ditemui dalam rapier.mjs.");
-      }
-      const b64 = code.slice(b64Start, end);
-      if (b64.length < 100_000) {
+      if (match[2].length < 100_000) {
         throw new Error(
-          `rapier-wasm-external: jujukan base64 terlalu pendek (${b64.length} aksara) — ` +
-            "bukan wasm Rapier; versi paket mungkin berubah.",
+          `rapier-wasm-external: jujukan base64 terlalu pendek (${match[2].length} aksara) — bukan wasm Rapier; versi paket mungkin berubah.`,
         );
       }
-      // Ganti SELURUH toByteArray("<b64>") dengan fetch; kekalkan ".buffer)}))"
-      // asal di sekelilingnya (struktur invokeWasm wrapper).
-      const replacement = `toByteArray(yield fetch(${JSON.stringify(`${base}rapier_wasm3d_bg.wasm`)}).then((r) => r.arrayBuffer())`;
+      const replacement = `fetch(${JSON.stringify(`${base}rapier_wasm3d_bg.wasm`)}).then((r) => r.arrayBuffer())`;
       return {
-        code: code.slice(0, start) + replacement + code.slice(end + 1),
+        code: code.replace(match[0], replacement),
         map: null,
       };
     },

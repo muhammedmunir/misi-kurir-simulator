@@ -189,7 +189,7 @@ function CharacterInstance({
   });
 
   return (
-    <group ref={root}>
+    <group ref={root} name={`character-${model}`} userData={{ characterModel: model }}>
       <primitive object={instance} />
     </group>
   );

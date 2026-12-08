@@ -9,6 +9,7 @@ import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./PlayerController";
 import { cameraObstacles, clampCamera, containing, occluders } from "./camera-collision";
 import { setCameraOcclusion } from "./camera-occlusion";
+import { getCameraOverride } from "./camera-override";
 
 const CAMERA_HEIGHT_FOOT = 3;
 const OBSTACLES = cameraObstacles();
@@ -52,6 +53,15 @@ export function CameraFollow() {
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
+
+    // Override dev (tangkapan): kamera ditulis ke kedudukan tetap dan logik
+    // susulan dilangkau. Override kosong = laluan produksi biasa.
+    const override = getCameraOverride();
+    if (override) {
+      state.camera.position.set(override.position.x, override.position.y, override.position.z);
+      state.camera.lookAt(override.lookAt.x, override.lookAt.y, override.lookAt.z);
+      return;
+    }
 
     const target = playerState.getCameraPosition();
     const heading = playerState.getHeading();
