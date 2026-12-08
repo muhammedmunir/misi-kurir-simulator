@@ -1,6 +1,6 @@
 # Pelan 041c — Kereta pemain kemas, kamera laju dan ujian kereta stabil
 
-**Status: DILULUSKAN (pemilik, 2026-12-09).** Pakej kecil sebelum 042 (van).
+**Status: DICADANGKAN (perancang, 2026-12-09) — menunggu kelulusan pemilik.** Pakej kecil sebelum 042 (van).
 
 Perancang menemui isu ini semasa menyemak tangkapan 041b, dan ia sepadan dengan aduan pemilik bahawa kereta "kotak".
 
