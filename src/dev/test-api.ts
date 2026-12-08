@@ -6,6 +6,7 @@ import {
   readActionButton,
   restoreWorld,
 } from "@/components/3d/PlayerController";
+import { setCameraOverride } from "@/components/3d/camera-override";
 import { type CharacterSet, isCharacterSet, useCharacterSet } from "@/components/3d/character-style";
 import { MOTOR_START } from "@/components/3d/player/constants";
 import type { CustomerMood } from "@/delivery/customer";
@@ -113,6 +114,12 @@ export interface MksTestApi {
   npcTraffic(): { id: string; x: number; z: number; axis: "x" | "z"; dir: 1 | -1; speed: number }[];
   /** Letakkan pemain berjalan di kedudukan (x, z) dengan arah pandangan `heading` (dev, e2e 041b A). */
   standAt(x: number, z: number, heading: number): void;
+  /**
+   * Tetapkan kamera ke kedudukan udara tetap (dev, tangkapan 041b): `null`
+   * memulangkan kamera ikut pemain. CameraFollow menyemak override ini setiap
+   * frame, jadi kamera tidak ditimpa semasa override aktif.
+   */
+  aerialCamera(on: boolean): void;
   /** Sampel kamera per frame (dev): untuk mengukur gegaran kamera. */
   cameraSamples(): CameraSample[];
   /** Tambah XP ke pemain (dev) — memicu naik level jika melebihi had. */
@@ -414,6 +421,11 @@ export function createTestApi(): MksTestApi {
       // guna kereta semula jadi; pemain sahaja dipindah ke kedudukan ujian (Pelan 041b A).
       const motor = getWorldState().motor;
       restoreWorld({ pos: { x, z }, onFoot: true, motor: { ...motor, heading } });
+    },
+    aerialCamera(on) {
+      // Tangkapan udara simpang (Pelan 041b): kamera tetap dari atas, memandang
+      // simpang (0,0). CameraFollow menyemak override ini setiap frame.
+      setCameraOverride(on ? { position: { x: 0, y: 90, z: 26 }, lookAt: { x: 0, y: 0, z: 0 } } : null);
     },
     addXP(amount: number) {
       useGameStateStore.getState().addXP(amount);
