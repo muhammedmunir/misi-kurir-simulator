@@ -8,6 +8,7 @@ import { MathUtils } from "three";
  * sama ada berjalan kaki, dan kedudukan motor. `playerState` ialah permukaan
  * baca-sahaja yang digunakan kamera, HUD dan kawalan sentuh.
  */
+import { MOTOR_TRANSITION_S } from "../motor-transition";
 import { ROAD_WIDTH, WORLD_RING } from "../road-tiles";
 import { GROUND_Y, MOTOR_START, MOTOR_Y } from "./constants";
 import { clearSprintInput } from "./input";
@@ -73,6 +74,23 @@ export const playerState = {
   getThrottle: () => playerMutable.lastThrottle,
   isOnFoot: () => playerMutable.onFoot,
   motorTransition: () => playerMutable.transition?.kind ?? null,
+  /**
+   * Masa peralihan dalam detik simulasi: `{ elapsed, approachTime, duration }`,
+   * atau `null` tiada peralihan. `approachTime` ialah tempoh kamera menyusul ke
+   * sisi kenderaan semasa naik (0 semasa turun); `duration` ialah tempoh animasi
+   * duduk/berdiri selepas approach. Jumlah `approachTime + duration` ialah tempoh
+   * penuh peralihan.
+   *
+   * Diminta oleh ujian e2e: pada mesin perlahan kadar frame boleh ~3 FPS, jadi
+   * ujian perlu mengukur kadar dalam masa simulasi, bukan masa pelayar.
+   */
+  getTransitionTiming: () => {
+    const t = playerMutable.transition;
+    if (!t) return null;
+    const approachTime = "approachTime" in t ? t.approachTime : 0;
+    const duration = t.kind === "mounting" ? MOTOR_TRANSITION_S.mount : MOTOR_TRANSITION_S.dismount;
+    return { elapsed: t.elapsed, approachTime, duration };
+  },
   getCameraPosition: () => (playerMutable.transition ? playerMutable.transitionPosition : playerMutable.pos),
   getCameraSeatBlend: () => (playerMutable.transition ? playerMutable.seatBlend : Number(!playerMutable.onFoot)),
   isNearMotor: () => playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),

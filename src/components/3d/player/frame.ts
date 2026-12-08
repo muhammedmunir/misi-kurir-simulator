@@ -17,7 +17,7 @@ import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
 import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
 import { stepFoot } from "./foot";
-import { clearSprintInput, freezeInput, readInput } from "./input";
+import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
 import { playerMutable, stopped } from "./state";
 import { finishMotorTransition, stepTransition } from "./transition";
 import { stepVehicle } from "./vehicle";
@@ -78,16 +78,37 @@ function facingOf(handover: unknown, handoverPreview: unknown): boolean {
   return !document.hidden && (!!handover || !!handoverPreview);
 }
 
-/** Satu langkah bingkai pemain; `delta` dari `useFrame`, belum diklimkan. */
-export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
+/**
+ * Substep maksimum (s) untuk satu langkah fizik.
+ *
+ * `delta` dari `useFrame` tidak boleh digunakan terus: pada mesin perlahan
+ * (diukur 1–4 FPS dalam Chromium headless) satu bingkai boleh bermasa 250 ms–1 s,
+ * dan klim `Math.min(delta, 0.05)` akan mengundur jam simulasi ~6× — peralihan naik
+ * motor 1.97 s masa permainan menjadi ~12 s masa nyata. Dengan substep, setiap
+ * langkah fizik kekal ≤ `MAX_SUBSTEP` dan jumlah masa simulasi sama dengan masa
+ * nyata apa pun kadar frame-nya (Pelan 041b E).
+ */
+const MAX_SUBSTEP = 0.05;
+
+/**
+ * Jumlah substep maksimum untuk satu bingkai. Menggantikan klim lama: tanpa had,
+ * tab yang dibuka semula selepas lama akan mensimulasikan seluruh masa tertunggal
+ * dalam satu panggilan. Had ini kekal longgar (5 s simulasi) supaya peralihan dan
+ * pemanduan tetap tepat pada FPS rendah.
+ */
+const MAX_FRAME_SIM_S = 5;
+
+/**
+ * Satu langkah fizik: peralihan, panel terbuka, berjalan kaki atau memandu.
+ *
+ * Mengembalikan `false` apabila gelung substep perlu berhenti serta-merta
+ * (peralihan baru tamat, panel profil dibuka semasa langkah).
+ */
+function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput): boolean {
   const { refs, bicycle, riderOffset } = ctx;
   const { player: group, motor: motorGroup, rider: riderGroup } = refs;
-  if (!group) return;
-  const dt = Math.min(delta, 0.05);
+  if (!group) return false;
   const s = playerMutable;
-
-  // ── Sync player position to delivery system ───────────────
-  useDeliveryStore.getState().setPlayerPosition({ x: s.pos.x, z: s.pos.z });
 
   if (s.transition) {
     const { approaching, progress } = stepTransition(dt);
@@ -111,8 +132,9 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
       finishMotorTransition();
       group.visible = s.onFoot;
       if (riderGroup) riderGroup.visible = !s.onFoot;
+      return false;
     }
-    return;
+    return true;
   }
   if (riderGroup) {
     riderGroup.position.set(...riderOffset);
@@ -131,10 +153,8 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
     group.position.copy(s.pos);
     group.visible = s.onFoot;
     if (riderGroup) riderGroup.visible = !s.onFoot;
-    return;
+    return false;
   }
-
-  const input = readInput();
 
   // ── ON FOOT ───────────────────────────────────────────────
   if (s.onFoot) {
@@ -201,5 +221,29 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
       }
     }
     if (steering) steering.rotation.y = s.onFoot ? 0 : -s.motorSteer * RIDER_STEER_ANGLE;
+  }
+  return true;
+}
+
+/** Satu langkah bingkai pemain; `delta` dari `useFrame`, belum diklimkan. */
+export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
+  const { refs } = ctx;
+  const { player: group } = refs;
+  if (!group) return;
+  const s = playerMutable;
+  const remaining = Math.min(Math.max(delta, 0), MAX_FRAME_SIM_S);
+  const steps = Math.max(1, Math.ceil(remaining / MAX_SUBSTEP));
+  const dt = remaining / steps;
+
+  // ── Sync player position to delivery system ───────────────
+  useDeliveryStore.getState().setPlayerPosition({ x: s.pos.x, z: s.pos.z });
+
+  // Input dibaca sekali per bingkai: kekunci tidak berubah antara substep.
+  const input = readInput();
+
+  // Setiap substep berjalan sehingga jumlah masa simulasi sama dengan `delta`,
+  // supaya masa permainan kekal sama dengan masa nyata pada apa pun kadar frame.
+  for (let i = 0; i < steps; i++) {
+    if (!stepSimulation(dt, ctx, input)) break;
   }
 }

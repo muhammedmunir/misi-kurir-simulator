@@ -31,29 +31,51 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
     await cdp.send("Page.startScreencast", { format: "png", maxWidth: 640, maxHeight: 640 });
   }
   await expect.poll(async () => (await state())?.actionLabel).toBe("NAIK MOTOR");
+  // Kadar approach diukur daripada kedudukan kamera semasa fasa "menyusul ke sisi
+  // motor" (`seatBlend === 0`). Kadar dikira dalam MASA SIMULASI
+  // (`transitionTiming.elapsed`), bukan masa pelayar: pada mesin perlahan kadar
+  // frame boleh ~3 FPS dan `setTimeout` juga tertahan (~660 ms semasa render
+  // berat), jadi masa pelayar tidak pernah memberi lebih daripada dua sampel dan
+  // jarak antara sampel bersebelahan lebih pendek daripada panjang laluan.
+  // `elapsed` berubah tepat setiap substep fizik, jadi dua sampel dalam fasa
+  // menyusul sudah cukup mengira kadar purata yang sah.
   const approach = page.evaluate(
     () =>
-      new Promise<{ speed: number; metres: number }>((resolve) => {
-        let first: { time: number; x: number; z: number } | undefined;
+      new Promise<{ speed: number; metres: number; samples: number; approachTime: number }>((resolve) => {
+        let first: { elapsed: number; x: number; z: number } | undefined;
         let last: typeof first;
-        function sample(time: number) {
+        let approachTime = 0;
+        let samples = 0;
+        function sample() {
           const s = window.__mks?.state();
-          if (s?.motorTransition === "mounting" && s.seatBlend === 0) {
-            last = { time, x: s.visualPos.x, z: s.visualPos.z };
+          const timing = s?.transitionTiming ?? null;
+          if (timing) approachTime = timing.approachTime;
+          const inApproach = s?.motorTransition === "mounting" && s.seatBlend === 0 && timing !== null;
+          if (inApproach && timing) {
+            last = { elapsed: timing.elapsed, x: s.visualPos.x, z: s.visualPos.z };
             first ??= last;
+            samples += 1;
           } else if (first && last) {
             const metres = Math.hypot(last.x - first.x, last.z - first.z);
-            return resolve({ metres, speed: (1000 * metres) / (last.time - first.time) });
+            const dt = last.elapsed - first.elapsed;
+            return resolve({ metres, speed: dt > 0 ? metres / dt : 0, samples, approachTime });
+          }
+          if (samples > 0 && performance.now() > 15000) {
+            return resolve({ metres: 0, speed: 0, samples, approachTime });
           }
           requestAnimationFrame(sample);
         }
         document.documentElement.dataset.observeApproach = "ready";
-        requestAnimationFrame(sample);
+        sample();
       }),
   );
   await expect(page.locator("html")).toHaveAttribute("data-observe-approach", "ready");
   await action("NAIK MOTOR");
   const measured = await approach;
+  // Kurang daripada dua sampel bermakna fasa menyusul tidak sempat diukur.
+  expect(measured.samples).toBeGreaterThanOrEqual(2);
+  // Kurang daripada dua sampel dalam masa simulasi bermakna kadar tidak boleh dikira.
+  expect(measured.approachTime).toBeGreaterThan(0);
   expect(measured.metres).toBeGreaterThan(1);
   expect(measured.speed).toBeLessThanOrEqual(2.53);
   await expect.poll(async () => (await state())?.motorTransition).toBeNull();

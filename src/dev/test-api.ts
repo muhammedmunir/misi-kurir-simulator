@@ -38,6 +38,13 @@ export interface MksState {
   money: number | null;
   onFoot: boolean;
   motorTransition: ReturnType<typeof playerState.motorTransition>;
+  /**
+   * Masa peralihan naik/turun dalam detik simulasi (`null` tiada peralihan).
+   * `approachTime` ialah tempoh kamera menyusul ke sisi kenderaan semasa naik.
+   * Ujian e2e guna ini untuk mengukur kadar dalam masa simulasi: pada mesin
+   * perlahan kadar frame boleh ~3 FPS, jadi masa pelayar tidak boleh dipakai.
+   */
+  transitionTiming: ReturnType<typeof playerState.getTransitionTiming>;
   motor: ReturnType<typeof getWorldState>["motor"];
   motorSpeed: number;
   /** Casis kenderaan aktif: "kereta" jika kind kereta, selain itu "motor". */
@@ -178,6 +185,7 @@ export function createTestApi(): MksTestApi {
         money: player?.money ?? null,
         onFoot,
         motorTransition: playerState.motorTransition(),
+        transitionTiming: playerState.getTransitionTiming(),
         motor: world.motor,
         motorSpeed: playerState.getSpeed(),
         chassis: model?.kind === "kereta" ? "kereta" : "motor",
