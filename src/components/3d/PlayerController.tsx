@@ -95,6 +95,7 @@ export function PlayerController() {
         sack: sackRef.current,
       },
       bicycle,
+      mini: characterSet === "mini",
       riderOffset,
       bicycleMotion: bicycleMotion.current,
     });
@@ -155,7 +156,7 @@ export function PlayerController() {
               <PlayerCar />
             </Suspense>
           ) : bicycle ? (
-            <Bicycle />
+            <Bicycle mini={characterSet === "mini"} />
           ) : (
             <>
               <Suspense fallback={null}>

@@ -1,5 +1,5 @@
 import { Euler, type Group, MathUtils, type Object3D, Quaternion, Vector3 } from "three";
-import { BICYCLE_SEAT } from "../bicycle-motion";
+import { bicycleSetFor } from "../bicycle-motion";
 import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "../character-style";
 /**
  * Pose penunggang (Pelan 039).
@@ -167,8 +167,10 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
   for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
   rig.posed = true;
   const solvePose = () => {
+    // Mini pada basikal kecil (skala 0.55) duduk lebih tegak daripada pada skuter:
+    // paras duduk sudah lebih rendah, jadi condong 0.48 rad tidak lagi diperlukan.
     rig.spine.rotateX(
-      mini ? (bicycle ? 0.48 : 0) : (quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) + (bicycle ? 0.11 : 0),
+      mini ? (bicycle ? 0.2 : 0) : (quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) + (bicycle ? 0.11 : 0),
     );
     rig.spine1.rotateZ(-playerMutable.motorLean * 0.4);
     if (mini) {
@@ -176,7 +178,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       rig.leftLeg[0].getWorldPosition(hipPosition);
       rig.rightLeg[0].getWorldPosition(otherHip);
       rider.worldToLocal(hipPosition.lerp(otherHip, 0.5));
-      const seatZ = bicycle ? BICYCLE_SEAT.z : SCOOTER_SEAT.z;
+      const seatZ = bicycle ? bicycleSetFor(mini).seat.z : SCOOTER_SEAT.z;
       root.position.set(
         -hipPosition.x - riderOffset[0],
         seatYFor(bicycle, mini) + 0.065 - hipPosition.y - riderOffset[1],
