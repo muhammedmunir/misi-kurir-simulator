@@ -68,6 +68,8 @@ export const playerState = {
     return s.transition ? s.transitionHeading : s.onFoot ? s.viewYaw : s.motor.heading;
   },
   getSpeed: () => playerMutable.motor.speed,
+  /** Stereng semasa (-1…1); roda depan kereta belok ikut nilai ini (Pelan 041c). */
+  getSteer: () => playerMutable.motorSteer,
   /** Condongan semasa (rad); 0 untuk kereta (Pelan 041). */
   getLean: () => playerMutable.motorLean,
   getStamina: () => playerMutable.stamina,

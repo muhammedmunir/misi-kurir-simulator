@@ -22,9 +22,12 @@ import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { upgradeLevel } from "@/vehicles/scooter-economy";
 import { MINUTES_PER_DAY } from "@/world/daytime";
+import type { Material, Mesh, MeshStandardMaterial, Object3D } from "three";
 import {
   type CameraSample,
   type RigProportion,
+  readActiveScene,
+  readCameraInfo,
   readCameraSamples,
   readMiniParcelGrip,
   readRenderInfo,
@@ -124,6 +127,15 @@ export interface MksTestApi {
   cameraSamples(): CameraSample[];
   /** Tambah XP ke pemain (dev) — memicu naik level jika melebihi had. */
   addXP(amount: number): void;
+  /**
+   * Keadaan kereta pemain dalam babak (dev, e2e 041c): bilangan roda yang
+   * `visible` (rantai induk turut visible), sama ada badan memakai `map` atlas
+   * Car Kit asal, dan bilangan bahan unik pada mesh badan. `null` jika kereta
+   * tiada dalam babak.
+   */
+  playerCarInfo(): { visibleWheels: number; bodyTextured: boolean; bodyMaterials: number } | null;
+  /** Kedudukan dunia kamera aktif (dev, e2e 041c): `{ x, y, z }` atau `null`. */
+  cameraInfo(): { x: number; y: number; z: number } | null;
 }
 
 declare global {
@@ -429,6 +441,41 @@ export function createTestApi(): MksTestApi {
     },
     addXP(amount: number) {
       useGameStateStore.getState().addXP(amount);
+    },
+    playerCarInfo() {
+      // Babak dipegang oleh RenderInfoProbe (dev sahaja); kereta pemain ialah
+      // kumpulan `player-car` dalam babak itu.
+      const scene = readActiveScene();
+      const car = scene?.getObjectByName("player-car");
+      if (!car) return null;
+      const wheelNames = ["wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right"];
+      let visibleWheels = 0;
+      for (const name of wheelNames) {
+        const wheel = car.getObjectByName(name);
+        if (!wheel || !(wheel as Mesh).isMesh) continue;
+        let visible = true;
+        for (let p: Object3D | null = wheel; p; p = p.parent) {
+          if (!p.visible) {
+            visible = false;
+            break;
+          }
+        }
+        if (visible) visibleWheels += 1;
+      }
+      const body = car.getObjectByName("body") as Mesh | undefined;
+      let bodyTextured = false;
+      const materials = new Set<Material>();
+      if (body?.isMesh) {
+        const mats = Array.isArray(body.material) ? body.material : [body.material];
+        for (const m of mats) {
+          materials.add(m);
+          if ((m as MeshStandardMaterial).map) bodyTextured = true;
+        }
+      }
+      return { visibleWheels, bodyTextured, bodyMaterials: materials.size };
+    },
+    cameraInfo() {
+      return readCameraInfo();
     },
   };
   // Attach stores for direct access
