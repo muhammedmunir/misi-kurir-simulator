@@ -109,6 +109,10 @@ export interface MksTestApi {
   /** Nisbah kadar badan setiap watak Mini yang dipaparkan (dev, Pelan 041b C). */
   rigProportions(): RigProportion[];
   renderInfo(): { calls: number; triangles: number } | null;
+  /** Kedudukan kereta trafik yang hidup (dev): untuk mengukur anjakan semasa e2e 041b A. */
+  npcTraffic(): { id: string; x: number; z: number; axis: "x" | "z"; dir: 1 | -1; speed: number }[];
+  /** Letakkan pemain berjalan di kedudukan (x, z) dengan arah pandangan `heading` (dev, e2e 041b A). */
+  standAt(x: number, z: number, heading: number): void;
   /** Sampel kamera per frame (dev): untuk mengukur gegaran kamera. */
   cameraSamples(): CameraSample[];
   /** Tambah XP ke pemain (dev) — memicu naik level jika melebihi had. */
@@ -394,6 +398,22 @@ export function createTestApi(): MksTestApi {
     rigProportions: readRigProportions,
     renderInfo() {
       return readRenderInfo();
+    },
+    npcTraffic() {
+      return liveTraffic().map((v) => ({
+        id: v.id,
+        x: v.position.x,
+        z: v.position.z,
+        axis: v.roadAxis,
+        dir: v.direction,
+        speed: v.speed,
+      }));
+    },
+    standAt(x, z, heading) {
+      // Trafik hidup ditulis semula setiap frame oleh NPCTraffic, jadi ukuran lawan arus
+      // guna kereta semula jadi; pemain sahaja dipindah ke kedudukan ujian (Pelan 041b A).
+      const motor = getWorldState().motor;
+      restoreWorld({ pos: { x, z }, onFoot: true, motor: { ...motor, heading } });
     },
     addXP(amount: number) {
       useGameStateStore.getState().addXP(amount);
