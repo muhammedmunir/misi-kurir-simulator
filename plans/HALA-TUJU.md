@@ -29,7 +29,8 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 |---|---|
 | 041 | Kereta (tahap 1–2), menggunakan garaj Pelan 036 | Siap (`master` c8f2394) |
 | 041b | Kemasan maklum balas pemilik: watak Mini berkadar asal + basikal kecil, tiang tidak berhimpit, motor bulat, trafik tidak mengundur, binaan Pages dibaiki | Siap (`master` 436f534) |
-| 041c | Kereta pemain bertekstur + roda, kamera tidak tertinggal semasa laju, ujian kereta stabil | Siap (`master` 0ceb707); 041d skala dunia (cadangan) sebelum 042 |
+| 041c | Kereta pemain bertekstur + roda, kamera tidak tertinggal semasa laju, ujian kereta stabil | Siap (`master` 0ceb707) |
+| 041d | Skala dunia: watak Mini 1.40–1.55 m, basikal Mini roda besar dengan kaki di pedal, kereta pemain sama saiz dengan trafik | Diluluskan; C9 seterusnya, 042 selepas ini |
 | 042 | Van + **kerja pukal** (parsel besar ke kedai dan kilang). Tanpa jenis kerja sendiri, van tiada makna |
 | 043 | Lori + kawasan industri, dengan jalan yang lebih lebar |
 | 044 | Stesen cas elektrik dan **stesen tukar bateri** (swap pantas, kos lebih tinggi) |
