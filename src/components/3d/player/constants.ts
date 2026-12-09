@@ -31,9 +31,11 @@ export const QUATERNIUS_RIDER_OFFSET: [number, number, number] = [0, 0.29, 0.155
  * Penurunan paras duduk untuk watak Mini (Pelan 041b C).
  *
  * Kadar GLB asal Kenney menjadikan kaki Mini lebih pendek daripada rig lain;
- * tanpa penurunan ini jarak pinggul ke picak skuter (0.715 m) melebihi jangkauan
- * IK (0.384 m). Penurunan 0.36 m membawa paras duduk ke ~0.50 m supaya kaki
- * (~89–98% jangkauan) sampai ke picak tanpa mengubah `riderTargets`.
+ * tanpa penurunan ini jarak pinggul ke picak skuter melebihi jangkauan IK.
+ * Jangkauan kaki diukur 0.318 m pada skala 1.45 m (Pelan 041d,
+ * tools/measure-mini-leg-reach.mjs). Penurunan 0.36 m membawa paras duduk ke
+ * ~0.50 m supaya kaki (~89–98% jangkauan) sampai ke picak tanpa mengubah
+ * `riderTargets`.
  */
 export const MINI_SEAT_DROP = 0.36;
 

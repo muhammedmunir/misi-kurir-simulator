@@ -1,11 +1,17 @@
 /**
- * Model 3D kereta pemain (Pelan 041 bahagian E, dikemas kini 041c).
+ * Model 3D kereta pemain (Pelan 041 bahagian E, dikemas kini 041c dan 041d).
  *
  * Memuat GLB Kenney `car-kit` mengikut model katalog. Badan mengekalkan bahan
  * dan tekstur atlas asal (nod `body` apa pun warnanya dalam atlas — tingkap,
  * lampu dan bampar kekal seperti kereta trafik); identiti kurier datang daripada
  * kotak parsel prosedur di atas bumbung. Roda (nod `wheel-*`) dipaparkan sebagai
  * empat mesh yang berputar ikut halaju; roda depan belok ikut stereng.
+ *
+ * Saiz: keseluruhan scene GLB diskalakan oleh `playerCarFit()` supaya GLB ×
+ * skala tepat memenuhi `trafficCarSize(model)` — kereta pemain tidak lagi ~30%
+ * lebih kecil daripada kereta trafik model yang sama (Pelan 041d). Putaran roda
+ * dan kotak parsel ikut skala itu: jejari roda = 0.3 × skala-y, bumbung =
+ * paras tertinggi GLB × skala-y.
  *
  * Bajet draw call: badan 1 mesh (1 bahan atlas), roda 4 mesh berkongsi bahan
  * roda yang sama, kotak parsel 1 bahan amber + 1 jalur.
@@ -16,21 +22,12 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
 import type { Mesh, MeshStandardMaterial, Object3D } from "three";
+import { carFitModelUrl, playerCarFit } from "./player-car-fit";
 import { playerState } from "./player/world-state";
-
-/** Laluan GLB mengikut id kenderaan katalog; lalai Hatchback. */
-const CAR_GLB: Record<string, string> = {
-  "hatchback-13": "/models/car-kit/hatchback-sports.glb",
-  "sedan-16": "/models/car-kit/sedan.glb",
-};
-const DEFAULT_CAR_GLB = "/models/car-kit/hatchback-sports.glb";
 
 /** Warna aksen kurier: kotak motor dan kotak gudang guna amber yang sama. */
 const ACCENT = "#f59e0b";
 const STRIPE = "#1d3a8a";
-
-/** Paras bumbung Hatchback (jumlah y bumbung ≈ 1.10 m) untuk kotak parsel. */
-const ROOF_Y = 1.28;
 
 /** Nod roda dalam GLB Kenney car-kit; dua pertama ialah roda depan (menerima stereng). */
 const WHEEL_NAMES = ["wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right"];
@@ -38,8 +35,8 @@ const WHEEL_NAMES = ["wheel-front-left", "wheel-front-right", "wheel-back-left",
 /** Sudut stereng maksimum roda (rad) pada stereng penuh. */
 const WHEEL_STEER_ANGLE = 0.45;
 
-/** Jejari roda (m) dalam ruang model — putaran = halaju / jejari. */
-const WHEEL_RADIUS = 0.3;
+/** Jejari roda dalam ruang model GLB (m); putaran = halaju / (jejari × skala-y). */
+const WHEEL_RADIUS_NATIVE = 0.3;
 
 type CarParts = {
   body: Mesh | null;
@@ -80,9 +77,16 @@ function findCarParts(scene: Object3D): CarParts {
 
 export function PlayerCar() {
   const activeId = useGameStateStore((s) => s.activeVehicleId);
-  const url = CAR_GLB[activeId] ?? DEFAULT_CAR_GLB;
+  const fit = useMemo(() => playerCarFit(activeId), [activeId]);
+  const url = carFitModelUrl(fit.model);
   const { scene } = useGLTF(assetUrl(url));
   const parts = useMemo(() => findCarParts(scene), [scene]);
+
+  // Geometri berskala: satu kumpulan induk menskala keseluruhan scene GLB.
+  const wheelRadius = WHEEL_RADIUS_NATIVE * fit.scale[1];
+  // Kotak parsel duduk di atas bumbung: paras tertinggi GLB (nod `body` mencapai
+  // y 1.10 hatchback / 1.30 sedan) didarab skala-y, lebih separuh kotak kotak.
+  const roofY = 1.1 * fit.scale[1] + 0.2;
 
   // Putaran roda dan stereng ditulis terus pada nod GLB (objek sama merentas
   // render); useFrame hanya mengubah rotation, jadi tiada state React diperlukan.
@@ -91,24 +95,30 @@ export function PlayerCar() {
     const steer = playerState.isOnFoot() ? 0 : -playerState.getSteer() * WHEEL_STEER_ANGLE;
     parts.wheels.forEach((wheel, i) => {
       if (!wheel) return;
+      // Urutan YXZ: stereng (Y) dahulu, kemudian putaran roda (X) pada paksi
+      // tempatan yang sudah berpusing — urutan default XYZ memutar paksi stereng
+      // bersama roda (roda depan "terbalik" semasa membelok, isu 041c).
+      wheel.rotation.order = "YXZ";
       // Roda berputar pada paksi-X (aci roda GLB pada paksi X); langkau seperti fizik.
-      wheel.rotation.x += (speed / WHEEL_RADIUS) * Math.min(delta, FRAME_DT_MAX);
+      wheel.rotation.x += (speed / wheelRadius) * Math.min(delta, FRAME_DT_MAX);
       if (i < 2) wheel.rotation.y = steer;
     });
   });
 
   return (
     <group name="player-car">
-      {/* Badan: nod GLB asal dengan bahan atlas Car Kit (tekstur, tingkap, lampu). */}
-      {parts.body && <primitive object={parts.body} castShadow />}
-      {/* Roda: nod GLB asal dipaparkan (position kekal dari GLB). */}
-      {parts.wheels.map((wheel, i) =>
-        wheel && parts.wheelMaterial ? (
-          <primitive key={WHEEL_NAMES[i]} object={wheel} material={parts.wheelMaterial} />
-        ) : null,
-      )}
+      <group name="player-car-model" scale={[fit.scale[0], fit.scale[1], fit.scale[2]]}>
+        {/* Badan: nod GLB asal dengan bahan atlas Car Kit (tekstur, tingkap, lampu). */}
+        {parts.body && <primitive object={parts.body} castShadow />}
+        {/* Roda: nod GLB asal dipaparkan (position kekal dari GLB). */}
+        {parts.wheels.map((wheel, i) =>
+          wheel && parts.wheelMaterial ? (
+            <primitive key={WHEEL_NAMES[i]} object={wheel} material={parts.wheelMaterial} />
+          ) : null,
+        )}
+      </group>
       {/* Kotak parsel prosedur di atas bumbung — identiti kurier, tanpa teks 3D. */}
-      <group name="car-parcel-box" position={[0, ROOF_Y, -0.1]}>
+      <group name="car-parcel-box" position={[0, roofY, -0.1]}>
         <mesh castShadow>
           <boxGeometry args={[1.1, 0.4, 1.3]} />
           <meshStandardMaterial color={ACCENT} roughness={0.55} />
