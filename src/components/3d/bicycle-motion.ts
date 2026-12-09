@@ -1,11 +1,12 @@
 /**
- * Geometri dan gerakan basikal (Pelan 041b §C).
+ * Geometri dan gerakan basikal (Pelan 041b §C, geometri Mini semula 041d).
  *
- * Dua set: penuh (Kenney/Quaternius) dan Mini — skala seragam 0.55 supaya
- * kayuhan penuh dengan kaki GLB asal Mini masih sampai ke pedal (jangkauan IK
- * 0.384 m; pada skala penuh jarak pinggul→pedal mencecah 0.505 m = mustahil).
- * Semua titik geometri Mini ialah titik penuh × skala yang sama, jadi roda kekal
- * bulat dan nisbah gear tetap.
+ * Dua set: penuh (Kenney/Quaternius, skala 1) dan Mini — geometri sendiri gaya
+ * BMX budak, BUKAN skala seragam (Pelan 041d): roda lebih besar (jejari 0.24 m,
+ * sebelum ini 0.18 m) tetapi pelana, engkol dan pemegang lebih rendah dan lengan
+ * engkol lebih pendek (0.08 m), supaya kaki pendek watak Mini masih sampai ke
+ * pedal. Titik geometri Mini ialah nilai eksplisit set ini (bukan titik penuh ×
+ * skala), jadi `scale` hanya menentukur ketebalan tiub dan blok pedal.
  */
 export const BICYCLE_RADIUS = 0.33;
 const BICYCLE_SEAT = { y: 0.9, z: -0.23 };
@@ -13,9 +14,6 @@ const BICYCLE_FRONT = 0.55;
 const BICYCLE_REAR = -0.55;
 const BICYCLE_GRIP = { x: 0.27, y: 1.02, z: 0.36 };
 const BICYCLE_CRANK = { y: 0.29, z: -0.04 };
-
-/** Skala seragam basikal Mini (keputusan pemilik 2026-12-08, pilihan (a)). */
-const MINI_BICYCLE_SCALE = 0.55;
 
 export type BicycleSet = {
   scale: number;
@@ -25,7 +23,7 @@ export type BicycleSet = {
   rear: number;
   grip: { x: number; y: number; z: number };
   crank: { y: number; z: number };
-  /** Lebar engkol (jejari bulatan engkol) — ikut skala. */
+  /** Lebar engkol (jejari bulatan engkol). */
   crankArm: number;
 };
 
@@ -40,22 +38,30 @@ const FULL_BICYCLE: BicycleSet = {
   crankArm: 0.16,
 };
 
+/**
+ * Basikal Mini (Pelan 041d): roda 0.24 m (diameter/tinggi watak 1.45 m = 0.33),
+ * pelana rendah 0.31 m, engkol 0.13 m dengan lengan 0.07 m, pemegang 0.68 m.
+ *
+ * Paras duduk Mini ialah `seat.y + 0.065` (poseRider) = 0.375 m. Jangkauan IK
+ * kaki Mini pada 1.45 m ialah 0.318 m (pinggul→lutut 0.155 + lutut→kasut
+ * 0.163, tools/measure-mini-leg-reach.mjs), jadi setiap titik pedal mesti
+ * berada ≤ 0.318 m dari pinggul pada SEMUA sudut engkol. Pelana lama (0.52)
+ * memberi jarak maksimum 0.505 m — e2e pedalGap gagal pada 0.21 m. Geometri
+ * ini memberi jarak 0.204–0.320 m (worst case pedal bawah-beleakang): margin
+ * 0.002 m dalam jangkauan, pedal sentiasa ≥ 0.06 m di atas tanah.
+ */
 const MINI_BICYCLE_SET: BicycleSet = {
-  scale: MINI_BICYCLE_SCALE,
-  radius: BICYCLE_RADIUS * MINI_BICYCLE_SCALE,
-  seat: { y: BICYCLE_SEAT.y * MINI_BICYCLE_SCALE, z: BICYCLE_SEAT.z * MINI_BICYCLE_SCALE },
-  front: BICYCLE_FRONT * MINI_BICYCLE_SCALE,
-  rear: BICYCLE_REAR * MINI_BICYCLE_SCALE,
-  grip: {
-    x: BICYCLE_GRIP.x * MINI_BICYCLE_SCALE,
-    y: BICYCLE_GRIP.y * MINI_BICYCLE_SCALE,
-    z: BICYCLE_GRIP.z * MINI_BICYCLE_SCALE,
-  },
-  crank: { y: BICYCLE_CRANK.y * MINI_BICYCLE_SCALE, z: BICYCLE_CRANK.z * MINI_BICYCLE_SCALE },
-  crankArm: 0.16 * MINI_BICYCLE_SCALE,
+  scale: 0.7,
+  radius: 0.24,
+  seat: { y: 0.31, z: -0.16 },
+  front: 0.4,
+  rear: -0.4,
+  grip: { x: 0.2, y: 0.68, z: 0.28 },
+  crank: { y: 0.13, z: -0.16 },
+  crankArm: 0.07,
 };
 
-/** Set basikal ikut set watak: Mini → basikal kecil, selain itu → basikal penuh. */
+/** Set basikal ikut set watak: Mini → geometri Mini sendiri, selain itu → basikal penuh. */
 export function bicycleSetFor(mini: boolean): BicycleSet {
   return mini ? MINI_BICYCLE_SET : FULL_BICYCLE;
 }

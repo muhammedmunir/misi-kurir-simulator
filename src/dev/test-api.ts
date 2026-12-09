@@ -37,6 +37,7 @@ import {
   readCameraInfo,
   readCameraSamples,
   readMiniParcelGrip,
+  readPedalGap,
   readRenderInfo,
   readRigProportions,
 } from "./render-info";
@@ -134,6 +135,11 @@ export interface MksTestApi {
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
   miniParcelGrip(): ReturnType<typeof readMiniParcelGrip>;
+  /**
+   * Jarak tapak kaki kurier ke pedal basikal (dev, e2e 041d): `left`/`right`
+   * dalam m, `crank` sudut engkol (rad); `null` jika tidak menunggang basikal.
+   */
+  pedalGap(): ReturnType<typeof readPedalGap>;
   /** Nisbah kadar badan setiap watak Mini yang dipaparkan (dev, Pelan 041b C). */
   rigProportions(): RigProportion[];
   renderInfo(): { calls: number; triangles: number } | null;
@@ -475,6 +481,7 @@ export function createTestApi(): MksTestApi {
     },
 
     miniParcelGrip: readMiniParcelGrip,
+    pedalGap: readPedalGap,
     rigProportions: readRigProportions,
     renderInfo() {
       return readRenderInfo();
