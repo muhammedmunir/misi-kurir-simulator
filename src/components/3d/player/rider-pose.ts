@@ -167,8 +167,9 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
   for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
   rig.posed = true;
   const solvePose = () => {
-    // Mini pada basikal kecil (skala 0.55) duduk lebih tegak daripada pada skuter:
-    // paras duduk sudah lebih rendah, jadi condong 0.48 rad tidak lagi diperlukan.
+    // Mini pada basikal Mini (geometri sendiri, 041d) duduk lebih tegak daripada
+    // pada skuter: paras duduk sudah lebih rendah, jadi condong 0.48 rad tidak lagi
+    // diperlukan.
     rig.spine.rotateX(
       mini ? (bicycle ? 0.2 : 0) : (quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) + (bicycle ? 0.11 : 0),
     );

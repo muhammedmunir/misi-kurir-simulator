@@ -95,7 +95,9 @@ export const CHARACTER_SETS = {
       receiverF: "/models/mini-characters/character-female-a.glb",
       receiverM: "/models/mini-characters/character-male-a.glb",
     },
-    height: 1.75,
+    // Pelan 041d: 1.45 m (sebelumnya 1.75 — watak Mini nampak gergasi di sisi
+    // trafik). Kontrak 041d menuntut julat 1.40–1.55.
+    height: 1.45,
     clips: {
       idle: "idle",
       walk: "walk",

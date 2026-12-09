@@ -137,7 +137,14 @@ function CharacterInstance({
   const root = useRef<THREE.Group>(null);
   const instance = useMemo(() => {
     const c = cloneSkinned(scene) as THREE.Group;
-    const heights = { courier: 1.75, receiverF: 1.66, receiverM: 1.72 } satisfies Record<CharacterKey, number>;
+    // Sedar-set (Pelan 041d): set Mini kekal lebih rendah daripada dewasa.
+    // Nisbah watak dalam set (courier lebih tinggi daripada penerima) dikekalkan.
+    const base = CHARACTER_SETS[set].height;
+    const heights = {
+      courier: base,
+      receiverF: base * (1.66 / 1.75),
+      receiverM: base * (1.72 / 1.75),
+    } satisfies Record<CharacterKey, number>;
     if (set === "mini" && model === "courier") buildMiniCourierRig(c);
     const sample = cloneSkinned(c);
     const idle = clips.find((clip) => clip.name === "idle");
