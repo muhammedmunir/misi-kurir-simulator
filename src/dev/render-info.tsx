@@ -109,6 +109,21 @@ export function registerRenderer(r: InfoSource | null): void {
   current = r;
 }
 
+/** Kamera pengesahan (rendering camera R3F) — dibaca API dev `cameraInfo()` (Pelan 041c). */
+let activeCamera: Object3D | null = null;
+
+/** Kedudukan dunia kamera aktif (Pelan 041c); `null` jika kamera belum tersedia. */
+export function readCameraInfo(): { x: number; y: number; z: number } | null {
+  if (!activeCamera) return null;
+  const p = activeCamera.getWorldPosition(new Vector3());
+  return { x: p.x, y: p.y, z: p.z };
+}
+
+/** Babak render semasa (Pelan 041c); `null` jika probe belum dipasang. */
+export function readActiveScene(): Scene | null {
+  return activeScene;
+}
+
 export function readRenderInfo(): { calls: number; triangles: number } | null {
   if (!current) return null;
   return {
@@ -138,6 +153,7 @@ export function RenderInfoProbe(): null {
   }, [gl]);
   useEffect(() => {
     activeScene = scene;
+    activeCamera = camera;
     // onAfterRender: dipanggil selepas SEMUA useFrame dan render, jadi ini ialah apa yang pemain lihat.
     scene.onAfterRender = () => {
       const p = playerState.getPosition();
@@ -154,6 +170,7 @@ export function RenderInfoProbe(): null {
     return () => {
       scene.onAfterRender = () => {};
       activeScene = null;
+      activeCamera = null;
     };
   }, [scene, camera]);
   return null;

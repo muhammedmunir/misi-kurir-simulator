@@ -68,6 +68,8 @@ export const playerState = {
     return s.transition ? s.transitionHeading : s.onFoot ? s.viewYaw : s.motor.heading;
   },
   getSpeed: () => playerMutable.motor.speed,
+  /** Stereng semasa (-1…1); roda depan kereta belok ikut nilai ini (Pelan 041c). */
+  getSteer: () => playerMutable.motorSteer,
   /** Condongan semasa (rad); 0 untuk kereta (Pelan 041). */
   getLean: () => playerMutable.motorLean,
   getStamina: () => playerMutable.stamina,
@@ -92,6 +94,12 @@ export const playerState = {
     return { elapsed: t.elapsed, approachTime, duration };
   },
   getCameraPosition: () => (playerMutable.transition ? playerMutable.transitionPosition : playerMutable.pos),
+  /**
+   * Halaju semasa kenderaan (m/s, sentiasa ≥ 0); 0 semasa berjalan kaki atau
+   * peralihan naik/turun. Kamera guna ini untuk look-ahead dan kadar susulan
+   * pada laju tinggi (Pelan 041c).
+   */
+  getCameraSpeed: () => (playerMutable.transition ? 0 : playerMutable.onFoot ? 0 : Math.abs(playerMutable.motor.speed)),
   getCameraSeatBlend: () => (playerMutable.transition ? playerMutable.seatBlend : Number(!playerMutable.onFoot)),
   isNearMotor: () => playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),
 };

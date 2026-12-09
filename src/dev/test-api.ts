@@ -11,7 +11,14 @@ import { type CharacterSet, isCharacterSet, useCharacterSet } from "@/components
 import { MOTOR_START } from "@/components/3d/player/constants";
 import type { CustomerMood } from "@/delivery/customer";
 import { createPacket } from "@/delivery/packet";
-import { LANE_OFFSET, clearLiveTraffic, liveTraffic, setLiveTraffic } from "@/lib/npc-traffic";
+import {
+  LANE_OFFSET,
+  clearLiveTraffic,
+  liveTraffic,
+  parkTraffic,
+  queueTrafficMove,
+  setLiveTraffic,
+} from "@/lib/npc-traffic";
 import { pauseAutosave } from "@/save/autosave";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
@@ -22,9 +29,12 @@ import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { upgradeLevel } from "@/vehicles/scooter-economy";
 import { MINUTES_PER_DAY } from "@/world/daytime";
+import type { Material, Mesh, MeshStandardMaterial, Object3D } from "three";
 import {
   type CameraSample,
   type RigProportion,
+  readActiveScene,
+  readCameraInfo,
   readCameraSamples,
   readMiniParcelGrip,
   readRenderInfo,
@@ -32,6 +42,9 @@ import {
 } from "./render-info";
 
 export type { ManifestSummary } from "@/types/delivery";
+
+/** Pembilang id kereta ujian `npc-ujian-*` (spawnTraffic, Pelan 041c). */
+let spawnCounter = 0;
 
 export interface MksState {
   scene: string;
@@ -101,8 +114,22 @@ export interface MksTestApi {
   prepareVehicleRoute(route: "jalan" | "pam" | "dinding" | "alamat"): void;
   /** Letakkan satu kereta trafik di lorong sebelah kanan pemain (bukti gaya seni sama, warna berbeza). */
   besideTraffic(): void;
-  /** Kosongkan lorong pemain (semua kereta trafik dipindah ke jalan lain) supaya ujian pecut tidak terhalang. */
+  /** Kosongkan lorong pemain (semua kereta trafik dipindah ke jalan lain dan diparkir) supaya ujian pecut tidak terhalang. */
   clearLane(): void;
+  /**
+   * Spawn kereta trafik ujian deterministik (dev, e2e 041c lawan arus): kereta
+   * `npc-ujian-` di lorong yang diberi, memandu mengikut `direction` pada paksi
+   * jalan. Berbeza dengan trafik rawak: kedudukannya boleh diramal ujian.
+   * Memulangkan id kereta supaya ujian boleh mengesan kedudukannya.
+   */
+  spawnTraffic(opts: {
+    roadAxis: "x" | "z";
+    roadValue: number;
+    direction: 1 | -1;
+    /** Kedudukan pada paksi jalan (z untuk roadAxis "z", x sebaliknya). */
+    along: number;
+    speed?: number;
+  }): string;
   parkAtPump(): void;
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
@@ -124,6 +151,15 @@ export interface MksTestApi {
   cameraSamples(): CameraSample[];
   /** Tambah XP ke pemain (dev) — memicu naik level jika melebihi had. */
   addXP(amount: number): void;
+  /**
+   * Keadaan kereta pemain dalam babak (dev, e2e 041c): bilangan roda yang
+   * `visible` (rantai induk turut visible), sama ada badan memakai `map` atlas
+   * Car Kit asal, dan bilangan bahan unik pada mesh badan. `null` jika kereta
+   * tiada dalam babak.
+   */
+  playerCarInfo(): { visibleWheels: number; bodyTextured: boolean; bodyMaterials: number } | null;
+  /** Kedudukan dunia kamera aktif (dev, e2e 041c): `{ x, y, z }` atau `null`. */
+  cameraInfo(): { x: number; y: number; z: number } | null;
 }
 
 declare global {
@@ -323,10 +359,12 @@ export function createTestApi(): MksTestApi {
       const motor = getWorldState().motor;
       // Lorong kanan jalan z = 0 (pemain memandu +z): kereta trafik 6 m di hadapan,
       // menghala +z juga, supaya kamera belakang menangkap kedua-dua kereta sebelah-menyebelah.
+      // Kereta ujian ini diparkir (tidak memandu) supaya komposisi gambar kekal.
+      const position = { x: motor.x + LANE_OFFSET, z: motor.z + 6 };
       setLiveTraffic([
         {
           id: "npc-ujian-sebelah",
-          position: { x: motor.x + LANE_OFFSET, z: motor.z + 6 },
+          position,
           heading: 0,
           speed: 0,
           color: "#c0392b",
@@ -335,21 +373,56 @@ export function createTestApi(): MksTestApi {
           direction: 1,
         },
       ]);
+      parkTraffic(["npc-ujian-sebelah"]);
+      queueTrafficMove({
+        id: "npc-ujian-sebelah",
+        position,
+        heading: 0,
+        roadAxis: "z",
+        roadValue: 0,
+        direction: 1,
+        speed: 0,
+        spawn: true,
+      });
+    },
+
+    spawnTraffic({ roadAxis, roadValue, direction, along, speed = 4 }) {
+      // Lorong memandu: sebelah kiri jalan mengikut arah (Malaysia), sama seperti
+      // generateNPCTraffic — supaya kereta benar-benar "melawan arus" pemain.
+      const lane = roadValue + LANE_OFFSET * direction;
+      const id = `npc-ujian-${spawnCounter++}`;
+      const heading = roadAxis === "z" ? (direction === 1 ? 0 : Math.PI) : direction === 1 ? Math.PI / 2 : -Math.PI / 2;
+      const position = roadAxis === "z" ? { x: lane, z: along } : { x: along, z: lane };
+      queueTrafficMove({ id, position, heading, roadAxis, roadValue, direction, speed, spawn: true });
+      return id;
     },
 
     clearLane(): void {
       // Trafik NPC dijana secara rawak setiap muat semula; satu kereta di lorong
       // pemain boleh memperlahankan pecut di bawah 80% topSpeed. Pindahkan setiap
-      // kereta ke jalan z = 120 (paksi-x) supaya lorong paksi-z pemain bebas.
-      setLiveTraffic(
-        liveTraffic().map((v) => ({
-          ...v,
-          position: { x: v.position.x, z: 120 - LANE_OFFSET * v.direction },
-          heading: v.direction === 1 ? Math.PI / 2 : -Math.PI / 2,
-          roadAxis: "x" as const,
-          roadValue: 120,
-        })),
-      );
+      // kereta ke jalan z = 120 (paksi-x) supaya lorong paksi-z pemain bebas,
+      // dan PARKIRKAN: tanpa parkir kereta terus memandu dan boleh lalu kembali
+      // ke silang lorong pemain (punca G3 tidak stabil, Pelan 041c).
+      const moved = liveTraffic().map((v) => ({
+        ...v,
+        position: { x: v.position.x, z: 120 - LANE_OFFSET * v.direction },
+        heading: v.direction === 1 ? Math.PI / 2 : -Math.PI / 2,
+        roadAxis: "x" as const,
+        roadValue: 120,
+      }));
+      setLiveTraffic(moved);
+      parkTraffic(moved.map((v) => v.id));
+      for (const v of moved) {
+        queueTrafficMove({
+          id: v.id,
+          position: v.position,
+          heading: v.heading,
+          roadAxis: v.roadAxis,
+          roadValue: v.roadValue,
+          direction: v.direction,
+          speed: 0,
+        });
+      }
     },
 
     parkAtPump() {
@@ -429,6 +502,41 @@ export function createTestApi(): MksTestApi {
     },
     addXP(amount: number) {
       useGameStateStore.getState().addXP(amount);
+    },
+    playerCarInfo() {
+      // Babak dipegang oleh RenderInfoProbe (dev sahaja); kereta pemain ialah
+      // kumpulan `player-car` dalam babak itu.
+      const scene = readActiveScene();
+      const car = scene?.getObjectByName("player-car");
+      if (!car) return null;
+      const wheelNames = ["wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right"];
+      let visibleWheels = 0;
+      for (const name of wheelNames) {
+        const wheel = car.getObjectByName(name);
+        if (!wheel || !(wheel as Mesh).isMesh) continue;
+        let visible = true;
+        for (let p: Object3D | null = wheel; p; p = p.parent) {
+          if (!p.visible) {
+            visible = false;
+            break;
+          }
+        }
+        if (visible) visibleWheels += 1;
+      }
+      const body = car.getObjectByName("body") as Mesh | undefined;
+      let bodyTextured = false;
+      const materials = new Set<Material>();
+      if (body?.isMesh) {
+        const mats = Array.isArray(body.material) ? body.material : [body.material];
+        for (const m of mats) {
+          materials.add(m);
+          if ((m as MeshStandardMaterial).map) bodyTextured = true;
+        }
+      }
+      return { visibleWheels, bodyTextured, bodyMaterials: materials.size };
+    },
+    cameraInfo() {
+      return readCameraInfo();
     },
   };
   // Attach stores for direct access

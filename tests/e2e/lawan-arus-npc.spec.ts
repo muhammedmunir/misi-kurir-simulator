@@ -10,12 +10,15 @@ test.describe.configure({ timeout: 120_000 });
  * Kontrak `src/__contract__/041b-kemasan.test.ts` sudah menguji logik
  * `updateNPCTraffic` secara unit. Spec ini melengkapinya dengan bukti hujung ke
  * hujung pada pelayan: pemain berdiri dalam lorong yang sama dengan sebuah
- * kereta paksi-z arah -1 (melawan pemain yang menghadap +z), dan kedudukan
- * kereta diukur sebelum/selepas beberapa frame simulasi. Kereta mesti maju ke
- * -z (drift negatif) atau berhenti tepat pada garisan FOLLOW_GAP — tidak
- * sekali-kali mengundur (drift positif).
+ * kereta yang memandu melawan pemain, dan kedudukan kereta diukur
+ * sebelum/selepas beberapa frame simulasi. Kereta mesti maju (drift mengikut
+ * arah pemanduannya) atau berhenti tepat pada garisan FOLLOW_GAP — tidak
+ * sekali-kali mengundur (drift bertentangan arah).
  *
- * Spec ini juga pengguna ber-commit bagi API dev `npcTraffic()` dan `standAt()`
+ * Pelan 041c: kereta ujian kini di-spawn deterministik melalui
+ * `spawnTraffic({ roadAxis, roadValue, direction, along })` — tiada lagi
+ * `test.skip` bergantung pada penjanaan rawak semasa boot. Spec ini juga
+ * pengguna ber-commit bagi API dev `npcTraffic()` dan `standAt()`
  * (Pelan 041b kemasan, maklum balas perancang §3).
  */
 test("kereta NPC lawan arus tidak mengundur: drift z ≤ 0 selepas beberapa frame", async ({ page }) => {
@@ -29,24 +32,18 @@ test("kereta NPC lawan arus tidak mengundur: drift z ≤ 0 selepas beberapa fram
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
     .toBeGreaterThan(0);
 
-  // Pilih kereta paksi-z arah -1 yang paling jauh di belakang pemain (z besar)
-  // supaya ada ruang bergerak 3 s tanpa bergantung pada penjanaan rawak, lalu
-  // pindahkan pemain ke lorong sama, 20 m di hadapan kereta (kereta di belakang).
+  // Spawn kereta ujian pada jalan z = 0, lorong arah -1 (melawan pemain yang
+  // menghadap +z), lalu pindahkan pemain ke lorong sama 20 m di hadapan kereta.
   const before = await page.evaluate(() => {
     const mks = window.__mks;
     if (!mks) throw new Error("window.__mks tidak tersedia");
-    const cars = mks.npcTraffic().filter((v) => v.axis === "z" && v.dir === -1);
-    if (!cars.length) return null;
-    cars.sort((a, b) => b.z - a.z);
-    const c = cars[0];
-    mks.standAt(c.x, c.z - 20, 0);
-    return { id: c.id, x: c.x, z0: c.z, t0: mks.cameraSamples().at(-1)?.t ?? 0 };
+    const id = mks.spawnTraffic({ roadAxis: "z", roadValue: 0, direction: -1, along: 40 });
+    mks.standAt(3, 20, 0);
+    return { id, t0: mks.cameraSamples().at(-1)?.t ?? 0 };
   });
-  test.skip(before === null, "tiada kereta paksi-z arah -1 pada boot — ukuran tidak boleh dibuat");
 
-  // Tunggu sehingga kamera sampel bertambah (frame simulasi benar-benar berjalan),
-  // kemudian baca semula kedudukan kereta. Ini mengelak bergantung pada masa nyata
-  // pada mesin perlahan.
+  // Tunggu sehingga kereta ujian muncul dalam trafik hidup dan kamera sampel
+  // bertambah (frame simulasi benar-benar berjalan), kemudian baca kedudukan.
   await expect
     .poll(
       () =>
@@ -58,17 +55,22 @@ test("kereta NPC lawan arus tidak mengundur: drift z ≤ 0 selepas beberapa fram
             const car = mks.npcTraffic().find((v) => v.id === id);
             return last && car && last.t > t0 ? { z: car.z, t: last.t } : null;
           },
-          { id: before!.id, t0: before!.t0 },
+          { id: before.id, t0: before.t0 },
         ),
       { timeout: 30_000 },
     )
     .not.toBeNull();
 
-  const after = await page.evaluate((id) => window.__mks?.npcTraffic().find((v) => v.id === id) ?? null, before!.id);
+  const z0 = await page.evaluate((id) => window.__mks?.npcTraffic().find((v) => v.id === id)?.z ?? null, before.id);
+  expect(z0).not.toBeNull();
+
+  // Biarkan beberapa frame simulasi berlalu, kemudian ukur anjakan.
+  await page.waitForTimeout(1500);
+  const after = await page.evaluate((id) => window.__mks?.npcTraffic().find((v) => v.id === id) ?? null, before.id);
   expect(after).not.toBeNull();
-  const drift = after!.z - before!.z0;
-  // Kereta maju ke -z (drift negatif) atau berhenti pada garisan FOLLOW_GAP
-  // (drift hampir 0). Drift positif = mengundur = pelanggaran 041b A.
+  const drift = after!.z - z0!;
+  // Kereta arah -1 memandu ke -z (drift negatif) atau berhenti pada garisan
+  // FOLLOW_GAP (drift hampir 0). Drift positif = mengundur = pelanggaran 041b A.
   expect(drift).toBeLessThanOrEqual(0.001);
   expect(errors).toEqual([]);
 });

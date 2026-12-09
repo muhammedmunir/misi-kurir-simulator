@@ -21,6 +21,20 @@ const CAMERA_SPEED_PULLBACK = 2;
 /** Kamera dalam kereta lebih jauh dan tinggi (Pelan 041): jarak 10 m, tinggi 5.5 m. */
 const CAR_CAMERA_HEIGHT = 5.5;
 const CAR_CAMERA_DISTANCE = 10;
+/**
+ * Kamera menyasarkan titik ke hadapan kenderaan (look-ahead) supaya kamera
+ * tidak tertinggal semasa laju (Pelan 041c): pada 28 m/s anjakan 9 m mengimbangi
+ * lengahan susulan, jarak mendatar kekal ≤ 16 m seperti dikehendaki kontrak.
+ */
+const CAMERA_LOOKAHEAD = 0.32;
+/**
+ * Kadar susulan tambahan mengikut halaju (Pelan 041c). Pada mesin perlahan
+ * (~4 FPS) kemas kini kamera hanya menerima delta ≤ 0.05 s sedangkan simulasi
+ * bergerak sehingga 0.25 s per bingkai — tanpa tambahan ini kamera tertinggal
+ * ~15-19 m pada 20 m/s. Tambahan berkadar halaju mengekalkan jarak malar tanpa
+ * gegaran pada laju rendah (kadar asas CAMERA_LERP tidak berubah di situ).
+ */
+const CAMERA_SPEED_TRACK = 0.6;
 
 /**
  * Sudut kamera serah terima di pintu `door` (rumah di −z). Kamera di sisi jalan,
@@ -74,13 +88,19 @@ export function CameraFollow() {
     const baseDistance = inCar ? CAR_CAMERA_DISTANCE : CAMERA_DISTANCE;
     const baseHeight = inCar ? CAR_CAMERA_HEIGHT : CAMERA_HEIGHT_MOTOR;
     const dist = baseDistance + CAMERA_SPEED_PULLBACK * Math.min(speed / MOTOR_PHYS.maxSpeed, 1);
-    const camTargetX = target.x - Math.sin(heading) * dist;
-    const camTargetZ = target.z - Math.cos(heading) * dist;
+    // Sasaran dianjak ke hadapan ikut halaju (look-ahead): kamera menyusul ke
+    // titik yang menuju ke kedudukan akan datang, bukan ke kedudukan semasa.
+    const ahead = CAMERA_LOOKAHEAD * speed;
+    const camTargetX = target.x + Math.sin(heading) * (ahead - dist);
+    const camTargetZ = target.z + Math.cos(heading) * (ahead - dist);
     const seat = playerState.getCameraSeatBlend();
     const targetHeight = CAMERA_HEIGHT_FOOT + (baseHeight - CAMERA_HEIGHT_FOOT) * seat;
 
     // Redaman eksponen: hasil sama tanpa mengira FPS (30 atau 120).
     const lerpFactor = 1 - Math.exp(-CAMERA_LERP * dt);
+    // Susulan: kadar bertambah mengikut halaju supaya kamera tidak tertinggal
+    // pada laju tinggi (Pelan 041c); pada laju rendah kadar = CAMERA_LERP.
+    const trackFactor = 1 - Math.exp(-(CAMERA_LERP + CAMERA_SPEED_TRACK * speed) * dt);
 
     // Serah terima: kamera sinematik dari sisi jalan membingkai kurier dan
     // penerima (rumah di belakang penerima tidak pernah menghalang).
@@ -98,9 +118,11 @@ export function CameraFollow() {
       return;
     }
 
-    camPos.current.x += (camTargetX - camPos.current.x) * lerpFactor;
+    // Kedudukan: susulan ikut halaju; tinggi kekal kadar CAMERA_LERP (tiada
+    // lonjakan menegak semasa memecut).
+    camPos.current.x += (camTargetX - camPos.current.x) * trackFactor;
     camPos.current.y += (targetHeight - camPos.current.y) * (1 - Math.exp(-CAMERA_LERP * 0.5 * dt));
-    camPos.current.z += (camTargetZ - camPos.current.z) * lerpFactor;
+    camPos.current.z += (camTargetZ - camPos.current.z) * trackFactor;
 
     const eye = { x: target.x, y: target.y + (1 - 0.5 * seat), z: target.z };
     lookAt.current.set(eye.x, eye.y, eye.z);

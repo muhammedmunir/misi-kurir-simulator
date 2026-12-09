@@ -1,4 +1,10 @@
-import { generateNPCTraffic, setLiveTraffic, updateNPCTraffic } from "@/lib/npc-traffic";
+import {
+  drainTrafficMoves,
+  generateNPCTraffic,
+  parkedTrafficIds,
+  setLiveTraffic,
+  updateNPCTraffic,
+} from "@/lib/npc-traffic";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, useState } from "react";
 import { Box3, type InstancedMesh, Matrix4, Sphere } from "three";
@@ -17,14 +23,60 @@ function TrafficModels() {
   const matrix = useMemo(() => new Matrix4(), []);
   const bounds = useMemo(() => CAR_MODELS.map(() => new Box3()), []);
   const carBounds = useMemo(() => new Box3(), []);
+  // Kapasiti instans: setiap model boleh memuat 2 kereta (8 NPC + 1 kereta ujian
+  // `npc-ujian-*` yang dipindah/spawn melalui dev API). Tanpa ruang lebih, kereta
+  // ke-9 melimpah slot dan tidak dirender (punca tangkapan sebelah-trafik 041c).
   const counts = useMemo(() => {
     const counts = Array.from(CAR_MODELS, () => 0);
     initial.forEach((_, i) => counts[carModelFor(i)]++);
-    return counts;
+    return counts.map((n) => n + 2);
   }, [initial]);
 
   useFrame((_state, delta) => {
-    const updated = updateNPCTraffic(dataRef.current, Math.min(delta, 0.05), { player: playerState.getPosition() });
+    let list = dataRef.current;
+    // Arahan pindah dari dev API (clearLane / spawnTraffic, Pelan 041c):
+    // senarai kenderaan dimiliki komponen ini, jadi arahan dibaca di sini.
+    const moves = drainTrafficMoves();
+    if (moves.length) {
+      const byId = new Map(list.map((v) => [v.id, v]));
+      for (const m of moves) {
+        const existing = byId.get(m.id);
+        if (existing) {
+          // Kereta sedia ada: pindah kedudukan dan reset halaju/jalan.
+          byId.set(m.id, {
+            ...existing,
+            position: { ...m.position },
+            heading: m.heading,
+            roadAxis: m.roadAxis,
+            roadValue: m.roadValue,
+            speed: m.speed,
+            cruise: m.speed,
+            waitLeft: 0,
+            lastStop: null,
+          });
+        } else if (m.spawn) {
+          // Kereta ujian baharu (dev `spawnTraffic`): id mesti unik `npc-ujian-`.
+          byId.set(m.id, {
+            id: m.id,
+            position: { ...m.position },
+            heading: m.heading,
+            speed: m.speed,
+            color: "#c0392b",
+            roadAxis: m.roadAxis,
+            roadValue: m.roadValue,
+            direction: m.direction,
+          });
+        }
+      }
+      list = [...byId.values()];
+      dataRef.current = list;
+    }
+    // Kereta parkir (dev `clearLane()`, Pelan 041c) tidak bergerak dan tidak
+    // menghalang; senarai hidup tetap mengandungi semuanya supaya paparan kekal.
+    const updated = updateNPCTraffic(list, Math.min(delta, 0.05), {
+      player: playerState.getPosition(),
+      parked: parkedTrafficIds(),
+    });
     dataRef.current = updated;
     setLiveTraffic(updated);
 

@@ -79,14 +79,17 @@ function setAxisPos(v: NPCTrafficVehicle, value: number): void {
  * Majukan trafik NPC: berhenti di garis simpang, mengekori kereta di hadapan,
  * berhenti untuk pemain dalam lorong, dan laju berubah beransur.
  * `ctx?.player` (opsi) ialah kedudukan pemain dunia untuk berhenti.
+ * `ctx?.parked` (opsi, Pelan 041c) ialah set id kereta yang diparkir: kereta
+ * itu tidak bergerak dan tidak menghalang (dipakai `clearLane()` ujian).
  */
 export function updateNPCTraffic(
   vehicles: NPCTrafficVehicle[],
   delta: number,
-  ctx?: { player?: { x: number; z: number } },
+  ctx?: { player?: { x: number; z: number }; parked?: ReadonlySet<string> },
 ): NPCTrafficVehicle[] {
   return vehicles.map((src) => {
     const v: NPCTrafficVehicle = { ...src, position: { ...src.position } };
+    if (ctx?.parked?.has(v.id)) return v;
     const cruise = v.cruise ?? v.speed;
     v.cruise = cruise;
     v.waitLeft = Math.max(0, (v.waitLeft ?? 0) - delta);
@@ -98,7 +101,8 @@ export function updateNPCTraffic(
     let stopCenter: number | null = null;
 
     for (const o of vehicles) {
-      if (o.id === v.id || o.roadAxis !== v.roadAxis || o.roadValue !== v.roadValue || o.direction !== dir) continue;
+      if (o.id === v.id || ctx?.parked?.has(o.id)) continue;
+      if (o.roadAxis !== v.roadAxis || o.roadValue !== v.roadValue || o.direction !== dir) continue;
       const ahead = dir * (axisPos(o) - s);
       if (ahead > 0) free = Math.min(free, ahead - FOLLOW_GAP);
     }
@@ -182,9 +186,26 @@ type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
 
 let live: readonly NPCTrafficVehicle[] = [];
 
+/**
+ * Id kereta yang diparkir (Pelan 041c): `NPCTraffic` tidak menggerakannya dan
+ * ia dikecualikan daripada halangan. Diisi oleh `clearLane()` ujian supaya
+ * kereta yang dipindah ke jalan lain benar-benar berhenti di sana.
+ */
+const parkedIds = new Set<string>();
+
 /** Dipanggil oleh `NPCTraffic` setiap frame selepas kenderaan bergerak. */
 export function setLiveTraffic(vehicles: readonly NPCTrafficVehicle[]): void {
   live = vehicles;
+}
+
+/** Set id kereta yang diparkir (dibaca `NPCTraffic` setiap frame). */
+export function parkedTrafficIds(): ReadonlySet<string> {
+  return parkedIds;
+}
+
+/** Tandai kereta sebagai parkir: tidak bergerak, bukan halangan (Pelan 041c). */
+export function parkTraffic(ids: Iterable<string>): void {
+  for (const id of ids) parkedIds.add(id);
 }
 
 /**
@@ -197,6 +218,36 @@ export function clearLiveTraffic(): void {
 }
 
 /**
+ * Arahan pindahkan/spawn kereta NPC (dev, Pelan 041c). `NPCTraffic` memakannya
+ * pada frame berikutnya kerana senarai kenderaan dimiliki komponen itu; menulis
+ * `live` terus hilang pada frame seterusnya.
+ */
+export interface TrafficMove {
+  id: string;
+  position: { x: number; z: number };
+  heading: number;
+  roadAxis: "x" | "z";
+  roadValue: number;
+  direction: 1 | -1;
+  /** Laju awal kereta selepas dipindah (m/s). */
+  speed: number;
+  /** true = kereta ujian baharu (id `npc-ujian-*`) yang perlu ditambah. */
+  spawn?: boolean;
+}
+
+const moves: TrafficMove[] = [];
+
+/** Letak arahan pindah dalam barisan (dev API: clearLane, besideTraffic, spawnTraffic). */
+export function queueTrafficMove(move: TrafficMove): void {
+  moves.push(move);
+}
+
+/** Ambil dan kosongkan barisan arahan pindah (dipanggil `NPCTraffic` setiap frame). */
+export function drainTrafficMoves(): TrafficMove[] {
+  return moves.splice(0);
+}
+
+/**
  * Salinan senarai trafik yang hidup (untuk ujian yang perlu memindahkan kereta
  * NPC keluar dari lorong pemain tanpa menunggu penjanaan rawak berikutnya).
  */
@@ -206,15 +257,18 @@ export function liveTraffic(): NPCTrafficVehicle[] {
 
 /** Kotak badan kenderaan pada satah XZ; trafik sentiasa sejajar paksi. */
 export function liveTrafficRects(): Rect[] {
-  return live.map((v, i) => {
+  const rects: Rect[] = [];
+  live.forEach((v, i) => {
+    if (parkedIds.has(v.id)) return;
     const { w, d } = trafficCarSize(carModelPath(CAR_MODELS[carModelFor(i)]));
     const halfX = (v.roadAxis === "z" ? w : d) / 2;
     const halfZ = (v.roadAxis === "z" ? d : w) / 2;
-    return {
+    rects.push({
       minX: v.position.x - halfX,
       maxX: v.position.x + halfX,
       minZ: v.position.z - halfZ,
       maxZ: v.position.z + halfZ,
-    };
+    });
   });
+  return rects;
 }
