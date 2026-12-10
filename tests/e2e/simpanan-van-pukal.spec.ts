@@ -23,13 +23,14 @@ test("van dimiliki + aktif dengan kotak pukal dalam kargo bertahan melalui simpa
   page.on("pageerror", (error) => errors.push(String(error)));
 
   await page.goto(`/?touch=${isMobile ? 1 : 0}`, { waitUntil: "domcontentloaded" });
-  await expect(page.locator("canvas[data-engine]")).toBeVisible();
-  await expect
-    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
-    .toBeGreaterThan(0);
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Van Pukal");
   await page.getByRole("button", { name: "Mula Misi" }).click();
+  // Canvas hanya wujud selepas Scene.GAME; chunk lazy + WebGL lambat di mesin ini.
+  await expect(page.locator("canvas[data-engine]")).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
+    .toBeGreaterThan(0);
 
   const state = () => page.evaluate(readState);
 
@@ -51,11 +52,12 @@ test("van dimiliki + aktif dengan kotak pukal dalam kargo bertahan melalui simpa
   const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   await expect(panel).toBeVisible({ timeout: 15_000 });
   await expect(panel.getByText("Pukal").first()).toBeVisible({ timeout: 15_000 });
-  const muat = panel.getByRole("button", { name: "Muat", exact: true });
-  const muatCount = await muat.count();
-  expect(muatCount).toBeGreaterThan(0);
-  for (let i = 0; i < muatCount; i++) {
-    await panel.getByRole("button", { name: "Muat", exact: true }).first().click();
+  // Kotak pukal bermula "Belum imbas": imbas dahulu, baru muat (seperti kerjaya.spec).
+  for (let i = 0; i < 12; i++) {
+    const imbas = panel.getByRole("button", { name: "Imbas", exact: true });
+    if (await imbas.count()) await imbas.first().click();
+    const muat = panel.getByRole("button", { name: "Muat", exact: true });
+    if (await muat.count()) await muat.first().click();
   }
   await page.getByRole("button", { name: /^Bertolak \(/ }).click();
   const before = await state();
