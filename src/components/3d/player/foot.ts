@@ -32,6 +32,8 @@ export function stepFoot(
   /** Semasa serah terima (bukan panel profil): kurier menghadap penerima. */
   facing: boolean,
   dt: number,
+  /** Pelan 042: kotak pukal di tangan — jalan perlahan, tiada lari. */
+  heavy = false,
 ): FootResult {
   const s = playerMutable;
   if (paused) {
@@ -44,7 +46,7 @@ export function stepFoot(
   const angle = moveHeading(s.viewYaw, forward, right);
   let target = stopped;
   if (angle !== null) {
-    const speed = footTargetSpeed(Math.hypot(forward, right), running, held > 0);
+    const speed = footTargetSpeed(Math.hypot(forward, right), running, held > 0, heavy);
     target = { x: Math.sin(angle) * speed, z: Math.cos(angle) * speed };
     // Kamera menyusul perlahan hanya bila bergerak ke hadapan, supaya A/D bergerak ke sisi tanpa kamera berpusing.
     if (forward > 0.2) {

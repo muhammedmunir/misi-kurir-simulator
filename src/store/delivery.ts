@@ -1,4 +1,5 @@
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
+import { bulkBatchFor } from "@/delivery/bulk";
 import { stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
 import { collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
@@ -74,7 +75,7 @@ interface DeliveryStore {
   /** E key / action button. Applies the reward to the player on "deliver". Accepts optional onFoot context. */
   interact(
     now: number,
-    ctx?: { onFoot: boolean; vehicle?: "basikal" | "motor" | "kereta" },
+    ctx?: { onFoot: boolean; vehicle?: "basikal" | "motor" | "kereta" | "van" },
   ): { result: DeliveryResult | null };
 
   // Warehouse panel
@@ -146,10 +147,12 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const s = get().session;
       if (!s.nearbyZone) return { result: null };
       const { deps, nextCustomer } = get();
+      const activeModel = modelOf(useGameStateStore.getState().activeVehicleId);
       const { result, session } = interactPure(s, s.nearbyZone, now, deps, {
         onFoot: ctx?.onFoot ?? false,
         vehicle: ctx?.vehicle,
-        inboundBatch: inboundBatchFor(modelOf(useGameStateStore.getState().activeVehicleId)),
+        inboundBatch: inboundBatchFor(activeModel),
+        bulkBatch: bulkBatchFor(activeModel),
         nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
       });

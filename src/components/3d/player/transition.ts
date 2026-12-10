@@ -9,8 +9,8 @@
 import { PARKING_BOXES } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
-import { carExitPosition, carExitPositionLeft } from "@/vehicles/car";
-import { modelOf } from "@/vehicles/catalog";
+import { carBody, carExitPosition, carExitPositionLeft } from "@/vehicles/car";
+import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
 import { Vector3 } from "three";
 import { MOTOR_TRANSITION_S, motorTransitionProgress } from "../motor-transition";
@@ -24,15 +24,20 @@ import { flushVehicleDistance } from "./vehicle";
 /** Kadar kamera menyusul ke sisi motor semasa naik (m/s). */
 const APPROACH_SPEED = 2.5;
 
-/** Kenderaan aktif ialah kereta (Pelan 041): pintu pemandu kanan, badan lebih lebar. */
+/** Kenderaan aktif ialah kereta atau van (Pelan 041/042): pintu pemandu kanan, badan lebih lebar. */
 function isCar(): boolean {
-  return modelOf(useGameStateStore.getState().activeVehicleId)?.kind === "kereta";
+  return isCarLike(modelOf(useGameStateStore.getState().activeVehicleId)?.kind);
 }
 
-/** Titik sisi untuk naik/terturun: kereta guna pintu kanan, motor guna sebelah kanan biasa. */
+/** Badan kenderaan aktif untuk kedudukan keluar (van lebih lebar → pintu lebih jauh). */
+function activeBody() {
+  return modelOf(useGameStateStore.getState().activeVehicleId)?.kind === "van" ? carBody("van") : undefined;
+}
+
+/** Titik sisi untuk naik/terturun: kereta/van guna pintu kanan, motor guna sebelah kanan biasa. */
 function sidePoint(): { x: number; z: number } {
   const motor = playerMutable.motor;
-  return isCar() ? carExitPosition(motor) : dismountPosition(motor);
+  return isCar() ? carExitPosition(motor, activeBody()) : dismountPosition(motor);
 }
 
 /** Naik atau turun kenderaan; tidak melakukan apa-apa apabila belum boleh. */
@@ -65,12 +70,13 @@ export function toggleMotor(): void {
   const start = s.pos.clone();
   // Kereta: cuba pintu kanan, jika terhalang cuba kiri, jika kedua-dua terhalang tolak keluar.
   if (car) {
-    const right = carExitPosition(s.motor);
+    const body = activeBody();
+    const right = carExitPosition(s.motor, body);
     const rightSafe = resolveCircle(right, PLAYER_RADIUS, COLLIDERS);
     const rightBlocked = Math.hypot(rightSafe.x - right.x, rightSafe.z - right.z) > 1e-3;
     let exit = rightSafe;
     if (rightBlocked) {
-      const left = carExitPositionLeft(s.motor);
+      const left = carExitPositionLeft(s.motor, body);
       const leftSafe = resolveCircle(left, PLAYER_RADIUS, COLLIDERS);
       const leftBlocked = Math.hypot(leftSafe.x - left.x, leftSafe.z - left.z) > 1e-3;
       if (leftBlocked) {

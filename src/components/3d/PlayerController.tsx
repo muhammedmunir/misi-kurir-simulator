@@ -7,7 +7,7 @@
  * kamera dan simpanan.
  */
 import { useGameStateStore } from "@/store/gamestate";
-import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
+import { STARTER_VEHICLE_ID, isCarLike, modelOf } from "@/vehicles/catalog";
 import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useLayoutEffect, useRef } from "react";
@@ -45,7 +45,7 @@ export function PlayerController() {
   const quaternius = characterSet === "quaternius";
   const activeId = useGameStateStore((s) => s.activeVehicleId);
   const bicycle = activeId === STARTER_VEHICLE_ID;
-  const car = modelOf(activeId)?.kind === "kereta";
+  const car = isCarLike(modelOf(activeId)?.kind);
   const riderOffset = riderOffsetFor(quaternius, bicycle, characterSet === "mini");
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);

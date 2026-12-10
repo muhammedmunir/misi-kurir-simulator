@@ -1,7 +1,7 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
-import { modelOf } from "@/vehicles/catalog";
+import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { MOTOR_PHYS, speedFov } from "@/vehicles/motor-physics";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
@@ -83,8 +83,8 @@ export function CameraFollow() {
 
     // Behind the player/motor
     const speed = isOnFoot ? 0 : Math.abs(playerState.getSpeed());
-    // Dalam kereta: kamera lebih jauh dan tinggi (Pelan 041).
-    const inCar = !isOnFoot && modelOf(useGameStateStore.getState().activeVehicleId)?.kind === "kereta";
+    // Dalam kereta/van: kamera lebih jauh dan tinggi (Pelan 041/042).
+    const inCar = !isOnFoot && isCarLike(modelOf(useGameStateStore.getState().activeVehicleId)?.kind);
     const baseDistance = inCar ? CAR_CAMERA_DISTANCE : CAMERA_DISTANCE;
     const baseHeight = inCar ? CAR_CAMERA_HEIGHT : CAMERA_HEIGHT_MOTOR;
     const dist = baseDistance + CAMERA_SPEED_PULLBACK * Math.min(speed / MOTOR_PHYS.maxSpeed, 1);

@@ -1,3 +1,4 @@
+import { isBulk } from "@/delivery/bulk";
 import { EXPRESS_MIN_REPUTATION } from "@/delivery/express";
 import { type CargoLimits, createManifest, loadPacket } from "@/delivery/manifest";
 import { advance, createPacket } from "@/delivery/packet";
@@ -136,7 +137,9 @@ export function dispatch(s: DeliverySession, now: number): Outcome {
   if (s.phase !== "loading" || s.cargo.length === 0) return { ok: false, error: "Muat sekurang-kurangnya satu parsel" };
   const cargo = s.cargo.map((p) => advance(p, ["in_transit", "out_for_delivery"], "Keluar untuk penghantaran", now));
   // Kurier mengangkat semua parsel yang dimuat; mesti diletak dalam motor sebelum menunggang.
-  return { ok: true, session: { ...s, phase: "delivering", cargo, panelOpen: false, carry: cargo.map((p) => p.id) } };
+  // Pelan 042: kotak pukal terlalu besar untuk diangkat — kekal dalam van.
+  const carry = cargo.filter((p) => !isBulk(p)).map((p) => p.id);
+  return { ok: true, session: { ...s, phase: "delivering", cargo, panelOpen: false, carry } };
 }
 
 /** Cargo load against limits, for the "2/3 parsel, 4.1/15 kg" indicator. */

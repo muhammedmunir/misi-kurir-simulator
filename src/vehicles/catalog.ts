@@ -8,8 +8,8 @@ export interface VehicleModel {
   name: string;
   /** Jenis tenaga: manusia = kayuh, elektrik = bateri, petrol = enjin. */
   energy: "manusia" | "petrol" | "elektrik";
-  /** Jenis kenderaan (Pelan 041): penentu model 3D, label dan physics casis. */
-  kind: "basikal" | "motor" | "kereta";
+  /** Jenis kenderaan (Pelan 041, van: 042): penentu model 3D, label dan physics casis. */
+  kind: "basikal" | "motor" | "kereta" | "van";
   tier: number;
   price: number;
   topSpeed: number;
@@ -141,8 +141,33 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     perKm: 0.34,
     cargo: { maxVolume: 62, maxWeight: 52 },
   },
+  {
+    // Van kargo (Pelan 042): kerja pukal ke premis perniagaan. Lebih perlahan dan
+    // lebih mahal sekilometer daripada kereta, tetapi muat kotak pukal yang tidak
+    // muat dalam kenderaan lain.
+    id: "van-kargo",
+    name: "Van Kargo 2.0",
+    energy: "petrol",
+    kind: "van",
+    tier: 1,
+    price: 16000,
+    topSpeed: 22,
+    accel: 0.45,
+    capacity: 55,
+    perKm: 0.45,
+    cargo: { maxVolume: 400, maxWeight: 250 },
+  },
 ];
 
 export function modelOf(id: string): VehicleModel | undefined {
   return VEHICLE_CATALOG.find((model) => model.id === id);
+}
+
+/**
+ * Kenderaan "serupa kereta" (Pelan 042): casis beroda empat tanpa condong,
+ * masuk/keluar pintu pemandu, kamera kereta. Van berkelakuan seperti kereta
+ * kecuali kerja pukal dan saiz badannya.
+ */
+export function isCarLike(kind: VehicleModel["kind"] | undefined): boolean {
+  return kind === "kereta" || kind === "van";
 }

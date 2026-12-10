@@ -6,6 +6,7 @@
  * memiliki rujukan mesh dan menghantar `refs` ke sini, supaya `PlayerController`
  * kekal sebagai penyambung sahaja.
  */
+import { isBulk } from "@/delivery/bulk";
 import { carryKind, inHand } from "@/delivery/carry";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
@@ -168,10 +169,12 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
   if (s.onFoot) {
     const { session, handoverPreview } = useDeliveryStore.getState();
     const held = inHand(session).length;
+    // Pelan 042: kotak pukal di tangan = berat, jalan perlahan tanpa lari.
+    const heavy = session.cargo.some((p) => p.id === session.carry?.[0] && isBulk(p));
     const paused = session.panelOpen || !!session.handover || !!handoverPreview || document.hidden;
     if (paused) clearSprintInput();
     const facing = facingOf(session.handover, handoverPreview);
-    const { angle } = stepFoot(input.forward, input.right, input.sprint, held, paused, facing, dt);
+    const { angle } = stepFoot(input.forward, input.right, input.sprint, held, paused, facing, dt, heavy);
 
     group.position.copy(s.pos);
 
