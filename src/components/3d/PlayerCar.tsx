@@ -18,6 +18,7 @@
  */
 import { assetUrl } from "@/lib/asset-url";
 import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
@@ -77,6 +78,7 @@ function findCarParts(scene: Object3D): CarParts {
 
 export function PlayerCar() {
   const activeId = useGameStateStore((s) => s.activeVehicleId);
+  const isVan = modelOf(activeId)?.kind === "van";
   const fit = useMemo(() => playerCarFit(activeId), [activeId]);
   const url = carFitModelUrl(fit.model);
   const { scene } = useGLTF(assetUrl(url));
@@ -117,17 +119,29 @@ export function PlayerCar() {
           ) : null,
         )}
       </group>
-      {/* Kotak parsel prosedur di atas bumbung — identiti kurier, tanpa teks 3D. */}
-      <group name="car-parcel-box" position={[0, roofY, -0.1]}>
-        <mesh castShadow>
-          <boxGeometry args={[1.1, 0.4, 1.3]} />
-          <meshStandardMaterial color={ACCENT} roughness={0.55} />
-        </mesh>
-        <mesh position={[0, 0, 0.651]}>
-          <boxGeometry args={[0.9, 0.14, 0.01]} />
-          <meshStandardMaterial color={STRIPE} />
-        </mesh>
-      </group>
+      {isVan ? (
+        /* Pelan 042 E.3: identiti van = jalur amber di sisi badan, bukan kotak bumbung. */
+        <group name="van-side-stripes">
+          {[-1, 1].map((side) => (
+            <mesh key={side} name="van-stripe" position={[side * (fit.scale[0] * 0.75), 0.95, -0.1]}>
+              <boxGeometry args={[0.02, 0.22, 2.6]} />
+              <meshStandardMaterial color={ACCENT} roughness={0.5} />
+            </mesh>
+          ))}
+        </group>
+      ) : (
+        /* Kotak parsel prosedur di atas bumbung — identiti kurier, tanpa teks 3D. */
+        <group name="car-parcel-box" position={[0, roofY, -0.1]}>
+          <mesh castShadow>
+            <boxGeometry args={[1.1, 0.4, 1.3]} />
+            <meshStandardMaterial color={ACCENT} roughness={0.55} />
+          </mesh>
+          <mesh position={[0, 0, 0.651]}>
+            <boxGeometry args={[0.9, 0.14, 0.01]} />
+            <meshStandardMaterial color={STRIPE} />
+          </mesh>
+        </group>
+      )}
     </group>
   );
 }
@@ -137,3 +151,4 @@ const FRAME_DT_MAX = 0.05;
 
 useGLTF.preload(assetUrl("/models/car-kit/hatchback-sports.glb"));
 useGLTF.preload(assetUrl("/models/car-kit/sedan.glb"));
+useGLTF.preload(assetUrl("/models/car-kit/delivery.glb"));
