@@ -18,6 +18,7 @@
  */
 import { assetUrl } from "@/lib/asset-url";
 import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo } from "react";
@@ -40,6 +41,7 @@ const WHEEL_RADIUS_NATIVE = 0.3;
 
 type CarParts = {
   body: Mesh | null;
+  door: Object3D | null;
   wheels: (Object3D | null)[];
   /** Bahan roda GLB (atlas yang sama) — dikongsi oleh keempat-empat roda. */
   wheelMaterial: MeshStandardMaterial | null;
@@ -72,15 +74,17 @@ function findCarParts(scene: Object3D): CarParts {
   const firstWheel = wheels.find((w) => w) as Mesh | undefined;
   const wheelMaterial =
     firstWheel && !Array.isArray(firstWheel.material) ? (firstWheel.material as MeshStandardMaterial) : null;
-  return { body, wheels, wheelMaterial };
+  return { body, door: scene.getObjectByName("door") ?? null, wheels, wheelMaterial };
 }
 
 export function PlayerCar() {
   const activeId = useGameStateStore((s) => s.activeVehicleId);
+  const isVan = modelOf(activeId)?.kind === "van";
   const fit = useMemo(() => playerCarFit(activeId), [activeId]);
   const url = carFitModelUrl(fit.model);
   const { scene } = useGLTF(assetUrl(url));
-  const parts = useMemo(() => findCarParts(scene), [scene]);
+  // Trafik turut membaca GLB dalam cache; jangan pindahkan nod sumber ke van pemain.
+  const parts = useMemo(() => findCarParts(scene.clone()), [scene]);
 
   // Geometri berskala: satu kumpulan induk menskala keseluruhan scene GLB.
   const wheelRadius = WHEEL_RADIUS_NATIVE * fit.scale[1];
@@ -110,6 +114,7 @@ export function PlayerCar() {
       <group name="player-car-model" scale={[fit.scale[0], fit.scale[1], fit.scale[2]]}>
         {/* Badan: nod GLB asal dengan bahan atlas Car Kit (tekstur, tingkap, lampu). */}
         {parts.body && <primitive object={parts.body} castShadow />}
+        {isVan && parts.door && <primitive object={parts.door} castShadow />}
         {/* Roda: nod GLB asal dipaparkan (position kekal dari GLB). */}
         {parts.wheels.map((wheel, i) =>
           wheel && parts.wheelMaterial ? (
@@ -117,17 +122,29 @@ export function PlayerCar() {
           ) : null,
         )}
       </group>
-      {/* Kotak parsel prosedur di atas bumbung — identiti kurier, tanpa teks 3D. */}
-      <group name="car-parcel-box" position={[0, roofY, -0.1]}>
-        <mesh castShadow>
-          <boxGeometry args={[1.1, 0.4, 1.3]} />
-          <meshStandardMaterial color={ACCENT} roughness={0.55} />
-        </mesh>
-        <mesh position={[0, 0, 0.651]}>
-          <boxGeometry args={[0.9, 0.14, 0.01]} />
-          <meshStandardMaterial color={STRIPE} />
-        </mesh>
-      </group>
+      {isVan ? (
+        /* Pelan 042 E.3: identiti van = jalur amber di sisi badan, bukan kotak bumbung. */
+        <group name="van-side-stripes">
+          {[-1, 1].map((side) => (
+            <mesh key={side} name="van-stripe" position={[side * (fit.scale[0] * 0.75), 0.95, -0.1]}>
+              <boxGeometry args={[0.02, 0.22, 2.6]} />
+              <meshStandardMaterial color={ACCENT} roughness={0.5} />
+            </mesh>
+          ))}
+        </group>
+      ) : (
+        /* Kotak parsel prosedur di atas bumbung — identiti kurier, tanpa teks 3D. */
+        <group name="car-parcel-box" position={[0, roofY, -0.1]}>
+          <mesh castShadow>
+            <boxGeometry args={[1.1, 0.4, 1.3]} />
+            <meshStandardMaterial color={ACCENT} roughness={0.55} />
+          </mesh>
+          <mesh position={[0, 0, 0.651]}>
+            <boxGeometry args={[0.9, 0.14, 0.01]} />
+            <meshStandardMaterial color={STRIPE} />
+          </mesh>
+        </group>
+      )}
     </group>
   );
 }
@@ -137,3 +154,4 @@ const FRAME_DT_MAX = 0.05;
 
 useGLTF.preload(assetUrl("/models/car-kit/hatchback-sports.glb"));
 useGLTF.preload(assetUrl("/models/car-kit/sedan.glb"));
+useGLTF.preload(assetUrl("/models/car-kit/delivery.glb"));

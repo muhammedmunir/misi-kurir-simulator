@@ -8,6 +8,7 @@
  *  - Di alamat: ambil parsel untuk alamat berdekatan dari motor, bawa ke penerima.
  *  - Penerima tiada: parsel kekal di tangan dan mesti diletak semula dalam motor.
  */
+import { isBulk } from "@/delivery/bulk";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import type { DeliverySession } from "@/types/delivery";
 import type { Packet } from "@/types/game";
@@ -48,10 +49,14 @@ export function stowCarry(s: DeliverySession, now: number): DeliverySession {
 export function takeableFromMotor(s: DeliverySession, motor: { x: number; z: number }): Packet | null {
   if (s.phase !== "delivering" && s.phase !== "returning") return null;
   const held = new Set(inHand(s));
+  // Pelan 042: kotak pukal terlalu besar — hanya boleh ada SATU di tangan,
+  // dan tidak boleh dicampur dengan parsel lain.
+  const bulkHeld = inHand(s).some((id) => s.cargo.some((p) => p.id === id && isBulk(p)));
   let best: Packet | null = null;
   let bestD = TAKE_RADIUS;
   for (const p of s.cargo) {
     if (p.status !== "out_for_delivery" || held.has(p.id)) continue;
+    if (bulkHeld || (isBulk(p) && inHand(s).length > 0)) continue;
     const zone = DELIVERY_ZONES.find((z) => z.id === s.targets[p.id]);
     if (!zone) continue;
     const d = Math.hypot(zone.position.x - motor.x, zone.position.z - motor.z);
@@ -66,11 +71,19 @@ export function takeableFromMotor(s: DeliverySession, motor: { x: number; z: num
 /** Ambil parsel untuk alamat berdekatan dari motor. */
 export function takeFromMotor(s: DeliverySession, motor: { x: number; z: number }, now: number): DeliverySession {
   const p = takeableFromMotor(s, motor);
-  if (!p) return { ...s, interactionMessage: "Tiada parsel untuk alamat ini", interactionMessageTime: now };
+  if (!p) {
+    // Kotak pukal di tangan: mesej khusus supaya pemain tahu had satu kotak.
+    const msg = inHand(s).some((id) => s.cargo.some((c) => c.id === id && isBulk(c)))
+      ? "Satu kotak pukal sahaja"
+      : "Tiada parsel untuk alamat ini";
+    return { ...s, interactionMessage: msg, interactionMessageTime: now };
+  }
   return {
     ...s,
     carry: [...inHand(s), p.id],
-    interactionMessage: `Parsel untuk ${p.receiverName} diambil`,
+    interactionMessage: isBulk(p)
+      ? `Kotak pukal untuk ${p.receiverName} diambil`
+      : `Parsel untuk ${p.receiverName} diambil`,
     interactionMessageTime: now,
   };
 }

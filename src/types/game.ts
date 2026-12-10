@@ -34,6 +34,8 @@ export interface Packet {
   history: PacketHistoryEntry[];
   /** False jika parsel COD dititip tanpa kutipan; rekod lama menganggap COD parsel dihantar telah dikutip. */
   codCollected?: boolean;
+  /** Kotak pukal (Pelan 042): hanya van muat, dihantar ke premis perniagaan. Tiada = parsel biasa. */
+  bulk?: boolean;
   /** Kutipan parsel ini sudah direkod untuk misi, walaupun serah terima dibatalkan. */
   codMissionCredited?: boolean;
   createdAt: number;

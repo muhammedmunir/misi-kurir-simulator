@@ -11,9 +11,11 @@ function recordFor(model: VehicleModel, owned: boolean): Vehicle {
         ? "basikal"
         : model.kind === "kereta"
           ? "kereta"
-          : model.energy === "petrol"
-            ? "bebek"
-            : "matic",
+          : model.kind === "van"
+            ? "van"
+            : model.energy === "petrol"
+              ? "bebek"
+              : "matic",
     specs: {
       maxSpeed: model.topSpeed * 3.6,
       acceleration: model.accel,

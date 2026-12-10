@@ -1,3 +1,4 @@
+import { BULK_ZONE_IDS, generateBulkInbound, isBulk } from "@/delivery/bulk";
 import { type CustomerMood, rollCustomer } from "@/delivery/customer";
 import { returnFailedPackets } from "@/delivery/handover";
 import type { CargoLimits } from "@/delivery/manifest";
@@ -70,6 +71,14 @@ export const DELIVERY_ZONES: DeliveryZone[] = [
 ];
 
 const DESTINATIONS = DELIVERY_ZONES.filter((z) => z.type === "delivery");
+
+/** Alamat pukal (Pelan 042): premis perniagaan sahaja, bukan rumah/flat. */
+const BULK_DESTINATIONS = DELIVERY_ZONES.filter((z) => BULK_ZONE_IDS.includes(z.id));
+
+/** Kata sandang kenderaan dalam mesej: van → "van", kereta → "kereta", lain → "motor". */
+function vehicleWord(vehicle: string | undefined): string {
+  return vehicle === "van" || vehicle === "kereta" ? vehicle : "motor";
+}
 
 /** Parking boxes of every destination, for checkParking(). */
 export const PARKING_BOXES = DESTINATIONS.flatMap((z) => (z.parking ? [{ zoneId: z.id, box: z.parking }] : []));
@@ -155,10 +164,12 @@ export function interact(
   deps: Deps,
   ctx?: {
     onFoot: boolean;
-    /** Kenderaan aktif pemain; menentukan kata "motor" atau "kereta" dalam mesej. */
-    vehicle?: "basikal" | "motor" | "kereta";
+    /** Kenderaan aktif pemain; menentukan kata "motor", "kereta" atau "van" dalam mesej. */
+    vehicle?: "basikal" | "motor" | "kereta" | "van";
     /** Saiz kumpulan parsel gudang (Pelan 041); lalai `INBOUND_BATCH`. */
     inboundBatch?: number;
+    /** Saiz kumpulan kotak pukal van (Pelan 042); hanya digunakan untuk van. */
+    bulkBatch?: number;
     nextCustomer?: CustomerMood;
     reputation?: number;
   },
@@ -193,33 +204,49 @@ export function interact(
     }
 
     if (session.phase === "delivering")
-      return say(
-        session,
-        "nothing",
-        `Hantar parsel dalam ${ctx?.vehicle === "kereta" ? "kereta" : "motor"} dahulu`,
-        now,
-      );
+      return say(session, "nothing", `Hantar parsel dalam ${vehicleWord(ctx?.vehicle)} dahulu`, now);
     if (session.phase === "complete") return say(session, "nothing", "Manifest selesai. Tunggu sebentar.", now);
 
     let next: DeliverySession = { ...session, panelOpen: true, cooldownUntil: now + 300 };
-    if (next.inbound.length === 0 && next.cargo.length === 0) {
-      const batch = generateInbound(
-        ctx?.inboundBatch ?? INBOUND_BATCH,
-        DESTINATIONS,
-        zone.name,
-        deps,
-        now,
-        ctx?.reputation,
-      );
-      next = { ...next, inbound: batch.packets, targets: { ...next.targets, ...batch.targets } };
+    if (next.cargo.length === 0) {
+      // Pelan 042: dua cabang eksklusif ikut kenderaan, supaya tiada kebuntuan
+      // bila pemain bertukar kenderaan (kotak pukal/parsel tertinggal kekal di rak).
+      // Van menjana kotak pukal ke alamat perniagaan (di luar turutan rng
+      // generateInbound); kenderaan lain menjana parsel biasa seperti sekarang.
+      const bulkBatch = ctx?.vehicle === "van" ? (ctx?.bulkBatch ?? 0) : 0;
+      if (bulkBatch > 0) {
+        if (!next.inbound.some(isBulk)) {
+          const bulk = generateBulkInbound(bulkBatch, BULK_DESTINATIONS, zone.name, deps, now);
+          next = {
+            ...next,
+            inbound: [...next.inbound, ...bulk.packets],
+            targets: { ...next.targets, ...bulk.targets },
+          };
+        }
+      } else if (!next.inbound.some((p) => !isBulk(p))) {
+        const batch = generateInbound(
+          ctx?.inboundBatch ?? INBOUND_BATCH,
+          DESTINATIONS,
+          zone.name,
+          deps,
+          now,
+          ctx?.reputation,
+        );
+        next = {
+          ...next,
+          inbound: [...next.inbound, ...batch.packets],
+          targets: { ...next.targets, ...batch.targets },
+        };
+      }
     }
     return { result: { action: "open_warehouse", message: "Gudang dibuka" }, session: next };
   }
 
   // ── Delivery zone ─────────────────────────────────────────────
   if (!flag) {
-    // Masih menunggang — tekan butang turun dahulu. Kereta: kunci, perlu keluar.
+    // Masih menunggang — tekan butang turun dahulu. Kereta/van: kunci, perlu keluar.
     if (ctx?.vehicle === "kereta") return say(session, "nothing", "Keluar dari kereta dahulu", now);
+    if (ctx?.vehicle === "van") return say(session, "nothing", "Keluar dari van dahulu", now);
     return say(session, "nothing", `Turun dari ${ctx?.vehicle ?? "motor"} dahulu`, now);
   }
 
@@ -232,14 +259,21 @@ export function interact(
 
   // Parsel mesti di tangan: ambil dari motor dahulu.
   if (!(session.carry ?? []).includes(packet.id)) {
-    return say(session, "nothing", `Ambil parsel dari ${ctx?.vehicle === "kereta" ? "kereta" : "motor"} dahulu`, now);
+    return say(session, "nothing", `Ambil parsel dari ${vehicleWord(ctx?.vehicle)} dahulu`, now);
   }
 
   if (session.handover?.packetId === packet.id) {
     return { result: { action: "blocked", message: "Serah terima sedang berlangsung" }, session };
   }
 
-  const mood = zone.receiverHome === false ? "absent" : (ctx?.nextCustomer ?? rollCustomer(deps.rng, zone));
+  // Pelan 042: kotak pukal ke premis perniagaan sentiasa ada pekerja ("home").
+  // Parsel biasa tidak berubah: zon tanpa penerima di rumah kekal "absent"
+  // (override diabaikan), selain itu guna override/rollCustomer seperti dulu.
+  const mood = isBulk(packet)
+    ? "home"
+    : zone.receiverHome === false
+      ? "absent"
+      : (ctx?.nextCustomer ?? rollCustomer(deps.rng, zone));
   const handover: DeliveryHandover = {
     packetId: packet.id,
     zoneId: zone.id,

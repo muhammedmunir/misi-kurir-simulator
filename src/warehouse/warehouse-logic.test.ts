@@ -87,6 +87,20 @@ describe("loadOntoVehicle", () => {
     expect(loadOntoVehicle(s, s.inbound[0].id, limits, testDeps().createId, 1).ok).toBe(false);
   });
 
+  it("mesej ralat muatan ikut kenderaan: van menyebut van", () => {
+    let s = scanAll(withInbound([10, 6]));
+    s = ok(loadOntoVehicle(s, s.inbound[0].id, limits, testDeps().createId, 5, "van"));
+    const heavy = s.inbound[0].id;
+    expect(loadOntoVehicle(s, heavy, limits, testDeps().createId, 6, "van")).toEqual({
+      ok: false,
+      error: "Melebihi had berat van",
+    });
+    // Muatan berjaya dengan nama van juga diterima.
+    const s2 = scanAll(withInbound([1]));
+    const after = ok(loadOntoVehicle(s2, s2.inbound[0].id, limits, testDeps().createId, 5, "van"));
+    expect(after.cargo).toHaveLength(1);
+  });
+
   it("penunjuk kapasiti", () => {
     let s = scanAll(withInbound([1.25, 2.5], 3));
     for (const id of s.inbound.map((p) => p.id)) s = ok(loadOntoVehicle(s, id, limits, testDeps().createId, 1));

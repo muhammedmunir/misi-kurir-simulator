@@ -24,9 +24,18 @@ const SPRINT_MAX = 5.5;
 /** Ambang animasi di tengah jurang antara laju sasaran berjalan dan berlari. */
 export const SPRINT_FROM = (WALK_MAX + RUN_MIN) / 2;
 
-export function footTargetSpeed(magnitude: number, sprint: boolean, carrying: boolean): number {
+/** Faktor laju membawa kotak pukal (Pelan 042): maksimum 75% laju membawa biasa. */
+const HEAVY_FACTOR = 0.75;
+
+/**
+ * Halaju sasaran kaki (m/s).
+ * `carrying`: tiada lari, julat jalan sahaja. `heavy` (Pelan 042, kotak pukal):
+ * ≤ 75% daripada laju membawa biasa dan sprint diabaikan sepenuhnya.
+ */
+export function footTargetSpeed(magnitude: number, sprint: boolean, carrying: boolean, heavy = false): number {
   const input = Math.min(1, magnitude);
   if (input <= 0) return 0;
+  if (heavy) return HEAVY_FACTOR * (WALK_MIN + (WALK_MAX - WALK_MIN) * input);
   if (carrying || !sprint) return WALK_MIN + (WALK_MAX - WALK_MIN) * input;
   if (input < WALK_INPUT_MAX) return WALK_MIN + (WALK_MAX - WALK_MIN) * (input / WALK_INPUT_MAX);
   return RUN_MIN + (SPRINT_MAX - RUN_MIN) * ((input - WALK_INPUT_MAX) / (1 - WALK_INPUT_MAX));

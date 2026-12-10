@@ -11,6 +11,7 @@ import { type CharacterSet, isCharacterSet, useCharacterSet } from "@/components
 import { MOTOR_START } from "@/components/3d/player/constants";
 import type { CustomerMood } from "@/delivery/customer";
 import { createPacket } from "@/delivery/packet";
+import { findNearbyInteractable } from "@/lib/delivery-utils";
 import {
   LANE_OFFSET,
   clearLiveTraffic,
@@ -282,6 +283,11 @@ export function createTestApi(): MksTestApi {
     goToMotor(): void {
       const { motor } = getWorldState();
       restoreWorld({ pos: { x: motor.x + 1, z: motor.z }, onFoot: true, motor });
+      // Ujian boleh menekan E sebelum bingkai seterusnya menyegerakkan zon.
+      const { pos } = getWorldState();
+      const delivery = useDeliveryStore.getState();
+      delivery.setPlayerPosition(pos);
+      delivery.setNearbyZone(findNearbyInteractable(pos, delivery.zones));
     },
 
     restoreNearCar(): void {

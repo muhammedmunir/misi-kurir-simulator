@@ -43,14 +43,18 @@ export type MotorInput = {
 };
 
 /**
- * Casis kenderaan (Pelan 041). `"motor"` ialah fizik asal (kontrak 009:
+ * Casis kenderaan (Pelan 041, van: 042). `"motor"` ialah fizik asal (kontrak 009:
  * output mesti sama tepat). `"kereta"`: tanpa condong, belok lebih lebar
- * (0.7 × kadar motor) dan undur lebih laju (6 m/s).
+ * (0.7 × kadar motor) dan undur lebih laju (6 m/s). `"van"`: seperti kereta
+ * tetapi belok lebih lebar lagi (0.55 × kadar motor) — van lebih memberat.
  */
-export type Chassis = "motor" | "kereta";
+export type Chassis = "motor" | "kereta" | "van";
 
 /** Pelarasan casis kereta; semua nilai motor ialah 1 / 0 seperti asal. */
 const CAR_CHASSIS = { turnScale: 0.7, maxReverse: 6, lean: 0 } as const;
+
+/** Pelarasan casis van (Pelan 042): belok lebih lebar daripada kereta. */
+const VAN_CHASSIS = { turnScale: 0.55, maxReverse: 6, lean: 0 } as const;
 
 const approach = (cur: number, target: number, rate: number, dt: number) =>
   cur + (target - cur) * (1 - Math.exp(-rate * dt));
@@ -68,8 +72,9 @@ export function stepMotor(
   }: { speedFactor?: number; accelFactor?: number; chassis?: Chassis } = {},
 ): MotorPhysState {
   const P = MOTOR_PHYS;
-  const car = chassis === "kereta";
-  const maxReverse = car ? CAR_CHASSIS.maxReverse : P.maxReverse;
+  const car = chassis !== "motor";
+  const chassisCfg = chassis === "van" ? VAN_CHASSIS : CAR_CHASSIS;
+  const maxReverse = car ? chassisCfg.maxReverse : P.maxReverse;
   const maxSpeed = P.maxSpeed * speedFactor;
   const accelerationScale = speedFactor * accelFactor;
   const brakeFactor = raining ? 0.8 : 1;
@@ -96,7 +101,7 @@ export function stepMotor(
   const abs = Math.abs(speed);
   const turn =
     P.turnRate *
-    (car ? CAR_CHASSIS.turnScale : 1) *
+    (car ? chassisCfg.turnScale : 1) *
     Math.min(abs / P.turnFullAt, 1) *
     (1 - P.turnHighSpeedLoss * Math.min(abs / P.maxSpeed, 1));
   const heading = s.heading - steer * Math.sign(speed) * turn * (raining ? 0.85 : 1) * dt;

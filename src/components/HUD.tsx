@@ -2,6 +2,7 @@ import { reputationStars } from "@/career/reputation";
 import { HandoverPanel } from "@/delivery/HandoverPanel";
 import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
 import { ProfilePanel } from "@/delivery/ProfilePanel";
+import { isBulk } from "@/delivery/bulk";
 import { expressDeadline } from "@/delivery/express";
 import { nextTargetZone, pendingCargo } from "@/lib/delivery-system";
 import { setProfileOpen } from "@/lib/profile-panel";
@@ -12,7 +13,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
-import { modelOf } from "@/vehicles/catalog";
+import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
@@ -63,6 +64,7 @@ export function HUD() {
       : null;
 
   const pending = pendingCargo(session);
+  const bulkPending = pending.filter(isBulk).length;
   const hasPacket = pending.length > 0 || session.phase === "loading";
   const nextPacket = pending[0] ?? null;
   const targetZone = nextTargetZone(session);
@@ -354,11 +356,13 @@ export function HUD() {
             <p style={{ fontSize: "12px", color: isOnFoot ? "#3b82f6" : "#dc2626", margin: "0 0 2px" }}>
               {isOnFoot
                 ? "Berjalan"
-                : kind === "kereta"
-                  ? "Memandu Kereta"
-                  : energy === "manusia"
-                    ? "Mengayuh basikal"
-                    : "Memandu Motor"}
+                : kind === "van"
+                  ? "Memandu Van"
+                  : kind === "kereta"
+                    ? "Memandu Kereta"
+                    : energy === "manusia"
+                      ? "Mengayuh basikal"
+                      : "Memandu Motor"}
             </p>
             {isOnFoot && (
               <div className="hud-stamina">
@@ -391,8 +395,9 @@ export function HUD() {
             )}
             <p style={{ fontSize: "11px", color: "#a9aec0", margin: "4px 0 0" }}>
               {touch ? "Ketik butang tindakan" : "Tekan E"} untuk{" "}
-              {kind === "kereta" ? (isOnFoot ? "masuk" : "keluar") : isOnFoot ? "naik" : "turun"}{" "}
-              {kind === "kereta" ? "kereta" : energy === "manusia" ? "basikal" : "motor"} / interaksi
+              {isCarLike(kind) ? (isOnFoot ? "masuk" : "keluar") : isOnFoot ? "naik" : "turun"}{" "}
+              {kind === "van" ? "van" : kind === "kereta" ? "kereta" : energy === "manusia" ? "basikal" : "motor"} /
+              interaksi
             </p>
           </div>
 
@@ -408,10 +413,14 @@ export function HUD() {
           >
             <p style={{ fontSize: "12px", color: hasPacket ? "#f59e0b" : "#22c55e", margin: "0 0 2px" }}>
               {session.phase === "loading"
-                ? `📦 Memuat: ${session.cargo.length} parsel`
+                ? bulkPending > 0
+                  ? `Memuat: ${session.cargo.length} kotak (${bulkPending} pukal)`
+                  : `Memuat: ${session.cargo.length} parsel`
                 : pending.length > 0
-                  ? `📦 ${pending.length} parsel untuk dihantar`
-                  : "🔍 Ambil parsel di gudang"}
+                  ? bulkPending > 0
+                    ? `${pending.length} kotak untuk dihantar (${bulkPending} pukal)`
+                    : `${pending.length} parsel untuk dihantar`
+                  : "Ambil parsel di gudang"}
             </p>
             {nextPacket && targetZone && (
               <>

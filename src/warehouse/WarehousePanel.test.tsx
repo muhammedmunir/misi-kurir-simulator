@@ -1,7 +1,10 @@
-import { createSession } from "@/lib/delivery-system";
+import { generateBulkInbound } from "@/delivery/bulk";
+import { DELIVERY_ZONES, createSession } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { INDUSTRI, testDeps } from "@/test/delivery-fixtures";
 import { scooterOf } from "@/vehicles/scooter-economy";
+import { generateInbound } from "@/warehouse/warehouse-logic";
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -83,6 +86,62 @@ it("memaparkan kesan, membeli sekali setiap klik dan mengunci dana kurang atau t
   expect(game().player?.money).toBe(180);
 });
 
+it("kotak pukal berlabel Pukal dengan isi padu dan berat; ditanda 'Perlu van' bila kenderaan aktif bukan van", () => {
+  const deps = testDeps([0.13, 0.27, 0.41, 0.55, 0.69, 0.83, 0.97, 0]);
+  const batch = generateBulkInbound(3, [INDUSTRI], "Gudang", deps, 1_000);
+  useDeliveryStore.setState({
+    session: { ...createSession(), panelOpen: true, inbound: batch.packets, targets: batch.targets },
+  });
+  act(() => root.render(<WarehousePanel />));
+  // Basikal aktif: kotak pukal ada tetapi muatan ditolak dengan tanda "Perlu van".
+  const bulkRows = [...container.querySelectorAll(".wh-row")].filter((row) => row.textContent?.includes("Pukal"));
+  expect(bulkRows).toHaveLength(3);
+  const first = batch.packets[0];
+  expect(bulkRows[0].textContent).toContain(`${first.volume} L`);
+  expect(bulkRows[0].textContent).toContain(`${first.weight} kg`);
+  expect(bulkRows[0].querySelector('[data-tag="perlu-van"]')?.textContent).toBe("Perlu van");
+  // Van dimiliki dan aktif: tanda "Perlu van" hilang.
+  act(() =>
+    useGameStateStore.setState(({ vehicles }) => ({
+      vehicles: vehicles.map((v) => (v.id === "van-kargo" ? { ...v, owned: true } : v)),
+      activeVehicleId: "van-kargo",
+    })),
+  );
+  act(() => root.render(<WarehousePanel />));
+  expect(container.querySelector('[data-tag="perlu-van"]')).toBeNull();
+});
+
+it("parsel biasa boleh dimuat ke van; muatan melebihi ruang menolak dengan mesej van", () => {
+  act(() =>
+    useGameStateStore.setState(({ vehicles }) => ({
+      vehicles: vehicles.map((v) => (v.id === "van-kargo" ? { ...v, owned: true } : v)),
+      activeVehicleId: "van-kargo",
+    })),
+  );
+  const { packets, targets } = generateInbound(
+    2,
+    DELIVERY_ZONES.filter((z) => z.type === "delivery"),
+    "Gudang",
+    testDeps(),
+    0,
+  );
+  useDeliveryStore.setState({
+    session: { ...createSession(), panelOpen: true, inbound: packets, targets },
+  });
+  act(() => root.render(<WarehousePanel />));
+  const click = (label: string) => {
+    const b = [...container.querySelectorAll("button")].find((x) => x.textContent === label);
+    if (!b) throw new Error(`Butang tiada: ${label}`);
+    act(() => b.click());
+  };
+  click("Imbas");
+  click("Imbas");
+  click("Muat");
+  click("Muat");
+  expect(useDeliveryStore.getState().session.cargo).toHaveLength(2);
+  expect(container.textContent).not.toContain("Tiada ruang");
+});
+
 it("membeli di Pengedar tanpa menukar kenderaan dan menerangkan penolakan pertukaran", () => {
   act(() => game().updatePlayer(() => ({ money: 799 })));
   act(() => button("Pengedar").click());
@@ -95,4 +154,16 @@ it("membeli di Pengedar tanpa menukar kenderaan dan menerangkan penolakan pertuk
   act(() => button("Guna Kapcai 110").click());
   expect(container.querySelector('[role="status"]')?.textContent).toBe("Tukar kenderaan di gudang");
   expect(game().activeVehicleId).toBe("gen-2-matic");
+});
+
+it("kad van di Pengedar: kumpulan Van, muatan 400 L / 250 kg, Kerja pukal dan kos sekilometer", () => {
+  act(() => button("Pengedar").click());
+  expect(container.textContent).toContain("Van");
+  const vanRow = [...container.querySelectorAll(".wh-row")].find((row) => row.textContent?.includes("Van Kargo 2.0"));
+  expect(vanRow).toBeDefined();
+  expect(vanRow?.textContent).toContain("400 L");
+  expect(vanRow?.textContent).toContain("250 kg");
+  expect(vanRow?.textContent).toContain("Kerja pukal");
+  expect(vanRow?.textContent).toContain("RM 0.92/km");
+  expect(vanRow?.textContent).toContain("RM16,000.00");
 });

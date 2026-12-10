@@ -21,9 +21,10 @@ import { toggleMotor } from "./transition";
 import { flushVehicleDistance } from "./vehicle";
 
 /** Konteks kenderaan untuk butang tindakan (sama keutamaan dengan performInteract). */
-function vehicleLabel(): "basikal" | "motor" | "kereta" {
+function vehicleLabel(): "basikal" | "motor" | "kereta" | "van" {
   const model = modelOf(useGameStateStore.getState().activeVehicleId);
   if (model?.kind === "kereta") return "kereta";
+  if (model?.kind === "van") return "van";
   return model?.energy === "manusia" ? "basikal" : "motor";
 }
 
