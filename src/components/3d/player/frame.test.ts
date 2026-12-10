@@ -8,12 +8,50 @@
  * jauh lebih panjang daripada masa nyatanya (elak spiral kelambatan pada mesin
  * perlahan: kerja substep menambah masa bingkai → delta seterusnya lebih besar).
  */
+import { createPacket } from "@/delivery/packet";
+import { useDeliveryStore } from "@/store/delivery";
+import type { Packet } from "@/types/game";
 import { Group, Vector3 } from "three";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MOTOR_TRANSITION_S } from "../motor-transition";
 import { RIDER_OFFSET } from "./constants";
 import { stepPlayerFrame } from "./frame";
 import { playerMutable } from "./state";
+
+function bulkPacket(id: string): Packet {
+  return {
+    ...createPacket({
+      id,
+      trackingNumber: `MSK-${id}`,
+      senderAddress: "Gudang",
+      receiverName: "Premis",
+      receiverAddress: "Pusat Industri Timur",
+      areaCode: "industri",
+      weight: 30,
+      volume: 80,
+      now: 0,
+    }),
+    status: "out_for_delivery",
+    bulk: true,
+  };
+}
+
+function normalPacket(id: string): Packet {
+  return {
+    ...createPacket({
+      id,
+      trackingNumber: `MSK-${id}`,
+      senderAddress: "Gudang",
+      receiverName: "Siti",
+      receiverAddress: "Rumah",
+      areaCode: "perumahan",
+      weight: 1,
+      volume: 3,
+      now: 0,
+    }),
+    status: "out_for_delivery",
+  };
+}
 
 /** Konteks minimum: hanya akar kurier diperlukan oleh `stepPlayerFrame`. */
 function ctx() {
@@ -107,5 +145,49 @@ describe("stepPlayerFrame substep", () => {
     const frames = Math.ceil(MOTOR_TRANSITION_S.mount / 0.25);
     for (let i = 0; i < frames; i++) stepPlayerFrame(0.25, ctx());
     expect(playerMutable.transition).toBeNull();
+  });
+});
+
+describe("kotak pukal di tangan (Pelan 042 D.5)", () => {
+  beforeEach(() => {
+    resetPlayer();
+    useDeliveryStore.setState({
+      session: { ...useDeliveryStore.getState().session, phase: "delivering", cargo: [], carry: [] },
+    });
+  });
+
+  function walkFrame(boxes: (Group | null)[]) {
+    stepPlayerFrame(0.016, { ...ctx(), refs: { ...ctx().refs, boxes } });
+  }
+
+  it("kotak pukal di tangan dipaparkan besar (skala > 1), bukan kotak kecil", () => {
+    const box = new Group();
+    box.scale.set(1, 1, 1);
+    useDeliveryStore.setState(({ session }) => ({
+      session: { ...session, cargo: [bulkPacket("kotak-1")], carry: ["kotak-1"] },
+    }));
+    walkFrame([box, new Group(), new Group()]);
+    expect(box.visible).toBe(true);
+    expect(box.scale.x).toBeGreaterThan(1);
+  });
+
+  it("parsel biasa di tangan kekal kotak kecil (skala 1)", () => {
+    const box = new Group();
+    box.scale.set(1, 1, 1);
+    useDeliveryStore.setState(({ session }) => ({
+      session: { ...session, cargo: [normalPacket("paket-1")], carry: ["paket-1"] },
+    }));
+    walkFrame([box, new Group(), new Group()]);
+    expect(box.visible).toBe(true);
+    expect(box.scale.x).toBe(1);
+  });
+
+  it("tiada guni walaupun kotak pukal di tangan", () => {
+    const sack = new Group();
+    useDeliveryStore.setState(({ session }) => ({
+      session: { ...session, cargo: [bulkPacket("kotak-1")], carry: ["kotak-1"] },
+    }));
+    stepPlayerFrame(0.016, { ...ctx(), refs: { ...ctx().refs, sack } });
+    expect(sack.visible).toBe(false);
   });
 });

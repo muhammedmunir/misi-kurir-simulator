@@ -1,5 +1,6 @@
 import { CharacterGLB, type CharacterKey } from "@/components/3d/CharacterGLB";
 import { playerState } from "@/components/3d/PlayerController";
+import { isBulk } from "@/delivery/bulk";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { DELIVERY_ZONES, pendingCargo } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
@@ -31,6 +32,27 @@ export function visiblePendingReceivers(
   );
 }
 
+/**
+ * Pekerja premis (Pelan 042): muncul di pintu zon `receiverHome: false`
+ * hanya bila ada kotak pukal belum diserah untuk zon itu dalam kargo.
+ */
+export function visibleBulkWorkers(
+  spots: readonly { id: string; x: number; z: number }[],
+  position: { x: number; z: number },
+  session: DeliverySession,
+): string[] {
+  if (session.phase !== "delivering") return [];
+  const bulkZones = new Set(
+    pendingCargo(session)
+      .filter(isBulk)
+      .map((packet) => session.targets[packet.id]),
+  );
+  return spots
+    .filter((spot) => bulkZones.has(spot.id))
+    .filter((s) => Math.hypot(s.x - position.x, s.z - position.z) <= RECEIVER_SHOW_RADIUS)
+    .map((s) => s.id);
+}
+
 /** Penerima menunggu di hadapan pintu dan menghulur tangan semasa serah terima. */
 export function Receiver() {
   const spots = useMemo<Spot[]>(
@@ -43,7 +65,18 @@ export function Receiver() {
       })),
     [],
   );
+  // Pekerja premis industri (Pelan 042): model Mini, muncul hanya untuk kotak pukal.
+  const workerSpots = useMemo(
+    () =>
+      DELIVERY_ZONES.filter((z) => z.type === "delivery" && z.receiverHome === false).map((z) => ({
+        id: z.id,
+        x: z.position.x,
+        z: z.position.z - 1.5,
+      })),
+    [],
+  );
   const [shown, setShown] = useState<string[]>([]);
+  const [workersShown, setWorkersShown] = useState<string[]>([]);
   const preview = useDeliveryStore((s) => s.handoverPreview);
   const handover = useDeliveryStore((s) => s.session.handover);
   const activeHandover = preview?.handover ?? handover;
@@ -58,13 +91,17 @@ export function Receiver() {
 
   useEffect(() => {
     const tick = () => {
-      const next = visiblePendingReceivers(spots, playerState.getPosition(), useDeliveryStore.getState().session);
+      const session = useDeliveryStore.getState().session;
+      const position = playerState.getPosition();
+      const next = visiblePendingReceivers(spots, position, session);
       setShown((prev) => (prev.join() === next.join() ? prev : next));
+      const nextWorkers = visibleBulkWorkers(workerSpots, position, session);
+      setWorkersShown((prev) => (prev.join() === nextWorkers.join() ? prev : nextWorkers));
     };
     tick();
     const id = window.setInterval(tick, 500);
     return () => window.clearInterval(id);
-  }, [spots]);
+  }, [spots, workerSpots]);
 
   const previewSpots =
     preview && !spots.some((spot) => spot.id === preview.zone.id)
@@ -92,6 +129,15 @@ export function Receiver() {
                 <meshStandardMaterial color="#5fae6e" roughness={0.8} />
               </mesh>
             )}
+          </group>
+        ))}
+      {workerSpots
+        .filter((s) => workersShown.includes(s.id))
+        .map((s) => (
+          <group key={`pekerja-${s.id}`} position={[s.x, 0, s.z]}>
+            <Suspense fallback={null}>
+              <CharacterGLB model="receiverM" clip="idle" />
+            </Suspense>
           </group>
         ))}
     </group>
