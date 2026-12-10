@@ -42,6 +42,9 @@ interface PlayerMutable {
   transitionPosition: Vector3;
   /** 0 = pose berjalan kaki, 1 = pose duduk. */
   seatBlend: number;
+  /** Sudut roda dan engkol basikal semasa (rad); 0 jika kenderaan bukan basikal. */
+  bicycleWheel: number;
+  bicycleCrank: number;
   /** Arah pandangan kamera semasa peralihan. */
   transitionHeading: number;
 }
@@ -69,4 +72,6 @@ export const playerMutable: PlayerMutable = {
   transitionPosition: new Vector3(),
   seatBlend: 0,
   transitionHeading: 0,
+  bicycleWheel: 0,
+  bicycleCrank: 0,
 };

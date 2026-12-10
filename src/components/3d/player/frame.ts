@@ -38,17 +38,15 @@ interface PlayerRefs {
   sack: Object3D | null;
 }
 
-/** Konteks satu bingkai: rujukan mesh, pilihan kenderaan dan animasi basikal. */
+/** Konteks satu bingkai: rujukan mesh dan pilihan kenderaan. */
 interface PlayerFrameContext {
   refs: PlayerRefs;
   /** Kenderaan aktif ialah basikal permulaan. */
   bicycle: boolean;
-  /** Set watak Mini: basikal kecil (skala 0.55) dan paras duduk yang sepadan. */
+  /** Set watak Mini: basikal Mini (geometri sendiri, 041d) dan paras duduk yang sepadan. */
   mini: boolean;
   /** Offset duduk semasa, sudah dikira untuk motor atau basikal. */
   riderOffset: [number, number, number];
-  /** Putaran roda dan engkol basikal, dikemas kini di sini. */
-  bicycleMotion: { wheel: number; crank: number };
 }
 
 /**
@@ -56,10 +54,10 @@ interface PlayerFrameContext {
  *
  * Mini (kadar GLB asal Kenney, kaki lebih pendek) duduk lebih rendah pada pelana
  * supaya kaki sampai ke picak dalam jangkauan IK (Pelan 041b C); `poseRider`
- * menurunkan paras duduk Mini mengikut nilai ini. Basikal Mini pula kecil
- * (skala 0.55, keputusan pemilik 2026-12-08): paras duduknya ialah pelana Mini
- * yang sudah berskala, jadi penurunan `MINI_SEAT_DROP` tidak digunakan lagi untuk
- * basikal — kayuhan penuh dengan kaki asal Mini.
+ * menurunkan paras duduk Mini mengikut nilai ini. Basikal Mini (geometri sendiri
+ * sejak Pelan 041d): paras duduknya ialah pelana Mini yang rendah, jadi penurunan
+ * `MINI_SEAT_DROP` tidak digunakan lagi untuk basikal — kayuhan penuh dengan kaki
+ * Mini.
  */
 export function riderOffsetFor(quaternius: boolean, bicycle: boolean, mini = false): [number, number, number] {
   const motorOffset = quaternius ? QUATERNIUS_RIDER_OFFSET : RIDER_OFFSET;
@@ -203,14 +201,17 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
   } else {
     const { metres } = stepVehicle(input, bicycle, dt);
     if (bicycle) {
+      // Putaran roda dan engkol disimpan dalam keadaan pemain (`bicycleWheel` /
+      // `bicycleCrank`): pose IK membaca crank yang sama pada bingkai yang sama,
+      // dan API dev `pedalGap()` (041d) membacanya terus dari sini.
       const { wheel, crank } = advanceBicycle(
-        ctx.bicycleMotion.wheel,
-        ctx.bicycleMotion.crank,
+        s.bicycleWheel,
+        s.bicycleCrank,
         Math.sign(s.motor.speed) * metres,
         bicycleSetFor(ctx.mini),
       );
-      ctx.bicycleMotion.wheel = wheel;
-      ctx.bicycleMotion.crank = crank;
+      s.bicycleWheel = wheel;
+      s.bicycleCrank = crank;
     }
 
     // Penunggang ialah anak kumpulan motor (condong bersama); kurier berjalan disorok.
@@ -225,7 +226,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     setScooterRidden(!s.onFoot);
     const steering = motorGroup.getObjectByName(bicycle ? "bicycle-steering" : "scooter-steering");
     if (bicycle) {
-      const { wheel, crank } = ctx.bicycleMotion;
+      const { bicycleWheel: wheel, bicycleCrank: crank } = s;
       for (const name of ["bicycle-rear-wheel", "bicycle-front-wheel", "bicycle-crank"]) {
         const part = motorGroup.getObjectByName(name);
         if (part) part.rotation.x = name === "bicycle-crank" ? -crank : wheel;

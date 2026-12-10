@@ -46,12 +46,12 @@ function merge(parts: BufferGeometry[]) {
 }
 
 /**
- * Bina geometri basikal untuk satu set (Pelan 041b §C).
+ * Bina geometri basikal untuk satu set (Pelan 041b §C, geometri Mini semula 041d).
  *
- * Semua titik ialah titik reka bentuk penuh × `set.scale`, jadi basikal Mini
- * (skala 0.55) ialah versi kecil seragam basikal penuh — roda bulat, nisbah gear
- * tetap, dan pelana/crank/pemegang berada pada paras yang boleh dijangkau kaki
- * GLB asal Mini.
+ * Set penuh: semua titik ialah titik reka bentuk penuh × `set.scale` (skala 1).
+ * Set Mini (Pelan 041d): titik eksplisit set itu sendiri — roda lebih besar
+ * daripada skala seragam lama tetapi pelana/engkol/pemegang lebih rendah — jadi
+ * `set.scale` hanya menentukur ketebalan tiub dan blok pedal, bukan kedudukan.
  */
 export function buildBicycle(set: BicycleSet) {
   const s = set.scale;

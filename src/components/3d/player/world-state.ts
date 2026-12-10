@@ -94,12 +94,6 @@ export const playerState = {
     return { elapsed: t.elapsed, approachTime, duration };
   },
   getCameraPosition: () => (playerMutable.transition ? playerMutable.transitionPosition : playerMutable.pos),
-  /**
-   * Halaju semasa kenderaan (m/s, sentiasa ≥ 0); 0 semasa berjalan kaki atau
-   * peralihan naik/turun. Kamera guna ini untuk look-ahead dan kadar susulan
-   * pada laju tinggi (Pelan 041c).
-   */
-  getCameraSpeed: () => (playerMutable.transition ? 0 : playerMutable.onFoot ? 0 : Math.abs(playerMutable.motor.speed)),
   getCameraSeatBlend: () => (playerMutable.transition ? playerMutable.seatBlend : Number(!playerMutable.onFoot)),
   isNearMotor: () => playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),
 };

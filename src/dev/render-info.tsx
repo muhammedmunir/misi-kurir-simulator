@@ -4,6 +4,9 @@
  * watak Mini (`window.__mks.rigProportions()`) kepada ujian.
  */
 import { playerState } from "@/components/3d/PlayerController";
+import { bicyclePedal, bicycleSetFor } from "@/components/3d/bicycle-motion";
+import { useCharacterSet } from "@/components/3d/character-style";
+import { playerMutable } from "@/components/3d/player/state";
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
 import { Box3, Mesh, type Object3D, type Scene, Vector3 } from "three";
@@ -85,6 +88,42 @@ export function readRigProportions(): RigProportion[] {
     result.push({ name, hip: hip.y - footY, top: box.max.y - footY, riding });
   }
   return result;
+}
+
+/**
+ * Jarak tapak kaki kurier ke pedal basikal (Pelan 041d, e2e skala-mini).
+ *
+ * `left`/`right`: jarak dunia (m) dari tulang `kasut-1` / `kasut--1` ke titik
+ * pedal basikal sebelah yang sama (`bicycle-pedal-left` / `bicycle-pedal-right`);
+ * `crank`: sudut engkol semasa (rad). `null` jika kurier tidak menunggang basikal
+ * Mini (bukan babak basikal, watak lain, atau peralihan masih berjalan).
+ */
+export function readPedalGap(): { left: number; right: number; crank: number } | null {
+  if (!activeScene) return null;
+  if (useCharacterSet.getState().id !== "mini") return null;
+  const motor = activeScene.getObjectByName("motor");
+  const rider = motor?.getObjectByName("rider");
+  const crankGroup = motor?.getObjectByName("bicycle-crank");
+  const footLeft = rider?.getObjectByName("kasut-1");
+  const footRight = rider?.getObjectByName("kasut--1");
+  if (!rider?.visible || !crankGroup?.visible || !footLeft || !footRight) return null;
+  if (playerState.isOnFoot() || playerState.motorTransition()) return null;
+  const set = bicycleSetFor(true);
+  const crank = playerMutable.bicycleCrank;
+  // Kedudukan pedal dalam ruang kumpulan `bicycle-crank` ialah titik STATIK
+  // (crank = 0): kumpulan itu sendiri sudah diputar `rotation.x = -crank` oleh
+  // `stepPlayerFrame`, jadi `localToWorld` melakukan putaran sekali sahaja.
+  // Menghantar sudut semasa ke `bicyclePedal` DAN memutar melalui kumpulan akan
+  // mengukur pedal pada sudut 2c — gap palsu (0.10 m walaupun kaki di pedal).
+  const pedal = (side: number) => {
+    const p = bicyclePedal(side, 0, set);
+    return crankGroup.localToWorld(new Vector3(p.x, p.y - set.crank.y, p.z - set.crank.z));
+  };
+  return {
+    left: pedal(1).distanceTo(footLeft.getWorldPosition(new Vector3())),
+    right: pedal(-1).distanceTo(footRight.getWorldPosition(new Vector3())),
+    crank,
+  };
 }
 
 export function readMiniParcelGrip() {

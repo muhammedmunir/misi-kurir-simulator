@@ -1,6 +1,6 @@
 # Pelan 041d — Skala dunia: watak Mini, basikal Mini dan kereta pemain
 
-**Status: DILULUSKAN (pemilik, 2026-12-09; cara basikal dipinda perancang, lihat di bawah).** Pakej kecil sebelum 042 (van).
+**Status: SIAP (cawangan `c9/041d-skala-dunia`, 2026-12-09).** Pakej kecil sebelum 042 (van).
 
 Aduan pemilik selepas bermain (2026-12-09): "kenapa basikal jadi kecil sangat dan watak jadi macam besar gila?" Semasa semakan 041c, perancang turut menemui masalah skala yang sama pada kereta pemain.
 

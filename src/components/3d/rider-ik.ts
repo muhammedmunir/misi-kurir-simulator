@@ -34,10 +34,10 @@ export function riderTargets(steer: number, quaternius = false, mini = false) {
 /**
  * Sasaran tangan dan kaki basikal (Pelan 041b §C).
  *
- * Mini menunggang basikal kecil (skala 0.55): sasaran dikira daripada set Mini
- * supaya tangan sampai ke pemegang kecil dan kaki sampai ke pedal kecil dengan
- * kayuhan penuh. Set lain kekal seperti dahulu (genggaman 0.03 m lebih dalam,
- * kaki di atas pedal).
+ * Mini menunggang basikal Mini (geometri sendiri, Pelan 041d): sasaran dikira
+ * daripada set Mini supaya tangan sampai ke pemegang dan kaki sampai ke pedal
+ * dengan kayuhan penuh. Set lain kekal seperti dahulu (genggaman 0.03 m lebih
+ * dalam, kaki di atas pedal).
  */
 export function bicycleTargets(steer: number, crank: number, quaternius: boolean, mini = false) {
   const set: BicycleSet = bicycleSetFor(mini);

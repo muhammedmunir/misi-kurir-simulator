@@ -29,7 +29,6 @@ function ctx() {
     bicycle: false,
     mini: false,
     riderOffset: RIDER_OFFSET,
-    bicycleMotion: { wheel: 0, crank: 0 },
   };
 }
 
@@ -43,6 +42,8 @@ function resetPlayer() {
   s.transitionPosition.set(0, 0, 0);
   s.seatBlend = 0;
   s.transitionHeading = 0;
+  s.bicycleWheel = 0;
+  s.bicycleCrank = 0;
   s.motor.speed = 0;
 }
 

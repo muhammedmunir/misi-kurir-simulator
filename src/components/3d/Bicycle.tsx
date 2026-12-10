@@ -2,9 +2,9 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { type Group, type InstancedMesh, Matrix4, type Object3D } from "three";
 import { buildBicycle } from "./bicycle-geometry";
-import { bicycleSetFor } from "./bicycle-motion";
+import { bicyclePedal, bicycleSetFor } from "./bicycle-motion";
 
-/** Basikal untuk set watak semasa: Mini → skala 0.55, selain itu → skala penuh. */
+/** Basikal untuk set watak semasa: Mini → geometri Mini sendiri (041d), selain itu → skala penuh. */
 export function Bicycle({ mini = false }: { mini?: boolean }) {
   const set = useMemo(() => bicycleSetFor(mini), [mini]);
   const geometry = useMemo(() => buildBicycle(set), [set]);
@@ -28,6 +28,9 @@ export function Bicycle({ mini = false }: { mini?: boolean }) {
     },
     [geometry],
   );
+  // Titik pedal (ruang engkol, crank = 0): sasaran ukur `pedalGap()` e2e 041d.
+  const pedalLeft = bicyclePedal(1, 0, set);
+  const pedalRight = bicyclePedal(-1, 0, set);
   return (
     <group name="bicycle">
       <mesh geometry={geometry.frame}>
@@ -43,9 +46,13 @@ export function Bicycle({ mini = false }: { mini?: boolean }) {
         </mesh>
         <object3D ref={front} name="bicycle-front-wheel" position={[0, set.radius, 0]} />
       </group>
-      <mesh name="bicycle-crank" geometry={geometry.pedals} position={[0, set.crank.y, set.crank.z]}>
-        <meshStandardMaterial vertexColors roughness={0.65} />
-      </mesh>
+      <group name="bicycle-crank" position={[0, set.crank.y, set.crank.z]}>
+        <mesh geometry={geometry.pedals}>
+          <meshStandardMaterial vertexColors roughness={0.65} />
+        </mesh>
+        <object3D name="bicycle-pedal-left" position={[pedalLeft.x, 0, pedalLeft.z]} />
+        <object3D name="bicycle-pedal-right" position={[pedalRight.x, 0, pedalRight.z]} />
+      </group>
     </group>
   );
 }

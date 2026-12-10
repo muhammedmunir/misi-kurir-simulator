@@ -25,6 +25,7 @@ import { performInteract, readActionButton } from "./player/interact";
 import { ScooterLights } from "./player/lights";
 import { poseParcel, resetParcel } from "./player/parcel-pose";
 import { pickRiderClip, poseRider, resetIK, setWalkingRoot } from "./player/rider-pose";
+import { playerMutable } from "./player/state";
 import { finishMotorTransition } from "./player/transition";
 import { flushVehicleDistance } from "./player/vehicle";
 import { getWorldState, parkActiveAtWarehouse, playerState, restoreWorld } from "./player/world-state";
@@ -45,7 +46,6 @@ export function PlayerController() {
   const activeId = useGameStateStore((s) => s.activeVehicleId);
   const bicycle = activeId === STARTER_VEHICLE_ID;
   const car = modelOf(activeId)?.kind === "kereta";
-  const bicycleMotion = useRef({ wheel: 0, crank: 0 });
   const riderOffset = riderOffsetFor(quaternius, bicycle, characterSet === "mini");
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
@@ -76,7 +76,7 @@ export function PlayerController() {
       quaternius,
       mini: characterSet === "mini",
       bicycle,
-      crank: bicycleMotion.current.crank,
+      crank: playerMutable.bicycleCrank,
     });
   };
 
@@ -97,7 +97,6 @@ export function PlayerController() {
       bicycle,
       mini: characterSet === "mini",
       riderOffset,
-      bicycleMotion: bicycleMotion.current,
     });
   }, PLAYER_FRAME_PRIORITY);
 
