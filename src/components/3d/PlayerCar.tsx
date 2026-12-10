@@ -41,6 +41,7 @@ const WHEEL_RADIUS_NATIVE = 0.3;
 
 type CarParts = {
   body: Mesh | null;
+  door: Object3D | null;
   wheels: (Object3D | null)[];
   /** Bahan roda GLB (atlas yang sama) — dikongsi oleh keempat-empat roda. */
   wheelMaterial: MeshStandardMaterial | null;
@@ -73,7 +74,7 @@ function findCarParts(scene: Object3D): CarParts {
   const firstWheel = wheels.find((w) => w) as Mesh | undefined;
   const wheelMaterial =
     firstWheel && !Array.isArray(firstWheel.material) ? (firstWheel.material as MeshStandardMaterial) : null;
-  return { body, wheels, wheelMaterial };
+  return { body, door: scene.getObjectByName("door") ?? null, wheels, wheelMaterial };
 }
 
 export function PlayerCar() {
@@ -82,7 +83,8 @@ export function PlayerCar() {
   const fit = useMemo(() => playerCarFit(activeId), [activeId]);
   const url = carFitModelUrl(fit.model);
   const { scene } = useGLTF(assetUrl(url));
-  const parts = useMemo(() => findCarParts(scene), [scene]);
+  // Trafik turut membaca GLB dalam cache; jangan pindahkan nod sumber ke van pemain.
+  const parts = useMemo(() => findCarParts(scene.clone()), [scene]);
 
   // Geometri berskala: satu kumpulan induk menskala keseluruhan scene GLB.
   const wheelRadius = WHEEL_RADIUS_NATIVE * fit.scale[1];
@@ -112,6 +114,7 @@ export function PlayerCar() {
       <group name="player-car-model" scale={[fit.scale[0], fit.scale[1], fit.scale[2]]}>
         {/* Badan: nod GLB asal dengan bahan atlas Car Kit (tekstur, tingkap, lampu). */}
         {parts.body && <primitive object={parts.body} castShadow />}
+        {isVan && parts.door && <primitive object={parts.door} castShadow />}
         {/* Roda: nod GLB asal dipaparkan (position kekal dari GLB). */}
         {parts.wheels.map((wheel, i) =>
           wheel && parts.wheelMaterial ? (
