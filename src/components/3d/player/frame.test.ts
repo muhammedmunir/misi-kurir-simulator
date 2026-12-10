@@ -62,6 +62,7 @@ function ctx() {
       rider: null,
       parcel: null,
       boxes: [],
+      bulk: null,
       sack: null,
     },
     bicycle: false,
@@ -156,19 +157,20 @@ describe("kotak pukal di tangan (Pelan 042 D.5)", () => {
     });
   });
 
-  function walkFrame(boxes: (Group | null)[]) {
-    stepPlayerFrame(0.016, { ...ctx(), refs: { ...ctx().refs, boxes } });
+  function walkFrame(boxes: (Group | null)[], bulk = new Group()) {
+    stepPlayerFrame(0.016, { ...ctx(), refs: { ...ctx().refs, boxes, bulk } });
+    return bulk;
   }
 
-  it("kotak pukal di tangan dipaparkan besar (skala > 1), bukan kotak kecil", () => {
-    const box = new Group();
-    box.scale.set(1, 1, 1);
+  it("kotak pukal menggunakan mesh sendiri dan menyembunyikan kotak kecil", () => {
+    const boxes = [new Group(), new Group(), new Group()];
     useDeliveryStore.setState(({ session }) => ({
       session: { ...session, cargo: [bulkPacket("kotak-1")], carry: ["kotak-1"] },
     }));
-    walkFrame([box, new Group(), new Group()]);
-    expect(box.visible).toBe(true);
-    expect(box.scale.x).toBeGreaterThan(1);
+    const bulk = walkFrame(boxes);
+    expect(bulk.visible).toBe(true);
+    expect(bulk.scale.toArray()).toEqual([1, 1, 1]);
+    expect(boxes.every((box) => !box.visible)).toBe(true);
   });
 
   it("parsel biasa di tangan kekal kotak kecil (skala 1)", () => {

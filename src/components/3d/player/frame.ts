@@ -35,6 +35,7 @@ interface PlayerRefs {
   parcel: Object3D | null;
   /** Kotak bertindan 1–3 barang. */
   boxes: (Object3D | null)[];
+  bulk: Object3D | null;
   /** Guni untuk ≥ 4 barang. */
   sack: Object3D | null;
 }
@@ -106,9 +107,6 @@ const MAX_SUBSTEP = 0.05;
  * seluruh masa tertunggal dalam satu panggilan.
  */
 const MAX_FRAME_SIM_S = 0.25;
-
-/** Pelan 042 D.5: skala kotak kadbod besar untuk kotak pukal di tangan. */
-const BULK_BOX_SCALE = 1.6;
 
 /**
  * Satu langkah fizik: peralihan, panel terbuka, berjalan kaki atau memandu.
@@ -197,10 +195,9 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     // Barang di tangan: 1–3 kotak bertindan, ≥ 4 dalam guni.
     const kind = carryKind(held);
     refs.boxes.forEach((b, i) => {
-      if (b) b.visible = (kind === "box" || kind === "stack") && i < held;
+      if (b) b.visible = !heavy && (kind === "box" || kind === "stack") && i < held;
     });
-    // Pelan 042 D.5: kotak pukal = kadbod besar dipegang dua tangan; tiada guni.
-    if (refs.boxes[0]) refs.boxes[0].scale.setScalar(heavy ? BULK_BOX_SCALE : 1);
+    if (refs.bulk) refs.bulk.visible = heavy;
     if (refs.sack) refs.sack.visible = kind === "sack" && !heavy;
     group.visible = true;
     if (riderGroup) riderGroup.visible = false;

@@ -2,6 +2,8 @@ import { type Matrix4, type Object3D, Quaternion, Vector3 } from "three";
 import { CHARACTER_SETS, type CharacterSet } from "./character-style";
 import { solveTwoBoneIK } from "./rider-ik";
 
+export const BULK_BOX_SIZE = [0.66, 0.43, 0.44] as const;
+
 export function chestParcelPose(chest: Vector3, offset: Vector3, scale: Vector3, out: Matrix4): void {
   out.makeScale(scale.x, scale.y, scale.z);
   out.setPosition(chest.x + offset.x, chest.y + offset.y, chest.z + offset.z);
@@ -44,7 +46,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
     update(
       parent: Object3D,
       out: Matrix4,
-      kind: "box" | "stack" | "sack",
+      kind: "box" | "stack" | "sack" | "bulk",
       pose: "carry" | "take" = "carry",
       liftPhase = 1,
     ) {
@@ -60,16 +62,31 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
         else if (pose === "take") center.set(0, 0.93, 0.5);
         else center.set(0, 0.88, 0.42);
       }
-      chestParcelPose(center, offset, scale, out);
+      if (kind === "bulk") {
+        if (set === "mini") center.set(0, 0.385, 0.39);
+        else
+          center
+            .add(offset)
+            .setY(center.y - 0.1)
+            .setZ(center.z + 0.05);
+        out.makeTranslation(center.x, center.y, center.z);
+      } else {
+        chestParcelPose(center, offset, scale, out);
+      }
       for (const [i, [upper, lower, hand]] of arms.entries()) {
         const side = i === 0 ? 1 : -1;
         const palmZ = lower ? parcel.palmZ : 0;
-        // Pada guni, tapak tangan memegang sisi belakang, bukan hujung sisi kotak.
-        const gripX = kind === "sack" ? (lower ? 0.15 : 0.21) : 0.21;
-        const gripZ = kind === "sack" && lower ? -0.09 : 0;
-        parent.localToWorld(target.set(side * gripX, 0, gripZ - palmZ / scale.z).applyMatrix4(out));
-        parent.localToWorld(pole.set(side * 0.55, -0.25, -0.2).applyMatrix4(out));
-        if (set === "mini" && lower && hand) {
+        if (kind === "bulk") {
+          parent.localToWorld(target.set((side * BULK_BOX_SIZE[0]) / 2, 0.16, -0.16).applyMatrix4(out));
+          parent.localToWorld(pole.set(side * 0.7, 0.55, -0.4));
+        } else {
+          // Pada guni, tapak tangan memegang sisi belakang, bukan hujung sisi kotak.
+          const gripX = kind === "sack" ? (lower ? 0.15 : 0.21) : 0.21;
+          const gripZ = kind === "sack" && lower ? -0.09 : 0;
+          parent.localToWorld(target.set(side * gripX, 0, gripZ - palmZ / scale.z).applyMatrix4(out));
+          parent.localToWorld(pole.set(side * 0.55, -0.25, -0.2).applyMatrix4(out));
+        }
+        if (set === "mini" && lower && hand && kind !== "bulk") {
           const x = kind === "sack" ? 0.17 : 0.23;
           parent.localToWorld(
             target.set(side * x, kind === "sack" ? -0.03 : -0.11, kind === "sack" ? -0.08 : -0.155).applyMatrix4(out),
