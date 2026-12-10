@@ -749,6 +749,23 @@ select {
   vertical-align: middle;
 }
 
+/* Kotak pukal (Pelan 042): label "Pukal" amber; "Perlu van" kelabu malap. */
+.bulk-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #ffcb74;
+  color: #281801;
+  font: 800 10px / 1.3 var(--font-display);
+  vertical-align: middle;
+}
+
+.bulk-badge[data-tag="perlu-van"] {
+  background: var(--color-surface-elevated);
+  color: var(--color-text-muted);
+}
+
 .express-timer {
   color: #ffcb74;
   font-size: 12px;

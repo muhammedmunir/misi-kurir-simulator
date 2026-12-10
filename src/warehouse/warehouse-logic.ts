@@ -106,6 +106,12 @@ const LOAD_ERRORS: Record<string, string> = {
   manifest_closed: "Manifest sudah ditutup",
 };
 
+/** Mesej muatan ikut kenderaan (Pelan 042): van menyebut van, bukan kotak motor. */
+function loadErrorsFor(vehicleName: string): Record<string, string> {
+  if (vehicleName !== "van") return LOAD_ERRORS;
+  return { ...LOAD_ERRORS, over_weight: "Melebihi had berat van", over_volume: "Tiada ruang dalam van" };
+}
+
 /** Load one scanned packet; opens a manifest on the first load. */
 export function loadOntoVehicle(
   s: DeliverySession,
@@ -113,13 +119,14 @@ export function loadOntoVehicle(
   limits: CargoLimits,
   createId: () => string,
   now: number,
+  vehicleName = "motor",
 ): Outcome {
   if (!canEditLoad(s)) return { ok: false, error: "Tidak boleh memuat semasa penghantaran" };
   const p = s.inbound.find((x) => x.id === packetId);
   if (!p) return { ok: false, error: "Parsel tiada di gudang" };
   const manifest = s.manifest ?? createManifest(createId(), now);
   const r = loadPacket(manifest, p, limits, now);
-  if (!r.ok) return { ok: false, error: LOAD_ERRORS[r.error] };
+  if (!r.ok) return { ok: false, error: loadErrorsFor(vehicleName)[r.error] };
   return {
     ok: true,
     session: {

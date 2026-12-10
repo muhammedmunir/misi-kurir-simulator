@@ -1,3 +1,4 @@
+import { isBulk } from "@/delivery/bulk";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -24,16 +25,39 @@ const STATUS_LABEL: Partial<Record<Packet["status"], string>> = {
   loaded: "Dalam motor",
 };
 
-function PacketRow({ packet, zoneName, action }: { packet: Packet; zoneName: string; action: React.ReactNode }) {
+function PacketRow({
+  packet,
+  zoneName,
+  action,
+  needsVan,
+}: {
+  packet: Packet;
+  zoneName: string;
+  action: React.ReactNode;
+  needsVan?: boolean;
+}) {
   return (
     <li className="wh-row">
       <div className="wh-row__info">
         <span className="wh-row__dest">
           {zoneName} · {packet.receiverName}{" "}
           {packet.priority === "express" && <span className="express-badge">EKSPRES</span>}
+          {isBulk(packet) && (
+            <>
+              <span className="bulk-badge">Pukal</span>
+              {needsVan && (
+                <span className="bulk-badge" data-tag="perlu-van">
+                  Perlu van
+                </span>
+              )}
+            </>
+          )}
         </span>
         <span className="wh-row__meta">
-          {packet.trackingNumber} · {packet.weight} kg · {packet.volume} unit
+          {packet.trackingNumber}
+          {isBulk(packet)
+            ? ` · ${packet.volume} L · ${packet.weight} kg`
+            : ` · ${packet.weight} kg · ${packet.volume} unit`}
           {packet.paymentMethod === "cod" ? ` · COD ${formatRinggit(packet.codAmount)}` : ""}
         </span>
         <span className="wh-row__status" data-status={packet.status}>
@@ -128,6 +152,8 @@ function WarehouseContents() {
 
   const zoneName = (p: Packet) => zones.find((z) => z.id === session.targets[p.id])?.name ?? "—";
   const usage = cargoUsage(session, cargoLimitsOf(vehicle));
+  // Kotak pukal hanya muat dalam van (Pelan 042): tanda "Perlu van" bila kenderaan aktif bukan van.
+  const needsVan = (p: Packet) => isBulk(p) && model?.kind !== "van";
 
   return (
     <section className="wh-panel" aria-label="Gudang: meja isihan">
@@ -169,6 +195,7 @@ function WarehouseContents() {
               key={p.id}
               packet={p}
               zoneName={zoneName(p)}
+              needsVan={needsVan(p)}
               action={
                 p.status === "received" ? (
                   <button type="button" className="wh-btn" onClick={() => scan(p.id, Date.now())}>
@@ -187,6 +214,7 @@ function WarehouseContents() {
               key={p.id}
               packet={p}
               zoneName={zoneName(p)}
+              needsVan={needsVan(p)}
               action={<span className="wh-row__tag">Dimuat</span>}
             />
           ))}
