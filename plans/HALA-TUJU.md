@@ -32,6 +32,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 041c | Kereta pemain bertekstur + roda, kamera tidak tertinggal semasa laju, ujian kereta stabil | Siap (`master` 0ceb707) |
 | 041d | Skala dunia: watak Mini 1.40–1.55 m, basikal Mini roda besar dengan kaki di pedal, kereta pemain sama saiz dengan trafik | Siap (`master` 131740d); 042 selepas ini |
 | 042 | Van + **kerja pukal** (kotak besar ke kedai, klinik dan kawasan industri). Tanpa jenis kerja sendiri, van tiada makna | Siap (`master` b227fbb) |
+| 042b | Kemasan pukal: kotak dipegang betul di bawah kepala, nama premis tidak berganda, tiada "Penerima tiada" untuk pukal | Diluluskan; C9 seterusnya, 043 selepas ini |
 | 043 | Lori + kawasan industri, dengan jalan yang lebih lebar |
 | 044 | Stesen cas elektrik dan **stesen tukar bateri** (swap pantas, kos lebih tinggi) |
 
