@@ -1,6 +1,6 @@
 # Pelan 042 — Van + kerja pukal
 
-**Status: DILULUSKAN (pemilik, 2026-12-10: "buat apa yang patut").** Garis dasar: `master` selepas commit pelan ini.
+**Status: SIAP (master b227fbb, 2026-12-10).**
 
 ## Kenapa
 
