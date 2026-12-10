@@ -155,3 +155,15 @@ it("membeli di Pengedar tanpa menukar kenderaan dan menerangkan penolakan pertuk
   expect(container.querySelector('[role="status"]')?.textContent).toBe("Tukar kenderaan di gudang");
   expect(game().activeVehicleId).toBe("gen-2-matic");
 });
+
+it("kad van di Pengedar: kumpulan Van, muatan 400 L / 250 kg, Kerja pukal dan kos sekilometer", () => {
+  act(() => button("Pengedar").click());
+  expect(container.textContent).toContain("Van");
+  const vanRow = [...container.querySelectorAll(".wh-row")].find((row) => row.textContent?.includes("Van Kargo 2.0"));
+  expect(vanRow).toBeDefined();
+  expect(vanRow?.textContent).toContain("400 L");
+  expect(vanRow?.textContent).toContain("250 kg");
+  expect(vanRow?.textContent).toContain("Kerja pukal");
+  expect(vanRow?.textContent).toContain("RM 0.92/km");
+  expect(vanRow?.textContent).toContain("RM16,000.00");
+});

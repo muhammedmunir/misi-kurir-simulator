@@ -16,6 +16,7 @@ const GROUPS: { title: string; match: (m: VehicleModel) => boolean }[] = [
   { title: "Motor elektrik", match: (m) => m.kind === "motor" && m.energy === "elektrik" },
   { title: "Motor petrol", match: (m) => m.kind === "motor" && m.energy === "petrol" },
   { title: "Kereta", match: (m) => m.kind === "kereta" },
+  { title: "Van", match: (m) => m.kind === "van" },
 ];
 
 export function Dealer() {
@@ -57,6 +58,7 @@ export function Dealer() {
                       <span className="wh-row__meta">
                         Muatan {m.cargo.maxVolume} L / {m.cargo.maxWeight} kg
                         {m.kind === "kereta" ? ` · Parsel sekali jalan: ${batch}` : ""}
+                        {m.kind === "van" ? " · Kerja pukal" : ""}
                       </span>
                       {!owned && shortfall > 0 && (
                         <span className="wh-row__meta">Kurang {formatRinggit(shortfall).replace(/^RM/, "RM ")}</span>
