@@ -1,5 +1,7 @@
+import { isBulk } from "@/delivery/bulk";
 import { COD_WRONG_CHANGE, codChangeOptions, codNote } from "@/delivery/cod";
 import { canCollectCustomerCod } from "@/delivery/customer";
+import { distinctReceiverName } from "@/delivery/receiver-display";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import type { DeliverySession } from "@/types/delivery";
@@ -27,7 +29,9 @@ export function HandoverPanel() {
   if (!handover || !packet) return null;
 
   const zone = preview?.zone ?? session.nearbyZone;
-  const mood = handover.mood ?? (zone?.receiverHome === false ? "absent" : "home");
+  const bulk = isBulk(packet);
+  const mood = bulk ? "home" : (handover.mood ?? (zone?.receiverHome === false ? "absent" : "home"));
+  const receiver = distinctReceiverName(zone?.name, packet.receiverName);
   const canCollect = canCollectCustomerCod(mood);
   const hasProof = handover.proofTaken;
   const isCod = packet.paymentMethod === "cod";
@@ -37,10 +41,12 @@ export function HandoverPanel() {
     <dialog className="wh-panel" open aria-label="Panel Serah Terima" style={{ pointerEvents: "auto" }}>
       <h3>Serah Terima</h3>
 
-      <div className="wh-panel__row">
-        <span className="wh-panel__label">Penerima:</span>
-        <span>{packet.receiverName}</span>
-      </div>
+      {receiver && (
+        <div className="wh-panel__row">
+          <span className="wh-panel__label">Penerima:</span>
+          <span>{receiver}</span>
+        </div>
+      )}
 
       <div className="wh-panel__row">
         <span className="wh-panel__label">Alamat:</span>
@@ -125,7 +131,7 @@ export function HandoverPanel() {
         </>
       )}
 
-      {mood !== "neighbour" && (
+      {!bulk && mood !== "neighbour" && (
         <button
           type="button"
           className="wh-btn"

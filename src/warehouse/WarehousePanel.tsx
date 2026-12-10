@@ -1,4 +1,5 @@
 import { isBulk } from "@/delivery/bulk";
+import { distinctReceiverName } from "@/delivery/receiver-display";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -36,11 +37,13 @@ function PacketRow({
   action: React.ReactNode;
   needsVan?: boolean;
 }) {
+  const receiver = distinctReceiverName(zoneName, packet.receiverName);
   return (
     <li className="wh-row">
       <div className="wh-row__info">
         <span className="wh-row__dest">
-          {zoneName} · {packet.receiverName}{" "}
+          {zoneName}
+          {receiver ? ` · ${receiver}` : ""}{" "}
           {packet.priority === "express" && <span className="express-badge">EKSPRES</span>}
           {isBulk(packet) && (
             <>
