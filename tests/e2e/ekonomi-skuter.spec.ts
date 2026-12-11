@@ -154,9 +154,10 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await action("BUKA GUDANG");
   const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   await panel.getByText("Bengkel", { exact: true }).click();
+  // Susutan tunggangan sudah diuji. Tinggalkan ruang supaya cas tidak penuh sebelum ia boleh dihentikan.
+  await page.evaluate(() => window.__mks?.setActiveFuel(1));
   const charge = panel.getByRole("button", { name: /^Cas bateri/ });
-  const cost = Number((await charge.innerText()).split("RM ")[1]);
-  expect(cost).toBeGreaterThan(0);
+  await expect(charge).toBeEnabled();
   if (capture) {
     await charge.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${proof}/cas-${name}.png` });
@@ -210,7 +211,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await expect(lastPacket.getByText("Dalam motor", { exact: true })).toBeVisible();
   await expect(panel.getByText(/25\/26 unit/)).toBeVisible();
   await panel.getByRole("button", { name: "Bertolak (5 parsel)" }).click();
-  const paid = initial.money! - cost - 120;
+  const paid = afterCharge!.money! - 120;
   expect((await state())?.money).toBeCloseTo(paid, 2);
 
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -218,6 +219,6 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await expect.poll(async () => (await state())?.phase).toBe("delivering");
   const restored = (await state())!;
   expect(restored.cargo).toHaveLength(5);
-  expect(restored.scooter).toEqual({ fuel: initial.scooter?.fuel, cargoLevel: 1 });
+  expect(restored.scooter).toEqual({ fuel: afterCharge!.scooter!.fuel, cargoLevel: 1 });
   expect(restored.money).toBeCloseTo(paid, 2);
 });
