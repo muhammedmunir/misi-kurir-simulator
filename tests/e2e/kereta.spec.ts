@@ -439,9 +439,9 @@ test("G8: kad kereta boleh ditatal; butang MASUK/KELUAR KERETA tidak tertutup ka
   await card.scrollIntoViewIfNeeded();
   await expect(card).toBeInViewport({ ratio: 1 });
   if (capture) await page.screenshot({ path: `${proof}/pengedar-kereta-potret-${info.project.name}.png` });
-  // Landskap: kad kereta mesti masih boleh dilihat penuh selepas ditatal.
+  // Tatal ke tengah selepas putaran supaya butang tidak berada pada sempadan pecahan piksel.
   await page.setViewportSize({ width: 915, height: 412 });
-  await card.scrollIntoViewIfNeeded();
+  await card.evaluate((button) => button.scrollIntoView({ block: "center" }));
   await expect(card).toBeInViewport({ ratio: 1 });
   if (capture) await page.screenshot({ path: `${proof}/pengedar-kereta-landskap-${info.project.name}.png` });
   await page.setViewportSize({ width: 412, height: 915 });
