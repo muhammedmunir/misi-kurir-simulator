@@ -48,7 +48,8 @@ const rest: MotorPhysState = { speed: 0, heading: 0, steer: 0, lean: 0 };
 describe("katalog: jenis kenderaan", () => {
   it("setiap model ada `kind`; hanya basikal permulaan berjenis basikal; motor kekal 6 model (3 petrol + 3 elektrik)", () => {
     // Pindaan perancang 2026-12-10 (Pelan 042): van ialah jenis keempat.
-    for (const m of VEHICLE_CATALOG) expect(["basikal", "motor", "kereta", "van"], m.id).toContain(m.kind);
+    // Pindaan perancang 2026-12-11 (Pelan 043): lori ialah jenis kelima.
+    for (const m of VEHICLE_CATALOG) expect(["basikal", "motor", "kereta", "van", "lori"], m.id).toContain(m.kind);
     expect(VEHICLE_CATALOG.filter((m) => m.kind === "basikal").map((m) => m.id)).toEqual([STARTER_VEHICLE_ID]);
     expect(motors()).toHaveLength(6);
     expect(motors().filter((m) => m.energy === "petrol")).toHaveLength(3);

@@ -97,7 +97,9 @@ describe("katalog: van", () => {
     const v = van();
     expect(v.cargo.maxVolume).toBeGreaterThanOrEqual(300);
     expect(v.cargo.maxWeight).toBeGreaterThanOrEqual(200);
-    for (const m of VEHICLE_CATALOG.filter((x) => x.kind !== "van"))
+    // Pindaan perancang 2026-12-11 (Pelan 043): lori lebih besar daripada van tetapi tidak
+    // menerima kerja pukal (`bulkBatchFor(lori) === 0`, kontrak 043); semakan muatan lain kekal.
+    for (const m of VEHICLE_CATALOG.filter((x) => x.kind !== "van" && x.kind !== "lori"))
       expect(BULK_VOLUME.min, m.id).toBeGreaterThan(m.cargo.maxVolume);
   });
 
