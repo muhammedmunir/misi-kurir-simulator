@@ -10,6 +10,8 @@ test("preview Pages: hantar parsel dan pulihkan baki melalui Teruskan", async ({
     "Jalankan vite preview dengan base Pages pada port 5180",
   );
   test.setTimeout(180_000);
+  // Kekalkan input desktop dan laluan penuh, tetapi kurangkan kerja raster SwiftShader.
+  if (!isMobile) await page.setViewportSize({ width: 640, height: 360 });
 
   // Destinasi dan jenis penerima stabil tanpa mengubah stor permainan atau simpanan.
   await page.addInitScript(() => {
@@ -78,11 +80,15 @@ test("preview Pages: hantar parsel dan pulihkan baki melalui Teruskan", async ({
         .poll(
           async () => {
             const p = await position();
-            return p !== null && sign * (target - p[axis]) <= 1.2;
+            return p === null ? Number.POSITIVE_INFINITY : sign * (target - p[axis]);
           },
-          { timeout: 40_000, intervals: [80] },
+          {
+            message: `Laluan ${axis}=${target} dari ${JSON.stringify(start)}: baki jarak dalam meter`,
+            timeout: 40_000,
+            intervals: [80],
+          },
         )
-        .toBe(true);
+        .toBeLessThanOrEqual(1.2);
     } finally {
       if (cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       else await page.keyboard.up(key);

@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page, isMobile }) => {
+  // Kekalkan nisbah dan tetapan desktop; hanya kurangkan kerja raster SwiftShader.
+  if (!isMobile) await page.setViewportSize({ width: 640, height: 360 });
+});
+
 // Pelan 038b: Mini Characters ialah set lalai. Kurier = character-worker.glb; penerima
 // memakai character-female-a.glb dan character-male-a.glb.
 const SETS = {

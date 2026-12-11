@@ -11,7 +11,9 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   // (~1–4 FPS, satu bingkai boleh mensimulasi sehingga 5 s), jadi had lalai 90 s
   // tidak cukup. Selaras dengan muat-semula-segera (180 s) dan kerjaya-misi (120 s).
   test.setTimeout(180_000);
-  await page.goto(`/?touch=${isMobile ? 1 : 0}`, { waitUntil: "domcontentloaded" });
+  // Ujian ekonomi tidak memerlukan resolusi desktop penuh untuk menguji input dan fizik.
+  if (!isMobile && !capture) await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto("/?touch=1", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
@@ -19,7 +21,10 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await expect
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 15000 })
     .toBeGreaterThan(0);
-  await page.evaluate(() => window.__mks?.prepareScooterRide());
+  await page.evaluate(() => {
+    window.__mks?.clearLane();
+    window.__mks?.prepareScooterRide();
+  });
   const initial = (await state())!;
   const action = async (label: string) => {
     await expect.poll(async () => (await state())?.actionLabel, { timeout: 10000 }).toBe(label);
@@ -51,22 +56,23 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
         let last: typeof first;
         let approachTime = 0;
         let samples = 0;
+        let mounting = false;
         function sample() {
           const s = window.__mks?.state();
           const timing = s?.transitionTiming ?? null;
-          if (timing) approachTime = timing.approachTime;
-          const inApproach = s?.motorTransition === "mounting" && s.seatBlend === 0 && timing !== null;
-          if (inApproach && timing) {
-            last = { elapsed: timing.elapsed, x: s.visualPos.x, z: s.visualPos.z };
-            first ??= last;
-            samples += 1;
-          } else if (first && last) {
-            const metres = Math.hypot(last.x - first.x, last.z - first.z);
-            const dt = last.elapsed - first.elapsed;
-            return resolve({ metres, speed: dt > 0 ? metres / dt : 0, samples, approachTime });
+          if (s?.motorTransition === "mounting" && timing) {
+            mounting = true;
+            approachTime = timing.approachTime;
+            if (s.seatBlend === 0 && last?.elapsed !== timing.elapsed) {
+              last = { elapsed: timing.elapsed, x: s.visualPos.x, z: s.visualPos.z };
+              first ??= last;
+              samples += 1;
+            }
           }
-          if (samples > 0 && performance.now() > 15000) {
-            return resolve({ metres: 0, speed: 0, samples, approachTime });
+          if ((mounting && s?.seatBlend !== 0) || (s?.onFoot === false && s.motorTransition === null)) {
+            const metres = first && last ? Math.hypot(last.x - first.x, last.z - first.z) : 0;
+            const dt = first && last ? last.elapsed - first.elapsed : 0;
+            return resolve({ metres, speed: dt > 0 ? metres / dt : 0, samples, approachTime });
           }
           requestAnimationFrame(sample);
         }
@@ -124,7 +130,24 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   );
   if (capture) await page.screenshot({ path: `${proof}/hud-bateri-${name}.png` });
 
-  await expect.poll(async () => (await state())?.motorSpeed, { timeout: 15000 }).toBe(0);
+  // Lepas pendikit hanya meluncurkan skuter; tekan BREK sebelum cuba turun.
+  const brake = page.locator(".touch-btn--brake");
+  if (isMobile && cdp) {
+    const box = await brake.boundingBox();
+    if (!box) throw new Error("Butang BREK tidak kelihatan");
+    const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [center] });
+  } else {
+    await brake.hover();
+    await page.mouse.down();
+  }
+  try {
+    await expect(brake).toHaveAttribute("data-active", "true");
+    await expect.poll(async () => (await state())?.motorSpeed, { timeout: 15000 }).toBe(0);
+  } finally {
+    if (isMobile && cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    else await page.mouse.up();
+  }
   await action("TURUN MOTOR");
   await expect.poll(async () => (await state())?.motorTransition).toBeNull();
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));

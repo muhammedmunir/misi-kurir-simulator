@@ -71,6 +71,7 @@ Vertical slice mudah alih (Pelan 004 & 005).
 - **Prestasi:** bangunan dan jalan dilukis dengan instancing (`2ad40f8`). Draw call di kedudukan mula turun daripada 265 ke 51–78 (desktop) dan daripada 127–145 ke 25–40 (emulasi Pixel 7); susun atur bandar tidak berubah.
 
 ### Dibaiki
+- **Kestabilan ujian e2e (Pelan 042c):** kedua-dua profil Chromium menggunakan SwiftShader secara eksplisit, dan imbasan Vite dihadkan kepada `index.html`. Ujian kenderaan mengasingkan trafik daripada ukuran pecutan; ujian skuter mengukur fasa naik mengikut keadaan simulasi. Ujian brek menggunakan input penuding sebenar; ujian pilihan watak dan preview Pages mengurangkan kerja raster pada desktop. Ujian simpanan v1 menunggu rekod IndexedDB sebelum muat semula. Sasaran fizik dan bajet draw call kekal.
 - **Kemasan kerja pukal (Pelan 042b):** kotak kadbod bergeometri sendiri dipegang di hadapan badan, di bawah kepala, dengan kedua-dua tangan pada sisi kotak. Nama premis tidak berulang di gudang, HUD atau serah terima. Serahan pukal tidak menawarkan tindakan penerima tiada atau penolakan.
 - **Pose skuter dan HUD (Pelan 035):** tangan dan kaki lebih sejajar dengan genggaman dan pelantar semasa menunggang. Dalam landskap, `Menu` tidak lagi menutup `BUKA GUDANG`. Status simpanan kekal kelihatan walaupun notis serahan masih aktif.
 - **Gudang telefon (Pelan 034):** tajuk Meja Sortir kekal di atas semasa senarai ditatal. Bengkel berkongsi ruang tatal panel supaya naik taraf bateri boleh dicapai dalam landskap.

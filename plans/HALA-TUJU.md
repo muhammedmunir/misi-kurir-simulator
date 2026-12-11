@@ -33,7 +33,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 041d | Skala dunia: watak Mini 1.40–1.55 m, basikal Mini roda besar dengan kaki di pedal, kereta pemain sama saiz dengan trafik | Siap (`master` 131740d); 042 selepas ini |
 | 042 | Van + **kerja pukal** (kotak besar ke kedai, klinik dan kawasan industri). Tanpa jenis kerja sendiri, van tiada makna | Siap (`master` b227fbb) |
 | 042b | Kemasan pukal: kotak dipegang betul di bawah kepala, nama premis tidak berganda, tiada "Penerima tiada" untuk pukal | Siap (`master` 8e7c892); 042c selepas ini |
-| 042c | Kestabilan suite e2e: renderer ujian tetap (SwiftShader), race `renderInfo()`, tiga ujian desktop sedia gagal, ralat imbasan Vite | Diluluskan; C9 seterusnya, 043 selepas ini |
+| 042c | Kestabilan suite e2e: renderer ujian tetap (SwiftShader), kesediaan `renderInfo()`, ujian desktop dan imbasan Vite | Siap pada `c9/042c-kestabilan-e2e` |
 | 043 | Lori + kawasan industri, dengan jalan yang lebih lebar |
 | 044 | Stesen cas elektrik dan **stesen tukar bateri** (swap pantas, kos lebih tinggi) |
 

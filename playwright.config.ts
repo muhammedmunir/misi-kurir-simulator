@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// SwiftShader eksplisit menstabilkan WebGL dalam Chromium headless:
+// kegagalan garis dasar turun daripada 11 ke 3 (desktop) dan 1 ke 0 (Pixel 7).
+const launchOptions = { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] };
+
 export default defineConfig({
   testDir: "tests",
   testMatch: /e2e[\\/].*\.spec\.ts$/,
@@ -20,11 +24,11 @@ export default defineConfig({
   projects: [
     {
       name: "desktop-chrome",
-      use: { ...devices["Desktop Chrome"] },
+      use: { ...devices["Desktop Chrome"], launchOptions },
     },
     {
       name: "pixel-7",
-      use: { ...devices["Pixel 7"] },
+      use: { ...devices["Pixel 7"], launchOptions },
     },
   ],
 });
