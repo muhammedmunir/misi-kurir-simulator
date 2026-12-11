@@ -17,12 +17,14 @@ const GROUPS: { title: string; match: (m: VehicleModel) => boolean }[] = [
   { title: "Motor petrol", match: (m) => m.kind === "motor" && m.energy === "petrol" },
   { title: "Kereta", match: (m) => m.kind === "kereta" },
   { title: "Van", match: (m) => m.kind === "van" },
+  { title: "Lori", match: (m) => m.kind === "lori" },
 ];
 
 export function Dealer() {
   const vehicles = useGameStateStore((s) => s.vehicles);
   const active = useGameStateStore((s) => s.activeVehicleId);
   const money = useGameStateStore((s) => s.player?.money ?? 0);
+  const level = useGameStateStore((s) => s.player?.level ?? 1);
   const [message, setMessage] = useState("");
   const { buyVehicle, switchVehicle } = useGameStateStore.getState();
 
@@ -42,6 +44,8 @@ export function Dealer() {
               {models.map((m) => {
                 const owned = vehicles.some((v) => v.id === m.id && v.owned);
                 const shortfall = Math.max(0, m.price - money);
+                const required =
+                  !owned && m.minLevel !== undefined && level < m.minLevel ? `Perlu Lv.${m.minLevel}` : null;
                 const cost = m.perKm * (m.energy === "petrol" ? PETROL_PRICE_PER_L : 1);
                 const batch = inboundBatchFor(m);
                 return (
@@ -59,8 +63,14 @@ export function Dealer() {
                         Muatan {m.cargo.maxVolume} L / {m.cargo.maxWeight} kg
                         {m.kind === "kereta" ? ` · Parsel sekali jalan: ${batch}` : ""}
                         {m.kind === "van" ? " · Kerja pukal" : ""}
+                        {m.kind === "lori" ? " · Kerja palet" : ""}
                       </span>
-                      {!owned && shortfall > 0 && (
+                      {m.minLevel !== undefined && (
+                        <span className="wh-row__meta">
+                          Tahap anda: Lv.{level} · Syarat: Lv.{m.minLevel}
+                        </span>
+                      )}
+                      {!owned && !required && shortfall > 0 && (
                         <span className="wh-row__meta">Kurang {formatRinggit(shortfall).replace(/^RM/, "RM ")}</span>
                       )}
                     </div>
@@ -70,14 +80,14 @@ export function Dealer() {
                       <button
                         type="button"
                         className="wh-btn"
-                        disabled={!owned && shortfall > 0}
-                        aria-label={`${owned ? "Guna" : "Beli"} ${m.name}`}
+                        disabled={required !== null || (!owned && shortfall > 0)}
+                        aria-label={`${required ?? (owned ? "Guna" : "Beli")} ${m.name}`}
                         onClick={() => {
                           const result = owned ? switchVehicle(m.id) : buyVehicle(m.id);
                           setMessage(result.ok ? `${m.name} ${owned ? "sedang digunakan" : "dibeli"}` : result.reason);
                         }}
                       >
-                        {owned ? "Guna" : "Beli"}
+                        {required ?? (owned ? "Guna" : "Beli")}
                       </button>
                     )}
                   </li>

@@ -347,7 +347,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   buyVehicle: (id) => {
     const { player, vehicles, vehicleSaveRevision } = get();
     if (!player) return { ok: false, reason: "Tiada pemain" };
-    const purchase = buyVehicle(vehicles, player.money, id);
+    const purchase = buyVehicle(vehicles, player.money, id, player.level);
     if (!purchase.ok) return purchase;
     set({
       vehicles: purchase.vehicles,

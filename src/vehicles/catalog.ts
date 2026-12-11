@@ -9,7 +9,8 @@ export interface VehicleModel {
   /** Jenis tenaga: manusia = kayuh, elektrik = bateri, petrol = enjin. */
   energy: "manusia" | "petrol" | "elektrik";
   /** Jenis kenderaan (Pelan 041, van: 042): penentu model 3D, label dan physics casis. */
-  kind: "basikal" | "motor" | "kereta" | "van";
+  kind: "basikal" | "motor" | "kereta" | "van" | "lori";
+  minLevel?: number;
   tier: number;
   price: number;
   topSpeed: number;
@@ -157,6 +158,20 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     perKm: 0.45,
     cargo: { maxVolume: 400, maxWeight: 250 },
   },
+  {
+    id: "lori-kargo",
+    name: "Lori Kargo 3 Tan",
+    energy: "petrol",
+    kind: "lori",
+    tier: 1,
+    price: 42000,
+    minLevel: 6,
+    topSpeed: 17,
+    accel: 0.3,
+    capacity: 120,
+    perKm: 0.9,
+    cargo: { maxVolume: 4800, maxWeight: 3000 },
+  },
 ];
 
 export function modelOf(id: string): VehicleModel | undefined {
@@ -169,5 +184,5 @@ export function modelOf(id: string): VehicleModel | undefined {
  * kecuali kerja pukal dan saiz badannya.
  */
 export function isCarLike(kind: VehicleModel["kind"] | undefined): boolean {
-  return kind === "kereta" || kind === "van";
+  return kind === "kereta" || kind === "van" || kind === "lori";
 }

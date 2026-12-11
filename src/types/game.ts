@@ -36,6 +36,8 @@ export interface Packet {
   codCollected?: boolean;
   /** Kotak pukal (Pelan 042): hanya van muat, dihantar ke premis perniagaan. Tiada = parsel biasa. */
   bulk?: boolean;
+  /** Palet industri dipunggah di dok; medan tidak diperlukan dalam simpanan lama. */
+  pallet?: boolean;
   /** Kutipan parsel ini sudah direkod untuk misi, walaupun serah terima dibatalkan. */
   codMissionCredited?: boolean;
   createdAt: number;
@@ -61,7 +63,17 @@ export interface Manifest {
   closedAt: number | null;
 }
 
-export type VehicleType = "basikal" | "matic" | "bebek" | "kereta" | "kargo" | "touring" | "pickup" | "van" | "truk";
+export type VehicleType =
+  | "basikal"
+  | "matic"
+  | "bebek"
+  | "kereta"
+  | "kargo"
+  | "touring"
+  | "pickup"
+  | "van"
+  | "truk"
+  | "lori";
 
 export interface Vehicle {
   id: string;
