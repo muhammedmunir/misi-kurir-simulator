@@ -1,10 +1,11 @@
+import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 /**
  * Collision dunia untuk watak dan motor — data tulen, tiada React/three.
  * Semua halangan ialah segi empat paksi-sejajar pada satah XZ; badan
  * pemain/motor ialah bulatan. Kamera memakai kotak 3D sendiri
  * (`camera-collision.ts`), yang tidak termasuk dinding gudang.
  */
-import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { INDUSTRIAL_AREA, industrialGateWalls } from "@/world/industrial";
 import { cameraObstacles } from "./camera-collision";
 import { blockPlacements, placementFootprint } from "./city-blocks";
 import { ROAD_WIDTH, WORLD_RING } from "./road-tiles";
@@ -50,7 +51,20 @@ const BOUNDARY_SPAN = 2 * (WORLD_EDGE + BOUNDARY_DEPTH);
 export function worldBoundary(): Rect[] {
   const center = WORLD_EDGE + BOUNDARY_DEPTH / 2;
   return [
-    rect(center, 0, BOUNDARY_DEPTH, BOUNDARY_SPAN),
+    ...industrialGateWalls().map(([minZ, maxZ]) => ({
+      minX: WORLD_EDGE,
+      maxX: INDUSTRIAL_AREA.minX,
+      minZ,
+      maxZ,
+    })),
+    { minX: WORLD_EDGE, maxX: INDUSTRIAL_AREA.maxX + 40, minZ: -WORLD_EDGE, maxZ: INDUSTRIAL_AREA.minZ },
+    { minX: WORLD_EDGE, maxX: INDUSTRIAL_AREA.maxX + 40, minZ: INDUSTRIAL_AREA.maxZ, maxZ: WORLD_EDGE },
+    {
+      minX: INDUSTRIAL_AREA.maxX,
+      maxX: INDUSTRIAL_AREA.maxX + 40,
+      minZ: INDUSTRIAL_AREA.minZ,
+      maxZ: INDUSTRIAL_AREA.maxZ,
+    },
     rect(-center, 0, BOUNDARY_DEPTH, BOUNDARY_SPAN),
     rect(0, center, BOUNDARY_SPAN, BOUNDARY_DEPTH),
     rect(0, -center, BOUNDARY_SPAN, BOUNDARY_DEPTH),
@@ -85,8 +99,12 @@ export function resolveCircle(p: P2, r: number, rects: readonly Rect[]): { x: nu
       }
       if (b.maxX - b.minX === BOUNDARY_SPAN && (b.minZ === WORLD_EDGE || b.maxZ === -WORLD_EDGE)) {
         const inside = b.minZ === WORLD_EDGE ? Math.min(z, WORLD_EDGE - r) : Math.max(z, -WORLD_EDGE + r);
-        hit ||= z !== inside;
-        z = inside;
+        if (z !== inside) {
+          // Di luar hujung utara/selatan bandar, tiada sambungan ke industri.
+          x = Math.min(x, WORLD_EDGE - r);
+          z = inside;
+          hit = true;
+        }
         continue;
       }
       if (x < b.minX - r || x > b.maxX + r || z < b.minZ - r || z > b.maxZ + r) continue;

@@ -8,6 +8,8 @@
  * kereta: pintu pemandu di sebelah kanan (pandu kiri, Malaysia).
  */
 import { type Rect, resolveCircle } from "@/components/3d/world-collision";
+import { CAR_BODIES, type CarBody } from "./car-body";
+export { type CarBody, carBody } from "./car-body";
 
 /** Jejari setiap bulatan badan kereta (m). 2 × jejari = lebar kereta (1.8 m). */
 export const CAR_RADIUS = 0.9;
@@ -17,23 +19,6 @@ export interface CarState {
   x: number;
   z: number;
   heading: number;
-}
-
-/** Kotak badan kenderaan beroda empat (Pelan 042): panjang dan lebar dalam meter. */
-export interface CarBody {
-  length: number;
-  width: number;
-}
-
-/** Badan setiap jenis: kereta kekal 4.4 × 1.8 (kontrak 041); van 4.8 × 1.9. */
-const CAR_BODIES: Readonly<Record<"kereta" | "van", CarBody>> = {
-  kereta: { length: 4.4, width: 1.8 },
-  van: { length: 4.8, width: 1.9 },
-};
-
-/** Badan kotak kenderaan ikut jenis; lalai kereta (kelakuan 041 tidak berubah). */
-export function carBody(kind: "kereta" | "van" = "kereta"): CarBody {
-  return CAR_BODIES[kind];
 }
 
 /**

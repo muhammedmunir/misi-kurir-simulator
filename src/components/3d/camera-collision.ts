@@ -4,6 +4,7 @@
  * memasuki mana-mana kotak halangan, kamera dipegat 0.3 unit sebelum
  * titik masuk terawal supaya tidak berada di dalam bangunan.
  */
+import { FACTORY_BODY, INDUSTRIAL_ZONES } from "@/world/industrial";
 import { blockPlacements, placementFootprint } from "./city-blocks";
 import { buildingLayout } from "./city-layout";
 import { destinationHouses } from "./kenney-building-model";
@@ -43,6 +44,19 @@ export function cameraObstacles(): Aabb[] {
 
   for (const { x, z, w, h, d } of destinationHouses()) {
     boxes.push({ minX: x - w / 2, maxX: x + w / 2, minY: 0, maxY: h, minZ: z - d / 2, maxZ: z + d / 2 });
+  }
+
+  const { width, height, depth } = FACTORY_BODY;
+  for (const { lot } of INDUSTRIAL_ZONES) {
+    if (!lot) continue;
+    boxes.push({
+      minX: lot.x - width / 2,
+      maxX: lot.x + width / 2,
+      minY: 0,
+      maxY: height,
+      minZ: lot.z - depth / 2,
+      maxZ: lot.z + depth / 2,
+    });
   }
 
   for (const p of blockPlacements()) {

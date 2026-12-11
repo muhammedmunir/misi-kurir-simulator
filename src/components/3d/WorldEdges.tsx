@@ -1,3 +1,4 @@
+import { FACTORY_BODY, INDUSTRIAL_AREA, INDUSTRIAL_ZONES, industrialGateWalls } from "@/world/industrial";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
@@ -42,6 +43,7 @@ function edgePlacements() {
           [-b, a],
         ];
         const [x, z] = positions[side];
+        if (side === 1 && !industrialGateWalls().some(([min, max]) => z >= min + d / 2 && z <= max - d / 2)) return;
         add(`city-kit-roads/${model}`, x, z, w, h, d, turn);
       };
       place("construction-cone", -3, 0.65, 0.85, 0.65);
@@ -72,9 +74,48 @@ function terrainGeometry() {
   const box = (w: number, h: number, d: number, x: number, y: number, z: number, color: string) =>
     paint(new BoxGeometry(w, h, d).translate(x, y, z), color);
 
-  box(25, 0.04, 500, 188.5, 0.015, 0, "#386978");
-  for (let z = -168; z <= 168; z += 6) box(0.18, 0.9, 0.18, 170.5, 0.45, z, "#657172");
-  for (const y of [0.42, 0.8]) box(0.11, 0.15, 338, 170.5, y, 0, "#aab1a7");
+  const { maxX, minZ, maxZ } = INDUSTRIAL_AREA;
+  box(25, 0.04, minZ + 250, 188.5, 0.015, (minZ - 250) / 2, "#386978");
+  box(25, 0.04, 250 - maxZ, 188.5, 0.015, (maxZ + 250) / 2, "#386978");
+  box(maxX - edge, 0.02, maxZ - minZ, (edge + maxX) / 2, -0.004, (minZ + maxZ) / 2, "#898a7e");
+
+  function fence(x0: number, z0: number, x1: number, z1: number) {
+    const alongX = z0 === z1;
+    const length = Math.abs(alongX ? x1 - x0 : z1 - z0);
+    const sections = Math.ceil(length / 6);
+    for (let i = 0; i <= sections; i++) {
+      const t = i / sections;
+      box(0.18, 1.05, 0.18, x0 + (x1 - x0) * t, 0.525, z0 + (z1 - z0) * t, "#657172");
+    }
+    for (const y of [0.42, 0.8]) {
+      box(alongX ? length : 0.11, 0.15, alongX ? 0.11 : length, (x0 + x1) / 2, y, (z0 + z1) / 2, "#aab1a7");
+    }
+  }
+  for (const [a, b] of industrialGateWalls()) fence(170.5, a, 170.5, b);
+  for (const z of [minZ, maxZ]) fence(170.5, z, maxX, z);
+  fence(maxX, minZ, maxX, maxZ);
+
+  const { width, height, depth } = FACTORY_BODY;
+  const finishes = ["#9f866a", "#a8b5af", "#ad8d76"];
+  INDUSTRIAL_ZONES.forEach(({ lot, parking }, i) => {
+    if (!lot || !parking) return;
+    const { x, z } = lot;
+    const front = z - depth / 2;
+    box(width, height, depth, x, height / 2, z, finishes[i]);
+    box(width + 0.5, 0.38, depth + 0.5, x, height - 0.19, z, "#3c4947");
+    box(5.6, 4.35, 0.18, x, 2.175, front - 0.09, "#303935");
+    for (let row = 0; row < 9; row++) {
+      box(5.1, 0.42, 0.08, x, 0.32 + row * 0.45, front - 0.19, "#68736e");
+    }
+    box(7.2, 0.22, 1.4, x, 4.45, front - 0.6, "#c6924a");
+    for (const side of [-1, 1]) {
+      box(0.11, 0.01, parking.halfZ * 2, x + side * parking.halfX, 0.018, parking.z, "#ebc77a");
+      box(0.24, 0.85, 0.24, x + side * 3.2, 0.425, front - 0.42, "#c6924a");
+    }
+    for (const offset of [0, 0.68]) {
+      box(0.51, 0.74, 0.51, x + 7 + offset, 0.37, front - 1.1, "#786848");
+    }
+  });
   for (let i = 0; i < 12; i++) {
     const z = -191 + i * 34;
     const x = -205 - Math.sin(i * 2) * 7;

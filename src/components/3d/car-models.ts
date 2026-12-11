@@ -14,6 +14,7 @@ const CAR_SIZES: Readonly<Record<string, Readonly<{ w: number; h: number; d: num
   "car-kit/suv": { w: 1.9, h: 1.75, d: 4.6 },
   "car-kit/hatchback-sports": { w: 1.75, h: 1.45, d: 4 },
   "car-kit/delivery": { w: 1.9, h: 1.95, d: 4.8 },
+  "car-kit/delivery-flat": { w: 2.3, h: 2.4, d: 6.6 },
 };
 
 export function trafficCarSize(model: string) {

@@ -1,5 +1,6 @@
 import { useGameStateStore } from "@/store/gamestate";
 import { dayPhase, isRaining } from "@/world/daytime";
+import { INDUSTRIAL_ACCESS_Z, INDUSTRIAL_ROAD_WIDTH, industrialRoadTiles } from "@/world/industrial";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -40,10 +41,18 @@ function tileMatrix(box: THREE.Box3, t: RoadTile): THREE.Matrix4 {
 /** Jubin, kepala lampu dan kolam cahaya dikumpulkan mengikut geometri. */
 export function CityRoads() {
   const [straight, cross, lamp] = useMergedModels(URLS);
-  const tiles = useMemo(() => roadTiles(), []);
+  const tiles = useMemo(() => [...roadTiles(), ...industrialRoadTiles()], []);
   const straightTiles = useMemo(() => tiles.filter((t) => t.kind === "straight"), [tiles]);
   const crossTiles = useMemo(() => tiles.filter((t) => t.kind === "cross"), [tiles]);
-  const lamps = useMemo(() => streetLamps(), []);
+  const lamps = useMemo(
+    () => [
+      ...streetLamps(),
+      ...INDUSTRIAL_ACCESS_Z.flatMap((z) =>
+        [188, 219, 263, 287].map((x) => ({ x, z: z - INDUSTRIAL_ROAD_WIDTH / 2 + 0.6, rotY: 0 })),
+      ),
+    ],
+    [],
+  );
   const sRef = useRef<THREE.InstancedMesh>(null);
   const cRef = useRef<THREE.InstancedMesh>(null);
   const lRef = useRef<THREE.InstancedMesh>(null);
