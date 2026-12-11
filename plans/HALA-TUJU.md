@@ -34,7 +34,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 042 | Van + **kerja pukal** (kotak besar ke kedai, klinik dan kawasan industri). Tanpa jenis kerja sendiri, van tiada makna | Siap (`master` b227fbb) |
 | 042b | Kemasan pukal: kotak dipegang betul di bawah kepala, nama premis tidak berganda, tiada "Penerima tiada" untuk pukal | Siap (`master` 8e7c892); 042c selepas ini |
 | 042c | Kestabilan suite e2e: renderer ujian tetap (SwiftShader), kesediaan `renderInfo()`, ujian desktop dan imbasan Vite | Siap (`master` 30d94ce); 043 selepas ini |
-| 043 | Lori + kawasan industri, dengan jalan yang lebih lebar |
+| 043 | Lori + kawasan industri timur (jalan 18 m), kerja palet ke kilang, lori bersyarat tahap | Diluluskan; C9 seterusnya |
 | 044 | Stesen cas elektrik dan **stesen tukar bateri** (swap pantas, kos lebih tinggi) |
 
 ## Fasa 3 — Online
