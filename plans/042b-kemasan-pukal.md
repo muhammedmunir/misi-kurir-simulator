@@ -1,6 +1,6 @@
 # Pelan 042b — Kemasan kerja pukal
 
-**Status: DILULUSKAN (pemilik, 2026-12-10: "buat apa yang patut dengan teliti dan profesional").** Pakej kecil sebelum 043 (lori).
+**Status: SIAP (master 8e7c892, 2026-12-11).** Pengecualian gate: tiga ujian desktop yang sedia gagal atau tidak stabil pada 6f4df0b (`kenderaan.spec.ts:96`, `ekonomi-skuter.spec.ts:7`, `maklum-balas.spec.ts:93`) dipindahkan ke Pelan 042c.
 
 Semasa menyemak 042, perancang menemui tiga perkara pada `master` `2acd6fc`:
 
