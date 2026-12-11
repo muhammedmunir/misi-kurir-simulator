@@ -9,7 +9,8 @@
  *  - Penerima tiada: parsel kekal di tangan dan mesti diletak semula dalam motor.
  */
 import { isBulk } from "@/delivery/bulk";
-import { DELIVERY_ZONES } from "@/lib/delivery-system";
+import { isPallet } from "@/delivery/pallet";
+import { zoneById } from "@/lib/delivery-system";
 import type { DeliverySession } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 
@@ -55,9 +56,9 @@ export function takeableFromMotor(s: DeliverySession, motor: { x: number; z: num
   let best: Packet | null = null;
   let bestD = TAKE_RADIUS;
   for (const p of s.cargo) {
-    if (p.status !== "out_for_delivery" || held.has(p.id)) continue;
+    if (p.status !== "out_for_delivery" || isPallet(p) || held.has(p.id)) continue;
     if (bulkHeld || (isBulk(p) && inHand(s).length > 0)) continue;
-    const zone = DELIVERY_ZONES.find((z) => z.id === s.targets[p.id]);
+    const zone = zoneById(s.targets[p.id]);
     if (!zone) continue;
     const d = Math.hypot(zone.position.x - motor.x, zone.position.z - motor.z);
     if (d <= bestD) {
@@ -73,9 +74,16 @@ export function takeFromMotor(s: DeliverySession, motor: { x: number; z: number 
   const p = takeableFromMotor(s, motor);
   if (!p) {
     // Kotak pukal di tangan: mesej khusus supaya pemain tahu had satu kotak.
+    const palletNear = s.cargo.some((packet) => {
+      if (packet.status !== "out_for_delivery" || !isPallet(packet)) return false;
+      const pos = zoneById(s.targets[packet.id])?.position;
+      return pos && Math.hypot(pos.x - motor.x, pos.z - motor.z) <= TAKE_RADIUS;
+    });
     const msg = inHand(s).some((id) => s.cargo.some((c) => c.id === id && isBulk(c)))
       ? "Satu kotak pukal sahaja"
-      : "Tiada parsel untuk alamat ini";
+      : palletNear
+        ? "Palet dipunggah di dok kilang"
+        : "Tiada parsel untuk alamat ini";
     return { ...s, interactionMessage: msg, interactionMessageTime: now };
   }
   return {

@@ -1,4 +1,4 @@
-import { deliverableAt } from "@/lib/delivery-system";
+import { deliverableAt, isInDock, palletsAt } from "@/lib/delivery-system";
 import type { DeliverySession } from "@/types/delivery";
 import { canDismount } from "@/vehicles/motor-state";
 
@@ -13,7 +13,15 @@ export interface ButtonInfo {
  * Delivery part of the action button. Mirrors `interact()` in delivery-system:
  * no zone → nothing to do; cooldown only matters while standing in a zone.
  */
-export function getInteractButtonInfo(session: DeliverySession, now: number): ButtonInfo {
+export function getInteractButtonInfo(
+  session: DeliverySession,
+  now: number,
+  rider?: {
+    onFoot: boolean;
+    vehicle?: MotorContext["vehicle"];
+    dock: { x: number; z: number; speed: number; heading?: number };
+  },
+): ButtonInfo {
   const zone = session.nearbyZone;
   if (!zone) return { label: "Tiada zon", enabled: false };
 
@@ -30,6 +38,16 @@ export function getInteractButtonInfo(session: DeliverySession, now: number): Bu
     return { label: "BUKA GUDANG", enabled: true };
   }
 
+  if (palletsAt(session, zone).length > 0) {
+    if (rider?.vehicle === "lori" && !rider.onFoot) {
+      if (isInDock(zone, rider.dock) && Math.abs(rider.dock.speed) < 0.5) {
+        return { label: "PUNGGAH PALET", enabled: true };
+      }
+      return { label: "Berhenti di dok", enabled: false };
+    }
+    return { label: "Naik lori untuk punggah palet", enabled: false };
+  }
+
   const deliverable = deliverableAt(session, zone);
   if (deliverable) {
     if (!(session.carry ?? []).includes(deliverable.id)) return { label: "AMBIL DI MOTOR", enabled: false };
@@ -43,7 +61,7 @@ export interface MotorContext {
   onFoot: boolean;
   nearMotor: boolean;
   atPump?: boolean;
-  vehicle?: "basikal" | "motor" | "kereta" | "van";
+  vehicle?: "basikal" | "motor" | "kereta" | "van" | "lori";
   /** Motor speed (units/s); dismounting needs canDismount(speed). */
   speed: number;
   /** Kurier memegang barang (mesti diletak dalam motor sebelum menunggang). */
@@ -60,7 +78,7 @@ export interface MotorContext {
 export function getActionButton(delivery: ButtonInfo, motor: MotorContext): ButtonInfo {
   const vehicle = (motor.vehicle ?? "motor").toUpperCase();
   // Kereta/van guna MASUK/KELUAR (pelan 041 D4, 042); motor/basikal kekal NAIK/TURUN (kontrak 013/037/005).
-  const isCar = motor.vehicle === "kereta" || motor.vehicle === "van";
+  const isCar = motor.vehicle === "kereta" || motor.vehicle === "van" || motor.vehicle === "lori";
   const mountLabel = isCar ? `MASUK ${vehicle}` : `NAIK ${vehicle}`;
   const dismountLabel = isCar ? `KELUAR ${vehicle}` : `TURUN ${vehicle}`;
   // Needs on foot but rider is on motor → suggest dismount instead of delivery action
@@ -70,7 +88,7 @@ export function getActionButton(delivery: ButtonInfo, motor: MotorContext): Butt
       : { label: "BERHENTI DULU", enabled: false };
   }
   if (delivery.enabled) return delivery;
-  if (delivery.label === "Tunggu...") return delivery;
+  if (delivery.label === "Tunggu..." || delivery.label === "Berhenti di dok") return delivery;
   if (!motor.onFoot) {
     return canDismount(motor.speed)
       ? { label: dismountLabel, enabled: true }

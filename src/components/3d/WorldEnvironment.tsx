@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { Buildings } from "./Buildings";
 import { CityRoads } from "./CityRoads";
+import { FactoryWorkers } from "./FactoryWorkers";
 import { FuelStationMeshes } from "./FuelStationMeshes";
 import { WorldEdges } from "./WorldEdges";
 
@@ -21,6 +22,7 @@ export function WorldEnvironment() {
         <WorldEdges />
       </Suspense>
       <Buildings />
+      <FactoryWorkers />
       <FuelStationMeshes />
     </group>
   );

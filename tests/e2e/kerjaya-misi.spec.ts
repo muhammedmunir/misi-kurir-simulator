@@ -14,7 +14,9 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     const { player, career } = window.__mks!.store!.getState() as { player: Player; career: Career };
     return { player, career };
   });
-  await expect.poll(state).toBeDefined();
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
+    .toBeGreaterThan(0);
   await page.evaluate(() => {
     const game = window.__mks!.store!.getState() as { updatePlayer(fn: () => Partial<Player>): void };
     game.updatePlayer(() => ({ reputation: 20 }));

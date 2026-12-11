@@ -1,4 +1,5 @@
 import { isBulk } from "@/delivery/bulk";
+import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
@@ -31,11 +32,13 @@ function PacketRow({
   zoneName,
   action,
   needsVan,
+  needsLori,
 }: {
   packet: Packet;
   zoneName: string;
   action: React.ReactNode;
   needsVan?: boolean;
+  needsLori?: boolean;
 }) {
   const receiver = distinctReceiverName(zoneName, packet.receiverName);
   return (
@@ -45,6 +48,8 @@ function PacketRow({
           {zoneName}
           {receiver ? ` · ${receiver}` : ""}{" "}
           {packet.priority === "express" && <span className="express-badge">EKSPRES</span>}
+          {isPallet(packet) && <span className="bulk-badge">Palet</span>}
+          {needsLori && <span className="wh-row__tag">Perlu lori</span>}
           {isBulk(packet) && (
             <>
               <span className="bulk-badge">Pukal</span>
@@ -58,7 +63,7 @@ function PacketRow({
         </span>
         <span className="wh-row__meta">
           {packet.trackingNumber}
-          {isBulk(packet)
+          {isBulk(packet) || isPallet(packet)
             ? ` · ${packet.volume} L · ${packet.weight} kg`
             : ` · ${packet.weight} kg · ${packet.volume} unit`}
           {packet.paymentMethod === "cod" ? ` · COD ${formatRinggit(packet.codAmount)}` : ""}
@@ -199,13 +204,19 @@ function WarehouseContents() {
               packet={p}
               zoneName={zoneName(p)}
               needsVan={needsVan(p)}
+              needsLori={isPallet(p) && model?.kind !== "lori"}
               action={
                 p.status === "received" ? (
                   <button type="button" className="wh-btn" onClick={() => scan(p.id, Date.now())}>
                     Imbas
                   </button>
                 ) : (
-                  <button type="button" className="wh-btn wh-btn--primary" onClick={() => load(p.id, Date.now())}>
+                  <button
+                    type="button"
+                    className="wh-btn wh-btn--primary"
+                    disabled={isPallet(p) && model?.kind !== "lori"}
+                    onClick={() => load(p.id, Date.now())}
+                  >
                     Muat
                   </button>
                 )

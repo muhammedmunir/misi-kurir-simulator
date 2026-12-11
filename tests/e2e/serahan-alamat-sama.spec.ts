@@ -14,7 +14,9 @@ test("E menyerahkan paket yang dipegang apabila dua paket menuju Flat Sri Mawar"
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   const state = () => page.evaluate(() => window.__mks?.state());
-  await expect.poll(state).toBeDefined();
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
+    .toBeGreaterThan(0);
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
   await expect.poll(async () => (await state())?.actionLabel).toBe("BUKA GUDANG");
   await page.keyboard.press("KeyE");

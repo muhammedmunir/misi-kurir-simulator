@@ -12,6 +12,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { carBody, carExitPosition, carExitPositionLeft } from "@/vehicles/car";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
+import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { Vector3 } from "three";
 import { MOTOR_TRANSITION_S, motorTransitionProgress } from "../motor-transition";
 import { PLAYER_RADIUS, angleDelta, resolveCircle } from "../world-collision";
@@ -23,6 +24,10 @@ import { flushVehicleDistance } from "./vehicle";
 
 /** Kadar kamera menyusul ke sisi motor semasa naik (m/s). */
 const APPROACH_SPEED = 2.5;
+const TRUCK_PARKING_BOXES = [
+  ...PARKING_BOXES,
+  ...INDUSTRIAL_ZONES.flatMap(({ id, parking }) => (parking ? [{ zoneId: id, box: parking }] : [])),
+];
 
 /** Kenderaan aktif ialah kereta atau van (Pelan 041/042): pintu pemandu kanan, badan lebih lebar. */
 function isCar(): boolean {
@@ -31,7 +36,8 @@ function isCar(): boolean {
 
 /** Badan kenderaan aktif untuk kedudukan keluar (van lebih lebar → pintu lebih jauh). */
 function activeBody() {
-  return modelOf(useGameStateStore.getState().activeVehicleId)?.kind === "van" ? carBody("van") : undefined;
+  const kind = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
+  return kind === "van" || kind === "lori" ? carBody(kind) : undefined;
 }
 
 /** Titik sisi untuk naik/terturun: kereta/van guna pintu kanan, motor guna sebelah kanan biasa. */
@@ -117,7 +123,11 @@ export function finishMotorTransition(): void {
   if (!active) return;
   playerMutable.transition = null;
   if (active.kind === "dismounting") {
-    useDeliveryStore.getState().recordParking(checkParking(playerMutable.motor, PARKING_BOXES), Date.now());
+    const truck = modelOf(useGameStateStore.getState().activeVehicleId)?.kind === "lori";
+    const parking = truck
+      ? checkParking(playerMutable.motor, TRUCK_PARKING_BOXES, carBody("lori"))
+      : checkParking(playerMutable.motor, PARKING_BOXES);
+    useDeliveryStore.getState().recordParking(parking, Date.now());
   }
 }
 

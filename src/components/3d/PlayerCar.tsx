@@ -16,13 +16,15 @@
  * Bajet draw call: badan 1 mesh (1 bahan atlas), roda 4 mesh berkongsi bahan
  * roda yang sama, kotak parsel 1 bahan amber + 1 jalur.
  */
+import { isPallet } from "@/delivery/pallet";
 import { assetUrl } from "@/lib/asset-url";
+import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo } from "react";
-import type { Mesh, MeshStandardMaterial, Object3D } from "three";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { type InstancedMesh, type Mesh, type MeshStandardMaterial, Object3D } from "three";
 import { carFitModelUrl, playerCarFit } from "./player-car-fit";
 import { playerState } from "./player/world-state";
 
@@ -77,14 +79,82 @@ function findCarParts(scene: Object3D): CarParts {
   return { body, door: scene.getObjectByName("door") ?? null, wheels, wheelMaterial };
 }
 
+function TruckPallets({ deckY }: { deckY: number }) {
+  const count = useDeliveryStore((s) => s.session.cargo.filter((p) => isPallet(p) && p.status !== "delivered").length);
+  const bases = useRef<InstancedMesh>(null);
+  const wraps = useRef<InstancedMesh>(null);
+  useLayoutEffect(() => {
+    const base = bases.current;
+    const wrap = wraps.current;
+    if (!base || !wrap) return;
+    const transform = new Object3D();
+    for (let i = 0; i < count; i++) {
+      const x = i % 2 === 0 ? -0.52 : 0.52;
+      const z = -2.72 + (Math.floor(i / 2) % 2) * 1.22;
+      const y = deckY + Math.floor(i / 4) * 0.67;
+      transform.position.set(x, y + 0.07, z);
+      transform.updateMatrix();
+      base.setMatrixAt(i, transform.matrix);
+      transform.position.y = y + 0.405;
+      transform.updateMatrix();
+      wrap.setMatrixAt(i, transform.matrix);
+    }
+    for (const mesh of [base, wrap]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    }
+  }, [count, deckY]);
+  if (!count) return null;
+  return (
+    <group name="truck-pallets" userData={{ noShadow: true }}>
+      <instancedMesh
+        ref={bases}
+        name="truck-pallet-wood"
+        args={[undefined, undefined, count]}
+        userData={{ noShadow: true }}
+      >
+        <boxGeometry args={[0.96, 0.14, 1.05]} />
+        <meshStandardMaterial color="#956537" roughness={0.9} />
+      </instancedMesh>
+      <instancedMesh
+        ref={wraps}
+        name="truck-pallet-wrap"
+        args={[undefined, undefined, count]}
+        userData={{ noShadow: true }}
+      >
+        <boxGeometry args={[0.89, 0.53, 0.98]} />
+        <meshStandardMaterial color="#c7c9bc" roughness={0.38} />
+      </instancedMesh>
+    </group>
+  );
+}
+
 export function PlayerCar() {
   const activeId = useGameStateStore((s) => s.activeVehicleId);
-  const isVan = modelOf(activeId)?.kind === "van";
+  const kind = modelOf(activeId)?.kind;
+  const isVan = kind === "van";
+  const isLori = kind === "lori";
   const fit = useMemo(() => playerCarFit(activeId), [activeId]);
   const url = carFitModelUrl(fit.model);
   const { scene } = useGLTF(assetUrl(url));
   // Trafik turut membaca GLB dalam cache; jangan pindahkan nod sumber ke van pemain.
-  const parts = useMemo(() => findCarParts(scene.clone()), [scene]);
+  const parts = useMemo(() => {
+    const parts = findCarParts(scene.clone());
+    if (isLori) {
+      const [x, y, z] = fit.scale;
+      for (const wheel of parts.wheels) {
+        if (!wheel) continue;
+        wheel.position.set(wheel.position.x * x, wheel.position.y * y, wheel.position.z * z);
+        wheel.scale.set(x, y, y);
+      }
+    }
+    return parts;
+  }, [fit, isLori, scene]);
+  const wheelMeshes = parts.wheels.map((wheel, i) =>
+    wheel && parts.wheelMaterial ? (
+      <primitive key={WHEEL_NAMES[i]} object={wheel} material={parts.wheelMaterial} />
+    ) : null,
+  );
 
   // Geometri berskala: satu kumpulan induk menskala keseluruhan scene GLB.
   const wheelRadius = WHEEL_RADIUS_NATIVE * fit.scale[1];
@@ -116,13 +186,12 @@ export function PlayerCar() {
         {parts.body && <primitive object={parts.body} castShadow />}
         {isVan && parts.door && <primitive object={parts.door} castShadow />}
         {/* Roda: nod GLB asal dipaparkan (position kekal dari GLB). */}
-        {parts.wheels.map((wheel, i) =>
-          wheel && parts.wheelMaterial ? (
-            <primitive key={WHEEL_NAMES[i]} object={wheel} material={parts.wheelMaterial} />
-          ) : null,
-        )}
+        {!isLori && wheelMeshes}
       </group>
-      {isVan ? (
+      {isLori && wheelMeshes}
+      {isLori ? (
+        <TruckPallets deckY={0.5 * fit.scale[1]} />
+      ) : isVan ? (
         /* Pelan 042 E.3: identiti van = jalur amber di sisi badan, bukan kotak bumbung. */
         <group name="van-side-stripes">
           {[-1, 1].map((side) => (
@@ -155,3 +224,4 @@ const FRAME_DT_MAX = 0.05;
 useGLTF.preload(assetUrl("/models/car-kit/hatchback-sports.glb"));
 useGLTF.preload(assetUrl("/models/car-kit/sedan.glb"));
 useGLTF.preload(assetUrl("/models/car-kit/delivery.glb"));
+useGLTF.preload(assetUrl("/models/car-kit/delivery-flat.glb"));

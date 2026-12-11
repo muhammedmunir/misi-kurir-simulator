@@ -12,6 +12,7 @@ import { MOTOR_START } from "@/components/3d/player/constants";
 import { generateBulkInbound } from "@/delivery/bulk";
 import type { CustomerMood } from "@/delivery/customer";
 import { createPacket } from "@/delivery/packet";
+import { generatePalletInbound, isPallet, palletBatchFor } from "@/delivery/pallet";
 import { createSession } from "@/lib/delivery-system";
 import { findNearbyInteractable } from "@/lib/delivery-utils";
 import {
@@ -27,6 +28,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import type { ManifestSummary } from "@/types/delivery";
+import { carBody, carExitPosition } from "@/vehicles/car";
 import { SCOOTER_ID, modelOf } from "@/vehicles/catalog";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
@@ -80,7 +82,7 @@ export interface MksState {
   /** Panel gudang/handover masih terbuka? `interactPaused` menyekat butang E. */
   panelOpen: boolean;
   actionLabel: string;
-  cargo: { id: string; status: string; target: string; cod: number }[];
+  cargo: { id: string; status: string; target: string; cod: number; pallet?: true }[];
   summary: ManifestSummary | null;
   /** Kedudukan watak (atau motor semasa memandu); y = 0 bermaksud di atas tanah. */
   pos: { x: number; y: number; z: number };
@@ -140,6 +142,7 @@ export interface MksTestApi {
   parkAt(zoneId: string): void;
   miniParcelGrip(): ReturnType<typeof readMiniParcelGrip>;
   prepareBulkCarry(): void;
+  preparePallets(zoneId: string, count: number): void;
   bulkGrip(): ReturnType<typeof readBulkGrip>;
   /**
    * Jarak tapak kaki kurier ke pedal basikal (dev, e2e 041d): `left`/`right`
@@ -266,6 +269,7 @@ export function createTestApi(): MksTestApi {
           id: p.id,
           status: p.status,
           target: session.targets[p.id] ?? "",
+          ...(isPallet(p) ? { pallet: true as const } : {}),
           cod: p.paymentMethod === "cod" ? p.codAmount : 0,
         })),
         summary: session.summary ?? null,
@@ -283,6 +287,10 @@ export function createTestApi(): MksTestApi {
       }
       const motor = getWorldState().motor;
       restoreWorld({ pos: zone.position, onFoot: true, motor });
+      const { pos } = getWorldState();
+      const delivery = useDeliveryStore.getState();
+      delivery.setPlayerPosition(pos);
+      delivery.setNearbyZone(findNearbyInteractable(pos, zones));
     },
 
     goToMotor(): void {
@@ -521,6 +529,48 @@ export function createTestApi(): MksTestApi {
       delivery.setNearbyZone(zone);
       delivery.takeFromMotor(motor, now);
       if (!useDeliveryStore.getState().session.carry?.includes(id)) throw new Error("Kotak pukal tidak di tangan");
+    },
+    preparePallets(zoneId, count) {
+      const delivery = useDeliveryStore.getState();
+      const zone = delivery.zones.find((z) => z.id === zoneId && z.areaCode === "industri");
+      const warehouse = delivery.zones.find((z) => z.type === "pickup");
+      const dock = zone?.parking;
+      const id = "lori-kargo";
+      const truck = modelOf(id);
+      if (!zone || !dock || !warehouse || !truck) throw new Error("Zon ujian palet tidak wujud");
+      if (!Number.isInteger(count) || count < 1 || count > palletBatchFor(truck))
+        throw new Error("Bilangan palet ujian tidak sah");
+
+      restoreWorld({ pos: warehouse.position, onFoot: true, motor: { ...warehouse.position, heading: 0 } });
+      delivery.setPlayerPosition(warehouse.position);
+      delivery.setNearbyZone(warehouse);
+      const game = useGameStateStore.getState();
+      if (!game.vehicles.some((v) => v.id === id && v.owned)) {
+        if ((game.player?.money ?? 0) < truck.price) api.setMoney(truck.price);
+        if ((game.player?.level ?? 0) < (truck.minLevel ?? 0)) api.addXP(50000);
+        api.beliKenderaan(id);
+      }
+      if (useGameStateStore.getState().activeVehicleId !== id) api.gunaKenderaan(id);
+
+      const now = Date.now();
+      const { packets, targets } = generatePalletInbound(count, [zone], warehouse.name, delivery.deps, now);
+      useDeliveryStore.setState({ session: { ...createSession(), inbound: packets, targets } });
+      delivery.setNearbyZone(warehouse);
+      delivery.interact(now, { onFoot: true, vehicle: "lori" });
+      for (const packet of packets) {
+        delivery.scan(packet.id, now);
+        delivery.load(packet.id, now);
+      }
+      delivery.dispatch(now);
+      const { session } = useDeliveryStore.getState();
+      if (session.phase !== "delivering" || session.cargo.length !== count)
+        throw new Error("Manifest palet ujian tidak lengkap");
+
+      const motor = { x: dock.x, z: dock.z, heading: Math.PI };
+      restoreWorld({ pos: carExitPosition(motor, carBody("lori")), onFoot: true, motor });
+      const { pos } = getWorldState();
+      delivery.setPlayerPosition(pos);
+      delivery.setNearbyZone(findNearbyInteractable(pos, delivery.zones));
     },
     pedalGap: readPedalGap,
     rigProportions: readRigProportions,

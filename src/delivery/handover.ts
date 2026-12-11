@@ -5,7 +5,7 @@ import { canCollectCustomerCod } from "@/delivery/customer";
 import { EXPRESS_MULTIPLIER, expressOutcome, reputationBonusPercent, rewardWithBonuses } from "@/delivery/express";
 import { closeManifest, isCarrying } from "@/delivery/manifest";
 import { transition } from "@/delivery/packet";
-import { DELIVERY_ZONES } from "@/lib/delivery-system";
+import { zoneById } from "@/lib/delivery-system";
 import { formatRinggit } from "@/lib/utils";
 import type { DeliveryResult, DeliverySession } from "@/types/delivery";
 import type { Packet } from "@/types/game";
@@ -85,10 +85,6 @@ function settlePhase(session: DeliverySession): DeliverySession {
   return { ...next, phase: "returning" };
 }
 
-function lookupZone(id: string) {
-  return DELIVERY_ZONES.find((z) => z.id === id);
-}
-
 // ── Public pure functions ─────────────────────────────────────────
 
 /** Mark proof as taken. */
@@ -118,7 +114,7 @@ export function completeHandover(
   }
 
   const h = session.handover;
-  const mood = h.mood ?? (lookupZone(h.zoneId)?.receiverHome === false ? "absent" : "home");
+  const mood = h.mood ?? (zoneById(h.zoneId)?.receiverHome === false ? "absent" : "home");
   const titip = mood === "absent" && h.neighbourAvailable === true;
 
   if (mood === "refuse") {

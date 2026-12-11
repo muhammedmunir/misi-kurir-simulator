@@ -15,6 +15,7 @@ const GLB_NATIVE_SIZE: Readonly<Record<string, Readonly<{ w: number; h: number; 
   "car-kit/sedan": { w: 1.5, h: 1.3, d: 2.55 },
   // Diukur pada public/models/car-kit/delivery.glb (Pelan 042).
   "car-kit/delivery": { w: 1.5, h: 1.65, d: 3.25 },
+  "car-kit/delivery-flat": { w: 1.5, h: 1.35, d: 3.25 },
 };
 
 /** Id kenderaan katalog → kunci `trafficCarSize()`. */
@@ -22,6 +23,7 @@ const CAR_FIT: Readonly<Record<string, string>> = {
   "hatchback-13": "car-kit/hatchback-sports",
   "sedan-16": "car-kit/sedan",
   "van-kargo": "car-kit/delivery",
+  "lori-kargo": "car-kit/delivery-flat",
 };
 
 /** Laluan GLB mengikut kunci model trafik. */

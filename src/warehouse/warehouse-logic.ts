@@ -2,6 +2,7 @@ import { isBulk } from "@/delivery/bulk";
 import { EXPRESS_MIN_REPUTATION } from "@/delivery/express";
 import { type CargoLimits, createManifest, loadPacket } from "@/delivery/manifest";
 import { advance, createPacket } from "@/delivery/packet";
+import { isPallet } from "@/delivery/pallet";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 import type { VehicleModel } from "@/vehicles/catalog";
@@ -108,6 +109,8 @@ const LOAD_ERRORS: Record<string, string> = {
 
 /** Mesej muatan ikut kenderaan (Pelan 042): van menyebut van, bukan kotak motor. */
 function loadErrorsFor(vehicleName: string): Record<string, string> {
+  if (vehicleName === "lori")
+    return { ...LOAD_ERRORS, over_weight: "Melebihi had berat lori", over_volume: "Tiada ruang dalam lori" };
   if (vehicleName !== "van") return LOAD_ERRORS;
   return { ...LOAD_ERRORS, over_weight: "Melebihi had berat van", over_volume: "Tiada ruang dalam van" };
 }
@@ -124,6 +127,7 @@ export function loadOntoVehicle(
   if (!canEditLoad(s)) return { ok: false, error: "Tidak boleh memuat semasa penghantaran" };
   const p = s.inbound.find((x) => x.id === packetId);
   if (!p) return { ok: false, error: "Parsel tiada di gudang" };
+  if (isBulk(p) && vehicleName === "lori") return { ok: false, error: "Perlu van" };
   const manifest = s.manifest ?? createManifest(createId(), now);
   const r = loadPacket(manifest, p, limits, now);
   if (!r.ok) return { ok: false, error: loadErrorsFor(vehicleName)[r.error] };
@@ -145,7 +149,7 @@ export function dispatch(s: DeliverySession, now: number): Outcome {
   const cargo = s.cargo.map((p) => advance(p, ["in_transit", "out_for_delivery"], "Keluar untuk penghantaran", now));
   // Kurier mengangkat semua parsel yang dimuat; mesti diletak dalam motor sebelum menunggang.
   // Pelan 042: kotak pukal terlalu besar untuk diangkat — kekal dalam van.
-  const carry = cargo.filter((p) => !isBulk(p)).map((p) => p.id);
+  const carry = cargo.filter((p) => !isBulk(p) && !isPallet(p)).map((p) => p.id);
   return { ok: true, session: { ...s, phase: "delivering", cargo, panelOpen: false, carry } };
 }
 

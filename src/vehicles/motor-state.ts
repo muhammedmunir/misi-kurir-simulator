@@ -53,6 +53,21 @@ export interface ParkingCheck {
   proper: boolean;
 }
 
+export function fitsParkingBox(
+  motor: { x: number; z: number; heading?: number },
+  box: Rect,
+  body?: { width: number; length: number },
+): boolean {
+  if (!body) return isInRect(motor, box);
+  const heading = motor.heading ?? 0;
+  const sin = Math.abs(Math.sin(heading));
+  const cos = Math.abs(Math.cos(heading));
+  return (
+    Math.abs(motor.x - box.x) + (body.width * cos + body.length * sin) / 2 <= box.halfX &&
+    Math.abs(motor.z - box.z) + (body.width * sin + body.length * cos) / 2 <= box.halfZ
+  );
+}
+
 /** How close to a box still counts as "parked at that address" (for the warning). */
 const NEAR_BOX = 12;
 
@@ -61,11 +76,12 @@ const NEAR_BOX = 12;
  * anywhere else returns `{ zoneId: null, proper: true }`.
  */
 export function checkParking(
-  motor: { x: number; z: number },
+  motor: Parameters<typeof fitsParkingBox>[0],
   boxes: readonly { zoneId: string; box: Rect }[],
+  body?: Parameters<typeof fitsParkingBox>[2],
 ): ParkingCheck {
   for (const { zoneId, box } of boxes) {
-    if (isInRect(motor, box)) return { zoneId, proper: true };
+    if (fitsParkingBox(motor, box, body)) return { zoneId, proper: true };
   }
   for (const { zoneId, box } of boxes) {
     if (distanceTo(motor, box) <= NEAR_BOX) return { zoneId, proper: false };

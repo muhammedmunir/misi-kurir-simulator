@@ -48,13 +48,15 @@ export type MotorInput = {
  * (0.7 × kadar motor) dan undur lebih laju (6 m/s). `"van"`: seperti kereta
  * tetapi belok lebih lebar lagi (0.55 × kadar motor) — van lebih memberat.
  */
-export type Chassis = "motor" | "kereta" | "van";
+export type Chassis = "motor" | "kereta" | "van" | "lori";
 
 /** Pelarasan casis kereta; semua nilai motor ialah 1 / 0 seperti asal. */
 const CAR_CHASSIS = { turnScale: 0.7, maxReverse: 6, lean: 0 } as const;
 
 /** Pelarasan casis van (Pelan 042): belok lebih lebar daripada kereta. */
 const VAN_CHASSIS = { turnScale: 0.55, maxReverse: 6, lean: 0 } as const;
+
+const LORI_CHASSIS = { turnScale: 0.4, maxReverse: 5 } as const;
 
 const approach = (cur: number, target: number, rate: number, dt: number) =>
   cur + (target - cur) * (1 - Math.exp(-rate * dt));
@@ -73,11 +75,11 @@ export function stepMotor(
 ): MotorPhysState {
   const P = MOTOR_PHYS;
   const car = chassis !== "motor";
-  const chassisCfg = chassis === "van" ? VAN_CHASSIS : CAR_CHASSIS;
+  const chassisCfg = chassis === "lori" ? LORI_CHASSIS : chassis === "van" ? VAN_CHASSIS : CAR_CHASSIS;
   const maxReverse = car ? chassisCfg.maxReverse : P.maxReverse;
   const maxSpeed = P.maxSpeed * speedFactor;
   const accelerationScale = speedFactor * accelFactor;
-  const brakeFactor = raining ? 0.8 : 1;
+  const brakeFactor = (raining ? 0.8 : 1) * (chassis === "lori" ? 0.75 : 1);
   let speed = s.speed;
 
   // ── Laju ──

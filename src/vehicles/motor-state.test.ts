@@ -88,3 +88,11 @@ describe("checkParking — kotak alamat sebenar", () => {
     expect(checkParking({ x: 2, z: 2 }, PARKING_BOXES)).toEqual({ zoneId: null, proper: true });
   });
 });
+
+it("menilai lebar dan panjang lori apabila pusatnya masih di dalam dok", () => {
+  const dock = [{ zoneId: "kilang", box: { x: 200, z: -105, halfX: 5, halfZ: 5 } }];
+  const body = { width: 2.3, length: 6.6 };
+  expect(checkParking(motorAt(200, -105), dock, body)).toEqual({ zoneId: "kilang", proper: true });
+  expect(checkParking(motorAt(200, -102), dock, body)).toEqual({ zoneId: "kilang", proper: false });
+  expect(checkParking(motorAt(200, -102, Math.PI / 2), dock, body)).toEqual({ zoneId: "kilang", proper: true });
+});

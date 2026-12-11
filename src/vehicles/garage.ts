@@ -11,8 +11,8 @@ function recordFor(model: VehicleModel, owned: boolean): Vehicle {
         ? "basikal"
         : model.kind === "kereta"
           ? "kereta"
-          : model.kind === "van"
-            ? "van"
+          : model.kind === "van" || model.kind === "lori"
+            ? model.kind
             : model.energy === "petrol"
               ? "bebek"
               : "matic",
@@ -74,10 +74,13 @@ export function buyVehicle(
   vehicles: readonly Vehicle[],
   money: number,
   id: string,
+  level = 1,
 ): { ok: true; vehicles: Vehicle[]; money: number } | Extract<Decision, { ok: false }> {
   const model = modelOf(id);
   if (!model) return { ok: false, reason: "Model tidak wujud" };
   if (activeVehicleOf(vehicles, id)) return { ok: false, reason: "Sudah dimiliki" };
+  if (model.minLevel !== undefined && level < model.minLevel)
+    return { ok: false, reason: `Perlu Lv.${model.minLevel}` };
   if (!Number.isFinite(money) || money < model.price) return { ok: false, reason: "Wang tidak cukup" };
   return {
     ok: true,
