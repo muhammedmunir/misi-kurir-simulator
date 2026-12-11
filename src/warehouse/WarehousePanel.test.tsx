@@ -3,6 +3,7 @@ import { DELIVERY_ZONES, createSession } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { INDUSTRI, testDeps } from "@/test/delivery-fixtures";
+import { advanceCharging } from "@/vehicles/charge-session";
 import { scooterOf } from "@/vehicles/scooter-economy";
 import { generateInbound } from "@/warehouse/warehouse-logic";
 import { act } from "react";
@@ -61,9 +62,15 @@ it("cas penuh dilumpuhkan; cas selepas tunggangan menolak wang dan memulihkan te
   act(() => game().updatePlayer(() => ({ money })));
   expect(button("Cas bateri · RM 1.00").disabled).toBe(false);
   act(() => button("Cas bateri · RM 1.00").click());
-  expect(game().player?.money).toBe(money - 1);
-  expect(scooter()?.fuel).toBe(5);
-  expect(button("Cas bateri").disabled).toBe(true);
+  expect(game().player?.money).toBe(money);
+  expect(scooter()?.fuel).toBe(4);
+  expect(button("Berhenti cas")).toBeDefined();
+  act(() => advanceCharging(0.25));
+  expect(game().player?.money).toBeCloseTo(money - 0.0375, 6);
+  expect(scooter()?.fuel).toBeCloseTo(4.0375, 6);
+  act(() => button("Tutup").click());
+  act(() => advanceCharging(0.25));
+  expect(scooter()?.fuel).toBeCloseTo(4.0375, 6);
 });
 
 it("memaparkan kesan, membeli sekali setiap klik dan mengunci dana kurang atau tahap maksimum", () => {

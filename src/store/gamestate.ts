@@ -14,6 +14,7 @@ import { formatRinggit, generateId } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import type { Delivery, GameSettings, Manifest, Player, Vehicle } from "@/types/game";
 import { PETROL_PRICE_PER_L, SCOOTER_ID, modelOf } from "@/vehicles/catalog";
+import { chargeTick, swapCost } from "@/vehicles/charging";
 import { consumeEnergy, lowEnergyPercent, refillCost } from "@/vehicles/energy";
 import { activeVehicleOf, buyVehicle, canSwitchVehicle, newGameVehicles } from "@/vehicles/garage";
 import { SCOOTER_BASE_ACCEL, type ScooterUpgradeKind, applyScooterUpgrade } from "@/vehicles/scooter-economy";
@@ -209,6 +210,8 @@ interface GameState {
   spendMoney: (amount: number, vehicle?: Vehicle) => boolean;
   drainActive: (metres: number) => boolean;
   refillActive: (partial?: boolean) => boolean;
+  chargeActive: (rate: number, dt: number) => number;
+  swapBattery: () => { ok: true; cost: number } | { ok: false; reason: string };
   buyVehicle: (id: string) => ReturnType<typeof canSwitchVehicle>;
   switchVehicle: (id: string) => ReturnType<typeof canSwitchVehicle>;
   buyScooterUpgrade: (kind: ScooterUpgradeKind) => boolean;
@@ -393,15 +396,49 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     const { vehicles, activeVehicleId, player } = get();
     const vehicle = activeVehicleOf(vehicles, activeVehicleId);
     const model = modelOf(activeVehicleId);
-    if (!player || !vehicle || !model || model.energy === "manusia") return false;
+    if (!player || !vehicle || model?.energy !== "petrol") return false;
     const capacity = vehicle.specs.fuelCapacity;
     if (vehicle.fuel >= capacity) return false;
     const cost = refillCost(model, vehicle.fuel, capacity);
     if (player.money >= cost) return get().spendMoney(cost, { ...vehicle, fuel: capacity });
     const budget = Math.min(player.money, Math.floor(player.money * 100 + 1e-9) / 100);
     if (!partial || budget <= 0) return false;
-    const unitPrice = model.energy === "petrol" ? PETROL_PRICE_PER_L : 1;
-    return get().spendMoney(budget, { ...vehicle, fuel: Math.min(capacity, vehicle.fuel + budget / unitPrice) });
+    return get().spendMoney(budget, {
+      ...vehicle,
+      fuel: Math.min(capacity, vehicle.fuel + budget / PETROL_PRICE_PER_L),
+    });
+  },
+
+  chargeActive: (rate, dt) => {
+    const { vehicles, activeVehicleId, player } = get();
+    const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+    if (!player || !vehicle || modelOf(activeVehicleId)?.energy !== "elektrik") return 0;
+    const { fuel, cost } = chargeTick({
+      fuel: vehicle.fuel,
+      capacity: vehicle.specs.fuelCapacity,
+      money: player.money,
+      rate,
+      dt,
+    });
+    if (cost > 0)
+      set({
+        vehicles: vehicles.map((v) => (v === vehicle ? { ...v, fuel } : v)),
+        player: { ...player, money: player.money - cost, updatedAt: Date.now() },
+      });
+    return cost;
+  },
+
+  swapBattery: () => {
+    const { vehicles, activeVehicleId, player } = get();
+    const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+    if (!player || !vehicle || modelOf(activeVehicleId)?.energy !== "elektrik")
+      return { ok: false, reason: "Perlu kenderaan elektrik" };
+    const capacity = vehicle.specs.fuelCapacity;
+    if (vehicle.fuel >= capacity) return { ok: false, reason: "Bateri sudah penuh" };
+    const cost = swapCost(vehicle.fuel, capacity);
+    return get().spendMoney(cost, { ...vehicle, fuel: capacity })
+      ? { ok: true, cost }
+      : { ok: false, reason: "Wang tidak cukup" };
   },
 
   buyScooterUpgrade: (kind) => {

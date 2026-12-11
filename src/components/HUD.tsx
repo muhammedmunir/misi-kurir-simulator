@@ -16,6 +16,7 @@ import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
+import { useCharging } from "@/vehicles/charge-session";
 import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
@@ -56,7 +57,8 @@ export function HUD() {
   const session = useDeliveryStore((s) => s.session);
   const panelOpen = useDeliveryStore((s) => s.session.panelOpen);
   const fuelOpen = useFuelStation((s) => s.station !== null);
-  const otherPanelOpen = panelOpen || fuelOpen || !!session.handover;
+  const chargeOpen = useCharging((s) => s.station !== null);
+  const otherPanelOpen = panelOpen || fuelOpen || chargeOpen || !!session.handover;
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const energy = vehicle && modelOf(vehicle.id)?.energy;
   const kind = vehicle && modelOf(vehicle.id)?.kind;

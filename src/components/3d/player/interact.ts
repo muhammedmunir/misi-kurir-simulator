@@ -12,6 +12,8 @@ import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
+import { useCharging } from "@/vehicles/charge-session";
+import { chargeStationAt } from "@/vehicles/charge-stations";
 import { pumpFor, useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { canMount } from "@/vehicles/motor-state";
@@ -35,6 +37,7 @@ function interactPaused(): boolean {
     playerMutable.transition ||
     isProfileOpen() ||
     useFuelStation.getState().station ||
+    useCharging.getState().station ||
     handoverPreview ||
     session.panelOpen ||
     session.handover ||
@@ -52,7 +55,17 @@ function availablePump() {
   return pumpFor(playerMutable.pos, {
     full: vehicle.fuel >= vehicle.specs.fuelCapacity,
     human: model.energy === "manusia",
+    electric: model.energy === "elektrik",
   });
+}
+
+function availableCharger() {
+  if (!playerMutable.onFoot || !canMount(playerMutable.pos, playerMutable.motor)) return undefined;
+  const { vehicles, activeVehicleId } = useGameStateStore.getState();
+  const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+  if (modelOf(activeVehicleId)?.energy !== "elektrik" || !vehicle || vehicle.fuel >= vehicle.specs.fuelCapacity)
+    return undefined;
+  return chargeStationAt(playerMutable.motor);
 }
 
 /** Keadaan butang tindakan untuk HUD: label dan sama ada butang boleh ditekan. */
@@ -69,6 +82,7 @@ export function readActionButton(): ButtonInfo {
       onFoot: playerMutable.onFoot,
       nearMotor: playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),
       atPump: !!availablePump(),
+      atCharger: availableCharger()?.kind,
       vehicle: vehicleLabel(),
       speed: playerMutable.motor.speed,
       carrying: inHand(session).length > 0,
@@ -102,6 +116,12 @@ export function performInteract(): void {
       store.takeFromMotor({ x: playerMutable.motor.x, z: playerMutable.motor.z }, now);
       return;
     }
+  }
+  const charger = availableCharger();
+  if (charger) {
+    flushVehicleDistance();
+    useCharging.setState({ station: charger, charging: false, spent: false });
+    return;
   }
   const station = availablePump();
   if (station) {

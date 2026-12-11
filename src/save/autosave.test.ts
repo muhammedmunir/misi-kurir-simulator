@@ -3,6 +3,7 @@ import { createSession } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { SHOP, deliveringTo } from "@/test/delivery-fixtures";
+import { advanceCharging, stopCharging, useCharging } from "@/vehicles/charge-session";
 import { expect, it, vi } from "vitest";
 import { pauseAutosave, resumeAutosave, startAutosave } from "./autosave";
 import type { SaveBackend } from "./backend";
@@ -247,11 +248,15 @@ it("menyimpan bateri dan wang selepas cas dan naik taraf, bukan setiap susutan",
   try {
     game.drainActive(4000);
     expect(await backend.read()).toBeNull();
-    expect(game.refillActive()).toBe(true);
-    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 1 } });
-    expect(await savedScooter()).toHaveProperty("fuel", 5);
+    useDeliveryStore.setState((s) => ({ session: { ...s.session, panelOpen: true } }));
+    useCharging.setState({ charging: true });
+    advanceCharging(0.25);
+    expect(await backend.read()).toBeNull();
+    stopCharging();
+    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 0.0375 } });
+    expect(await savedScooter()).toHaveProperty("fuel", 4.0375);
     expect(game.buyScooterUpgrade("kapasiti")).toBe(true);
-    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 121 } });
+    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 120.0375 } });
     expect(await savedScooter()).toHaveProperty("specs.cargoCapacity", 26);
   } finally {
     stop();

@@ -1,3 +1,4 @@
+import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { canMount } from "@/vehicles/motor-state";
 import { isIndustrialPosition } from "@/world/industrial";
@@ -41,6 +42,7 @@ export function restoreWorld(w: WorldState): void {
   const s = playerMutable;
   s.miniPickupStarted = Number.NEGATIVE_INFINITY;
   useFuelStation.setState({ station: null });
+  useCharging.setState({ station: null, charging: false, spent: false });
   s.vehicleMetres = 0;
   s.transition = null;
   s.onFoot = w.onFoot;

@@ -13,10 +13,9 @@ export function FuelPanel() {
   if (!station) return null;
   const model = vehicle && modelOf(vehicle.id);
   const parked = stationWithin(getWorldState().motor) === station;
-  const service = vehicle && model && model.energy !== "manusia";
+  const service = vehicle && model && model.energy === "petrol";
   const cost = service ? refillCost(model, vehicle.fuel, vehicle.specs.fuelCapacity) : 0;
   const full = service && vehicle.fuel >= vehicle.specs.fuelCapacity;
-  const action = model?.energy === "elektrik" ? "Cas" : "Isi minyak";
   return (
     <section className="wh-panel" aria-labelledby="fuel-title">
       <header className="wh-panel__head">
@@ -39,7 +38,7 @@ export function FuelPanel() {
       {!parked ? (
         <output className="wh-panel__msg">Bawa kenderaan ke pam</output>
       ) : !service ? (
-        <p>Basikal tidak memerlukan minyak atau cas.</p>
+        <p>Kenderaan ini tidak menggunakan petrol.</p>
       ) : (
         <>
           <p>
@@ -55,7 +54,7 @@ export function FuelPanel() {
                 useGameStateStore.getState().refillActive(true);
             }}
           >
-            {action}
+            Isi minyak
             {money < cost
               ? ` separa · ${formatRinggit(Math.floor(money * 100 + 1e-9) / 100)}`
               : ` · ${formatRinggit(cost)}`}

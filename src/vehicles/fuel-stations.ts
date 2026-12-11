@@ -20,8 +20,11 @@ function stationAtPump(point: Point) {
   );
 }
 
-export function pumpFor(point: Point, { full, human }: { full: boolean; human: boolean }) {
-  return full || human ? undefined : stationAtPump(point);
+export function pumpFor(
+  point: Point,
+  { full, human, electric }: { full: boolean; human: boolean; electric?: boolean },
+) {
+  return full || human || electric ? undefined : stationAtPump(point);
 }
 
 export const useFuelStation = create<{ station: FuelStation | null }>(() => ({ station: null }));

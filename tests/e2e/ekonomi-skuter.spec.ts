@@ -161,10 +161,15 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
     await charge.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${proof}/cas-${name}.png` });
   }
+  const beforeCharge = (await state())?.scooter?.fuel ?? Number.NaN;
   await charge.click();
-  await expect(charge).toBeDisabled();
-  expect((await state())?.scooter?.fuel).toBe(initial.scooter?.fuel);
-  expect((await state())?.money).toBeCloseTo(initial.money! - cost, 2);
+  const stopCharge = panel.getByRole("button", { name: "Berhenti cas" });
+  await expect(stopCharge).toBeVisible();
+  await expect.poll(async () => (await state())?.scooter?.fuel).toBeGreaterThan(beforeCharge);
+  await stopCharge.click();
+  const afterCharge = await state();
+  expect(afterCharge?.scooter?.fuel).toBeLessThan(initial.scooter?.fuel ?? 0);
+  expect(afterCharge?.money).toBeCloseTo(initial.money! - (afterCharge!.scooter!.fuel - beforeCharge), 5);
 
   await page.evaluate(() => window.__mks?.prepareWorkshopCargo());
   await panel.getByRole("button", { name: "Isihan", exact: true }).click();
