@@ -3,7 +3,10 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, testInfo) => {
-  await page.goto(`/?touch=${isMobile ? 1 : 0}`, { waitUntil: "domcontentloaded" });
+  const capture = process.env.CAPTURE_MOTOR === "1";
+  // Hadkan kerja raster SwiftShader; pengukuran peralihan tidak bergantung pada resolusi.
+  if (!isMobile && !capture) await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto("/?touch=1", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
@@ -13,7 +16,6 @@ test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, t
 
   await page.evaluate(() => window.__mks!.prepareScooterRide());
 
-  const capture = process.env.CAPTURE_MOTOR === "1";
   const cdp = isMobile || capture ? await page.context().newCDPSession(page) : null;
   const images: string[] = [];
   if (capture && cdp) {
@@ -43,22 +45,23 @@ test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, t
       await page.keyboard.up("KeyW");
     }
   };
-  /**
-   * Brek tangan: `PointerEvent` sintetik pada butang BREK.
-   *
-   * Brek tangan (`handBrake`) mengunci laju tepat pada 0 melalui `towardZero`,
-   * sedangkan brek kaki (S) bertukar menjadi pecut undur di bawah 0.3 m/s.
-   * Dihantar secara sintetik (bukan `tap()`/CDP) supaya sama untuk desktop dan
-   * sentuh tanpa bergantung pada tangkapan pointer.
-   */
-  const brake = (on: boolean) =>
-    page.evaluate((pressed) => {
-      const button = document.querySelector<HTMLButtonElement>(".touch-btn--brake");
-      if (!button) throw new Error("Butang BREK tidak wujud");
-      button.dispatchEvent(
-        new PointerEvent(pressed ? "pointerdown" : "pointerup", { bubbles: true, isPrimary: true, button: 0 }),
-      );
-    }, on);
+  const brakeButton = page.locator(".touch-btn--brake");
+  // setPointerCapture memerlukan penuding aktif; PointerEvent sintetik tidak menciptanya.
+  const releaseBrake = async () => {
+    if (isMobile && cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    else await page.mouse.up();
+  };
+  const pressBrake = async () => {
+    if (isMobile && cdp) {
+      const box = await brakeButton.boundingBox();
+      if (!box) throw new Error("Butang BREK tidak kelihatan");
+      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [center] });
+    } else {
+      await brakeButton.hover();
+      await page.mouse.down();
+    }
+  };
   const action = async () => {
     if (isMobile) await page.locator(".touch-btn--action").tap();
     else await page.keyboard.press("KeyE");
@@ -265,11 +268,13 @@ test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, t
   // (diukur −0.142 m/s) dan `motorSpeed` tidak pernah tepat 0. Brek tangan
   // (`handBrake` 30 m/s², `towardZero`) mengunci laju tepat pada 0 — itulah
   // kelakuan yang diluluskan kontrak 009 ("butang BREK memberhentikan motor").
-  // Butang BREK dihantar sebagai `PointerEvent` sintetik supaya sama untuk
-  // desktop dan sentuh, tanpa bergantung pada tangkapan pointer CDP.
-  await brake(true);
-  await expect.poll(async () => (await state())?.motorSpeed ?? -1, { timeout: 30_000 }).toBe(0);
-  await brake(false);
+  await pressBrake();
+  try {
+    await expect(brakeButton).toHaveAttribute("data-active", "true");
+    await expect.poll(async () => (await state())?.motorSpeed ?? -1, { timeout: 30_000 }).toBe(0);
+  } finally {
+    await releaseBrake();
+  }
   await expect.poll(async () => (await state())?.actionLabel).toBe("TURUN MOTOR");
   await expect.poll(async () => (await state())?.motorSpeed).toBe(0);
   await checkTransition("dismounting");

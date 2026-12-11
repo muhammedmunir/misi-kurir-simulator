@@ -12,8 +12,8 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   // tidak cukup. Selaras dengan muat-semula-segera (180 s) dan kerjaya-misi (120 s).
   test.setTimeout(180_000);
   // Ujian ekonomi tidak memerlukan resolusi desktop penuh untuk menguji input dan fizik.
-  if (!isMobile && !capture) await page.setViewportSize({ width: 800, height: 450 });
-  await page.goto(`/?touch=${isMobile ? 1 : 0}`, { waitUntil: "domcontentloaded" });
+  if (!isMobile && !capture) await page.setViewportSize({ width: 640, height: 360 });
+  await page.goto("/?touch=1", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
@@ -130,7 +130,24 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   );
   if (capture) await page.screenshot({ path: `${proof}/hud-bateri-${name}.png` });
 
-  await expect.poll(async () => (await state())?.motorSpeed, { timeout: 15000 }).toBe(0);
+  // Lepas pendikit hanya meluncurkan skuter; tekan BREK sebelum cuba turun.
+  const brake = page.locator(".touch-btn--brake");
+  if (isMobile && cdp) {
+    const box = await brake.boundingBox();
+    if (!box) throw new Error("Butang BREK tidak kelihatan");
+    const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [center] });
+  } else {
+    await brake.hover();
+    await page.mouse.down();
+  }
+  try {
+    await expect(brake).toHaveAttribute("data-active", "true");
+    await expect.poll(async () => (await state())?.motorSpeed, { timeout: 15000 }).toBe(0);
+  } finally {
+    if (isMobile && cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    else await page.mouse.up();
+  }
   await action("TURUN MOTOR");
   await expect.poll(async () => (await state())?.motorTransition).toBeNull();
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
