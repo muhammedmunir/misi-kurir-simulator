@@ -4,6 +4,8 @@ import { isPallet } from "@/delivery/pallet";
 import { pendingCargo } from "@/lib/delivery-system";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
+import { useCharging } from "@/vehicles/charge-session";
+import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { INDUSTRIAL_AREA, INDUSTRIAL_ROAD_WIDTH, industrialRoadTiles, isIndustrialPosition } from "@/world/industrial";
@@ -46,7 +48,8 @@ export function Minimap() {
         handoverPreview !== undefined ||
         session.summary != null ||
         isProfileOpen() ||
-        useFuelStation.getState().station !== null;
+        useFuelStation.getState().station !== null ||
+        useCharging.getState().station !== null;
       if (wrapRef.current) wrapRef.current.style.visibility = hidden ? "hidden" : "visible";
       if (hidden) return;
 
@@ -144,6 +147,24 @@ export function Minimap() {
         ctx.fillRect(x + 3, y - 2, 3, 2);
         ctx.fillStyle = "#28251f";
         ctx.fillRect(x - 3, y - 4, 5, 3);
+      }
+
+      for (const { position, kind } of CHARGE_STATIONS) {
+        const q = proj(position.x, position.z);
+        const x = r + q.x * k;
+        const y = r + q.y * k;
+        ctx.fillStyle = "#a2e6ce";
+        if (kind === "cas") {
+          ctx.fillRect(x - 3, y - 4, 6, 6);
+          ctx.fillRect(x - 2, y - 7, 1.5, 3);
+          ctx.fillRect(x + 0.5, y - 7, 1.5, 3);
+          ctx.fillRect(x - 1, y + 2, 2, 4);
+        } else {
+          ctx.fillRect(x - 5, y - 4, 4, 8);
+          ctx.fillRect(x + 1, y - 4, 4, 8);
+          ctx.fillRect(x - 4, y - 6, 2, 2);
+          ctx.fillRect(x + 2, y - 6, 2, 2);
+        }
       }
 
       // Alamat: amber jika ada parsel menunggu, kelabu jika tidak.
