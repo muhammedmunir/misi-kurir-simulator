@@ -106,15 +106,17 @@ export function CharacterGLB({
   timeScale,
   beforeAnimate,
   afterAnimate,
+  characterSet,
 }: {
   model: CharacterKey;
+  characterSet?: CharacterSet;
   clip?: Clip;
   pickClip?: () => { clip: Clip; timeScale?: number };
   timeScale?: number;
   beforeAnimate?: () => void;
   afterAnimate?: (root: THREE.Object3D, dt: number) => void;
 }) {
-  const set = useCharacterSet((s) => s.id);
+  const set = useCharacterSet((s) => characterSet ?? s.id);
   return (
     <CharacterInstance
       key={`${set}:${model}`}
