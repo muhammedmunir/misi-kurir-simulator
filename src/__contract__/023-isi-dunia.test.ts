@@ -13,6 +13,7 @@ import { worldColliders } from "@/components/3d/world-collision";
 import gameSceneSrc from "@/components/GameScene3D.tsx?raw";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { describe, expect, it } from "vitest";
 
 /** Fail GLB dalam public/models/ (tsconfig tiada jenis Node, jadi guna import.meta.glob dan bukan node:fs). */
@@ -153,7 +154,9 @@ describe("sambungan: perlanggaran, kamera dan render", () => {
 
   it("cameraObstacles() menyertakan setiap placement pejal tinggi (≥ 2 m)", () => {
     const boxes = cameraObstacles();
-    expect(boxes.length).toBe(buildingLayout().length + deliveryLots.length + tall.length);
+    // Pindaan perancang 2026-12-11 (Pelan 043): ditambah satu kotak bagi setiap bangunan kilang.
+    const factories = INDUSTRIAL_ZONES.filter((z) => z.lot).length;
+    expect(boxes.length).toBe(buildingLayout().length + deliveryLots.length + factories + tall.length);
     for (const p of tall) {
       const b = box(p);
       expect(boxes.some((o) => Math.abs(o.minX - b.minX) < 1e-6 && Math.abs(o.maxZ - b.maxZ) < 1e-6)).toBe(true);

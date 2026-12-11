@@ -100,10 +100,18 @@ describe("A — sempadan dunia", () => {
   const boundary = worldBoundary();
   const all = worldColliders();
 
-  it("4 kotak pejal, muka dalam 3 m di luar tepi jalan lingkar (|169|), tebal ≥ 20 m, menutup penjuru", () => {
-    expect(boundary).toHaveLength(4);
+  it("kotak pejal barat, utara dan selatan: muka dalam 3 m di luar tepi jalan lingkar (|169|), tebal ≥ 20 m, menutup penjuru", () => {
+    // Pindaan perancang 2026-12-11 (Pelan 043): sisi timur dibuka ke kawasan industri, jadi
+    // bilangan kotak tidak lagi 4. Tiga sisi lain kekal seperti Pelan 037; sisi timur diuji
+    // melalui tingkah laku (pemanduan di bawah dan kontrak 043).
     const inner = (b: Rect) => Math.min(...[b.minX, b.maxX, b.minZ, b.maxZ].map((v) => Math.abs(v)));
-    for (const b of boundary) {
+    const west = boundary.filter((b) => b.maxX <= -(RING_OUTER + 3) + 1e-6);
+    const north = boundary.filter((b) => b.minZ >= RING_OUTER + 3 - 1e-6 && b.minX < 0);
+    const south = boundary.filter((b) => b.maxZ <= -(RING_OUTER + 3) + 1e-6 && b.minX < 0);
+    expect(west).toHaveLength(1);
+    expect(north).toHaveLength(1);
+    expect(south).toHaveLength(1);
+    for (const b of [...west, ...north, ...south]) {
       expect(inner(b)).toBeCloseTo(RING_OUTER + 3, 6);
       expect(Math.min(b.maxX - b.minX, b.maxZ - b.minZ)).toBeGreaterThanOrEqual(20);
       // Cukup panjang untuk menutup penjuru (169 + 20 di setiap hujung).
@@ -182,7 +190,9 @@ describe("A — sempadan dunia", () => {
   });
 
   it("simpanan lama dengan kedudukan di luar sempadan dimuat masuk ke dalam dunia", () => {
-    restoreWorld({ pos: { x: 195, z: -10 }, onFoot: true, motor: { x: -10, z: 190, heading: 0 } });
+    // Pindaan perancang 2026-12-11 (Pelan 043): (195, −10) kini dalam kawasan industri (sah);
+    // titik timur yang benar-benar di luar dunia ialah utara kawasan industri.
+    restoreWorld({ pos: { x: 195, z: 120 }, onFoot: true, motor: { x: -10, z: 190, heading: 0 } });
     const w = getWorldState();
     for (const v of [w.pos.x, w.pos.z, w.motor.x, w.motor.z]) expect(Math.abs(v)).toBeLessThanOrEqual(RING_OUTER);
     restoreWorld({ pos: { x: 12, z: -30 }, onFoot: true, motor: { x: 14, z: -30, heading: 1 } });

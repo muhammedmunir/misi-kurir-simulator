@@ -15,6 +15,7 @@ import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { NavArrow } from "@/navigation/NavArrow";
 import { useDeliveryStore } from "@/store/delivery";
 import { SHOP, deliveringTo } from "@/test/delivery-fixtures";
+import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -39,7 +40,9 @@ describe("cameraObstacles() — bangunan dan rumah alamat", () => {
   it("satu kotak bagi setiap bangunan bandar dan setiap rumah alamat; gudang tidak termasuk", () => {
     // Pelan 023 (dikemas kini oleh perancang): ditambah placement blok pejal setinggi ≥ 2 m, dilampirkan selepas rumah alamat.
     const tall = blockPlacements().filter((p) => p.solid && p.h >= 2).length;
-    expect(boxes).toHaveLength(buildingLayout().length + deliveryLots.length + tall);
+    // Pindaan perancang 2026-12-11 (Pelan 043): satu kotak bagi setiap bangunan kilang kawasan industri.
+    const factories = INDUSTRIAL_ZONES.filter((z) => z.lot).length;
+    expect(boxes).toHaveLength(buildingLayout().length + deliveryLots.length + factories + tall);
   });
 
   it("kotak bangunan = badan bangunan (lantai hingga bumbung)", () => {
