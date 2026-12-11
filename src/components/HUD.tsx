@@ -4,6 +4,7 @@ import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
 import { ProfilePanel } from "@/delivery/ProfilePanel";
 import { isBulk } from "@/delivery/bulk";
 import { expressDeadline } from "@/delivery/express";
+import { distinctReceiverName } from "@/delivery/receiver-display";
 import { nextTargetZone, pendingCargo } from "@/lib/delivery-system";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
@@ -68,6 +69,7 @@ export function HUD() {
   const hasPacket = pending.length > 0 || session.phase === "loading";
   const nextPacket = pending[0] ?? null;
   const targetZone = nextTargetZone(session);
+  const receiver = nextPacket ? distinctReceiverName(targetZone?.name, nextPacket.receiverName) : null;
   const deadline = nextPacket ? expressDeadline(nextPacket) : null;
   const interactionMessage = session.interactionMessage;
   const completeMessage = session.completeMessage;
@@ -425,7 +427,8 @@ export function HUD() {
             {nextPacket && targetZone && (
               <>
                 <p style={{ fontSize: "11px", color: "#e8e8f0", margin: "0 0 2px" }}>
-                  Seterusnya: {targetZone.name} ({nextPacket.receiverName})
+                  Seterusnya: {targetZone.name}
+                  {receiver ? ` (${receiver})` : ""}
                 </p>
                 <p style={{ fontSize: "11px", color: "#8888a0", margin: "0 0 2px" }}>{nextPacket.trackingNumber}</p>
                 {nextPacket.priority === "express" && (

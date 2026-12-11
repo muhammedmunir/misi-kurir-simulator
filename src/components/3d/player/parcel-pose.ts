@@ -1,3 +1,4 @@
+import { isBulk } from "@/delivery/bulk";
 import { carryKind, inHand } from "@/delivery/carry";
 import { useDeliveryStore } from "@/store/delivery";
 /**
@@ -32,7 +33,8 @@ export function resetParcel(root: Object3D): void {
 export function poseParcel(parcel: Object3D | null, visible: boolean): void {
   if (playerMutable.transition || !parcel?.parent || !visible) return;
   const { session } = useDeliveryStore.getState();
-  const kind = carryKind(inHand(session).length);
+  const held = inHand(session);
+  const kind = session.cargo.some((p) => p.id === held[0] && isBulk(p)) ? "bulk" : carryKind(held.length);
   if (kind === "none") return;
   const root = footRoot;
   if (!root) return;

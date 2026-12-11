@@ -17,6 +17,7 @@ import { CharacterGLB } from "./CharacterGLB";
 import { PlayerCar } from "./PlayerCar";
 import { ScooterGLB } from "./ScooterGLB";
 import { useCharacterSet } from "./character-style";
+import { BULK_BOX_SIZE } from "./parcel-pose";
 import { pickCourierClip } from "./player/clip";
 import { BOX_Y, BOX_Z, MOTOR_START, MOTOR_Y, PLAYER_FRAME_PRIORITY } from "./player/constants";
 import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
@@ -49,6 +50,7 @@ export function PlayerController() {
   const riderOffset = riderOffsetFor(quaternius, bicycle, characterSet === "mini");
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
+  const bulkRef = useRef<Group>(null);
   const parcelRef = useRef<Group>(null);
   const walkingRoot = useRef<Object3D | null>(null);
 
@@ -92,6 +94,7 @@ export function PlayerController() {
         rider: riderRef.current,
         parcel: parcelRef.current,
         boxes: boxRefs.current,
+        bulk: bulkRef.current,
         sack: sackRef.current,
       },
       bicycle,
@@ -133,6 +136,16 @@ export function PlayerController() {
                 </mesh>
               </group>
             ))}
+            <group ref={bulkRef} name="bulk-carry" visible={false}>
+              <mesh name="bulk-box">
+                <boxGeometry args={[...BULK_BOX_SIZE]} />
+                <meshStandardMaterial color="#a77746" roughness={0.9} />
+              </mesh>
+              <mesh position={[0, BULK_BOX_SIZE[1] / 2, 0]}>
+                <boxGeometry args={[0.075, 0.006, BULK_BOX_SIZE[2] + 0.002]} />
+                <meshStandardMaterial color="#d8c8a0" roughness={0.6} />
+              </mesh>
+            </group>
             <group ref={sackRef} scale={[0.42 / 0.68, 0.5, 0.5]} visible={false}>
               <mesh scale={[1, 1.25, 0.85]}>
                 <sphereGeometry args={[0.34, 10, 8]} />

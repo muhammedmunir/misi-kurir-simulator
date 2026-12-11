@@ -140,6 +140,43 @@ export function readMiniParcelGrip() {
   return { maxGap: Math.max(...gaps) };
 }
 
+export function readBulkGrip() {
+  const player = activeScene?.getObjectByName("player");
+  const parcel = player?.getObjectByName("parcel-grip");
+  const bulk = parcel?.getObjectByName("bulk-carry");
+  const box = bulk?.getObjectByName("bulk-box");
+  const left = player?.getObjectByName("tangan-1");
+  const right = player?.getObjectByName("tangan--1");
+  const head = player?.getObjectsByProperty("type", "Bone").find((bone) => bone.name === "head");
+  if (!player?.parent?.visible || !parcel?.visible || !bulk?.visible || !(box instanceof Mesh)) return null;
+  if (!left || !right || !head) return null;
+
+  if (!box.geometry.boundingBox) box.geometry.computeBoundingBox();
+  const bounds = box.geometry.boundingBox;
+  if (!bounds) return null;
+  const scale = box.getWorldScale(new Vector3());
+  const size = bounds.getSize(new Vector3()).multiply(scale);
+  const center = bounds.getCenter(new Vector3());
+  const gap = (hand: Object3D) => {
+    const p = box.worldToLocal(hand.getWorldPosition(new Vector3())).sub(center).multiply(scale);
+    const dx = Math.abs(p.x) - size.x / 2;
+    const dy = Math.abs(p.y) - size.y / 2;
+    const dz = Math.abs(p.z) - size.z / 2;
+    // Di dalam kotak, muka terdekat ialah paksi dengan baki terkecil.
+    if (Math.max(dx, dy, dz) <= 0) return -Math.max(dx, dy, dz);
+    return Math.hypot(Math.max(0, dx), Math.max(0, dy), Math.max(0, dz));
+  };
+  const worldBounds = bounds.clone().applyMatrix4(box.matrixWorld);
+  return {
+    left: gap(left),
+    right: gap(right),
+    boxTop: worldBounds.max.y,
+    boxBottom: worldBounds.min.y,
+    headBottom: head.getWorldPosition(new Vector3()).y,
+    size: size.toArray(),
+  };
+}
+
 type InfoSource = { info: { render: { calls: number; triangles: number } } };
 
 let current: InfoSource | null = null;

@@ -9,8 +9,10 @@ import {
 import { setCameraOverride } from "@/components/3d/camera-override";
 import { type CharacterSet, isCharacterSet, useCharacterSet } from "@/components/3d/character-style";
 import { MOTOR_START } from "@/components/3d/player/constants";
+import { generateBulkInbound } from "@/delivery/bulk";
 import type { CustomerMood } from "@/delivery/customer";
 import { createPacket } from "@/delivery/packet";
+import { createSession } from "@/lib/delivery-system";
 import { findNearbyInteractable } from "@/lib/delivery-utils";
 import {
   LANE_OFFSET,
@@ -35,6 +37,7 @@ import {
   type CameraSample,
   type RigProportion,
   readActiveScene,
+  readBulkGrip,
   readCameraInfo,
   readCameraSamples,
   readMiniParcelGrip,
@@ -136,6 +139,8 @@ export interface MksTestApi {
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
   miniParcelGrip(): ReturnType<typeof readMiniParcelGrip>;
+  prepareBulkCarry(): void;
+  bulkGrip(): ReturnType<typeof readBulkGrip>;
   /**
    * Jarak tapak kaki kurier ke pedal basikal (dev, e2e 041d): `left`/`right`
    * dalam m, `crank` sudut engkol (rad); `null` jika tidak menunggang basikal.
@@ -487,6 +492,36 @@ export function createTestApi(): MksTestApi {
     },
 
     miniParcelGrip: readMiniParcelGrip,
+    bulkGrip: readBulkGrip,
+    prepareBulkCarry() {
+      const { zones, deps } = useDeliveryStore.getState();
+      const zone = zones.find((z) => z.id === "zone-delivery-3");
+      const warehouse = zones.find((z) => z.id === "zone-pickup-1");
+      if (!zone || !warehouse) throw new Error("Zon ujian pukal tidak wujud");
+      api.setCharacterSet("mini");
+      restoreWorld({ pos: warehouse.position, onFoot: true, motor: { ...warehouse.position, heading: 0 } });
+      useDeliveryStore.getState().setNearbyZone(warehouse);
+      if (!useGameStateStore.getState().vehicles.some((v) => v.id === "van-kargo" && v.owned)) {
+        api.setMoney(40000);
+        api.beliKenderaan("van-kargo");
+      }
+      if (useGameStateStore.getState().activeVehicleId !== "van-kargo") api.gunaKenderaan("van-kargo");
+
+      const now = Date.now();
+      const { packets, targets } = generateBulkInbound(1, [zone], warehouse.name, deps, now);
+      const id = packets[0].id;
+      useDeliveryStore.setState({ session: { ...createSession(), inbound: packets, targets } });
+      const delivery = useDeliveryStore.getState();
+      delivery.scan(id, now);
+      delivery.load(id, now);
+      delivery.dispatch(now);
+      const motor = { x: zone.position.x + 2.4, z: zone.position.z, heading: 0 };
+      restoreWorld({ pos: zone.position, onFoot: true, motor });
+      delivery.setPlayerPosition(zone.position);
+      delivery.setNearbyZone(zone);
+      delivery.takeFromMotor(motor, now);
+      if (!useDeliveryStore.getState().session.carry?.includes(id)) throw new Error("Kotak pukal tidak di tangan");
+    },
     pedalGap: readPedalGap,
     rigProportions: readRigProportions,
     renderInfo() {
