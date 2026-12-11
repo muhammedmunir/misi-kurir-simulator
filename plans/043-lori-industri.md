@@ -1,6 +1,6 @@
 # Pelan 043 — Lori + kawasan industri timur
 
-**Status: DILULUSKAN (pemilik, 2026-12-11: model Kenney dimuat turun, kawasan baharu di timur, palet dengan syarat tahap).** Garis dasar: `master` selepas commit pelan ini.
+**Status: SIAP (`master` 1d7f807, 2026-12-11).** Diluluskan pemilik 2026-12-11 (model Kenney dimuat turun, kawasan baharu di timur, palet dengan syarat tahap). Semakan perancang: typecheck, Biome, unit 907/907, kontrak e2e lori + `simpanan-lori` desktop 5/5 diulang sendiri; suite penuh C9 desktop 61 passed, Pixel 7 54 passed, Pages 2 passed. Puncak draw call 95 (desktop) / 77 (Pixel 7 emulasi, had 80). Nit dibawa ke hadapan: pengepala Meja Isihan lori menyebut "unit" untuk isipadu walaupun palet dalam L.
 
 ## Kenapa
 
