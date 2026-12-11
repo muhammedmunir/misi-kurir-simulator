@@ -1,6 +1,6 @@
 # Pelan 042c — Kestabilan suite e2e
 
-**Status: DILULUSKAN (pemilik, 2026-12-11: "buat apa yang patut").** Garis dasar: `master` selepas commit pelan ini. 043 menunggu pelan ini siap.
+**Status: SIAP (master 30d94ce, 2026-12-11).** Punca dalaman kesan flag SwiftShader terhadap kesediaan `renderInfo()` tidak dikenal pasti; tiada kecacatan `RenderInfoProbe` terbukti.
 
 ## Kenapa
 
