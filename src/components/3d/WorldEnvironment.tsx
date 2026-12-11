@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Buildings } from "./Buildings";
+import { ChargeStationMeshes } from "./ChargeStationMeshes";
 import { CityRoads } from "./CityRoads";
 import { FactoryWorkers } from "./FactoryWorkers";
 import { FuelStationMeshes } from "./FuelStationMeshes";
@@ -24,6 +25,7 @@ export function WorldEnvironment() {
       <Buildings />
       <FactoryWorkers />
       <FuelStationMeshes />
+      <ChargeStationMeshes />
     </group>
   );
 }
