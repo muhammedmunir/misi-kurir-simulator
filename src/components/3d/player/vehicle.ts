@@ -59,7 +59,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   const model = modelOf(activeVehicleId);
   // Kereta/van: casis berbeza (tanpa condong, belok lebih lebar) dan badan dua bulatan (Pelan 041/042).
   const carLike = isCarLike(model?.kind);
-  const carBodyOf = model?.kind === "van" ? carBody("van") : undefined;
+  const carBodyOf = model?.kind === "van" || model?.kind === "lori" ? carBody(model.kind) : undefined;
   const next = stepMotor(
     { speed: motor.speed, heading: motor.heading, steer: s.motorSteer, lean: s.motorLean },
     { throttle: input.forward, steer: input.right, handBrake: input.brake },
@@ -71,7 +71,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
           (model.topSpeed / MOTOR_PHYS.maxSpeed) *
           energySpeedFactor(model, consumeEnergy(model, vehicle.fuel, s.vehicleMetres), vehicle.specs.fuelCapacity),
         accelFactor: vehicle.specs.acceleration / SCOOTER_BASE_ACCEL,
-        chassis: model?.kind === "van" ? "van" : carLike ? "kereta" : "motor",
+        chassis: model?.kind === "van" || model?.kind === "lori" ? model.kind : carLike ? "kereta" : "motor",
       },
   );
   motor.speed = next.speed;

@@ -1,17 +1,24 @@
 import { playerState } from "@/components/3d/PlayerController";
 import { ROAD_LINES, ROAD_WIDTH, WORLD_RING } from "@/components/3d/road-tiles";
+import { isPallet } from "@/delivery/pallet";
 import { pendingCargo } from "@/lib/delivery-system";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { INDUSTRIAL_AREA, INDUSTRIAL_ROAD_WIDTH, industrialRoadTiles, isIndustrialPosition } from "@/world/industrial";
 import { useEffect, useRef } from "react";
 import { MINIMAP_RANGE, clampToRadius, toMinimap } from "./minimap-math";
 
+import { deliveryNavPosition } from "./nav";
+
+const INDUSTRIAL_TILES = industrialRoadTiles();
 const EDGE = WORLD_RING + ROAD_WIDTH / 2;
 const TERRAIN = [
   [-250, -250, 250, -EDGE, "#35582e"],
-  [176, -250, 201, 250, "#396c7a"],
+  [176, -250, 201, INDUSTRIAL_AREA.minZ, "#396c7a"],
+  [176, INDUSTRIAL_AREA.maxZ, 201, 250, "#396c7a"],
+  [EDGE, INDUSTRIAL_AREA.minZ, INDUSTRIAL_AREA.maxX, INDUSTRIAL_AREA.maxZ, "#797d74"],
   [-250, EDGE, 176, 250, "#587c32"],
   [-250, -EDGE, -EDGE, EDGE, "#6d7c46"],
 ] as const;
@@ -50,8 +57,8 @@ export function Minimap() {
         canvas.height = Math.round(size * dpr);
       }
       const r = size / 2;
-      const k = r / MINIMAP_RANGE; // piksel per meter
       const p = playerState.getPosition();
+      const k = r / (isIndustrialPosition(p) ? MINIMAP_RANGE * 1.5 : MINIMAP_RANGE);
       const h = playerState.getHeading();
       const proj = (x: number, z: number) => toMinimap({ x, z }, p, h);
 
@@ -108,6 +115,18 @@ export function Minimap() {
       }
       ctx.stroke();
 
+      ctx.lineWidth = INDUSTRIAL_ROAD_WIDTH * k;
+      ctx.beginPath();
+      for (const tile of INDUSTRIAL_TILES) {
+        const dx = tile.axis === "x" ? tile.len / 2 : 0;
+        const dz = tile.axis === "z" ? tile.len / 2 : 0;
+        trace([
+          [tile.x - dx, tile.z - dz],
+          [tile.x + dx, tile.z + dz],
+        ]);
+      }
+      ctx.stroke();
+
       // Gudang.
       const wh = proj(WAREHOUSE.center.x, WAREHOUSE.center.z);
       ctx.fillStyle = "#22c55e";
@@ -128,15 +147,22 @@ export function Minimap() {
       }
 
       // Alamat: amber jika ada parsel menunggu, kelabu jika tidak.
-      const targets = new Set(pendingCargo(session).map((pk) => session.targets[pk.id]));
+      const pending = pendingCargo(session);
+      const targets = new Set(pending.map((pk) => session.targets[pk.id]));
+      const palletTargets = new Set(pending.filter(isPallet).map((pk) => session.targets[pk.id]));
       for (const z of useDeliveryStore.getState().zones) {
         if (z.type !== "delivery") continue;
         const active = targets.has(z.id);
-        const q = proj(z.position.x, z.position.z);
+        const { x, z: targetZ } = deliveryNavPosition(z, palletTargets.has(z.id));
+        const q = proj(x, targetZ);
         if (!active) {
           ctx.fillStyle = "rgba(200, 200, 210, 0.55)";
           ctx.beginPath();
-          ctx.arc(r + q.x * k, r + q.y * k, 2.5, 0, Math.PI * 2);
+          if (z.areaCode === "industri") {
+            ctx.rect(r + q.x * k - 3, r + q.y * k - 3, 6, 6);
+          } else {
+            ctx.arc(r + q.x * k, r + q.y * k, 2.5, 0, Math.PI * 2);
+          }
           ctx.fill();
           continue;
         }

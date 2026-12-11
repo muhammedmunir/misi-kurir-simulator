@@ -1,7 +1,7 @@
 import { type Career, dailyMissions } from "@/career/missions";
 import { type WorldState, getWorldState } from "@/components/3d/PlayerController";
 import { PACKET_TRANSITIONS } from "@/delivery/packet";
-import { DELIVERY_ZONES } from "@/lib/delivery-system";
+import { zoneById } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession } from "@/types/delivery";
@@ -123,7 +123,7 @@ function validatePacket(p: unknown): p is Packet {
 
 function validateZoneId(id: unknown): id is string {
   if (!isString(id)) return false;
-  return DELIVERY_ZONES.some((z) => z.id === id);
+  return !!zoneById(id);
 }
 
 function validatePhase(p: unknown): p is DeliverySession["phase"] {

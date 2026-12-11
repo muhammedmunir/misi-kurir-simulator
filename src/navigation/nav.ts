@@ -1,4 +1,5 @@
-import { DELIVERY_ZONES, nextTargetZone } from "@/lib/delivery-system";
+import { isPallet } from "@/delivery/pallet";
+import { DELIVERY_ZONES, nextTargetZone, pendingCargo } from "@/lib/delivery-system";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
 
 /**
@@ -49,6 +50,10 @@ export function formatDistance(m: number): string {
   return `${(m / 1000).toFixed(1)} km`;
 }
 
+export function deliveryNavPosition(zone: DeliveryZone, pallet: boolean): DeliveryZone["position"] {
+  return pallet && zone.parking ? { x: zone.parking.x, z: zone.parking.z } : zone.position;
+}
+
 /**
  * Tentukan sasaran navigasi semasa dari sesi penghantaran.
  *
@@ -62,7 +67,9 @@ export function currentNavTarget(session: DeliverySession): DeliveryZone | null 
   }
 
   if (session.phase === "delivering") {
-    return nextTargetZone(session);
+    const zone = nextTargetZone(session);
+    const packet = pendingCargo(session)[0];
+    return zone && packet && isPallet(packet) ? { ...zone, position: deliveryNavPosition(zone, true) } : zone;
   }
 
   // Default: meja gudang

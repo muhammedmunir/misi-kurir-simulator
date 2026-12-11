@@ -1,11 +1,24 @@
 import { BULK_ZONE_IDS, generateBulkInbound, isBulk } from "@/delivery/bulk";
 import { type CustomerMood, rollCustomer } from "@/delivery/customer";
+import { rewardWithBonuses } from "@/delivery/express";
 import { returnFailedPackets } from "@/delivery/handover";
+import { isCarrying } from "@/delivery/manifest";
 import type { CargoLimits } from "@/delivery/manifest";
+import { transition } from "@/delivery/packet";
+import {
+  PALLET_REWARD_MAX,
+  PALLET_REWARD_MIN,
+  PALLET_ZONE_IDS,
+  generatePalletInbound,
+  isPallet,
+} from "@/delivery/pallet";
 import type { DeliveryAction, DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
+import { carBody } from "@/vehicles/car-body";
+import { fitsParkingBox } from "@/vehicles/motor-state";
 import type { Deps } from "@/warehouse/warehouse-logic";
 import { WAREHOUSE, generateInbound } from "@/warehouse/warehouse-logic";
+import { INDUSTRIAL_ZONES } from "@/world/industrial";
 
 /** Anjakan zon interaksi dari pusat lot alamat. */
 export const HOUSE = { doorOffset: 9 } as const;
@@ -71,13 +84,18 @@ export const DELIVERY_ZONES: DeliveryZone[] = [
 ];
 
 const DESTINATIONS = DELIVERY_ZONES.filter((z) => z.type === "delivery");
+const PALLET_DESTINATIONS = INDUSTRIAL_ZONES.filter((z) => PALLET_ZONE_IDS.includes(z.id));
+
+export function zoneById(id: string): DeliveryZone | undefined {
+  return DELIVERY_ZONES.find((z) => z.id === id) ?? INDUSTRIAL_ZONES.find((z) => z.id === id);
+}
 
 /** Alamat pukal (Pelan 042): premis perniagaan sahaja, bukan rumah/flat. */
 const BULK_DESTINATIONS = DELIVERY_ZONES.filter((z) => BULK_ZONE_IDS.includes(z.id));
 
 /** Kata sandang kenderaan dalam mesej: van → "van", kereta → "kereta", lain → "motor". */
 function vehicleWord(vehicle: string | undefined): string {
-  return vehicle === "van" || vehicle === "kereta" ? vehicle : "motor";
+  return vehicle === "van" || vehicle === "kereta" || vehicle === "lori" ? vehicle : "motor";
 }
 
 /** Parking boxes of every destination, for checkParking(). */
@@ -112,6 +130,15 @@ export function pendingCargo(s: DeliverySession): Packet[] {
   return s.cargo.filter((p) => p.status === "out_for_delivery");
 }
 
+export function palletsAt(session: DeliverySession, zone: DeliveryZone): Packet[] {
+  if (session.phase !== "delivering" || !PALLET_ZONE_IDS.includes(zone.id)) return [];
+  return pendingCargo(session).filter((p) => isPallet(p) && session.targets[p.id] === zone.id);
+}
+
+export function isInDock(zone: DeliveryZone, pos: { x: number; z: number; heading?: number }): boolean {
+  return !!zone.parking && fitsParkingBox(pos, zone.parking, carBody("lori"));
+}
+
 /** Utamakan parsel di tangan apabila beberapa parsel menuju alamat yang sama. */
 export function deliverableAt(s: DeliverySession, zone: DeliveryZone): Packet | null {
   if (s.phase !== "delivering") return null;
@@ -123,7 +150,7 @@ export function deliverableAt(s: DeliverySession, zone: DeliveryZone): Packet | 
 export function nextTargetZone(s: DeliverySession): DeliveryZone | null {
   const next = pendingCargo(s)[0];
   if (!next) return null;
-  return DELIVERY_ZONES.find((z) => z.id === s.targets[next.id]) ?? null;
+  return zoneById(s.targets[next.id]) ?? null;
 }
 
 /** Call every frame: expire messages. No longer auto-resets complete→idle. */
@@ -165,11 +192,13 @@ export function interact(
   ctx?: {
     onFoot: boolean;
     /** Kenderaan aktif pemain; menentukan kata "motor", "kereta" atau "van" dalam mesej. */
-    vehicle?: "basikal" | "motor" | "kereta" | "van";
+    vehicle?: "basikal" | "motor" | "kereta" | "van" | "lori";
     /** Saiz kumpulan parsel gudang (Pelan 041); lalai `INBOUND_BATCH`. */
     inboundBatch?: number;
     /** Saiz kumpulan kotak pukal van (Pelan 042); hanya digunakan untuk van. */
     bulkBatch?: number;
+    palletBatch?: number;
+    dock?: { x: number; z: number; speed: number; heading?: number };
     nextCustomer?: CustomerMood;
     reputation?: number;
   },
@@ -209,12 +238,19 @@ export function interact(
 
     let next: DeliverySession = { ...session, panelOpen: true, cooldownUntil: now + 300 };
     if (next.cargo.length === 0) {
-      // Pelan 042: dua cabang eksklusif ikut kenderaan, supaya tiada kebuntuan
-      // bila pemain bertukar kenderaan (kotak pukal/parsel tertinggal kekal di rak).
-      // Van menjana kotak pukal ke alamat perniagaan (di luar turutan rng
-      // generateInbound); kenderaan lain menjana parsel biasa seperti sekarang.
-      const bulkBatch = ctx?.vehicle === "van" ? (ctx?.bulkBatch ?? 0) : 0;
-      if (bulkBatch > 0) {
+      // Isi hanya rak untuk jenis kerja aktif; muatan lain kekal apabila kenderaan ditukar.
+      const palletBatch = ctx?.vehicle === "lori" ? (ctx.palletBatch ?? 0) : 0;
+      const bulkBatch = ctx?.vehicle === "van" ? (ctx.bulkBatch ?? 0) : 0;
+      if (palletBatch > 0) {
+        if (!next.inbound.some(isPallet)) {
+          const batch = generatePalletInbound(palletBatch, PALLET_DESTINATIONS, zone.name, deps, now);
+          next = {
+            ...next,
+            inbound: [...next.inbound, ...batch.packets],
+            targets: { ...next.targets, ...batch.targets },
+          };
+        }
+      } else if (bulkBatch > 0) {
         if (!next.inbound.some(isBulk)) {
           const bulk = generateBulkInbound(bulkBatch, BULK_DESTINATIONS, zone.name, deps, now);
           next = {
@@ -223,7 +259,7 @@ export function interact(
             targets: { ...next.targets, ...bulk.targets },
           };
         }
-      } else if (!next.inbound.some((p) => !isBulk(p))) {
+      } else if (!next.inbound.some((p) => !isBulk(p) && !isPallet(p))) {
         const batch = generateInbound(
           ctx?.inboundBatch ?? INBOUND_BATCH,
           DESTINATIONS,
@@ -242,11 +278,52 @@ export function interact(
     return { result: { action: "open_warehouse", message: "Gudang dibuka" }, session: next };
   }
 
+  const pallets = palletsAt(session, zone);
+  if (pallets.length > 0) {
+    if (flag) return say(session, "nothing", "Naik lori untuk punggah palet", now);
+    if (ctx?.vehicle === "lori") {
+      if (ctx.dock && (!isInDock(zone, ctx.dock) || Math.abs(ctx.dock.speed) >= 0.5)) {
+        return say(session, "blocked", "Berhenti di dok", now);
+      }
+      const ids = new Set(pallets.map((p) => p.id));
+      let reward = 0;
+      let xpReward = 0;
+      const cargo = session.cargo.map((p) => {
+        if (!ids.has(p.id)) return p;
+        reward += rewardWithBonuses(PALLET_REWARD_MIN + deps.rng() * (PALLET_REWARD_MAX - PALLET_REWARD_MIN), {
+          express: null,
+          reputation: ctx.reputation ?? 0,
+        });
+        xpReward += 120 + Math.floor(deps.rng() * 60);
+        return transition(p, "delivered", "Palet dipunggah di dok kilang", now, {
+          inOpenManifest: isCarrying(session.manifest, p.id),
+          hasHandover: true,
+        });
+      });
+      const done = !cargo.some((p) => p.status === "out_for_delivery");
+      const message = `Palet dipunggah: ${pallets.length}`;
+      return {
+        result: { action: "deliver", message, reward, xpReward },
+        session: {
+          ...session,
+          cargo,
+          handover: null,
+          ...(done && { phase: "returning", completedAt: now }),
+          tally: { earned: session.tally.earned + reward, xp: session.tally.xp + xpReward },
+          cooldownUntil: now + 1000,
+          interactionMessage: message,
+          interactionMessageTime: now,
+        },
+      };
+    }
+  }
+
   // ── Delivery zone ─────────────────────────────────────────────
   if (!flag) {
     // Masih menunggang — tekan butang turun dahulu. Kereta/van: kunci, perlu keluar.
     if (ctx?.vehicle === "kereta") return say(session, "nothing", "Keluar dari kereta dahulu", now);
-    if (ctx?.vehicle === "van") return say(session, "nothing", "Keluar dari van dahulu", now);
+    if (ctx?.vehicle === "van" || ctx?.vehicle === "lori")
+      return say(session, "nothing", `Keluar dari ${ctx.vehicle} dahulu`, now);
     return say(session, "nothing", `Turun dari ${ctx?.vehicle ?? "motor"} dahulu`, now);
   }
 

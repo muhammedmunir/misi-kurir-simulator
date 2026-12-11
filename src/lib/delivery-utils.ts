@@ -1,4 +1,5 @@
 import type { DeliveryZone } from "@/types/delivery";
+import { isInRect } from "@/vehicles/motor-state";
 
 const INTERACT_RADIUS = 4;
 
@@ -11,6 +12,7 @@ export function findNearbyInteractable(
 
   for (const zone of zones) {
     if (!zone.interactable) continue;
+    if (zone.areaCode === "industri" && zone.parking && isInRect(playerPos, zone.parking)) return zone;
     const dx = playerPos.x - zone.position.x;
     const dz = playerPos.z - zone.position.z;
     const dist = Math.sqrt(dx * dx + dz * dz);

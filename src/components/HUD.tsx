@@ -4,6 +4,7 @@ import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
 import { ProfilePanel } from "@/delivery/ProfilePanel";
 import { isBulk } from "@/delivery/bulk";
 import { expressDeadline } from "@/delivery/express";
+import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { nextTargetZone, pendingCargo } from "@/lib/delivery-system";
 import { setProfileOpen } from "@/lib/profile-panel";
@@ -66,6 +67,18 @@ export function HUD() {
 
   const pending = pendingCargo(session);
   const bulkPending = pending.filter(isBulk).length;
+  const palletPending = pending.filter(isPallet).length;
+  const loadingPallets = session.phase === "loading" && kind === "lori";
+  const vehicleLabel =
+    kind === "lori"
+      ? "lori"
+      : kind === "van"
+        ? "van"
+        : kind === "kereta"
+          ? "kereta"
+          : energy === "manusia"
+            ? "basikal"
+            : "motor";
   const hasPacket = pending.length > 0 || session.phase === "loading";
   const nextPacket = pending[0] ?? null;
   const targetZone = nextTargetZone(session);
@@ -358,13 +371,9 @@ export function HUD() {
             <p style={{ fontSize: "12px", color: isOnFoot ? "#3b82f6" : "#dc2626", margin: "0 0 2px" }}>
               {isOnFoot
                 ? "Berjalan"
-                : kind === "van"
-                  ? "Memandu Van"
-                  : kind === "kereta"
-                    ? "Memandu Kereta"
-                    : energy === "manusia"
-                      ? "Mengayuh basikal"
-                      : "Memandu Motor"}
+                : vehicleLabel === "basikal"
+                  ? "Mengayuh basikal"
+                  : `Memandu ${vehicleLabel[0].toUpperCase()}${vehicleLabel.slice(1)}`}
             </p>
             {isOnFoot && (
               <div className="hud-stamina">
@@ -397,8 +406,7 @@ export function HUD() {
             )}
             <p style={{ fontSize: "11px", color: "#a9aec0", margin: "4px 0 0" }}>
               {touch ? "Ketik butang tindakan" : "Tekan E"} untuk{" "}
-              {isCarLike(kind) ? (isOnFoot ? "masuk" : "keluar") : isOnFoot ? "naik" : "turun"}{" "}
-              {kind === "van" ? "van" : kind === "kereta" ? "kereta" : energy === "manusia" ? "basikal" : "motor"} /
+              {isCarLike(kind) ? (isOnFoot ? "masuk" : "keluar") : isOnFoot ? "naik" : "turun"} {vehicleLabel} /
               interaksi
             </p>
           </div>
@@ -414,21 +422,25 @@ export function HUD() {
             }}
           >
             <p style={{ fontSize: "12px", color: hasPacket ? "#f59e0b" : "#22c55e", margin: "0 0 2px" }}>
-              {session.phase === "loading"
-                ? bulkPending > 0
-                  ? `Memuat: ${session.cargo.length} kotak (${bulkPending} pukal)`
-                  : `Memuat: ${session.cargo.length} parsel`
-                : pending.length > 0
-                  ? bulkPending > 0
-                    ? `${pending.length} kotak untuk dihantar (${bulkPending} pukal)`
-                    : `${pending.length} parsel untuk dihantar`
-                  : "Ambil parsel di gudang"}
+              {loadingPallets
+                ? `Memuat: ${session.cargo.length} palet`
+                : palletPending > 0
+                  ? `${palletPending} palet untuk dihantar`
+                  : session.phase === "loading"
+                    ? bulkPending > 0
+                      ? `Memuat: ${session.cargo.length} kotak (${bulkPending} pukal)`
+                      : `Memuat: ${session.cargo.length} parsel`
+                    : pending.length > 0
+                      ? bulkPending > 0
+                        ? `${pending.length} kotak untuk dihantar (${bulkPending} pukal)`
+                        : `${pending.length} parsel untuk dihantar`
+                      : "Ambil parsel di gudang"}
             </p>
             {nextPacket && targetZone && (
               <>
                 <p style={{ fontSize: "11px", color: "#e8e8f0", margin: "0 0 2px" }}>
                   Seterusnya: {targetZone.name}
-                  {receiver ? ` (${receiver})` : ""}
+                  {receiver && !isPallet(nextPacket) ? ` (${receiver})` : ""}
                 </p>
                 <p style={{ fontSize: "11px", color: "#8888a0", margin: "0 0 2px" }}>{nextPacket.trackingNumber}</p>
                 {nextPacket.priority === "express" && (

@@ -1,5 +1,6 @@
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { canMount } from "@/vehicles/motor-state";
+import { isIndustrialPosition } from "@/world/industrial";
 import { MathUtils } from "three";
 /**
  * Keadaan dunia untuk simpan/muat (Pelan 039).
@@ -45,8 +46,9 @@ export function restoreWorld(w: WorldState): void {
   s.onFoot = w.onFoot;
   const edge = WORLD_RING + ROAD_WIDTH / 2;
   const inside = (value: number) => MathUtils.clamp(value, -edge, edge);
-  s.motor.x = inside(w.motor.x);
-  s.motor.z = inside(w.motor.z);
+  const motorInside = isIndustrialPosition(w.motor);
+  s.motor.x = motorInside ? w.motor.x : inside(w.motor.x);
+  s.motor.z = motorInside ? w.motor.z : inside(w.motor.z);
   s.motor.heading = w.motor.heading;
   s.motor.speed = 0;
   s.motorSteer = 0;
@@ -56,7 +58,12 @@ export function restoreWorld(w: WorldState): void {
   s.footSpeed = 0;
   s.stamina = FULL_STAMINA;
   clearSprintInput();
-  s.pos.set(inside(w.pos.x), s.onFoot ? GROUND_Y : MOTOR_Y, inside(w.pos.z));
+  const playerInside = isIndustrialPosition(w.pos);
+  s.pos.set(
+    playerInside ? w.pos.x : inside(w.pos.x),
+    s.onFoot ? GROUND_Y : MOTOR_Y,
+    playerInside ? w.pos.z : inside(w.pos.z),
+  );
 }
 
 // Exposed for camera, HUD and touch controls

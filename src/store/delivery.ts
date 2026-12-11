@@ -5,6 +5,7 @@ import { collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
 import { expressOutcome } from "@/delivery/express";
 import { completeHandover, failHandover, takeProof as takeProofPure } from "@/delivery/handover";
+import { palletBatchFor } from "@/delivery/pallet";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
 import { DELIVERY_ZONES, createSession, interact as interactPure, tickSession } from "@/lib/delivery-system";
 import { useGameStateStore } from "@/store/gamestate";
@@ -15,6 +16,7 @@ import { activeVehicleOf } from "@/vehicles/garage";
 import type { ParkingCheck } from "@/vehicles/motor-state";
 import { cargoLimitsOf } from "@/vehicles/scooter-economy";
 import { type Deps, dispatch, inboundBatchFor, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
+import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { create } from "zustand";
 
 let idCounter = 0;
@@ -75,7 +77,11 @@ interface DeliveryStore {
   /** E key / action button. Applies the reward to the player on "deliver". Accepts optional onFoot context. */
   interact(
     now: number,
-    ctx?: { onFoot: boolean; vehicle?: "basikal" | "motor" | "kereta" | "van" },
+    ctx?: {
+      onFoot: boolean;
+      vehicle?: "basikal" | "motor" | "kereta" | "van" | "lori";
+      dock?: { x: number; z: number; speed: number; heading?: number };
+    },
   ): { result: DeliveryResult | null };
 
   // Warehouse panel
@@ -132,7 +138,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
 
   return {
     session: createSession(),
-    zones: DELIVERY_ZONES,
+    zones: [...DELIVERY_ZONES, ...INDUSTRIAL_ZONES],
     deps: runtimeDeps,
     nextCustomer: undefined,
 
@@ -151,8 +157,10 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const { result, session } = interactPure(s, s.nearbyZone, now, deps, {
         onFoot: ctx?.onFoot ?? false,
         vehicle: ctx?.vehicle,
+        dock: ctx?.dock,
         inboundBatch: inboundBatchFor(activeModel),
         bulkBatch: bulkBatchFor(activeModel),
+        palletBatch: palletBatchFor(activeModel),
         nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
       });
@@ -162,7 +170,10 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         game.recordDeliveryOutcome({ success: true, reputation: delta });
         game.addMoney(result.reward ?? 0);
         game.addXP(result.xpReward ?? 0);
-        game.recordMissionEvents(onTime ? ["delivered", "expressOnTime"] : ["delivered"]);
+        const events = session.cargo.flatMap((p, i) =>
+          p.status === "delivered" && s.cargo[i]?.status !== "delivered" ? ["delivered" as const] : [],
+        );
+        game.recordMissionEvents(onTime ? [...events, "expressOnTime"] : events);
         set({ session: withReputationFeedback(session, delta), nextCustomer: undefined });
         return { result };
       }
@@ -174,7 +185,17 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     load: (packetId, now) => {
       const { vehicles, activeVehicleId } = useGameStateStore.getState();
       const vehicle = activeVehicleOf(vehicles, activeVehicleId);
-      return apply(loadOntoVehicle(get().session, packetId, cargoLimitsOf(vehicle), get().deps.createId, now), now);
+      return apply(
+        loadOntoVehicle(
+          get().session,
+          packetId,
+          cargoLimitsOf(vehicle),
+          get().deps.createId,
+          now,
+          modelOf(activeVehicleId)?.kind,
+        ),
+        now,
+      );
     },
     dispatch: (now) => apply(dispatch(get().session, now), now),
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),

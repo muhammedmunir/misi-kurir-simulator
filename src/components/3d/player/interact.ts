@@ -21,10 +21,10 @@ import { toggleMotor } from "./transition";
 import { flushVehicleDistance } from "./vehicle";
 
 /** Konteks kenderaan untuk butang tindakan (sama keutamaan dengan performInteract). */
-function vehicleLabel(): "basikal" | "motor" | "kereta" | "van" {
+function vehicleLabel(): "basikal" | "motor" | "kereta" | "van" | "lori" {
   const model = modelOf(useGameStateStore.getState().activeVehicleId);
   if (model?.kind === "kereta") return "kereta";
-  if (model?.kind === "van") return "van";
+  if (model?.kind === "van" || model?.kind === "lori") return model.kind;
   return model?.energy === "manusia" ? "basikal" : "motor";
 }
 
@@ -59,15 +59,22 @@ function availablePump() {
 export function readActionButton(): ButtonInfo {
   if (interactPaused()) return { label: "Tunggu...", enabled: false };
   const session = useDeliveryStore.getState().session;
-  return getActionButton(getInteractButtonInfo(session, Date.now()), {
-    onFoot: playerMutable.onFoot,
-    nearMotor: playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),
-    atPump: !!availablePump(),
-    vehicle: vehicleLabel(),
-    speed: playerMutable.motor.speed,
-    carrying: inHand(session).length > 0,
-    canTake: takeableFromMotor(session, playerMutable.motor) !== null,
-  });
+  return getActionButton(
+    getInteractButtonInfo(session, Date.now(), {
+      onFoot: playerMutable.onFoot,
+      vehicle: vehicleLabel(),
+      dock: playerMutable.motor,
+    }),
+    {
+      onFoot: playerMutable.onFoot,
+      nearMotor: playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),
+      atPump: !!availablePump(),
+      vehicle: vehicleLabel(),
+      speed: playerMutable.motor.speed,
+      carrying: inHand(session).length > 0,
+      canTake: takeableFromMotor(session, playerMutable.motor) !== null,
+    },
+  );
 }
 
 /**
@@ -80,6 +87,7 @@ export function performInteract(): void {
   const { result } = useDeliveryStore.getState().interact(now, {
     onFoot: playerMutable.onFoot,
     vehicle: vehicleLabel(),
+    dock: playerMutable.motor,
   });
   if (interactBlocksMotorSwap(result?.action ?? null)) return;
   const store = useDeliveryStore.getState();
