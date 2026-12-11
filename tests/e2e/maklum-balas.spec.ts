@@ -99,30 +99,33 @@ test("simpanan permainan v1 masih dibaca selepas DB_VERSION naik ke 2", async ({
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
 
-  // Autosave menyimpan pada perubahan fasa. pagehide (dipicu oleh reload)
-  // juga menyimpan, jadi baca terus stor "saves" selepas muat semula.
+  // Simpan melalui UI dan tunggu rekod boleh dibaca sebelum meninggalkan halaman.
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  const readSlots = () =>
+    page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const open = indexedDB.open("misikurir-db", 2);
+        open.onsuccess = () => resolve(open.result);
+        open.onerror = () => reject(open.error);
+      });
+      try {
+        // Baris stor "saves" berbentuk { id, data } — data ialah SaveV1.
+        const rows = await new Promise<{ id: string; data?: { version: number } }[]>((resolve, reject) => {
+          const req = db.transaction("saves", "readonly").objectStore("saves").getAll();
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+        return rows.map((r) => ({ id: r.id, version: r.data?.version }));
+      } finally {
+        db.close();
+      }
+    });
+
+  await expect.poll(async () => (await readSlots()).map((r) => r.version)).toEqual([1]);
   await page.reload();
   await expect(page.getByRole("button", { name: /Teruskan/ })).toBeVisible();
 
-  const slot = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const open = indexedDB.open("misikurir-db", 2);
-      open.onsuccess = () => resolve(open.result);
-      open.onerror = () => reject(open.error);
-    });
-    try {
-      // Baris stor "saves" berbentuk { id, data } — data ialah SaveV1.
-      const rows = await new Promise<{ id: string; data?: { version: number } }[]>((resolve, reject) => {
-        const req = db.transaction("saves", "readonly").objectStore("saves").getAll();
-        req.onsuccess = () => resolve(req.result as never);
-        req.onerror = () => reject(req.error);
-      });
-      return rows.map((r) => ({ id: r.id, version: r.data?.version }));
-    } finally {
-      db.close();
-    }
-  });
-
+  const slot = await readSlots();
   expect(slot.length).toBeGreaterThan(0);
   expect(slot.map((r) => r.version)).toEqual([1]);
 });

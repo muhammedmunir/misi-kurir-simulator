@@ -94,6 +94,8 @@ function controls(page: Page, isMobile: boolean) {
 }
 
 test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobile }, info) => {
+  // Kekalkan nisbah desktop tetapi kurangkan kerja raster SwiftShader untuk ujian fizik.
+  if (!isMobile && !capture) await page.setViewportSize({ width: 640, height: 360 });
   await start(page, isMobile);
   const { state, press, action, forward, mounted, stop } = controls(page, isMobile);
   const bike = requireModel("basikal");
@@ -111,6 +113,9 @@ test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobil
   await page.evaluate(() => {
     const mks = window.__mks;
     if (!mks) throw new Error("window.__mks tidak tersedia");
+    // Parkir trafik melalui antrean yang dibaca NPCTraffic; senarai sementara
+    // yang dikosongkan oleh prepareVehicleRoute diisi semula pada bingkai berikutnya.
+    mks.clearLane();
     mks.prepareVehicleRoute("jalan");
   });
   await forward(() => expect.poll(async () => (await state()).actionLabel).toBe("NAIK BASIKAL"));

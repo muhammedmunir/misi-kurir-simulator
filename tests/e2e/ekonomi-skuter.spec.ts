@@ -11,6 +11,8 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   // (~1–4 FPS, satu bingkai boleh mensimulasi sehingga 5 s), jadi had lalai 90 s
   // tidak cukup. Selaras dengan muat-semula-segera (180 s) dan kerjaya-misi (120 s).
   test.setTimeout(180_000);
+  // Ujian ekonomi tidak memerlukan resolusi desktop penuh untuk menguji input dan fizik.
+  if (!isMobile && !capture) await page.setViewportSize({ width: 800, height: 450 });
   await page.goto(`/?touch=${isMobile ? 1 : 0}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
@@ -19,7 +21,10 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await expect
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 15000 })
     .toBeGreaterThan(0);
-  await page.evaluate(() => window.__mks?.prepareScooterRide());
+  await page.evaluate(() => {
+    window.__mks?.clearLane();
+    window.__mks?.prepareScooterRide();
+  });
   const initial = (await state())!;
   const action = async (label: string) => {
     await expect.poll(async () => (await state())?.actionLabel, { timeout: 10000 }).toBe(label);
@@ -51,22 +56,23 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
         let last: typeof first;
         let approachTime = 0;
         let samples = 0;
+        let mounting = false;
         function sample() {
           const s = window.__mks?.state();
           const timing = s?.transitionTiming ?? null;
-          if (timing) approachTime = timing.approachTime;
-          const inApproach = s?.motorTransition === "mounting" && s.seatBlend === 0 && timing !== null;
-          if (inApproach && timing) {
-            last = { elapsed: timing.elapsed, x: s.visualPos.x, z: s.visualPos.z };
-            first ??= last;
-            samples += 1;
-          } else if (first && last) {
-            const metres = Math.hypot(last.x - first.x, last.z - first.z);
-            const dt = last.elapsed - first.elapsed;
-            return resolve({ metres, speed: dt > 0 ? metres / dt : 0, samples, approachTime });
+          if (s?.motorTransition === "mounting" && timing) {
+            mounting = true;
+            approachTime = timing.approachTime;
+            if (s.seatBlend === 0 && last?.elapsed !== timing.elapsed) {
+              last = { elapsed: timing.elapsed, x: s.visualPos.x, z: s.visualPos.z };
+              first ??= last;
+              samples += 1;
+            }
           }
-          if (samples > 0 && performance.now() > 15000) {
-            return resolve({ metres: 0, speed: 0, samples, approachTime });
+          if ((mounting && s?.seatBlend !== 0) || (s?.onFoot === false && s.motorTransition === null)) {
+            const metres = first && last ? Math.hypot(last.x - first.x, last.z - first.z) : 0;
+            const dt = first && last ? last.elapsed - first.elapsed : 0;
+            return resolve({ metres, speed: dt > 0 ? metres / dt : 0, samples, approachTime });
           }
           requestAnimationFrame(sample);
         }
