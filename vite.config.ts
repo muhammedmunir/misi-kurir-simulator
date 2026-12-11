@@ -54,6 +54,7 @@ export default defineConfig({
       "@": resolve("./src"),
     },
   },
+  optimizeDeps: { entries: ["index.html"] },
   build: {
     target: "es2020",
     sourcemap: false,
