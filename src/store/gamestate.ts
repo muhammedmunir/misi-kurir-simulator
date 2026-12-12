@@ -10,6 +10,7 @@ import { applyDeliveryOutcome } from "@/career/reputation";
 import { flushVehicleDistance, parkActiveAtWarehouse, playerState } from "@/components/3d/PlayerController";
 import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
 import { inHand } from "@/delivery/carry";
+import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit, generateId } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import type { Delivery, GameSettings, Manifest, Player, Vehicle } from "@/types/game";
@@ -380,6 +381,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   },
 
   drainActive: (metres) => {
+    if (useOnlineWorld.getState().active) return false;
     const { vehicles, activeVehicleId } = get();
     const vehicle = activeVehicleOf(vehicles, activeVehicleId);
     const model = modelOf(activeVehicleId);

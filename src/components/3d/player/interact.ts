@@ -8,6 +8,7 @@
 import { inHand, takeableFromMotor } from "@/delivery/carry";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
+import { useOnlineWorld } from "@/lib/online-world";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -81,8 +82,8 @@ export function readActionButton(): ButtonInfo {
     {
       onFoot: playerMutable.onFoot,
       nearMotor: playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),
-      atPump: !!availablePump(),
-      atCharger: availableCharger()?.kind,
+      atPump: !useOnlineWorld.getState().active && !!availablePump(),
+      atCharger: useOnlineWorld.getState().active ? undefined : availableCharger()?.kind,
       vehicle: vehicleLabel(),
       speed: playerMutable.motor.speed,
       carrying: inHand(session).length > 0,
@@ -97,6 +98,10 @@ export function readActionButton(): ButtonInfo {
  */
 export function performInteract(): void {
   if (interactPaused()) return;
+  if (useOnlineWorld.getState().active) {
+    toggleMotor();
+    return;
+  }
   const now = Date.now();
   const { result } = useDeliveryStore.getState().interact(now, {
     onFoot: playerMutable.onFoot,

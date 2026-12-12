@@ -1,4 +1,5 @@
 import { createRoom, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
+import { useOnlineWorld } from "@/lib/online-world";
 import { MAX_ROOM_PLAYERS, cleanName, errorText } from "@/online/protocol";
 import { normaliseRoomCode } from "@/online/room-code";
 import { useSceneStore } from "@/store/game";
@@ -27,7 +28,12 @@ export function OnlineLobby() {
   const connecting = status === "menyambung";
   const alert = validation?.text ?? error;
 
-  useEffect(() => leaveRoom, []);
+  useEffect(
+    () => () => {
+      if (!useOnlineWorld.getState().active) leaveRoom();
+    },
+    [],
+  );
   useEffect(() => {
     if (!connecting) heading.current?.focus();
   }, [connecting]);

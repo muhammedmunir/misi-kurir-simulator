@@ -1,7 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
-import { type Outbound, ROOM_TTL_MS, RoomCore, type RoomSnapshot } from "@/online/room-core";
+import { type Outbound, ROOM_TTL_MS, RoomCore, type RoomSnapshot, type StoredPos } from "@/online/room-core";
 
+type SocketAttachment = { socket: string; pos?: StoredPos };
 type StoredRoom = { code: string; createdAt: number; snapshot: RoomSnapshot };
 const ROOM = "room";
 
@@ -15,6 +16,10 @@ export class Bilik extends DurableObject<unknown> {
     if (saved) {
       this.createdAt = saved.createdAt;
       this.room = new RoomCore(saved.code, saved.createdAt, saved.snapshot);
+      for (const ws of ctx.getWebSockets()) {
+        const { socket, pos } = ws.deserializeAttachment() as SocketAttachment;
+        if (pos) this.room.restorePos(socket, pos);
+      }
     }
   }
 
@@ -76,6 +81,15 @@ export class Bilik extends DurableObject<unknown> {
     if (!room.allow(socket, now)) return this.reject(ws, "kadar");
     const msg = parseClientMessage(raw);
     if (!msg) return this.reject(ws, "mesej");
+    if (msg.t === "pos") {
+      if (!room.hasSocket(socket)) return this.reject(ws, "mesej");
+      const before = room.posOf(socket);
+      const out = room.pos(socket, msg, now);
+      const pos = room.posOf(socket);
+      if (pos && pos !== before) ws.serializeAttachment({ socket, pos } satisfies SocketAttachment);
+      if (out.length) this.dispatch(out);
+      return;
+    }
     const hash = await hashSecret(msg.secret);
     if (ws.readyState !== WebSocket.OPEN) return;
     if (room !== this.room || room.expired(Date.now())) return this.reject(ws, "bilik-tiada");

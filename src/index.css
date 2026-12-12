@@ -827,3 +827,23 @@ select {
   padding: 0;
   border: 0;
 }
+
+.online-room-bar {
+  position: fixed;
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) auto env(safe-area-inset-left);
+  z-index: 1002;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  background: #15171d;
+  color: #fff;
+  font-weight: 700;
+}
+
+.online-room-bar button {
+  min-height: 44px;
+  flex: none;
+  padding-inline: 12px;
+}

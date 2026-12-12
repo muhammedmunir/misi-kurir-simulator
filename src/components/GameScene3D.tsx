@@ -2,6 +2,8 @@ import { EngineAudio } from "@/audio/EngineAudio";
 import { Receiver } from "@/delivery/Receiver";
 import { FpsOverlay, shouldShowFps } from "@/dev/fps";
 import { RenderInfoProbe } from "@/dev/render-info";
+import { startOnlinePresence } from "@/lib/online-client";
+import { useOnlineWorld } from "@/lib/online-world";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
 import { startAutosave } from "@/save/autosave";
@@ -29,16 +31,20 @@ import { StreetProps } from "./3d/StreetProps";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { TouchJoystick } from "./TouchJoystick";
 
+function SoloAutosave() {
+  useEffect(() => startAutosave(saveBackends.current), []);
+  return null;
+}
+
 export function GameScene3D() {
+  const online = useOnlineWorld((state) => state.active);
+  useEffect(() => (online ? startOnlinePresence() : undefined), [online]);
   const [contextLost, setContextLost] = useState(false);
 
   const handleContextLost = useCallback((e: Event) => {
     e.preventDefault();
     setContextLost(true);
   }, []);
-
-  // Bentuks dikunci oleh kontrak 005-langkah-7b (`useEffect(() => startAutosave(...)`).
-  useEffect(() => startAutosave(saveBackends.current), []);
 
   useEffect(() => {
     if (contextLost) return;
@@ -128,22 +134,22 @@ export function GameScene3D() {
           <Destinations />
 
           {/* Delivery zones */}
-          <DeliveryZones />
+          {!online && <DeliveryZones />}
 
           {/* NPC Traffic */}
           <NPCTraffic />
 
           {/* Receiver figures at delivery zones */}
-          <Receiver />
+          {!online && <Receiver />}
 
           {/* Interaction prompt */}
-          <InteractionPrompt />
+          {!online && <InteractionPrompt />}
 
           {/* Delivery system controller */}
-          <DeliverySystemController />
+          {!online && <DeliverySystemController />}
 
           {/* 3D overlay HUD */}
-          <HUD3D />
+          {!online && <HUD3D />}
         </Physics>
 
         {import.meta.env.DEV && <RenderInfoProbe />}
@@ -151,10 +157,11 @@ export function GameScene3D() {
 
       {/* Touch controls overlay */}
       <TouchJoystick />
-      <WarehousePanel />
-      <FuelPanel />
-      <ChargePanel />
-      <NavArrow />
+      {!online && <SoloAutosave />}
+      {!online && <WarehousePanel />}
+      {!online && <FuelPanel />}
+      {!online && <ChargePanel />}
+      {!online && <NavArrow />}
       <Minimap />
       {shouldShowFps(import.meta.env.DEV, window.location.search) && <FpsOverlay />}
     </div>

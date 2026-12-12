@@ -1,3 +1,5 @@
+import { type PosMessage, REMOTE_KINDS, type RemoteKind, WORLD_BOUNDS } from "./presence";
+
 export const PROTOCOL_VERSION = 1;
 export const MAX_MESSAGE_CHARS = 2048;
 export const MAX_ROOM_PLAYERS = 8;
@@ -9,7 +11,8 @@ export type HelloMessage = {
   secret: string;
   name: string;
 };
-export type ClientMessage = HelloMessage;
+export type ClientMessage = HelloMessage | PosMessage;
+export type SnapEntry = [id: string, x: number, z: number, h: number, vk: RemoteKind, s: number];
 export type RoomPlayer = { id: string; name: string };
 
 const errors = {
@@ -27,6 +30,8 @@ export type ServerMessage =
   | { t: "welcome"; v: number; you: string; code: string; players: RoomPlayer[] }
   | { t: "join"; player: RoomPlayer }
   | { t: "leave"; id: string }
+  | { t: "snap"; p: SnapEntry[] }
+  | { t: "fix"; x: number; z: number; h: number }
   | { t: "err"; code: ErrorCode };
 
 export function errorText(code: ErrorCode): string {
@@ -54,7 +59,31 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
-    const { t, v, playerId, secret, name } = value as Record<string, unknown>;
+    const { t, v, playerId, secret, name, x, z, h, vk, s, seq } = value as Record<string, unknown>;
+    if (t === "pos") {
+      const kind = REMOTE_KINDS.find((item) => item === vk);
+      if (
+        typeof x !== "number" ||
+        !Number.isFinite(x) ||
+        x < WORLD_BOUNDS.minX ||
+        x > WORLD_BOUNDS.maxX ||
+        typeof z !== "number" ||
+        !Number.isFinite(z) ||
+        z < WORLD_BOUNDS.minZ ||
+        z > WORLD_BOUNDS.maxZ ||
+        typeof h !== "number" ||
+        !Number.isFinite(h) ||
+        kind === undefined ||
+        typeof s !== "number" ||
+        !Number.isFinite(s) ||
+        Math.abs(s) > 60 ||
+        typeof seq !== "number" ||
+        !Number.isSafeInteger(seq) ||
+        seq < 0
+      )
+        return null;
+      return { t, x, z, h, vk: kind, s, seq };
+    }
     if (
       t !== "hello" ||
       typeof v !== "number" ||

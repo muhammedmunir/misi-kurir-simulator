@@ -7,6 +7,8 @@ import { expressDeadline } from "@/delivery/express";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { nextTargetZone, pendingCargo } from "@/lib/delivery-system";
+import { useOnline } from "@/lib/online-client";
+import { returnToOnlineLobby, useOnlineWorld } from "@/lib/online-world";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
 import { saveBackends } from "@/save/backend";
@@ -47,7 +49,7 @@ function ExpressTimer({ deadline }: { deadline: number }) {
   );
 }
 
-export function HUD() {
+function SoloHUD() {
   const navigate = useSceneStore((s) => s.navigate);
   const currentScene = useSceneStore((s) => s.currentScene);
   const player = useGameStateStore((s) => s.player);
@@ -480,5 +482,24 @@ export function HUD() {
       {/* Profile panel overlay */}
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
+  );
+}
+
+export function HUD() {
+  const active = useOnlineWorld((state) => state.active);
+  const currentScene = useSceneStore((state) => state.currentScene);
+  const roomCode = useOnline((state) => state.code);
+  const playerCount = useOnline((state) => state.players.length);
+  if (!active) return <SoloHUD />;
+  if (currentScene !== Scene.GAME) return null;
+  return (
+    <section className="online-room-bar" aria-label="Bilik online">
+      <span>
+        Bilik {roomCode} · {playerCount} pemain
+      </span>
+      <button type="button" onClick={returnToOnlineLobby}>
+        Keluar ke lobi
+      </button>
+    </section>
   );
 }
