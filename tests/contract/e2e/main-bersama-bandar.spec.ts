@@ -2,7 +2,10 @@
  * E2E Pelan 047b — dua pemain dalam bandar yang sama melalui Worker tempatan (`wrangler dev`).
  * Ditulis oleh perancang. C9 TIDAK boleh menyunting fail ini.
  *
- * Dijalankan oleh `playwright.online.config.ts` sahaja (GitHub Actions Ubuntu), desktop-chrome sahaja.
+ * Pindaan 4 (2026-12-13, keputusan pemilik "pecah dua"): dijalankan secara TEMPATAN sahaja oleh
+ * `playwright.online-tempatan.config.ts` dengan pelayan bilik tiruan Node (`scripts/bilik-tiruan.ts`, `RoomCore`
+ * sebenar), desktop-chrome sahaja. Runner Actions tanpa GPU tidak mampu melukis bandar untuk dua pelayar;
+ * laluan Worker sebenar diuji oleh `geganti-worker.spec.ts`.
  * UI dituntut (selain 047a):
  * - lobi dalam bilik: `radiogroup` bernama "Kenderaan" berisi satu `radio` setiap kenderaan katalog
  *   (nama = `VehicleModel.name`), lalai "E-Skuter Gen-2"; butang "Masuk bandar";
