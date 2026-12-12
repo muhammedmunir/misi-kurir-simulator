@@ -9,6 +9,10 @@
  * - dunia online: `region` "Bilik online" dengan butang "Keluar ke lobi" (kembali ke lobi, bilik kekal).
  * API ujian dev: `onlineWorld()` (lihat `bandar-online-bajet.spec.ts`), `state()` dan `goTo()` sedia ada.
  * Pemain bermula berjalan kaki di ONLINE_SPAWN (0, 0); kenderaan pilihan diparkir di gudang.
+ *
+ * Pindaan 1 (2026-12-13): pemain B dilancarkan dalam proses pelayar berasingan. Pada runner Ubuntu
+ * (WebGL perisian), dua konteks dalam satu proses berkongsi satu proses GPU: lukisan bandar A menghentikan
+ * bingkai B, jadi kanvas B tidak pernah diukur dan dunia B tidak bermula (larian 49018377566).
  */
 import { type Browser, type Page, expect, test } from "@playwright/test";
 
@@ -29,7 +33,8 @@ const self = (page: Page) => page.evaluate(() => (window as unknown as { __mks: 
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 async function lobby(browser: Browser, name: string) {
-  const page = await (await browser.newContext()).newPage();
+  // Pelayar yang dilancarkan sendiri tidak mewarisi `use.baseURL`; beri secara jelas.
+  const page = await (await browser.newContext({ baseURL: test.info().project.use.baseURL })).newPage();
   await page.goto("/?touch=0");
   await page.getByRole("button", { name: /Main bersama/ }).click();
   await page.getByRole("region", { name: "Main bersama" }).getByLabel("Nama samaran").fill(name);
@@ -42,7 +47,7 @@ async function enterCity(page: Page, vehicle?: string) {
   await expect(group.getByRole("radio", { name: "E-Skuter Gen-2" })).toBeChecked();
   if (vehicle) await group.getByRole("radio", { name: vehicle }).check();
   await page.getByRole("button", { name: "Masuk bandar" }).click();
-  await expect(page.locator("canvas[data-engine]")).toBeVisible();
+  await expect(page.locator("canvas[data-engine]")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("region", { name: "Bilik online" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
 }
@@ -52,16 +57,25 @@ test.beforeAll(async ({ request }) => {
   expect(res.status(), `Worker tempatan tidak hidup di ${ONLINE}`).toBe(200);
 });
 
-test("dua pemain: nampak, bergerak, lompatan ditolak, keluar memudar", async ({ browser, isMobile }) => {
+test("dua pemain: nampak, bergerak, lompatan ditolak, keluar memudar", async ({ browser, playwright, isMobile }) => {
   test.skip(isMobile, "kawalan papan kekunci: desktop sahaja");
   test.setTimeout(180_000);
+  const second = await playwright.chromium.launch(test.info().project.use.launchOptions);
+  try {
+    await duaPemain(browser, second);
+  } finally {
+    await second.close();
+  }
+});
+
+async function duaPemain(browser: Browser, second: Browser) {
   const a = await lobby(browser, "Ali");
   await a.getByRole("button", { name: "Cipta bilik" }).click();
   const codeEl = a.getByLabel("Kod bilik semasa");
   await expect(codeEl).toHaveText(CODE, { timeout: 15_000 });
   const code = (await codeEl.textContent())?.trim() ?? "";
 
-  const b = await lobby(browser, "Siti");
+  const b = await lobby(second, "Siti");
   await b.getByLabel("Kod bilik", { exact: true }).fill(code);
   await b.getByRole("button", { name: "Sertai" }).click();
   await expect(b.getByLabel("Kod bilik semasa")).toHaveText(code, { timeout: 15_000 });
@@ -112,4 +126,4 @@ test("dua pemain: nampak, bergerak, lompatan ditolak, keluar memudar", async ({ 
   await expect(a.getByLabel("Kod bilik semasa")).toHaveText(code);
   await expect.poll(() => remote(b, "Ali"), { timeout: 10_000 }).toBeUndefined();
   await expect(b.getByText("Ali", { exact: true })).toHaveCount(0);
-});
+}
