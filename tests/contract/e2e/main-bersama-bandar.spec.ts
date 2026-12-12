@@ -18,7 +18,9 @@
  * di lobi (sebelum bandar dilukis) hingga 30 s; ralat konsol dan halaman dicetak untuk diagnosis.
  * Pindaan 3 (2026-12-13): larian 49019391655 — B tidak nampak A dalam 20 s di Actions, tetapi aliran sama
  * lulus secara tempatan dengan pelayan bilik tiruan. Diagnosis tambahan: kadar bingkai setiap pemain
- * dicetak; jika gagal, tangkapan skrin B dilampirkan dan keadaan online A/B dicetak.
+ * dicetak; jika gagal, tangkapan skrin B dilampirkan dan keadaan online A/B dicetak. Larian 49021697250:
+ * A hanya bergerak 1.6 m dalam 15 s dan B berhenti menerima A — log WebSocket setiap pemain (kiraan jenis
+ * mesej, `fix`/`err` dan `pos` terakhir) dicetak apabila gagal.
  */
 import { type Browser, type Page, expect, test } from "@playwright/test";
 
@@ -64,6 +66,23 @@ async function lobby(browser: Browser, name: string) {
     if (m.type() === "error") console.log(`[${name} konsol] ${m.text()}`);
   });
   page.on("pageerror", (e) => console.log(`[${name} halaman] ${e.message}`));
+  const wsLog = { counts: {} as Record<string, number>, notable: [] as string[] };
+  wsLogs.set(page, wsLog);
+  page.on("websocket", (ws) => {
+    if (!ws.url().includes("/bilik/")) return;
+    const note = (dir: string, payload: string | Buffer) => {
+      const text = payload.toString();
+      const t = /"t":"(\w+)"/.exec(text)?.[1] ?? "?";
+      wsLog.counts[`${dir}:${t}`] = (wsLog.counts[`${dir}:${t}`] ?? 0) + 1;
+      if (t === "fix" || t === "err" || t === "leave" || t === "join" || (dir === "keluar" && t === "pos")) {
+        wsLog.notable.push(`${Math.round(performance.now())} ${dir} ${text.slice(0, 140)}`);
+        if (wsLog.notable.length > 40) wsLog.notable.splice(0, wsLog.notable.length - 40);
+      }
+    };
+    ws.on("framesent", (f) => note("keluar", f.payload));
+    ws.on("framereceived", (f) => note("masuk", f.payload));
+    ws.on("close", () => wsLog.notable.push(`${Math.round(performance.now())} soket ditutup`));
+  });
   await page.goto("/?touch=0");
   await expect.poll(() => page.evaluate(() => "__mks" in window), { timeout: 30_000 }).toBe(true);
   await page.getByRole("button", { name: /Main bersama/ }).click();
@@ -101,6 +120,8 @@ test("dua pemain: nampak, bergerak, lompatan ditolak, keluar memudar", async ({ 
   }
 });
 
+const wsLogs = new Map<Page, { counts: Record<string, number>; notable: string[] }>();
+
 /** Diagnosis kegagalan sahaja: tangkapan skrin B dan keadaan online setiap halaman. */
 async function diagnose(...browsers: Browser[]) {
   for (const [i, br] of browsers.entries()) {
@@ -112,6 +133,8 @@ async function diagnose(...browsers: Browser[]) {
         })
         .catch((e: Error) => ({ ralat: e.message }));
       console.log(`[diagnosis ${i ? "B" : "A"}] ${JSON.stringify(state)}`);
+      const log = wsLogs.get(page);
+      if (log) console.log(`[ws ${i ? "B" : "A"}] ${JSON.stringify(log.counts)}\n  ${log.notable.join("\n  ")}`);
       if (i) {
         const shot = await page.screenshot().catch(() => null);
         if (shot) await test.info().attach("tangkapan-b", { body: shot, contentType: "image/png" });
