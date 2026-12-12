@@ -12,6 +12,12 @@ VITE_ONLINE_URL=http://localhost:8787 npm run dev
 
 Jangan lancarkan `wrangler dev` atau `playwright.online.config.ts` pada Windows pemilik: Smart App Control menyekat `workerd.exe`. Jalankan `npm run typecheck:server` dan `npm test` untuk semakan tempatan. Workflow **Bilik online** (`.github/workflows/online.yml`) menguji Worker dan lobi pada Ubuntu dan memuat naik laporan Playwright jika gagal.
 
+## Kedudukan bandar bersama (047b)
+
+Pelayan mengendalikan `pos`, menyiarkan `snap` kepada pemain berdekatan dan menghantar `fix` apabila kedudukan perlu dibetulkan. Kedudukan terakhir disimpan pada lampiran WebSocket untuk hibernasi, bukan dalam SQLite. Versi protokol dan bentuk `welcome` kekal. Ujian dua pemain di bandar berjalan bersama ujian lobi dalam workflow **Bilik online**.
+
+Tiada langkah migrasi atau tetapan deploy tambahan. Ikut langkah deploy semula Worker dan bina semula Pages di bawah.
+
 ## Deploy oleh pemilik
 
 1. Pastikan `ALLOWED_ORIGINS` dalam `server/wrangler.jsonc` sepadan dengan origin laman Pages (tanpa sublaluan).
