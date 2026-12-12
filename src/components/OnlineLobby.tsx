@@ -1,0 +1,185 @@
+import { createRoom, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
+import { MAX_ROOM_PLAYERS, cleanName, errorText } from "@/online/protocol";
+import { normaliseRoomCode } from "@/online/room-code";
+import { useSceneStore } from "@/store/game";
+import { Scene } from "@/types/scene";
+import { useEffect, useRef, useState } from "react";
+import "./online-lobby.css";
+
+const nameKey = "mks-online-nama";
+
+export function OnlineLobby() {
+  const navigate = useSceneStore((state) => state.navigate);
+  const { status, code, players, you, error } = useOnline();
+  const [name, setName] = useState(() => {
+    try {
+      return localStorage.getItem(nameKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const [roomCode, setRoomCode] = useState("");
+  const [validation, setValidation] = useState<{ field: "name" | "code"; text: string }>();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const codeInput = useRef<HTMLInputElement>(null);
+  const inside = status === "dalam-bilik";
+  const connecting = status === "menyambung";
+  const alert = validation?.text ?? error;
+
+  useEffect(() => leaveRoom, []);
+  useEffect(() => {
+    if (!connecting) heading.current?.focus();
+  }, [connecting]);
+  useEffect(() => {
+    const cleaned = cleanName(name);
+    if (inside && cleaned) {
+      try {
+        localStorage.setItem(nameKey, cleaned);
+      } catch {
+        // Sambungan kekal aktif walaupun pelayar menyekat storan nama.
+      }
+    }
+  }, [inside, name]);
+
+  function submit(join: boolean) {
+    if (connecting) return;
+    useOnline.setState({ error: null });
+    const cleaned = cleanName(name);
+    if (!cleaned) {
+      setValidation({ field: "name", text: errorText("nama") });
+      nameInput.current?.focus();
+      return;
+    }
+    const normalized = normaliseRoomCode(roomCode);
+    if (join && !normalized) {
+      setValidation({ field: "code", text: "Kod bilik mesti 6 aksara (huruf dan nombor)." });
+      codeInput.current?.focus();
+      return;
+    }
+    setValidation(undefined);
+    if (join && normalized) joinRoom(normalized, cleaned);
+    else void createRoom(cleaned);
+  }
+
+  async function copyCode() {
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      // Kod masih boleh disalin secara manual.
+    }
+  }
+
+  return (
+    <section className="online-lobby" aria-label="Main bersama">
+      <div className="online-lobby__panel">
+        <h1 ref={heading} tabIndex={-1}>
+          Main bersama
+        </h1>
+        {alert && (
+          <p id="online-alert" role="alert">
+            {alert}
+          </p>
+        )}
+        {inside ? (
+          <>
+            <div className="online-lobby__invite">
+              <div>
+                <p id="online-code-label">Kod bilik semasa</p>
+                <code aria-labelledby="online-code-label">{code}</code>
+              </div>
+              <button type="button" onClick={copyCode}>
+                Salin kod
+              </button>
+            </div>
+            <output>
+              {players.length}/{MAX_ROOM_PLAYERS} pemain
+            </output>
+            <ul aria-label="Pemain dalam bilik">
+              {players.map((player) => (
+                <li key={player.id}>
+                  {player.name}
+                  {player.id === you ? " (anda)" : ""}
+                </li>
+              ))}
+            </ul>
+            <p>Bandar bersama dibuka dalam kemas kini akan datang.</p>
+            <button type="button" onClick={leaveRoom}>
+              Keluar bilik
+            </button>
+          </>
+        ) : (
+          <>
+            <form
+              method="post"
+              onSubmit={(event) => {
+                event.preventDefault();
+                submit(true);
+              }}
+            >
+              <label htmlFor="online-name">Nama samaran</label>
+              <input
+                id="online-name"
+                name="nickname"
+                autoComplete="nickname"
+                ref={nameInput}
+                value={name}
+                disabled={connecting}
+                aria-invalid={validation?.field === "name" || undefined}
+                aria-describedby={validation?.field === "name" ? "online-alert" : undefined}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setValidation(undefined);
+                }}
+              />
+              <button
+                type="button"
+                className="online-lobby__primary"
+                disabled={connecting}
+                onClick={() => submit(false)}
+              >
+                Cipta bilik
+              </button>
+              <div className="online-lobby__join">
+                <div>
+                  <label htmlFor="online-code">Kod bilik</label>
+                  <input
+                    id="online-code"
+                    name="code"
+                    ref={codeInput}
+                    value={roomCode}
+                    maxLength={7}
+                    autoCapitalize="characters"
+                    inputMode="text"
+                    spellCheck={false}
+                    disabled={connecting}
+                    aria-invalid={validation?.field === "code" || undefined}
+                    aria-describedby={validation?.field === "code" ? "online-alert" : undefined}
+                    onChange={(event) => {
+                      setRoomCode(event.target.value);
+                      setValidation(undefined);
+                    }}
+                  />
+                </div>
+                <button type="submit" disabled={connecting}>
+                  Sertai
+                </button>
+              </div>
+            </form>
+            {connecting && <output>Menyambung ke pelayan online…</output>}
+            <button
+              type="button"
+              onClick={() => {
+                leaveRoom();
+                navigate(Scene.MENU);
+              }}
+            >
+              Kembali
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
