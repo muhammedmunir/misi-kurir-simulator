@@ -103,6 +103,9 @@ describe("package.json & manifest", () => {
     typescript: "Apache-2.0",
     vite: "MIT",
     vitest: "MIT",
+    // Pelan 047a: Worker bilik online (dev sahaja).
+    wrangler: "MIT OR Apache-2.0",
+    "@cloudflare/workers-types": "MIT OR Apache-2.0",
   };
 
   it("THIRD_PARTY_NOTICES menyenaraikan SETIAP kebergantungan terus dengan lesennya pada baris yang sama", () => {

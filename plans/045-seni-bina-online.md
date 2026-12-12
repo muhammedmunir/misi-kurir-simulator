@@ -1,6 +1,6 @@
 # Pelan 045 — Seni bina online (dokumen, tanpa kod)
 
-**Status: DRAF — menunggu kelulusan pemilik.** Garis dasar: `master` 4dff309 (044 siap). Dokumen ini tidak menukar kod. Ia menetapkan reka bentuk yang akan dilaksanakan C9 dalam 047 dan seterusnya.
+**Status: DILULUSKAN (pemilik, 2026-12-12).** Garis dasar: `master` 4dff309 (044 siap). Dokumen ini tidak menukar kod. Ia menetapkan reka bentuk yang akan dilaksanakan C9 dalam 047 dan seterusnya.
 
 ## Keputusan pemilik (2026-12-12)
 
@@ -151,6 +151,6 @@ Pixel 7 sudah 74/80 draw call selepas 044. Pemain lain tidak boleh menggunakan m
 
 ## Kelulusan
 
-Pemilik meluluskan dokumen ini → status DILULUSKAN, kemudian perancang menulis pelan + kontrak 047a. Tiada kerja C9 untuk 045.
+Diluluskan pemilik 2026-12-12. Pelan seterusnya: `plans/047a-bilik-online.md`. Tiada kerja C9 untuk 045.
 
 Rujukan had: Cloudflare Durable Objects — [Pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/), [Limits](https://developers.cloudflare.com/durable-objects/platform/limits/), [WebSockets](https://developers.cloudflare.com/durable-objects/best-practices/websockets/), [DO pada Workers Free](https://developers.cloudflare.com/changelog/post/2025-04-07-durable-objects-free-tier/).
