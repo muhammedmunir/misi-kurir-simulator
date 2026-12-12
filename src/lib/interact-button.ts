@@ -61,6 +61,7 @@ export interface MotorContext {
   onFoot: boolean;
   nearMotor: boolean;
   atPump?: boolean;
+  atCharger?: "cas" | "tukar";
   vehicle?: "basikal" | "motor" | "kereta" | "van" | "lori";
   /** Motor speed (units/s); dismounting needs canDismount(speed). */
   speed: number;
@@ -98,6 +99,7 @@ export function getActionButton(delivery: ButtonInfo, motor: MotorContext): Butt
     if (motor.carrying) return { label: "LETAK DALAM MOTOR", enabled: true };
     if (motor.canTake) return { label: "AMBIL PARSEL", enabled: true };
   }
+  if (motor.atCharger) return { label: motor.atCharger === "cas" ? "CAS BATERI" : "TUKAR BATERI", enabled: true };
   if (motor.atPump) return { label: "ISI MINYAK / CAS", enabled: true };
   if (motor.nearMotor) return { label: mountLabel, enabled: true };
   return delivery;

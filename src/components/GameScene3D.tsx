@@ -7,6 +7,7 @@ import { NavArrow } from "@/navigation/NavArrow";
 import { startAutosave } from "@/save/autosave";
 import { saveBackends } from "@/save/backend";
 import { useGameStateStore } from "@/store/gamestate";
+import { ChargePanel } from "@/vehicles/ChargePanel";
 import { FuelPanel } from "@/vehicles/FuelPanel";
 import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
 import { WarehousePanel } from "@/warehouse/WarehousePanel";
@@ -152,6 +153,7 @@ export function GameScene3D() {
       <TouchJoystick />
       <WarehousePanel />
       <FuelPanel />
+      <ChargePanel />
       <NavArrow />
       <Minimap />
       {shouldShowFps(import.meta.env.DEV, window.location.search) && <FpsOverlay />}

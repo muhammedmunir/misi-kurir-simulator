@@ -154,17 +154,23 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await action("BUKA GUDANG");
   const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   await panel.getByText("Bengkel", { exact: true }).click();
+  // Susutan tunggangan sudah diuji. Tinggalkan ruang supaya cas tidak penuh sebelum ia boleh dihentikan.
+  await page.evaluate(() => window.__mks?.setActiveFuel(1));
   const charge = panel.getByRole("button", { name: /^Cas bateri/ });
-  const cost = Number((await charge.innerText()).split("RM ")[1]);
-  expect(cost).toBeGreaterThan(0);
+  await expect(charge).toBeEnabled();
   if (capture) {
     await charge.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${proof}/cas-${name}.png` });
   }
+  const beforeCharge = (await state())?.scooter?.fuel ?? Number.NaN;
   await charge.click();
-  await expect(charge).toBeDisabled();
-  expect((await state())?.scooter?.fuel).toBe(initial.scooter?.fuel);
-  expect((await state())?.money).toBeCloseTo(initial.money! - cost, 2);
+  const stopCharge = panel.getByRole("button", { name: "Berhenti cas" });
+  await expect(stopCharge).toBeVisible();
+  await expect.poll(async () => (await state())?.scooter?.fuel).toBeGreaterThan(beforeCharge);
+  await stopCharge.click();
+  const afterCharge = await state();
+  expect(afterCharge?.scooter?.fuel).toBeLessThan(initial.scooter?.fuel ?? 0);
+  expect(afterCharge?.money).toBeCloseTo(initial.money! - (afterCharge!.scooter!.fuel - beforeCharge), 5);
 
   await page.evaluate(() => window.__mks?.prepareWorkshopCargo());
   await panel.getByRole("button", { name: "Isihan", exact: true }).click();
@@ -205,7 +211,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await expect(lastPacket.getByText("Dalam motor", { exact: true })).toBeVisible();
   await expect(panel.getByText(/25\/26 unit/)).toBeVisible();
   await panel.getByRole("button", { name: "Bertolak (5 parsel)" }).click();
-  const paid = initial.money! - cost - 120;
+  const paid = afterCharge!.money! - 120;
   expect((await state())?.money).toBeCloseTo(paid, 2);
 
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -213,6 +219,6 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await expect.poll(async () => (await state())?.phase).toBe("delivering");
   const restored = (await state())!;
   expect(restored.cargo).toHaveLength(5);
-  expect(restored.scooter).toEqual({ fuel: initial.scooter?.fuel, cargoLevel: 1 });
+  expect(restored.scooter).toEqual({ fuel: afterCharge!.scooter!.fuel, cargoLevel: 1 });
   expect(restored.money).toBeCloseTo(paid, 2);
 });

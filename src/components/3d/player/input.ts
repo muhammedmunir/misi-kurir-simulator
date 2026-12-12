@@ -8,6 +8,7 @@ import { isProfileOpen } from "@/lib/profile-panel";
  */
 import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
+import { stopCharging, useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { playerMutable } from "./state";
 
@@ -32,6 +33,7 @@ export function bindKeyboard(): () => void {
         document.hidden ||
         isProfileOpen() ||
         useFuelStation.getState().station ||
+        useCharging.getState().station ||
         session.panelOpen ||
         session.handover ||
         handoverPreview
@@ -59,6 +61,11 @@ export function bindKeyboard(): () => void {
 /** Pasang kekunci E untuk interaksi satu kali (auto-repeat diabaikan). */
 export function bindInteractKey(handler: () => void): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.code === "Escape" && useCharging.getState().station) {
+      e.preventDefault();
+      stopCharging(true);
+      return;
+    }
     // Ignore auto-repeat
     if (e.code !== "KeyE" || e.repeat) return;
     e.preventDefault();

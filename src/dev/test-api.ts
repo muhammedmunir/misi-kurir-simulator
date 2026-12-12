@@ -30,6 +30,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import type { ManifestSummary } from "@/types/delivery";
 import { carBody, carExitPosition } from "@/vehicles/car";
 import { SCOOTER_ID, modelOf } from "@/vehicles/catalog";
+import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { upgradeLevel } from "@/vehicles/scooter-economy";
@@ -138,6 +139,7 @@ export interface MksTestApi {
     speed?: number;
   }): string;
   parkAtPump(): void;
+  parkAtCharger(id: string): void;
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
   miniParcelGrip(): ReturnType<typeof readMiniParcelGrip>;
@@ -461,6 +463,18 @@ export function createTestApi(): MksTestApi {
         pos: { x: x - Math.sin(motor.heading), z: z - Math.cos(motor.heading) },
         onFoot: true,
         motor: { x, z, heading: motor.heading },
+      });
+    },
+
+    parkAtCharger(id) {
+      const station = CHARGE_STATIONS.find((s) => s.id === id);
+      if (!station) throw new Error(`Stesen tidak ditemui: ${id}`);
+      const { x, z } = station.position;
+      const { heading } = getWorldState().motor;
+      restoreWorld({
+        pos: { x: x - Math.sin(heading), z: z - Math.cos(heading) },
+        onFoot: true,
+        motor: { x, z, heading },
       });
     },
 

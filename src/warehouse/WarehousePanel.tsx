@@ -6,6 +6,8 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { Packet, Vehicle } from "@/types/game";
 import { SCOOTER_ID, modelOf } from "@/vehicles/catalog";
+import { stopCharging, useCharging } from "@/vehicles/charge-session";
+import { CHARGE_RATE, chargeSeconds } from "@/vehicles/charging";
 import { activeVehicleOf } from "@/vehicles/garage";
 import {
   BATTERY_PER_KM,
@@ -16,7 +18,7 @@ import {
   chargeCost,
   upgradeLevel,
 } from "@/vehicles/scooter-economy";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Dealer } from "./Dealer";
 import { cargoUsage } from "./warehouse-logic";
 
@@ -91,21 +93,38 @@ function upgradeEffect(kind: ScooterUpgradeKind, before: Vehicle["specs"], after
   }
 }
 
-function ScooterService({ scooter, money }: { scooter: Vehicle; money: number }) {
-  const { refillActive, buyScooterUpgrade } = useGameStateStore.getState();
-  const cost = chargeCost(scooter.fuel, scooter.specs.fuelCapacity);
-  const full = scooter.fuel >= scooter.specs.fuelCapacity;
+function WarehouseCharge({ vehicle, money }: { vehicle: Vehicle; money: number }) {
+  const charging = useCharging((s) => s.charging && !s.station);
+  useEffect(() => () => stopCharging(), []);
+  const capacity = vehicle.specs.fuelCapacity;
+  const full = vehicle.fuel >= capacity;
   return (
-    <div className="wh-workshop">
+    <>
+      {charging && (
+        <p>
+          Bateri {Math.floor((100 * vehicle.fuel) / capacity)}% ·{" "}
+          {Math.ceil(chargeSeconds(vehicle.fuel, capacity, CHARGE_RATE.gudang))} s hingga penuh
+        </p>
+      )}
       <button
         type="button"
         className="wh-btn wh-btn--wide"
-        disabled={full || money < cost}
-        onClick={() => refillActive()}
+        disabled={full || (!charging && money <= 0)}
+        onClick={() => (charging ? stopCharging() : useCharging.setState({ charging: true }))}
       >
-        Cas bateri · RM {cost.toFixed(2)}
-        {full ? " (penuh)" : ""}
+        {charging
+          ? "Berhenti cas"
+          : `Cas bateri · RM ${chargeCost(vehicle.fuel, capacity).toFixed(2)}${full ? " (penuh)" : ""}`}
       </button>
+    </>
+  );
+}
+
+function ScooterService({ scooter, money }: { scooter: Vehicle; money: number }) {
+  const { buyScooterUpgrade } = useGameStateStore.getState();
+  return (
+    <div className="wh-workshop">
+      <WarehouseCharge vehicle={scooter} money={money} />
       <ul className="wh-list">
         {WORKSHOP_KINDS.map((kind) => {
           const level = upgradeLevel(scooter, kind);
@@ -170,7 +189,7 @@ function WarehouseContents() {
           <h2 className="wh-panel__title">Meja Isihan</h2>
           <p className="wh-panel__usage">
             {model?.name ?? "Kenderaan"}: {usage.packets} parsel · {usage.weight}/{usage.maxWeight} kg · {usage.volume}/
-            {usage.maxVolume} unit
+            {usage.maxVolume} {model?.kind === "van" || model?.kind === "lori" ? "L" : "unit"}
           </p>
         </div>
         <button type="button" className="wh-btn wh-btn--ghost" onClick={closePanel}>
@@ -181,7 +200,15 @@ function WarehouseContents() {
       {session.interactionMessage && <p className="wh-panel__msg">{session.interactionMessage}</p>}
 
       <nav className="wh-panel__row" aria-label="Bahagian gudang">
-        <button type="button" className="wh-btn" aria-pressed={page === "sortir"} onClick={() => setPage("sortir")}>
+        <button
+          type="button"
+          className="wh-btn"
+          aria-pressed={page === "sortir"}
+          onClick={() => {
+            stopCharging();
+            setPage("sortir");
+          }}
+        >
           Isihan
         </button>
         {model?.energy === "elektrik" && (
@@ -189,7 +216,15 @@ function WarehouseContents() {
             Bengkel
           </button>
         )}
-        <button type="button" className="wh-btn" aria-pressed={page === "pengedar"} onClick={() => setPage("pengedar")}>
+        <button
+          type="button"
+          className="wh-btn"
+          aria-pressed={page === "pengedar"}
+          onClick={() => {
+            stopCharging();
+            setPage("pengedar");
+          }}
+        >
           Pengedar
         </button>
       </nav>
@@ -251,17 +286,7 @@ function WarehouseContents() {
           {vehicle.id === SCOOTER_ID ? (
             <ScooterService scooter={vehicle} money={money} />
           ) : (
-            <button
-              type="button"
-              className="wh-btn wh-btn--wide"
-              disabled={
-                vehicle.fuel >= vehicle.specs.fuelCapacity ||
-                money < chargeCost(vehicle.fuel, vehicle.specs.fuelCapacity)
-              }
-              onClick={() => useGameStateStore.getState().refillActive()}
-            >
-              Cas bateri · {formatRinggit(chargeCost(vehicle.fuel, vehicle.specs.fuelCapacity))}
-            </button>
+            <WarehouseCharge vehicle={vehicle} money={money} />
           )}
         </div>
       )}

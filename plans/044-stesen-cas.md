@@ -1,6 +1,8 @@
 # Pelan 044 — Stesen cas dan stesen tukar bateri
 
-**Status: DILULUSKAN (pemilik, 2026-12-11: cas mengambil masa, cas perlahan di gudang, 2 stesen cas + 1 stesen tukar, e-moto sedia ada sahaja).** Garis dasar: `master` selepas commit pelan ini.
+**Status: SIAP (`c9/044-stesen-cas`, 2026-12-12).** Garis dasar: `master` pada `3e410fc`.
+
+Diluluskan pemilik pada 2026-12-11: cas mengambil masa, cas perlahan di gudang, dua stesen cas dan satu stesen tukar, e-moto sedia ada sahaja. Bukti pengesahan direkodkan dalam `DEVELOPMENT_STATUS.md`.
 
 ## Kenapa
 

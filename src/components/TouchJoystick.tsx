@@ -2,6 +2,7 @@ import type { ButtonInfo } from "@/lib/interact-button";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
+import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { performInteract, playerState, readActionButton } from "./3d/PlayerController";
@@ -36,9 +37,10 @@ function TouchControls() {
   const runPointer = useRef<number | null>(null);
   const runKey = useRef<string | null>(null);
   const fuelOpen = useFuelStation((s) => s.station !== null);
+  const chargeOpen = useCharging((s) => s.station !== null);
   const deliveryPaused = useDeliveryStore((s) => !!(s.session.panelOpen || s.session.handover || s.handoverPreview));
 
-  const paused = deliveryPaused || fuelOpen;
+  const paused = deliveryPaused || fuelOpen || chargeOpen;
 
   const stopRun = useCallback(() => {
     runPointer.current = null;

@@ -10,6 +10,7 @@ import { isBulk } from "@/delivery/bulk";
 import { carryKind, inHand } from "@/delivery/carry";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
+import { advanceCharging, useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import type { Object3D } from "three";
 import { advanceBicycle, bicycleSetFor } from "../bicycle-motion";
@@ -152,7 +153,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
   }
 
   // Panel profil terbuka: hentikan input dan pergerakan.
-  if (isProfileOpen() || useFuelStation.getState().station) {
+  if (isProfileOpen() || useFuelStation.getState().station || useCharging.getState().station) {
     freezeInput();
     s.vel = stopped;
     s.footSpeed = 0;
@@ -247,6 +248,7 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
   const { refs } = ctx;
   const { player: group } = refs;
   if (!group) return;
+  if (!document.hidden) advanceCharging(delta);
   const s = playerMutable;
   const remaining = Math.min(Math.max(delta, 0), MAX_FRAME_SIM_S);
   const steps = Math.max(1, Math.ceil(remaining / MAX_SUBSTEP));

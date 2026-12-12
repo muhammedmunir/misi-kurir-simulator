@@ -3,24 +3,34 @@ import { isProfileOpen } from "@/lib/profile-panel";
 import { currentNavTarget, formatDistance, navTo } from "@/navigation/nav";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
-import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
-import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
+import { modelOf } from "@/vehicles/catalog";
+import { useCharging } from "@/vehicles/charge-session";
+import { energyStationFor } from "@/vehicles/charge-stations";
+import { STATION_GUIDANCE_FRACTION, useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { useEffect, useRef, useState } from "react";
 
 function read(): { name: string; dist: number; turn: number } | null {
   const { session, handoverPreview } = useDeliveryStore.getState();
-  if (session.panelOpen || session.handover || handoverPreview || isProfileOpen() || useFuelStation.getState().station)
+  if (
+    session.panelOpen ||
+    session.handover ||
+    handoverPreview ||
+    isProfileOpen() ||
+    useFuelStation.getState().station ||
+    useCharging.getState().station
+  )
     return null;
 
   const { vehicles, activeVehicleId } = useGameStateStore.getState();
   const vehicle = activeVehicleOf(vehicles, activeVehicleId);
   const low = vehicle && vehicle.fuel < vehicle.specs.fuelCapacity * STATION_GUIDANCE_FRACTION;
-  const target =
-    low && (session.phase === "idle" || session.phase === "complete") ? FUEL_STATIONS[0] : currentNavTarget(session);
-  if (!target) return null;
-
   const pos = playerState.getPosition();
+  const target =
+    low && (session.phase === "idle" || session.phase === "complete")
+      ? energyStationFor(modelOf(activeVehicleId), pos)
+      : currentNavTarget(session);
+  if (!target) return null;
   const heading = playerState.getHeading();
   const { distance, turn } = navTo({ x: pos.x, z: pos.z }, heading, target.position);
 
