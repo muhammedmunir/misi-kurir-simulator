@@ -127,3 +127,23 @@ Larian 49019391655 selepas Pindaan 2: kedua-dua pemain masuk bandar, tetapi B ti
 - **Pepijat (C9):** `OnlineLobby.tsx` mempunyai kesan unmount `if (!useOnlineWorld.getState().active) leaveRoom()`. `returnToOnlineLobby()` sudah menetapkan `active: false` sebelum lobi dipasang semula, jadi React StrictMode (mount → cleanup → mount) memanggil `leaveRoom()` dan menutup soket. "Keluar ke lobi" lalu menunjukkan lobi luar bilik. Buang kesan unmount itu (butang "Kembali" sudah memanggil `leaveRoom()`), dan tambah ujian regresi komponen di bawah `StrictMode`.
 - **Alat tempatan (C9):** tambah pelayan bilik tiruan Node `scripts/bilik-tiruan.ts` (meniru `server/src` dengan `RoomCore`, `ws`, port 8787, CORS terbuka, dev sahaja) dan `playwright.online-tempatan.config.ts` (desktop sahaja, `vite-node scripts/bilik-tiruan.ts` + Vite 5181). Rujukan lakaran perancang ada dalam pad gores sesi. Ini bukan pengganti Actions: ia membolehkan C9 menjalankan kedua-dua spec online secara tempatan walaupun `workerd.exe` disekat.
 - **Kontrak (perancang):** cetak kadar bingkai A dan B selepas masuk bandar; jika gagal, lampirkan tangkapan skrin B dan cetak keadaan online A/B. Asersi tidak berubah.
+
+## Pindaan 4 (2026-12-13) — ujian dua pemain dipecah dua
+
+Larian 49021697250 dan 49023146505 (log WebSocket): pelayan sebenar tidak menghantar `fix` atau `err`. `pos` A dihantar kira-kira sekali setiap 15 s walaupun penghantar berdetik 200 ms, dan A hanya bergerak 0.2 m dalam 15 s. Selepas bandar dimuat, satu bingkai WebGL perisian di runner tanpa GPU mengambil ~15 s dan thread utama hampir beku. Ujian 3D dua pemain tidak praktikal di Actions. Keputusan pemilik: **pecah dua**.
+
+| Ujian | Di mana | Pelayan |
+|---|---|---|
+| `tests/contract/e2e/geganti-worker.spec.ts` (baharu): dua/tiga WebSocket Node — snap dalam radius, fix lompatan, fix kedudukan pertama, `err mesej` untuk `pos` tidak sah, `leave` | Actions (`playwright.online.config.ts`) | Worker sebenar (`wrangler dev --env dev`) |
+| `tests/contract/e2e/main-bersama.spec.ts` (047a, lobi) | Actions **dan** tempatan | sebenar / tiruan |
+| `tests/contract/e2e/main-bersama-bandar.spec.ts` (3D dua pemain) | Tempatan sahaja (gate C9) | tiruan |
+
+Kerja C9:
+1. **Pepijat "Keluar ke lobi"** (Pindaan 3): buang kesan unmount `leaveRoom()` dalam `OnlineLobby.tsx`; ujian regresi di bawah `StrictMode`.
+2. **`scripts/bilik-tiruan.ts`** (dev sahaja, jalan dengan `vite-node`): meniru `server/src` dengan `RoomCore` sebenar dan pakej `ws`. Ia mesti meliputi `GET /sihat`, CORS/`OPTIONS`, `POST /bilik` → 201 `{ code }`, naik taraf `/bilik/:kod` (kod tiada → tolak), `allow`/`kadar`, `parseClientMessage` → `err` `mesej` **dihantar sebelum** tutup 1008, `hello`, `pos`, `leave` semasa tutup. Port 8787, 127.0.0.1 sahaja. `ws` mesti disenaraikan sebagai `devDependencies` (lesen MIT; tambah ke kontrak 005 hanya jika kontrak itu menuntut — lapor jika ya).
+3. **`playwright.online-tempatan.config.ts`**: projek desktop-chrome sahaja; `testMatch` `main-bersama(-bandar)?.spec.ts`; `webServer` = `npx vite-node scripts/bilik-tiruan.ts` (url `/sihat`) + Vite 5181 dengan `VITE_ONLINE_URL=http://127.0.0.1:8787`.
+4. **`playwright.online.config.ts`**: `testMatch` `(main-bersama|geganti-worker)\.spec\.ts$` (tanpa `-bandar`).
+5. **`playwright.config.ts`**: `testIgnore` juga mengecualikan `geganti-worker.spec.ts`.
+6. Skrip `npm run test:online-tempatan`, dokumen ringkas dalam `server/README.md` dan `DEVELOPMENT_STATUS.md`. Knip: masukkan `scripts/bilik-tiruan.ts` sebagai entri jika perlu.
+
+Gate tambahan: `npx playwright test --config=playwright.online-tempatan.config.ts --workers=1 --retries=0` — 0 failed (5 ujian desktop: 4 lobi + 1 bandar). Gate lain tidak berubah. Selepas itu lapor "sedia untuk Actions" (Actions kini menjalankan lobi + `geganti-worker`).
