@@ -16,6 +16,9 @@
  * Pindaan 2 (2026-12-13): dua pelayar WebGL perisian berebut CPU runner (larian 49018938769: API ujian B
  * belum sedia 5 s selepas kanvas muncul). Viewport 800×450 mengurangkan kos lukisan; `window.__mks` ditunggu
  * di lobi (sebelum bandar dilukis) hingga 30 s; ralat konsol dan halaman dicetak untuk diagnosis.
+ * Pindaan 3 (2026-12-13): larian 49019391655 — B tidak nampak A dalam 20 s di Actions, tetapi aliran sama
+ * lulus secara tempatan dengan pelayan bilik tiruan. Diagnosis tambahan: kadar bingkai setiap pemain
+ * dicetak, dan trace pelayar kedua (B) dilampirkan pada laporan.
  */
 import { type Browser, type Page, expect, test } from "@playwright/test";
 
@@ -33,6 +36,21 @@ const remote = async (page: Page, name: string) =>
     (r) => r.name === name,
   );
 const self = (page: Page) => page.evaluate(() => (window as unknown as { __mks: Api }).__mks.state().pos);
+/** Bingkai sesaat dalam 2 s (diagnosis CI sahaja; tiada asersi). */
+const fps = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<number>((done) => {
+        let frames = 0;
+        const start = performance.now();
+        const step = () => {
+          frames++;
+          if (performance.now() - start < 2000) requestAnimationFrame(step);
+          else done(Math.round(frames / 2));
+        };
+        requestAnimationFrame(step);
+      }),
+  );
 const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 
 async function lobby(browser: Browser, name: string) {
@@ -41,6 +59,7 @@ async function lobby(browser: Browser, name: string) {
     baseURL: test.info().project.use.baseURL,
     viewport: { width: 800, height: 450 },
   });
+  if (name === "Siti") await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   page.on("console", (m) => {
     if (m.type() === "error") console.log(`[${name} konsol] ${m.text()}`);
@@ -73,9 +92,18 @@ test("dua pemain: nampak, bergerak, lompatan ditolak, keluar memudar", async ({ 
   test.skip(isMobile, "kawalan papan kekunci: desktop sahaja");
   test.setTimeout(180_000);
   const second = await playwright.chromium.launch(test.info().project.use.launchOptions);
+  const traceB = test.info().outputPath("trace-b.zip");
   try {
     await duaPemain(browser, second);
   } finally {
+    const contextB = second.contexts()[0];
+    if (contextB) {
+      await contextB.tracing.stop({ path: traceB }).catch(() => {});
+      await test
+        .info()
+        .attach("trace-b", { path: traceB, contentType: "application/zip" })
+        .catch(() => {});
+    }
     await second.close();
   }
 });
@@ -94,6 +122,7 @@ async function duaPemain(browser: Browser, second: Browser) {
 
   await enterCity(a);
   await enterCity(b, "Basikal");
+  console.log(`[fps] Ali=${await fps(a)} Siti=${await fps(b)}`);
 
   // B nampak A di tempat mula, berjalan kaki, model penuh dengan nama.
   await expect
