@@ -119,3 +119,11 @@ Perubahan kontrak (perancang): pemain B dilancarkan dengan `playwright.chromium.
 ## Pindaan 2 (2026-12-13)
 
 Larian 49018938769 selepas Pindaan 1: kanvas B kini muncul, tetapi `window.__mks` B belum sedia 5 s kemudian. Dua pelayar WebGL perisian berebut CPU runner. Perubahan kontrak: viewport 800×450 untuk kedua-dua pemain, `__mks` ditunggu di lobi hingga 30 s (sebelum bandar dilukis), dan ralat konsol/halaman dicetak ke log untuk diagnosis. Asersi tidak berubah.
+
+## Pindaan 3 (2026-12-13)
+
+Larian 49019391655 selepas Pindaan 2: kedua-dua pemain masuk bandar, tetapi B tidak nampak A dalam 20 s. Perancang menjalankan aliran yang sama secara tempatan dengan pelayan bilik tiruan Node yang memakai `RoomCore` sebenar: geganti `pos`/`snap`, pergerakan dan penolakan lompatan **lulus**. Kegagalan tempatan hanya pada langkah terakhir, iaitu pepijat kod:
+
+- **Pepijat (C9):** `OnlineLobby.tsx` mempunyai kesan unmount `if (!useOnlineWorld.getState().active) leaveRoom()`. `returnToOnlineLobby()` sudah menetapkan `active: false` sebelum lobi dipasang semula, jadi React StrictMode (mount → cleanup → mount) memanggil `leaveRoom()` dan menutup soket. "Keluar ke lobi" lalu menunjukkan lobi luar bilik. Buang kesan unmount itu (butang "Kembali" sudah memanggil `leaveRoom()`), dan tambah ujian regresi komponen di bawah `StrictMode`.
+- **Alat tempatan (C9):** tambah pelayan bilik tiruan Node `scripts/bilik-tiruan.ts` (meniru `server/src` dengan `RoomCore`, `ws`, port 8787, CORS terbuka, dev sahaja) dan `playwright.online-tempatan.config.ts` (desktop sahaja, `vite-node scripts/bilik-tiruan.ts` + Vite 5181). Rujukan lakaran perancang ada dalam pad gores sesi. Ini bukan pengganti Actions: ia membolehkan C9 menjalankan kedua-dua spec online secara tempatan walaupun `workerd.exe` disekat.
+- **Kontrak (perancang):** cetak kadar bingkai A dan B selepas masuk bandar, dan lampirkan trace pelayar kedua (B). Asersi tidak berubah.
