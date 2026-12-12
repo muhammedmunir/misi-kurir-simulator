@@ -622,6 +622,8 @@ export function createTestApi(): MksTestApi {
       if (session.phase !== "delivering" || session.cargo.length !== count)
         throw new Error("Manifest palet ujian tidak lengkap");
 
+      // Teleport ke dok melangkau masa perjalanan yang biasanya menghabiskan cooldown gudang.
+      useDeliveryStore.setState({ session: { ...session, cooldownUntil: 0 } });
       const motor = { x: dock.x, z: dock.z, heading: Math.PI };
       restoreWorld({ pos: carExitPosition(motor, carBody("lori")), onFoot: true, motor });
       const { pos } = getWorldState();
