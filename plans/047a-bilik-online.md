@@ -1,6 +1,6 @@
 # Pelan 047a — Pelayan bilik online + lobi "Main bersama"
 
-**Status: DILULUSKAN (pemilik, 2026-12-12: "lulus, mula rancang 047a"). Pindaan 1 (2026-12-12) selepas STOP C9 — lihat bahagian akhir.** Garis dasar: `master` selepas commit pelan ini. Rujukan reka bentuk: `plans/045-seni-bina-online.md` (DILULUSKAN).
+**Status: SIAP (`master` 70595cd, 2026-12-12).** Gate tempatan: unit 93 fail / 974 lulus, desktop 70 lulus, Pixel 7 58 lulus, binaan Pages + `produksi.spec.ts` 4 lulus (butang "Main bersama" tiada tanpa `VITE_ONLINE_URL`). E2E Worker di GitHub Actions (run 48921882430, Ubuntu): 8 lulus. Playwright dikunci 1.65.1 (Chromium 1259 disekat Smart App Control). Deploy Worker dan pemboleh ubah `VITE_ONLINE_URL` repo dibuat pemilik ikut `server/README.md`. Asal: DILULUSKAN (pemilik, 2026-12-12); Pindaan 1 — lihat bahagian akhir.
 
 Cawangan: `c9/047a-bilik-online`.
 
