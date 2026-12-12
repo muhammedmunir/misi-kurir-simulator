@@ -35,7 +35,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 042b | Kemasan pukal: kotak dipegang betul di bawah kepala, nama premis tidak berganda, tiada "Penerima tiada" untuk pukal | Siap (`master` 8e7c892); 042c selepas ini |
 | 042c | Kestabilan suite e2e: renderer ujian tetap (SwiftShader), kesediaan `renderInfo()`, ujian desktop dan imbasan Vite | Siap (`master` 30d94ce); 043 selepas ini |
 | 043 | Lori + kawasan industri timur (jalan 18 m), kerja palet ke kilang, lori bersyarat tahap | Siap (`master` 1d7f807) |
-| 044 | Stesen cas elektrik dan **stesen tukar bateri** (swap pantas, kos lebih tinggi) | Siap pada `c9/044-stesen-cas` (kod: `29a6d44`) |
+| 044 | Stesen cas elektrik dan **stesen tukar bateri** (swap pantas, kos lebih tinggi) | Siap (`master` 23b4803); 045 seterusnya |
 
 ## Fasa 3 — Online
 

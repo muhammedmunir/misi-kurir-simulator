@@ -1,6 +1,6 @@
 # Pelan 044 — Stesen cas dan stesen tukar bateri
 
-**Status: SIAP (`c9/044-stesen-cas`, 2026-12-12).** Garis dasar: `master` pada `3e410fc`.
+**Status: SIAP (`master` 23b4803, 2026-12-12).** Garis dasar: `master` pada `3e410fc`. Semakan perancang: typecheck, Biome, unit 934/934, kontrak `stesen-cas.spec.ts` + `simpanan-cas.spec.ts` + `ekonomi-skuter.spec.ts` desktop 10 passed; tangkapan plan-044 disemak (puncak 87 desktop / 74 Pixel 7). Nit tidak menyekat: wang menjadi pecahan sen semasa cas (paparan dibundarkan); tiang pengecas sukar dilihat di bawah kanopi dari sudut kamera biasa.
 
 Diluluskan pemilik pada 2026-12-11: cas mengambil masa, cas perlahan di gudang, dua stesen cas dan satu stesen tukar, e-moto sedia ada sahaja. Bukti pengesahan direkodkan dalam `DEVELOPMENT_STATUS.md`.
 
