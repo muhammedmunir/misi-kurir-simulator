@@ -1,6 +1,6 @@
 # Pelan 047a — Pelayan bilik online + lobi "Main bersama"
 
-**Status: DILULUSKAN (pemilik, 2026-12-12: "lulus, mula rancang 047a").** Garis dasar: `master` selepas commit pelan ini. Rujukan reka bentuk: `plans/045-seni-bina-online.md` (DILULUSKAN).
+**Status: DILULUSKAN (pemilik, 2026-12-12: "lulus, mula rancang 047a"). Pindaan 1 (2026-12-12) selepas STOP C9 — lihat bahagian akhir.** Garis dasar: `master` selepas commit pelan ini. Rujukan reka bentuk: `plans/045-seni-bina-online.md` (DILULUSKAN).
 
 Cawangan: `c9/047a-bilik-online`.
 
@@ -79,6 +79,7 @@ server/
 - `src/lib/online-identity.ts` mengikut kontrak N. `crypto.randomUUID()` + 16 bait rawak hex.
 - `src/lib/online-client.ts` (bukan dalam `src/online/` kerana menggunakan `WebSocket` dan stor):
   - `onlineUrl()` membaca `import.meta.env.VITE_ONLINE_URL`. Tiada atau kosong → mod online dimatikan.
+  - `onlineEndpoint(path, base = onlineUrl())` membina URL penuh (buang `/` di hujung asas). **Setiap `fetch` ke Worker mesti ditulis `fetch(onlineEndpoint("/bilik"), …)`** — kontrak 037 D hanya membenarkan `fetch(assetUrl(…))` atau `fetch(onlineEndpoint(…))`. URL WebSocket juga dibina daripada `onlineEndpoint` (tukar `http` → `ws`).
   - `createRoom()`: `POST {url}/bilik`, kemudian sertai kod itu.
   - `joinRoom(code, name)`: buka `ws(s)://…/bilik/<kod>`, hantar `hello`, kemas kini stor zustand `useOnline` (`status: "luar" | "menyambung" | "dalam-bilik"`, `code`, `you`, `players`, `error`).
   - `leaveRoom()`: tutup soket dengan kod 1000, set semula stor.
@@ -100,11 +101,20 @@ server/
 
 ## E — Ujian dan konfigurasi pelayar
 
-- `playwright.config.ts`: `webServer` menjadi senarai:
-  1. `npx wrangler dev --config server/wrangler.jsonc --port 8787 --ip 127.0.0.1 --env dev` (url `http://127.0.0.1:8787/sihat`, `reuseExistingServer: true`);
-  2. Vite sedia ada dengan `env: { VITE_ONLINE_URL: "http://127.0.0.1:8787" }`.
+Windows Smart App Control pada mesin pemilik menyekat `workerd.exe` (tidak bertandatangan), jadi `wrangler dev` tidak boleh berjalan di Windows. Keputusan pemilik: **ujian e2e online dijalankan di GitHub Actions (Ubuntu)**.
+
+- `playwright.config.ts` (utama): tambah `testIgnore: /main-bersama\.spec\.ts$/`. Tiada `wrangler` dalam `webServer`. Vite ujian utama **tidak** menetapkan `VITE_ONLINE_URL`.
+- `playwright.online.config.ts` (baharu): `testMatch: /main-bersama\.spec\.ts$/`, projek `desktop-chrome` dan `pixel-7` (sama seperti konfigurasi utama, termasuk `launchOptions` SwiftShader), `webServer` senarai:
+  1. `npx wrangler dev --config server/wrangler.jsonc --port 8787 --ip 127.0.0.1 --env dev` (url `http://127.0.0.1:8787/sihat`);
+  2. Vite pada port **5181** (`--strictPort`) dengan `env: { VITE_ONLINE_URL: "http://127.0.0.1:8787" }`, `baseURL` sepadan.
   - Jangan tulis `.env` atau `.env.*` (peraturan mod auto). Guna `env` dalam konfigurasi sahaja.
-- Ujian unit C9 sendiri (bukan kontrak): `online-client` dengan `WebSocket` palsu (welcome/join/leave/err/putus), `OnlineLobby` (semakan nama/kod sebelum rangkaian), dan `MainMenu` tanpa URL tidak menunjukkan butang.
+- Workflow baharu `.github/workflows/online.yml`:
+  - `on: push` untuk cawangan `master` dan `c9/**`, serta `workflow_dispatch`; `permissions: contents: read`.
+  - `ubuntu-latest`, Node 24 (sama seperti Pages), `npm ci`, `npm run typecheck:server`, `npx playwright install --with-deps chromium`, kemudian `npx playwright test -c playwright.online.config.ts --workers=1 --retries=0`.
+  - Muat naik `playwright-report/` sebagai artifak jika gagal.
+  - Tiada rahsia, tiada deploy.
+- C9 **tidak boleh** menjalankan konfigurasi online di Windows. Bukti e2e online datang daripada larian Actions selepas perancang push cawangan (dengan kebenaran pemilik).
+- Ujian unit C9 sendiri (bukan kontrak): `online-client` dengan `WebSocket` dan `fetch` palsu (welcome/join/leave/err/putus, POST `/bilik`), `OnlineLobby` (semakan nama/kod sebelum rangkaian; senarai pemain; alert tunggal), dan `MainMenu` tanpa URL tidak menunjukkan butang. Ujian ini menggantikan e2e untuk lelaran tempatan.
 - Ujian DO: guna `RoomCore` (sudah dikontrak). Tidak perlu `@cloudflare/vitest-pool-workers` dalam 047a.
 - `produksi.spec.ts` sedia ada mesti kekal lulus. Binaan Pages tidak mengandungi `VITE_ONLINE_URL`.
 
@@ -129,8 +139,17 @@ server/
 2. `npx biome check src/ server/`.
 3. `npm test` — 0 gagal.
 4. Knip@6.44.1 berbanding asas — tiada dapatan baharu.
-5. Playwright `--project=desktop-chrome --workers=1 --retries=0` suite penuh, kemudian `--project=pixel-7` — 0 failed. Satu pelayan dev sahaja; hentikan `wrangler dev` dan Vite milik sendiri selepas itu.
+5. Playwright konfigurasi **utama** `--project=desktop-chrome --workers=1 --retries=0` suite penuh, kemudian `--project=pixel-7` — 0 failed (spec online dikecualikan). Satu pelayan dev sahaja; hentikan Vite milik sendiri selepas itu.
 6. Binaan Pages (`VITE_BASE_PATH=/misi-kurir-simulator/`, tanpa `VITE_ONLINE_URL`) + `produksi.spec.ts`; sahkan butang "Main bersama" tiada.
-7. Tangkapan `.playwright-mcp/plan-047a/`: lobi luar bilik, dalam bilik dua pemain, alert ralat — desktop dan Pixel 7.
+7. Tangkapan `.playwright-mcp/plan-047a/`: lobi luar bilik dan alert ralat (Vite tempatan dengan `VITE_ONLINE_URL` menunjuk ke port tertutup) — desktop dan Pixel 7. Tangkapan dalam bilik dua pemain datang daripada artifak Actions jika perlu.
+8. **Online e2e:** bukan gate tempatan. C9 melapor "sedia untuk Actions"; perancang push cawangan selepas kebenaran pemilik dan menyemak larian `online.yml`. Jika merah, perancang menghantar log kepada C9.
 
-**STOP dan lapor verbatim jika:** `wrangler dev` meminta log masuk atau akaun; kontrak bercanggah; mana-mana kontrak lama gagal. Jangan sunting `src/__contract__/` atau `tests/contract/`. Jangan merge, push, deploy atau mula 047b.
+**STOP dan lapor verbatim jika:** kontrak bercanggah; mana-mana kontrak lama gagal. Jangan sunting `src/__contract__/` atau `tests/contract/`. Jangan merge, push, deploy atau mula 047b.
+
+## Pindaan 1 (2026-12-12)
+
+STOP C9 pada bahagian C (A 24510b3 dan B f86d49f sudah di-commit):
+1. Kontrak 037 D menolak `fetch(\`${url}/bilik\`…)`. Ini percanggahan yang tidak dijangka perancang. Pembetulan: kontrak 037 kini membenarkan `fetch(onlineEndpoint(…))`, dan kontrak 047a (ujian O) mengunci `onlineEndpoint`.
+2. `workerd.exe` disekat Windows Application Control (Smart App Control aktif; binari tidak bertandatangan). Perancang mengesahkan: `An Application Control policy has blocked this file`. Pemilik memilih GitHub Actions untuk e2e online (bahagian E di atas). Smart App Control tidak diubah.
+
+Sambung: merge `master` ke `c9/047a-bilik-online`, kemudian teruskan dari bahagian C.
