@@ -1,0 +1,15 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "mks-online",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-12",
+  "durable_objects": { "bindings": [{ "name": "BILIK", "class_name": "Bilik" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bilik"] }],
+  "vars": { "ALLOWED_ORIGINS": "https://muhammedmunir.github.io" },
+  "env": {
+    "dev": {
+      "durable_objects": { "bindings": [{ "name": "BILIK", "class_name": "Bilik" }] },
+      "vars": { "ALLOWED_ORIGINS": "https://muhammedmunir.github.io", "DEV_ORIGINS": "1", "IP_LIMITS": "0" }
+    }
+  }
+}
