@@ -13,6 +13,9 @@
  * Pindaan 1 (2026-12-13): pemain B dilancarkan dalam proses pelayar berasingan. Pada runner Ubuntu
  * (WebGL perisian), dua konteks dalam satu proses berkongsi satu proses GPU: lukisan bandar A menghentikan
  * bingkai B, jadi kanvas B tidak pernah diukur dan dunia B tidak bermula (larian 49018377566).
+ * Pindaan 2 (2026-12-13): dua pelayar WebGL perisian berebut CPU runner (larian 49018938769: API ujian B
+ * belum sedia 5 s selepas kanvas muncul). Viewport 800×450 mengurangkan kos lukisan; `window.__mks` ditunggu
+ * di lobi (sebelum bandar dilukis) hingga 30 s; ralat konsol dan halaman dicetak untuk diagnosis.
  */
 import { type Browser, type Page, expect, test } from "@playwright/test";
 
@@ -34,8 +37,17 @@ const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.
 
 async function lobby(browser: Browser, name: string) {
   // Pelayar yang dilancarkan sendiri tidak mewarisi `use.baseURL`; beri secara jelas.
-  const page = await (await browser.newContext({ baseURL: test.info().project.use.baseURL })).newPage();
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: { width: 800, height: 450 },
+  });
+  const page = await context.newPage();
+  page.on("console", (m) => {
+    if (m.type() === "error") console.log(`[${name} konsol] ${m.text()}`);
+  });
+  page.on("pageerror", (e) => console.log(`[${name} halaman] ${e.message}`));
   await page.goto("/?touch=0");
+  await expect.poll(() => page.evaluate(() => "__mks" in window), { timeout: 30_000 }).toBe(true);
   await page.getByRole("button", { name: /Main bersama/ }).click();
   await page.getByRole("region", { name: "Main bersama" }).getByLabel("Nama samaran").fill(name);
   return page;
@@ -49,7 +61,7 @@ async function enterCity(page: Page, vehicle?: string) {
   await page.getByRole("button", { name: "Masuk bandar" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("region", { name: "Bilik online" })).toBeVisible();
-  await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
+  await expect.poll(() => page.evaluate(() => "__mks" in window), { timeout: 30_000 }).toBe(true);
 }
 
 test.beforeAll(async ({ request }) => {
