@@ -19,9 +19,12 @@
  * - `src/online/room-core.ts`: `ROOM_TTL_MS`, `MESSAGE_LIMIT = { count: 45, windowMs: 3000 }`, jenis `Outbound`,
  *   `RoomSnapshot`, dan `class RoomCore` (lihat ujian H–M). Durable Object hanya penyesuai nipis di sekelilingnya;
  *   `snapshot()` membolehkan keadaan dipulihkan selepas hibernasi.
+ * - `src/lib/online-client.ts`: `onlineEndpoint(path: string, base?: string): string` — URL penuh ke Worker
+ *   (`base` lalai `import.meta.env.VITE_ONLINE_URL`); satu-satunya cara `fetch` ke pelayan online (kontrak 037 D).
  * - `src/lib/online-identity.ts`: `ONLINE_ID_KEY = "mks-online-id"`,
  *   `onlineIdentity(storage?: Storage): { playerId: string; secret: string }`.
  */
+import { onlineEndpoint } from "@/lib/online-client";
 import { ONLINE_ID_KEY, onlineIdentity } from "@/lib/online-identity";
 import { createLimiter } from "@/online/limiter";
 import {
@@ -344,6 +347,20 @@ describe("N — identiti peranti", () => {
     const a = onlineIdentity();
     localStorage.clear();
     expect(onlineIdentity().playerId).not.toBe(a.playerId);
+  });
+});
+
+describe("O — onlineEndpoint", () => {
+  it("menyambung asas dan laluan tanpa garis miring berganda", () => {
+    expect(onlineEndpoint("/bilik", "http://127.0.0.1:8787")).toBe("http://127.0.0.1:8787/bilik");
+    expect(onlineEndpoint("/bilik", "https://mks-online.contoh.workers.dev/")).toBe(
+      "https://mks-online.contoh.workers.dev/bilik",
+    );
+    expect(onlineEndpoint("/sihat", "http://127.0.0.1:8787///")).toBe("http://127.0.0.1:8787/sihat");
+  });
+
+  it("tanpa URL pelayan → ralat, bukan permintaan ke laman sendiri", () => {
+    expect(() => onlineEndpoint("/bilik", "")).toThrow();
   });
 });
 

@@ -2,7 +2,9 @@
  * E2E Pelan 047a — lobi "Main bersama" dengan pelayan bilik tempatan (`wrangler dev`).
  * Ditulis oleh perancang. C9 TIDAK boleh menyunting fail ini.
  *
- * Prasyarat (dipasang C9 dalam `playwright.config.ts`):
+ * Dijalankan oleh `playwright.online.config.ts` sahaja (GitHub Actions Ubuntu; Windows Smart App Control
+ * menyekat workerd.exe pada mesin pemilik). Konfigurasi utama mengecualikan fail ini.
+ * Prasyarat (dipasang C9 dalam `playwright.online.config.ts`):
  * - Worker tempatan mendengar di `MKS_ONLINE_URL` (lalai `http://127.0.0.1:8787`), dengan `GET /sihat` → 200;
  * - pelayan Vite ujian dimulakan dengan `VITE_ONLINE_URL` menunjuk ke Worker yang sama.
  *

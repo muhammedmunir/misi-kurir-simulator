@@ -262,7 +262,9 @@ describe("D — URL aset ikut BASE_URL", () => {
       const src = stripComments(raw);
       for (const m of src.matchAll(/\b(useGLTF(?:\.preload)?|useTexture|fetch)\(\s*/g)) {
         const rest = src.slice((m.index ?? 0) + m[0].length);
-        if (!/^(assetUrl\(|[\w.]+\.map\(assetUrl\))/.test(rest)) bad.push(`${file}: ${m[0]}${rest.slice(0, 40)}`);
+        // Pelan 047a: panggilan ke pelayan online (URL mutlak VITE_ONLINE_URL) melalui onlineEndpoint(), bukan aset.
+        if (!/^(assetUrl\(|onlineEndpoint\(|[\w.]+\.map\(assetUrl\))/.test(rest))
+          bad.push(`${file}: ${m[0]}${rest.slice(0, 40)}`);
       }
     }
     expect(bad).toEqual([]);
