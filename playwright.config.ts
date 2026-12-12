@@ -7,6 +7,7 @@ const launchOptions = { args: ["--use-angle=swiftshader", "--enable-unsafe-swift
 export default defineConfig({
   testDir: "tests",
   testMatch: /e2e[\\/].*\.spec\.ts$/,
+  testIgnore: /main-bersama\.spec\.ts$/,
   timeout: 90_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

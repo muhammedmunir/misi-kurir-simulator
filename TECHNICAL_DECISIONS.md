@@ -20,6 +20,9 @@
 | TPD-016 | 2026-11-24 | Latar Malaysia: mata wang RM (`ms-MY`), kawasan & nama tempatan Malaysia, teks UI BM | Indonesia + Rp (ikut master prompt seksyen B/K/M); latar Indonesia + teks BM | Keputusan pemilik. **Penyimpangan sengaja daripada master prompt** (Indonesia/Rupiah). Semua rujukan "Indonesia"/"Rp" dalam master prompt dibaca sebagai "Malaysia"/"RM". Ganjaran & harga perlu ditentukur semula ke skala RM. |
 | TPD-017 | 2026-11-25 | Rapier tidak digunakan lagi untuk collision: pergerakan pemain & motor dikira manual; `<Physics>` tanpa `RigidBody` | Pasang `RigidBody`/collider sekarang | Vertical slice (Pelan 005) diutamakan. **Had diketahui:** tiada collision, motor & pemain menembusi bangunan. Collision dirancang dalam Pelan 007 (dunia/minimap). |
 
+| TPD-018 | 2026-12-12 | Worker dan satu Durable Object SQLite setiap bilik, dengan WebSocket Hibernation (047a) | Pelayan WebSocket sentiasa hidup | Bilik memegang keadaan sendiri dan boleh tidur antara mesej. |
+| TPD-019 | 2026-12-12 | Identiti peranti tanpa akaun; kemajuan online dan solo berasingan (045, 047a) | Akaun atau simpanan kemajuan dikongsi | Pemain terus menyertai dengan kod bilik; lobi tidak membaca atau meminda simpanan solo. |
+
 ---
 
 *Dokumen ini dikemaskini apabila keputusan arsitektur dibuat. Setiap perubahan perlu dicatatkan di sini.*

@@ -4,6 +4,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { HUD } from "./components/HUD";
 import { LoadSavePanel } from "./components/LoadSavePanel";
 import { MainMenu } from "./components/MainMenu";
+import { OnlineLobby } from "./components/OnlineLobby";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { FeedbackForm } from "./feedback/FeedbackForm";
 
@@ -25,6 +26,7 @@ export function App() {
     <div className="app-root" style={{ height: "100dvh", width: "100vw", overflow: "hidden", background: "#0a0a0f" }}>
       {currentScene === Scene.MENU && <MainMenu />}
       {currentScene === Scene.LOAD_SAVE && <LoadSavePanel />}
+      {currentScene === Scene.ONLINE && <OnlineLobby />}
       {currentScene === Scene.GAME && (
         <Suspense fallback={null}>
           <GameScene3D />

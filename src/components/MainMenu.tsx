@@ -1,3 +1,4 @@
+import { onlineUrl } from "@/lib/online-client";
 import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
@@ -95,6 +96,11 @@ export function MainMenu() {
         >
           <span style={{ fontSize: "16px" }}>{isNewGame ? "📦 Permainan Baru" : "💾 Muat / Simpan"}</span>
         </button>
+        {onlineUrl() && (
+          <button type="button" onClick={() => navigate(Scene.ONLINE)} style={menuButtonStyle("Main bersama")}>
+            👥 Main bersama
+          </button>
+        )}
         <button type="button" onClick={() => navigate(Scene.SETTINGS)} style={menuButtonStyle("Tetapan")}>
           <span style={{ fontSize: "16px" }}>⚙️ Tetapan</span>
         </button>

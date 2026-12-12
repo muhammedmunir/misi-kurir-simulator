@@ -113,5 +113,11 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 ---
 
-**Kemas kini terakhir:** 2026-12-11 (Pelan 043: lori + kawasan industri timur)
+## Mod online
+
+| Ciri | Status | Catatan |
+|------|--------|---------|
+| Pelayan bilik dan lobi (047a) | Tested | Ujian unit klien dan lobi dengan fetch/WebSocket palsu lulus. E2E Worker masih menunggu GitHub Actions Ubuntu; `workerd.exe` disekat pada Windows pemilik. Tiada deploy. |
+
+**Kemas kini terakhir:** 2026-12-12 (Pelan 047a: pelayan bilik dan lobi online)
 **Versi:** 0.0.0-alpha

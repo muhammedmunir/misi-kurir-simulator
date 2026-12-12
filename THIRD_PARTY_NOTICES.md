@@ -9,7 +9,6 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 | `@react-three/drei` | 10.7.9 | MIT | https://github.com/pmndrs/drei | `useGLTF`, `useAnimations` untuk watak GLB (Pelan 012a) |
 | `@react-three/fiber` | 9.8.2 | MIT | https://github.com/pmndrs/react-three-fiber | Pemapar React untuk Three.js |
 | `@react-three/rapier` | 2.2.0 | Tidak dinyatakan dalam pakej npm (perlu disahkan dengan upstream sebelum rilis) | https://github.com/pmndrs/react-three-rapier | `<Physics>` sahaja; tiada `RigidBody` (TPD-017) |
-| `@supabase/supabase-js` | 2.119.2 | MIT | https://github.com/supabase/supabase-js | Belum digunakan (disenaraikan oleh knip) |
 | `idb` | 8.0.4 | ISC | https://github.com/jakearchibald/idb | Belum digunakan; simpanan guna API IndexedDB terus |
 | `react` | 19.3.1 | MIT | https://github.com/react/react | UI |
 | `react-dom` | 19.3.1 | MIT | https://github.com/react/react | UI |
@@ -21,6 +20,8 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 
 | Pakej | Versi | Lesen | Repositori | Kegunaan |
 |-------|-------|-------|------------|----------|
+| `@cloudflare/workers-types` | 5.20261210.1 | MIT OR Apache-2.0 | https://github.com/cloudflare/workerd | Jenis TypeScript untuk Worker dan Durable Object |
+| `wrangler` | 4.173.1 | MIT OR Apache-2.0 | https://github.com/cloudflare/workers-sdk | Pembangunan Worker dan deploy oleh pemilik |
 | `@biomejs/biome` | 1.9.4 | MIT OR Apache-2.0 | https://github.com/biomejs/biome | Lint & format |
 | `@playwright/test` | 1.65.1 | Apache-2.0 | https://github.com/microsoft/playwright | Ujian E2E |
 | `@types/react` | 19.3.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | Jenis TypeScript |

@@ -1,0 +1,30 @@
+# Pelayan bilik online
+
+Worker menerima permintaan cipta bilik dan naik taraf WebSocket. Setiap kod dipetakan kepada Durable Object `Bilik` sendiri. Bilik menggunakan SQLite dan WebSocket Hibernation. Identiti peranti disimpan pada pelayar, tanpa akaun. Lobi dan kemajuan solo kekal berasingan.
+
+## Pembangunan tempatan
+
+Pada sistem yang menyokong `workerd`, jalankan `npm ci`, kemudian `npm run dev:online`. Worker mendengar di `http://localhost:8787` secara lalai; semak `GET /sihat`. Lancarkan Vite dalam terminal lain dengan `VITE_ONLINE_URL` menunjuk ke Worker:
+
+```sh
+VITE_ONLINE_URL=http://localhost:8787 npm run dev
+```
+
+Jangan lancarkan `wrangler dev` atau `playwright.online.config.ts` pada Windows pemilik: Smart App Control menyekat `workerd.exe`. Jalankan `npm run typecheck:server` dan `npm test` untuk semakan tempatan. Workflow **Bilik online** (`.github/workflows/online.yml`) menguji Worker dan lobi pada Ubuntu dan memuat naik laporan Playwright jika gagal.
+
+## Deploy oleh pemilik
+
+1. Pastikan `ALLOWED_ORIGINS` dalam `server/wrangler.jsonc` sepadan dengan origin laman Pages (tanpa sublaluan).
+2. Log masuk dan deploy Worker produksi, tanpa `--env dev`:
+
+   ```sh
+   npx wrangler login
+   npx wrangler deploy --config server/wrangler.jsonc
+   ```
+
+3. Semak `GET /sihat` pada URL Worker HTTPS yang diterbitkan. Di GitHub, tetapkan pemboleh ubah repositori Actions `VITE_ONLINE_URL` kepada URL tersebut. Langkah binaan Pages meneruskan nilai `vars.VITE_ONLINE_URL`; jika kosong, butang **Main bersama** tidak muncul.
+4. Bina semula Pages dan semak cipta serta sertai bilik daripada dua peranti. Workflow Pages tidak deploy Worker.
+
+## Had pelan percuma
+
+Rujuk [Pelan 045 §8](../plans/045-seni-bina-online.md#8-bajet-pelan-percuma): bajet Durable Objects ialah 100,000 permintaan dan 13,000 GB-s sehari, ditetapkan semula pada 00:00 UTC. Sambungan WebSocket dikira satu permintaan, mesej masuk dikira 20:1 dan mesej keluar tidak dikira. Operasi gagal selepas melebihi had pelan percuma; semak [harga Cloudflare semasa](https://developers.cloudflare.com/durable-objects/platform/pricing/) sebelum deploy.

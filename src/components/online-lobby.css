@@ -1,0 +1,104 @@
+.online-lobby {
+  --lobby-surface: #15151e;
+  --lobby-field: #0a0a0f;
+  --lobby-text: #e8e8f0;
+  --lobby-line: #777785;
+  --lobby-accent: var(--color-primary, #f59e0b);
+  box-sizing: border-box;
+  display: grid;
+  height: 100%;
+  overflow: auto;
+  padding: 16px;
+  color: var(--lobby-text);
+}
+
+.online-lobby__panel {
+  box-sizing: border-box;
+  width: min(100%, 440px);
+  margin: auto;
+  padding: clamp(16px, 4vw, 28px);
+  border: 1px solid var(--lobby-line);
+  border-radius: 12px;
+  background: var(--lobby-surface);
+  overflow-wrap: anywhere;
+}
+
+.online-lobby h1 {
+  margin: 0 0 1rem;
+}
+.online-lobby label {
+  display: block;
+  margin-bottom: 0.375rem;
+  font-weight: 600;
+}
+.online-lobby form {
+  margin-bottom: 1rem;
+}
+
+.online-lobby input,
+.online-lobby button {
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--lobby-line);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  color: inherit;
+}
+
+.online-lobby input {
+  width: 100%;
+  background: var(--lobby-field);
+}
+.online-lobby button {
+  background: var(--lobby-surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+.online-lobby button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.online-lobby :focus-visible {
+  outline: 2px solid var(--lobby-accent);
+  outline-offset: 3px;
+}
+.online-lobby button.online-lobby__primary {
+  width: 100%;
+  margin-top: 0.75rem;
+  border-color: var(--lobby-accent);
+  background: var(--lobby-accent);
+  color: var(--color-primary-text, #000);
+}
+
+.online-lobby__join,
+.online-lobby__invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.online-lobby__join {
+  margin-top: 1rem;
+}
+.online-lobby__join > div {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+.online-lobby__invite {
+  justify-content: space-between;
+}
+.online-lobby__invite p {
+  margin: 0;
+}
+.online-lobby__invite code {
+  font: 700 1.75rem / 1.25 monospace;
+  letter-spacing: 0.12em;
+}
+.online-lobby [role="alert"] {
+  padding: 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}

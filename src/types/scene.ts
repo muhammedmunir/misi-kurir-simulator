@@ -12,6 +12,7 @@ export enum Scene {
   // Pelan 040: borang maklum balas. Scene baharu supaya borang tidak berada
   // dalam scene GAME — fizik permainan tidak perlu dijeda untuk membukanya.
   FEEDBACK = "feedback",
+  ONLINE = "online",
 }
 
 export type AppStateAction =
