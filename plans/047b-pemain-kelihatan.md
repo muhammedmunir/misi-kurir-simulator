@@ -109,3 +109,9 @@ Komponen `RemotePlayers` di dalam `Canvas`, satu `useFrame`:
 8. **Online e2e:** bukan gate tempatan. C9 melapor "sedia untuk Actions"; perancang push cawangan selepas kebenaran pemilik dan menyemak `online.yml`.
 
 **STOP dan lapor verbatim jika:** kontrak bercanggah atau mustahil; mana-mana kontrak lama gagal; bajet draw call tidak dapat dicapai dengan LOD di atas. Jangan sunting `src/__contract__/` atau `tests/contract/`. Jangan merge, push, deploy atau mula 048.
+
+## Pindaan 1 (2026-12-13)
+
+Larian `online.yml` 49018377566 pada `b304cc8`: 8 lulus, 1 gagal. Ujian `main-bersama-bandar.spec.ts` gagal pada `enterCity(b, "Basikal")`: `canvas[data-engine]` tiada dalam 5 s. Trace menunjukkan pemain A masuk bandar dan dilukis sempurna. Bagi B, modul statik permainan dimuat tetapi kandungan `Canvas` tidak pernah bermula (tiada tekstur, tiada init wasm Rapier). Bingkai video B berhenti tepat ketika A mula melukis WebGL. Punca: dua konteks dalam satu proses pelayar berkongsi satu proses GPU perisian di runner Ubuntu. Ini bukan regresi kod 047b.
+
+Perubahan kontrak (perancang): pemain B dilancarkan dengan `playwright.chromium.launch()` dalam proses pelayar berasingan, dengan `baseURL` diberi secara jelas. Masa tunggu kanvas dinaikkan kepada 20 s untuk muat sejuk Vite dev di CI. Asersi lain tidak berubah. Tiada kerja C9 diperlukan kecuali jika larian seterusnya gagal atas sebab lain.
