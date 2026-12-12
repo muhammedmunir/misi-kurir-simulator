@@ -8,7 +8,7 @@ import { Scene } from "@/types/scene";
 import { newGameVehicles } from "@/vehicles/garage";
 import { create } from "zustand";
 import { createSession } from "./delivery-system";
-import { remoteTracks } from "./online-remotes";
+import { remoteTracks, remoteView } from "./online-remotes";
 
 export const useOnlineWorld = create<{ active: boolean; vehicleId: string | null }>(() => ({
   active: false,
@@ -47,6 +47,7 @@ export function leaveOnlineWorld(): void {
   useDeliveryStore.setState(delivery, true);
   restoreWorld(world);
   remoteTracks.clear();
+  remoteView.current = [];
   useOnlineWorld.setState({ active: false, vehicleId: null });
 }
 

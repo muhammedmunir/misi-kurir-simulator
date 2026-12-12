@@ -6,6 +6,7 @@ import { startOnlinePresence } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
+import { MAX_LABELS } from "@/online/remote-lod";
 import { startAutosave } from "@/save/autosave";
 import { saveBackends } from "@/save/backend";
 import { useGameStateStore } from "@/store/gamestate";
@@ -15,7 +16,7 @@ import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
 import { WarehousePanel } from "@/warehouse/WarehousePanel";
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Atmosphere } from "./3d/Atmosphere";
 import { CameraFollow } from "./3d/CameraFollow";
 import { CityBlocks } from "./3d/CityBlocks";
@@ -27,9 +28,12 @@ import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
 import { PlayerController } from "./3d/PlayerController";
 import { Rain } from "./3d/Rain";
+import { RemotePlayers } from "./3d/RemotePlayers";
 import { StreetProps } from "./3d/StreetProps";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { TouchJoystick } from "./TouchJoystick";
+
+const remoteLabelSlots = Array.from({ length: MAX_LABELS }, (_, slot) => slot);
 
 function SoloAutosave() {
   useEffect(() => startAutosave(saveBackends.current), []);
@@ -40,6 +44,8 @@ export function GameScene3D() {
   const online = useOnlineWorld((state) => state.active);
   useEffect(() => (online ? startOnlinePresence() : undefined), [online]);
   const [contextLost, setContextLost] = useState(false);
+  const [remoteNames, setRemoteNames] = useState<string[]>([]);
+  const labels = useRef<(HTMLSpanElement | null)[]>([]);
 
   const handleContextLost = useCallback((e: Event) => {
     e.preventDefault();
@@ -152,8 +158,24 @@ export function GameScene3D() {
           {!online && <HUD3D />}
         </Physics>
 
+        {online && <RemotePlayers labels={labels} onNames={setRemoteNames} />}
         {import.meta.env.DEV && <RenderInfoProbe />}
       </Canvas>
+      {online &&
+        remoteLabelSlots.map(
+          (slot) =>
+            remoteNames[slot] && (
+              <span
+                className="online-player-name"
+                key={slot}
+                ref={(el) => {
+                  labels.current[slot] = el;
+                }}
+              >
+                {remoteNames[slot]}
+              </span>
+            ),
+        )}
 
       {/* Touch controls overlay */}
       <TouchJoystick />
