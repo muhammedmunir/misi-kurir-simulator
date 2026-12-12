@@ -1,0 +1,115 @@
+/**
+ * E2E Pelan 047b — dua pemain dalam bandar yang sama melalui Worker tempatan (`wrangler dev`).
+ * Ditulis oleh perancang. C9 TIDAK boleh menyunting fail ini.
+ *
+ * Dijalankan oleh `playwright.online.config.ts` sahaja (GitHub Actions Ubuntu), desktop-chrome sahaja.
+ * UI dituntut (selain 047a):
+ * - lobi dalam bilik: `radiogroup` bernama "Kenderaan" berisi satu `radio` setiap kenderaan katalog
+ *   (nama = `VehicleModel.name`), lalai "E-Skuter Gen-2"; butang "Masuk bandar";
+ * - dunia online: `region` "Bilik online" dengan butang "Keluar ke lobi" (kembali ke lobi, bilik kekal).
+ * API ujian dev: `onlineWorld()` (lihat `bandar-online-bajet.spec.ts`), `state()` dan `goTo()` sedia ada.
+ * Pemain bermula berjalan kaki di ONLINE_SPAWN (0, 0); kenderaan pilihan diparkir di gudang.
+ */
+import { type Browser, type Page, expect, test } from "@playwright/test";
+
+const ONLINE = process.env.MKS_ONLINE_URL ?? "http://127.0.0.1:8787";
+const CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
+
+type Remote = { id: string; name: string; x: number; z: number; vk: string; lod: string; label: boolean };
+type Api = {
+  onlineWorld(): { active: boolean; remotes: Remote[] };
+  state(): { pos: { x: number; z: number } };
+  goTo(zone: string): void;
+};
+const remote = async (page: Page, name: string) =>
+  (await page.evaluate(() => (window as unknown as { __mks: Api }).__mks.onlineWorld())).remotes.find(
+    (r) => r.name === name,
+  );
+const self = (page: Page) => page.evaluate(() => (window as unknown as { __mks: Api }).__mks.state().pos);
+const dist = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+
+async function lobby(browser: Browser, name: string) {
+  const page = await (await browser.newContext()).newPage();
+  await page.goto("/?touch=0");
+  await page.getByRole("button", { name: /Main bersama/ }).click();
+  await page.getByRole("region", { name: "Main bersama" }).getByLabel("Nama samaran").fill(name);
+  return page;
+}
+
+async function enterCity(page: Page, vehicle?: string) {
+  const group = page.getByRole("radiogroup", { name: "Kenderaan" });
+  await expect(group).toBeVisible();
+  await expect(group.getByRole("radio", { name: "E-Skuter Gen-2" })).toBeChecked();
+  if (vehicle) await group.getByRole("radio", { name: vehicle }).check();
+  await page.getByRole("button", { name: "Masuk bandar" }).click();
+  await expect(page.locator("canvas[data-engine]")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Bilik online" })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
+}
+
+test.beforeAll(async ({ request }) => {
+  const res = await request.get(`${ONLINE}/sihat`);
+  expect(res.status(), `Worker tempatan tidak hidup di ${ONLINE}`).toBe(200);
+});
+
+test("dua pemain: nampak, bergerak, lompatan ditolak, keluar memudar", async ({ browser, isMobile }) => {
+  test.skip(isMobile, "kawalan papan kekunci: desktop sahaja");
+  test.setTimeout(180_000);
+  const a = await lobby(browser, "Ali");
+  await a.getByRole("button", { name: "Cipta bilik" }).click();
+  const codeEl = a.getByLabel("Kod bilik semasa");
+  await expect(codeEl).toHaveText(CODE, { timeout: 15_000 });
+  const code = (await codeEl.textContent())?.trim() ?? "";
+
+  const b = await lobby(browser, "Siti");
+  await b.getByLabel("Kod bilik", { exact: true }).fill(code);
+  await b.getByRole("button", { name: "Sertai" }).click();
+  await expect(b.getByLabel("Kod bilik semasa")).toHaveText(code, { timeout: 15_000 });
+
+  await enterCity(a);
+  await enterCity(b, "Basikal");
+
+  // B nampak A di tempat mula, berjalan kaki, model penuh dengan nama.
+  await expect
+    .poll(() => remote(b, "Ali"), { timeout: 20_000 })
+    .toMatchObject({ vk: "kaki", lod: "penuh", label: true });
+  await expect(b.getByText("Ali", { exact: true })).toBeVisible();
+  const start = await self(a);
+  expect(dist(start, { x: 0, z: 0 })).toBeLessThan(40);
+  await expect.poll(() => remote(a, "Siti"), { timeout: 20_000 }).toBeTruthy();
+
+  // A berjalan dengan papan kekunci; B nampak A bergerak.
+  await a.keyboard.down("w");
+  try {
+    await expect.poll(async () => dist(await self(a), start), { timeout: 15_000, intervals: [100] }).toBeGreaterThan(4);
+  } finally {
+    await a.keyboard.up("w");
+  }
+  const walked = await self(a);
+  await expect
+    .poll(
+      async () => {
+        const r = await remote(b, "Ali");
+        return r ? dist(r, walked) : Number.POSITIVE_INFINITY;
+      },
+      { timeout: 10_000 },
+    )
+    .toBeLessThan(1.5);
+
+  // Lompatan (teleport ujian) ditolak pelayan: B tidak nampak lompatan; A dibetulkan kembali.
+  await a.evaluate(() => (window as unknown as { __mks: Api }).__mks.goTo("zone-delivery-1"));
+  const seen: number[] = [];
+  for (let i = 0; i < 20; i++) {
+    const r = await remote(b, "Ali");
+    if (r) seen.push(dist(r, walked));
+    await b.waitForTimeout(150);
+  }
+  expect(Math.max(...seen), "B tidak pernah nampak A di lokasi lompatan").toBeLessThan(10);
+  await expect.poll(async () => dist(await self(a), walked), { timeout: 10_000 }).toBeLessThan(10);
+
+  // A keluar ke lobi: bilik kekal, B melihat A pudar dan hilang.
+  await a.getByRole("button", { name: "Keluar ke lobi" }).click();
+  await expect(a.getByLabel("Kod bilik semasa")).toHaveText(code);
+  await expect.poll(() => remote(b, "Ali"), { timeout: 10_000 }).toBeUndefined();
+  await expect(b.getByText("Ali", { exact: true })).toHaveCount(0);
+});
