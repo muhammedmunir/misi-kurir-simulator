@@ -43,7 +43,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 |---|---|
 | 045 | Dokumen seni bina online (tanpa kod) — Siap: `plans/045-seni-bina-online.md` (Cloudflare Durable Objects, tanpa akaun, kemajuan online berasingan, percuma: bilik 8 pemain) |
 | 047a | Pelayan bilik (Worker + DO) + lobi "Main bersama": cipta/sertai kod, senarai pemain — Siap (`master` 70595cd); 047b seterusnya |
-| 047b | Pemain saling kelihatan: `pos`/`snap`/`fix`, interpolasi, LOD ≤ 3 penuh + penanda, nama ≤ 3 + minimap, pilih kenderaan di lobi, jalan bebas — Draf: `plans/047b-pemain-kelihatan.md` |
+| 047b | Pemain saling kelihatan: `pos`/`snap`/`fix`, interpolasi, LOD ≤ 3 penuh + penanda, nama ≤ 3 + minimap, pilih kenderaan di lobi, jalan bebas — Diluluskan: `plans/047b-pemain-kelihatan.md`; C9 seterusnya |
 | 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
