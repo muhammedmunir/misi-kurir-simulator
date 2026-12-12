@@ -54,6 +54,9 @@ pwacompat.mjs
 test-results/
 playwright-report/
 
+# Keadaan Worker tempatan
+.wrangler/
+
 # Arkib aset mentah (zip dimuat turun pemilik); hanya model terpilih disalin ke public/models
 assets-src/
 
