@@ -18,7 +18,7 @@
  * di lobi (sebelum bandar dilukis) hingga 30 s; ralat konsol dan halaman dicetak untuk diagnosis.
  * Pindaan 3 (2026-12-13): larian 49019391655 — B tidak nampak A dalam 20 s di Actions, tetapi aliran sama
  * lulus secara tempatan dengan pelayan bilik tiruan. Diagnosis tambahan: kadar bingkai setiap pemain
- * dicetak, dan trace pelayar kedua (B) dilampirkan pada laporan.
+ * dicetak; jika gagal, tangkapan skrin B dilampirkan dan keadaan online A/B dicetak.
  */
 import { type Browser, type Page, expect, test } from "@playwright/test";
 
@@ -59,7 +59,6 @@ async function lobby(browser: Browser, name: string) {
     baseURL: test.info().project.use.baseURL,
     viewport: { width: 800, height: 450 },
   });
-  if (name === "Siti") await context.tracing.start({ screenshots: true, snapshots: true });
   const page = await context.newPage();
   page.on("console", (m) => {
     if (m.type() === "error") console.log(`[${name} konsol] ${m.text()}`);
@@ -92,21 +91,34 @@ test("dua pemain: nampak, bergerak, lompatan ditolak, keluar memudar", async ({ 
   test.skip(isMobile, "kawalan papan kekunci: desktop sahaja");
   test.setTimeout(180_000);
   const second = await playwright.chromium.launch(test.info().project.use.launchOptions);
-  const traceB = test.info().outputPath("trace-b.zip");
   try {
     await duaPemain(browser, second);
+  } catch (error) {
+    await diagnose(browser, second);
+    throw error;
   } finally {
-    const contextB = second.contexts()[0];
-    if (contextB) {
-      await contextB.tracing.stop({ path: traceB }).catch(() => {});
-      await test
-        .info()
-        .attach("trace-b", { path: traceB, contentType: "application/zip" })
-        .catch(() => {});
-    }
     await second.close();
   }
 });
+
+/** Diagnosis kegagalan sahaja: tangkapan skrin B dan keadaan online setiap halaman. */
+async function diagnose(...browsers: Browser[]) {
+  for (const [i, br] of browsers.entries()) {
+    for (const page of br.contexts().flatMap((c) => c.pages())) {
+      const state = await page
+        .evaluate(() => {
+          const mks = (window as unknown as { __mks?: Api }).__mks;
+          return { mks: !!mks, world: mks?.onlineWorld(), pos: mks?.state().pos, hidden: document.visibilityState };
+        })
+        .catch((e: Error) => ({ ralat: e.message }));
+      console.log(`[diagnosis ${i ? "B" : "A"}] ${JSON.stringify(state)}`);
+      if (i) {
+        const shot = await page.screenshot().catch(() => null);
+        if (shot) await test.info().attach("tangkapan-b", { body: shot, contentType: "image/png" });
+      }
+    }
+  }
+}
 
 async function duaPemain(browser: Browser, second: Browser) {
   const a = await lobby(browser, "Ali");
