@@ -243,6 +243,7 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   });
   await page.reload({ waitUntil: "domcontentloaded" });
   await press(page.getByRole("button", { name: /Teruskan/ }));
+  await expect.poll(() => page.evaluate(() => Boolean(window.__mks)), { timeout: 15_000 }).toBe(true);
   await expect.poll(state).toMatchObject({ activeVehicleId: kapcai.id, ownedVehicleIds: ["basikal", kapcai.id] });
 });
 
@@ -333,6 +334,7 @@ test("Teruskan memulihkan skuter UUID daripada simpanan v1", async ({ page, isMo
   await page.reload({ waitUntil: "domcontentloaded" });
   const { state, press, action, mounted } = controls(page, isMobile);
   await press(page.getByRole("button", { name: /Teruskan/ }));
+  await expect.poll(() => page.evaluate(() => Boolean(window.__mks)), { timeout: 15_000 }).toBe(true);
   await expect.poll(state).toMatchObject({
     activeVehicleId: "gen-2-matic",
     ownedVehicleIds: ["basikal", "gen-2-matic"],
