@@ -1,6 +1,6 @@
 # Pelan 048 — Penghantaran bersama dalam bilik online
 
-**Status: DRAF — menunggu kelulusan pemilik.** Garis dasar: `master` selepas commit pelan ini. Rujukan: `plans/045-seni-bina-online.md` §4, §5, §6, §9; `plans/047a-bilik-online.md` dan `plans/047b-pemain-kelihatan.md` (SIAP).
+**Status: DILULUSKAN (pemilik, 2026-12-13: "lulus, beri prompt C9").** Garis dasar: `master` selepas commit pelan ini. Rujukan: `plans/045-seni-bina-online.md` §4, §5, §6, §9; `plans/047a-bilik-online.md` dan `plans/047b-pemain-kelihatan.md` (SIAP).
 
 Cawangan: `c9/048-penghantaran-bersama`.
 
