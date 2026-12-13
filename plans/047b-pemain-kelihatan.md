@@ -1,6 +1,6 @@
 # Pelan 047b — Pemain saling kelihatan dalam bandar online
 
-**Status: DILULUSKAN (pemilik, 2026-12-12: "lulus, beri prompt C9").** Garis dasar: `master` selepas commit pelan ini. Rujukan: `plans/045-seni-bina-online.md` §4, §5, §9 dan `plans/047a-bilik-online.md` (SIAP).
+**Status: SIAP (`master` c1161d9, 2026-12-13; Actions 49067694074 lulus: lobi + geganti Worker sebenar). DILULUSKAN (pemilik, 2026-12-12: "lulus, beri prompt C9").** Garis dasar: `master` selepas commit pelan ini. Rujukan: `plans/045-seni-bina-online.md` §4, §5, §9 dan `plans/047a-bilik-online.md` (SIAP).
 
 Cawangan: `c9/047b-pemain-kelihatan`.
 
