@@ -23,6 +23,7 @@
 | TPD-018 | 2026-12-12 | Worker dan satu Durable Object SQLite setiap bilik, dengan WebSocket Hibernation (047a) | Pelayan WebSocket sentiasa hidup | Bilik memegang keadaan sendiri dan boleh tidur antara mesej. |
 | TPD-019 | 2026-12-12 | Identiti peranti tanpa akaun; kemajuan online dan solo berasingan (045, 047a) | Akaun atau simpanan kemajuan dikongsi | Pemain terus menyertai dengan kod bilik; lobi tidak membaca atau meminda simpanan solo. |
 | TPD-020 | 2026-12-12 | Geganti kedudukan dipacu peristiwa WebSocket (047b); versi protokol dan `welcome` kekal | Pemasa pelayan atau tulisan SQLite bagi setiap kedudukan | Lampiran soket memulihkan kedudukan selepas hibernasi. Pelayan menyemak jejari mula, turutan dan jarak gerak; `fix` membetulkan kedudukan tanpa mengubah simpanan solo. Interpolasi dan LOD dilakukan oleh pelanggan. |
+| TPD-021 | 2026-12-13 | Kolam parsel, wang dan XP berautoriti di pelayan bilik (048) | Ganjaran dikira di pelanggan; kolam berasingan bagi setiap pemain | `src/bersama` menyimpan benih RNG dalam snapshot supaya isian semula berterusan selepas sistem bangun. Worker dan pelayan tiruan berkongsi `RoomHost` untuk menyambung domain penghantaran dengan `RoomCore`. |
 
 ---
 

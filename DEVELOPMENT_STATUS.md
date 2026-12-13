@@ -119,6 +119,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 |------|--------|---------|
 | Pelayan bilik dan lobi (047a) | Tested | Ujian unit klien dan lobi dengan fetch/WebSocket palsu lulus. E2E Worker masih menunggu GitHub Actions Ubuntu; `workerd.exe` disekat pada Windows pemilik. Tiada deploy. |
 | Bandar bersama (047b) | Implemented | `npm run test:online-tempatan` menguji lobi dan aliran 3D dua pemain menggunakan pelayan tiruan dengan `RoomCore` sebenar. Actions menguji lobi dan geganti WebSocket terhadap Worker sebenar. Ujian regresi StrictMode menyemak soket kekal terbuka selepas kembali ke lobi. |
+| Penghantaran bersama (048) | Tested | Pelayan mengesahkan muatan dan serahan biasa atau COD, menyimpan wang/XP bilik serta menyiarkan kiraan. Gate 1–8 lulus dengan Chromium dan pelayan tiruan. Pada Pixel 7 landskap, papan yang terbuka menutupi sebahagian panduan arah. Worker sebenar belum disahkan di Actions. |
 
-**Kemas kini terakhir:** 2026-12-13 (Pelan 047b: pembahagian ujian tempatan dan Actions)
+**Kemas kini terakhir:** 2026-12-13 (Pelan 048: penghantaran bersama)
 **Versi:** 0.0.0-alpha
