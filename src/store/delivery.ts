@@ -8,6 +8,9 @@ import { completeHandover, failHandover, takeProof as takeProofPure } from "@/de
 import { palletBatchFor } from "@/delivery/pallet";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
 import { DELIVERY_ZONES, createSession, interact as interactPure, tickSession } from "@/lib/delivery-system";
+import { sendOnlineAct } from "@/lib/online-client";
+import { useOnlineWorld } from "@/lib/online-world";
+import { actErrorText } from "@/online/protocol";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
@@ -136,6 +139,36 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     }
   };
 
+  let selectedChange: number | undefined;
+
+  const interactOnline = (before: DeliverySession, session: DeliverySession, result: DeliveryResult) => {
+    if (result.action === "open_handover") selectedChange = undefined;
+    if (before.manifest?.status === "open" && session.manifest?.status === "closed")
+      sendOnlineAct({ t: "act", a: "drop" });
+    set({ session });
+    return { result };
+  };
+
+  const confirmHandoverOnline = () => {
+    const before = get().session;
+    const handover = before.handover;
+    const packet = before.cargo.find((p) => p.id === handover?.packetId);
+    if (!handover?.proofTaken || !packet || (packet.paymentMethod === "cod" && !handover.codCollected)) return;
+    sendOnlineAct({ t: "act", a: "deliver", id: packet.id, change: selectedChange }, (result) => {
+      if (!result.ok) {
+        get().notify(actErrorText(result.e), Date.now());
+        return;
+      }
+      const { reward, xpReward } = result;
+      if (reward === undefined || xpReward === undefined) return;
+      const { session } = completeHandover({ ...get().session, handover }, Date.now(), get().deps, 0, {
+        reward,
+        xpReward,
+      });
+      set({ session });
+    });
+  };
+
   return {
     session: createSession(),
     zones: [...DELIVERY_ZONES, ...INDUSTRIAL_ZONES],
@@ -153,17 +186,19 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const s = get().session;
       if (!s.nearbyZone) return { result: null };
       const { deps, nextCustomer } = get();
+      const online = useOnlineWorld.getState().active;
       const activeModel = modelOf(useGameStateStore.getState().activeVehicleId);
       const { result, session } = interactPure(s, s.nearbyZone, now, deps, {
         onFoot: ctx?.onFoot ?? false,
         vehicle: ctx?.vehicle,
         dock: ctx?.dock,
-        inboundBatch: inboundBatchFor(activeModel),
-        bulkBatch: bulkBatchFor(activeModel),
-        palletBatch: palletBatchFor(activeModel),
-        nextCustomer,
+        inboundBatch: online ? 0 : inboundBatchFor(activeModel),
+        bulkBatch: online ? 0 : bulkBatchFor(activeModel),
+        palletBatch: online ? 0 : palletBatchFor(activeModel),
+        nextCustomer: online ? "home" : nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
       });
+      if (online) return interactOnline(s, session, result);
       if (result.action === "deliver") {
         const { delta, onTime } = deliveryCredit(s, session, now);
         const game = useGameStateStore.getState();
@@ -185,17 +220,23 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     load: (packetId, now) => {
       const { vehicles, activeVehicleId } = useGameStateStore.getState();
       const vehicle = activeVehicleOf(vehicles, activeVehicleId);
-      return apply(
-        loadOntoVehicle(
-          get().session,
-          packetId,
-          cargoLimitsOf(vehicle),
-          get().deps.createId,
+      const load = () =>
+        apply(
+          loadOntoVehicle(
+            get().session,
+            packetId,
+            cargoLimitsOf(vehicle),
+            get().deps.createId,
+            now,
+            modelOf(activeVehicleId)?.kind,
+          ),
           now,
-          modelOf(activeVehicleId)?.kind,
-        ),
-        now,
-      );
+        );
+      if (!useOnlineWorld.getState().active) return load();
+      sendOnlineAct({ t: "act", a: "load", id: packetId, vm: activeVehicleId }, (result) => {
+        if (result.ok) load();
+        else get().notify(actErrorText(result.e), Date.now());
+      });
     },
     dispatch: (now) => apply(dispatch(get().session, now), now),
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),
@@ -209,7 +250,8 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         s.interactionMessage = check.proper ? "Motor diparkir dalam kotak" : "Motor di luar kotak parkir";
         s.interactionMessageTime = now;
       }
-      if (check.proper && check.zoneId) useGameStateStore.getState().recordMissionEvents(["parkedProper"]);
+      if (!useOnlineWorld.getState().active && check.proper && check.zoneId)
+        useGameStateStore.getState().recordMissionEvents(["parkedProper"]);
       set({ session: s });
     },
 
@@ -241,6 +283,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const before = get().session;
       const session = collectCodPure(before, change, now);
       const handover = session.handover;
+      if (useOnlineWorld.getState().active) {
+        if (!before.handover?.codCollected && handover?.codCollected) selectedChange = change;
+        set({ session });
+        return;
+      }
       if (!before.handover?.codCollected && handover?.codCollected) {
         const packet = session.cargo.find((p) => p.id === handover.packetId);
         if (packet && !packet.codMissionCredited) {
@@ -253,6 +300,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       set({ session });
     },
     confirmHandover: (now) => {
+      if (useOnlineWorld.getState().active) return confirmHandoverOnline();
       const before = get().session;
       const reputation = useGameStateStore.getState().player?.reputation;
       const { result, session } = completeHandover(before, now, get().deps, reputation);
@@ -269,6 +317,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       set({ session });
     },
     reportAbsent: (now) => {
+      if (useOnlineWorld.getState().active) return;
       const { session: before, handoverPreview } = get();
       const { handover } = before;
       if (!handover || handoverPreview || !before.cargo.some((packet) => packet.id === handover.packetId)) return;

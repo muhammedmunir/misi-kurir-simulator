@@ -12,13 +12,19 @@ VITE_ONLINE_URL=http://localhost:8787 npm run dev
 
 Jangan lancarkan `wrangler dev` atau `playwright.online.config.ts` pada Windows pemilik: Smart App Control menyekat `workerd.exe`. Sebaliknya, jalankan `npm run test:online-tempatan` untuk menguji lobi dan aliran 3D dua pemain dalam Chromium desktop. Playwright mengurus Vite (`127.0.0.1:5181`) dan pelayan bilik tiruan (`127.0.0.1:8787`) yang menggunakan `RoomCore` sebenar tanpa storan kekal. Pelayan tiruan hanya untuk pembangunan, bukan pengganti Worker.
 
-Jalankan `npm run typecheck:server` dan `npm test` untuk semakan tempatan. Workflow **Bilik online** (`.github/workflows/online.yml`) menjalankan ujian lobi dan `geganti-worker.spec.ts` terhadap Worker sebenar pada Ubuntu dan memuat naik laporan Playwright jika gagal.
+Jalankan `npm run typecheck:server` dan `npm test` untuk semakan tempatan. Workflow **Bilik online** (`.github/workflows/online.yml`) menjalankan ujian lobi, `geganti-worker.spec.ts` dan `penghantaran-worker.spec.ts` terhadap Worker sebenar pada Ubuntu dan memuat naik laporan Playwright jika gagal.
 
 ## Kedudukan bandar bersama (047b)
 
 Pelayan mengendalikan `pos`, menyiarkan `snap` kepada pemain berdekatan dan menghantar `fix` apabila kedudukan perlu dibetulkan. Kedudukan terakhir disimpan pada lampiran WebSocket untuk hibernasi, bukan dalam SQLite. Versi protokol dan bentuk `welcome` kekal. Ujian 3D dua pemain di bandar berjalan secara tempatan; Actions menguji geganti WebSocket tanpa memaparkan bandar.
 
 Tiada langkah migrasi atau tetapan deploy tambahan. Ikut langkah deploy semula Worker dan bina semula Pages di bawah.
+
+## Penghantaran bersama (048)
+
+Worker mengesahkan `act` dan menyiarkan `result`, `pool` serta `board`. Snapshot bilik menyimpan kolam parsel, benih RNG, muatan dan baki pemain; lampiran WebSocket masih mengekalkan kedudukan terakhir untuk hibernasi. Pelayan tiruan menggunakan `RoomHost` yang sama. Ganjaran bilik tidak dikreditkan ke simpanan solo.
+
+Selepas merge, pemilik perlu deploy semula Worker sebelum menerbitkan binaan Pages yang menggunakan penghantaran bersama.
 
 ## Deploy oleh pemilik
 

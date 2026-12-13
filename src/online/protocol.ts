@@ -11,7 +11,33 @@ export type HelloMessage = {
   secret: string;
   name: string;
 };
-export type ClientMessage = HelloMessage | PosMessage;
+export type Parcel = { id: string; tn: string; zone: string; name: string; w: number; v: number; cod: number };
+export type BoardEntry = [id: string, delivered: number, money: number];
+export type ActMessage =
+  | { t: "act"; a: "load"; id: string; vm: string }
+  | { t: "act"; a: "deliver"; id: string; change?: number }
+  | { t: "act"; a: "drop" };
+
+const actErrors = {
+  diambil: "Parsel sudah diambil pemain lain.",
+  jauh: "Dekati tempat muat atau serah parsel dahulu.",
+  penuh: "Ruang muatan kenderaan tidak mencukupi.",
+  turun: "Turun dari kenderaan untuk menyerahkan parsel.",
+  baki: "Baki salah — kira semula",
+  "bukan-milik": "Parsel ini tiada dalam muatan anda.",
+  kenderaan: "Model kenderaan tidak dikenali.",
+};
+export type ActError = keyof typeof actErrors;
+export type ResultMessage = { t: "result"; a: ActMessage["a"]; id?: string } & (
+  | { ok: true; money: number; xp: number; reward?: number; xpReward?: number }
+  | { ok: false; e: ActError }
+);
+
+export function actErrorText(code: ActError): string {
+  return actErrors[code];
+}
+
+export type ClientMessage = HelloMessage | PosMessage | ActMessage;
 export type SnapEntry = [id: string, x: number, z: number, h: number, vk: RemoteKind, s: number];
 export type RoomPlayer = { id: string; name: string };
 
@@ -32,6 +58,9 @@ export type ServerMessage =
   | { t: "leave"; id: string }
   | { t: "snap"; p: SnapEntry[] }
   | { t: "fix"; x: number; z: number; h: number }
+  | { t: "pool"; p: Parcel[] }
+  | { t: "board"; p: BoardEntry[] }
+  | ResultMessage
   | { t: "err"; code: ErrorCode };
 
 export function errorText(code: ErrorCode): string {
@@ -54,12 +83,26 @@ export function isSecret(value: unknown): value is string {
   return typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
 }
 
+function isActId(value: unknown): value is string {
+  return typeof value === "string" && /^[A-Za-z0-9-]{1,40}$/.test(value);
+}
+
 export function parseClientMessage(raw: unknown): ClientMessage | null {
   if (typeof raw !== "string" || raw.length > MAX_MESSAGE_CHARS) return null;
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
-    const { t, v, playerId, secret, name, x, z, h, vk, s, seq } = value as Record<string, unknown>;
+    const { t, v, playerId, secret, name, x, z, h, vk, s, seq, a, id, vm, change } = value as Record<string, unknown>;
+    if (t === "act") {
+      if (a === "drop") return { t, a };
+      if (!isActId(id)) return null;
+      if (a === "load") return isActId(vm) ? { t, a, id, vm } : null;
+      if (a !== "deliver") return null;
+      if (change === undefined) return { t, a, id };
+      return typeof change === "number" && Number.isFinite(change) && change >= 0 && change <= 100
+        ? { t, a, id, change }
+        : null;
+    }
     if (t === "pos") {
       const kind = REMOTE_KINDS.find((item) => item === vk);
       if (

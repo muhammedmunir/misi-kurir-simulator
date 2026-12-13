@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { type ServerResponse, createServer } from "node:http";
+import { RoomHost } from "@/bersama/room-host";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
-import { type Outbound, RoomCore } from "@/online/room-core";
+import type { Outbound } from "@/online/room-core";
 import { WebSocket, WebSocketServer } from "ws";
 
 // Pelayan dev sahaja: tiada storan kekal atau sekatan origin produksi.
-type Room = { core: RoomCore; sockets: Map<string, WebSocket> };
+type Room = { core: RoomHost; sockets: Map<string, WebSocket> };
 const rooms = new Map<string, Room>();
 const websocket = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 
@@ -34,7 +35,7 @@ const server = createServer((request, response) => {
     for (let attempt = 0; attempt < 5; attempt++) {
       const code = makeRoomCode(Math.random);
       if (rooms.has(code)) continue;
-      rooms.set(code, { core: new RoomCore(code, now), sockets: new Map() });
+      rooms.set(code, { core: new RoomHost(code, now), sockets: new Map() });
       json(response, 201, { code });
       return;
     }
@@ -74,6 +75,12 @@ function connect(ws: WebSocket, { core, sockets }: Room) {
     if (msg.t === "pos") {
       if (!core.hasSocket(id)) return reject(ws, "mesej");
       dispatch(core.pos(id, msg, now));
+      return;
+    }
+    if (msg.t === "act") {
+      const result = core.act(id, msg, now);
+      if (!result) return reject(ws, "mesej");
+      dispatch(result.out);
       return;
     }
     try {

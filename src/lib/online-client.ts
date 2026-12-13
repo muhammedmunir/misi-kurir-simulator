@@ -1,7 +1,19 @@
+import { mergePool } from "@/bersama/online-parcel";
 import { getWorldState, playerState, restoreWorld } from "@/components/3d/player/world-state";
 import { type PosMessage, roundPresence, wrapHeading } from "@/online/presence";
-import { type ErrorCode, PROTOCOL_VERSION, type RoomPlayer, type ServerMessage, errorText } from "@/online/protocol";
+import {
+  type ActMessage,
+  type BoardEntry,
+  type ErrorCode,
+  PROTOCOL_VERSION,
+  type Parcel,
+  type ResultMessage,
+  type RoomPlayer,
+  type ServerMessage,
+  errorText,
+} from "@/online/protocol";
 import { normaliseRoomCode } from "@/online/room-code";
+import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { create } from "zustand";
@@ -15,14 +27,62 @@ type OnlineState = {
   you: string | null;
   players: RoomPlayer[];
   error: string | null;
+  pool: Parcel[];
+  board: BoardEntry[] | null;
+  wallet: { money: number; xp: number } | null;
+  pending: "load" | "deliver" | null;
 };
-const initial: OnlineState = { status: "luar", code: null, you: null, players: [], error: null };
+const initial: OnlineState = {
+  status: "luar",
+  code: null,
+  you: null,
+  players: [],
+  error: null,
+  pool: [],
+  board: null,
+  wallet: null,
+  pending: null,
+};
 const networkError = "Tidak dapat menyambung ke pelayan online.";
 export const useOnline = create<OnlineState>(() => initial);
 let attempt: AbortController | undefined;
 let socket: WebSocket | undefined;
 let sequence = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let action: { a: "load" | "deliver"; id: string; receive: (result: ResultMessage) => void } | undefined;
+let last: ReturnType<typeof roundPresence> | undefined;
+let sentAt = Number.NEGATIVE_INFINITY;
+
+export function cancelOnlineAction() {
+  // Kekalkan kunci hingga respons lama tiba supaya ia tidak boleh memadankan tindakan baharu.
+  if (action) action.receive = () => {};
+}
+
+export function sendOnlineAct(message: ActMessage, receive?: (result: ResultMessage) => void): boolean {
+  const ws = socket;
+  if (!ws || ws.readyState !== WebSocket.OPEN || useOnline.getState().status !== "dalam-bilik") return false;
+  if (message.a !== "drop" && (action || !receive)) return false;
+  try {
+    if (message.a !== "drop" && !sendOnlinePosition()) return false;
+    ws.send(JSON.stringify(message));
+  } catch {
+    return false;
+  }
+  if (message.a !== "drop" && receive) {
+    action = { a: message.a, id: message.id, receive };
+    useOnline.setState({ pending: message.a });
+  }
+  return true;
+}
+
+function receiveResult(message: ResultMessage) {
+  if (message.ok) useOnline.setState({ wallet: { money: message.money, xp: message.xp } });
+  if (!action || action.a !== message.a || action.id !== message.id) return;
+  const { receive } = action;
+  action = undefined;
+  useOnline.setState({ pending: null });
+  receive(message);
+}
 
 export function onlineUrl(): string | undefined {
   return import.meta.env.VITE_ONLINE_URL?.trim().replace(/\/+$/, "") || undefined;
@@ -41,6 +101,9 @@ export function leaveRoom() {
   const previous = socket;
   socket = undefined;
   sequence = 0;
+  last = undefined;
+  sentAt = Number.NEGATIVE_INFINITY;
+  action = undefined;
   remoteTracks.clear();
   if (useOnlineWorld.getState().active) returnToOnlineLobby();
   previous?.close(1000);
@@ -117,6 +180,18 @@ function connect(active: AbortController, code: string, name: string) {
         } else if (message.t === "leave") {
           remoteTracks.delete(message.id);
           useOnline.setState(({ players }) => ({ players: players.filter((p) => p.id !== message.id) }));
+        } else if (message.t === "pool") {
+          useOnline.setState({ pool: message.p });
+          if (useOnlineWorld.getState().active) {
+            useDeliveryStore.setState(({ session }) => ({ session: mergePool(session, message.p, Date.now()) }));
+          }
+        } else if (message.t === "board") {
+          useOnline.setState(({ you, wallet }) => {
+            const own = message.p.find(([id]) => id === you);
+            return { board: message.p, wallet: own ? { money: own[2], xp: wallet?.xp ?? 0 } : wallet };
+          });
+        } else if (message.t === "result") {
+          receiveResult(message);
         } else if (message.t === "snap" && useOnlineWorld.getState().active) {
           receiveSnapshot(message.p);
         } else if (message.t === "fix" && useOnlineWorld.getState().active) {
@@ -134,31 +209,49 @@ function connect(active: AbortController, code: string, name: string) {
   }
 }
 
+export function sendOnlinePosition(force = true): boolean {
+  if (
+    document.visibilityState === "hidden" ||
+    !useOnlineWorld.getState().active ||
+    socket?.readyState !== WebSocket.OPEN
+  )
+    return false;
+  if (useOnline.getState().status !== "dalam-bilik") return false;
+  const { x, z } = playerState.getPosition();
+  const h = playerState.getHeading();
+  const onFoot = playerState.isOnFoot();
+  const vk = onFoot ? "kaki" : (modelOf(useGameStateStore.getState().activeVehicleId)?.kind ?? "kaki");
+  const now = performance.now();
+  const elapsed = now - sentAt;
+  const distance = last ? Math.hypot(x - last.x, z - last.z) : 0;
+  const moving = last && (distance > 0.05 || Math.abs(wrapHeading(h - last.h)) > 0.02);
+  if (!force && last && elapsed < (moving ? 200 : 1000)) return false;
+  const pose = roundPresence({ x, z, h, s: onFoot ? (distance * 1000) / elapsed : playerState.getSpeed() });
+  const message: PosMessage = { t: "pos", ...pose, s: Math.max(-60, Math.min(60, pose.s)), vk, seq: sequence++ };
+  socket.send(JSON.stringify(message));
+  last = { x, z, h, s: pose.s };
+  sentAt = now;
+  return true;
+}
+
+let manualPresence = false;
+
+/** Guna satu penghantar posisi sepanjang perjalanan API ujian. */
+export async function withManualOnlinePresence(run: () => Promise<void>): Promise<void> {
+  if (manualPresence) throw new Error("Perjalanan ujian sedang berlangsung");
+  manualPresence = true;
+  try {
+    await run();
+  } finally {
+    manualPresence = false;
+  }
+}
+
 export function startOnlinePresence(): () => void {
-  let last: ReturnType<typeof roundPresence> | undefined;
-  let sentAt = Number.NEGATIVE_INFINITY;
+  last = undefined;
+  sentAt = Number.NEGATIVE_INFINITY;
   const tick = () => {
-    if (
-      document.visibilityState === "hidden" ||
-      !useOnlineWorld.getState().active ||
-      socket?.readyState !== WebSocket.OPEN
-    )
-      return;
-    if (useOnline.getState().status !== "dalam-bilik") return;
-    const { x, z } = playerState.getPosition();
-    const h = playerState.getHeading();
-    const onFoot = playerState.isOnFoot();
-    const vk = onFoot ? "kaki" : (modelOf(useGameStateStore.getState().activeVehicleId)?.kind ?? "kaki");
-    const now = performance.now();
-    const elapsed = now - sentAt;
-    const distance = last ? Math.hypot(x - last.x, z - last.z) : 0;
-    const moving = last && (distance > 0.05 || Math.abs(wrapHeading(h - last.h)) > 0.02);
-    if (last && elapsed < (moving ? 200 : 1000)) return;
-    const pose = roundPresence({ x, z, h, s: onFoot ? (distance * 1000) / elapsed : playerState.getSpeed() });
-    const message: PosMessage = { t: "pos", ...pose, s: Math.max(-60, Math.min(60, pose.s)), vk, seq: sequence++ };
-    socket.send(JSON.stringify(message));
-    last = { x, z, h, s: pose.s };
-    sentAt = now;
+    if (!manualPresence) sendOnlinePosition(false);
   };
   tick();
   const interval = window.setInterval(tick, 200);

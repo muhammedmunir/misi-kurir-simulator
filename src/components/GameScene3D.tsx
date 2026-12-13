@@ -140,19 +140,19 @@ export function GameScene3D() {
           <Destinations />
 
           {/* Delivery zones */}
-          {!online && <DeliveryZones />}
+          <DeliveryZones />
 
           {/* NPC Traffic */}
           <NPCTraffic />
 
           {/* Receiver figures at delivery zones */}
-          {!online && <Receiver />}
+          <Receiver />
 
           {/* Interaction prompt */}
-          {!online && <InteractionPrompt />}
+          <InteractionPrompt />
 
           {/* Delivery system controller */}
-          {!online && <DeliverySystemController />}
+          <DeliverySystemController />
 
           {/* 3D overlay HUD */}
           {!online && <HUD3D />}
@@ -180,10 +180,10 @@ export function GameScene3D() {
       {/* Touch controls overlay */}
       <TouchJoystick />
       {!online && <SoloAutosave />}
-      {!online && <WarehousePanel />}
+      <WarehousePanel />
       {!online && <FuelPanel />}
       {!online && <ChargePanel />}
-      {!online && <NavArrow />}
+      <NavArrow />
       <Minimap />
       {shouldShowFps(import.meta.env.DEV, window.location.search) && <FpsOverlay />}
     </div>

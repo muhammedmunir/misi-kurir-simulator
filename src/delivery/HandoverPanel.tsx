@@ -2,6 +2,8 @@ import { isBulk } from "@/delivery/bulk";
 import { COD_WRONG_CHANGE, codChangeOptions, codNote } from "@/delivery/cod";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { distinctReceiverName } from "@/delivery/receiver-display";
+import { useOnline } from "@/lib/online-client";
+import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import type { DeliverySession } from "@/types/delivery";
@@ -21,6 +23,8 @@ export function HandoverPanel() {
   const reportAbsent = useDeliveryStore((s) => s.reportAbsent);
   const cancelHandover = useDeliveryStore((s) => s.cancelHandover);
 
+  const online = useOnlineWorld((s) => s.active);
+  const pending = useOnline((s) => s.pending === "deliver") && online;
   const now = Date.now();
 
   const preview = useDeliveryStore((s) => s.handoverPreview);
@@ -81,8 +85,8 @@ export function HandoverPanel() {
       {mood === "refuse" && <p className="wh-panel__note">Pelanggan menolak parsel</p>}
       {canCollect && (
         <>
-          {session.interactionMessage === COD_WRONG_CHANGE && (
-            <output className="wh-panel__msg">{COD_WRONG_CHANGE}</output>
+          {(online || session.interactionMessage === COD_WRONG_CHANGE) && session.interactionMessage && (
+            <output className="wh-panel__msg">{session.interactionMessage}</output>
           )}
           {isCod && !codDone && (
             <>
@@ -124,14 +128,14 @@ export function HandoverPanel() {
             onClick={() => {
               confirmHandover(now);
             }}
-            disabled={!hasProof || !codDone}
+            disabled={pending || !hasProof || !codDone}
           >
             {mood === "neighbour" ? "Serahkan kepada jiran" : "Serahkan parsel"}
           </button>
         </>
       )}
 
-      {!bulk && mood !== "neighbour" && (
+      {!online && !bulk && mood !== "neighbour" && (
         <button
           type="button"
           className="wh-btn"
@@ -143,7 +147,7 @@ export function HandoverPanel() {
         </button>
       )}
       {(preview || mood !== "refuse") && (
-        <button type="button" className="wh-btn" style={{ minHeight: 48 }} onClick={cancelHandover}>
+        <button type="button" className="wh-btn" style={{ minHeight: 48 }} disabled={pending} onClick={cancelHandover}>
           Batal
         </button>
       )}

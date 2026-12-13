@@ -488,18 +488,48 @@ function SoloHUD() {
 export function HUD() {
   const active = useOnlineWorld((state) => state.active);
   const currentScene = useSceneStore((state) => state.currentScene);
-  const roomCode = useOnline((state) => state.code);
-  const playerCount = useOnline((state) => state.players.length);
   if (!active) return <SoloHUD />;
   if (currentScene !== Scene.GAME) return null;
+  return <OnlineHUD />;
+}
+
+function OnlineHUD() {
+  const { code, players, you, board, wallet } = useOnline();
+  const [open, setOpen] = useState(false);
+  const message = useDeliveryStore((state) => state.session.completeMessage ?? state.session.interactionMessage);
   return (
-    <section className="online-room-bar" aria-label="Bilik online">
-      <span>
-        Bilik {roomCode} · {playerCount} pemain
-      </span>
-      <button type="button" onClick={returnToOnlineLobby}>
-        Keluar ke lobi
-      </button>
-    </section>
+    <>
+      <section className="online-room-bar" aria-label="Bilik online">
+        <span>
+          Bilik {code} · {players.length} pemain
+          {board && wallet ? ` · ${formatRinggit(wallet.money)}` : ""}
+        </span>
+        {board && (
+          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+            Papan bilik
+          </button>
+        )}
+        <button type="button" onClick={returnToOnlineLobby}>
+          Keluar ke lobi
+        </button>
+        {open && board && (
+          <ul className="online-room-board" aria-label="Papan bilik">
+            {players.map(({ id, name }) => {
+              const entry = board.find(([playerId]) => playerId === id);
+              return (
+                <li key={id}>
+                  {name}
+                  {id === you ? " (anda)" : ""}
+                  {entry ? ` · ${entry[1]} parsel · ${formatRinggit(entry[2])}` : " · Menunggu kiraan"}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {message && <output className="online-room-message">{message}</output>}
+      </section>
+      <HandoverPanel />
+      <ManifestSummaryPanel />
+    </>
   );
 }

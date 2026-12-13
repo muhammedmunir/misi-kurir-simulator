@@ -1,5 +1,6 @@
 import { createRoom, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
+import { formatRinggit } from "@/lib/utils";
 import { MAX_ROOM_PLAYERS, cleanName, errorText } from "@/online/protocol";
 import { normaliseRoomCode } from "@/online/room-code";
 import { useSceneStore } from "@/store/game";
@@ -12,7 +13,7 @@ const nameKey = "mks-online-nama";
 
 export function OnlineLobby() {
   const navigate = useSceneStore((state) => state.navigate);
-  const { status, code, players, you, error } = useOnline();
+  const { status, code, players, you, error, board } = useOnline();
   const [name, setName] = useState(() => {
     try {
       return localStorage.getItem(nameKey) ?? "";
@@ -99,12 +100,16 @@ export function OnlineLobby() {
               {players.length}/{MAX_ROOM_PLAYERS} pemain
             </output>
             <ul aria-label="Pemain dalam bilik">
-              {players.map((player) => (
-                <li key={player.id}>
-                  {player.name}
-                  {player.id === you ? " (anda)" : ""}
-                </li>
-              ))}
+              {players.map((player) => {
+                const entry = board?.find(([id]) => id === player.id);
+                return (
+                  <li key={player.id}>
+                    {player.name}
+                    {player.id === you ? " (anda)" : ""}
+                    {entry ? ` · ${entry[1]} parsel · ${formatRinggit(entry[2])}` : ""}
+                  </li>
+                );
+              })}
             </ul>
             <fieldset className="online-lobby__vehicles" role="radiogroup" aria-labelledby="online-vehicle-label">
               <legend id="online-vehicle-label">Kenderaan</legend>

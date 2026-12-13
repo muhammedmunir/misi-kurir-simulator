@@ -1,6 +1,6 @@
 # Pelan 048 — Penghantaran bersama dalam bilik online
 
-**Status: DILULUSKAN (pemilik, 2026-12-13: "lulus, beri prompt C9").** Garis dasar: `master` selepas commit pelan ini. Rujukan: `plans/045-seni-bina-online.md` §4, §5, §6, §9; `plans/047a-bilik-online.md` dan `plans/047b-pemain-kelihatan.md` (SIAP).
+**Status: SIAP TEMPATAN (2026-12-13, gate 1–8 lulus); menunggu pengesahan Worker di Actions.** Garis dasar: `master` selepas commit pelan ini. Rujukan: `plans/045-seni-bina-online.md` §4, §5, §6, §9; `plans/047a-bilik-online.md` dan `plans/047b-pemain-kelihatan.md` (SIAP).
 
 Cawangan: `c9/048-penghantaran-bersama`.
 

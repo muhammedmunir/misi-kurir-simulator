@@ -21,6 +21,7 @@ function deliverPacket(
   toNeighbour: boolean,
   discounted: boolean,
   reputation: number,
+  authoritative?: { reward: number; xpReward: number },
 ): { session: DeliverySession; result: DeliveryResult } {
   const receiver = toNeighbour ? "jiran" : packet.receiverName;
   const reason = toNeighbour ? "Parsel diserahkan kepada jiran" : "Parsel diserahkan kepada penerima";
@@ -31,20 +32,25 @@ function deliverPacket(
   if (discounted && packet.paymentMethod === "cod") delivered.codCollected = false;
   const cargo = session.cargo.map((p) => (p.id === packet.id ? delivered : p));
   // Pelan 042: kotak pukal berganjar RM18–45; satu roll rng, julat sama seperti parsel biasa.
-  const baseReward = isBulk(packet)
-    ? BULK_REWARD_MIN + deps.rng() * (BULK_REWARD_MAX - BULK_REWARD_MIN)
-    : rollDeliveryReward(deps.rng);
+  const baseReward =
+    authoritative?.reward ??
+    (isBulk(packet)
+      ? BULK_REWARD_MIN + deps.rng() * (BULK_REWARD_MAX - BULK_REWARD_MIN)
+      : rollDeliveryReward(deps.rng));
   const express = expressOutcome(packet, now);
-  const reward = rewardWithBonuses(discounted ? baseReward * 0.8 : baseReward, { express, reputation });
+  const reward =
+    authoritative?.reward ?? rewardWithBonuses(discounted ? baseReward * 0.8 : baseReward, { express, reputation });
   const bonuses: string[] = [];
   const reputationBonus = reputationBonusPercent(reputation);
   if (express === "tepat") bonuses.push(`ekspres +${Math.round((EXPRESS_MULTIPLIER - 1) * 100)}%`);
   if (express === "lewat") bonuses.push("ekspres lewat: −1 reputasi");
   else if (reputationBonus) bonuses.push(`reputasi +${reputationBonus}%`);
   const bonusText = bonuses.length ? ` (${bonuses.join(", ")})` : "";
-  const xpReward = isBulk(packet)
-    ? BULK_XP_MIN + Math.floor(deps.rng() * (BULK_XP_MAX - BULK_XP_MIN + 1))
-    : 25 + Math.floor(deps.rng() * 25);
+  const xpReward =
+    authoritative?.xpReward ??
+    (isBulk(packet)
+      ? BULK_XP_MIN + Math.floor(deps.rng() * (BULK_XP_MAX - BULK_XP_MIN + 1))
+      : 25 + Math.floor(deps.rng() * 25));
   const tally = {
     earned: session.tally.earned + reward,
     xp: session.tally.xp + xpReward,
@@ -108,6 +114,7 @@ export function completeHandover(
   now: number,
   deps: Deps,
   reputation = 0,
+  authoritative?: { reward: number; xpReward: number },
 ): { result: DeliveryResult; session: DeliverySession } {
   if (!session.handover) {
     return { result: { action: "nothing", message: "Tiada serah terima aktif" }, session };
@@ -145,6 +152,7 @@ export function completeHandover(
     titip || mood === "neighbour",
     titip,
     reputation,
+    authoritative,
   );
   // Parsel berpindah dari tangan kurier kepada penerima.
   const carry = (delivered.carry ?? []).filter((id) => id !== packet.id);
