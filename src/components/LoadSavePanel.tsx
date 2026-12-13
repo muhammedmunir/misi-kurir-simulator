@@ -2,6 +2,8 @@ import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
 import { useState } from "react";
+import { SOLO_START } from "./3d/player/new-game-start";
+import { restoreWorld } from "./3d/player/world-state";
 
 export function LoadSavePanel() {
   const navigate = useSceneStore((s) => s.navigate);
@@ -18,6 +20,7 @@ export function LoadSavePanel() {
       setNameError("Nama mestilah sekurang-kurangnya 2 aksara");
       return;
     }
+    restoreWorld(SOLO_START);
     createNewGame(playerName.trim());
     // No tutorial scene exists yet; go straight into the game.
     navigate(Scene.GAME);

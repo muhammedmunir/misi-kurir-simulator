@@ -100,6 +100,11 @@ it("memetakan klip Mini Characters dan mengekalkan langkah kaki dalam carryWalk"
     "leg-left.quaternion",
     "arm-left.quaternion",
   ]);
+  expect(clips.find(({ name }) => name === "idle")?.tracks.map(({ name }) => name)).toEqual([
+    "siku-1.quaternion",
+    "siku--1.quaternion",
+  ]);
+  expect(retargetClips(sources, false, "mini").find(({ name }) => name === "idle")?.tracks).toEqual([]);
   expect(clips.find(({ name }) => name === "run")?.tracks).toEqual([]);
   expect(clips.find(({ name }) => name === "drive")?.tracks).toContain(root);
   expect(characterUrl("courier", "mini")).toBe("/models/mini-characters/character-worker.glb");

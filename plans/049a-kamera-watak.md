@@ -1,6 +1,6 @@
 # Pelan 049a — Kamera kenderaan, pandangan telefon menegak, pemain tidak tertutup, tangan watak
 
-**Status: DILULUSKAN (2026-12-13).** Garis dasar: `master` selepas commit pelan ini. Cawangan: `c9/049a-kamera-watak`.
+**Status: SIAP (2026-12-14), gate 1–8 lulus; menunggu semakan perancang.** Kelulusan: 2026-12-13. Garis dasar: `master` selepas commit pelan ini. Cawangan: `c9/049a-kamera-watak`.
 Pelan 049 (sambung semula online) DITANGGUH selepas pelan ini; kontraknya disimpan di cawangan `plan/049-sambung-semula` dan BUKAN sebahagian pakej ini.
 
 ## Keputusan pemilik (2026-12-13)

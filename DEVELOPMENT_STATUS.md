@@ -121,5 +121,11 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Bandar bersama (047b) | Implemented | `npm run test:online-tempatan` menguji lobi dan aliran 3D dua pemain menggunakan pelayan tiruan dengan `RoomCore` sebenar. Actions menguji lobi dan geganti WebSocket terhadap Worker sebenar. Ujian regresi StrictMode menyemak soket kekal terbuka selepas kembali ke lobi. |
 | Penghantaran bersama (048) | Tested | Pelayan mengesahkan muatan dan serahan biasa atau COD, menyimpan wang/XP bilik serta menyiarkan kiraan. Gate 1–8 lulus dengan Chromium dan pelayan tiruan. Pada Pixel 7 landskap, papan yang terbuka menutupi sebahagian panduan arah. Worker sebenar belum disahkan di Actions. |
 
-**Kemas kini terakhir:** 2026-12-13 (Pelan 048: penghantaran bersama)
+## Penambahbaikan kamera dan watak
+
+| Ciri | Status | Catatan |
+|------|--------|---------|
+| Kamera dan watak (049a) | Tested | Pelutsinaran untuk kenderaan dan gudang, pembingkaian potret, titik mula solo dan rig lengan Mini. Gate 1–8 lulus dengan Chromium desktop dan emulasi Pixel 7, preview Pages serta online tempatan. |
+
+**Kemas kini terakhir:** 2026-12-14 (Pelan 049a: kamera dan watak)
 **Versi:** 0.0.0-alpha

@@ -68,6 +68,14 @@ export function retargetClips(
         : a.tracks.filter((t) =>
             set === "asal" ? !isHipsPosition(t.name) : t.name !== `${CHARACTER_SETS[set].bones.hips}.position`,
           );
+    if (set === "mini" && keepHipsPosition && name === "idle") {
+      // Fleksi ke hadapan supaya siluet tangan tidak melepasi paras pinggul.
+      const elbows = [1, -1].map((side) => {
+        const bend = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -side * 1.2, 0));
+        return new THREE.QuaternionKeyframeTrack(`siku-${side}.quaternion`, [0], bend.toArray());
+      });
+      return [new THREE.AnimationClip(name, a.duration, [...tracks, ...elbows])];
+    }
     return [new THREE.AnimationClip(name, a.duration, tracks)];
   });
   const walk = clips.find((a) => a.name === "walk");

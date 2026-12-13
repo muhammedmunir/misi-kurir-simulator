@@ -1,12 +1,12 @@
 import * as T from "three";
 
+const ARM_LENGTH_SCALE = 0.87;
+
 /**
  * Tulang IK tambahan untuk rig Mini Characters (Pelan 041b C).
  *
- * Watak dikekalkan pada kadar GLB asal Kenney: tiada verteks atau kedudukan tulang
- * asal diubah. Yang ditambah ialah satu tulang tengah (`siku-*` / `lutut-*`) pada
- * setiap lengan/kaki dan satu tulang hujung (`tangan-*` / `kasut-*`) supaya rantai
- * IK mempunyai sendi bengkok dan titik hujung yang jelas.
+ * Lengan dipendekkan sepanjang paksi bahu sebelum bind supaya kulit dan titik
+ * sentuh IK berubah bersama. Panjang kaki kekal supaya picak boleh dicapai.
  */
 export function buildMiniCourierRig(worker: T.Object3D) {
   const body = worker.getObjectByName("body-mesh") as T.SkinnedMesh;
@@ -35,7 +35,13 @@ export function buildMiniCourierRig(worker: T.Object3D) {
     const rest: { i: number; p: T.Vector3 }[] = [];
     for (let v = 0; v < position.count; v++) {
       if (![0, 1, 2, 3].some((j) => skinIndex.getComponent(v, j) === i && skinWeight.getComponent(v, j) > 0)) continue;
-      rest.push({ i: v, p: upper.worldToLocal(body.localToWorld(new T.Vector3().fromBufferAttribute(position, v))) });
+      const p = upper.worldToLocal(body.localToWorld(new T.Vector3().fromBufferAttribute(position, v)));
+      if (arm) {
+        p.addScaledVector(axis, axis.dot(p) * (ARM_LENGTH_SCALE - 1));
+        const shortened = body.worldToLocal(upper.localToWorld(p.clone()));
+        position.setXYZ(v, shortened.x, shortened.y, shortened.z);
+      }
+      rest.push({ i: v, p });
     }
     const length = Math.max(...rest.map(({ p }) => axis.dot(p)));
     const distal = rest.filter(({ p }) => axis.dot(p) > length * 0.93);

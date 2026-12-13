@@ -27,4 +27,11 @@
 
 ---
 
+## Kamera dan rig kurier (049a)
+
+- **Kamera kenderaan:** Guna pelutsinaran pada halangan antara sasaran dan kamera, dan sembunyikan bahagian yang mengandungi kamera. Jarak tidak lagi ditarik ke hadapan dinding. Gudang menggunakan pendekatan visual yang sama tanpa mengubah collider.
+- **Potret:** Lebar pada satah sasaran ialah `2 × hypot(distance, rise) × tan(fov / 2) × aspect`. Sasaran 9.6 m memberi ruang semasa redaman menghampiri bingkai akhir. Lebarkan FOV dahulu; jika had 80° dicapai, tambah jarak mendatar tanpa melepasi jarak serong 16 m. Bingkai landskap dan formula redaman eksponen dikekalkan. Kamera serah terima menggunakan FOV pegun 60° supaya bingkainya tidak bergantung pada FOV susulan sebelum panel dibuka.
+- **Permainan baharu:** Mula di luar lorong trafik supaya NPC tidak menutup kurier. Kedudukan tersimpan dan `ONLINE_SPAWN` tidak menggunakan titik mula solo ini.
+- **Rig Mini:** Pendekkan geometri lengan sebelum bind supaya tulang IK dan permukaan tangan sepadan. Fleksi siku untuk `idle` menaikkan tangan tanpa mengubah panjang kaki. Geometri getah hendal dan IK Mini berkongsi koordinat genggaman yang sama.
+
 *Dokumen ini dikemaskini apabila keputusan arsitektur dibuat. Setiap perubahan perlu dicatatkan di sini.*
