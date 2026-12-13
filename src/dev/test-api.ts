@@ -23,11 +23,17 @@ import {
   queueTrafficMove,
   setLiveTraffic,
 } from "@/lib/npc-traffic";
+import { leaveRoom, useOnline } from "@/lib/online-client";
+import { receiveSnapshot, remoteView } from "@/lib/online-remotes";
+import { enterOnlineWorld, useOnlineWorld } from "@/lib/online-world";
+import { ONLINE_SPAWN, REMOTE_KINDS } from "@/online/presence";
+import type { SnapEntry } from "@/online/protocol";
 import { pauseAutosave } from "@/save/autosave";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import type { ManifestSummary } from "@/types/delivery";
+import { Scene } from "@/types/scene";
 import { carBody, carExitPosition } from "@/vehicles/car";
 import { SCOOTER_ID, modelOf } from "@/vehicles/catalog";
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
@@ -95,6 +101,8 @@ export interface MksState {
 
 export interface MksTestApi {
   state(): MksState;
+  onlineDemo(others: number): void;
+  onlineWorld(): { active: boolean; remotes: typeof remoteView.current };
   finishMotorTransition(): void;
   setCharacterSet(id: CharacterSet): void;
   setNextCustomer(mood: CustomerMood): void;
@@ -187,6 +195,40 @@ declare global {
 
 export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
+    onlineDemo(others) {
+      leaveRoom();
+      if (!enterOnlineWorld(SCOOTER_ID)) return;
+      const positions = [
+        [-3, 9],
+        [3, 15],
+        [-2, 24],
+        [4, 44],
+        [-5, 56],
+        [7, 74],
+        [-8, 94],
+      ];
+      const players = Array.from({ length: Math.min(7, Math.max(0, others)) }, (_, i) => ({
+        id: `demo-${i + 1}`,
+        name: `Demo ${i + 1}`,
+      }));
+      const entries = players.map<SnapEntry>(({ id }, i) => {
+        const [x, z] = positions[i];
+        return [id, ONLINE_SPAWN.x + x, ONLINE_SPAWN.z + z, 0, REMOTE_KINDS[i % REMOTE_KINDS.length], 0];
+      });
+      useOnline.setState({ code: "DEMO", players: [{ id: "demo-self", name: "Pemain online" }, ...players] });
+      receiveSnapshot(entries);
+      const interval = window.setInterval(() => receiveSnapshot(entries), 500);
+      const unsubscribe = useOnlineWorld.subscribe(({ active }) => {
+        if (active) return;
+        window.clearInterval(interval);
+        unsubscribe();
+        useOnline.setState({ code: null, players: [] });
+      });
+      useSceneStore.setState({ currentScene: Scene.GAME, nextScene: null, isTransitioning: false });
+    },
+    onlineWorld() {
+      return { active: useOnlineWorld.getState().active, remotes: remoteView.current };
+    },
     finishMotorTransition,
     setCharacterSet(id) {
       if (!isCharacterSet(id)) throw new Error(`Set watak tidak sah: ${id}`);
@@ -580,6 +622,8 @@ export function createTestApi(): MksTestApi {
       if (session.phase !== "delivering" || session.cargo.length !== count)
         throw new Error("Manifest palet ujian tidak lengkap");
 
+      // Teleport ke dok melangkau masa perjalanan yang biasanya menghabiskan cooldown gudang.
+      useDeliveryStore.setState({ session: { ...session, cooldownUntil: 0 } });
       const motor = { x: dock.x, z: dock.z, heading: Math.PI };
       restoreWorld({ pos: carExitPosition(motor, carBody("lori")), onFoot: true, motor });
       const { pos } = getWorldState();

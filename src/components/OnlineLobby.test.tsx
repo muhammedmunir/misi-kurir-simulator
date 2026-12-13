@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
-import { leaveRoom, useOnline } from "@/lib/online-client";
-import { act } from "react";
+import { joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
+import { enterOnlineWorld, leaveOnlineWorld, returnToOnlineLobby } from "@/lib/online-world";
+import { useSceneStore } from "@/store/game";
+import { Scene } from "@/types/scene";
+import { SCOOTER_ID } from "@/vehicles/catalog";
+import { StrictMode, act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MainMenu } from "./MainMenu";
@@ -98,6 +102,58 @@ describe("lobi online", () => {
     click("Keluar bilik");
     expect(close).toHaveBeenCalledWith(1000);
     expect(host.querySelector('input[name="nickname"]')).not.toBeNull();
+  });
+
+  it("mengekalkan bilik dan soket selepas kembali dari dunia di bawah StrictMode", () => {
+    class FakeSocket extends EventTarget {
+      static current: FakeSocket;
+      close = vi.fn();
+      constructor() {
+        super();
+        FakeSocket.current = this;
+      }
+    }
+    vi.stubGlobal("WebSocket", FakeSocket);
+    const previousScene = useSceneStore.getState();
+
+    function SceneView() {
+      const scene = useSceneStore((state) => state.currentScene);
+      return scene === Scene.ONLINE ? <OnlineLobby /> : null;
+    }
+
+    try {
+      act(() => {
+        useSceneStore.setState({ currentScene: Scene.ONLINE });
+        root.render(
+          <StrictMode>
+            <SceneView />
+          </StrictMode>,
+        );
+      });
+      act(() => {
+        joinRoom("ABCDEF", "Ali");
+        FakeSocket.current.dispatchEvent(
+          new MessageEvent("message", {
+            data: JSON.stringify({ t: "welcome", v: 1, code: "ABCDEF", you: "a", players: [{ id: "a", name: "Ali" }] }),
+          }),
+        );
+      });
+      expect(useOnline.getState().status).toBe("dalam-bilik");
+      act(() => {
+        expect(enterOnlineWorld(SCOOTER_ID, "Ali")).toBe(true);
+        useSceneStore.setState({ currentScene: Scene.GAME });
+      });
+      expect(host.querySelector('ul[aria-label="Pemain dalam bilik"]')).toBeNull();
+      act(() => returnToOnlineLobby());
+      expect(useOnline.getState().status).toBe("dalam-bilik");
+      expect(FakeSocket.current.close).not.toHaveBeenCalled();
+      expect(host.querySelector('ul[aria-label="Pemain dalam bilik"]')?.textContent).toContain("Ali (anda)");
+    } finally {
+      act(() => {
+        leaveOnlineWorld();
+        useSceneStore.setState(previousScene, true);
+      });
+    }
   });
 
   it("menyembunyikan butang Main bersama apabila URL tidak ditetapkan", async () => {

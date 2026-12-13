@@ -112,9 +112,10 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 42 }] });
   } else await page.keyboard.down("KeyW");
   try {
+    // Tenaga dipotong dalam ketulan 50 m; margin 10 m memastikan potongan kedua berlaku.
     await expect
       .poll(async () => (await state())?.motor.z ?? Number.NEGATIVE_INFINITY, { timeout: 35000 })
-      .toBeGreaterThan(initial.motor.z + 100);
+      .toBeGreaterThan(initial.motor.z + 110);
   } finally {
     if (isMobile && cdp) await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     else await page.keyboard.up("KeyW");

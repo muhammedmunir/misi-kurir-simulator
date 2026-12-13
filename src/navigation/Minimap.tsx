@@ -2,6 +2,7 @@ import { playerState } from "@/components/3d/PlayerController";
 import { ROAD_LINES, ROAD_WIDTH, WORLD_RING } from "@/components/3d/road-tiles";
 import { isPallet } from "@/delivery/pallet";
 import { pendingCargo } from "@/lib/delivery-system";
+import { remoteColor, remoteView } from "@/lib/online-remotes";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { useCharging } from "@/vehicles/charge-session";
@@ -197,6 +198,20 @@ export function Minimap() {
         ctx.stroke();
       }
       ctx.restore();
+
+      for (const remote of remoteView.current) {
+        const q = proj(remote.x, remote.z);
+        const c = clampToRadius({ x: q.x * k, y: q.y * k }, r - 7);
+        ctx.globalAlpha = remote.opacity;
+        ctx.fillStyle = remoteColor(remote.id);
+        ctx.strokeStyle = "#0b0b10";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(r + c.x, r + c.y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
 
       // Pemain: anak panah di tengah, sentiasa ke atas.
       ctx.fillStyle = "#ffffff";

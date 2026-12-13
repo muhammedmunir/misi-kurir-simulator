@@ -1,6 +1,7 @@
 import { careerForMinutes } from "@/career/missions";
 import { flushVehicleDistance, restoreWorld } from "@/components/3d/PlayerController";
 import { createSession } from "@/lib/delivery-system";
+import { useOnlineWorld } from "@/lib/online-world";
 import type { SaveBackend } from "@/save/backend";
 import { migrate } from "@/save/migrate";
 import { buildSave, validateSave } from "@/save/save-schema";
@@ -9,6 +10,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { migrateVehicles } from "@/vehicles/garage";
 
 export async function saveNow(backend: SaveBackend, now: number): Promise<boolean> {
+  if (useOnlineWorld.getState().active) return false;
   const gameState = useGameStateStore.getState();
 
   if (!gameState.player) {

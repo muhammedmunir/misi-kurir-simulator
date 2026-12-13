@@ -1,5 +1,14 @@
 import { createLimiter } from "./limiter";
 import {
+  FIX_INTERVAL_MS,
+  INTEREST_RADIUS,
+  ONLINE_SPAWN,
+  type PosMessage,
+  SPAWN_RADIUS,
+  plausibleMove,
+  roundPresence,
+} from "./presence";
+import {
   type ErrorCode,
   type HelloMessage,
   MAX_ROOM_PLAYERS,
@@ -12,6 +21,7 @@ import {
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 export const MESSAGE_LIMIT = { count: 45, windowMs: 3000 };
 export type Outbound = { to: string[]; msg: ServerMessage };
+export type StoredPos = Omit<PosMessage, "t"> & { at: number };
 type KnownPlayer = RoomPlayer & { hash: string };
 export type RoomSnapshot = { known: KnownPlayer[]; sockets: [string, string][]; emptySince: number | null };
 type HelloResult = { ok: boolean; out: Outbound[]; close: string[] };
@@ -19,6 +29,8 @@ type HelloResult = { ok: boolean; out: Outbound[]; close: string[] };
 export class RoomCore {
   private readonly known: Map<string, KnownPlayer>;
   private sockets: Map<string, string>;
+  private readonly positions = new Map<string, StoredPos>();
+  private readonly fixes = new Map<string, number>();
   private emptySince: number | null;
   private readonly limiter = createLimiter({ limit: MESSAGE_LIMIT.count, windowMs: MESSAGE_LIMIT.windowMs });
 
@@ -73,7 +85,7 @@ export class RoomCore {
       this.sockets = new Map(
         Array.from(this.sockets, ([key, playerId]) => [key === previous ? socket : key, playerId]),
       );
-      this.limiter.clear(previous);
+      this.clearSocket(previous);
     } else {
       this.sockets.set(socket, id);
     }
@@ -88,8 +100,49 @@ export class RoomCore {
     return { ok: true, out, close: previous ? [previous] : [] };
   }
 
-  leave(socket: string, now: number): Outbound[] {
+  hasSocket(socket: string): boolean {
+    return this.sockets.has(socket);
+  }
+
+  posOf(socket: string): StoredPos | undefined {
+    return this.positions.get(socket);
+  }
+
+  restorePos(socket: string, stored: StoredPos): void {
+    if (this.hasSocket(socket)) this.positions.set(socket, { ...stored });
+  }
+
+  pos(socket: string, msg: PosMessage, now: number): Outbound[] {
+    const id = this.sockets.get(socket);
+    const prev = this.posOf(socket);
+    if (id === undefined || (prev && msg.seq <= prev.seq)) return [];
+    const valid = prev
+      ? plausibleMove(prev, msg, now)
+      : Math.hypot(msg.x - ONLINE_SPAWN.x, msg.z - ONLINE_SPAWN.z) <= SPAWN_RADIUS;
+    if (!valid) {
+      const lastFix = this.fixes.get(socket);
+      if (lastFix !== undefined && now - lastFix < FIX_INTERVAL_MS) return [];
+      this.fixes.set(socket, now);
+      const { x, z, h } = prev ?? { ...ONLINE_SPAWN, h: 0 };
+      return [{ to: [socket], msg: { t: "fix", x, z, h } }];
+    }
+    const { x, z, h, s } = roundPresence(msg);
+    const { vk, seq } = msg;
+    this.positions.set(socket, { x, z, h, s, vk, seq, at: now });
+    const to = [...this.positions]
+      .filter(([key, p]) => key !== socket && Math.hypot(p.x - x, p.z - z) <= INTEREST_RADIUS)
+      .map(([key]) => key);
+    return to.length ? [{ to, msg: { t: "snap", p: [[id, x, z, h, vk, s]] } }] : [];
+  }
+
+  private clearSocket(socket: string): void {
     this.limiter.clear(socket);
+    this.positions.delete(socket);
+    this.fixes.delete(socket);
+  }
+
+  leave(socket: string, now: number): Outbound[] {
+    this.clearSocket(socket);
     const id = this.sockets.get(socket);
     if (id === undefined) return [];
     this.sockets.delete(socket);

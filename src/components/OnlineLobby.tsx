@@ -1,8 +1,10 @@
 import { createRoom, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
+import { enterOnlineWorld } from "@/lib/online-world";
 import { MAX_ROOM_PLAYERS, cleanName, errorText } from "@/online/protocol";
 import { normaliseRoomCode } from "@/online/room-code";
 import { useSceneStore } from "@/store/game";
 import { Scene } from "@/types/scene";
+import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
 import "./online-lobby.css";
 
@@ -18,6 +20,7 @@ export function OnlineLobby() {
       return "";
     }
   });
+  const [vehicleId, setVehicleId] = useState(SCOOTER_ID);
   const [roomCode, setRoomCode] = useState("");
   const [validation, setValidation] = useState<{ field: "name" | "code"; text: string }>();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -27,7 +30,6 @@ export function OnlineLobby() {
   const connecting = status === "menyambung";
   const alert = validation?.text ?? error;
 
-  useEffect(() => leaveRoom, []);
   useEffect(() => {
     if (!connecting) heading.current?.focus();
   }, [connecting]);
@@ -104,7 +106,31 @@ export function OnlineLobby() {
                 </li>
               ))}
             </ul>
-            <p>Bandar bersama dibuka dalam kemas kini akan datang.</p>
+            <fieldset className="online-lobby__vehicles" role="radiogroup" aria-labelledby="online-vehicle-label">
+              <legend id="online-vehicle-label">Kenderaan</legend>
+              {VEHICLE_CATALOG.map(({ id, name }) => (
+                <label key={id}>
+                  <input
+                    type="radio"
+                    name="online-vehicle"
+                    value={id}
+                    checked={vehicleId === id}
+                    onChange={() => setVehicleId(id)}
+                  />
+                  <span>{name}</span>
+                </label>
+              ))}
+            </fieldset>
+            <button
+              type="button"
+              className="online-lobby__primary"
+              onClick={() => {
+                if (enterOnlineWorld(vehicleId, players.find((player) => player.id === you)?.name))
+                  navigate(Scene.GAME);
+              }}
+            >
+              Masuk bandar
+            </button>
             <button type="button" onClick={leaveRoom}>
               Keluar bilik
             </button>
