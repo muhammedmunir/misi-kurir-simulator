@@ -5,6 +5,12 @@
  *
  * Konvensyen arah: hadapan = (sin h, cos h). Kamera di belakang = kedudukan − 8 × hadapan.
  * Rumah alamat: saiz ikut model GLB × faktor skala (Pelan 025); pintu lot.z + 9.
+ *
+ * Pindaan Pelan 049a (perancang, 2026-12-13): B14 kini dipenuhi dengan pelutsinaran untuk SEMUA mod
+ * (berjalan kaki dan kenderaan) — halangan di antara mata dan kamera dilukis lutsinar (`occluders`), kotak
+ * yang mengandungi kamera disembunyikan (`containing`). `CameraFollow` tidak lagi menarik kamera masuk
+ * dengan `clampCamera` (punca kamera "zoom" ~4 m dalam kenderaan). `clampCamera` kekal dieksport dan
+ * diuji di bawah sebagai utiliti tulen.
  */
 import cameraSrc from "@/components/3d/CameraFollow.tsx?raw";
 import { type Aabb, cameraObstacles, clampCamera } from "@/components/3d/camera-collision";
@@ -113,14 +119,18 @@ describe("clampCamera(eye, desired, boxes)", () => {
   });
 });
 
-describe("CameraFollow memakai clampCamera", () => {
-  it("import dari ./camera-collision; halangan dikira sekali di peringkat modul; clampCamera dalam useFrame", () => {
+describe("CameraFollow memakai pelutsinaran (Pindaan 049a)", () => {
+  it("import dari ./camera-collision; halangan dikira sekali di peringkat modul; occluders + containing dalam useFrame; tiada clampCamera", () => {
     expect(cameraSrc).toMatch(/from "\.\/camera-collision"/);
     const body = cameraSrc.indexOf("export function CameraFollow");
     const obstacles = cameraSrc.indexOf("cameraObstacles()");
     expect(obstacles).toBeGreaterThan(-1);
     expect(obstacles).toBeLessThan(body);
-    expect(cameraSrc.indexOf("clampCamera(")).toBeGreaterThan(cameraSrc.indexOf("useFrame("));
+    const frame = cameraSrc.indexOf("useFrame(");
+    expect(frame).toBeGreaterThan(body);
+    expect(cameraSrc.indexOf("occluders(", frame)).toBeGreaterThan(frame);
+    expect(cameraSrc.indexOf("containing(", frame)).toBeGreaterThan(frame);
+    expect(cameraSrc).not.toMatch(/clampCamera\(/);
   });
 });
 

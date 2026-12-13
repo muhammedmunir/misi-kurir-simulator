@@ -30,6 +30,18 @@ Pelan 049 (sambung semula online) DITANGGUH selepas pelan ini; kontraknya disimp
 - `tests/contract/e2e/kamera-watak.spec.ts` — 8 ujian (kedua-dua profil konfigurasi utama; sesetengah `skip` ikut profil).
 - Semua kontrak lama kekal lulus, terutamanya: `kereta-visual.spec.ts` (kamera ≤ 16 m dari kereta pada ≥ 15 m/s), `007b-kamera-lancar` (redaman eksponen), `render-budget*.spec.ts`, `bandar-online-bajet.spec.ts` (Pixel 7 ≤ 80, desktop ≤ 110), `pergerakan.spec.ts` (heading 0 pada mula, A/D ikut skrin, `pos.y` 0), `landscape-overlap.spec.ts`, 047a/047b/048 (`ONLINE_SPAWN` tidak berubah).
 
+### Pindaan 1 (perancang, 2026-12-13) — selepas STOP C9
+
+C9 berhenti dengan betul: `src/__contract__/005-langkah-12-kamera-landskap.test.tsx` mewajibkan `clampCamera(` dalam `useFrame` CameraFollow, bercanggah dengan §A. Semakan awal perancang terlepas kontrak ini (carian hanya `*.ts`, bukan `*.tsx`). Semua kontrak `.ts` + `.tsx` kini disemak semula untuk §A–§D.
+
+- **Dipinda:** 005 Langkah 12 `describe("CameraFollow memakai pelutsinaran (Pindaan 049a)")` — `cameraObstacles()` di peringkat modul; `occluders(` dan `containing(` dalam `useFrame`; TIADA `clampCamera(` dalam `CameraFollow.tsx`. Ujian unit `clampCamera` dalam kontrak itu kekal, jadi `clampCamera` KEKAL dieksport dari `camera-collision.ts` (jangan buang). Dibuktikan: lakaran pelutsinaran 9/9 lulus; kod lama gagal ujian baharu.
+- **Kekangan kontrak lama lain yang mesti dipatuhi (tiada percanggahan, disenaraikan supaya tiada kejutan):**
+  - `021-tunggang-ik`: `riderTargets(0)` (laluan bukan Mini) tangan x 0.2–0.4, y 0.95–1.15, z 0.25–0.42, simetri, lebar hendal kekal semasa belok; `PlayerController` guna `riderTargets(motorSteer…)` + `solveTwoBoneIK(`. Laraskan sasaran genggaman Mini (`SCOOTER_GRIP`, `bicycleSetFor(true)`) — bukan julat bukan-Mini ini.
+  - `watak-mini-kadar.spec.ts`: nisbah `hip/top` kurier dan penerima kekal 0.17–0.27 (memendekkan lengan tidak boleh mengubah pinggul/tinggi).
+  - `pukal-kemas.spec.ts` (`bulkGrip`) dan genggaman parsel Mini: tangan yang dipendekkan masih mencapai kotak/parsel dalam had kontrak itu.
+  - `007-asas-pergerakan`: titik (0, 0), (2, 2) dan zon tidak dalam halangan — titik mula baharu juga mesti bebas halangan.
+  - `007b-kamera-lancar`: formula `1 - Math.exp(-CAMERA_LERP * dt)` kekal dalam `CameraFollow.tsx`.
+
 ## A — Kamera kenderaan (`CameraFollow.tsx`, `camera-collision.ts`, `camera-occlusion.ts`)
 
 - Kenderaan menggunakan laluan yang sama dengan berjalan kaki: kamera kekal pada jarak/tinggi sasaran; bangunan/rumah/kilang di antara mata dan kamera → lutsinar (`occluders`), kotak yang mengandungi kamera → tersembunyi (`containing`). `CameraFollow.tsx` tidak lagi memanggil `clampCamera` (fungsi boleh dibuang jika tiada pengguna lain; knip mesti bersih).
