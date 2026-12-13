@@ -6,7 +6,7 @@ const appUrl = "http://127.0.0.1:5181";
 
 export default defineConfig({
   ...mainConfig,
-  testMatch: /main-bersama(?:-bandar)?\.spec\.ts$/,
+  testMatch: /(?:main-bersama|geganti-worker)\.spec\.ts$/,
   testIgnore: [],
   reporter: [["list"], ["html", { open: "never" }]],
   use: { ...mainConfig.use, baseURL: appUrl, trace: "retain-on-failure" },

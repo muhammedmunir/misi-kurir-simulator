@@ -32,6 +32,7 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 | `typescript` | 5.7.3 | Apache-2.0 | https://github.com/microsoft/TypeScript | Pengkompil |
 | `vite` | 6.4.6 | MIT | https://github.com/vitejs/vite | Pelayan dev & build |
 | `vitest` | 3.2.7 | MIT | https://github.com/vitest-dev/vitest | Ujian unit |
+| `ws` | 8.23.1 | MIT | https://github.com/websockets/ws | WebSocket untuk pelayan bilik tiruan tempatan |
 
 ## Kebergantungan transitif yang penting
 

@@ -118,7 +118,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Ciri | Status | Catatan |
 |------|--------|---------|
 | Pelayan bilik dan lobi (047a) | Tested | Ujian unit klien dan lobi dengan fetch/WebSocket palsu lulus. E2E Worker masih menunggu GitHub Actions Ubuntu; `workerd.exe` disekat pada Windows pemilik. Tiada deploy. |
-| Bandar bersama (047b) | Implemented | Demo tempatan menguji model dekat, penanda jauh, label nama, bajet draw call dan kembali ke lobi. Sambungan dua pemain menunggu GitHub Actions Ubuntu. |
+| Bandar bersama (047b) | Implemented | `npm run test:online-tempatan` menguji lobi dan aliran 3D dua pemain menggunakan pelayan tiruan dengan `RoomCore` sebenar. Actions menguji lobi dan geganti WebSocket terhadap Worker sebenar. Ujian regresi StrictMode menyemak soket kekal terbuka selepas kembali ke lobi. |
 
-**Kemas kini terakhir:** 2026-12-12 (Pelan 047b: pemain kelihatan di bandar online)
+**Kemas kini terakhir:** 2026-12-13 (Pelan 047b: pembahagian ujian tempatan dan Actions)
 **Versi:** 0.0.0-alpha

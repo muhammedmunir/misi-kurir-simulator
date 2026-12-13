@@ -10,11 +10,13 @@ Pada sistem yang menyokong `workerd`, jalankan `npm ci`, kemudian `npm run dev:o
 VITE_ONLINE_URL=http://localhost:8787 npm run dev
 ```
 
-Jangan lancarkan `wrangler dev` atau `playwright.online.config.ts` pada Windows pemilik: Smart App Control menyekat `workerd.exe`. Jalankan `npm run typecheck:server` dan `npm test` untuk semakan tempatan. Workflow **Bilik online** (`.github/workflows/online.yml`) menguji Worker dan lobi pada Ubuntu dan memuat naik laporan Playwright jika gagal.
+Jangan lancarkan `wrangler dev` atau `playwright.online.config.ts` pada Windows pemilik: Smart App Control menyekat `workerd.exe`. Sebaliknya, jalankan `npm run test:online-tempatan` untuk menguji lobi dan aliran 3D dua pemain dalam Chromium desktop. Playwright mengurus Vite (`127.0.0.1:5181`) dan pelayan bilik tiruan (`127.0.0.1:8787`) yang menggunakan `RoomCore` sebenar tanpa storan kekal. Pelayan tiruan hanya untuk pembangunan, bukan pengganti Worker.
+
+Jalankan `npm run typecheck:server` dan `npm test` untuk semakan tempatan. Workflow **Bilik online** (`.github/workflows/online.yml`) menjalankan ujian lobi dan `geganti-worker.spec.ts` terhadap Worker sebenar pada Ubuntu dan memuat naik laporan Playwright jika gagal.
 
 ## Kedudukan bandar bersama (047b)
 
-Pelayan mengendalikan `pos`, menyiarkan `snap` kepada pemain berdekatan dan menghantar `fix` apabila kedudukan perlu dibetulkan. Kedudukan terakhir disimpan pada lampiran WebSocket untuk hibernasi, bukan dalam SQLite. Versi protokol dan bentuk `welcome` kekal. Ujian dua pemain di bandar berjalan bersama ujian lobi dalam workflow **Bilik online**.
+Pelayan mengendalikan `pos`, menyiarkan `snap` kepada pemain berdekatan dan menghantar `fix` apabila kedudukan perlu dibetulkan. Kedudukan terakhir disimpan pada lampiran WebSocket untuk hibernasi, bukan dalam SQLite. Versi protokol dan bentuk `welcome` kekal. Ujian 3D dua pemain di bandar berjalan secara tempatan; Actions menguji geganti WebSocket tanpa memaparkan bandar.
 
 Tiada langkah migrasi atau tetapan deploy tambahan. Ikut langkah deploy semula Worker dan bina semula Pages di bawah.
 
