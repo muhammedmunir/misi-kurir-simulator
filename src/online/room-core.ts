@@ -104,6 +104,14 @@ export class RoomCore {
     return this.sockets.has(socket);
   }
 
+  playerOf(socket: string): string | undefined {
+    return this.sockets.get(socket);
+  }
+
+  socketIds(): string[] {
+    return [...this.sockets.keys()];
+  }
+
   posOf(socket: string): StoredPos | undefined {
     return this.positions.get(socket);
   }

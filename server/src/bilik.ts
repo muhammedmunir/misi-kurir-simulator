@@ -1,13 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
+import type { RoomDeliverySnapshot } from "@/bersama/room-delivery";
+import { RoomHost } from "@/bersama/room-host";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
-import { type Outbound, ROOM_TTL_MS, RoomCore, type RoomSnapshot, type StoredPos } from "@/online/room-core";
+import { type Outbound, ROOM_TTL_MS, type RoomSnapshot, type StoredPos } from "@/online/room-core";
 
 type SocketAttachment = { socket: string; pos?: StoredPos };
-type StoredRoom = { code: string; createdAt: number; snapshot: RoomSnapshot };
+type StoredRoom = { code: string; createdAt: number; snapshot: RoomSnapshot; delivery?: RoomDeliverySnapshot };
 const ROOM = "room";
 
 export class Bilik extends DurableObject<unknown> {
-  private room?: RoomCore;
+  private room?: RoomHost;
   private createdAt = 0;
 
   constructor(ctx: DurableObjectState, env: unknown) {
@@ -15,7 +17,7 @@ export class Bilik extends DurableObject<unknown> {
     const saved = ctx.storage.kv.get<StoredRoom>(ROOM);
     if (saved) {
       this.createdAt = saved.createdAt;
-      this.room = new RoomCore(saved.code, saved.createdAt, saved.snapshot);
+      this.room = new RoomHost(saved.code, saved.createdAt, saved.snapshot, saved.delivery);
       for (const ws of ctx.getWebSockets()) {
         const { socket, pos } = ws.deserializeAttachment() as SocketAttachment;
         if (pos) this.room.restorePos(socket, pos);
@@ -23,9 +25,15 @@ export class Bilik extends DurableObject<unknown> {
     }
   }
 
-  private persist(room: RoomCore) {
+  private persist(room: RoomHost, membershipChanged = true) {
     const snapshot = room.snapshot();
-    this.ctx.storage.kv.put<StoredRoom>(ROOM, { code: room.code, createdAt: this.createdAt, snapshot });
+    this.ctx.storage.kv.put<StoredRoom>(ROOM, {
+      code: room.code,
+      createdAt: this.createdAt,
+      snapshot,
+      delivery: room.deliverySnapshot(),
+    });
+    if (!membershipChanged) return;
     return snapshot.emptySince === null
       ? this.ctx.storage.deleteAlarm()
       : this.ctx.storage.setAlarm(snapshot.emptySince + ROOM_TTL_MS);
@@ -34,7 +42,7 @@ export class Bilik extends DurableObject<unknown> {
   async init(code: string): Promise<boolean> {
     if (this.room) return false;
     this.createdAt = Date.now();
-    this.room = new RoomCore(code, this.createdAt);
+    this.room = new RoomHost(code, this.createdAt);
     await this.persist(this.room);
     return true;
   }
@@ -90,6 +98,13 @@ export class Bilik extends DurableObject<unknown> {
       if (out.length) this.dispatch(out);
       return;
     }
+    if (msg.t === "act") {
+      const result = room.act(socket, msg, now);
+      if (!result) return this.reject(ws, "mesej");
+      if (result.changed) this.persist(room, false);
+      this.dispatch(result.out);
+      return;
+    }
     const hash = await hashSecret(msg.secret);
     if (ws.readyState !== WebSocket.OPEN) return;
     if (room !== this.room || room.expired(Date.now())) return this.reject(ws, "bilik-tiada");
@@ -103,7 +118,7 @@ export class Bilik extends DurableObject<unknown> {
     const room = this.room;
     if (room) {
       const id = this.socketId(ws);
-      const wasMember = room.snapshot().sockets.some(([socket]) => socket === id);
+      const wasMember = room.hasSocket(id);
       const out = room.leave(id, Date.now());
       if (wasMember) {
         const saved = this.persist(room);
