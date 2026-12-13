@@ -98,10 +98,6 @@ export function readActionButton(): ButtonInfo {
  */
 export function performInteract(): void {
   if (interactPaused()) return;
-  if (useOnlineWorld.getState().active) {
-    toggleMotor();
-    return;
-  }
   const now = Date.now();
   const { result } = useDeliveryStore.getState().interact(now, {
     onFoot: playerMutable.onFoot,
@@ -121,6 +117,10 @@ export function performInteract(): void {
       store.takeFromMotor({ x: playerMutable.motor.x, z: playerMutable.motor.z }, now);
       return;
     }
+  }
+  if (useOnlineWorld.getState().active) {
+    toggleMotor();
+    return;
   }
   const charger = availableCharger();
   if (charger) {

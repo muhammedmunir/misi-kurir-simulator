@@ -23,7 +23,7 @@ import {
   queueTrafficMove,
   setLiveTraffic,
 } from "@/lib/npc-traffic";
-import { leaveRoom, useOnline } from "@/lib/online-client";
+import { leaveRoom, sendOnlinePosition, useOnline, withManualOnlinePresence } from "@/lib/online-client";
 import { receiveSnapshot, remoteView } from "@/lib/online-remotes";
 import { enterOnlineWorld, useOnlineWorld } from "@/lib/online-world";
 import { ONLINE_SPAWN, REMOTE_KINDS } from "@/online/presence";
@@ -110,6 +110,7 @@ export interface MksTestApi {
   showCompleteMessage(message: string): void;
   previewHandover(zoneId: string): void;
   goTo(zoneId: string): void;
+  travelTo(zoneId: string): Promise<void>;
   /** Berdiri di sebelah motor (motor tidak bergerak). */
   goToMotor(): void;
   /** Berdiri 2.5 m di belakang kenderaan di tempat letak gudang: kamera belakang membingkai pemain dan kenderaan. */
@@ -335,6 +336,37 @@ export function createTestApi(): MksTestApi {
       const delivery = useDeliveryStore.getState();
       delivery.setPlayerPosition(pos);
       delivery.setNearbyZone(findNearbyInteractable(pos, zones));
+    },
+
+    async travelTo(zoneId: string): Promise<void> {
+      const delivery = useDeliveryStore.getState();
+      const zone = delivery.zones.find((candidate) => candidate.id === zoneId);
+      if (!zone) throw new Error(`Zon tidak wujud: ${zoneId}`);
+      const start = getWorldState();
+      const distance = Math.hypot(zone.position.x - start.pos.x, zone.position.z - start.pos.z);
+      const steps = Math.max(1, Math.ceil(distance / 8));
+      await withManualOnlinePresence(async () => {
+        restoreWorld({ ...start, onFoot: true });
+        sendOnlinePosition();
+        for (let i = 1; i <= steps; i++) {
+          await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+          restoreWorld({
+            pos: {
+              x: start.pos.x + ((zone.position.x - start.pos.x) * i) / steps,
+              z: start.pos.z + ((zone.position.z - start.pos.z) * i) / steps,
+            },
+            onFoot: true,
+            motor: start.motor,
+          });
+          sendOnlinePosition();
+          const { pos } = getWorldState();
+          delivery.setPlayerPosition(pos);
+          delivery.setNearbyZone(findNearbyInteractable(pos, delivery.zones));
+        }
+        if (useDeliveryStore.getState().session.nearbyZone?.id !== zoneId) {
+          throw new Error(`Zon tidak dicapai: ${zoneId}`);
+        }
+      });
     },
 
     goToMotor(): void {

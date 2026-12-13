@@ -107,6 +107,9 @@ describe("lobi online", () => {
   it("mengekalkan bilik dan soket selepas kembali dari dunia di bawah StrictMode", () => {
     class FakeSocket extends EventTarget {
       static current: FakeSocket;
+      static readonly OPEN = 1;
+      readyState = FakeSocket.OPEN;
+      send = vi.fn();
       close = vi.fn();
       constructor() {
         super();
@@ -147,6 +150,7 @@ describe("lobi online", () => {
       act(() => returnToOnlineLobby());
       expect(useOnline.getState().status).toBe("dalam-bilik");
       expect(FakeSocket.current.close).not.toHaveBeenCalled();
+      expect(FakeSocket.current.send).toHaveBeenCalledWith(JSON.stringify({ t: "act", a: "drop" }));
       expect(host.querySelector('ul[aria-label="Pemain dalam bilik"]')?.textContent).toContain("Ali (anda)");
     } finally {
       act(() => {

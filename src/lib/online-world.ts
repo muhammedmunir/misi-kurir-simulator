@@ -1,3 +1,4 @@
+import { mergePool } from "@/bersama/online-parcel";
 import { MOTOR_START } from "@/components/3d/player/constants";
 import { getWorldState, restoreWorld } from "@/components/3d/player/world-state";
 import { ONLINE_SPAWN } from "@/online/presence";
@@ -8,6 +9,7 @@ import { Scene } from "@/types/scene";
 import { newGameVehicles } from "@/vehicles/garage";
 import { create } from "zustand";
 import { createSession } from "./delivery-system";
+import { cancelOnlineAction, sendOnlineAct, useOnline } from "./online-client";
 import { remoteTracks, remoteView } from "./online-remotes";
 
 export const useOnlineWorld = create<{ active: boolean; vehicleId: string | null }>(() => ({
@@ -34,13 +36,17 @@ export function enterOnlineWorld(vehicleId: string, name = "Pemain online"): boo
     activeVehicleId: vehicleId,
     settings: solo.game.settings,
   });
-  useDeliveryStore.setState({ session: createSession(), nextCustomer: undefined });
+  useDeliveryStore.setState({
+    session: mergePool(createSession(), useOnline.getState().pool, Date.now()),
+    nextCustomer: undefined,
+  });
   restoreWorld({ pos: ONLINE_SPAWN, onFoot: true, motor: { ...MOTOR_START, heading: 0 } });
   return true;
 }
 
 export function leaveOnlineWorld(): void {
   if (!solo) return;
+  cancelOnlineAction();
   const { game, delivery, world } = solo;
   solo = undefined;
   useGameStateStore.setState(game, true);
@@ -52,6 +58,7 @@ export function leaveOnlineWorld(): void {
 }
 
 export function returnToOnlineLobby(): void {
+  if (useOnlineWorld.getState().active) sendOnlineAct({ t: "act", a: "drop" });
   useSceneStore.setState({ currentScene: Scene.ONLINE, nextScene: null, isTransitioning: false });
   leaveOnlineWorld();
 }

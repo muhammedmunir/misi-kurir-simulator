@@ -1,6 +1,8 @@
 import { isBulk } from "@/delivery/bulk";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
+import { useOnline } from "@/lib/online-client";
+import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -169,6 +171,8 @@ export function WarehousePanel() {
 }
 
 function WarehouseContents() {
+  const online = useOnlineWorld((s) => s.active);
+  const pending = useOnline((s) => s.pending === "load") && online;
   const [page, setPage] = useState<"sortir" | "bengkel" | "pengedar">("sortir");
   const session = useDeliveryStore((s) => s.session);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
@@ -199,36 +203,43 @@ function WarehouseContents() {
 
       {session.interactionMessage && <p className="wh-panel__msg">{session.interactionMessage}</p>}
 
-      <nav className="wh-panel__row" aria-label="Bahagian gudang">
-        <button
-          type="button"
-          className="wh-btn"
-          aria-pressed={page === "sortir"}
-          onClick={() => {
-            stopCharging();
-            setPage("sortir");
-          }}
-        >
-          Isihan
-        </button>
-        {model?.energy === "elektrik" && (
-          <button type="button" className="wh-btn" aria-pressed={page === "bengkel"} onClick={() => setPage("bengkel")}>
-            Bengkel
+      {!online && (
+        <nav className="wh-panel__row" aria-label="Bahagian gudang">
+          <button
+            type="button"
+            className="wh-btn"
+            aria-pressed={page === "sortir"}
+            onClick={() => {
+              stopCharging();
+              setPage("sortir");
+            }}
+          >
+            Isihan
           </button>
-        )}
-        <button
-          type="button"
-          className="wh-btn"
-          aria-pressed={page === "pengedar"}
-          onClick={() => {
-            stopCharging();
-            setPage("pengedar");
-          }}
-        >
-          Pengedar
-        </button>
-      </nav>
-      {page === "pengedar" && <Dealer />}
+          {model?.energy === "elektrik" && (
+            <button
+              type="button"
+              className="wh-btn"
+              aria-pressed={page === "bengkel"}
+              onClick={() => setPage("bengkel")}
+            >
+              Bengkel
+            </button>
+          )}
+          <button
+            type="button"
+            className="wh-btn"
+            aria-pressed={page === "pengedar"}
+            onClick={() => {
+              stopCharging();
+              setPage("pengedar");
+            }}
+          >
+            Pengedar
+          </button>
+        </nav>
+      )}
+      {!online && page === "pengedar" && <Dealer />}
       <div hidden={page !== "sortir"}>
         <p className="wh-panel__note">Imbas ialah simulasi: ketik untuk mengimbas kod bar.</p>
 
@@ -249,7 +260,7 @@ function WarehouseContents() {
                   <button
                     type="button"
                     className="wh-btn wh-btn--primary"
-                    disabled={isPallet(p) && model?.kind !== "lori"}
+                    disabled={pending || (isPallet(p) && model?.kind !== "lori")}
                     onClick={() => load(p.id, Date.now())}
                   >
                     Muat
@@ -275,13 +286,13 @@ function WarehouseContents() {
         <button
           type="button"
           className="wh-btn wh-btn--primary wh-btn--wide"
-          disabled={session.cargo.length === 0}
+          disabled={pending || session.cargo.length === 0}
           onClick={() => dispatch(Date.now())}
         >
           {session.cargo.length === 0 ? "Muat parsel untuk bertolak" : `Bertolak (${session.cargo.length} parsel)`}
         </button>
       </div>
-      {vehicle && model?.energy === "elektrik" && (
+      {!online && vehicle && model?.energy === "elektrik" && (
         <div hidden={page !== "bengkel"}>
           {vehicle.id === SCOOTER_ID ? (
             <ScooterService scooter={vehicle} money={money} />
