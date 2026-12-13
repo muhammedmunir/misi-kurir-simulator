@@ -1,6 +1,6 @@
 # Pelan 048 — Penghantaran bersama dalam bilik online
 
-**Status: SIAP TEMPATAN (2026-12-13, gate 1–8 lulus); menunggu pengesahan Worker di Actions.** Garis dasar: `master` selepas commit pelan ini. Rujukan: `plans/045-seni-bina-online.md` §4, §5, §6, §9; `plans/047a-bilik-online.md` dan `plans/047b-pemain-kelihatan.md` (SIAP).
+**Status: SIAP (2026-12-13).** Gate tempatan 1–8 lulus; Actions `online.yml` 49115490667 lulus (10 passed, 2 skipped; `penghantaran-worker` dan `geganti-worker` lulus pada Worker sebenar). Merge `--no-ff` d19ea9f. Pemilik perlu deploy semula Worker. Isu terbuka (ke 049/pelan aksesibiliti): papan bilik menutup sebahagian panduan arah di Pixel 7 landskap; audit kontras + axe papan/lobi belum dijalankan; `confirmHandover` online senyap jika tindakan lain masih menunggu. Garis dasar: `master` selepas commit pelan ini. Rujukan: `plans/045-seni-bina-online.md` §4, §5, §6, §9; `plans/047a-bilik-online.md` dan `plans/047b-pemain-kelihatan.md` (SIAP).
 
 Cawangan: `c9/048-penghantaran-bersama`.
 

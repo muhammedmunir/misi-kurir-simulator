@@ -44,7 +44,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 045 | Dokumen seni bina online (tanpa kod) — Siap: `plans/045-seni-bina-online.md` (Cloudflare Durable Objects, tanpa akaun, kemajuan online berasingan, percuma: bilik 8 pemain) |
 | 047a | Pelayan bilik (Worker + DO) + lobi "Main bersama": cipta/sertai kod, senarai pemain — Siap (`master` 70595cd); 047b seterusnya |
 | 047b | Pemain saling kelihatan: `pos`/`snap`/`fix`, interpolasi, LOD ≤ 3 penuh + penanda, nama ≤ 3 + minimap, pilih kenderaan di lobi, jalan bebas — Siap (`master` c1161d9); 3D dua pemain diuji tempatan dengan pelayan tiruan (`npm run test:online-tempatan`). Terbuka: audit aksesibiliti lobi (kontras/fokus/pengumuman), label Demo bertindih di landskap, kedudukan lama di pelayan selepas masuk semula (049) |
-| 048 | Penghantaran bersama: kolam parsel bilik (siapa cepat), biasa + COD disahkan pelayan, wang/XP online di pelayan, papan bilik + kiraan di lobi, tiada kos tenaga online — Siap tempatan: `plans/048-penghantaran-bersama.md`; menunggu pengesahan Worker di Actions |
+| 048 | Penghantaran bersama: kolam parsel bilik (siapa cepat), biasa + COD disahkan pelayan, wang/XP online di pelayan, papan bilik + kiraan di lobi, tiada kos tenaga online — SIAP (d19ea9f, Actions 49115490667): `plans/048-penghantaran-bersama.md`; Worker perlu deploy semula oleh pemilik |
 | 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
