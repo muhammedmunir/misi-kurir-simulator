@@ -7,7 +7,8 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./PlayerController";
-import { cameraObstacles, clampCamera, containing, occluders } from "./camera-collision";
+import { cameraObstacles, containing, occluders } from "./camera-collision";
+import { followFraming } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { getCameraOverride } from "./camera-override";
 
@@ -102,16 +103,20 @@ export function CameraFollow() {
     // Sasaran dianjak ke hadapan ikut halaju (look-ahead): kamera menyusul ke
     // titik yang menuju ke kedudukan akan datang, bukan ke kedudukan semasa.
     const ahead = CAMERA_LOOKAHEAD * speed;
-    const camTargetX = target.x + Math.sin(heading) * (ahead - dist);
-    const camTargetZ = target.z + Math.cos(heading) * (ahead - dist);
     const seat = playerState.getCameraSeatBlend();
     const targetHeight = CAMERA_HEIGHT_FOOT + (baseHeight - CAMERA_HEIGHT_FOOT) * seat;
+    const eye = { x: target.x, y: target.y + 1, z: target.z };
+    const aspect = state.camera instanceof PerspectiveCamera ? state.camera.aspect : 1;
+    const framing = followFraming(aspect, dist - ahead, targetHeight - eye.y, speedFov(speed));
+    const camTargetX = target.x - Math.sin(heading) * framing.distance;
+    const camTargetZ = target.z - Math.cos(heading) * framing.distance;
 
     // Redaman eksponen: hasil sama tanpa mengira FPS (30 atau 120).
     const lerpFactor = 1 - Math.exp(-CAMERA_LERP * dt);
     // Susulan: kadar bertambah mengikut halaju supaya kamera tidak tertinggal
     // pada laju tinggi (Pelan 041c); pada laju rendah kadar = CAMERA_LERP.
-    const trackFactor = 1 - Math.exp(-(CAMERA_LERP + CAMERA_SPEED_TRACK * speed) * dt);
+    const framingDt = aspect < 1 ? Math.min(delta, 0.15) : dt;
+    const trackFactor = 1 - Math.exp(-(CAMERA_LERP + CAMERA_SPEED_TRACK * speed) * framingDt);
 
     // Serah terima: kamera sinematik dari sisi jalan membingkai kurier dan
     // penerima (rumah di belakang penerima tidak pernah menghalang).
@@ -120,12 +125,17 @@ export function CameraFollow() {
     const door = h ? zoneById(h.zoneId)?.position : undefined;
     if (door) {
       setCameraOcclusion();
-      const aspect = state.camera instanceof PerspectiveCamera ? state.camera.aspect : 1;
       const shot = handoverShot(door, aspect);
       camPos.current.lerp(shot.cam, lerpFactor);
       lookAt.current.lerp(shot.look, lerpFactor);
       state.camera.position.copy(camPos.current);
       state.camera.lookAt(lookAt.current);
+      // Komposisi serah terima menggunakan FOV pegun, bukan FOV susulan potret.
+      const shotFov = speedFov(0);
+      if (state.camera instanceof PerspectiveCamera && state.camera.fov !== shotFov) {
+        state.camera.fov = shotFov;
+        state.camera.updateProjectionMatrix();
+      }
       return;
     }
 
@@ -135,17 +145,15 @@ export function CameraFollow() {
     camPos.current.y += (targetHeight - camPos.current.y) * (1 - Math.exp(-CAMERA_LERP * 0.5 * dt));
     camPos.current.z += (camTargetZ - camPos.current.z) * trackFactor;
 
-    const eye = { x: target.x, y: target.y + (1 - 0.5 * seat), z: target.z };
-    lookAt.current.set(eye.x, eye.y, eye.z);
-    const cam = isOnFoot ? camPos.current : clampCamera(eye, camPos.current, OBSTACLES);
-    if (isOnFoot) setCameraOcclusion(occluders(eye, cam, OBSTACLES), containing(cam, OBSTACLES));
-    else setCameraOcclusion();
-    state.camera.position.set(cam.x, cam.y, cam.z);
-    state.camera.lookAt(eye.x, eye.y, eye.z);
+    const cam = camPos.current;
+    setCameraOcclusion(occluders(eye, cam, OBSTACLES), containing(cam, OBSTACLES));
+    lookAt.current.set(eye.x, eye.y - 0.5 * seat, eye.z);
+    state.camera.position.copy(cam);
+    state.camera.lookAt(lookAt.current);
 
     // FOV melebar bila laju: rasa kelajuan.
     if (state.camera instanceof PerspectiveCamera) {
-      const fov = state.camera.fov + (speedFov(speed) - state.camera.fov) * (1 - Math.exp(-3 * dt));
+      const fov = state.camera.fov + (framing.fov - state.camera.fov) * (1 - Math.exp(-3 * framingDt));
       if (Math.abs(fov - state.camera.fov) > 0.01) {
         state.camera.fov = fov;
         state.camera.updateProjectionMatrix();

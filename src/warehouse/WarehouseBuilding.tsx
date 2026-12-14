@@ -1,9 +1,19 @@
 import { PlacementModels, batchPlacements } from "@/components/3d/PlacementModels";
 import { playerState } from "@/components/3d/PlayerController";
+import { containing, occluders } from "@/components/3d/camera-collision";
 import { WAREHOUSE_WALL_T } from "@/components/3d/world-collision";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { CanvasTexture, type Group, type InstancedMesh, Matrix4, SRGBColorSpace } from "three";
+import {
+  CanvasTexture,
+  type Group,
+  type InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  SRGBColorSpace,
+  Vector3,
+} from "three";
 import { WAREHOUSE } from "./warehouse-logic";
 
 const WALL_H = 4.5;
@@ -54,36 +64,106 @@ function paintedTexture(kind: "wall" | "shutter" | "sign") {
 
 type BoxInstance = readonly [x: number, y: number, z: number, w: number, h: number, d: number];
 
+function useWarehouseOcclusion(boxes: readonly BoxInstance[], enabled: boolean) {
+  const ref = useRef<InstancedMesh>(null);
+  const glass = useRef<InstancedMesh>(null);
+  const previous = useRef<{ matrices: Matrix4[]; key: string } | null>(null);
+  const matrices = useMemo(
+    () => boxes.map(([x, y, z, w, h, d]) => new Matrix4().makeScale(w, h, d).setPosition(x, y, z)),
+    [boxes],
+  );
+  const aabbs = useMemo(
+    () =>
+      boxes.map(([x, y, z, w, h, d]) => ({
+        minX: x - w / 2,
+        maxX: x + w / 2,
+        minY: y - h / 2,
+        maxY: y + h / 2,
+        minZ: z - d / 2,
+        maxZ: z + d / 2,
+      })),
+    [boxes],
+  );
+  useFrame(({ camera }) => {
+    const solid = ref.current;
+    const translucent = glass.current;
+    if (!enabled || !solid || !translucent) return;
+    const { center } = WAREHOUSE;
+    const target = playerState.getCameraPosition();
+    const eye = { x: target.x - center.x, y: target.y + 1, z: target.z - center.z };
+    const cam = { x: camera.position.x - center.x, y: camera.position.y, z: camera.position.z - center.z };
+    const hits = occluders(eye, cam, aabbs);
+    const hidden = containing(cam, aabbs);
+    const key = `${hits}|${hidden}`;
+    if (key === previous.current?.key && matrices === previous.current.matrices) return;
+    previous.current = { matrices, key };
+    let opaqueCount = 0;
+    let glassCount = 0;
+    matrices.forEach((matrix, i) => {
+      if (hidden.includes(i)) return;
+      if (hits.includes(i)) translucent.setMatrixAt(glassCount++, matrix);
+      else solid.setMatrixAt(opaqueCount++, matrix);
+    });
+    solid.count = opaqueCount;
+    solid.instanceMatrix.needsUpdate = true;
+    translucent.count = glassCount;
+    translucent.visible = glassCount > 0;
+    translucent.instanceMatrix.needsUpdate = true;
+  });
+  return { ref, glass, matrices };
+}
+
 function WarehouseBoxes({
   name,
   boxes,
   color,
   roughness,
   map,
+  occlude = false,
 }: {
   name: string;
   boxes: readonly BoxInstance[];
   color: string;
   roughness: number;
   map?: CanvasTexture;
+  occlude?: boolean;
 }) {
-  const ref = useRef<InstancedMesh>(null);
+  const { ref, glass, matrices } = useWarehouseOcclusion(boxes, occlude);
   useLayoutEffect(() => {
     const mesh = ref.current;
     if (!mesh) return;
-    const matrix = new Matrix4();
-    boxes.forEach(([x, y, z, w, h, d], i) => {
-      mesh.setMatrixAt(i, matrix.makeScale(w, h, d).setPosition(x, y, z));
-    });
+    mesh.count = matrices.length;
+    matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
-  }, [boxes]);
+    if (glass.current) glass.current.boundingSphere = mesh.boundingSphere?.clone() ?? null;
+  }, [ref, glass, matrices]);
 
   return (
-    <instancedMesh ref={ref} name={name} args={[undefined, undefined, boxes.length]}>
-      <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial color={color} map={map} roughness={roughness} />
-    </instancedMesh>
+    <>
+      <instancedMesh ref={ref} name={name} args={[undefined, undefined, boxes.length]}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color={color} map={map} roughness={roughness} />
+      </instancedMesh>
+      {occlude && (
+        <instancedMesh
+          ref={glass}
+          name={`${name}-lutsinar`}
+          args={[undefined, undefined, boxes.length]}
+          visible={false}
+        >
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial
+            color={color}
+            map={map}
+            roughness={roughness}
+            transparent
+            opacity={0.22}
+            depthWrite={false}
+          />
+        </instancedMesh>
+      )}
+    </>
   );
 }
 
@@ -92,10 +172,42 @@ function WarehouseRoof({ map }: { map: CanvasTexture }) {
   const { center, width, depth } = WAREHOUSE;
   const span = width / 2 + 0.32;
   const pitch = 0.18;
+  const localCam = useMemo(() => new Vector3(), []);
+  const localEye = useMemo(() => new Vector3(), []);
+  const panelBounds = useMemo(
+    () => [
+      {
+        minX: -span / (2 * Math.cos(pitch)),
+        maxX: span / (2 * Math.cos(pitch)),
+        minY: -0.075,
+        maxY: 0.075,
+        minZ: -(depth + 0.64) / 2,
+        maxZ: (depth + 0.64) / 2,
+      },
+    ],
+    [span, depth],
+  );
   useFrame(({ camera }) => {
-    const inside = ({ x, z }: { x: number; z: number }) =>
-      Math.abs(x - center.x) <= width / 2 && Math.abs(z - center.z) <= depth / 2;
-    if (roof.current) roof.current.visible = !inside(camera.position) && !inside(playerState.getPosition());
+    if (!roof.current) return;
+    const target = playerState.getCameraPosition();
+    const cameraInside =
+      Math.abs(camera.position.x - center.x) <= width / 2 &&
+      Math.abs(camera.position.z - center.z) <= depth / 2 &&
+      camera.position.y < WALL_H;
+    for (const panel of roof.current.children) {
+      if (!(panel instanceof Mesh) || !(panel.material instanceof MeshStandardMaterial)) continue;
+      panel.worldToLocal(localCam.copy(camera.position));
+      panel.worldToLocal(localEye.set(target.x, target.y + 1, target.z));
+      panel.visible = !cameraInside && containing(localCam, panelBounds).length === 0;
+      const fade = occluders(localEye, localCam, panelBounds).length > 0;
+      const material = panel.material;
+      if (material.transparent !== fade) {
+        material.transparent = fade;
+        material.opacity = fade ? 0.22 : 1;
+        material.depthWrite = !fade;
+        material.needsUpdate = true;
+      }
+    }
   });
   return (
     <group name="bumbung-zink-gudang" ref={roof}>
@@ -162,7 +274,7 @@ export function WarehouseBuilding() {
         <meshStandardMaterial color="#5b5f66" roughness={0.9} />
       </mesh>
 
-      <WarehouseBoxes name="gudang-dinding" boxes={walls} color={WALL_COLOR} map={wall} roughness={0.8} />
+      <WarehouseBoxes name="gudang-dinding" boxes={walls} color={WALL_COLOR} map={wall} roughness={0.8} occlude />
 
       <WarehouseRoof map={wall} />
 

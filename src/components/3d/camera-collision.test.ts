@@ -28,7 +28,7 @@ describe("occluders", () => {
     expect(occluders(eye, eye, [box(-1, 1)])).toEqual([]);
   });
 
-  it("mengesan rumah Mak Minah pada jarak penuh tanpa mengubah klamp motor", () => {
+  it("mengesan rumah Mak Minah di antara sasaran dan kamera pada jarak penuh", () => {
     const door = { x: 60, y: 1, z: 29 };
     const desired = { x: 60, y: 3, z: 21 };
     const obstacles = cameraObstacles();

@@ -164,7 +164,11 @@ test("bar XP dan nilai reputasi berubah selepas serahan", async ({ page, isMobil
     window.__mks?.goTo(target);
     window.__mks?.setNextCustomer("home");
   }, packet.target);
+  if (isMobile) {
+    await expect.poll(() => page.evaluate(() => window.__mks?.cameraInfo()?.fov ?? 0)).toBeGreaterThan(60);
+  }
   await act(page, isMobile, "SERAH PARSEL");
+  await expect.poll(() => page.evaluate(() => window.__mks?.cameraInfo()?.fov)).toBe(60);
   await completeHandover(page, packet);
 
   await completeDeliveryAndCloseManifest(page, isMobile);

@@ -7,14 +7,22 @@ import { playerState } from "@/components/3d/PlayerController";
 import { bicyclePedal, bicycleSetFor } from "@/components/3d/bicycle-motion";
 import { useCharacterSet } from "@/components/3d/character-style";
 import { playerMutable } from "@/components/3d/player/state";
+import { RIDER_STEER_PIVOT_Z } from "@/components/3d/rider-ik";
+import { SCOOTER_GRIP } from "@/components/3d/scooter-layout";
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
-import { Box3, Mesh, type Object3D, type Scene, Vector3 } from "three";
+import { Box3, Mesh, type Object3D, PerspectiveCamera, Raycaster, type Scene, Vector3 } from "three";
 
 let activeScene: Scene | null = null;
 
 /** Nisbah kadar badan satu watak: pinggul dan mercu diukur dari tapak kaki (m, ruang dunia). */
-export type RigProportion = { name: string; hip: number; top: number; riding: boolean };
+export type RigProportion = {
+  name: string;
+  hip: number;
+  top: number;
+  hand: number | null;
+  riding: boolean;
+};
 
 /**
  * Kadar badan setiap watak Mini yang sedang dipaparkan (Pelan 041b C).
@@ -85,7 +93,10 @@ export function readRigProportions(): RigProportion[] {
         break;
       }
     }
-    result.push({ name, hip: hip.y - footY, top: box.max.y - footY, riding });
+    const left = character.getObjectByName("tangan-1");
+    const right = character.getObjectByName("tangan--1");
+    const hand = left && right ? (left.getWorldPosition(feet).y + right.getWorldPosition(feet).y) / 2 - footY : null;
+    result.push({ name, hip: hip.y - footY, top: box.max.y - footY, hand, riding });
   }
   return result;
 }
@@ -124,6 +135,28 @@ export function readPedalGap(): { left: number; right: number; crank: number } |
     right: pedal(-1).distanceTo(footRight.getWorldPosition(new Vector3())),
     crank,
   };
+}
+
+export function readHandGap(): { left: number; right: number } | null {
+  if (useCharacterSet.getState().id !== "mini" || playerState.isOnFoot() || playerState.motorTransition()) return null;
+  const motor = activeScene?.getObjectByName("motor");
+  const rider = motor?.getObjectByName("rider");
+  const left = rider?.getObjectByName("tangan-1");
+  const right = rider?.getObjectByName("tangan--1");
+  if (!rider?.visible || !left || !right) return null;
+  const bicycle = motor?.getObjectByName("bicycle-steering");
+  const scooter = motor?.getObjectByName("scooter-steering");
+  const steering = bicycle ?? scooter;
+  if (!steering) return null;
+  for (let p: Object3D | null = steering; p; p = p.parent) if (!p.visible) return null;
+  const set = bicycleSetFor(true);
+  const grip = bicycle ? set.grip : SCOOTER_GRIP;
+  const pivot = bicycle ? set.front : RIDER_STEER_PIVOT_Z;
+  const gap = (hand: Object3D, side: number) =>
+    hand
+      .getWorldPosition(new Vector3())
+      .distanceTo(steering.localToWorld(new Vector3(side * grip.x, grip.y, grip.z - pivot)));
+  return { left: gap(left, 1), right: gap(right, -1) };
 }
 
 export function readMiniParcelGrip() {
@@ -189,10 +222,37 @@ export function registerRenderer(r: InfoSource | null): void {
 let activeCamera: Object3D | null = null;
 
 /** Kedudukan dunia kamera aktif (Pelan 041c); `null` jika kamera belum tersedia. */
-export function readCameraInfo(): { x: number; y: number; z: number } | null {
-  if (!activeCamera) return null;
-  const p = activeCamera.getWorldPosition(new Vector3());
-  return { x: p.x, y: p.y, z: p.z };
+export function readCameraInfo() {
+  if (!(activeCamera instanceof PerspectiveCamera)) return null;
+  const { x, y, z } = activeCamera.getWorldPosition(new Vector3());
+  return { x, y, z, fov: activeCamera.fov, aspect: activeCamera.aspect };
+}
+
+export function readCameraView(): { clear: boolean; blocker: string | null; distance: number } | null {
+  if (!activeScene || !activeCamera) return null;
+  const origin = activeCamera.getWorldPosition(new Vector3());
+  const { x, y, z } = playerState.getCameraPosition();
+  const direction = new Vector3(x, y + 1, z).sub(origin);
+  const distance = direction.length();
+  const meshes: Mesh[] = [];
+  const visit = (object: Object3D) => {
+    if (!object.visible || object.name === "player" || object.name === "motor") return;
+    if (object instanceof Mesh) meshes.push(object);
+    for (const child of object.children) visit(child);
+  };
+  visit(activeScene);
+  const ray = new Raycaster(origin, direction.normalize(), 0, distance);
+  ray.layers.mask = activeCamera.layers.mask;
+  for (const hit of ray.intersectObjects(meshes, false)) {
+    if (!(hit.object instanceof Mesh)) continue;
+    const materials = hit.object.material;
+    const material = Array.isArray(materials) ? materials[hit.face?.materialIndex ?? 0] : materials;
+    if (!material?.visible || (material.transparent && material.opacity < 0.5)) continue;
+    let named: Object3D | null = hit.object;
+    while (named && !named.name) named = named.parent;
+    return { clear: false, blocker: named?.name ?? null, distance };
+  }
+  return { clear: true, blocker: null, distance };
 }
 
 /** Babak render semasa (Pelan 041c); `null` jika probe belum dipasang. */

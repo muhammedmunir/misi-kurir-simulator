@@ -99,7 +99,11 @@ test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobil
   await start(page, isMobile);
   const { state, press, action, forward, mounted, stop } = controls(page, isMobile);
   const bike = requireModel("basikal");
-  expect(await state()).toMatchObject({ activeVehicleId: bike.id, ownedVehicleIds: [bike.id], motor: { x: 2, z: 2 } });
+  expect(await state()).toMatchObject({ activeVehicleId: bike.id, ownedVehicleIds: [bike.id], onFoot: true });
+  await action("NAIK BASIKAL");
+  await mounted(false);
+  await action("TURUN BASIKAL");
+  await mounted(true);
   await expect(page.getByRole("meter", { name: /Minyak|Bateri skuter/ })).toHaveCount(0);
   await page.evaluate(() => {
     const mks = window.__mks;

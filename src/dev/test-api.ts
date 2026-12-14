@@ -49,6 +49,8 @@ import {
   readBulkGrip,
   readCameraInfo,
   readCameraSamples,
+  readCameraView,
+  readHandGap,
   readMiniParcelGrip,
   readPedalGap,
   readRenderInfo,
@@ -184,8 +186,9 @@ export interface MksTestApi {
    * tiada dalam babak.
    */
   playerCarInfo(): { visibleWheels: number; bodyTextured: boolean; bodyMaterials: number } | null;
-  /** Kedudukan dunia kamera aktif (dev, e2e 041c): `{ x, y, z }` atau `null`. */
-  cameraInfo(): { x: number; y: number; z: number } | null;
+  cameraInfo(): ReturnType<typeof readCameraInfo>;
+  cameraView(): ReturnType<typeof readCameraView>;
+  handGap(): ReturnType<typeof readHandGap>;
 }
 
 declare global {
@@ -723,9 +726,9 @@ export function createTestApi(): MksTestApi {
       }
       return { visibleWheels, bodyTextured, bodyMaterials: materials.size };
     },
-    cameraInfo() {
-      return readCameraInfo();
-    },
+    cameraInfo: readCameraInfo,
+    cameraView: readCameraView,
+    handGap: readHandGap,
   };
   // Attach stores for direct access
   (api as MksTestApi & { store: unknown }).store = { getState: () => useGameStateStore.getState() };
