@@ -1,6 +1,6 @@
 # Pelan 049a — Kamera kenderaan, pandangan telefon menegak, pemain tidak tertutup, tangan watak
 
-**Status: SIAP (2026-12-14), gate 1–8 lulus; menunggu semakan perancang.** Kelulusan: 2026-12-13. Garis dasar: `master` selepas commit pelan ini. Cawangan: `c9/049a-kamera-watak`.
+**Status: SIAP (2026-12-14), disemak perancang dan di-merge ke `master` (87af86b).** Gate 1–8 lulus (C9). Kelulusan: 2026-12-13. Terbuka: ujian peranti fizikal (Redmi 9) bersama 049; butang tindakan potret menutup sisi kanan adegan (di luar skop).
 Pelan 049 (sambung semula online) DITANGGUH selepas pelan ini; kontraknya disimpan di cawangan `plan/049-sambung-semula` dan BUKAN sebahagian pakej ini.
 
 ## Keputusan pemilik (2026-12-13)
