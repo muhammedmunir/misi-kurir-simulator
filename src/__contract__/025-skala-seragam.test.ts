@@ -75,9 +75,18 @@ const isHouse = (p: Placement) => /\/building-type-/.test(p.model);
 
 const houses = [
   ...blockPlacements().filter(isHouse),
-  ...destinationHouses().map((h) => ({ ...h, model: `${SUB}/${h.model}` })),
+  // Pindaan perancang 2026-12-14 (Pelan 049b): hanya premis Suburban dalam kumpulan rumah; premis Commercial
+  // masuk kumpulan kedai di bawah; bangunan prosedural (bengkel/industri) tiada GLB untuk diukur.
+  ...destinationHouses()
+    .filter((h) => ((h as { kit?: string }).kit ?? SUB) === SUB)
+    .map((h) => ({ ...h, model: `${SUB}/${h.model}` })),
 ];
-const shops = blockPlacements().filter((p) => /\/(low-detail-)?building-[a-n]$/.test(p.model));
+const shops = [
+  ...blockPlacements().filter((p) => /\/(low-detail-)?building-[a-n]$/.test(p.model)),
+  ...destinationHouses()
+    .filter((h) => (h as { kit?: string }).kit === COM)
+    .map((h) => ({ ...h, model: `${COM}/${h.model}` })),
+];
 const city = buildingLayout().map((b, i) => ({
   model: `${COM}/${commercialBuildingModel(b.height, i)}`,
   w: b.width,

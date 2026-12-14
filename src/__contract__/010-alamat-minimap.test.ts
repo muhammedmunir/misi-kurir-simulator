@@ -82,7 +82,12 @@ describe("kos render alamat", () => {
       const h = houses[i];
       // Pelan 025 (dikemas kini oleh perancang): w/h/d = saiz model × faktor skala (diuji kontrak 025),
       // jadi di sini hanya kedudukan dalam lot dan kotak kamera yang sama saiz.
-      expect(h.model, z.id).toMatch(/^building-type-[a-u]$/);
+      // Pindaan perancang 2026-12-14 (Pelan 049b): premis ikut jenis — rumah kekal Suburban, premis lain
+      // Kenney Commercial atau bangunan prosedural (fail lain, bukan Destinations.tsx). Kotak/kedudukan kekal.
+      const kit = (h as { kit?: string }).kit ?? "city-kit-suburban";
+      if (kit === "city-kit-suburban") expect(h.model, z.id).toMatch(/^building-type-[a-u]$/);
+      else if (kit === "city-kit-commercial") expect(h.model, z.id).toMatch(/^building-[a-n]$/);
+      else expect(kit, z.id).toBe("prosedural");
       expect(h.x).toBe(z.lot?.x);
       const lz = z.lot?.z ?? Number.NaN;
       expect(h.z - h.d / 2, z.id).toBeGreaterThanOrEqual(lz - 14);
