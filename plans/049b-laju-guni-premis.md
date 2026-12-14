@@ -1,6 +1,6 @@
 # Pelan 049b — Kamera laju, guni, teks lari, premis ikut jenis
 
-**Status: DRAF (2026-12-14).** Garis dasar: `master` selepas commit pelan ini. Cawangan: `c9/049b-laju-guni-premis`.
+**Status: DILULUSKAN (2026-12-14).** Garis dasar: `master` selepas commit ini. Cawangan: `c9/049b-laju-guni-premis`.
 Pelan 049 (sambung semula online) kekal DITANGGUH selepas pelan ini; kontraknya di cawangan `plan/049-sambung-semula`, BUKAN sebahagian pakej ini.
 
 ## Keputusan pemilik (2026-12-14)
