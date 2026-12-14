@@ -104,6 +104,12 @@ Semua `.ts` + `.tsx` dalam `src/__contract__/` dan `tests/contract/` telah disem
   - `render-budget*`: kini 72/75/53 desktop, 68/66/54 Pixel 7.
   - Premis, papan tanda dan pakaian mesti digabung (instancing / satu atlas papan tanda). Sasaran tambahan ≤ +6 draw call di mana-mana ukuran.
 
+## Pindaan perancang selepas pelaksanaan (2026-12-14)
+
+- `laju-guni-premis.spec.ts` ujian kamera: `state()` dan `cameraInfo()` kini dibaca dalam satu `evaluate` (bingkai sama). Ralat pensampelan kontrak, bukan kod C9: suite penuh 086177d mencatat 3.48 m / 47.4° tetapi lulus bila diasingkan. Had tidak berubah.
+- `tests/e2e/produksi.spec.ts` laluan z=40: gagal hanya bila mesin sibuk (C9 serentak). Perancang menjalankannya pada 086177d dengan mesin lapang: desktop 1 passed (2.0m), Pixel 7 1 passed (1.3m). Bukan regresi 049b.
+- Bajet serah-1: sasaran +6 diukur sebagai median selepas pemanasan sembilan zon (79 → 81, +2). Bacaan pertama suite kontrak goyah ±14 walaupun pada garis dasar.
+
 ## A — Kamera laju (`CameraFollow.tsx`)
 
 - Jarak mendatar kamera ke kenderaan tidak boleh mengecil bila laju. Anjakan ke hadapan hanya menampung kelewatan susulan eksponen, contohnya `v / (CAMERA_LERP + CAMERA_SPEED_TRACK·v)`, iaitu ≤ ~1.7 m. Ia tidak boleh menolak terus daripada jarak.

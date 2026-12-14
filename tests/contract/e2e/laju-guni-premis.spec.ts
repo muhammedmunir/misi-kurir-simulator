@@ -112,8 +112,10 @@ for (const [vehicle, base] of [
       await expect.poll(async () => (await state(page)).motorSpeed, { timeout: 60_000 }).toBeGreaterThanOrEqual(15);
       await page.waitForTimeout(600);
       for (let i = 0; i < 5; i++) {
-        const s = await state(page);
-        const c = await api(page, (a) => a.cameraInfo());
+        // Pindaan perancang 2026-12-14: baca kenderaan dan kamera dalam SATU evaluate (bingkai sama).
+        // Dua evaluate berasingan membenarkan beberapa bingkai berlalu di bawah beban suite penuh; pada
+        // 20 m/s jeda 0.25 s = 5 m palsu (C9 086177d: "jarak 3.48 m tunduk 47.4°", lulus bila diasingkan).
+        const { s, c } = await api(page, (a) => ({ s: a.state(), c: a.cameraInfo() }));
         const back = Math.hypot(c.x - s.motor.x, c.z - s.motor.z);
         const pitch = (Math.atan2(c.y - 1, back) * 180) / Math.PI;
         const label = `v=${s.motorSpeed.toFixed(1)} m/s jarak ${back.toFixed(2)} m tunduk ${pitch.toFixed(1)}°`;
