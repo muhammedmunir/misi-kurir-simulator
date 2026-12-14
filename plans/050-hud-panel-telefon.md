@@ -1,6 +1,6 @@
 # Pelan 050 — HUD & panel telefon, kamera serah terima
 
-**Status: DRAF (2026-12-14), menunggu kelulusan pemilik.** Garis dasar: `master` selepas commit ini. Cawangan: `c9/050-hud-panel-telefon`.
+**Status: DILULUSKAN (2026-12-14).** Garis dasar: `master` selepas commit ini. Cawangan: `c9/050-hud-panel-telefon`.
 
 Pelan pertama daripada audit `plans/050-audit-uiux.md`. Urutan 050 → 055 dipersetujui pemilik pada 2026-12-14.
 
