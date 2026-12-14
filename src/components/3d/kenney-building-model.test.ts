@@ -15,7 +15,11 @@ describe("model bangunan Kenney", () => {
 
   it("mengira model mengikut turutan alamat dan mengecualikan gudang", () => {
     const houses = destinationHouses();
-    expect(houses.map(({ model }) => model)).toEqual([..."abcdefghi"].map((letter) => `building-type-${letter}`));
+    const addresses = DELIVERY_ZONES.filter((zone) => zone.type === "delivery");
+    expect(houses.map(({ sign }) => sign)).toEqual(
+      addresses.map((zone) => (zone.id === "zone-delivery-4" ? null : zone.name)),
+    );
+    expect(houses[3]).toMatchObject({ kind: "rumah", kit: "city-kit-suburban", model: "building-type-d" });
     // Pelan 025: w/h/d = saiz model × faktor skala seragam (diuji kontrak 025), bukan lagi 8 × 6.4 × 6 tetap.
     expect(houses[0]).toMatchObject({ x: 60 });
     expect(houses[0].z).toBeGreaterThan(20 - 14);

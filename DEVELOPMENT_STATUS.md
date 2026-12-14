@@ -126,6 +126,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Ciri | Status | Catatan |
 |------|--------|---------|
 | Kamera dan watak (049a) | Tested | Pelutsinaran untuk kenderaan dan gudang, pembingkaian potret, titik mula solo dan rig lengan Mini. Gate 1–8 lulus dengan Chromium desktop dan emulasi Pixel 7, preview Pages serta online tempatan. |
+| Kamera, guni dan premis (049b) | Implemented | Pampasan susulan kamera, pose peluk guni, petunjuk lari serta rupa premis dan pakaian penerima. Pengesahan gate penuh belum selesai. |
 
-**Kemas kini terakhir:** 2026-12-14 (Pelan 049a: kamera dan watak)
+**Kemas kini terakhir:** 2026-12-14 (Pelan 049b: kamera, guni dan premis)
 **Versi:** 0.0.0-alpha

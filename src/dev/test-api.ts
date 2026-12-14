@@ -50,9 +50,11 @@ import {
   readCameraInfo,
   readCameraSamples,
   readCameraView,
+  readCarryInfo,
   readHandGap,
   readMiniParcelGrip,
   readPedalGap,
+  readReceiverInfo,
   readRenderInfo,
   readRigProportions,
 } from "./render-info";
@@ -154,6 +156,9 @@ export interface MksTestApi {
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
   miniParcelGrip(): ReturnType<typeof readMiniParcelGrip>;
+  prepareCarry(count: number): void;
+  carryInfo(): ReturnType<typeof readCarryInfo>;
+  receiverInfo(zoneId: string): ReturnType<typeof readReceiverInfo>;
   prepareBulkCarry(): void;
   preparePallets(zoneId: string, count: number): void;
   bulkGrip(): ReturnType<typeof readBulkGrip>;
@@ -592,6 +597,42 @@ export function createTestApi(): MksTestApi {
 
     miniParcelGrip: readMiniParcelGrip,
     bulkGrip: readBulkGrip,
+    carryInfo: readCarryInfo,
+    receiverInfo: readReceiverInfo,
+    prepareCarry(count) {
+      const delivery = useDeliveryStore.getState();
+      const zone = delivery.zones.find((z) => z.id === "zone-delivery-4");
+      if (!zone) throw new Error("Alamat ujian parsel tidak wujud");
+      api.setCharacterSet("mini");
+      const pos = zone.position;
+      restoreWorld({ pos, onFoot: true, motor: { ...MOTOR_START, heading: 0 } });
+      const now = Date.now();
+      const cargo = Array.from({ length: count }, (_, i) => ({
+        ...createPacket({
+          id: `ujian-bawa-${i}`,
+          trackingNumber: `UJIAN-BAWA-${i}`,
+          senderAddress: "Gudang",
+          receiverName: zone.name,
+          receiverAddress: zone.name,
+          areaCode: zone.areaCode ?? "",
+          weight: 1,
+          volume: 1,
+          now,
+        }),
+        status: "out_for_delivery" as const,
+      }));
+      useDeliveryStore.setState({
+        session: {
+          ...createSession(),
+          phase: "delivering",
+          cargo,
+          targets: Object.fromEntries(cargo.map((p) => [p.id, zone.id])),
+          carry: cargo.map((p) => p.id),
+        },
+      });
+      delivery.setPlayerPosition(pos);
+      delivery.setNearbyZone(zone);
+    },
     prepareBulkCarry() {
       const { zones, deps } = useDeliveryStore.getState();
       const zone = zones.find((z) => z.id === "zone-delivery-3");

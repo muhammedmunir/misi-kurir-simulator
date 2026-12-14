@@ -42,6 +42,6 @@ export function poseParcel(parcel: Object3D | null, visible: boolean): void {
   if (!bound) return;
   rig = { root, update: bound };
   const pose = useCharacterSet.getState().id === "mini" && session.handover ? "take" : "carry";
-  parcel.visible = bound.update(parcel.parent, parcel.matrix, kind, pose, miniPickupPhase()) ?? false;
+  parcel.visible = bound.update(parcel.parent, parcel.matrix, kind, pose, miniPickupPhase(), held.length) ?? false;
   parcel.matrixWorldNeedsUpdate = true;
 }

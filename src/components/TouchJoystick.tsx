@@ -1,3 +1,4 @@
+import { inHand } from "@/delivery/carry";
 import type { ButtonInfo } from "@/lib/interact-button";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
@@ -13,7 +14,8 @@ const KNOB_RADIUS = 25;
 /** Touch controls are shown on coarse pointers, or forced with `?touch=1` for desktop testing. */
 export function shouldShowTouchControls(): boolean {
   if (typeof window === "undefined") return false;
-  if (new URLSearchParams(window.location.search).has("touch")) return true;
+  const touch = new URLSearchParams(window.location.search).get("touch");
+  if (touch !== null) return touch !== "0";
   return window.matchMedia("(pointer: coarse)").matches;
 }
 
@@ -40,6 +42,7 @@ function TouchControls() {
   const chargeOpen = useCharging((s) => s.station !== null);
   const deliveryPaused = useDeliveryStore((s) => !!(s.session.panelOpen || s.session.handover || s.handoverPreview));
 
+  const carrying = useDeliveryStore((s) => inHand(s.session).length > 0);
   const paused = deliveryPaused || fuelOpen || chargeOpen;
 
   const stopRun = useCallback(() => {
@@ -49,9 +52,9 @@ function TouchControls() {
     setRunning(false);
   }, []);
 
-  useEffect(() => {
-    if (!onFoot || paused) stopRun();
-  }, [onFoot, paused, stopRun]);
+  useLayoutEffect(() => {
+    if (!onFoot || paused || carrying) stopRun();
+  }, [onFoot, paused, carrying, stopRun]);
 
   useEffect(() => {
     window.addEventListener("blur", stopRun);
@@ -228,6 +231,7 @@ function TouchControls() {
           <button
             type="button"
             className="touch-btn touch-btn--run"
+            disabled={carrying}
             data-active={running}
             onBlur={stopRun}
             onPointerDown={(e) => {

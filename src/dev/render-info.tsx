@@ -11,7 +11,7 @@ import { RIDER_STEER_PIVOT_Z } from "@/components/3d/rider-ik";
 import { SCOOTER_GRIP } from "@/components/3d/scooter-layout";
 import { useThree } from "@react-three/fiber";
 import { useEffect } from "react";
-import { Box3, Mesh, type Object3D, PerspectiveCamera, Raycaster, type Scene, Vector3 } from "three";
+import { Box3, Matrix4, Mesh, type Object3D, PerspectiveCamera, Raycaster, type Scene, Vector3 } from "three";
 
 let activeScene: Scene | null = null;
 
@@ -208,6 +208,77 @@ export function readBulkGrip() {
     headBottom: head.getWorldPosition(new Vector3()).y,
     size: size.toArray(),
   };
+}
+
+export function readCarryInfo() {
+  const player = activeScene?.getObjectByName("player");
+  const parcel = player?.getObjectByName("parcel-grip");
+  if (!player || !parcel) return null;
+  for (let p: Object3D | null = parcel; p; p = p.parent) if (!p.visible) return null;
+
+  const bones = player.getObjectsByProperty("type", "Bone");
+  const bone = (name: string) => bones.find((o) => o.name === name);
+  const left = bone("tangan-1");
+  const right = bone("tangan--1");
+  const feet = [bone("kasut-1"), bone("kasut--1")];
+  const hips = [bone("leg-left"), bone("leg-right")];
+  const shoulders = [bone("arm-left"), bone("arm-right")];
+  if (!left || !right || !feet[0] || !feet[1] || !hips[0] || !hips[1] || !shoulders[0] || !shoulders[1]) return null;
+
+  const bounds = new Box3();
+  const relative = new Matrix4();
+  const visit = (object: Object3D) => {
+    if (!object.visible) return;
+    if (object instanceof Mesh) {
+      if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+      const box = object.geometry.boundingBox;
+      if (box) {
+        relative.copy(player.matrixWorld).invert().multiply(object.matrixWorld);
+        bounds.union(box.clone().applyMatrix4(relative));
+      }
+    }
+    for (const child of object.children) visit(child);
+  };
+  visit(parcel);
+  const groups = parcel.children.filter((o) => o.visible);
+  if (!groups.length) return null;
+  const kind = groups.some((o) => o.name === "bulk-carry")
+    ? "bulk"
+    : groups.some((o) => o.name === "parcel-sack")
+      ? "sack"
+      : groups.length === 1
+        ? "box"
+        : "stack";
+  const local = (object: Object3D) => player.worldToLocal(object.getWorldPosition(new Vector3()));
+  const foot = Math.min(local(feet[0]).y, local(feet[1]).y);
+  const hip = local(hips[0]).add(local(hips[1])).multiplyScalar(0.5);
+  const shoulder = (local(shoulders[0]).y + local(shoulders[1]).y) / 2;
+  const size = bounds.getSize(new Vector3());
+  const center = bounds.getCenter(new Vector3());
+  const gap = (hand: Object3D) => {
+    const p = local(hand);
+    return Math.hypot(
+      Math.max(bounds.min.x - p.x, p.x - bounds.max.x, 0),
+      Math.max(bounds.min.y - p.y, p.y - bounds.max.y, 0),
+      Math.max(bounds.min.z - p.z, p.z - bounds.max.z, 0),
+    );
+  };
+  return {
+    kind,
+    size: { w: size.x, h: size.y, d: size.z },
+    center: { y: center.y - foot, z: center.z - hip.z },
+    hip: hip.y - foot,
+    shoulder: shoulder - foot,
+    handGap: { left: gap(left), right: gap(right) },
+  };
+}
+
+export function readReceiverInfo(zoneId: string): { outfit: string } | null {
+  const receiver = activeScene?.getObjectByName(`penerima-${zoneId}`);
+  if (!receiver) return null;
+  const prefix = "pakaian-";
+  const clothing = receiver.children.find((o) => o.name.startsWith(prefix));
+  return { outfit: clothing?.name.slice(prefix.length) ?? "biasa" };
 }
 
 type InfoSource = { info: { render: { calls: number; triangles: number } } };

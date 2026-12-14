@@ -40,7 +40,7 @@ function prop(
   return { model, x, z, rotY, w, h, d, solid };
 }
 
-export function placementFootprint({ x, z, w, d, rotY }: Placement) {
+export function placementFootprint({ x, z, w, d, rotY }: Pick<Placement, "x" | "z" | "w" | "d" | "rotY">) {
   const swap = Math.abs(Math.round(rotY / QUARTER)) % 2 === 1;
   const halfX = (swap ? d : w) / 2;
   const halfZ = (swap ? w : d) / 2;
@@ -77,7 +77,7 @@ export function blockPlacements(): Placement[] {
       const house = address && houses.find((h) => h.x === x && Math.abs(h.z - z) < HALF);
       if (address && house) {
         keepClear.push(
-          { box: placementFootprint({ ...house, rotY: 0, solid: true }), gap: 2 },
+          { box: placementFootprint({ ...house, rotY: 0 }), gap: 2 },
           { box: { minX: x - 3, maxX: x + 3, minZ: address.position.z - 1, maxZ: z + HALF }, gap: 0 },
         );
       }

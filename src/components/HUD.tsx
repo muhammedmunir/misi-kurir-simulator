@@ -3,6 +3,7 @@ import { HandoverPanel } from "@/delivery/HandoverPanel";
 import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
 import { ProfilePanel } from "@/delivery/ProfilePanel";
 import { isBulk } from "@/delivery/bulk";
+import { inHand } from "@/delivery/carry";
 import { expressDeadline } from "@/delivery/express";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
@@ -26,6 +27,7 @@ import { speedKmh } from "@/vehicles/motor-physics";
 import { useEffect, useState } from "react";
 import { playerState } from "./3d/PlayerController";
 import { shouldShowTouchControls } from "./TouchJoystick";
+import { staminaHint } from "./stamina-hint";
 
 function ExpressTimer({ deadline }: { deadline: number }) {
   const [now, setNow] = useState(Date.now);
@@ -386,7 +388,7 @@ function SoloHUD() {
                 <span aria-hidden="true">{stamina}%</span>
                 <span className="hud-stamina__hint">
                   <output>{exhausted ? "Letih · Pulih hingga 30%" : ""}</output>
-                  {!exhausted && (touch ? "Tahan Lari" : "Tahan Shift untuk lari")}
+                  {staminaHint({ touch, exhausted, carrying: inHand(session).length > 0 })}
                 </span>
               </div>
             )}

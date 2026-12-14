@@ -2,6 +2,14 @@ const DEG_HALF = Math.PI / 360;
 const MAX_FOV = 80;
 const MAX_DISTANCE = 16;
 const MIN_WIDTH = 9;
+const CAMERA_SPEED_PULLBACK = 2;
+
+export function vehicleFollow(base: number, speed: number, maxSpeed: number, trackRate: number) {
+  return {
+    distance: base + CAMERA_SPEED_PULLBACK * Math.min(speed / maxSpeed, 1),
+    lead: speed / trackRate,
+  };
+}
 
 export function followFraming(aspect: number, distance: number, rise: number, fov: number) {
   if (aspect >= 1 || aspect <= 0) return { distance, fov };

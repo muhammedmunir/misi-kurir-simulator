@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./PlayerController";
 import { cameraObstacles, containing, occluders } from "./camera-collision";
-import { followFraming } from "./camera-framing";
+import { followFraming, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { getCameraOverride } from "./camera-override";
 
@@ -17,8 +17,6 @@ const OBSTACLES = cameraObstacles();
 const CAMERA_HEIGHT_MOTOR = 5;
 const CAMERA_DISTANCE = 8;
 const CAMERA_LERP = 6;
-/** Jarak tambahan kamera di belakang motor pada laju maksimum. */
-const CAMERA_SPEED_PULLBACK = 2;
 /** Kamera dalam kereta lebih jauh dan tinggi (Pelan 041): jarak 10 m, tinggi 5.5 m. */
 const CAR_CAMERA_HEIGHT = 5.5;
 const CAR_CAMERA_DISTANCE = 10;
@@ -26,12 +24,6 @@ const CAR_CAMERA_DISTANCE = 10;
 const VAN_CAMERA_HEIGHT = 6.5;
 const LORI_CAMERA_HEIGHT = 8;
 const LORI_CAMERA_DISTANCE = 13;
-/**
- * Kamera menyasarkan titik ke hadapan kenderaan (look-ahead) supaya kamera
- * tidak tertinggal semasa laju (Pelan 041c): pada 28 m/s anjakan 9 m mengimbangi
- * lengahan susulan, jarak mendatar kekal ≤ 16 m seperti dikehendaki kontrak.
- */
-const CAMERA_LOOKAHEAD = 0.32;
 /**
  * Kadar susulan tambahan mengikut halaju (Pelan 041c). Pada mesin perlahan
  * (~4 FPS) kemas kini kamera hanya menerima delta ≤ 0.05 s sedangkan simulasi
@@ -99,24 +91,24 @@ export function CameraFollow() {
           ? VAN_CAMERA_HEIGHT
           : CAR_CAMERA_HEIGHT
       : CAMERA_HEIGHT_MOTOR;
-    const dist = baseDistance + CAMERA_SPEED_PULLBACK * Math.min(speed / MOTOR_PHYS.maxSpeed, 1);
-    // Sasaran dianjak ke hadapan ikut halaju (look-ahead): kamera menyusul ke
-    // titik yang menuju ke kedudukan akan datang, bukan ke kedudukan semasa.
-    const ahead = CAMERA_LOOKAHEAD * speed;
+    const trackRate = CAMERA_LERP + CAMERA_SPEED_TRACK * speed;
+    const { distance, lead } = vehicleFollow(baseDistance, speed, MOTOR_PHYS.maxSpeed, trackRate);
     const seat = playerState.getCameraSeatBlend();
     const targetHeight = CAMERA_HEIGHT_FOOT + (baseHeight - CAMERA_HEIGHT_FOOT) * seat;
     const eye = { x: target.x, y: target.y + 1, z: target.z };
     const aspect = state.camera instanceof PerspectiveCamera ? state.camera.aspect : 1;
-    const framing = followFraming(aspect, dist - ahead, targetHeight - eye.y, speedFov(speed));
-    const camTargetX = target.x - Math.sin(heading) * framing.distance;
-    const camTargetZ = target.z - Math.cos(heading) * framing.distance;
+    const framing = followFraming(aspect, distance, targetHeight - eye.y, speedFov(speed));
+    // Pampasan kelewatan susulan, bukan sebahagian daripada jarak bingkai.
+    const offset = framing.distance - Math.sign(playerState.getSpeed()) * lead;
+    const camTargetX = target.x - Math.sin(heading) * offset;
+    const camTargetZ = target.z - Math.cos(heading) * offset;
 
     // Redaman eksponen: hasil sama tanpa mengira FPS (30 atau 120).
     const lerpFactor = 1 - Math.exp(-CAMERA_LERP * dt);
     // Susulan: kadar bertambah mengikut halaju supaya kamera tidak tertinggal
     // pada laju tinggi (Pelan 041c); pada laju rendah kadar = CAMERA_LERP.
-    const framingDt = aspect < 1 ? Math.min(delta, 0.15) : dt;
-    const trackFactor = 1 - Math.exp(-(CAMERA_LERP + CAMERA_SPEED_TRACK * speed) * framingDt);
+    const framingDt = aspect < 1 || speed > 0 ? Math.min(delta, 0.25) : dt;
+    const trackFactor = 1 - Math.exp(-trackRate * framingDt);
 
     // Serah terima: kamera sinematik dari sisi jalan membingkai kurier dan
     // penerima (rumah di belakang penerima tidak pernah menghalang).
@@ -148,6 +140,8 @@ export function CameraFollow() {
     const cam = camPos.current;
     setCameraOcclusion(occluders(eye, cam, OBSTACLES), containing(cam, OBSTACLES));
     lookAt.current.set(eye.x, eye.y - 0.5 * seat, eye.z);
+    const horizontal = Math.hypot(cam.x - eye.x, cam.z - eye.z);
+    lookAt.current.y = Math.max(lookAt.current.y, cam.y - horizontal * Math.tan((32 * Math.PI) / 180));
     state.camera.position.copy(cam);
     state.camera.lookAt(lookAt.current);
 
