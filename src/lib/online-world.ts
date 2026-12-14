@@ -27,7 +27,7 @@ let solo:
 
 export function enterOnlineWorld(vehicleId: string, name = "Pemain online"): boolean {
   const vehicle = newGameVehicles().vehicles.find(({ id }) => id === vehicleId);
-  if (!vehicle || solo) return false;
+  if (!vehicle || solo || useOnline.getState().reconnecting) return false;
   solo = { game: useGameStateStore.getState(), delivery: useDeliveryStore.getState(), world: getWorldState() };
   useOnlineWorld.setState({ active: true, vehicleId });
   solo.game.createNewGame(name);
@@ -58,7 +58,7 @@ export function leaveOnlineWorld(): void {
 }
 
 export function returnToOnlineLobby(): void {
-  if (useOnlineWorld.getState().active) sendOnlineAct({ t: "act", a: "drop" });
+  if (useOnlineWorld.getState().active) sendOnlineAct({ t: "act", a: "lobi" });
   useSceneStore.setState({ currentScene: Scene.ONLINE, nextScene: null, isTransitioning: false });
   leaveOnlineWorld();
 }

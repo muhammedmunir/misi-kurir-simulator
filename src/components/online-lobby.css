@@ -56,9 +56,15 @@
   font-weight: 600;
   cursor: pointer;
 }
+.online-lobby button:enabled:hover {
+  text-decoration: underline;
+}
+.online-lobby button:enabled:active {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
 .online-lobby button:disabled {
   opacity: 0.65;
-  cursor: default;
+  cursor: not-allowed;
 }
 .online-lobby :focus-visible {
   outline: 2px solid var(--lobby-accent);

@@ -24,7 +24,7 @@ import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { playerState } from "./3d/PlayerController";
 import { shouldShowTouchControls } from "./TouchJoystick";
 import { staminaHint } from "./stamina-hint";
@@ -496,8 +496,9 @@ export function HUD() {
 }
 
 function OnlineHUD() {
-  const { code, players, you, board, wallet } = useOnline();
+  const { code, players, you, board, wallet, reconnecting } = useOnline();
   const [open, setOpen] = useState(false);
+  const boardId = useId();
   const message = useDeliveryStore((state) => state.session.completeMessage ?? state.session.interactionMessage);
   return (
     <>
@@ -507,15 +508,15 @@ function OnlineHUD() {
           {board && wallet ? ` · ${formatRinggit(wallet.money)}` : ""}
         </span>
         {board && (
-          <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <button type="button" aria-expanded={open} aria-controls={boardId} onClick={() => setOpen(!open)}>
             Papan bilik
           </button>
         )}
         <button type="button" onClick={returnToOnlineLobby}>
           Keluar ke lobi
         </button>
-        {open && board && (
-          <ul className="online-room-board" aria-label="Papan bilik">
+        {board && (
+          <ul id={boardId} className="online-room-board" aria-label="Papan bilik" hidden={!open}>
             {players.map(({ id, name }) => {
               const entry = board.find(([playerId]) => playerId === id);
               return (
@@ -528,6 +529,7 @@ function OnlineHUD() {
             })}
           </ul>
         )}
+        {reconnecting && <output className="online-room-reconnect">Menyambung semula…</output>}
         {message && <output className="online-room-message">{message}</output>}
       </section>
       <HandoverPanel />

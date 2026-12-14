@@ -21,6 +21,14 @@ export function parcelToPacket(parcel: Parcel, now: number): Packet {
   });
 }
 
+/** Set id kargo belum dihantar sama dengan set id muatan yang dipegang pelayan (susunan tidak penting). */
+export function sameHeld(session: Pick<DeliverySession, "cargo">, held: readonly Parcel[]): boolean {
+  const mine = new Set(session.cargo.filter((p) => p.status !== "delivered").map((p) => p.id));
+  if (mine.size !== held.length) return false;
+  for (const parcel of held) if (!mine.delete(parcel.id)) return false;
+  return true;
+}
+
 export function mergePool(session: DeliverySession, pool: readonly Parcel[], now: number): DeliverySession {
   const cargoIds = new Set(session.cargo.map((p) => p.id));
   const previous = new Map(session.inbound.map((p) => [p.id, p]));

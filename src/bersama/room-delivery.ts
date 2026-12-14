@@ -104,7 +104,7 @@ export class RoomDelivery {
     const { money, xp, delivered } = this.wallet(playerId);
     const fail = (e: ActError): Outcome => ({ reply: { ...base, ok: false, e }, pool: false, board: false });
     const ok = { ...base, ok: true, money, xp } as const;
-    if (msg.a === "drop") return { reply: ok, pool: this.drop(playerId), board: false };
+    if (msg.a === "drop" || msg.a === "lobi") return { reply: ok, pool: this.drop(playerId), board: false };
 
     const held = this.held(playerId);
     if (msg.a === "load") {

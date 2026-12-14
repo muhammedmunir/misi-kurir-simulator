@@ -7,7 +7,7 @@ const launchOptions = { args: ["--use-angle=swiftshader", "--enable-unsafe-swift
 export default defineConfig({
   testDir: "tests",
   testMatch: /e2e[\\/].*\.spec\.ts$/,
-  testIgnore: /(?:main-bersama(?:-bandar|-hantar)?|geganti-worker|penghantaran-worker)\.spec\.ts$/,
+  testIgnore: /(?:main-bersama(?:-bandar|-hantar|-sambung)?|geganti-worker|penghantaran-worker|sambung-worker)\.spec\.ts$/,
   timeout: 90_000,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,

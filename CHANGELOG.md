@@ -7,6 +7,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 Vertical slice mudah alih (Pelan 004 & 005).
 
 ### Ditambah
+- **Sambung semula online (Pelan 049):** Selepas gangguan rangkaian, pemain kekal di bandar sementara permainan cuba menyambung semula. Bilik menahan parsel dan kedudukan sehingga 60 saat. Keluar ke lobi melepaskan parsel dan membolehkan pemain masuk semula dari titik mula. Dalam landskap telefon, papan bilik dan label pemain tidak menutup panduan arah.
 - **Penghantaran bersama (Pelan 048):** Ambil parsel daripada kolam bilik yang sama, serahkan penghantaran biasa atau COD, dan lihat kiraan penghantaran serta baki wang dalam papan bilik dan lobi. Ganjaran online tidak mengubah simpanan solo.
 - **Bandar bersama (Pelan 047b):** Pilih kenderaan di lobi dan masuk bandar untuk melihat pemain lain pada jalan dan minimap. Keluar ke lobi tanpa meninggalkan bilik. Bandar online tidak mengubah simpanan solo.
 - **Lobi Main bersama (Pelan 047a):** Jika pelayan online dikonfigurasi, cipta bilik atau sertai dengan kod enam aksara dan lihat siapa yang berada dalam bilik. Tiada akaun diperlukan. Simpanan solo kekal berasingan.

@@ -7,7 +7,7 @@ import type { Outbound } from "@/online/room-core";
 import { WebSocket, WebSocketServer } from "ws";
 
 // Pelayan dev sahaja: tiada storan kekal atau sekatan origin produksi.
-type Room = { core: RoomHost; sockets: Map<string, WebSocket> };
+type Room = { core: RoomHost; sockets: Map<string, WebSocket>; sweepTimer?: ReturnType<typeof setTimeout> };
 const rooms = new Map<string, Room>();
 const websocket = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 
@@ -50,7 +50,8 @@ function reject(ws: WebSocket, code: ErrorCode) {
   ws.close(1008, code);
 }
 
-function connect(ws: WebSocket, { core, sockets }: Room) {
+function connect(ws: WebSocket, room: Room) {
+  const { core, sockets } = room;
   const id = randomUUID();
   sockets.set(id, ws);
 
@@ -63,6 +64,22 @@ function connect(ws: WebSocket, { core, sockets }: Room) {
       }
     }
     for (const peerId of close) sockets.get(peerId)?.close(1008);
+  }
+
+  function scheduleSweep() {
+    clearTimeout(room.sweepTimer);
+    const next = core
+      .awaySnapshot()
+      .reduce((earliest, [, until]) => Math.min(earliest, until), Number.POSITIVE_INFINITY);
+    if (!Number.isFinite(next)) return;
+    room.sweepTimer = setTimeout(
+      () => {
+        dispatch(core.sweep(Date.now()));
+        scheduleSweep();
+      },
+      Math.max(0, next - Date.now()),
+    );
+    room.sweepTimer.unref();
   }
 
   ws.on("message", async (data, isBinary) => {
@@ -87,15 +104,17 @@ function connect(ws: WebSocket, { core, sockets }: Room) {
       const hash = await hashSecret(msg.secret);
       if (ws.readyState !== WebSocket.OPEN) return;
       if (core.expired(Date.now())) return reject(ws, "bilik-tiada");
-      const result = core.hello(id, msg, hash, now);
+      const result = core.hello(id, msg, hash, Date.now());
       dispatch(result.out, result.close);
+      if (result.ok) scheduleSweep();
     } catch {
       ws.close(1011, "mesej");
     }
   });
-  ws.on("close", () => {
+  ws.on("close", (code) => {
     sockets.delete(id);
-    dispatch(core.leave(id, Date.now()));
+    dispatch(core.leave(id, Date.now(), code !== 1000));
+    scheduleSweep();
   });
   ws.on("error", () => ws.terminate());
 }

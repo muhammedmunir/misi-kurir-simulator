@@ -13,7 +13,7 @@ const nameKey = "mks-online-nama";
 
 export function OnlineLobby() {
   const navigate = useSceneStore((state) => state.navigate);
-  const { status, code, players, you, error, board } = useOnline();
+  const { status, code, players, you, error, board, reconnecting } = useOnline();
   const [name, setName] = useState(() => {
     try {
       return localStorage.getItem(nameKey) ?? "";
@@ -126,9 +126,11 @@ export function OnlineLobby() {
                 </label>
               ))}
             </fieldset>
+            {reconnecting && <output>Menyambung semula…</output>}
             <button
               type="button"
               className="online-lobby__primary"
+              disabled={reconnecting}
               onClick={() => {
                 if (enterOnlineWorld(vehicleId, players.find((player) => player.id === you)?.name))
                   navigate(Scene.GAME);

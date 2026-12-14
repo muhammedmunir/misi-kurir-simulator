@@ -27,6 +27,12 @@
 
 ---
 
+## Sambung semula online (049)
+
+- Klien menunggu 1, 2, 4, 8 dan 15 saat sebelum percubaan masing-masing (jumlah sela 30 saat). Setiap percubaan yang tidak menerima `welcome` tamat selepas 4 saat. Tempoh tahan 60 saat memberi ruang kepada sela dan rundingan sambungan tanpa menahan parsel selama-lamanya.
+- Kod tutup `1000` melepaskan muatan serta-merta. Kod lain, termasuk `4000` daripada API ujian dan `1011` daripada ralat soket Worker, menahan muatan dan kedudukan. Worker menyimpan tarikh tamat bersama keadaan bilik dan menetapkan penggera pada tarikh tamat terawal, sama ada tempoh tahan atau TTL bilik.
+- `held` menyelaraskan muatan klien selepas `welcome`; muatan yang sepadan tidak disentuh. `lobi` melepaskan muatan serta membersihkan posisi dan lampiran soket tanpa meninggalkan bilik. Versi protokol kekal 1.
+
 ## Kamera dan rig kurier (049a)
 
 - **Kamera kenderaan:** Guna pelutsinaran pada halangan antara sasaran dan kamera, dan sembunyikan bahagian yang mengandungi kamera. Jarak tidak lagi ditarik ke hadapan dinding. Gudang menggunakan pendekatan visual yang sama tanpa mengubah collider.

@@ -845,12 +845,32 @@ select {
 
 .online-room-bar button {
   min-height: 44px;
-  flex: none;
+  min-width: 44px;
+  max-width: 100%;
   padding-inline: 12px;
+  border: 1px solid #9298a3;
+  border-radius: 6px;
+  background: #252a33;
+  color: inherit;
+  cursor: pointer;
+}
+
+.online-room-bar button:hover {
+  text-decoration: underline;
+}
+
+.online-room-bar button:active {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.online-room-bar button:focus-visible {
+  outline: 2px solid #ffb84d;
+  outline-offset: 2px;
 }
 
 .online-room-board,
-.online-room-message {
+.online-room-message,
+.online-room-reconnect {
   flex-basis: 100%;
   margin: 0;
   overflow-wrap: anywhere;
@@ -862,7 +882,29 @@ select {
   padding: 0 0 4px 20px;
 }
 
+.online-room-reconnect {
+  color: #ffb84d;
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  body:has(.online-room-bar) .nav-hud {
+    top: calc(104px + env(safe-area-inset-top));
+  }
+
+  .online-room-board {
+    position: fixed;
+    inset: calc(156px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto auto;
+    width: min(40vw, 16rem);
+    box-sizing: border-box;
+    padding: 8px 10px 8px 24px;
+    border: 1px solid #9298a3;
+    border-radius: 6px;
+    background: #15171d;
+  }
+}
+
 .online-player-name {
+  visibility: hidden;
   position: absolute;
   inset: 0 auto auto 0;
   pointer-events: none;
