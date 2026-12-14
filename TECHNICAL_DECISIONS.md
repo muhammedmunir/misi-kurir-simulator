@@ -47,4 +47,10 @@
 - **Larian:** Kargo di tangan menyekat larian seperti sebelum ini. HUD menerangkan sekatan itu; butang sentuh dilumpuhkan dan input lari yang masih ditahan dibersihkan supaya kurier tidak mula berlari sendiri selepas meletakkan parsel.
 - **Premis:** Rumah menggunakan kit perumahan; flat, kedai, kafe dan klinik menggunakan kit komersial. Bengkel dan industri menggunakan geometri prosedural. Satu atlas menggabungkan papan nama; pakaian berada di luar kumpulan rig agar tidak mengubah ukuran tinggi watak.
 
+## HUD telefon dan kamera serah terima (050)
+
+- **HUD:** Latar jalur legap mengekalkan kebolehbacaan di atas jalan yang berubah warna. Status gerak dan tugas berkongsi satu jalur; petunjuk panjang masih dalam DOM walaupun tidak dipaparkan pada landskap rendah. Panel menyembunyikan kawalan permainan supaya sasaran sentuh tidak terpotong di tepi panel.
+- **Kamera:** Probe potret zon 1 menunjukkan kamera asal masih berhampiran kedudukan lama selepas pemain diteleport, menyebabkan penerima berada di luar bingkai. Bingkai asal `handoverShot(door, aspect)` kini diselaraskan menggunakan kedudukan penerima dan kotak panel sebenar. Anjakan komposisi memutar pandangan tanpa merendahkan kamera. Apabila jarak ke syot melebihi 20 m, kamera berpindah terus; peralihan dekat masih menggunakan redaman eksponen.
+- **Papan demo:** `onlineDemo` mengisi `board: []` tanpa menetapkan `wallet`. Butang `Papan bilik` tersedia dan baris memaparkan `Menunggu kiraan` tanpa wang. Paparan wang untuk bilik sebenar tidak berubah.
+
 *Dokumen ini dikemaskini apabila keputusan arsitektur dibuat. Setiap perubahan perlu dicatatkan di sini.*

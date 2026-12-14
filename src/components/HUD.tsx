@@ -366,6 +366,7 @@ function SoloHUD() {
           }}
         >
           <div
+            className="hud-bottom__status"
             style={{
               background: "rgba(12, 14, 20, 0.84)",
               border: isOnFoot ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid rgba(220, 38, 38, 0.4)",
@@ -374,7 +375,10 @@ function SoloHUD() {
               pointerEvents: "auto",
             }}
           >
-            <p style={{ fontSize: "12px", color: isOnFoot ? "#3b82f6" : "#dc2626", margin: "0 0 2px" }}>
+            <p
+              className="hud-bottom__mode"
+              style={{ fontSize: "12px", color: isOnFoot ? "#3b82f6" : "#dc2626", margin: "0 0 2px" }}
+            >
               {isOnFoot
                 ? "Berjalan"
                 : vehicleLabel === "basikal"
@@ -410,7 +414,7 @@ function SoloHUD() {
                 </span>
               </div>
             )}
-            <p style={{ fontSize: "11px", color: "#a9aec0", margin: "4px 0 0" }}>
+            <p className="hud-bottom__hint" style={{ fontSize: "11px", color: "#a9aec0", margin: "4px 0 0" }}>
               {touch ? "Ketik butang tindakan" : "Tekan E"} untuk{" "}
               {isCarLike(kind) ? (isOnFoot ? "masuk" : "keluar") : isOnFoot ? "naik" : "turun"} {vehicleLabel} /
               interaksi
@@ -419,6 +423,7 @@ function SoloHUD() {
 
           {/* Delivery / Mission info */}
           <div
+            className="hud-bottom__task"
             style={{
               background: "rgba(12, 14, 20, 0.84)",
               border: hasPacket ? "1px solid rgba(245, 158, 11, 0.5)" : "1px solid rgba(34, 197, 94, 0.4)",
@@ -448,7 +453,9 @@ function SoloHUD() {
                   Seterusnya: {targetZone.name}
                   {receiver && !isPallet(nextPacket) ? ` (${receiver})` : ""}
                 </p>
-                <p style={{ fontSize: "11px", color: "#8888a0", margin: "0 0 2px" }}>{nextPacket.trackingNumber}</p>
+                <p className="hud-bottom__detail" style={{ fontSize: "11px", color: "#8888a0", margin: "0 0 2px" }}>
+                  {nextPacket.trackingNumber}
+                </p>
                 {nextPacket.priority === "express" && (
                   <div className="express-info">
                     <span className="express-badge">EKSPRES</span>
@@ -467,7 +474,7 @@ function SoloHUD() {
                 <p style={{ fontSize: "11px", color: "#f59e0b", margin: "4px 0 0" }}>{interactionMessage}</p>
               )}
             {!hasPacket && !interactionMessage && (
-              <p style={{ fontSize: "12px", fontWeight: 600 }}>
+              <p className="hud-bottom__hint" style={{ fontSize: "12px", fontWeight: 600 }}>
                 {touch ? "Masuk gudang, ketik butang tindakan di meja isihan" : "Masuk gudang, tekan E di meja isihan"}
               </p>
             )}
