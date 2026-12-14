@@ -47,7 +47,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 048 | Penghantaran bersama: kolam parsel bilik (siapa cepat), biasa + COD disahkan pelayan, wang/XP online di pelayan, papan bilik + kiraan di lobi, tiada kos tenaga online — SIAP (d19ea9f, Actions 49115490667): `plans/048-penghantaran-bersama.md`; Worker perlu deploy semula oleh pemilik |
 | 049a | Kamera & watak (keutamaan pemilik sebelum 049): kamera kenderaan tidak zoom masuk, pandangan telefon menegak ≥ 9 m, titik mula tidak tertutup NPC, dinding gudang lutsinar, tangan kurier dipendekkan — SIAP (`master` 87af86b), gate 1–8 lulus: `plans/049a-kamera-watak.md` |
 | 049b | Kamera laju tidak naik ke atas kepala, guni ikut bilangan parsel + dipeluk, teks/butang lari jujur semasa membawa barang, premis ikut jenis (kedai/kafe/klinik/bengkel/industri/flat) + papan tanda + pakaian penerima — SIAP (`master` 1f073d2), kontrak 049b lulus kedua-dua profil; produksi lulus bila mesin lapang: `plans/049b-laju-guni-premis.md` |
-| 049 | Sambung semula online (tahan muatan 60 s, `lobi`, `held`), mesej had harian, isu landskap/aksesibiliti 048, ujian Redmi 9 — Seterusnya; kontrak di cawangan `plan/049-sambung-semula` |
+| 049 | Sambung semula online (tahan muatan 60 s, `lobi`, `held`), mesej had harian, isu landskap/aksesibiliti 048, ujian Redmi 9 — Draf: `plans/049-sambung-semula.md` (kontrak di master); menunggu kelulusan pemilik |
 | 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
