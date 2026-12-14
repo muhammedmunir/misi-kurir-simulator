@@ -1,6 +1,6 @@
 # Pelan 049 — Sambung semula online, tahan muatan 60 s, lobi bersih, landskap + aksesibiliti bilik
 
-**Status: DILULUSKAN (2026-12-14).** Garis dasar: `master` selepas commit ini. Cawangan: `c9/049-sambung-semula`.
+**Status: SIAP (2026-12-14, `master` 1e34f81).** Garis dasar: `master` selepas commit ini. Cawangan: `c9/049-sambung-semula`.
 
 ## Keputusan pemilik (2026-12-13)
 
@@ -160,7 +160,7 @@ Kekal tidak boleh:
 2. `npx biome check src/ server/ scripts/bilik-tiruan.ts`.
 3. `npm test` — 0 gagal, termasuk `049-sambung-semula.test.ts`.
 4. Knip@6.44.1 berbanding asas — tiada dapatan baharu.
-5. Playwright konfigurasi utama, suite penuh: `--project=desktop-chrome --workers=1 --retries=0`, kemudian `--project=pixel-7`. Keputusan: 0 failed, termasuk `bersama-label-landskap.spec.ts`. Laporkan `[bandar-online …]` kedua-dua profil.
+5. Playwright konfigurasi utama, suite penuh, `--workers=1 --retries=0` untuk KEDUA-DUA profil: `--project=desktop-chrome`, kemudian `--project=pixel-7` (larian berbilang worker bukan gate). Keputusan: 0 failed, termasuk `bersama-label-landskap.spec.ts`. Laporkan `[bandar-online …]` kedua-dua profil.
 6. Binaan Pages (PowerShell, `VITE_BASE_PATH=/misi-kurir-simulator/`) tanpa `VITE_ONLINE_URL` + `produksi.spec.ts` kedua-dua profil.
 7. `npm run test:online-tempatan` — 0 failed, termasuk `sambung-worker` dan `main-bersama-sambung`.
 8. `cd server` dan `npx wrangler dev --env dev` (tempatan, tanpa log masuk), kemudian `playwright.online.config.ts` — 0 failed. Jika `wrangler dev` memerlukan log masuk, laporkan; Actions menjalankannya selepas push.
@@ -183,3 +183,8 @@ Kekal tidak boleh:
 3. Claude menguji sendiri di Redmi 9 (potret + landskap):
    - matikan dan hidupkan data telefon semasa membawa parsel;
    - sahkan jalur status, parsel kekal dan serahan berjaya.
+
+## Catatan semakan perancang (2026-12-14)
+
+- Dalam landskap 823×309, papan bilik yang dibuka menutup butang tindakan sentuh (contoh "Hantar dulu", "BREK"). Kontrak hanya menyemak `.nav-hud`. Papan dibuka sendiri oleh pemain, jadi tidak menghalang merge. Masuk senarai audit UI/UX.
+- Bar bilik mengambil ~50 px daripada 309 px tinggi landskap. Masuk senarai audit UI/UX.
