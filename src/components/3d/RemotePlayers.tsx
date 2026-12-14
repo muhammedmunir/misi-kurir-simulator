@@ -49,6 +49,61 @@ const slots = Array.from({ length: MAX_FULL }, (_, i) => i);
 const labelSlots = Array.from({ length: MAX_LABELS }, (_, i) => i);
 const markerCapacity = 8;
 
+type LabelBox = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+
+function placeLabels(
+  candidates: ({ x: number; y: number; opacity: number } | undefined)[],
+  elements: (HTMLSpanElement | null)[],
+  width: number,
+  height: number,
+) {
+  const occupied: LabelBox[] = [];
+  if (candidates.some(Boolean)) {
+    for (const hud of document.querySelectorAll(".online-room-bar, .online-room-board:not([hidden]), .nav-hud")) {
+      occupied.push(hud.getBoundingClientRect());
+    }
+  }
+  const origin = elements.find(Boolean)?.offsetParent?.getBoundingClientRect();
+  const left = origin?.left ?? 0;
+  const top = origin?.top ?? 0;
+  const spots = candidates.map((pose, slot) => {
+    const el = elements[slot];
+    if (!el || !pose) return null;
+    const halfW = el.offsetWidth / 2;
+    const halfH = el.offsetHeight / 2;
+    const xs = THREE.MathUtils.clamp(pose.x, halfW + 4, width - halfW - 4);
+    const ys = THREE.MathUtils.clamp(pose.y, halfH + 4, height - halfH - 4);
+    for (const [x, y] of [
+      [xs, ys],
+      [xs, ys + 28],
+      [xs, ys - 28],
+      [xs, height / 2],
+      [xs, height - halfH - 4],
+    ]) {
+      if (y - halfH < 0 || y + halfH > height) continue;
+      const box = { left: left + x - halfW, right: left + x + halfW, top: top + y - halfH, bottom: top + y + halfH };
+      if (
+        occupied.some(
+          (b) => box.left < b.right + 2 && box.right > b.left - 2 && box.top < b.bottom + 2 && box.bottom > b.top - 2,
+        )
+      )
+        continue;
+      occupied.push(box);
+      return { x, y, opacity: pose.opacity };
+    }
+    return null;
+  });
+  for (const [slot, el] of elements.entries()) {
+    if (!el) continue;
+    const spot = spots[slot];
+    el.style.visibility = spot ? "visible" : "hidden";
+    if (spot) {
+      el.style.transform = `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`;
+      el.style.opacity = String(spot.opacity);
+    }
+  }
+}
+
 export function RemotePlayers({
   labels,
   onNames,
@@ -82,6 +137,7 @@ export function RemotePlayers({
     const players = useOnline.getState().players;
     const view: VisibleRemote[] = [];
     const names = labelSlots.map(() => "");
+    const candidates: Parameters<typeof placeLabels>[0] = Array(MAX_LABELS).fill(undefined);
     for (const body of bodies.current) if (body) body.visible = false;
     const mesh = markers.current;
     let markerCount = 0;
@@ -115,16 +171,11 @@ export function RemotePlayers({
       }
       if (label >= 0) {
         names[label] = name;
-        const element = labels.current[label];
-        if (element) {
-          const p = assets.point.set(x, vk === "lori" || vk === "van" ? 2.65 : 1.9, z).project(camera);
-          const sx = THREE.MathUtils.clamp((p.x * 0.5 + 0.5) * size.width, 64, size.width - 64);
-          const sy = THREE.MathUtils.clamp((0.5 - p.y * 0.5) * size.height, 66, size.height - 30);
-          element.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -50%)`;
-          element.style.opacity = String(opacity);
-        }
+        const p = assets.point.set(x, vk === "lori" || vk === "van" ? 2.65 : 1.9, z).project(camera);
+        candidates[label] = { x: (p.x * 0.5 + 0.5) * size.width, y: (0.5 - p.y * 0.5) * size.height, opacity };
       }
     }
+    placeLabels(candidates, labels.current, size.width, size.height);
     if (mesh) {
       mesh.count = markerCount;
       mesh.material.transparent = fading;

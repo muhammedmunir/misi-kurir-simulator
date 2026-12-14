@@ -23,7 +23,13 @@ import {
   queueTrafficMove,
   setLiveTraffic,
 } from "@/lib/npc-traffic";
-import { leaveRoom, sendOnlinePosition, useOnline, withManualOnlinePresence } from "@/lib/online-client";
+import {
+  dropOnlineConnection,
+  leaveRoom,
+  sendOnlinePosition,
+  useOnline,
+  withManualOnlinePresence,
+} from "@/lib/online-client";
 import { receiveSnapshot, remoteView } from "@/lib/online-remotes";
 import { enterOnlineWorld, useOnlineWorld } from "@/lib/online-world";
 import { ONLINE_SPAWN, REMOTE_KINDS } from "@/online/presence";
@@ -106,6 +112,7 @@ export interface MksState {
 export interface MksTestApi {
   state(): MksState;
   onlineDemo(others: number): void;
+  onlineDrop(): void;
   onlineWorld(): { active: boolean; remotes: typeof remoteView.current };
   finishMotorTransition(): void;
   setCharacterSet(id: CharacterSet): void;
@@ -204,6 +211,7 @@ declare global {
 
 export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
+    onlineDrop: dropOnlineConnection,
     onlineDemo(others) {
       leaveRoom();
       if (!enterOnlineWorld(SCOOTER_ID)) return;

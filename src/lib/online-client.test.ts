@@ -1,8 +1,12 @@
+import { useDeliveryStore } from "@/store/delivery";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRoom, joinRoom, leaveRoom, useOnline } from "./online-client";
+import { createRoom, joinRoom, leaveRoom, sendOnlinePosition, useOnline } from "./online-client";
+import { enterOnlineWorld } from "./online-world";
 
 class FakeSocket extends EventTarget {
   static latest: FakeSocket;
+  static readonly OPEN = 1;
+  readyState = FakeSocket.OPEN;
   sent: unknown[] = [];
   constructor(readonly url: string) {
     super();
@@ -27,9 +31,64 @@ afterEach(() => {
   leaveRoom();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
+  vi.useRealTimers();
 });
 
+const welcome = { t: "welcome", v: 1, you: "a", code: "ABCDEF", players: [{ id: "a", name: "Ali" }] };
+
+function openLatest() {
+  const socket = FakeSocket.latest;
+  socket.dispatchEvent(new Event("open"));
+  socket.receive(welcome);
+  return socket;
+}
+
+const parcel = { id: "parcel-1", zone: "z", w: 1, v: 1, cod: 0 };
+
 describe("klien online", () => {
+  it("mencuba semula lima kali mengikut sela dan berhenti jika kesemuanya gagal", () => {
+    vi.useFakeTimers();
+    joinRoom("ABCDEF", "Ali");
+    openLatest().close();
+    expect(useOnline.getState()).toMatchObject({ status: "dalam-bilik", reconnecting: true });
+    for (const delay of [1_000, 2_000, 4_000, 8_000, 15_000]) {
+      const previous = FakeSocket.latest;
+      vi.advanceTimersByTime(delay - 1);
+      expect(FakeSocket.latest).toBe(previous);
+      vi.advanceTimersByTime(1);
+      expect(FakeSocket.latest).not.toBe(previous);
+      FakeSocket.latest.close();
+    }
+    const last = FakeSocket.latest;
+    vi.advanceTimersByTime(60_000);
+    expect(FakeSocket.latest).toBe(last);
+    expect(useOnline.getState()).toMatchObject({ status: "luar", reconnecting: false, error: expect.any(String) });
+  });
+
+  it("mengekalkan identiti dan seq serta menyelaraskan held tanpa mengusik muatan yang sepadan", () => {
+    vi.useFakeTimers();
+    joinRoom("ABCDEF", "Ali");
+    const first = openLatest();
+    expect(enterOnlineWorld("gen-2-matic")).toBe(true);
+    expect(sendOnlinePosition()).toBe(true);
+    expect(first.sent[1]).toMatchObject({ t: "pos", seq: 0 });
+    first.receive({ t: "held", p: [parcel] });
+    const session = useDeliveryStore.getState().session;
+    expect(session.phase).toBe("delivering");
+    expect(session.cargo).toMatchObject([{ id: parcel.id, status: "out_for_delivery" }]);
+    first.close();
+    expect(sendOnlinePosition()).toBe(false);
+    vi.advanceTimersByTime(1_000);
+    const next = openLatest();
+    expect(next.sent[0]).toEqual(first.sent[0]);
+    expect(useOnline.getState().reconnecting).toBe(false);
+    next.receive({ t: "held", p: [parcel] });
+    expect(useDeliveryStore.getState().session).toBe(session);
+    expect(sendOnlinePosition()).toBe(true);
+    expect(next.sent[1]).toMatchObject({ t: "pos", seq: 1 });
+    next.receive({ t: "held", p: [] });
+    expect(useDeliveryStore.getState().session).toMatchObject({ phase: "returning", cargo: [], carry: [] });
+  });
   it("membuat POST dan menyambung ke kod yang diterima melalui WSS", async () => {
     vi.stubEnv("VITE_ONLINE_URL", "https://example.test/base///");
     const fetchRoom = vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: "ABCDEF" }), { status: 201 }));

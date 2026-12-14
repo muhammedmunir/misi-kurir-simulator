@@ -143,10 +143,14 @@ export class RoomCore {
     return to.length ? [{ to, msg: { t: "snap", p: [[id, x, z, h, vk, s]] } }] : [];
   }
 
-  private clearSocket(socket: string): void {
-    this.limiter.clear(socket);
+  protected clearPosition(socket: string): void {
     this.positions.delete(socket);
     this.fixes.delete(socket);
+  }
+
+  private clearSocket(socket: string): void {
+    this.limiter.clear(socket);
+    this.clearPosition(socket);
   }
 
   leave(socket: string, now: number): Outbound[] {

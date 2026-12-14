@@ -1,11 +1,17 @@
 import { DurableObject } from "cloudflare:workers";
 import type { RoomDeliverySnapshot } from "@/bersama/room-delivery";
-import { RoomHost } from "@/bersama/room-host";
+import { type AwayEntry, RoomHost } from "@/bersama/room-host";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
 import { type Outbound, ROOM_TTL_MS, type RoomSnapshot, type StoredPos } from "@/online/room-core";
 
 type SocketAttachment = { socket: string; pos?: StoredPos };
-type StoredRoom = { code: string; createdAt: number; snapshot: RoomSnapshot; delivery?: RoomDeliverySnapshot };
+type StoredRoom = {
+  code: string;
+  createdAt: number;
+  snapshot: RoomSnapshot;
+  delivery?: RoomDeliverySnapshot;
+  away?: AwayEntry[];
+};
 const ROOM = "room";
 
 export class Bilik extends DurableObject<unknown> {
@@ -17,7 +23,7 @@ export class Bilik extends DurableObject<unknown> {
     const saved = ctx.storage.kv.get<StoredRoom>(ROOM);
     if (saved) {
       this.createdAt = saved.createdAt;
-      this.room = new RoomHost(saved.code, saved.createdAt, saved.snapshot, saved.delivery);
+      this.room = new RoomHost(saved.code, saved.createdAt, saved.snapshot, saved.delivery, saved.away);
       for (const ws of ctx.getWebSockets()) {
         const { socket, pos } = ws.deserializeAttachment() as SocketAttachment;
         if (pos) this.room.restorePos(socket, pos);
@@ -27,16 +33,18 @@ export class Bilik extends DurableObject<unknown> {
 
   private persist(room: RoomHost, membershipChanged = true) {
     const snapshot = room.snapshot();
+    const away = room.awaySnapshot();
     this.ctx.storage.kv.put<StoredRoom>(ROOM, {
       code: room.code,
       createdAt: this.createdAt,
       snapshot,
       delivery: room.deliverySnapshot(),
+      away,
     });
     if (!membershipChanged) return;
-    return snapshot.emptySince === null
-      ? this.ctx.storage.deleteAlarm()
-      : this.ctx.storage.setAlarm(snapshot.emptySince + ROOM_TTL_MS);
+    const expiry = snapshot.emptySince === null ? Number.POSITIVE_INFINITY : snapshot.emptySince + ROOM_TTL_MS;
+    const next = away.reduce((earliest, [, until]) => Math.min(earliest, until), expiry);
+    return Number.isFinite(next) ? this.ctx.storage.setAlarm(next) : this.ctx.storage.deleteAlarm();
   }
 
   async init(code: string): Promise<boolean> {
@@ -101,6 +109,7 @@ export class Bilik extends DurableObject<unknown> {
     if (msg.t === "act") {
       const result = room.act(socket, msg, now);
       if (!result) return this.reject(ws, "mesej");
+      if (msg.a === "lobi") ws.serializeAttachment({ socket } satisfies SocketAttachment);
       if (result.changed) this.persist(room, false);
       this.dispatch(result.out);
       return;
@@ -108,7 +117,9 @@ export class Bilik extends DurableObject<unknown> {
     const hash = await hashSecret(msg.secret);
     if (ws.readyState !== WebSocket.OPEN) return;
     if (room !== this.room || room.expired(Date.now())) return this.reject(ws, "bilik-tiada");
-    const result = room.hello(socket, msg, hash, now);
+    const result = room.hello(socket, msg, hash, Date.now());
+    const pos = result.ok ? room.posOf(socket) : undefined;
+    if (pos) ws.serializeAttachment({ socket, pos } satisfies SocketAttachment);
     const saved = result.ok ? this.persist(room) : undefined;
     this.dispatch(result.out, result.close);
     await saved;
@@ -119,7 +130,7 @@ export class Bilik extends DurableObject<unknown> {
     if (room) {
       const id = this.socketId(ws);
       const wasMember = room.hasSocket(id);
-      const out = room.leave(id, Date.now());
+      const out = room.leave(id, Date.now(), code !== 1000);
       if (wasMember) {
         const saved = this.persist(room);
         this.dispatch(out);
@@ -134,9 +145,17 @@ export class Bilik extends DurableObject<unknown> {
   }
 
   async alarm() {
-    if (this.room?.expired(Date.now())) {
+    const room = this.room;
+    if (!room) return;
+    const now = Date.now();
+    if (room.expired(now)) {
       this.room = undefined;
       await this.ctx.storage.deleteAll();
+      return;
     }
+    const out = room.sweep(now);
+    const saved = this.persist(room);
+    this.dispatch(out);
+    await saved;
   }
 }

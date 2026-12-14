@@ -16,7 +16,8 @@ export type BoardEntry = [id: string, delivered: number, money: number];
 export type ActMessage =
   | { t: "act"; a: "load"; id: string; vm: string }
   | { t: "act"; a: "deliver"; id: string; change?: number }
-  | { t: "act"; a: "drop" };
+  | { t: "act"; a: "drop" }
+  | { t: "act"; a: "lobi" };
 
 const actErrors = {
   diambil: "Parsel sudah diambil pemain lain.",
@@ -49,6 +50,7 @@ const errors = {
   "kunci-salah": "Identiti peranti tidak sepadan dengan rekod bilik.",
   diganti: "Sambungan ini diganti oleh tab lain.",
   kadar: "Terlalu banyak cubaan. Cuba lagi kemudian.",
+  pelayan: "Pelayan bilik mencapai had harian. Cuba lagi selepas 8:00 pagi, atau main solo.",
   mesej: "Pelayan menerima mesej yang tidak sah.",
 };
 export type ErrorCode = keyof typeof errors;
@@ -58,6 +60,7 @@ export type ServerMessage =
   | { t: "leave"; id: string }
   | { t: "snap"; p: SnapEntry[] }
   | { t: "fix"; x: number; z: number; h: number }
+  | { t: "held"; p: Parcel[] }
   | { t: "pool"; p: Parcel[] }
   | { t: "board"; p: BoardEntry[] }
   | ResultMessage
@@ -94,7 +97,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     if (!value || typeof value !== "object") return null;
     const { t, v, playerId, secret, name, x, z, h, vk, s, seq, a, id, vm, change } = value as Record<string, unknown>;
     if (t === "act") {
-      if (a === "drop") return { t, a };
+      if (a === "drop" || a === "lobi") return { t, a };
       if (!isActId(id)) return null;
       if (a === "load") return isActId(vm) ? { t, a, id, vm } : null;
       if (a !== "deliver") return null;

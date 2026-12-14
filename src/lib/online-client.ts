@@ -1,4 +1,4 @@
-import { mergePool } from "@/bersama/online-parcel";
+import { mergePool, parcelToPacket, sameHeld } from "@/bersama/online-parcel";
 import { getWorldState, playerState, restoreWorld } from "@/components/3d/player/world-state";
 import { type PosMessage, roundPresence, wrapHeading } from "@/online/presence";
 import {
@@ -12,6 +12,7 @@ import {
   type ServerMessage,
   errorText,
 } from "@/online/protocol";
+import { reconnectDelay } from "@/online/reconnect";
 import { normaliseRoomCode } from "@/online/room-code";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -31,6 +32,7 @@ type OnlineState = {
   board: BoardEntry[] | null;
   wallet: { money: number; xp: number } | null;
   pending: "load" | "deliver" | null;
+  reconnecting: boolean;
 };
 const initial: OnlineState = {
   status: "luar",
@@ -42,12 +44,15 @@ const initial: OnlineState = {
   board: null,
   wallet: null,
   pending: null,
+  reconnecting: false,
 };
 const networkError = "Tidak dapat menyambung ke pelayan online.";
 export const useOnline = create<OnlineState>(() => initial);
 let attempt: AbortController | undefined;
 let socket: WebSocket | undefined;
 let sequence = 0;
+let retry = 0;
+let resetOnWelcome = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let action: { a: "load" | "deliver"; id: string; receive: (result: ResultMessage) => void } | undefined;
 let last: ReturnType<typeof roundPresence> | undefined;
@@ -60,15 +65,22 @@ export function cancelOnlineAction() {
 
 export function sendOnlineAct(message: ActMessage, receive?: (result: ResultMessage) => void): boolean {
   const ws = socket;
-  if (!ws || ws.readyState !== WebSocket.OPEN || useOnline.getState().status !== "dalam-bilik") return false;
-  if (message.a !== "drop" && (action || !receive)) return false;
+  const { status, reconnecting } = useOnline.getState();
+  if (status !== "dalam-bilik") return false;
+  if (reconnecting && message.a === "lobi") {
+    resetOnWelcome = true;
+    return true;
+  }
+  if (reconnecting || !ws || ws.readyState !== WebSocket.OPEN) return false;
+  const tracked = message.a === "load" || message.a === "deliver";
+  if (tracked && (action || !receive)) return false;
   try {
-    if (message.a !== "drop" && !sendOnlinePosition()) return false;
+    if (tracked && !sendOnlinePosition()) return false;
     ws.send(JSON.stringify(message));
   } catch {
     return false;
   }
-  if (message.a !== "drop" && receive) {
+  if (tracked && receive) {
     action = { a: message.a, id: message.id, receive };
     useOnline.setState({ pending: message.a });
   }
@@ -98,6 +110,9 @@ export function leaveRoom() {
   attempt?.abort();
   attempt = undefined;
   clearTimeout(timer);
+  if (typeof window !== "undefined") window.removeEventListener("pagehide", leaveRoom);
+  retry = 0;
+  resetOnWelcome = false;
   const previous = socket;
   socket = undefined;
   sequence = 0;
@@ -120,6 +135,7 @@ function start(): AbortController {
   leaveRoom();
   const active = new AbortController();
   attempt = active;
+  if (typeof window !== "undefined") window.addEventListener("pagehide", leaveRoom);
   useOnline.setState({ status: "menyambung" });
   timer = setTimeout(() => fail(active, networkError), 12_000);
   return active;
@@ -129,7 +145,11 @@ export async function createRoom(name: string) {
   const active = start();
   try {
     const response = await fetch(onlineEndpoint("/bilik"), { method: "POST", signal: active.signal });
-    if (response.status === 429) return fail(active, errorText("kadar"));
+    if (response.status === 429) {
+      const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+      return fail(active, errorText(body?.code === "kadar" ? "kadar" : "pelayan"));
+    }
+    if (response.status >= 500) return fail(active, errorText("pelayan"));
     if (!response.ok) throw new Error(networkError);
     const { code } = (await response.json()) as { code?: unknown };
     if (typeof code !== "string" || normaliseRoomCode(code) !== code) throw new Error(networkError);
@@ -146,7 +166,46 @@ export function joinRoom(code: string, name: string) {
   else fail(active, networkError);
 }
 
-function connect(active: AbortController, code: string, name: string) {
+function reconcileHeld(held: readonly Parcel[]) {
+  if (!useOnlineWorld.getState().active) return;
+  useDeliveryStore.setState(({ session }) => {
+    if (sameHeld(session, held)) return { session };
+    const now = Date.now();
+    const cargo = session.cargo.filter((p) => p.status === "delivered");
+    const targets = { ...session.targets };
+    for (const p of held) {
+      cargo.push({ ...parcelToPacket(p, now), status: "out_for_delivery" });
+      targets[p.id] = p.zone;
+    }
+    return {
+      session: {
+        ...session,
+        cargo,
+        targets,
+        phase: held.length ? "delivering" : "returning",
+        panelOpen: false,
+        handover: null,
+        carry: [],
+        completedAt: held.length ? null : now,
+      },
+    };
+  });
+}
+
+type Identity = ReturnType<typeof onlineIdentity>;
+
+function retryConnection(active: AbortController, code: string, name: string, identity: Identity) {
+  if (attempt !== active) return;
+  clearTimeout(timer);
+  const delay = useOnline.getState().status === "dalam-bilik" ? reconnectDelay(retry++) : null;
+  if (delay === null) return fail(active, networkError);
+  action = undefined;
+  useOnline.setState({ reconnecting: true, pending: null });
+  timer = setTimeout(() => connect(active, code, name, identity), delay);
+}
+
+function connect(active: AbortController, code: string, name: string, identity = onlineIdentity()) {
+  if (attempt !== active) return;
   try {
     const endpoint = new URL(onlineEndpoint(`/bilik/${code}`));
     if (endpoint.protocol === "https:") endpoint.protocol = "wss:";
@@ -154,23 +213,49 @@ function connect(active: AbortController, code: string, name: string) {
     else throw new Error(networkError);
     const ws = new WebSocket(endpoint.href);
     socket = ws;
+    const current = () => attempt === active && socket === ws;
+    const disconnected = () => {
+      if (!current()) return;
+      socket = undefined;
+      retryConnection(active, code, name, identity);
+    };
+    if (useOnline.getState().reconnecting) {
+      timer = setTimeout(() => {
+        disconnected();
+        ws.close(4000);
+      }, 4_000);
+    }
     ws.addEventListener("open", () => {
-      if (attempt !== active) return;
+      if (!current()) return;
       try {
-        ws.send(JSON.stringify({ t: "hello", v: PROTOCOL_VERSION, ...onlineIdentity(), name }));
+        ws.send(JSON.stringify({ t: "hello", v: PROTOCOL_VERSION, ...identity, name }));
       } catch {
-        fail(active, networkError);
+        disconnected();
+        ws.close(4000);
       }
     });
     ws.addEventListener("message", (event) => {
-      if (attempt !== active) return;
+      if (!current()) return;
       try {
         const message = JSON.parse(event.data) as ServerMessage;
         if (message.t === "err") return fail(active, errorText(message.code as ErrorCode) ?? networkError);
         if (message.t === "welcome") {
           if (message.v !== PROTOCOL_VERSION) return fail(active, errorText("versi"));
           clearTimeout(timer);
-          useOnline.setState({ status: "dalam-bilik", code: message.code, you: message.you, players: message.players });
+          retry = 0;
+          const present = new Set(message.players.map((p) => p.id));
+          for (const id of remoteTracks.keys()) if (!present.has(id)) remoteTracks.delete(id);
+          useOnline.setState({
+            status: "dalam-bilik",
+            code: message.code,
+            you: message.you,
+            players: message.players,
+            reconnecting: false,
+          });
+          if (resetOnWelcome) {
+            resetOnWelcome = false;
+            sendOnlineAct({ t: "act", a: "lobi" });
+          }
         } else if (message.t === "join") {
           useOnline.setState(({ players }) => ({
             players: players.some((p) => p.id === message.player.id)
@@ -180,6 +265,8 @@ function connect(active: AbortController, code: string, name: string) {
         } else if (message.t === "leave") {
           remoteTracks.delete(message.id);
           useOnline.setState(({ players }) => ({ players: players.filter((p) => p.id !== message.id) }));
+        } else if (message.t === "held") {
+          reconcileHeld(message.p);
         } else if (message.t === "pool") {
           useOnline.setState({ pool: message.p });
           if (useOnlineWorld.getState().active) {
@@ -203,10 +290,14 @@ function connect(active: AbortController, code: string, name: string) {
         fail(active, errorText("mesej"));
       }
     });
-    ws.addEventListener("close", () => fail(active, networkError));
+    ws.addEventListener("close", disconnected);
   } catch {
-    fail(active, networkError);
+    retryConnection(active, code, name, identity);
   }
+}
+
+export function dropOnlineConnection() {
+  socket?.close(4000);
 }
 
 export function sendOnlinePosition(force = true): boolean {
@@ -216,7 +307,8 @@ export function sendOnlinePosition(force = true): boolean {
     socket?.readyState !== WebSocket.OPEN
   )
     return false;
-  if (useOnline.getState().status !== "dalam-bilik") return false;
+  const { status, reconnecting } = useOnline.getState();
+  if (status !== "dalam-bilik" || reconnecting) return false;
   const { x, z } = playerState.getPosition();
   const h = playerState.getHeading();
   const onFoot = playerState.isOnFoot();

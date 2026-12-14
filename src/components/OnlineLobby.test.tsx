@@ -150,7 +150,7 @@ describe("lobi online", () => {
       act(() => returnToOnlineLobby());
       expect(useOnline.getState().status).toBe("dalam-bilik");
       expect(FakeSocket.current.close).not.toHaveBeenCalled();
-      expect(FakeSocket.current.send).toHaveBeenCalledWith(JSON.stringify({ t: "act", a: "drop" }));
+      expect(FakeSocket.current.send).toHaveBeenLastCalledWith(JSON.stringify({ t: "act", a: "lobi" }));
       expect(host.querySelector('ul[aria-label="Pemain dalam bilik"]')?.textContent).toContain("Ali (anda)");
     } finally {
       act(() => {
