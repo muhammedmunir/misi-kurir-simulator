@@ -14,6 +14,7 @@ import { advanceCharging, useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import type { Object3D } from "three";
 import { advanceBicycle, bicycleSetFor } from "../bicycle-motion";
+import { sackSize } from "../parcel-pose";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
@@ -199,7 +200,13 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
       if (b) b.visible = !heavy && (kind === "box" || kind === "stack") && i < held;
     });
     if (refs.bulk) refs.bulk.visible = heavy;
-    if (refs.sack) refs.sack.visible = kind === "sack" && !heavy;
+    if (refs.sack) {
+      refs.sack.visible = kind === "sack" && !heavy;
+      if (refs.sack.visible) {
+        const { width, height, depth } = sackSize(held);
+        refs.sack.scale.set(width, height, depth);
+      }
+    }
     group.visible = true;
     if (riderGroup) riderGroup.visible = false;
 

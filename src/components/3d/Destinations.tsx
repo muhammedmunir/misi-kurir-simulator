@@ -1,6 +1,8 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { Suspense, useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
+import { PremiseBuildings } from "./PremiseBuildings";
+import { PremiseSigns } from "./PremiseSigns";
 import { useOccludedInstances } from "./camera-occlusion";
 import { buildingLayout } from "./city-layout";
 import { destinationHouses } from "./kenney-building-model";
@@ -34,15 +36,20 @@ export function destinationInstances() {
 const { bodies, lines, pads } = destinationInstances();
 const housesByModel = new Map<string, ((typeof bodies)[number] & { obstacle: number })[]>();
 const firstHouseObstacle = buildingLayout().length;
-bodies.forEach((house, i) => {
-  const houses = housesByModel.get(house.model);
-  const instance = { ...house, obstacle: firstHouseObstacle + i };
+const indexed = bodies.map((house, i) => ({ ...house, obstacle: firstHouseObstacle + i }));
+const procedural = indexed.filter(({ kit }) => kit === "prosedural");
+for (const instance of indexed) {
+  const { kit, model } = instance;
+  if (kit === "prosedural") continue;
+  const url =
+    kit === "city-kit-suburban" ? `/models/city-kit-suburban/${model}.glb` : `/models/city-kit-commercial/${model}.glb`;
+  const houses = housesByModel.get(url);
   if (houses) houses.push(instance);
-  else housesByModel.set(house.model, [instance]);
-});
+  else housesByModel.set(url, [instance]);
+}
 const batches = Array.from(housesByModel);
 const obstacles = batches.map(([, houses]) => houses.map(({ obstacle }) => obstacle));
-const urls = batches.map(([name]) => `/models/city-kit-suburban/${name}.glb`);
+const urls = batches.map(([url]) => url);
 
 function AddressHouses() {
   const models = useMergedModels(urls);
@@ -100,6 +107,8 @@ export function Destinations() {
       <Suspense fallback={null}>
         <AddressHouses />
       </Suspense>
+      <PremiseBuildings addresses={procedural} />
+      <PremiseSigns addresses={bodies} />
       <instancedMesh ref={lineRef} args={[undefined, undefined, lines.length]}>
         <planeGeometry args={[1, 1]} />
         <meshStandardMaterial color="#e8e8f0" />

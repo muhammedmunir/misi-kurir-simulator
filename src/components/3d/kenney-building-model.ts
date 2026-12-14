@@ -1,18 +1,47 @@
 import { DELIVERY_ZONES, HOUSE } from "@/lib/delivery-system";
+import { type PremiseKind, premiseOf } from "@/world/premises";
 import { buildingLayout } from "./city-layout";
-import { suburbanBuildingSize } from "./kenney-building-size";
+import { commercialBuildingSize, suburbanBuildingSize } from "./kenney-building-size";
 import { ROAD_LINES } from "./road-tiles";
 
 export { commercialBuildingModel } from "./kenney-building-size";
 
-const HOUSE_MODELS = "abcdefghi";
+const ADDRESS_MODELS = {
+  rumah: { kit: "city-kit-suburban", model: "building-type-d" },
+  flat: { kit: "city-kit-commercial", model: "building-l" },
+  kedai: { kit: "city-kit-commercial", model: "building-e" },
+  kafe: { kit: "city-kit-commercial", model: "building-c" },
+  klinik: { kit: "city-kit-commercial", model: "building-h" },
+  bengkel: { kit: "prosedural", model: "bengkel" },
+  industri: { kit: "prosedural", model: "industri" },
+} as const satisfies Record<PremiseKind, { kit: string; model: string }>;
 
 export function destinationHouses() {
-  return DELIVERY_ZONES.flatMap((zone) => (zone.type === "delivery" && zone.lot ? [zone.lot] : [])).map((lot, i) => {
-    const model = `building-type-${HOUSE_MODELS[i % HOUSE_MODELS.length]}`;
-    const size = suburbanBuildingSize(model);
-    // Kekalkan muka rumah 2 m di belakang zon interaksi; kedalaman bertambah ke belakang lot.
-    return { model, x: lot.x, z: lot.z + HOUSE.doorOffset - 2 - size.d / 2, ...size };
+  return DELIVERY_ZONES.flatMap((zone) => {
+    const lot = zone.lot;
+    if (zone.type !== "delivery" || !lot) return [];
+    const kind = premiseOf(zone.id);
+    const { kit, model } = ADDRESS_MODELS[kind];
+    const size =
+      kit === "city-kit-suburban"
+        ? suburbanBuildingSize(model)
+        : kit === "city-kit-commercial"
+          ? commercialBuildingSize(model)
+          : kind === "industri"
+            ? { w: 15, h: 6.6, d: 10.5 }
+            : { w: 10, h: 4.8, d: 8 };
+    // Kedalaman bertambah ke belakang lot, bukan ke zon serah terima.
+    return [
+      {
+        kind,
+        kit,
+        model,
+        sign: kind === "rumah" ? null : zone.name,
+        x: lot.x,
+        z: lot.z + HOUSE.doorOffset - 2 - size.d / 2,
+        ...size,
+      },
+    ];
   });
 }
 

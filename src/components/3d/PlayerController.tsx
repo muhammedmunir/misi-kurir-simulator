@@ -146,13 +146,13 @@ export function PlayerController() {
                 <meshStandardMaterial color="#d8c8a0" roughness={0.6} />
               </mesh>
             </group>
-            <group ref={sackRef} scale={[0.42 / 0.68, 0.5, 0.5]} visible={false}>
-              <mesh scale={[1, 1.25, 0.85]}>
-                <sphereGeometry args={[0.34, 10, 8]} />
+            <group ref={sackRef} name="parcel-sack" visible={false}>
+              <mesh scale={[1.052, 0.88, 1]}>
+                <sphereGeometry args={[0.5, 10, 8]} />
                 <meshStandardMaterial color="#c9b98a" roughness={1} />
               </mesh>
-              <mesh position={[0, 0.42, 0]}>
-                <cylinderGeometry args={[0.06, 0.12, 0.14, 8]} />
+              <mesh position={[0, 0.43, 0]}>
+                <cylinderGeometry args={[0.075, 0.13, 0.14, 8]} />
                 <meshStandardMaterial color="#b3a272" roughness={1} />
               </mesh>
             </group>

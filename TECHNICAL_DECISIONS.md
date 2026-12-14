@@ -34,4 +34,11 @@
 - **Permainan baharu:** Mula di luar lorong trafik supaya NPC tidak menutup kurier. Kedudukan tersimpan dan `ONLINE_SPAWN` tidak menggunakan titik mula solo ini.
 - **Rig Mini:** Pendekkan geometri lengan sebelum bind supaya tulang IK dan permukaan tangan sepadan. Fleksi siku untuk `idle` menaikkan tangan tanpa mengubah panjang kaki. Geometri getah hendal dan IK Mini berkongsi koordinat genggaman yang sama.
 
+## Kamera laju, guni dan premis (049b)
+
+- **Kamera laju:** Jarak bingkai dikira berasingan daripada pampasan susulan `v / (CAMERA_LERP + CAMERA_SPEED_TRACK × v)`. Pampasan mengurangkan kelewatan semasa bergerak, bukan menggantikan anjakan yang menentukan jarak bingkai.
+- **Guni:** Skala linear mengikut punca kuasa tiga bilangan parsel supaya isi padu bertambah tanpa membesarkan lebar secara linear. Saiz yang sama digunakan oleh mesh dan sasaran IK; kotak dan pukal kekal pada laluan tersendiri.
+- **Larian:** Kargo di tangan menyekat larian seperti sebelum ini. HUD menerangkan sekatan itu; butang sentuh dilumpuhkan dan input lari yang masih ditahan dibersihkan supaya kurier tidak mula berlari sendiri selepas meletakkan parsel.
+- **Premis:** Rumah menggunakan kit perumahan; flat, kedai, kafe dan klinik menggunakan kit komersial. Bengkel dan industri menggunakan geometri prosedural. Satu atlas menggabungkan papan nama; pakaian berada di luar kumpulan rig agar tidak mengubah ukuran tinggi watak.
+
 *Dokumen ini dikemaskini apabila keputusan arsitektur dibuat. Setiap perubahan perlu dicatatkan di sini.*
