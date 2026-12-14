@@ -132,7 +132,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 
 | Ciri | Status | Catatan |
 |------|--------|---------|
-| HUD telefon, panel dan kamera (050) | Implemented | Jalur HUD, pengambilalihan kawalan semasa panel, data papan demo dan pembingkaian penerima mengikut ruang skrin. Pengesahan gate penuh belum selesai. |
+| HUD telefon, panel dan kamera (050) | Tested | Gate 1–8 disahkan pada `c9/050-hud-panel-telefon`: suite Chromium desktop dan emulasi Pixel 7, preview Pages, online tempatan dan matriks tangkapan skrin. Sedia untuk semakan perancang. |
 
 ## Sambung semula online
 
