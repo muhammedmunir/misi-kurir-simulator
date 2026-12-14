@@ -1,6 +1,6 @@
-# Audit UI/UX menyeluruh (selepas 049) — dapatan + cadangan pelan 050–056
+# Audit UI/UX menyeluruh (selepas 049) — dapatan + cadangan pelan 050–055
 
-**Status: DRAF (2026-12-14), menunggu keputusan pemilik tentang keutamaan.** Dokumen ini menyenaraikan dapatan dan cadangan pecahan pelan sahaja. Kontrak ditulis setelah pemilik memilih urutan.
+**Status: DIPERSETUJUI (2026-12-14): pemilik ikut urutan perancang; urutan dipinda selepas pembetulan kamera.** Dokumen ini menyenaraikan dapatan dan cadangan pecahan pelan sahaja. Kontrak ditulis setelah pemilik memilih urutan.
 
 ## Cara audit
 
@@ -19,9 +19,10 @@
 
 ## Dapatan lain (perancang)
 
-**Kamera (keterukan tinggi):**
-- Kamera tidak mengelak dinding dan tiang. Di tepi bangunan (E-Skuter berdiri, perumahan siang), separuh skrin tertutup dinding atau lampu isyarat.
-- Di stesen minyak, kamera masuk ke dalam kanopi (skrin oren penuh).
+**Kamera — PEMBETULAN perancang (2026-12-14):** dinding, lampu isyarat dan kanopi oren dalam tangkapan audit desktop ialah artifak ujian. Skrip memindahkan pemain serta-merta (`goTo`, `parkAtPump`), dan pada SwiftShader (~4 FPS) kamera desktop mengejar dengan `dt` dihadkan 0.05 s, lalu melalui bangunan. Probe `scratchpad/probe-050.cjs` mengukur liputan skrin oleh objek legap dalam 3 m dari kamera selepas kamera stabil, dengan grid sinar 16×9, menghormati `camera.near`, dan mengecualikan pemain/kenderaan. Hasil potret: **0%** di 9 alamat, pam, stesen cas dan 9 serah terima. Masalah kamera sebenar hanya pada serah terima desktop:
+- zon 6: 84% kotak penerima di bawah panel;
+- zon 8: SUV parkir menutup 16% skrin;
+- zon 3: 10% penerima di bawah panel.
 
 **Serah terima:**
 - Panel menutup penerima dan pintu. Kamera sinematik tidak membingkai penerima di sebelah kiri panel, jadi detik "serah parsel" tidak dapat dilihat.
@@ -57,12 +58,11 @@
 
 | Pelan | Isi | Kenapa urutan ini |
 |---|---|---|
-| **050 — Kamera tidak menembusi dunia** | Kamera susulan mengelak dinding, tiang dan kanopi (sfera/raycast ke pemain, pendek dan pulih lancar). Stesen minyak dan tepi bangunan diuji. Serah terima membingkai penerima di sisi panel. | Masalah paling kerap dilihat dalam setiap minit permainan. Bukan isu aset, jadi tiada muat turun. |
-| **051 — HUD & panel telefon** | Landskap: kad status dan tugas dikecilkan menjadi satu jalur nipis, teks bantuan hanya pada kali pertama, dan dunia kelihatan ≥ 65% skrin. Panel (gudang, minyak, cas, serah terima) dibuka sebagai lembaran dengan latar dimalapkan; gudang landskap memaparkan ≥ 3 parsel. Potret: kad bawah bergabung. Papan bilik tidak menutup butang tindakan. | Pemilik bermain di telefon. Sekarang dunia hampir tidak kelihatan dalam landskap. |
-| **052 — Basikal baharu + kayuhan** | Basikal bergaya "mainan" yang padan dengan watak mini: tiub tebal, roda besar bertayar, bakul dan kotak penghantaran. Kaki mengikut pedal (IK), dengan ujian jarak kaki–pedal dari kamera belakang dan sisi. | Kenderaan permulaan: tanggapan pertama pemain. |
-| **053 — Pilih watak** | Skrin "Permainan Baru": nama + pilih watak (lelaki/perempuan, aset sedia ada), warna pakaian kurier (2–3 pilihan) dan pratonton 3D berpusing. Pilihan disimpan dalam simpanan dan dipaparkan kepada pemain online. | Aset sudah ada. Kerja UI + simpanan sederhana. |
-| **054 — Stesen minyak & cas sebenar** | Model stesen gaya bandar: kanopi berbumbung tebal dengan lampu, pam berskrin, kedai kecil, papan harga dan garisan lantai. Panel mengisi dengan meter tangki, liter dan harga, butang isi penuh / RM10 / RM20, dan animasi isi. | Aduan pemilik "buruk gila". |
-| **055 — Bandar hidup** | Isi blok kosong: taman permainan, tempat letak kereta, gerai/kedai tepi jalan, kelompok pokok, bangku, pejalan kaki NPC di kaki lima, serta variasi susunan blok. Kawasan pinggir diberi kampung, ladang atau kilang. Diukur dengan bajet draw call Pixel 7 ≤ 80. | Paling besar dan berisiko bajet. Perlu instancing dan audit prestasi. |
-| **056 — Menu & gudang kemas** | Menu utama dengan latar dunia 3D dan watak, versi sebenar, dan menu jeda yang jelas (tiada "Mula Misi" mengelirukan). Gudang lebih terang dan berisi. | Kemasan selepas dunia dan watak siap. |
+| **050 — HUD & panel telefon + kamera serah terima** | Landskap: kad status dan tugas dikecilkan menjadi satu jalur nipis, teks bantuan hanya pada kali pertama, dan dunia kelihatan ≥ 65% skrin. Panel (gudang, minyak, cas, serah terima) dibuka sebagai lembaran dengan latar dimalapkan; gudang landskap memaparkan ≥ 3 parsel. Potret: kad bawah bergabung. Papan bilik tidak menutup butang tindakan. Kamera serah terima: penerima tidak di bawah panel, dan tiada kereta parkir menutup syot. | Pemilik bermain di telefon. Sekarang dunia hampir tidak kelihatan dalam landskap. |
+| **051 — Basikal baharu + kayuhan** | Basikal bergaya "mainan" yang padan dengan watak mini: tiub tebal, roda besar bertayar, bakul dan kotak penghantaran. Kaki mengikut pedal (IK), dengan ujian jarak kaki–pedal dari kamera belakang dan sisi. | Kenderaan permulaan: tanggapan pertama pemain. |
+| **052 — Pilih watak** | Skrin "Permainan Baru": nama + pilih watak (lelaki/perempuan, aset sedia ada), warna pakaian kurier (2–3 pilihan) dan pratonton 3D berpusing. Pilihan disimpan dalam simpanan dan dipaparkan kepada pemain online. | Aset sudah ada. |
+| **053 — Stesen minyak & EV sebenar** | Meliputi stesen minyak, kedua-dua stesen cas EV (Barat Laut, Tenggara) dan Stesen Tukar Bateri. Kanopi berbumbung tebal dengan lampu, pam berskrin, kedai kecil, papan harga dan garisan lantai. Panel dengan meter tangki, liter dan harga, butang isi penuh / RM10 / RM20, dan animasi isi. | Aduan pemilik "buruk gila". |
+| **054 — Bandar hidup** | Isi blok kosong: taman, tempat letak kereta, gerai tepi jalan, kelompok pokok, bangku, pejalan kaki NPC dan variasi susunan blok. Kawasan pinggir diberi kampung, ladang atau kilang. Bajet draw call Pixel 7 ≤ 80. | Paling besar dan berisiko bajet. |
+| **055 — Menu & gudang kemas** | Menu utama dengan latar dunia 3D dan watak, versi sebenar, dan menu jeda yang jelas (tiada "Mula Misi" mengelirukan). Gudang lebih terang dan berisi. | Kemasan selepas dunia dan watak siap. |
 
-**Aset:** 050, 051, 052, 054 dan 056 boleh dibuat dengan kod dan kit Kenney sedia ada. 053 menggunakan aset watak sedia ada. 055 mungkin memerlukan kit Kenney tambahan (contoh "City Kit (Industrial)", "Nature Kit"), yang dimuat turun oleh **pemilik** jika dipersetujui.
+**Aset:** 050, 051, 053 dan 055 boleh dibuat dengan kod dan kit Kenney sedia ada. 052 menggunakan aset watak sedia ada. 054 mungkin memerlukan kit Kenney tambahan (contoh "City Kit (Industrial)", "Nature Kit"), yang dimuat turun oleh **pemilik** jika dipersetujui.
