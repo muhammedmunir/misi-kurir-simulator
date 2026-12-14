@@ -1,6 +1,6 @@
 # Pelan 049 — Sambung semula online, tahan muatan 60 s, lobi bersih, landskap + aksesibiliti bilik
 
-**Status: DRAF (2026-12-14), menunggu kelulusan pemilik.** Garis dasar: `master` selepas commit ini. Cawangan: `c9/049-sambung-semula`.
+**Status: DILULUSKAN (2026-12-14).** Garis dasar: `master` selepas commit ini. Cawangan: `c9/049-sambung-semula`.
 
 ## Keputusan pemilik (2026-12-13)
 
