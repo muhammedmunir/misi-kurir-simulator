@@ -9,7 +9,7 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type BicycleSet, bicyclePedal } from "./bicycle-motion";
+import { type BicycleSet, bicyclePedal, bicycleSetFor } from "./bicycle-motion";
 
 type Point = [number, number, number];
 const steel = "#606b69";
@@ -45,15 +45,71 @@ function merge(parts: BufferGeometry[]) {
   return geometry;
 }
 
+function buildMiniBicycle(set: BicycleSet) {
+  const crank: Point = [0, set.crank.y, set.crank.z];
+  const saddle: Point = [0, set.seat.y - 0.045, set.seat.z];
+  const head: Point = [0, set.grip.y - 0.15, set.front - 0.055];
+  const bar: Point = [0, set.grip.y, set.grip.z];
+  const rack: Point = [0, 2 * set.radius + 0.02, set.rear - 0.08];
+  const frame = [
+    tube(crank, saddle, 0.039, paint),
+    tube(crank, head, 0.039, paint),
+    tube(saddle, head, 0.026, paint),
+    block([0, set.seat.y - 0.022, set.seat.z], [0.15, 0.044, 0.17], rubber),
+    block(rack, [0.29, 0.03, 0.27], steel),
+    block([0.046, crank[1], crank[2] - 0.035], [0.036, 0.073, 0.19], rubber),
+  ];
+  const fork = [tube(head, bar, 0.031, paint)];
+  for (const side of [-1, 1]) {
+    const rearAxle: Point = [side * 0.055, set.radius, set.rear];
+    frame.push(
+      tube(rearAxle, crank, 0.023, paint),
+      tube(rearAxle, saddle, 0.022, paint),
+      tube(rearAxle, [side * 0.105, rack[1], rack[2]], 0.018, steel),
+    );
+    fork.push(
+      tube(head, [side * 0.06, set.radius, set.front], 0.026, paint),
+      tube(bar, [side * set.grip.x, bar[1], bar[2]], 0.022, steel),
+      block([side * set.grip.x, bar[1], bar[2]], [0.083, 0.048, 0.048], rubber),
+    );
+  }
+  const rim = set.radius - 0.055;
+  const alloy = "#bfc8c5";
+  const wheel = [
+    colored(new TorusGeometry(set.radius - 0.028, 0.028, 8, 24).rotateY(Math.PI / 2).scale(1.28, 1, 1), rubber),
+    colored(new TorusGeometry(rim, 0.014, 6, 24).rotateY(Math.PI / 2), alloy),
+    tube([-0.053, 0, 0], [0.053, 0, 0], 0.036, steel),
+  ];
+  for (let i = 0; i < 3; i++) {
+    const angle = (i * 2 * Math.PI) / 3;
+    wheel.push(tube([0, 0, 0], [0, rim * Math.sin(angle), rim * Math.cos(angle)], 0.019, alloy));
+  }
+  const pedals = [-1, 1].flatMap((side) => {
+    const { x, z } = bicyclePedal(side, 0, set);
+    const end: Point = [x, 0, z - crank[2]];
+    return [tube([side * 0.05, 0, 0], end, 0.016, steel), block(end, [0.084, 0.025, 0.061], rubber)];
+  });
+  const crateY = rack[1] + 0.015 + 0.085;
+  const crate = [
+    block([0, crateY, rack[2]], [0.28, 0.17, 0.24], "#f59e0b"),
+    block([0, crateY + 0.086, rack[2]], [0.288, 0.028, 0.248], "#f59e0b"),
+    block([0, crateY + 0.005, rack[2] - 0.121], [0.155, 0.061, 0.005], "#1d3a8a"),
+    ...[-1, 1].map((side) => block([side * 0.141, crateY + 0.005, rack[2]], [0.005, 0.061, 0.133], "#1d3a8a")),
+  ];
+  return {
+    frame: merge(frame),
+    fork: merge(fork.map((part) => part.translate(0, 0, -set.front))),
+    wheel: merge(wheel),
+    pedals: merge(pedals),
+    crate: merge(crate),
+  };
+}
+
 /**
- * Bina geometri basikal untuk satu set (Pelan 041b §C, geometri Mini semula 041d).
- *
- * Set penuh: semua titik ialah titik reka bentuk penuh × `set.scale` (skala 1).
- * Set Mini (Pelan 041d): titik eksplisit set itu sendiri — roda lebih besar
- * daripada skala seragam lama tetapi pelana/engkol/pemegang lebih rendah — jadi
- * `set.scale` hanya menentukur ketebalan tiub dan blok pedal, bukan kedudukan.
+ * Pilih model Mini tanpa mengubah geometri set penuh (041b §C).
  */
 export function buildBicycle(set: BicycleSet) {
+  if (set === bicycleSetFor(true)) return buildMiniBicycle(set);
   const s = set.scale;
   const crank: Point = [0, set.crank.y, set.crank.z];
   const seat: Point = [0, set.seat.y - 0.045 * s, set.seat.z];

@@ -6,6 +6,13 @@ it("menggolek roda mengikut jarak dan engkol pada nisbah gear tetap", () => {
   expect(advanceBicycle(4, 2, 0)).toEqual({ wheel: 4, crank: 2 });
 });
 
+it("engkol Mini berputar sekali bagi setiap tiga pusingan roda", () => {
+  const mini = bicycleSetFor(true);
+  const metres = mini.radius * 3;
+  expect(advanceBicycle(0, 0, metres, mini)).toEqual({ wheel: 3, crank: 1 });
+  expect(advanceBicycle(3, 1, -metres, mini)).toEqual({ wheel: 0, crank: 0 });
+});
+
 it("meletakkan pedal bertentangan pada bulatan engkol", () => {
   const left = bicyclePedal(1, 0);
   const right = bicyclePedal(-1, 0);

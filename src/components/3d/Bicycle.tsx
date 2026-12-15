@@ -36,6 +36,11 @@ export function Bicycle({ mini = false }: { mini?: boolean }) {
       <mesh geometry={geometry.frame}>
         <meshStandardMaterial vertexColors roughness={0.85} flatShading />
       </mesh>
+      {"crate" in geometry && (
+        <mesh name="bicycle-crate" geometry={geometry.crate}>
+          <meshStandardMaterial vertexColors roughness={0.85} flatShading />
+        </mesh>
+      )}
       <instancedMesh ref={wheels} args={[geometry.wheel, undefined, 2]} frustumCulled={false}>
         <meshStandardMaterial vertexColors roughness={0.8} />
       </instancedMesh>

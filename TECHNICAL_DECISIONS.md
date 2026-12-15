@@ -53,4 +53,11 @@
 - **Kamera:** Probe potret zon 1 menunjukkan kamera asal masih berhampiran kedudukan lama selepas pemain diteleport, menyebabkan penerima berada di luar bingkai. Bingkai asal `handoverShot(door, aspect)` kini diselaraskan menggunakan kedudukan penerima dan kotak panel sebenar. Anjakan komposisi memutar pandangan tanpa merendahkan kamera. Apabila jarak ke syot melebihi 20 m, kamera berpindah terus; peralihan dekat masih menggunakan redaman eksponen.
 - **Papan demo:** `onlineDemo` mengisi `board: []` tanpa menetapkan `wallet`. Butang `Papan bilik` tersedia dan baris memaparkan `Menunggu kiraan` tanpa wang. Paparan wang untuk bilik sebenar tidak berubah.
 
+## Pelan 051: Basikal kurier Mini
+
+- Engkol berpusing sekali bagi setiap tiga putaran roda supaya kayuhan lebih perlahan tanpa mengubah laju kenderaan. Kedua-duanya masih berkadar dengan jarak, termasuk ketika mengundur. Set penuh kekal pada nisbah asal.
+- Rangka tebal, tayar gelap dan rim cerah membezakan bahagian basikal pada skala Mini. Tiga jejari tebal mengurangkan alias putaran tanpa menutup siluet roda. Kedua-dua roda masih dilukis sebagai satu `InstancedMesh`.
+- Kotak amber dan label biru meneruskan identiti kurier motosikal, terutama dari belakang. Geometri kotak dicantum sebagai satu mesh bernama `bicycle-crate`; ia tidak terlibat dalam muatan atau ekonomi.
+- Permukaan pelana dan pusat pemegang dibina pada sasaran IK sedia ada. Mengekalkan titik hubungan mengelakkan perubahan jangkauan kaki, tangan dan kamera.
+
 *Dokumen ini dikemaskini apabila keputusan arsitektur dibuat. Setiap perubahan perlu dicatatkan di sini.*
