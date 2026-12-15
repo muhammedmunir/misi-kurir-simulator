@@ -51,7 +51,7 @@ Dikemas kini: 2026-12-15, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 050 | Audit UI/UX menyeluruh (2026-12-14) — Dipersetujui: urutan 050 HUD/panel telefon + kamera serah terima → 051 basikal → 052 pilih watak → 054 bandar hidup (054a pejalan kaki, 054b isi kawasan kosong) → 053 stesen minyak & EV → 055 menu & gudang (054 didahulukan, dipersetujui 2026-12-15): `plans/050-audit-uiux.md` |
 | 050a | HUD & panel telefon + kamera serah terima — SIAP (`master` df95da0), Gate 1–8 lulus: `plans/050-hud-panel-telefon.md`. Seterusnya: 051 basikal |
 | 051 | Basikal kurier: model gaya dunia, kotak penghantaran, kayuhan munasabah dan arah dibetulkan — SIAP (`master` 6e23763): `plans/051-basikal.md`. Seterusnya: 052 |
-| 052 | Pilih watak (lelaki/perempuan), warna seragam, pratonton, simpanan dan online — Diluluskan 2026-12-15, menunggu C9: `plans/052-pilih-watak.md` |
+| 052 | Pilih watak (lelaki/perempuan), warna seragam, pratonton, simpanan dan online — SIAP (`c9/052-pilih-watak` a8d2b69), menunggu semakan perancang: `plans/052-pilih-watak.md` |
 | 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
