@@ -1,6 +1,6 @@
 # Pelan 051 — Basikal kurier: model gaya dunia dan kayuhan yang munasabah
 
-**Status: DRAF (2026-12-15), menunggu kelulusan pemilik.** Garis dasar: `master` selepas commit ini. Cawangan: `c9/051-basikal`.
+**Status: DILULUSKAN (2026-12-15).** Garis dasar: `master` selepas commit ini. Cawangan: `c9/051-basikal`.
 
 Pelan kedua daripada audit `plans/050-audit-uiux.md`.
 
