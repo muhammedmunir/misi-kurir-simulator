@@ -117,6 +117,15 @@
   color-scheme: dark;
 }
 
+/* Pemilih watak: tanpa sempadan lalai fieldset, jarak 14 px dari medan nama. */
+.online-lobby__look {
+  min-inline-size: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  border: 0;
+  color-scheme: dark;
+}
+
 .online-lobby__vehicles legend {
   padding: 0;
   font-weight: 700;

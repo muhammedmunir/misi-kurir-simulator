@@ -180,7 +180,7 @@ export function OnlineLobby() {
                 }}
               />
               {mini && (
-                <fieldset disabled={connecting}>
+                <fieldset className="online-lobby__look" disabled={connecting}>
                   <CourierLookPicker
                     value={look}
                     onChange={(code) => {
