@@ -8,7 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import { type RefObject, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { CharacterGLB } from "./CharacterGLB";
+import { CharacterGLB, type Clip } from "./CharacterGLB";
 import { useCharacterSet } from "./character-style";
 import { playerState } from "./player/world-state";
 
@@ -118,6 +118,18 @@ export function RemotePlayers({
   const [couriers, setCouriers] = useState<(Pick<VisibleRemote, "id" | "look"> | undefined)[]>([]);
   const groups = useRef<(THREE.Group | null)[]>([]);
   const motions = useRef<{ s: number; opacity: number }[]>([]);
+  const slotOf = useRef(new Map<string, number>());
+  // Fungsi prop yang stabil: identiti sama antara render supaya useMemo dalam
+  // CharacterGLB tidak membina semula model apabila induk render semula.
+  const slotFns = useRef(
+    slots.map((slot) => ({
+      getOpacity: () => motions.current[slot]?.opacity ?? 1,
+      pickClip: (): { clip: Clip } => {
+        const speed = motions.current[slot]?.s ?? 0;
+        return { clip: speed < 0.2 ? "idle" : speed < 4 ? "walk" : "run" };
+      },
+    })),
+  );
   const bodies = useRef<(THREE.Mesh | null)[]>([]);
   const markers = useRef<THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>(null);
   const lastNames = useRef<string[]>([]);
@@ -141,6 +153,18 @@ export function RemotePlayers({
     const sampled = Array.from(remoteTracks, ([id, track]) => ({ id, pose: sampleTrack(track, now) }));
     const poses = sampled.flatMap(({ id, pose }) => (pose ? [{ id, ...pose }] : []));
     const lod = pickLod(playerState.getPosition(), poses);
+    // Slot melekat pada id selagi pemain masih "penuh": susunan jarak tidak menukar
+    // slot, jadi model GLB tidak dibina semula apabila pemain saling mendahului.
+    const assigned = new Map<string, number>();
+    const taken = new Set<number>();
+    for (const id of lod.full) {
+      const prev = slotOf.current.get(id);
+      const slot = prev !== undefined && !taken.has(prev) ? prev : slots.find((s) => !taken.has(s));
+      if (slot === undefined) continue;
+      taken.add(slot);
+      assigned.set(id, slot);
+    }
+    slotOf.current = assigned;
     const players = useOnline.getState().players;
     const view: VisibleRemote[] = [];
     const names = labelSlots.map(() => "");
@@ -163,19 +187,20 @@ export function RemotePlayers({
       const { id, x, z, h, vk, opacity } = pose;
       const color = remoteColor(id);
       view.push({ id, name, x, z, vk, opacity, look, lod: full >= 0 ? "penuh" : "penanda", label: label >= 0 });
+      const slot = assigned.get(pose.id);
       let hasCourier = false;
-      if (mini && full >= 0 && vk === "kaki") {
-        nextCouriers[full] = { id, look };
-        motions.current[full] = { s: Math.abs(pose.s), opacity };
-        const group = groups.current[full];
-        if (group && couriers[full]?.id === id && couriers[full]?.look === look) {
+      if (mini && slot !== undefined && vk === "kaki") {
+        nextCouriers[slot] = { id, look };
+        motions.current[slot] = { s: Math.abs(pose.s), opacity };
+        const group = groups.current[slot];
+        if (group && couriers[slot]?.id === id && couriers[slot]?.look === look) {
           group.position.set(x, 0, z);
           group.rotation.y = h;
           group.visible = true;
           hasCourier = group.children.some((child) => child.visible);
         }
       }
-      const body = full >= 0 ? bodies.current[full] : null;
+      const body = slot !== undefined ? bodies.current[slot] : null;
       if (body && body.material instanceof THREE.MeshStandardMaterial) {
         body.visible = !hasCourier;
         body.geometry = assets.models.get(vk) ?? body.geometry;
@@ -234,7 +259,7 @@ export function RemotePlayers({
         (courier, slot) =>
           courier && (
             <group
-              key={`${slot}:${courier.id}:${courier.look ?? ""}`}
+              key={courier.id}
               name={`pemain-${courier.id}`}
               ref={(group) => {
                 groups.current[slot] = group;
@@ -247,11 +272,8 @@ export function RemotePlayers({
                   model="courier"
                   look={courier.look}
                   noShadow
-                  getOpacity={() => motions.current[slot]?.opacity ?? 1}
-                  pickClip={() => {
-                    const speed = motions.current[slot]?.s ?? 0;
-                    return { clip: speed < 0.2 ? "idle" : speed < 4 ? "walk" : "run" };
-                  }}
+                  getOpacity={slotFns.current[slot].getOpacity}
+                  pickClip={slotFns.current[slot].pickClip}
                 />
               </Suspense>
             </group>
