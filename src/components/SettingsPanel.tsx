@@ -1,6 +1,11 @@
+import { useOnlineWorld } from "@/lib/online-world";
+import { saveBackends } from "@/save/backend";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
+import { useState } from "react";
+import { useCharacterSet } from "./3d/character-style";
+import { CourierLookPicker } from "./CourierLookPicker";
 
 function SettingToggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -97,6 +102,20 @@ export function SettingsPanel() {
   const settings = useGameStateStore((s) => s.settings);
   const updateSetting = useGameStateStore((s) => s.updateSetting);
   const setRainMode = useGameStateStore((s) => s.setRainMode);
+  const player = useGameStateStore((s) => s.player);
+  const mini = useCharacterSet((s) => s.id === "mini");
+  const online = useOnlineWorld((s) => s.active);
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  async function changeLook(look: string) {
+    useGameStateStore.getState().updatePlayer(() => ({ look }));
+    try {
+      const { saveNow } = await import("@/save/save-game");
+      setSaveFailed(!(await saveNow(saveBackends.current, Date.now())));
+    } catch {
+      setSaveFailed(true);
+    }
+  }
 
   return (
     <div
@@ -142,6 +161,14 @@ export function SettingsPanel() {
           Audio
         </h3>
         <SettingToggle label="Bunyi" value={settings.soundEnabled} onChange={(v) => updateSetting("soundEnabled", v)} />
+
+        {mini && player && !online && (
+          <section className="courier-settings" aria-labelledby="courier-settings-heading">
+            <h3 id="courier-settings-heading">Watak kurier</h3>
+            <CourierLookPicker value={player.look} onChange={(look) => void changeLook(look)} />
+            {saveFailed && <p role="alert">Rupa belum dapat disimpan.</p>}
+          </section>
+        )}
 
         <h3
           style={{
@@ -265,8 +292,8 @@ export function SettingsPanel() {
             Skuter: "Low Poly Delivery Electric Scooter" oleh ramdom_sp (spartanmelon), berdasarkan karya Neakster —
             Sketchfab, CC BY 4.0
           </li>
-          <li>Watak lalai dan animasi: Quaternius, CC0</li>
-          <li>Pilihan watak lain: Kenney (CC0) dan Adobe Mixamo (aset tempatan)</li>
+          <li>Watak lalai dan animasi: Kenney Mini Characters (CC0)</li>
+          <li>Pilihan watak lain: Quaternius (CC0) dan Adobe Mixamo (aset tempatan)</li>
           <li>Jalan dan bandar: Kenney (kenney.nl), CC0</li>
         </ul>
       </div>

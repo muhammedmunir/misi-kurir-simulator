@@ -1,6 +1,6 @@
 # Pelan 052 — Pilih watak: lelaki atau perempuan, dan warna seragam
 
-**Status: DILULUSKAN pemilik (2026-12-15).** Garis dasar: `master` selepas commit kelulusan. Cawangan: `c9/052-pilih-watak`.
+**Status: pembetulan selepas semakan (2026-12-15).** Garis dasar: `master` selepas commit kelulusan. Cawangan: `c9/052-pilih-watak`.
 
 Pelan ketiga daripada audit `plans/050-audit-uiux.md`.
 
@@ -122,3 +122,12 @@ Mesin lapang, satu proses pada satu masa.
 9. Akhiri laporan dengan "sedia untuk semakan perancang".
 
 **STOP dan lapor verbatim hanya jika** kontrak bercanggah atau mustahil dipenuhi bersama (sertakan ukuran).
+
+## Pembetulan selepas semakan akhir (2026-12-15)
+
+Kontrak: `tests/contract/e2e/pilih-watak-kemas.spec.ts` (gagal 8/8 pada e42fbce).
+
+1. **Pratonton memotong kepala.** Kamera `CourierPreview` memandang (0, 0, 0), jadi kasut berada di tengah kanvas (atas 1.44, bawah −0.05). Pandang tengah badan supaya seluruh badan berada dalam ±0.97.
+2. **"Mula Misi" terpotong** pada 823×309: butang 277–321 px, tinggi skrin 309 px.
+3. **Model online dibina semula** apabila susunan jarak bertukar. Slot mengikut susunan `pickLod`, dan `getOpacity` sebaris menjadi kebergantungan `useMemo` model, jadi semua watak dibina semula. Slot mesti melekat pada `id` dan fungsi mesti stabil.
+4. **Lobi online:** `fieldset` pembalut pemilih memaparkan sempadan putih lalai pelayar dan melekat pada medan nama. Buang sempadan dan beri jarak.

@@ -1,3 +1,4 @@
+import { courierLookOf } from "@/data/courier-look";
 import { assetUrl } from "@/lib/asset-url";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -17,6 +18,7 @@ import {
 
 export { CHARACTER_URL, type CharacterKey, type Clip };
 
+import { courierUrl, dressCourier } from "./courier-look-mesh";
 import { buildMiniCourierRig } from "./mini-courier-rig";
 
 const UPPER_BY_SET = {
@@ -115,9 +117,15 @@ export function CharacterGLB({
   beforeAnimate,
   afterAnimate,
   characterSet,
+  look,
+  noShadow,
+  getOpacity,
 }: {
   model: CharacterKey;
   characterSet?: CharacterSet;
+  look?: string;
+  noShadow?: boolean;
+  getOpacity?: () => number;
   clip?: Clip;
   pickClip?: () => { clip: Clip; timeScale?: number };
   timeScale?: number;
@@ -125,10 +133,11 @@ export function CharacterGLB({
   afterAnimate?: (root: THREE.Object3D, dt: number) => void;
 }) {
   const set = useCharacterSet((s) => characterSet ?? s.id);
+  const miniLook = set === "mini" && model === "courier" ? look : undefined;
   return (
     <CharacterInstance
-      key={`${set}:${model}`}
-      {...{ model, clip, pickClip, timeScale, beforeAnimate, afterAnimate, set }}
+      key={`${set}:${model}:${miniLook ?? ""}`}
+      {...{ model, clip, pickClip, timeScale, beforeAnimate, afterAnimate, set, look: miniLook, noShadow, getOpacity }}
     />
   );
 }
@@ -141,8 +150,13 @@ function CharacterInstance({
   beforeAnimate,
   afterAnimate,
   set,
+  look,
+  noShadow,
+  getOpacity,
 }: Parameters<typeof CharacterGLB>[0] & { set: CharacterSet; clip: Clip }) {
-  const { scene, animations } = useGLTF(assetUrl(characterUrl(model, set)));
+  const appearance = courierLookOf(look);
+  const miniCourier = set === "mini" && model === "courier";
+  const { scene, animations } = useGLTF(assetUrl(miniCourier ? courierUrl(appearance) : characterUrl(model, set)));
   const clips = useMemo(() => retargetClips(animations, model === "courier", set), [animations, model, set]);
   const root = useRef<THREE.Group>(null);
   const instance = useMemo(() => {
@@ -155,16 +169,31 @@ function CharacterInstance({
       receiverF: base * (1.66 / 1.75),
       receiverM: base * (1.72 / 1.75),
     } satisfies Record<CharacterKey, number>;
-    if (set === "mini" && model === "courier") buildMiniCourierRig(c);
+    if (miniCourier) {
+      const body = c.getObjectByName("body-mesh") as THREE.SkinnedMesh;
+      const source = body.geometry;
+      dressCourier(c, appearance);
+      const dressed = body.geometry;
+      buildMiniCourierRig(c);
+      if (dressed !== source) dressed.dispose();
+    }
     const sample = cloneSkinned(c);
     const idle = clips.find((clip) => clip.name === "idle");
     normalizeIdleHeight(c, sample, idle, heights[model]);
     c.traverse((o) => {
       const m = o as THREE.Mesh;
-      if (m.isMesh) m.frustumCulled = false; // rangka bergerak di luar kotak asal
+      if (!m.isMesh) return;
+      m.frustumCulled = false; // Rangka bergerak di luar kotak asal.
+      if (noShadow) {
+        m.userData.noShadow = true;
+        m.castShadow = false;
+        m.receiveShadow = false;
+      }
+      if (getOpacity)
+        m.material = Array.isArray(m.material) ? m.material.map((mat) => mat.clone()) : m.material.clone();
     });
     return c;
-  }, [scene, clips, model, set]);
+  }, [scene, clips, model, set, miniCourier, appearance, noShadow, getOpacity]);
   useEffect(() => {
     if (set !== "mini" || model !== "courier") return;
     return () =>
@@ -172,6 +201,15 @@ function CharacterInstance({
         if (node instanceof THREE.SkinnedMesh) node.geometry.dispose();
       });
   }, [instance, model, set]);
+  useEffect(() => {
+    if (!getOpacity) return;
+    return () =>
+      instance.traverse((node) => {
+        if (node instanceof THREE.Mesh) {
+          for (const material of [node.material].flat()) material.dispose();
+        }
+      });
+  }, [getOpacity, instance]);
   // Pulihkan pose klip sebelum mixer: Three.js tidak menulis semula trek yang tidak berubah.
   useFrame(() => beforeAnimate?.());
   const { actions } = useAnimations(clips, root);
@@ -201,6 +239,16 @@ function CharacterInstance({
     if (pickClip) {
       const p = pickClip();
       play(p.clip, p.timeScale ?? 1);
+    }
+    if (getOpacity) {
+      const opacity = getOpacity();
+      instance.traverse((node) => {
+        if (!(node instanceof THREE.Mesh)) return;
+        for (const material of [node.material].flat()) {
+          material.opacity = opacity;
+          material.transparent = opacity < 1;
+        }
+      });
     }
     if (root.current) afterAnimate?.(root.current, dt);
   });

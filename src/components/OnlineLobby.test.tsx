@@ -2,6 +2,7 @@
 import { joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld, leaveOnlineWorld, returnToOnlineLobby } from "@/lib/online-world";
 import { useSceneStore } from "@/store/game";
+import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
 import { SCOOTER_ID } from "@/vehicles/catalog";
 import { StrictMode, act } from "react";
@@ -104,6 +105,40 @@ describe("lobi online", () => {
     expect(host.querySelector('input[name="nickname"]')).not.toBeNull();
   });
 
+  it("menghantar pilihan rupa dalam hello dan mengingatinya apabila lobi dibuka semula", () => {
+    const send = vi.fn();
+    class FakeSocket extends EventTarget {
+      constructor() {
+        super();
+        socket = this;
+      }
+      send = send;
+      close = vi.fn();
+    }
+    let socket: FakeSocket | undefined;
+    vi.stubGlobal("WebSocket", FakeSocket);
+    localStorage.setItem("mks-online-nama", "Ali");
+    act(() => root.render(<OnlineLobby />));
+    const radio = (value: string) => host.querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`);
+    act(() => radio("perempuan")?.click());
+    act(() => radio("hijau")?.click());
+    expect(localStorage.getItem("mks-online-look")).toBe("perempuan-hijau");
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(<OnlineLobby />));
+    expect(radio("perempuan")?.checked).toBe(true);
+    expect(radio("hijau")?.checked).toBe(true);
+    const code = host.querySelector<HTMLInputElement>('input[name="code"]');
+    if (!code) throw new Error("Input kod tiada");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(code, "ABCDEF");
+      code.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    click("Sertai");
+    act(() => socket?.dispatchEvent(new Event("open")));
+    expect(JSON.parse(send.mock.calls[0][0])).toMatchObject({ t: "hello", look: "perempuan-hijau" });
+  });
+
   it("mengekalkan bilik dan soket selepas kembali dari dunia di bawah StrictMode", () => {
     class FakeSocket extends EventTarget {
       static current: FakeSocket;
@@ -118,6 +153,8 @@ describe("lobi online", () => {
     }
     vi.stubGlobal("WebSocket", FakeSocket);
     const previousScene = useSceneStore.getState();
+    const previousGame = useGameStateStore.getState();
+    previousGame.createNewGame("Solo", "perempuan-merah");
 
     function SceneView() {
       const scene = useSceneStore((state) => state.currentScene);
@@ -143,11 +180,13 @@ describe("lobi online", () => {
       });
       expect(useOnline.getState().status).toBe("dalam-bilik");
       act(() => {
-        expect(enterOnlineWorld(SCOOTER_ID, "Ali")).toBe(true);
+        expect(enterOnlineWorld(SCOOTER_ID, "Ali", "lelaki-hijau")).toBe(true);
         useSceneStore.setState({ currentScene: Scene.GAME });
       });
+      expect(useGameStateStore.getState().player?.look).toBe("lelaki-hijau");
       expect(host.querySelector('ul[aria-label="Pemain dalam bilik"]')).toBeNull();
       act(() => returnToOnlineLobby());
+      expect(useGameStateStore.getState().player?.look).toBe("perempuan-merah");
       expect(useOnline.getState().status).toBe("dalam-bilik");
       expect(FakeSocket.current.close).not.toHaveBeenCalled();
       expect(FakeSocket.current.send).toHaveBeenLastCalledWith(JSON.stringify({ t: "act", a: "lobi" }));
@@ -155,6 +194,7 @@ describe("lobi online", () => {
     } finally {
       act(() => {
         leaveOnlineWorld();
+        useGameStateStore.setState(previousGame, true);
         useSceneStore.setState(previousScene, true);
       });
     }

@@ -200,7 +200,14 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       motorGroup.localToWorld(riderScratch.pole);
       motorGroup.localToWorld(target);
       solveTwoBoneIK(...chain, target, riderScratch.pole);
-      if (mini) continue;
+      if (mini) {
+        if (bicycle && !arm) {
+          // Tukar orientasi kasut sahaja; titik sentuh pedal tidak bergerak.
+          chain[1].getWorldQuaternion(riderScratch.endRotation).invert();
+          chain[2].quaternion.copy(riderScratch.endRotation).multiply(riderScratch.motorRotation);
+        }
+        continue;
+      }
       riderScratch.endEuler.set(arm ? Math.PI / 2 : Math.PI / 2 - 0.18, arm ? -motorSteer * RIDER_STEER_ANGLE : 0, 0);
       chain[1].getWorldQuaternion(riderScratch.endRotation).invert();
       chain[2].quaternion

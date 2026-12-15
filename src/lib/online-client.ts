@@ -1,5 +1,6 @@
 import { mergePool, parcelToPacket, sameHeld } from "@/bersama/online-parcel";
 import { getWorldState, playerState, restoreWorld } from "@/components/3d/player/world-state";
+import { isLookCode } from "@/data/courier-look";
 import { type PosMessage, roundPresence, wrapHeading } from "@/online/presence";
 import {
   type ActMessage,
@@ -141,7 +142,7 @@ function start(): AbortController {
   return active;
 }
 
-export async function createRoom(name: string) {
+export async function createRoom(name: string, look?: string) {
   const active = start();
   try {
     const response = await fetch(onlineEndpoint("/bilik"), { method: "POST", signal: active.signal });
@@ -153,16 +154,16 @@ export async function createRoom(name: string) {
     if (!response.ok) throw new Error(networkError);
     const { code } = (await response.json()) as { code?: unknown };
     if (typeof code !== "string" || normaliseRoomCode(code) !== code) throw new Error(networkError);
-    if (attempt === active) connect(active, code, name);
+    if (attempt === active) connect(active, code, name, look);
   } catch {
     fail(active, networkError);
   }
 }
 
-export function joinRoom(code: string, name: string) {
+export function joinRoom(code: string, name: string, look?: string) {
   const active = start();
   const normalized = normaliseRoomCode(code);
-  if (normalized) connect(active, normalized, name);
+  if (normalized) connect(active, normalized, name, look);
   else fail(active, networkError);
 }
 
@@ -194,17 +195,23 @@ function reconcileHeld(held: readonly Parcel[]) {
 
 type Identity = ReturnType<typeof onlineIdentity>;
 
-function retryConnection(active: AbortController, code: string, name: string, identity: Identity) {
+function retryConnection(
+  active: AbortController,
+  code: string,
+  name: string,
+  look: string | undefined,
+  identity: Identity,
+) {
   if (attempt !== active) return;
   clearTimeout(timer);
   const delay = useOnline.getState().status === "dalam-bilik" ? reconnectDelay(retry++) : null;
   if (delay === null) return fail(active, networkError);
   action = undefined;
   useOnline.setState({ reconnecting: true, pending: null });
-  timer = setTimeout(() => connect(active, code, name, identity), delay);
+  timer = setTimeout(() => connect(active, code, name, look, identity), delay);
 }
 
-function connect(active: AbortController, code: string, name: string, identity = onlineIdentity()) {
+function connect(active: AbortController, code: string, name: string, look?: string, identity = onlineIdentity()) {
   if (attempt !== active) return;
   try {
     const endpoint = new URL(onlineEndpoint(`/bilik/${code}`));
@@ -217,7 +224,7 @@ function connect(active: AbortController, code: string, name: string, identity =
     const disconnected = () => {
       if (!current()) return;
       socket = undefined;
-      retryConnection(active, code, name, identity);
+      retryConnection(active, code, name, look, identity);
     };
     if (useOnline.getState().reconnecting) {
       timer = setTimeout(() => {
@@ -228,7 +235,9 @@ function connect(active: AbortController, code: string, name: string, identity =
     ws.addEventListener("open", () => {
       if (!current()) return;
       try {
-        ws.send(JSON.stringify({ t: "hello", v: PROTOCOL_VERSION, ...identity, name }));
+        ws.send(
+          JSON.stringify({ t: "hello", v: PROTOCOL_VERSION, ...identity, name, ...(isLookCode(look) ? { look } : {}) }),
+        );
       } catch {
         disconnected();
         ws.close(4000);
@@ -292,7 +301,7 @@ function connect(active: AbortController, code: string, name: string, identity =
     });
     ws.addEventListener("close", disconnected);
   } catch {
-    retryConnection(active, code, name, identity);
+    retryConnection(active, code, name, look, identity);
   }
 }
 

@@ -25,6 +25,10 @@ export function buildMiniCourierRig(worker: T.Object3D) {
     o.geometry = geometry;
   });
   const { position, skinIndex, skinWeight } = body.geometry.attributes;
+  const drawn = body.geometry.index
+    ? [...new Set(Array.from({ length: body.geometry.index.count }, (_, i) => body.geometry.index?.getX(i) ?? i))]
+    : Array.from({ length: position.count }, (_, i) => i);
+  const uv = body.geometry.attributes.uv;
   const limbs = ["arm-left", "arm-right", "leg-left", "leg-right"].map((name) => {
     const i = skeleton.bones.findIndex((bone) => bone.name === name);
     if (i < 0) throw new Error(`Tulang tiada: ${name}`);
@@ -33,7 +37,7 @@ export function buildMiniCourierRig(worker: T.Object3D) {
     const side = name.endsWith("left") ? 1 : -1;
     const axis = new T.Vector3(arm ? side : 0, arm ? 0 : -1, 0);
     const rest: { i: number; p: T.Vector3 }[] = [];
-    for (let v = 0; v < position.count; v++) {
+    for (const v of drawn) {
       if (![0, 1, 2, 3].some((j) => skinIndex.getComponent(v, j) === i && skinWeight.getComponent(v, j) > 0)) continue;
       const p = upper.worldToLocal(body.localToWorld(new T.Vector3().fromBufferAttribute(position, v)));
       if (arm) {
@@ -59,6 +63,11 @@ export function buildMiniCourierRig(worker: T.Object3D) {
     const index = skeleton.bones.length;
     skeleton.bones.push(lower);
     skeleton.boneInverses.push(lower.matrixWorld.clone().invert());
+    const tipIndex = skeleton.bones.length;
+    if (!arm) {
+      skeleton.bones.push(tip);
+      skeleton.boneInverses.push(tip.matrixWorld.clone().invert());
+    }
     let affected = 0;
     let blended = 0;
     return {
@@ -76,8 +85,9 @@ export function buildMiniCourierRig(worker: T.Object3D) {
           const upperSlot = ids.findIndex((id, j) => id === i && weights[j] > 0);
           if (upperSlot < 0) continue;
           const lowerSlot = weights.findIndex((w) => w === 0);
-          if (lowerSlot < 0 && blend < 1) continue;
-          if (blend === 1) skinIndex.setComponent(v, upperSlot, index);
+          const shoe = !arm && [2, 3].includes(Math.floor(uv.getY(v) * 4));
+          if (lowerSlot < 0 && blend < 1 && !shoe) continue;
+          if (shoe || blend === 1) skinIndex.setComponent(v, upperSlot, shoe ? tipIndex : index);
           else {
             skinIndex.setComponent(v, lowerSlot, index);
             skinWeight.setComponent(v, lowerSlot, weights[upperSlot] * blend);

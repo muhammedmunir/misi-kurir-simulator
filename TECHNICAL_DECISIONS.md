@@ -61,4 +61,10 @@
 - Kotak amber dan label biru meneruskan identiti kurier motosikal, terutama dari belakang. Geometri kotak dicantum sebagai satu mesh bernama `bicycle-crate`; ia tidak terlibat dalam muatan atau ekonomi.
 - Permukaan pelana dan pusat pemegang dibina pada sasaran IK sedia ada. Mengekalkan titik hubungan mengelakkan perubahan jangkauan kaki, tangan dan kamera.
 
+## Pelan 052: Rupa kurier Mini
+
+- Simpan rupa sebagai kod pilihan `Player.look`. Simpanan lama atau kod yang tidak sah menggunakan lelaki biru. Set Quaternius dan pekerja kilang tidak menggunakan pilihan pemain.
+- Kurier perempuan menggunakan GLB Mini sedia ada. Geometri salinan diubah sebelum ikatan IK supaya mesh asal penerima kekal utuh. Kasut mempunyai tulang hujung sendiri supaya tapak boleh diratakan ketika mengayuh tanpa mengalihkan titik sentuh pedal.
+- `hello.look` dan `RoomPlayer.look` ialah medan pilihan dalam protokol versi 1. Bandar online memaparkan GLB Mini untuk pejalan kaki terdekat mengikut had LOD, tanpa bayang. Rupa lobi disimpan berasingan daripada rupa solo. Worker perlu dideploy semula selepas merge untuk menyebarkan rupa antara pemain.
+
 *Dokumen ini dikemaskini apabila keputusan arsitektur dibuat. Setiap perubahan perlu dicatatkan di sini.*

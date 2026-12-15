@@ -44,6 +44,7 @@ export function PlayerController() {
   const riderRef = useRef<Group>(null);
   const characterSet = useCharacterSet((s) => s.id);
   const quaternius = characterSet === "quaternius";
+  const look = useGameStateStore((s) => s.player?.look);
   const activeId = useGameStateStore((s) => s.activeVehicleId);
   const bicycle = activeId === STARTER_VEHICLE_ID;
   const car = isCarLike(modelOf(activeId)?.kind);
@@ -111,6 +112,7 @@ export function PlayerController() {
           <Suspense fallback={null}>
             <CharacterGLB
               model="courier"
+              look={look}
               pickClip={pickCourierClip}
               beforeAnimate={resetParcelFor}
               afterAnimate={poseParcelFor}
@@ -193,6 +195,7 @@ export function PlayerController() {
               <Suspense fallback={null}>
                 <CharacterGLB
                   model="courier"
+                  look={look}
                   pickClip={pickRiderClip}
                   beforeAnimate={resetIK}
                   afterAnimate={poseRiderFor}

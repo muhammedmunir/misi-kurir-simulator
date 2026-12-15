@@ -1,3 +1,4 @@
+import { isLookCode } from "./courier-look";
 import { type PosMessage, REMOTE_KINDS, type RemoteKind, WORLD_BOUNDS } from "./presence";
 
 export const PROTOCOL_VERSION = 1;
@@ -10,6 +11,7 @@ export type HelloMessage = {
   playerId: string;
   secret: string;
   name: string;
+  look?: string;
 };
 export type Parcel = { id: string; tn: string; zone: string; name: string; w: number; v: number; cod: number };
 export type BoardEntry = [id: string, delivered: number, money: number];
@@ -40,7 +42,7 @@ export function actErrorText(code: ActError): string {
 
 export type ClientMessage = HelloMessage | PosMessage | ActMessage;
 export type SnapEntry = [id: string, x: number, z: number, h: number, vk: RemoteKind, s: number];
-export type RoomPlayer = { id: string; name: string };
+export type RoomPlayer = { id: string; name: string; look?: string };
 
 const errors = {
   versi: "Versi permainan tidak sepadan. Muat semula halaman.",
@@ -140,7 +142,8 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
       name.length > 64
     )
       return null;
-    return { t, v, playerId, secret, name };
+    const { look } = value as Record<string, unknown>;
+    return { t, v, playerId, secret, name, ...(isLookCode(look) ? { look } : {}) };
   } catch {
     return null;
   }
