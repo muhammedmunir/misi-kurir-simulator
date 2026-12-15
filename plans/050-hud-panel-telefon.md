@@ -1,6 +1,6 @@
 # Pelan 050 — HUD & panel telefon, kamera serah terima
 
-**Status: DILULUSKAN (2026-12-14).** Garis dasar: `master` selepas commit ini. Cawangan: `c9/050-hud-panel-telefon`.
+**Status: SIAP (`master` df95da0, 2026-12-15).** Garis dasar: `master` selepas commit ini. Cawangan: `c9/050-hud-panel-telefon`.
 
 Pelan pertama daripada audit `plans/050-audit-uiux.md`. Urutan 050 → 055 dipersetujui pemilik pada 2026-12-14.
 
@@ -144,3 +144,10 @@ Kekal tidak boleh:
 **STOP dan lapor verbatim hanya jika:**
 - kontrak bercanggah atau mustahil dipenuhi bersama (sertakan ukuran);
 - kontrak lama gagal kerana keperluan pelan ini sendiri.
+
+## Catatan semakan perancang (2026-12-15)
+
+- Pindaan D (perancang, semasa pelaksanaan): `onlineDemo` mengisi `board: []` tanpa `wallet`, kerana kontrak 047b melarang "RM" dalam demo. Kedua-dua kontrak dipenuhi tanpa pindaan kontrak.
+- Ukuran akhir: landskap dunia 79.2% / 79.3% / 76.5% (kaki/basikal/kereta); potret 86.2% / 87.2% / 84.5%; landskap online 0.820; serah-kamera inView 1, overlap 0, coverage 0 di 27 ukuran; bandar-online desktop 82 / Pixel 7 71 draw call.
+- Punca syot kosong zon 1: kamera masih di kedudukan lama selepas teleport jauh; kini dipotong terus bila > 20 m.
+- Untuk pelan kemudian: dalam syot potret, kurier berdiri di hadapan penerima dan menutup sebahagian badannya (bawa ke 052). `CameraFollow` mencipta `Vector3` dan memanggil `querySelector` setiap bingkai semasa serah terima — kecil, boleh dikemaskan bila fail itu disentuh semula.

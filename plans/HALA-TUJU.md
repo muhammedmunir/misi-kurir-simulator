@@ -49,7 +49,7 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 049b | Kamera laju tidak naik ke atas kepala, guni ikut bilangan parsel + dipeluk, teks/butang lari jujur semasa membawa barang, premis ikut jenis (kedai/kafe/klinik/bengkel/industri/flat) + papan tanda + pakaian penerima — SIAP (`master` 1f073d2), kontrak 049b lulus kedua-dua profil; produksi lulus bila mesin lapang: `plans/049b-laju-guni-premis.md` |
 | 049 | Sambung semula online (tahan muatan 60 s, `lobi`, `held`), mesej had harian, landskap/aksesibiliti — SIAP (`master` 1e34f81), gate 1–9 lulus: `plans/049-sambung-semula.md`. Seterusnya: pemilik deploy Worker (048+049) → ujian Redmi 9 → audit UI/UX penuh → pelan 050+ |
 | 050 | Audit UI/UX menyeluruh (2026-12-14) — Dipersetujui: urutan 050 HUD/panel telefon + kamera serah terima → 051 basikal → 052 pilih watak → 053 stesen minyak & EV → 054 bandar hidup → 055 menu & gudang: `plans/050-audit-uiux.md` |
-| 050a | HUD & panel telefon + kamera serah terima: SIAP pada `c9/050-hud-panel-telefon` (`a4a2609`), Gate 1–8 disahkan. Sedia untuk semakan perancang: `plans/050-hud-panel-telefon.md`. |
+| 050a | HUD & panel telefon + kamera serah terima — SIAP (`master` df95da0), Gate 1–8 lulus: `plans/050-hud-panel-telefon.md`. Seterusnya: 051 basikal |
 | 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
