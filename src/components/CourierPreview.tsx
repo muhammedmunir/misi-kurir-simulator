@@ -3,6 +3,17 @@ import { Suspense, useEffect, useRef } from "react";
 import type { Group } from "three";
 import { CharacterGLB } from "./3d/CharacterGLB";
 
+function AimCamera() {
+  const camera = useThree((s) => s.camera);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    // Pandang tengah badan (y ≈ 0.7), bukan asal: kepala tidak terpotong dan kasut masih dalam bingkai.
+    camera.lookAt(0, 0.7, 0);
+    invalidate();
+  }, [camera, invalidate]);
+  return null;
+}
+
 function Turntable({ look, still }: { look?: string; still: boolean }) {
   const figure = useRef<Group>(null);
   const elapsed = useRef(0);
@@ -36,6 +47,7 @@ export default function CourierPreview({ look, still }: { look?: string; still: 
       fallback={<p className="courier-preview__status">Pratonton tidak tersedia.</p>}
       onCreated={({ gl }) => gl.domElement.removeAttribute("data-engine")}
     >
+      <AimCamera />
       <ambientLight intensity={1.8} />
       <directionalLight position={[2, 4, 3]} intensity={2} />
       <Suspense fallback={null}>
