@@ -1,6 +1,6 @@
 # Pelan 051 — Basikal kurier: model gaya dunia dan kayuhan yang munasabah
 
-**Status: DILULUSKAN (2026-12-15).** Garis dasar: `master` selepas commit ini. Cawangan: `c9/051-basikal`.
+**Status: SIAP (2026-12-15, `master` 6e23763).** Pemilik menerima rupa basikal. Garis dasar: `master` selepas commit ini. Cawangan: `c9/051-basikal`.
 
 Pelan kedua daripada audit `plans/050-audit-uiux.md`.
 
@@ -103,3 +103,5 @@ Kekal tidak boleh:
 - **Arah kayuhan (aduan pemilik: "kenapa dia kayuh basikal terbalik").** Disahkan: roda berpusing ke hadapan tetapi engkol dilukis dengan `rotation.x = -crank` dan `bicyclePedal` memakai `y = +sin`, jadi pedal hadapan naik. Pepijat ini wujud sebelum 051 dan tidak dijaga oleh mana-mana ujian. Kontrak `051-basikal.test.ts` kini menuntut pedal hadapan turun untuk kedua-dua set basikal. `pedalGap()` memastikan kaki dan engkol yang dilukis berpusing bersama.
 - **Kontrak `serah-kamera`:** `settle` kini menuntut ≥ 3 bingkai antara dua ukuran. Sebelum ini kamera yang belum dilukis semula boleh dianggap pegun. Ini kemungkinan punca kegagalan sekali pada Pixel 7 zon 1 (lulus bila diulang); belum dibuktikan.
 - **Gate 6 (`produksi`, z=40):** perancang mengulang pada 21cc4ce bila mesin lapang: Pixel 7 lulus 2/2 (1.9m, 1.5m), desktop lulus 1/1 (2.2m). Garis dasar juga gagal semasa mesin sibuk, dan laluan ujian ini berjalan kaki tanpa basikal. Bukan regresi 051.
+- **Semakan akhir 7b815a1:** arah dibaiki dalam `bicyclePedal` dan `player/frame.ts`. Kontrak 051 lulus 8/8. Gate 1–7 lulus, kecuali HUD potret yang gagal sekali dalam suite penuh Pixel 7: kanvas belum kelihatan dalam 5 s semasa permainan dibuka. Perancang mengulang ujian HUD potret 8/8 lulus, dan menunggu kanvas kini 30 s dalam `hud-telefon.spec.ts`. Ambang HUD tidak berubah.
+- **Dibawa ke 052:** hujung kasut Mini menunduk mengikut betis semasa mengayuh.

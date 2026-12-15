@@ -65,4 +65,6 @@
 | **054 — Bandar hidup** | Isi blok kosong: taman, tempat letak kereta, gerai tepi jalan, kelompok pokok, bangku, pejalan kaki NPC dan variasi susunan blok. Kawasan pinggir diberi kampung, ladang atau kilang. Bajet draw call Pixel 7 ≤ 80. | Paling besar dan berisiko bajet. |
 | **055 — Menu & gudang kemas** | Menu utama dengan latar dunia 3D dan watak, versi sebenar, dan menu jeda yang jelas (tiada "Mula Misi" mengelirukan). Gudang lebih terang dan berisi. | Kemasan selepas dunia dan watak siap. |
 
+**Urutan dipinda (dipersetujui pemilik 2026-12-15):** 051 → 052 → 054a pejalan kaki → 054b isi kawasan kosong → 053 → 055, supaya bandar terasa hidup lebih awal.
+
 **Aset:** 050, 051, 053 dan 055 boleh dibuat dengan kod dan kit Kenney sedia ada. 052 menggunakan aset watak sedia ada. 054 mungkin memerlukan kit Kenney tambahan (contoh "City Kit (Industrial)", "Nature Kit"), yang dimuat turun oleh **pemilik** jika dipersetujui.

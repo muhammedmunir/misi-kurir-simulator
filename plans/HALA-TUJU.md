@@ -1,6 +1,6 @@
 # Hala tuju Misi Kurir Simulator
 
-Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan** pakej. Butiran setiap pakej ada dalam `plans/NNN-pakej.md` masing-masing.
+Dikemas kini: 2026-12-15, dipersetujui pemilik. Dokumen ini menetapkan **urutan** pakej. Butiran setiap pakej ada dalam `plans/NNN-pakej.md` masing-masing.
 
 ## Prinsip
 
@@ -48,9 +48,9 @@ Dikemas kini: 2026-12-06, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 049a | Kamera & watak (keutamaan pemilik sebelum 049): kamera kenderaan tidak zoom masuk, pandangan telefon menegak ≥ 9 m, titik mula tidak tertutup NPC, dinding gudang lutsinar, tangan kurier dipendekkan — SIAP (`master` 87af86b), gate 1–8 lulus: `plans/049a-kamera-watak.md` |
 | 049b | Kamera laju tidak naik ke atas kepala, guni ikut bilangan parsel + dipeluk, teks/butang lari jujur semasa membawa barang, premis ikut jenis (kedai/kafe/klinik/bengkel/industri/flat) + papan tanda + pakaian penerima — SIAP (`master` 1f073d2), kontrak 049b lulus kedua-dua profil; produksi lulus bila mesin lapang: `plans/049b-laju-guni-premis.md` |
 | 049 | Sambung semula online (tahan muatan 60 s, `lobi`, `held`), mesej had harian, landskap/aksesibiliti — SIAP (`master` 1e34f81), gate 1–9 lulus: `plans/049-sambung-semula.md`. Seterusnya: pemilik deploy Worker (048+049) → ujian Redmi 9 → audit UI/UX penuh → pelan 050+ |
-| 050 | Audit UI/UX menyeluruh (2026-12-14) — Dipersetujui: urutan 050 HUD/panel telefon + kamera serah terima → 051 basikal → 052 pilih watak → 053 stesen minyak & EV → 054 bandar hidup → 055 menu & gudang: `plans/050-audit-uiux.md` |
+| 050 | Audit UI/UX menyeluruh (2026-12-14) — Dipersetujui: urutan 050 HUD/panel telefon + kamera serah terima → 051 basikal → 052 pilih watak → 054 bandar hidup (054a pejalan kaki, 054b isi kawasan kosong) → 053 stesen minyak & EV → 055 menu & gudang (054 didahulukan, dipersetujui 2026-12-15): `plans/050-audit-uiux.md` |
 | 050a | HUD & panel telefon + kamera serah terima — SIAP (`master` df95da0), Gate 1–8 lulus: `plans/050-hud-panel-telefon.md`. Seterusnya: 051 basikal |
-| 051 | Basikal kurier: model gaya dunia, kotak penghantaran, kayuhan munasabah — Diluluskan: `plans/051-basikal.md`; C9 seterusnya |
+| 051 | Basikal kurier: model gaya dunia, kotak penghantaran, kayuhan munasabah dan arah dibetulkan — SIAP (`master` 6e23763): `plans/051-basikal.md`. Seterusnya: 052 pilih watak |
 | 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
