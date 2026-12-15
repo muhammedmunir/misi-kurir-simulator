@@ -75,7 +75,7 @@ export function advanceBicycle(wheel: number, crank: number, metres: number, set
 export function bicyclePedal(side: number, crank: number, set: BicycleSet = FULL_BICYCLE) {
   return {
     x: side * 0.15 * set.scale,
-    y: set.crank.y + side * set.crankArm * Math.sin(crank),
+    y: set.crank.y - side * set.crankArm * Math.sin(crank),
     z: set.crank.z + side * set.crankArm * Math.cos(crank),
   };
 }

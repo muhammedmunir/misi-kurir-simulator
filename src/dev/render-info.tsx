@@ -122,7 +122,7 @@ export function readPedalGap(): { left: number; right: number; crank: number } |
   const set = bicycleSetFor(true);
   const crank = playerMutable.bicycleCrank;
   // Kedudukan pedal dalam ruang kumpulan `bicycle-crank` ialah titik STATIK
-  // (crank = 0): kumpulan itu sendiri sudah diputar `rotation.x = -crank` oleh
+  // (crank = 0): kumpulan itu sendiri sudah diputar `rotation.x = crank` oleh
   // `stepPlayerFrame`, jadi `localToWorld` melakukan putaran sekali sahaja.
   // Menghantar sudut semasa ke `bicyclePedal` DAN memutar melalui kumpulan akan
   // mengukur pedal pada sudut 2c — gap palsu (0.10 m walaupun kaki di pedal).
