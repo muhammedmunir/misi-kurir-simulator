@@ -84,6 +84,23 @@ describe("051 kayuhan basikal Mini", () => {
     expect(back.crank).toBeLessThan(1);
   });
 
+  // Pindaan perancang 2026-12-15 (aduan pemilik: "kenapa dia kayuh basikal terbalik").
+  // Hadapan basikal ialah +z. Bergerak ke hadapan: pedal hadapan turun, pedal atas ke hadapan.
+  // Keselarian dengan engkol yang dilukis dijaga oleh `pedalGap()` dalam skala-mini dan basikal-gaya.
+  it("arah kayuhan ke hadapan: pedal hadapan turun, pedal atas ke hadapan, pedal belakang naik (kedua-dua set)", () => {
+    for (const set of [mini, bicycleSetFor(false)])
+      for (const side of [1, -1])
+        for (let i = 0; i < 72; i++) {
+          const c = (i / 72) * 2 * Math.PI;
+          const a = bicyclePedal(side, c, set);
+          const b = bicyclePedal(side, advanceBicycle(0, c, 0.01, set).crank, set);
+          const y = a.y - set.crank.y;
+          const z = a.z - set.crank.z;
+          // Momen putaran pada satah y-z: positif = atas → hadapan → bawah.
+          expect(y * (b.z - a.z) - z * (b.y - a.y), `sisi ${side}, sudut ${i * 5}°`).toBeGreaterThan(0);
+        }
+  });
+
   it("pedal kekal dalam jangkauan kaki Mini dan di atas tanah (041d tidak dilonggarkan)", () => {
     expect(mini.crankArm).toBeGreaterThanOrEqual(0.07);
     for (let i = 0; i < 36; i++)
