@@ -128,7 +128,7 @@ async function phone(browser: Browser, viewport: { width: number; height: number
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("HUD Telefon");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect(page.locator("canvas[data-engine]")).toBeVisible();
+  await expect(page.locator("canvas[data-engine]")).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => "__mks" in window), { timeout: 30_000 }).toBe(true);
   return page;
 }

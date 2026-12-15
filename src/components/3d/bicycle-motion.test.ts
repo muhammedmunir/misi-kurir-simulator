@@ -6,6 +6,13 @@ it("menggolek roda mengikut jarak dan engkol pada nisbah gear tetap", () => {
   expect(advanceBicycle(4, 2, 0)).toEqual({ wheel: 4, crank: 2 });
 });
 
+it("engkol Mini berputar sekali bagi setiap tiga pusingan roda", () => {
+  const mini = bicycleSetFor(true);
+  const metres = mini.radius * 3;
+  expect(advanceBicycle(0, 0, metres, mini)).toEqual({ wheel: 3, crank: 1 });
+  expect(advanceBicycle(3, 1, -metres, mini)).toEqual({ wheel: 0, crank: 0 });
+});
+
 it("meletakkan pedal bertentangan pada bulatan engkol", () => {
   const left = bicyclePedal(1, 0);
   const right = bicyclePedal(-1, 0);
@@ -14,7 +21,7 @@ it("meletakkan pedal bertentangan pada bulatan engkol", () => {
   expect(left.y).toBeCloseTo(right.y);
   expect(left.z - right.z).toBeCloseTo(0.32);
   expect(left.z - quarterTurn.z).toBeCloseTo(0.16);
-  expect(quarterTurn.y - left.y).toBeCloseTo(0.16);
+  expect(left.y - quarterTurn.y).toBeCloseTo(0.16);
 });
 
 it("set Mini: geometri sendiri (041d) — roda lebih besar, pelana/engkol/pemegang lebih rendah", () => {
@@ -57,7 +64,7 @@ it("pedal Mini kekal bertentangan pada bulatan engkol setnya sendiri", () => {
   expect(left.x).toBe(-right.x);
   expect(left.y).toBeCloseTo(right.y);
   expect(left.z - right.z).toBeCloseTo(2 * mini.crankArm, 6);
-  expect(quarterTurn.y - left.y).toBeCloseTo(mini.crankArm, 6);
+  expect(left.y - quarterTurn.y).toBeCloseTo(mini.crankArm, 6);
   // Set biasa kekal seperti dahulu.
   expect(bicyclePedal(1, 0).z - bicyclePedal(1, Math.PI / 2).z).toBeCloseTo(0.16, 6);
 });

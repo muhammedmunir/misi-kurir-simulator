@@ -242,7 +242,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
       const { bicycleWheel: wheel, bicycleCrank: crank } = s;
       for (const name of ["bicycle-rear-wheel", "bicycle-front-wheel", "bicycle-crank"]) {
         const part = motorGroup.getObjectByName(name);
-        if (part) part.rotation.x = name === "bicycle-crank" ? -crank : wheel;
+        if (part) part.rotation.x = name === "bicycle-crank" ? crank : wheel;
       }
     }
     if (steering) steering.rotation.y = s.onFoot ? 0 : -s.motorSteer * RIDER_STEER_ANGLE;

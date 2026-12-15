@@ -134,6 +134,12 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 |------|--------|---------|
 | HUD telefon, panel dan kamera (050) | Tested | Gate 1–8 disahkan pada `c9/050-hud-panel-telefon`: suite Chromium desktop dan emulasi Pixel 7, preview Pages, online tempatan dan matriks tangkapan skrin. Sedia untuk semakan perancang. |
 
+## Basikal kurier Mini
+
+| Ciri | Status | Catatan |
+|------|--------|---------|
+| Basikal kurier Mini (051) | Implemented | Model blok dengan kotak hiasan dan kayuhan berdasarkan jarak. Sasaran IK pelana, hendal dan pedal dikekalkan. Penerimaan rupa oleh pemilik masih diperlukan. |
+
 ## Sambung semula online
 
 | Ciri | Status | Catatan |

@@ -68,13 +68,14 @@ export function bicycleSetFor(mini: boolean): BicycleSet {
 
 export function advanceBicycle(wheel: number, crank: number, metres: number, set: BicycleSet = FULL_BICYCLE) {
   const turn = metres / set.radius;
-  return { wheel: (wheel + turn) % (2 * Math.PI), crank: (crank + turn / 2) % (2 * Math.PI) };
+  const crankRatio = set === MINI_BICYCLE_SET ? 1 / 3 : 1 / 2;
+  return { wheel: (wheel + turn) % (2 * Math.PI), crank: (crank + turn * crankRatio) % (2 * Math.PI) };
 }
 
 export function bicyclePedal(side: number, crank: number, set: BicycleSet = FULL_BICYCLE) {
   return {
     x: side * 0.15 * set.scale,
-    y: set.crank.y + side * set.crankArm * Math.sin(crank),
+    y: set.crank.y - side * set.crankArm * Math.sin(crank),
     z: set.crank.z + side * set.crankArm * Math.cos(crank),
   };
 }
