@@ -211,18 +211,33 @@
 
 @media (orientation: landscape) and (max-height: 400px) {
   .new-courier {
-    padding-block: 8px;
+    padding-block: 4px;
   }
   .new-courier__header {
-    margin-bottom: 6px;
+    margin-bottom: 2px;
   }
+  /* Nama dan "Mula Misi" berkongsi satu barso: jimat 44 px supaya butang muat tanpa skrol.
+     Kawasan sentuh kekal >= 44 px dan pratonton >= 120 px. */
   .new-courier__controls {
-    gap: 6px;
+    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
   }
   .new-courier__controls .look-picker {
     gap: 4px;
+    grid-column: 1 / -1;
   }
   .new-courier__controls .look-options legend {
-    margin-bottom: 2px;
+    margin-bottom: 0;
+  }
+  .new-courier__name {
+    gap: 2px;
+    grid-column: 1;
+  }
+  .new-courier__error {
+    grid-column: 1 / -1;
+  }
+  .new-courier__start {
+    grid-column: 2;
   }
 }
