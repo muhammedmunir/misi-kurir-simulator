@@ -1,0 +1,228 @@
+.look-picker {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.look-options {
+  min-width: 0;
+  border: 0;
+  color-scheme: dark;
+}
+
+.look-options legend {
+  margin-bottom: 6px;
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.look-options__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.look-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 1px solid #67677a;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.look-choice input {
+  flex: none;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.look-choice:has(input:checked) {
+  border-color: var(--color-primary);
+}
+.look-choice:hover {
+  background: var(--color-surface-elevated);
+}
+.look-choice:active {
+  background: #333344;
+}
+.look-choice:has(input:focus-visible),
+.new-courier button:focus-visible,
+.new-courier input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.look-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1px solid #e8e8f0;
+  border-radius: 2px;
+}
+
+.look-swatch--biru {
+  background: #3064bc;
+}
+.look-swatch--hijau {
+  background: #388b4a;
+}
+.look-swatch--merah {
+  background: #bb4545;
+}
+
+.new-courier {
+  height: 100%;
+  overflow-y: auto;
+  padding: clamp(12px, 4vw, 24px);
+  background: var(--color-bg);
+}
+
+.new-courier__header,
+.new-courier__form {
+  width: min(100%, 680px);
+  margin-inline: auto;
+}
+
+.new-courier__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.new-courier__back {
+  min-height: 44px;
+  padding: 0 12px;
+  background: var(--color-surface-elevated);
+  border-radius: var(--radius-sm);
+}
+
+.new-courier__header h2 {
+  font-size: clamp(1.125rem, 4vw, 1.5rem);
+}
+.new-courier__form {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+}
+.new-courier__controls {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.new-courier__name {
+  display: grid;
+  gap: 4px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.new-courier__name input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #67677a;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.new-courier__name input::placeholder {
+  color: #a7a7bb;
+}
+.new-courier__error {
+  color: #ff8d8d;
+  font-size: 0.875rem;
+}
+.new-courier__start {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--color-bg);
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.new-courier__start:hover {
+  background: #ffb83b;
+}
+.new-courier__start:active {
+  background: var(--color-primary-strong);
+}
+.new-courier__back:hover {
+  background: #333344;
+}
+.new-courier__back:active {
+  background: #414157;
+}
+.new-courier button:disabled {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+.courier-settings {
+  margin-block: 24px;
+}
+.courier-settings h3 {
+  margin-bottom: 10px;
+  color: var(--color-text);
+  font-size: 1rem;
+}
+.courier-settings [role="alert"] {
+  margin-top: 8px;
+  color: #ff8d8d;
+}
+
+.courier-preview {
+  display: grid;
+  place-items: center;
+  position: relative;
+  height: clamp(146px, 26dvh, 252px);
+  min-width: 120px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.courier-preview__status {
+  padding: 12px;
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+@media (min-width: 680px), (orientation: landscape) and (min-width: 560px) {
+  .new-courier__form:has(.courier-preview) {
+    grid-template-columns: minmax(120px, 0.85fr) minmax(0, 1.15fr);
+  }
+  .courier-preview {
+    height: clamp(150px, 62dvh, 320px);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 400px) {
+  .new-courier {
+    padding-block: 8px;
+  }
+  .new-courier__header {
+    margin-bottom: 6px;
+  }
+  .new-courier__controls {
+    gap: 6px;
+  }
+  .new-courier__controls .look-picker {
+    gap: 4px;
+  }
+  .new-courier__controls .look-options legend {
+    margin-bottom: 2px;
+  }
+}

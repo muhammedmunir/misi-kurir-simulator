@@ -1,129 +1,124 @@
+import { courierLookOf } from "@/data/courier-look";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
-import { useState } from "react";
+import { Component, type ReactNode, Suspense, lazy, useEffect, useState } from "react";
+import { useCharacterSet } from "./3d/character-style";
 import { SOLO_START } from "./3d/player/new-game-start";
-import { restoreWorld } from "./3d/player/world-state";
+import { CourierLookPicker } from "./CourierLookPicker";
+
+const CourierPreview = lazy(() => import("./CourierPreview"));
+
+class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? (
+      <p className="courier-preview__status">Pratonton tidak tersedia. Anda masih boleh memilih watak.</p>
+    ) : (
+      this.props.children
+    );
+  }
+}
 
 export function LoadSavePanel() {
   const navigate = useSceneStore((s) => s.navigate);
-  const { createNewGame } = useGameStateStore();
+  const createNewGame = useGameStateStore((s) => s.createNewGame);
+  const reduceMotion = useGameStateStore((s) => s.settings.reducedMotion);
+  const mini = useCharacterSet((s) => s.id === "mini");
+  const [systemStill, setSystemStill] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [playerName, setPlayerName] = useState("");
   const [nameError, setNameError] = useState("");
+  const [look, setLook] = useState<string>();
+  const [starting, setStarting] = useState(false);
+  const appearance = courierLookOf(look);
 
-  function handleNewGame() {
-    if (!playerName.trim()) {
-      setNameError("Sila masukkan nama kurier");
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setSystemStill(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  async function handleNewGame() {
+    const name = playerName.trim();
+    if (starting) return;
+    if (name.length < 2) {
+      setNameError(name.length ? "Nama mestilah sekurang-kurangnya 2 aksara" : "Sila masukkan nama kurier");
       return;
     }
-    if (playerName.trim().length < 2) {
-      setNameError("Nama mestilah sekurang-kurangnya 2 aksara");
-      return;
+    setStarting(true);
+    try {
+      const { restoreWorld } = await import("./3d/player/world-state");
+      restoreWorld(SOLO_START);
+      createNewGame(name, mini ? look : undefined);
+      navigate(Scene.GAME);
+    } catch {
+      setNameError("Misi tidak dapat dimulakan. Cuba lagi.");
+      setStarting(false);
     }
-    restoreWorld(SOLO_START);
-    createNewGame(playerName.trim());
-    // No tutorial scene exists yet; go straight into the game.
-    navigate(Scene.GAME);
   }
 
   return (
-    <div
-      className="panel"
-      style={{
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        background: "rgba(10, 10, 15, 0.95)",
-        padding: "24px",
-      }}
-    >
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", marginBottom: "24px" }}>
-        <button
-          type="button"
-          onClick={() => navigate(Scene.MENU)}
-          style={{
-            padding: "8px 12px",
-            background: "rgba(255,255,255,0.1)",
-            borderRadius: "8px",
-            marginRight: "12px",
-            color: "#e8e8f0",
-          }}
-        >
-          ← Kembali
+    <div className="panel new-courier">
+      <header className="new-courier__header">
+        <button type="button" className="new-courier__back" disabled={starting} onClick={() => navigate(Scene.MENU)}>
+          Kembali
         </button>
-        <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Muat / Simpan</h2>
-      </div>
-
-      {/* New game */}
-      <div style={{ marginBottom: "32px" }}>
-        <h3 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "12px" }}>Permainan Baru</h3>
-        <input
-          type="text"
-          placeholder="Nama kurier..."
-          value={playerName}
-          onChange={(e) => {
-            setPlayerName(e.target.value);
-            setNameError("");
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") handleNewGame();
-          }}
-          style={{
-            width: "100%",
-            padding: "12px 16px",
-            background: "rgba(255,255,255,0.05)",
-            border: "1px solid rgba(255,255,255,0.15)",
-            borderRadius: "10px",
-            color: "#e8e8f0",
-            fontSize: "16px",
-            outline: "none",
-            marginBottom: nameError ? "8px" : "0",
-          }}
-        />
-        {nameError && (
-          <p style={{ color: "#ef4444", fontSize: "13px", margin: "0 0 0 0", marginTop: "4px" }}>{nameError}</p>
+        <h2>Permainan Baru</h2>
+      </header>
+      <form
+        className="new-courier__form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void handleNewGame();
+        }}
+      >
+        {mini && !starting && (
+          <div
+            className="courier-preview"
+            role="img"
+            aria-label={`Pratonton watak: ${appearance.model}, seragam ${appearance.color}`}
+          >
+            <PreviewBoundary>
+              <Suspense fallback={<p className="courier-preview__status">Memuatkan pratonton…</p>}>
+                <CourierPreview look={look} still={reduceMotion || systemStill} />
+              </Suspense>
+            </PreviewBoundary>
+          </div>
         )}
-        <button
-          type="button"
-          onClick={handleNewGame}
-          style={{
-            width: "100%",
-            padding: "14px",
-            background: "linear-gradient(135deg, #f59e0b, #d97706)",
-            borderRadius: "10px",
-            color: "#000",
-            fontWeight: 700,
-            fontSize: "16px",
-            marginTop: "8px",
-            cursor: "pointer",
-          }}
-        >
-          Mula Misi
-        </button>
-      </div>
-
-      {/* Save slots */}
-      <div>
-        <h3 style={{ fontSize: "16px", fontWeight: 600, marginBottom: "12px" }}>Slot Simpan</h3>
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          {["Slot 1", "Slot 2", "Slot 3"].map((slot) => (
-            <div
-              key={slot}
-              style={{
-                padding: "12px 16px",
-                background: "rgba(255,255,255,0.03)",
-                border: "1px solid rgba(255,255,255,0.1)",
-                borderRadius: "10px",
-                color: "#555570",
-                fontSize: "14px",
+        <div className="new-courier__controls">
+          {mini && <CourierLookPicker value={look} onChange={setLook} />}
+          <label className="new-courier__name">
+            Nama kurier
+            <input
+              type="text"
+              placeholder="Nama kurier..."
+              value={playerName}
+              disabled={starting}
+              aria-invalid={nameError ? true : undefined}
+              aria-describedby={nameError ? "new-courier-error" : undefined}
+              onChange={(e) => {
+                setPlayerName(e.target.value);
+                setNameError("");
               }}
-            >
-              {slot} — Kosong
-            </div>
-          ))}
+            />
+          </label>
+          {nameError && (
+            <p id="new-courier-error" className="new-courier__error" role="alert">
+              {nameError}
+            </p>
+          )}
+          <button type="submit" className="new-courier__start" disabled={starting}>
+            {starting ? "Memulakan misi…" : "Mula Misi"}
+          </button>
         </div>
-      </div>
+      </form>
     </div>
   );
 }
