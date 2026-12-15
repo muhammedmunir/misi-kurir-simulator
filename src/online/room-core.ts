@@ -53,7 +53,10 @@ export class RoomCore {
   }
 
   players(): RoomPlayer[] {
-    return Array.from(this.sockets.values(), (id) => ({ id, name: this.known.get(id)?.name ?? "" }));
+    return Array.from(this.sockets.values(), (id) => {
+      const player = this.known.get(id);
+      return { id, name: player?.name ?? "", ...(player?.look ? { look: player.look } : {}) };
+    });
   }
 
   allow(socket: string, now: number): boolean {
@@ -79,7 +82,9 @@ export class RoomCore {
     if (known && known.hash !== hash) return reject("kunci-salah");
     const previous = [...this.sockets].find(([, playerId]) => playerId === id)?.[0];
     if (!previous && this.sockets.size >= MAX_ROOM_PLAYERS) return reject("bilik-penuh");
-    this.known.set(id, { id, name, hash });
+    const { look } = msg;
+    const player = { id, name, ...(look ? { look } : {}) };
+    this.known.set(id, { ...player, hash });
     this.emptySince = null;
     if (previous) {
       this.sockets = new Map(
@@ -94,8 +99,8 @@ export class RoomCore {
     ];
     const others = [...this.sockets.keys()].filter((key) => key !== socket);
     if (previous) out.push({ to: [previous], msg: { t: "err", code: "diganti" } });
-    if (others.length && (!previous || known?.name !== name)) {
-      out.push({ to: others, msg: { t: "join", player: { id, name } } });
+    if (others.length && (!previous || known?.name !== name || known?.look !== look)) {
+      out.push({ to: others, msg: { t: "join", player } });
     }
     return { ok: true, out, close: previous ? [previous] : [] };
   }

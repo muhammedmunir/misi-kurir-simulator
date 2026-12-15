@@ -25,12 +25,12 @@ let solo:
     }
   | undefined;
 
-export function enterOnlineWorld(vehicleId: string, name = "Pemain online"): boolean {
+export function enterOnlineWorld(vehicleId: string, name = "Pemain online", look?: string): boolean {
   const vehicle = newGameVehicles().vehicles.find(({ id }) => id === vehicleId);
   if (!vehicle || solo || useOnline.getState().reconnecting) return false;
   solo = { game: useGameStateStore.getState(), delivery: useDeliveryStore.getState(), world: getWorldState() };
   useOnlineWorld.setState({ active: true, vehicleId });
-  solo.game.createNewGame(name);
+  solo.game.createNewGame(name, look);
   useGameStateStore.setState({
     vehicles: [{ ...vehicle, owned: true }],
     activeVehicleId: vehicleId,

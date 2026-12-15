@@ -1,3 +1,4 @@
+import { isLookCode } from "@/data/courier-look";
 import { createRoom, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
@@ -7,9 +8,12 @@ import { useSceneStore } from "@/store/game";
 import { Scene } from "@/types/scene";
 import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
+import { useCharacterSet } from "./3d/character-style";
+import { CourierLookPicker } from "./CourierLookPicker";
 import "./online-lobby.css";
 
 const nameKey = "mks-online-nama";
+const lookKey = "mks-online-look";
 
 export function OnlineLobby() {
   const navigate = useSceneStore((state) => state.navigate);
@@ -19,6 +23,15 @@ export function OnlineLobby() {
       return localStorage.getItem(nameKey) ?? "";
     } catch {
       return "";
+    }
+  });
+  const mini = useCharacterSet((s) => s.id === "mini");
+  const [look, setLook] = useState(() => {
+    try {
+      const stored = localStorage.getItem(lookKey);
+      return isLookCode(stored) ? stored : undefined;
+    } catch {
+      return undefined;
     }
   });
   const [vehicleId, setVehicleId] = useState(SCOOTER_ID);
@@ -61,8 +74,8 @@ export function OnlineLobby() {
       return;
     }
     setValidation(undefined);
-    if (join && normalized) joinRoom(normalized, cleaned);
-    else void createRoom(cleaned);
+    if (join && normalized) joinRoom(normalized, cleaned, mini ? look : undefined);
+    else void createRoom(cleaned, mini ? look : undefined);
   }
 
   async function copyCode() {
@@ -132,8 +145,8 @@ export function OnlineLobby() {
               className="online-lobby__primary"
               disabled={reconnecting}
               onClick={() => {
-                if (enterOnlineWorld(vehicleId, players.find((player) => player.id === you)?.name))
-                  navigate(Scene.GAME);
+                const self = players.find((player) => player.id === you);
+                if (enterOnlineWorld(vehicleId, self?.name, mini ? look : undefined)) navigate(Scene.GAME);
               }}
             >
               Masuk bandar
@@ -166,6 +179,21 @@ export function OnlineLobby() {
                   setValidation(undefined);
                 }}
               />
+              {mini && (
+                <fieldset disabled={connecting}>
+                  <CourierLookPicker
+                    value={look}
+                    onChange={(code) => {
+                      setLook(code);
+                      try {
+                        localStorage.setItem(lookKey, code);
+                      } catch {
+                        // Pilihan sesi ini masih boleh digunakan tanpa storan.
+                      }
+                    }}
+                  />
+                </fieldset>
+              )}
               <button
                 type="button"
                 className="online-lobby__primary"

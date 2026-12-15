@@ -26,6 +26,7 @@ export function remoteColor(id: string): string {
 export type VisibleRemote = {
   id: string;
   name: string;
+  look?: string;
   x: number;
   z: number;
   vk: RemoteKind;
