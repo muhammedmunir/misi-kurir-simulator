@@ -97,3 +97,9 @@ Kekal tidak boleh:
 **Rupa tidak boleh diuji sepenuhnya oleh kontrak.** Perancang menunjukkan tangkapan Gate 8 kepada pemilik sebelum merge.
 
 **STOP dan lapor verbatim hanya jika** kontrak bercanggah atau mustahil dipenuhi bersama (sertakan ukuran).
+
+## Pindaan perancang selepas semakan 21cc4ce (2026-12-15)
+
+- **Arah kayuhan (aduan pemilik: "kenapa dia kayuh basikal terbalik").** Disahkan: roda berpusing ke hadapan tetapi engkol dilukis dengan `rotation.x = -crank` dan `bicyclePedal` memakai `y = +sin`, jadi pedal hadapan naik. Pepijat ini wujud sebelum 051 dan tidak dijaga oleh mana-mana ujian. Kontrak `051-basikal.test.ts` kini menuntut pedal hadapan turun untuk kedua-dua set basikal. `pedalGap()` memastikan kaki dan engkol yang dilukis berpusing bersama.
+- **Kontrak `serah-kamera`:** `settle` kini menuntut ≥ 3 bingkai antara dua ukuran. Sebelum ini kamera yang belum dilukis semula boleh dianggap pegun. Ini kemungkinan punca kegagalan sekali pada Pixel 7 zon 1 (lulus bila diulang); belum dibuktikan.
+- **Gate 6 (`produksi`, z=40):** perancang mengulang pada 21cc4ce bila mesin lapang: Pixel 7 lulus 2/2 (1.9m, 1.5m), desktop lulus 1/1 (2.2m). Garis dasar juga gagal semasa mesin sibuk, dan laluan ujian ini berjalan kaki tanpa basikal. Bukan regresi 051.

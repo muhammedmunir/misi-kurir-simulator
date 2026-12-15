@@ -138,6 +138,10 @@ async function settle(page: Page, zone: string) {
   let last = await sample();
   for (let i = 0; i < 60; i++) {
     await page.waitForTimeout(400);
+    // Pindaan perancang 2026-12-15: tanpa bingkai baharu, kamera yang tersekat kelihatan "pegun" (mesin sibuk).
+    await page.evaluate(async () => {
+      for (let f = 0; f < 3; f++) await new Promise((done) => requestAnimationFrame(done));
+    });
     const now = await sample();
     const cam = Math.hypot(now[0] - last[0], now[1] - last[1], now[2] - last[2]);
     const recv = Math.max(Math.abs(now[3] - last[3]), Math.abs(now[4] - last[4]), Math.abs(now[5] - last[5]));
