@@ -5,8 +5,8 @@ Dikemas kini: 2026-12-15, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 ## Prinsip
 
 1. **Hidupkan permainan dulu, kemudian kemas kini sedikit demi sedikit.** Ciri baharu menunggu sehingga orang sebenar sudah bermain.
-2. **Satu pakej pada satu masa.** C9 melaksanakan satu pakej dari mula hingga akhir. Pakej seterusnya tidak ditambah ke tengah pakej yang sedang berjalan.
-3. **Satu gaya seni untuk semua:** ikut gaya dunia (low-poly Kenney, warna rata).
+2. **Satu pakej pada satu masa.** maxgen CLI melaksanakan semua logik; Codex (6.3 Astra medium) melaksanakan semua rupa (UI/UX, model 3D, dunia) selepas kuotanya kembali, tanpa mengubah logik. Claude merancang dan menyemak paling akhir. Pakej seterusnya tidak ditambah ke tengah pakej yang sedang berjalan.
+3. **Satu gaya seni untuk semua:** separa realistik (dipersetujui 2026-12-15, menggantikan low-poly Kenney): bentuk lebih terperinci, bahan logam/kaca/cat, cahaya dan bayang lebih baik, dan tetap lancar di Redmi 9. Codex bermula dengan satu sudut contoh untuk kelulusan pemilik. Sehingga itu, kerja baharu mengguna semula aset dan komponen sedia ada.
 4. **Bahasa Melayu Malaysia** dalam semua teks paparan. Istilah tetap ada dalam glosari Pelan 037.
 5. **Simpanan pemain tidak pernah hilang.** Medan baharu sentiasa pilihan, dan `SAVE_VERSION` kekal 1 selagi boleh.
 
@@ -51,9 +51,30 @@ Dikemas kini: 2026-12-15, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 050 | Audit UI/UX menyeluruh (2026-12-14) — Dipersetujui: urutan 050 HUD/panel telefon + kamera serah terima → 051 basikal → 052 pilih watak → 054 bandar hidup (054a pejalan kaki, 054b isi kawasan kosong) → 053 stesen minyak & EV → 055 menu & gudang (054 didahulukan, dipersetujui 2026-12-15): `plans/050-audit-uiux.md` |
 | 050a | HUD & panel telefon + kamera serah terima — SIAP (`master` df95da0), Gate 1–8 lulus: `plans/050-hud-panel-telefon.md`. Seterusnya: 051 basikal |
 | 051 | Basikal kurier: model gaya dunia, kotak penghantaran, kayuhan munasabah dan arah dibetulkan — SIAP (`master` 6e23763): `plans/051-basikal.md`. Seterusnya: 052 |
-| 052 | Pilih watak (lelaki/perempuan), warna seragam, pratonton, simpanan dan online — Pembetulan selepas semakan perancang: `plans/052-pilih-watak.md` |
+| 052 | Pilih watak (lelaki/perempuan), warna seragam, pratonton, simpanan dan online — SIAP (`master` 20cffbc): `plans/052-pilih-watak.md` |
 | 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
+
+## Urutan semasa (dipersetujui pemilik 2026-12-15)
+
+Menggantikan urutan 054 → 053 → 055 dalam baris 050.
+
+| Giliran | Pelan maxgen (logik) | Isi |
+|---|---|---|
+| 1 | 052b | Simpanan: sahkan sebelum ditindih, butang menu yang betul, slot watak online |
+| 2 | 054a | Pejalan kaki |
+| 3 | 053a | Logik stesen minyak dan EV (RM10, RM20, penuh) |
+| 4 | 056 | Bunyi |
+| 5 | 057 | Kerjaya kurier |
+| 6 | 059 | Kerosakan dan servis |
+| 7 | 060 | Imbangan ekonomi |
+| 8 | 061 | Jenis kerja baharu |
+| 9 | 062 | Online lebih lengkap |
+| 10 | 063 | Perniagaan sendiri |
+| 11 | 058 | Main luar talian |
+| 12 | 064 | Prestasi dan kestabilan |
+
+**Codex (rupa, selepas kuota kembali):** satu sudut contoh → stesen minyak dan EV → bangunan, jalan dan kawasan kosong → kenderaan dan watak → menu, gudang dan panel.
 
 ## Senarai idea (belum dijadualkan)
 

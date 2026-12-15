@@ -1,6 +1,6 @@
 # Pelan 052 — Pilih watak: lelaki atau perempuan, dan warna seragam
 
-**Status: pembetulan selepas semakan (2026-12-15).** Garis dasar: `master` selepas commit kelulusan. Cawangan: `c9/052-pilih-watak`.
+**Status: SIAP (2026-12-15, `master` 20cffbc).** Garis dasar: `master` selepas commit kelulusan. Cawangan: `c9/052-pilih-watak`.
 
 Pelan ketiga daripada audit `plans/050-audit-uiux.md`.
 
