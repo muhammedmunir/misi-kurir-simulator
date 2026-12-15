@@ -888,18 +888,206 @@ select {
 
 @media (orientation: landscape) and (max-height: 500px) {
   body:has(.online-room-bar) .nav-hud {
-    top: calc(104px + env(safe-area-inset-top));
+    top: calc(58px + env(safe-area-inset-top));
+  }
+
+  .online-room-bar {
+    justify-content: flex-start;
+    inset-inline-start: auto;
+    border-radius: 0 0 0 6px;
+    padding-block: 2px;
   }
 
   .online-room-board {
     position: fixed;
-    inset: calc(156px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto auto;
+    inset: calc(52px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto auto;
     width: min(40vw, 16rem);
     box-sizing: border-box;
     padding: 8px 10px 8px 24px;
     border: 1px solid #9298a3;
     border-radius: 6px;
     background: #15171d;
+  }
+}
+
+/* Jalur kerja memberi keutamaan kepada dunia; bingkai gelap menstabilkan kontras di atas jalan. */
+@media (max-width: 959px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  .hud-bottom {
+    padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+      max(8px, env(safe-area-inset-left)) !important;
+    background: #15171d !important;
+    width: fit-content;
+    box-sizing: border-box;
+    align-items: center !important;
+    gap: 2px 12px;
+    flex-wrap: wrap;
+  }
+
+  .hud-bottom__status,
+  .hud-bottom__task {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 8px;
+    min-width: 0;
+    max-width: 100% !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: none !important;
+  }
+
+  .hud-bottom__status p,
+  .hud-bottom__task p {
+    margin: 0 !important;
+  }
+
+  .hud-bottom__mode {
+    color: var(--color-text) !important;
+    font-weight: 700;
+  }
+
+  .hud-bottom__status .hud-stamina {
+    padding: 2px 4px;
+    margin: 0;
+  }
+
+  .hud-bottom__status .hud-stamina meter {
+    max-width: 56px;
+  }
+
+  .hud-bottom__detail {
+    color: #a9aec0 !important;
+  }
+
+  .wh-panel .wh-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .touch-controls .touch-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 959px) and (orientation: portrait) {
+  .hud-bottom {
+    flex-direction: column;
+    align-items: start !important;
+    max-width: calc(100% - 16px);
+    left: max(8px, env(safe-area-inset-left)) !important;
+    bottom: max(4px, env(safe-area-inset-bottom)) !important;
+    border-radius: 6px;
+  }
+
+  .hud-bottom__hint,
+  .hud-stamina__hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .hud-stamina__hint:has(output:not(:empty)) {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+  }
+
+  .minimap {
+    width: 72px;
+    height: 72px;
+  }
+
+  .touch-controls .touch-buttons {
+    align-items: end;
+    gap: 8px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .hud-bottom {
+    left: max(8px, env(safe-area-inset-left)) !important;
+    right: max(8px, env(safe-area-inset-right)) !important;
+    bottom: max(4px, env(safe-area-inset-bottom)) !important;
+    border-radius: 6px;
+  }
+
+  .hud-bottom__hint,
+  .hud-bottom__detail,
+  .hud-stamina__hint,
+  .hud-top__save-icon {
+    display: none;
+  }
+
+  .hud-top {
+    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px
+      max(8px, env(safe-area-inset-left));
+  }
+
+  .minimap {
+    width: 70px;
+    height: 70px;
+  }
+
+  .wh-panel[aria-label="Gudang: meja isihan"] {
+    width: min(calc(100% - 16px), 760px);
+    max-height: calc(100dvh - 4px);
+    gap: 4px;
+    padding-block: 6px max(6px, env(safe-area-inset-bottom));
+  }
+
+  .wh-panel[aria-label="Gudang: meja isihan"] .wh-panel__head {
+    padding-block: 0;
+  }
+
+  .wh-panel[aria-label="Gudang: meja isihan"] .wh-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 224px), 1fr));
+    gap: 4px;
+  }
+
+  .wh-panel[aria-label="Gudang: meja isihan"] .wh-row {
+    padding: 2px 8px;
+    gap: 6px;
+  }
+}
+
+/* Sembunyikan lapisan permainan semasa panel mengambil alih fokus pada telefon. */
+@media (max-width: 959px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+  body:has(
+      .wh-panel:is(
+          [aria-label="Gudang: meja isihan"],
+          [aria-labelledby="fuel-title"],
+          [aria-label="Panel Serah Terima"],
+          [aria-label="Stesen cas"],
+          [aria-label="Stesen tukar bateri"]
+        )
+    )
+    :is(.hud-top, .hud-bottom, .touch-controls, .minimap, .nav-hud, .mission-notice, .online-room-bar) {
+    display: none !important;
+  }
+
+  .wh-panel[aria-label="Panel Serah Terima"] {
+    max-height: 54dvh;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .wh-panel[aria-label="Panel Serah Terima"] {
+    inset: auto max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) auto;
+    transform: none;
+    margin: 0;
+    width: min(44%, 360px);
+    max-height: calc(100dvh - 16px);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
   }
 }
 

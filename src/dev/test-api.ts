@@ -232,14 +232,21 @@ export function createTestApi(): MksTestApi {
         const [x, z] = positions[i];
         return [id, ONLINE_SPAWN.x + x, ONLINE_SPAWN.z + z, 0, REMOTE_KINDS[i % REMOTE_KINDS.length], 0];
       });
-      useOnline.setState({ code: "DEMO", players: [{ id: "demo-self", name: "Pemain online" }, ...players] });
+      const you = "demo-self";
+      const roster = [{ id: you, name: "Pemain online" }, ...players];
+      useOnline.setState({
+        code: "DEMO",
+        you,
+        players: roster,
+        board: [],
+      });
       receiveSnapshot(entries);
       const interval = window.setInterval(() => receiveSnapshot(entries), 500);
       const unsubscribe = useOnlineWorld.subscribe(({ active }) => {
         if (active) return;
         window.clearInterval(interval);
         unsubscribe();
-        useOnline.setState({ code: null, players: [] });
+        useOnline.setState({ code: null, you: null, players: [], board: null, wallet: null });
       });
       useSceneStore.setState({ currentScene: Scene.GAME, nextScene: null, isTransitioning: false });
     },

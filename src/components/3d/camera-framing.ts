@@ -4,6 +4,16 @@ const MAX_DISTANCE = 16;
 const MIN_WIDTH = 9;
 const CAMERA_SPEED_PULLBACK = 2;
 
+type ScreenBox = { left: number; right: number; top: number; bottom: number };
+
+export function handoverAim(width: number, height: number, panel: ScreenBox | null) {
+  if (!panel || width <= 0 || height <= 0) return { x: 0, y: 0 };
+  const left = Math.max(0, panel.left) / width;
+  const above = Math.max(0, panel.top) / height;
+  const toSide = panel.right - panel.left < width * 0.7 && left >= 0.35;
+  return toSide ? { x: left - 1, y: 0 } : { x: 0, y: 1 - above };
+}
+
 export function vehicleFollow(base: number, speed: number, maxSpeed: number, trackRate: number) {
   return {
     distance: base + CAMERA_SPEED_PULLBACK * Math.min(speed / maxSpeed, 1),

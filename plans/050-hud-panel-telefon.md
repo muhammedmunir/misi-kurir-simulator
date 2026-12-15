@@ -84,7 +84,7 @@ Tangkapan bukti: `.playwright-mcp/plan-050-bukti/` (tidak di-commit).
 
 ## D — Online landskap
 
-- `__mks.onlineDemo(n)` (DEV) turut mengisi `board` dan `wallet` dengan nilai demo, supaya bar demo sama seperti bilik sebenar.
+- `__mks.onlineDemo(n)` (DEV) mengisi `board: []` tanpa menetapkan `wallet`. Butang `Papan bilik` tersedia dan baris memaparkan `Menunggu kiraan` tanpa wang, selaras dengan kontrak 047b (`bandar-online-bajet`).
 - Papan bilik terbuka tidak bertindih `.touch-btn`. Bar bilik dipadatkan; dunia kelihatan ≥ 65% (papan tertutup).
 
 ## E — Kamera serah terima (`CameraFollow.tsx`, `handoverShot`)

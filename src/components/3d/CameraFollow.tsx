@@ -8,7 +8,7 @@ import { useLayoutEffect, useRef } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./PlayerController";
 import { cameraObstacles, containing, occluders } from "./camera-collision";
-import { followFraming, vehicleFollow } from "./camera-framing";
+import { followFraming, handoverAim, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { getCameraOverride } from "./camera-override";
 
@@ -103,8 +103,6 @@ export function CameraFollow() {
     const camTargetX = target.x - Math.sin(heading) * offset;
     const camTargetZ = target.z - Math.cos(heading) * offset;
 
-    // Redaman eksponen: hasil sama tanpa mengira FPS (30 atau 120).
-    const lerpFactor = 1 - Math.exp(-CAMERA_LERP * dt);
     // Susulan: kadar bertambah mengikut halaju supaya kamera tidak tertinggal
     // pada laju tinggi (Pelan 041c); pada laju rendah kadar = CAMERA_LERP.
     const framingDt = aspect < 1 || speed > 0 ? Math.min(delta, 0.25) : dt;
@@ -118,8 +116,27 @@ export function CameraFollow() {
     if (door) {
       setCameraOcclusion();
       const shot = handoverShot(door, aspect);
-      camPos.current.lerp(shot.cam, lerpFactor);
-      lookAt.current.lerp(shot.look, lerpFactor);
+      const receiver = state.scene.getObjectByName(`penerima-${h?.zoneId}`);
+      if (receiver) receiver.getWorldPosition(shot.look);
+      else shot.look.set(door.x, 0, door.z - 1.5);
+      shot.look.y += 0.85;
+
+      // Jauhkan kamera daripada perabot jalan, kemudian letak subjek dalam ruang di sisi panel.
+      shot.cam.set(door.x + 1.9, 4.8, door.z + 8.5);
+      const panel = document.querySelector('dialog[aria-label="Panel Serah Terima"]');
+      const aim = handoverAim(state.size.width, state.size.height, panel?.getBoundingClientRect() ?? null);
+      const back = new Vector3().subVectors(shot.cam, shot.look);
+      const halfHeight = back.length() * Math.tan((speedFov(0) * Math.PI) / 360);
+      const right = new Vector3(back.z, 0, -back.x).normalize();
+      const up = new Vector3().crossVectors(back.normalize(), right);
+      const shift = right.multiplyScalar(-aim.x * halfHeight * aspect).addScaledVector(up, -aim.y * halfHeight);
+      // Putar pandangan, bukan kedudukan: anjakan menegak potret menurunkan
+      // kamera ke aras perabot jalan jika digunakan pada kedua-duanya.
+      shot.look.add(shift);
+      // Selepas teleport, potong ke alamat baharu; jarak dekat kekal lancar.
+      if (camPos.current.distanceTo(shot.cam) > 20) camPos.current.copy(shot.cam);
+      else camPos.current.lerp(shot.cam, 1 - Math.exp(-CAMERA_LERP * dt));
+      lookAt.current.copy(shot.look).add(camPos.current).sub(shot.cam);
       state.camera.position.copy(camPos.current);
       state.camera.lookAt(lookAt.current);
       // Komposisi serah terima menggunakan FOV pegun, bukan FOV susulan potret.
