@@ -32,7 +32,7 @@ import {
 } from "@/lib/online-client";
 import { receiveSnapshot, remoteView } from "@/lib/online-remotes";
 import { enterOnlineWorld, useOnlineWorld } from "@/lib/online-world";
-import { ONLINE_SPAWN, REMOTE_KINDS } from "@/online/presence";
+import { ONLINE_SPAWN, REMOTE_KINDS, type RemoteKind } from "@/online/presence";
 import type { SnapEntry } from "@/online/protocol";
 import { pauseAutosave } from "@/save/autosave";
 import { useDeliveryStore } from "@/store/delivery";
@@ -111,7 +111,7 @@ export interface MksState {
 
 export interface MksTestApi {
   state(): MksState;
-  onlineDemo(others: number): void;
+  onlineDemo(others: number, vk?: RemoteKind): void;
   onlineDrop(): void;
   onlineWorld(): { active: boolean; remotes: typeof remoteView.current };
   finishMotorTransition(): void;
@@ -212,7 +212,7 @@ declare global {
 export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
     onlineDrop: dropOnlineConnection,
-    onlineDemo(others) {
+    onlineDemo(others, vk) {
       leaveRoom();
       if (!enterOnlineWorld(SCOOTER_ID)) return;
       const positions = [
@@ -227,10 +227,11 @@ export function createTestApi(): MksTestApi {
       const players = Array.from({ length: Math.min(7, Math.max(0, others)) }, (_, i) => ({
         id: `demo-${i + 1}`,
         name: `Demo ${i + 1}`,
+        look: ["lelaki-biru", "perempuan-merah", "perempuan-hijau"][i % 3],
       }));
       const entries = players.map<SnapEntry>(({ id }, i) => {
         const [x, z] = positions[i];
-        return [id, ONLINE_SPAWN.x + x, ONLINE_SPAWN.z + z, 0, REMOTE_KINDS[i % REMOTE_KINDS.length], 0];
+        return [id, ONLINE_SPAWN.x + x, ONLINE_SPAWN.z + z, 0, vk ?? REMOTE_KINDS[i % REMOTE_KINDS.length], 0];
       });
       const you = "demo-self";
       const roster = [{ id: you, name: "Pemain online" }, ...players];

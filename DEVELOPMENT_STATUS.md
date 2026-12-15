@@ -146,5 +146,11 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 |------|--------|---------|
 | Sambung semula online (049) | Implemented | Lima sela percubaan berjumlah 30 s; pelayan menahan muatan dan kedudukan 60 s selepas putus tidak bersih. Kod tutup `1000` dan tindakan `lobi` melepaskan muatan serta-merta. Ujian pada Redmi 9 sebenar dijadualkan selepas merge. |
 
-**Kemas kini terakhir:** 2026-12-14 (Pelan 049: sambung semula online)
+## Pilihan watak Mini
+
+| Ciri | Status | Catatan |
+|------|--------|---------|
+| Pilihan watak (052) | Implemented | Pilihan rupa solo, pratonton, Tetapan dan pilihan lobi online. Kontrak Chromium khusus Pelan 052 lulus pada desktop dan Pixel 7; ujian penuh dan semakan visual masih diperlukan. Selepas merge, deploy semula Worker untuk menyebarkan pilihan rupa ke pemain lain. |
+
+**Kemas kini terakhir:** 2026-12-15 (Pelan 052: pilih watak)
 **Versi:** 0.0.0-alpha
