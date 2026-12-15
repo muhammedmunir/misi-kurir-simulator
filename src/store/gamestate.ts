@@ -8,6 +8,7 @@ import {
 } from "@/career/missions";
 import { applyDeliveryOutcome } from "@/career/reputation";
 import { flushVehicleDistance, parkActiveAtWarehouse, playerState } from "@/components/3d/PlayerController";
+import { isLookCode } from "@/data/courier-look";
 import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
 import { inHand } from "@/delivery/carry";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -205,7 +206,7 @@ interface GameState {
   vehicleSaveRevision: number;
 
   // Player actions
-  createNewGame: (name: string) => void;
+  createNewGame: (name: string, look?: string) => void;
   updatePlayer: (updater: (p: Player) => Partial<Player>) => void;
   addMoney: (amount: number) => void;
   spendMoney: (amount: number, vehicle?: Vehicle) => boolean;
@@ -289,9 +290,9 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   isNewGame: true,
   vehicleSaveRevision: 0,
 
-  createNewGame: (name: string) => {
+  createNewGame: (name, look) => {
     set((state) => ({
-      player: createPlayer(name),
+      player: { ...createPlayer(name), ...(isLookCode(look) ? { look } : {}) },
       ...newGameVehicles(),
       activeManifest: null,
       activeDelivery: null,

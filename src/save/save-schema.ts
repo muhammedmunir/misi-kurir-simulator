@@ -1,5 +1,6 @@
 import { type Career, dailyMissions } from "@/career/missions";
 import { type WorldState, getWorldState } from "@/components/3d/PlayerController";
+import { isLookCode } from "@/data/courier-look";
 import { PACKET_TRANSITIONS } from "@/delivery/packet";
 import { zoneById } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
@@ -236,5 +237,15 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
     return { ok: false, error: "Pilihan hujan tidak sah" };
   }
   const save = raw as unknown as SaveV1;
-  return { ok: true, save: { ...save, career, worldMinutes, settings: { ...save.settings, rainMode } } };
+  const { look, ...player } = save.player;
+  return {
+    ok: true,
+    save: {
+      ...save,
+      player: isLookCode(look) ? { ...player, look } : player,
+      career,
+      worldMinutes,
+      settings: { ...save.settings, rainMode },
+    },
+  };
 }

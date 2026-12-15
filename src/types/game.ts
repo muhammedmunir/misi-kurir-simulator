@@ -133,6 +133,7 @@ export interface Delivery {
 export interface Player {
   id: string;
   name: string;
+  look?: string;
   level: number;
   xp: number;
   xpToNext: number;
