@@ -230,6 +230,11 @@ test("kurier perempuan: kaki di pedal, kasut tidak menunduk, tangan memegang par
   await page.reload();
   await newGame(page, "Perempuan", "Biru");
   await page.getByRole("button", { name: "Mula Misi" }).click();
+  // Pelan 052b: simpanan daripada bahagian pertama ujian mesti disahkan sebelum ditindih.
+  await page
+    .getByRole("button", { name: "Ganti dan mula" })
+    .click({ timeout: 5000 })
+    .catch(() => {});
   await inWorld(page);
   await api(page, (a) => a.prepareCarry(1));
   await expect.poll(() => api(page, (a) => a.miniParcelGrip()?.maxGap ?? 9), { timeout: 15_000 }).toBeLessThan(0.01);
