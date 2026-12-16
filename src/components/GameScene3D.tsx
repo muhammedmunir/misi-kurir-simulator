@@ -32,6 +32,7 @@ import { Rain } from "./3d/Rain";
 import { RemotePlayers } from "./3d/RemotePlayers";
 import { StreetProps } from "./3d/StreetProps";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
+import { useCharacterSet } from "./3d/character-style";
 import { TouchJoystick } from "./TouchJoystick";
 
 const remoteLabelSlots = Array.from({ length: MAX_LABELS }, (_, slot) => slot);
@@ -43,6 +44,7 @@ function SoloAutosave() {
 
 export function GameScene3D() {
   const online = useOnlineWorld((state) => state.active);
+  const characterSet = useCharacterSet((state) => state.id);
   useEffect(() => (online ? startOnlinePresence() : undefined), [online]);
   const [contextLost, setContextLost] = useState(false);
   const [remoteNames, setRemoteNames] = useState<string[]>([]);
@@ -145,9 +147,11 @@ export function GameScene3D() {
 
           {/* NPC Traffic */}
           <NPCTraffic />
-          <Suspense fallback={null}>
-            <Pedestrians />
-          </Suspense>
+          {characterSet === "mini" && (
+            <Suspense fallback={null}>
+              <Pedestrians />
+            </Suspense>
+          )}
 
           {/* Receiver figures at delivery zones */}
           <Receiver />

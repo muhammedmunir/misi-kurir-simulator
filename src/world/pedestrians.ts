@@ -11,10 +11,10 @@
 import { ROAD_LINES, WORLD_RING } from "@/components/3d/road-tiles";
 import type { NPCTrafficVehicle } from "@/lib/npc-traffic";
 
-export type PedestrianState = "jalan" | "menunggu" | "melintas" | "berdiri" | "mengelak";
+type PedestrianState = "jalan" | "menunggu" | "melintas" | "berdiri" | "mengelak";
 
 /** Arah perjalanan: 0 = +x, 1 = +z, 2 = -x, 3 = -z. */
-export type WalkDirection = 0 | 1 | 2 | 3;
+type WalkDirection = 0 | 1 | 2 | 3;
 
 export type Pedestrian = {
   id: string;
@@ -83,7 +83,7 @@ const SPAWN_RADIUS = { min: 6, max: 75 } as const;
 const RESPAWN_RADIUS = { min: 35, max: 72 } as const;
 const SPAWN_CLEARANCE = 1.5;
 const SPAWN_AVOID_MARGIN = 3;
-const SPAWN_ATTEMPTS_BEFORE_FAR_OK = 3000;
+const SPAWN_ATTEMPTS = 200;
 const TRANSIT_LIMIT = WORLD_RING - 1;
 const CROSS_PROBABILITY = 0.4;
 const CROSS_GAP_BEHIND = 3.6;
@@ -152,6 +152,48 @@ function nextCorner(direction: WalkDirection, from: number): number {
   return from + sign * best;
 }
 
+function makePedestrian(
+  id: string,
+  look: number,
+  direction: WalkDirection,
+  lane: number,
+  along: number,
+  rng: () => number,
+): Pedestrian {
+  const person: Pedestrian = {
+    id,
+    look,
+    x: 0,
+    z: 0,
+    heading: Math.atan2(DIR_X[direction], DIR_Z[direction]),
+    speed: 0,
+    fade: 0,
+    state: "jalan",
+    direction,
+    along,
+    lane,
+    side: 0,
+    cruise: CRUISE_BASE + rng() * CRUISE_RANGE,
+    goal: nextCorner(direction, along),
+    crossing: false,
+    restLeft: 0,
+    leaving: false,
+    nextRest: FIRST_REST_MIN + rng() * FIRST_REST_RANGE,
+  };
+  placeAlong(person);
+  return person;
+}
+
+/** Garisan lorong yang masih di dalam lingkar bandar bagi arah ini. */
+function lanesFor(direction: WalkDirection): number[] {
+  const offset = laneOffset(direction);
+  return ROAD_LINES_ALL.map((line) => line + offset).filter((lane) => Math.abs(lane) < WORLD_RING);
+}
+
+/**
+ * Cubaan rawak terhad, kemudian imbasan tetap. Gelung tanpa had akan membekukan
+ * permainan apabila `rng` berulang atau tiada tempat kosong; `null` = tiada tempat.
+ */
 function spawnPedestrian(
   id: string,
   look: number,
@@ -160,41 +202,33 @@ function spawnPedestrian(
   radius: { min: number; max: number },
   others: readonly Pedestrian[],
   avoid?: { x: number; z: number; r: number } | null,
-): Pedestrian {
-  for (let attempt = 0; ; attempt++) {
+): Pedestrian | null {
+  const fits = (candidate: Pedestrian) => {
+    const distance = Math.hypot(candidate.x - center.x, candidate.z - center.z);
+    if (distance < radius.min || distance > radius.max) return false;
+    if (others.some((other) => Math.hypot(other.x - candidate.x, other.z - candidate.z) < SPAWN_CLEARANCE))
+      return false;
+    return !avoid || Math.hypot(candidate.x - avoid.x, candidate.z - avoid.z) >= avoid.r + SPAWN_AVOID_MARGIN;
+  };
+  for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt++) {
     const direction = Math.floor(rng() * 4) as WalkDirection;
-    const offset = laneOffset(direction);
-    const roads = ROAD_LINES_ALL.filter((line) => Math.abs(line + offset) < WORLD_RING);
-    const lane = roads[Math.floor(rng() * roads.length)] + offset;
+    const lanes = lanesFor(direction);
+    const lane = lanes[Math.floor(rng() * lanes.length)];
     const along = (rng() * 2 - 1) * SPAWN_ALONG_RANGE;
     if (distanceToRoadLines(along) < CORNER_CLEARANCE) continue;
-    const candidate: Pedestrian = {
-      id,
-      look,
-      x: 0,
-      z: 0,
-      heading: Math.atan2(DIR_X[direction], DIR_Z[direction]),
-      speed: 0,
-      fade: 0,
-      state: "jalan",
-      direction,
-      along,
-      lane,
-      side: 0,
-      cruise: CRUISE_BASE + rng() * CRUISE_RANGE,
-      goal: nextCorner(direction, along),
-      crossing: false,
-      restLeft: 0,
-      leaving: false,
-      nextRest: FIRST_REST_MIN + rng() * FIRST_REST_RANGE,
-    };
-    placeAlong(candidate);
-    const distance = Math.hypot(candidate.x - center.x, candidate.z - center.z);
-    if (attempt < SPAWN_ATTEMPTS_BEFORE_FAR_OK && (distance < radius.min || distance > radius.max)) continue;
-    if (others.some((other) => Math.hypot(other.x - candidate.x, other.z - candidate.z) < SPAWN_CLEARANCE)) continue;
-    if (avoid && Math.hypot(candidate.x - avoid.x, candidate.z - avoid.z) < avoid.r + SPAWN_AVOID_MARGIN) continue;
-    return candidate;
+    const candidate = makePedestrian(id, look, direction, lane, along, rng);
+    if (fits(candidate)) return candidate;
   }
+  for (const direction of [0, 1, 2, 3] as const) {
+    for (const lane of lanesFor(direction)) {
+      for (let along = -SPAWN_ALONG_RANGE; along <= SPAWN_ALONG_RANGE; along += 2) {
+        if (distanceToRoadLines(along) < CORNER_CLEARANCE) continue;
+        const candidate = makePedestrian(id, look, direction, lane, along, rng);
+        if (fits(candidate)) return candidate;
+      }
+    }
+  }
+  return null;
 }
 
 export function pedestrianCount(minutesOfDay: number, raining: boolean): number {
@@ -208,6 +242,7 @@ export function createPedestrians(count: number, around: { x: number; z: number 
   const made: Pedestrian[] = [];
   for (let i = 0; i < count; i++) {
     const person = spawnPedestrian(`orang-${i}`, i % LOOK_COUNT, around, rng, SPAWN_RADIUS, made);
+    if (!person) break;
     person.fade = 1;
     made.push(person);
   }
@@ -262,7 +297,8 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
       if (p.fade === 0) {
         if (want) {
           const others = now.filter((other) => other !== p && other.fade > 0);
-          Object.assign(p, spawnPedestrian(p.id, p.look, player, rng, RESPAWN_RADIUS, others, avoid));
+          const placed = spawnPedestrian(p.id, p.look, player, rng, RESPAWN_RADIUS, others, avoid);
+          if (placed) Object.assign(p, placed);
         }
         continue;
       }

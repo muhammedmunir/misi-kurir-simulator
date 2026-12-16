@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { dressCourier } from "./courier-look-mesh";
 
-export type BakedClip = { start: number; frames: number; duration: number };
+type BakedClip = { start: number; frames: number; duration: number };
 
 export type PedestrianBake = {
   vertexCount: number;

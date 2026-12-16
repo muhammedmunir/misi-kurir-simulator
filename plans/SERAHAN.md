@@ -40,9 +40,10 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 - **Pelan:** `plans/054a-pejalan-kaki.md` · **Cabang:** `c9/054a-pejalan-kaki`
 - **Siap dan disemak perancang:** Langkah A, B, C, D (a51ee40, 2232524, 2ffc137, 2095ffa). Rupa lulus.
-- **Langkah sekarang:** E, kemudian gate. Belum boleh merge.
+- **Langkah sekarang:** E sudah di-commit (tampalan `.playwright-mcp/054a/baiki.patch` digunakan tanpa ditulis semula). Seterusnya: gate di bawah. Belum boleh merge.
+- **Ujian selepas E:** `npx tsc --noEmit` lulus; `npx biome check src/ server/` keluar 0 dengan 3 amaran sedia ada `noNonNullAssertion` dalam `src/lib/npc-traffic.test.ts` (fail tidak disentuh, komit fde1278); `npm test` 1156 lulus / 1156 (116 fail ujian). Ujian perancang: 8 ujian E2E yang gagal kini lulus; serah terima desktop paling tinggi 104 draw call; `pejalan-kaki` dan `serah-kamera` lulus pada kedua-dua profil.
 
-### Langkah E: pembetulan selepas semakan
+### Langkah E: pembetulan selepas semakan (siap)
 
 Komit: `fix: kemunculan pejalan kaki terhad, set watak lain dan bajet serah terima (054a-E)`
 
@@ -58,7 +59,7 @@ Tampalan yang sudah diuji perancang: `.playwright-mcp/054a/baiki.patch`. Jalanka
 
 Keputusan perancang dengan tampalan: 1156 ujian unit lulus; 8 ujian E2E yang gagal kini lulus; serah terima desktop paling tinggi 104 draw call; `pejalan-kaki` dan `serah-kamera` lulus pada kedua-dua profil.
 
-### Gate yang tinggal selepas komit E
+### Gate yang tinggal selepas komit E (belum dijalankan)
 
 1. Playwright penuh, satu profil pada satu masa (desktop ~24 minit, telefon ~16 minit)
 2. Binaan Pages dan `produksi.spec.ts` (Gate 6 pelan)

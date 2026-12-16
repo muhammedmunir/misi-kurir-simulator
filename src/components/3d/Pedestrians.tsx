@@ -204,6 +204,7 @@ export function Pedestrians() {
     [],
   );
   const meshRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const groupRef = useRef<THREE.Group | null>(null);
   const blobRef = useRef<THREE.InstancedMesh | null>(null);
   const list = useRef<Pedestrian[] | null>(null);
   const lastPlayer = useRef({ x: 0, z: 0 });
@@ -219,6 +220,7 @@ export function Pedestrians() {
         model.material.dispose();
         model.texture.dispose();
       }
+      livePeds.current = [];
       blobGeometry.dispose();
       blobMaterial.dispose();
     },
@@ -234,7 +236,7 @@ export function Pedestrians() {
       lastPlayer.current = { x: position.x, z: position.z };
       list.current = createPedestrians(MAX_PEDESTRIANS, position, Math.random);
     }
-    const step = Math.max(dt, 1e-3);
+    const step = Math.max(delta, 1e-3);
     let vx = (position.x - lastPlayer.current.x) / step;
     let vz = (position.z - lastPlayer.current.z) / step;
     if (Math.abs(vx) > 40) vx = 0;
@@ -244,6 +246,8 @@ export function Pedestrians() {
     const delivery = useDeliveryStore.getState();
     const handover = delivery.handoverPreview?.handover ?? delivery.session.handover;
     const zone = handover ? zoneById(handover.zoneId) : undefined;
+    // Serah terima ialah babak paling berat: kosongkan jalan supaya 3 draw call ini dilepaskan.
+    const target = handover ? 0 : count;
     const avoid = zone ? { x: zone.position.x, z: zone.position.z, r: AVOID_RADIUS } : null;
     const world = getWorldState();
     const parked = world.onFoot ? [{ x: world.motor.x, z: world.motor.z, r: 1 }] : undefined;
@@ -253,7 +257,7 @@ export function Pedestrians() {
       parked,
       cars: liveTraffic(),
       avoid,
-      count,
+      count: target,
       rng: Math.random,
     });
     list.current = next;
@@ -261,6 +265,7 @@ export function Pedestrians() {
     clock.current += dt;
     const elapsed = clock.current;
     const blendStep = BLEND_SECONDS > 0 ? dt / BLEND_SECONDS : 1;
+    if (groupRef.current) groupRef.current.visible = next.some((p) => p.fade > 0);
     const slots = models.map(() => 0);
 
     for (let i = 0; i < next.length; i++) {
@@ -332,7 +337,7 @@ export function Pedestrians() {
   });
 
   return (
-    <group name="pejalan-kaki" userData={{ noShadow: true, noCastShadow: true }}>
+    <group ref={groupRef} name="pejalan-kaki" userData={{ noShadow: true, noCastShadow: true }}>
       {models.map((model, index) => (
         <instancedMesh
           key={MODEL_KEYS[index]}

@@ -2,7 +2,7 @@ import { ROAD_LINES, WORLD_RING } from "./road-tiles";
 
 /** Kaki lima 4.8–6.0 m dari garis tengah jalan; aras kaki lima 0.12 m (Pelan 054a). */
 export const SIDEWALK_Y = 0.12;
-export const CURB_EDGE = 4.8;
+const CURB_EDGE = 4.8;
 const WALK_LINE = 5.2;
 
 const ROAD_LINES_ALL: readonly number[] = [-WORLD_RING, ...ROAD_LINES, WORLD_RING];
