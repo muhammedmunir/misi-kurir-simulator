@@ -5,8 +5,8 @@ Dikemas kini: 2026-12-15, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 ## Prinsip
 
 1. **Hidupkan permainan dulu, kemudian kemas kini sedikit demi sedikit.** Ciri baharu menunggu sehingga orang sebenar sudah bermain.
-2. **Satu pakej pada satu masa.** maxgen CLI melaksanakan semua logik; Codex (6.3 Astra medium) melaksanakan semua rupa (UI/UX, model 3D, dunia) selepas kuotanya kembali, tanpa mengubah logik. Claude merancang dan menyemak paling akhir. Pakej seterusnya tidak ditambah ke tengah pakej yang sedang berjalan.
-3. **Satu gaya seni untuk semua:** separa realistik (dipersetujui 2026-12-15, menggantikan low-poly Kenney): bentuk lebih terperinci, bahan logam/kaca/cat, cahaya dan bayang lebih baik, dan tetap lancar di Redmi 9. Codex bermula dengan satu sudut contoh untuk kelulusan pemilik. Sehingga itu, kerja baharu mengguna semula aset dan komponen sedia ada.
+2. **Satu pakej pada satu masa.** C9 melaksanakan; Codex mengaudit rupa; Claude merancang dan menyemak paling akhir. Pakej seterusnya tidak ditambah ke tengah pakej yang sedang berjalan.
+3. **Satu gaya seni untuk semua:** separa realistik (dipersetujui 2026-12-15, menggantikan low-poly Kenney): bentuk lebih terperinci, bahan logam/kaca/cat, cahaya dan bayang lebih baik, dan tetap lancar di Redmi 9. Ukuran dan had dalam `plans/PANDUAN-GAYA.md`.
 4. **Bahasa Melayu Malaysia** dalam semua teks paparan. Istilah tetap ada dalam glosari Pelan 037.
 5. **Simpanan pemain tidak pernah hilang.** Medan baharu sentiasa pilihan, dan `SAVE_VERSION` kekal 1 selagi boleh.
 
@@ -55,26 +55,23 @@ Dikemas kini: 2026-12-15, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
-## Urutan semasa (dipersetujui pemilik 2026-12-15)
+## Urutan semasa (dipersetujui pemilik 2026-12-16)
 
-Menggantikan urutan 054 → 053 → 055 dalam baris 050.
+**C9 (DeepSeek) melaksanakan semua kerja: logik, UI/UX dan model. Codex Astra mengaudit semua rupa dan membaiki yang belum separa realistik atau belum cantik. Claude merancang, menulis kontrak dan menyemak paling akhir.** Satu pelaksana pada satu masa. Rupa mengikut `plans/PANDUAN-GAYA.md`.
 
-| Giliran | Pelan maxgen (logik) | Isi |
+| Giliran | Pelan | Isi |
 |---|---|---|
-| 1 | 052b | Simpanan: sahkan sebelum ditindih, butang menu yang betul, slot watak online: `plans/052b-simpanan.md` (diluluskan, menunggu maxgen) |
-| 2 | 054a | Pejalan kaki |
-| 3 | 053a | Logik stesen minyak dan EV (RM10, RM20, penuh) |
-| 4 | 056 | Bunyi |
-| 5 | 057 | Kerjaya kurier |
-| 6 | 059 | Kerosakan dan servis |
-| 7 | 060 | Imbangan ekonomi |
-| 8 | 061 | Jenis kerja baharu |
-| 9 | 062 | Online lebih lengkap |
-| 10 | 063 | Perniagaan sendiri |
-| 11 | 058 | Main luar talian |
-| 12 | 064 | Prestasi dan kestabilan |
-
-**Codex (rupa, selepas kuota kembali):** satu sudut contoh → stesen minyak dan EV → bangunan, jalan dan kawasan kosong → kenderaan dan watak → menu, gudang dan panel.
+| – | 052b | Simpanan solo dan slot watak online: SIAP (`master` e5f107c) |
+| 1 | 054a | Pejalan kaki |
+| 2 | 053 | Stesen minyak dan EV: logik (RM10, RM20, penuh) dan rupa |
+| – | Codex | Semakan rupa pertama: menetapkan mutu |
+| 3 | 054b | Isi kawasan kosong |
+| 4 | 055 | Menu, gudang dan panel |
+| 5 | 056 | Bunyi |
+| 6 | 057 | Kerjaya kurier |
+| – | Codex | Semakan rupa penuh |
+| 7 | 059, 060, 061 | Kerosakan dan servis; imbangan ekonomi; jenis kerja baharu |
+| 8 | 062, 063, 058, 064 | Online lebih lengkap; perniagaan sendiri; main luar talian; prestasi dan kestabilan |
 
 ## Senarai idea (belum dijadualkan)
 
