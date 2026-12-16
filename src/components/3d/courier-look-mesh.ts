@@ -2,7 +2,7 @@ import type { CourierLook } from "@/data/courier-look";
 import type { Object3D, SkinnedMesh } from "three";
 import { CHARACTER_SETS } from "./character-style";
 
-const ATLAS = { biru: [1, 1], hijau: [9, 2], merah: [15, 2] } as const;
+export const SHIRT_ATLAS = { biru: [1, 1], hijau: [9, 2], merah: [15, 2] } as const;
 
 export function courierUrl(look: CourierLook): string {
   const { courier, receiverF } = CHARACTER_SETS.mini.urls;
@@ -41,7 +41,7 @@ export function dressCourier(root: Object3D, look: CourierLook): void {
     }
     geometry.setIndex(kept);
   }
-  const [x, y] = ATLAS[look.color];
+  const [x, y] = SHIRT_ATLAS[look.color];
   for (const [v, cell] of cells.entries()) {
     if (cell.y !== 1 || cell.x !== (female ? 5 : 1)) continue;
     if (cell.bone !== "torso" && !cell.bone.startsWith("arm-")) continue;

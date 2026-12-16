@@ -26,6 +26,7 @@ import { Destinations } from "./3d/Destinations";
 import { HUD3D } from "./3d/HUD3D";
 import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
+import { Pedestrians } from "./3d/Pedestrians";
 import { PlayerController } from "./3d/PlayerController";
 import { Rain } from "./3d/Rain";
 import { RemotePlayers } from "./3d/RemotePlayers";
@@ -144,6 +145,9 @@ export function GameScene3D() {
 
           {/* NPC Traffic */}
           <NPCTraffic />
+          <Suspense fallback={null}>
+            <Pedestrians />
+          </Suspense>
 
           {/* Receiver figures at delivery zones */}
           <Receiver />

@@ -1,4 +1,5 @@
 /** API ujian dev untuk E2E Playwright. Hanya wujud dalam `vite dev`. */
+import { livePeds } from "@/components/3d/Pedestrians";
 import {
   finishMotorTransition,
   getWorldState,
@@ -113,6 +114,7 @@ export interface MksTestApi {
   state(): MksState;
   onlineDemo(others: number, vk?: RemoteKind): void;
   onlineDrop(): void;
+  pedestrians(): unknown[];
   onlineWorld(): { active: boolean; remotes: typeof remoteView.current };
   finishMotorTransition(): void;
   setCharacterSet(id: CharacterSet): void;
@@ -212,6 +214,7 @@ declare global {
 export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
     onlineDrop: dropOnlineConnection,
+    pedestrians: () => livePeds.current,
     onlineDemo(others, vk) {
       leaveRoom();
       if (!enterOnlineWorld(SCOOTER_ID)) return;

@@ -34,34 +34,40 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 - **Pelan:** `plans/054a-pejalan-kaki.md`
 - **Cabang:** `c9/054a-pejalan-kaki`
-- **Langkah siap (sudah di-commit):** A
-- **Langkah sekarang:** B
-- **Ujian kontrak 054a:** 15 lulus, 0 gagal
-- **Gate Langkah A:** `tsc --noEmit` 0 ralat; `biome check src/ server/` bersih (297 fail); `npm test` 1124 lulus (111 fail ujian)
+- **Langkah siap (sudah di-commit):** A, B
+- **Langkah sekarang:** C
+- **Ujian kontrak 054a (unit):** 15 lulus, 0 gagal
+- **E2E pejalan-kaki:** 6 lulus, 2 gagal (kedua-duanya ujian Langkah C: kamera serah terima dan tongkat penerima)
+- **Draw call (E2E):** desktop 80, pixel-7 74; online desktop 89, pixel-7 76; 3 objek dilukis
 
 | Fail belum di-commit | Tindakan |
 |---|---|
-| — | Tiada. `src/world/pedestrians.ts`, `src/components/3d/pedestrian-bake.ts` dan `src/lib/npc-traffic.ts` sudah di-commit dalam Langkah A. |
+| — | Tiada. |
+
+**Langkah C seterusnya:** sudut kamera serah terima (titik pandang tengah kurier–penerima, kamera 7.4 m, tinggi 3.6 m, diputar 0.6 rad dari garis penerima→kurier ke +x kecuali garis > 0.35 rad ke +x; kunci semasa serah terima bermula) dan buang tongkat `receiverF` tanpa menukar warna baju ungu asal.
 
 **Rujukan perancang** dalam `.playwright-mcp/054a/rujukan/` (jangan commit):
 
 - `pedestrians.ts.txt`: logik yang lulus semua 15 ujian kontrak bersama `npc-traffic.ts` sekarang
 - `pedestrian-bake.ts.txt`: animasi dibakar, lulus kontrak
-- `Pedestrians.tsx.txt`: paparan 3 draw call, berfungsi
+- `Pedestrians.tsx.txt`: paparan 3 draw call, berfungsi (rujukan tidak ada warna baju, campuran idle/walk, atau ketinggian kaki melintas)
 - `sunting.diff.txt`: sambungan ke fail lain, kamera dan tongkat. Abaikan bahagian `npc-traffic.ts`.
 - `kerja-c9/`: salinan kerja lama
 
 Rujukan betul tingkah lakunya tetapi kasar kodnya. Kekalkan algoritma dan nombornya; tulis semula dengan nama jelas, fungsi kecil, jenis penuh (tiada `any`) dan lulus biome.
 
-**Belum ada dalam rujukan, mesti dibina (Langkah B/C):**
+**Belum ada dalam rujukan, sudah dibina dalam Langkah B:**
 
-- Sekurang-kurangnya 3 warna baju bagi setiap model melalui anjakan UV setiap instans; kulit dan rambut tidak berubah
-- Campuran `idle` dan `walk` dalam ~0.2 saat
-- Kaki turun dari kaki lima (y 0.12) ke aras jalan semasa melintas, secara beransur
+- 3 warna baju bagi setiap model melalui anjakan UV setiap instans (`aShirtShift` pada bucu sel hijau 9:2); kulit dan rambut tidak berubah
+- Campuran `idle`↔`walk` dalam 0.2 saat (`BLEND_SECONDS`)
+- Kaki turun dari kaki lima (y 0.12) ke aras jalan semasa melintas (`groundHeight`)
 - Kenderaan pemain yang diparkir dihantar sebagai `parked`
-- Sudut kamera serah terima dikunci semasa serah terima bermula
-- Baju ungu asal penerima perempuan kekal; hanya tongkat dibuang
 - `useGLTF(urls.map(assetUrl))` ditulis terus dalam panggilan (kontrak 037)
 - Tiada objek three baharu dicipta dalam `useFrame`
+
+**Belum dibina (Langkah C):**
+
+- Sudut kamera serah terima dikunci semasa serah terima bermula
+- Baju ungu asal penerima perempuan kekal; hanya tongkat dibuang
 
 **Jika tersekat:** selepas tiga percubaan pada ujian yang sama, bandingkan dengan rujukan baris demi baris. Jika masih gagal, berhenti dan laporkan. Jangan longgarkan ujian.

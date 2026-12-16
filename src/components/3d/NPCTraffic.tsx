@@ -8,6 +8,7 @@ import {
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, useState } from "react";
 import { Box3, type InstancedMesh, Matrix4, Sphere } from "three";
+import { livePeds } from "./Pedestrians";
 import { playerState } from "./PlayerController";
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-models";
 import { fitMatrix, useMergedModels } from "./merged-model";
@@ -76,6 +77,7 @@ function TrafficModels() {
     const updated = updateNPCTraffic(list, Math.min(delta, 0.05), {
       player: playerState.getPosition(),
       parked: parkedTrafficIds(),
+      pedestrians: livePeds.current,
     });
     dataRef.current = updated;
     setLiveTraffic(updated);
