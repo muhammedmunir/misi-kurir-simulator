@@ -1,6 +1,7 @@
 import { onlineUrl } from "@/lib/online-client";
 import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
+import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
@@ -29,7 +30,12 @@ function menuButtonStyle(label: string): React.CSSProperties {
 
 export function MainMenu() {
   const navigate = useSceneStore((s) => s.navigate);
-  const isNewGame = useGameStateStore((s) => s.isNewGame);
+  // Permainan dalam memori (baru keluar melalui butang Menu) wujud walaupun
+  // simpanan di disk tiada atau gagal ditulis.
+  const hasMemoryGame = useGameStateStore((s) => s.player != null);
+  // Simpanan gagal semasa keluar ke menu: di maklumkan di sini kerana toast
+  // dalam permainan sudah tidak kelihatan di skrin menu.
+  const saveFailed = useDeliveryStore((s) => s.session.interactionMessage === "Gagal menyimpan");
   const [hasSave, setHasSave] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,6 +56,12 @@ export function MainMenu() {
   }, []);
 
   const handleContinue = async () => {
+    // Permainan dalam memori didahulukan: keadaan semasa lebih tepat daripada
+    // simpanan di disk yang mungkin lebih lama.
+    if (useGameStateStore.getState().player) {
+      navigate(Scene.GAME);
+      return;
+    }
     const r = await loadSaved(saveBackends.current);
     if (r.ok) {
       navigate(Scene.GAME);
@@ -71,7 +83,7 @@ export function MainMenu() {
 
       {/* Menu buttons */}
       <div style={buttonContainerStyle}>
-        {hasSave && (
+        {(hasSave || hasMemoryGame) && (
           <button
             type="button"
             onClick={handleContinue}
@@ -84,17 +96,8 @@ export function MainMenu() {
             <span style={{ fontSize: "16px" }}>▶ Teruskan</span>
           </button>
         )}
-        {!isNewGame && (
-          <button type="button" onClick={() => navigate(Scene.GAME)} style={menuButtonStyle("Mulakan Misi")}>
-            <span style={{ fontSize: "16px" }}>🚀 Mula Misi</span>
-          </button>
-        )}
-        <button
-          type="button"
-          onClick={() => navigate(Scene.LOAD_SAVE)}
-          style={menuButtonStyle(isNewGame ? "Permulaan" : "Muat / Simpan")}
-        >
-          <span style={{ fontSize: "16px" }}>{isNewGame ? "📦 Permainan Baru" : "💾 Muat / Simpan"}</span>
+        <button type="button" onClick={() => navigate(Scene.LOAD_SAVE)} style={menuButtonStyle("Permainan Baru")}>
+          <span style={{ fontSize: "16px" }}>📦 Permainan Baru</span>
         </button>
         {onlineUrl() && (
           <button type="button" onClick={() => navigate(Scene.ONLINE)} style={menuButtonStyle("Main bersama")}>
@@ -110,14 +113,16 @@ export function MainMenu() {
       </div>
 
       {/* Error message */}
-      {error && (
+      {(error || saveFailed) && (
         <p
           role="alert"
           style={{ color: "var(--color-error, #ef4444)", textAlign: "center", maxWidth: "320px", margin: "0 20px" }}
         >
-          {error}
+          {error ?? "Simpanan terakhir gagal. Permainan masih dalam memori."}
           <br />
-          <span style={{ fontSize: "14px" }}>Mulakan Permainan Baru untuk bermain semula.</span>
+          <span style={{ fontSize: "14px" }}>
+            {error ? "Mulakan Permainan Baru untuk bermain semula." : "Teruskan untuk bermain semula."}
+          </span>
         </p>
       )}
 
