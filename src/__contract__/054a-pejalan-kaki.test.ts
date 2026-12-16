@@ -131,6 +131,24 @@ describe("054a permulaan", () => {
   });
 });
 
+describe("054a rng tetap", () => {
+  it.each([0, 0.1, 0.5, 0.62, 0.95, 0.999999])(
+    "rng sentiasa %d: permulaan dan kemunculan semula tidak bergelung tanpa had",
+    (value) => {
+      let calls = 0;
+      const rng = () => {
+        if (++calls > 500_000) throw new Error("gelung tanpa had");
+        return value;
+      };
+      let list = createPedestrians(MAX_PEDESTRIANS, { x: 20, z: 31 }, rng);
+      expect(list).toHaveLength(MAX_PEDESTRIANS);
+      for (let i = 0; i < 60; i++)
+        list = stepPedestrians(list, DT, { player: { x: -100, z: 100, vx: 0, vz: 0, onFoot: true }, cars: [], rng });
+      expect(list.filter((p) => p.fade === 1).length).toBeGreaterThanOrEqual(20);
+    },
+  );
+});
+
 describe("054a berjalan di bandar selama 10 minit", () => {
   it.each([11, 12, 13])(
     "benih %i: kekal di laluan, tiada lompatan, tembus, perlanggaran atau tersekat",

@@ -30,48 +30,36 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 4. Kemas kini "Keadaan semasa": langkah, ujian lulus dan gagal, fail belum siap, punca yang sudah ditemui, dan perkara seterusnya.
 5. Hentikan pelayan dan proses yang anda sendiri mulakan.
 
+## Larangan `node_modules`
+
+- **Jangan buat junction atau symlink `node_modules` ke worktree.** `git worktree remove` mengikut pautan itu dan mengosongkan `node_modules` utama. Ini sudah berlaku dua kali.
+- Jika worktree benar-benar perlu, jalankan `npm ci` di dalam worktree itu.
+- Pelaksana tidak perlu worktree untuk membandingkan knip: garis dasar ialah 2 pakej tidak digunakan, 1 tidak disenaraikan, 11 import tidak dijumpai, 5 eksport dan 12 jenis tidak digunakan.
+
 ## Keadaan semasa
 
-- **Pelan:** `plans/054a-pejalan-kaki.md`
-- **Cabang:** `c9/054a-pejalan-kaki`
-- **Langkah siap (sudah di-commit):** A, B, C, D
-- **Langkah sekarang:** tiada — semua langkah siap; gate penuh dijalankan selepas komit D
-- **Ujian kontrak 054a (unit):** 15 lulus, 0 gagal
-- **Ujian unit baharu (Langkah D):** 26 lulus (`src/components/3d/pedestrian-ground.test.ts`, `pedestrian-look.test.ts`, `courier-look-mesh.test.ts`, `pedestrian-bake.test.ts`, `src/world/pedestrians.test.ts`)
-- **`npm test`:** 1150 lulus, 0 gagal (116 fail ujian)
-- **E2E pejalan-kaki:** 8 lulus, 0 gagal (`tests/contract/e2e/pejalan-kaki.spec.ts`, kedua-dua profil)
-- **E2E serah-kamera:** larian penuh 3 lulus (pixel-7 potret, pixel-7 landskap, desktop 5.0m timeout klik "Batal" semasa mesin sibuk); desktop diulang bersendirian: lulus (39.7s)
-- **Draw call (E2E):** desktop 79, pixel-7 74; online desktop 89, pixel-7 77; 3 objek dilukis
+- **Pelan:** `plans/054a-pejalan-kaki.md` · **Cabang:** `c9/054a-pejalan-kaki`
+- **Siap dan disemak perancang:** Langkah A, B, C, D (a51ee40, 2232524, 2ffc137, 2095ffa). Rupa lulus.
+- **Langkah sekarang:** E, kemudian gate. Belum boleh merge.
 
-| Fail belum di-commit | Tindakan |
+### Langkah E: pembetulan selepas semakan
+
+Komit: `fix: kemunculan pejalan kaki terhad, set watak lain dan bajet serah terima (054a-E)`
+
+Tampalan yang sudah diuji perancang: `.playwright-mcp/054a/baiki.patch`. Jalankan `git apply .playwright-mcp/054a/baiki.patch`, baca perubahannya, kemudian uji. Jangan tulis semula.
+
+| Masalah | Pembetulan dalam tampalan |
 |---|---|
-| — | Tiada. |
+| `spawnPedestrian` bergelung tanpa had apabila `rng` tetap atau tiada ruang; halaman membeku. Punca 7 daripada 8 kegagalan E2E tetap. | 200 cubaan rawak, kemudian imbasan tetap, kemudian `null` |
+| Model Mini dimuat walaupun set watak lain dipilih (`pilihan-watak.spec.ts`) | `<Pedestrians />` hanya untuk set `mini` |
+| Serah terima Flat Sri Mawar mencapai 111 draw call (had 110) | Pejalan kaki pudar dan tidak dilukis semasa serah terima |
+| Halaju pemain salah pada FPS rendah; `livePeds` tidak dikosongkan semasa nyahpasang | `delta` sebenar; dikosongkan |
+| Tiga `export` tidak digunakan (knip) | dibuang |
 
-**Langkah D dibina:**
+Keputusan perancang dengan tampalan: 1156 ujian unit lulus; 8 ujian E2E yang gagal kini lulus; serah terima desktop paling tinggi 104 draw call; `pejalan-kaki` dan `serah-kamera` lulus pada kedua-dua profil.
 
-- Pembantu tulen diekstrak daripada `Pedestrians.tsx` supaya boleh diuji tanpa R3F: `pedestrian-ground.ts` (`SIDEWALK_Y`, `CURB_EDGE`, `lateralToRoad`, `groundHeight`) dan `pedestrian-look.ts` (`LOOK_MODEL_COUNT`, `SHIRT_SHIFTS`, `SHIRT_BASE_CELL`, `pedestrianLook`). `Pedestrians.tsx` mengimport kedua-duanya; tingkah laku tidak berubah.
-- Ujian unit: `pedestrian-ground.test.ts` (kaki lima, jalan, lingkar, penurunan beransur), `pedestrian-look.test.ts` (6 rupa, sel warna, nilai rosak), `courier-look-mesh.test.ts` (`removeCrutches` sintetik, warna perempuan/lelaki), `pedestrian-bake.test.ts` (8/12 bingkai, skala 1.45 m, klip hilang, input tidak berubah), `src/world/pedestrians.test.ts` (bilangan, lintasan dengan kereta menghalang, elak parkir dan avoid, pudar, trafik memberi laluan, tulen).
-- Dokumen dikemas kini: `DEVELOPMENT_STATUS.md`, `CHANGELOG.md`, `TECHNICAL_DECISIONS.md`. Status pelan `plans/054a-pejalan-kaki.md` tidak diubah.
+### Gate yang tinggal selepas komit E
 
-**Gate penuh (selepas komit D):** dijalankan oleh pelaksana dan dilaporkan dalam laporan akhir.
-
-**Rujukan perancang** dalam `.playwright-mcp/054a/rujukan/` (jangan commit):
-
-- `pedestrians.ts.txt`: logik yang lulus semua 15 ujian kontrak bersama `npc-traffic.ts` sekarang
-- `pedestrian-bake.ts.txt`: animasi dibakar, lulus kontrak
-- `Pedestrians.tsx.txt`: paparan 3 draw call, berfungsi (rujukan tidak ada warna baju, campuran idle/walk, atau ketinggian kaki melintas)
-- `sunting.diff.txt`: sambungan ke fail lain, kamera dan tongkat. Abaikan bahagian `npc-traffic.ts`.
-- `kerja-c9/`: salinan kerja lama
-
-Rujukan betul tingkah lakunya tetapi kasar kodnya. Kekalkan algoritma dan nombornya; tulis semula dengan nama jelas, fungsi kecil, jenis penuh (tiada `any`) dan lulus biome.
-
-**Belum ada dalam rujukan, sudah dibina dalam Langkah B:**
-
-- 3 warna baju bagi setiap model melalui anjakan UV setiap instans (`aShirtShift` pada bucu sel hijau 9:2); kulit dan rambut tidak berubah
-- Campuran `idle`↔`walk` dalam 0.2 saat (`BLEND_SECONDS`)
-- Kaki turun dari kaki lima (y 0.12) ke aras jalan semasa melintas (`groundHeight`)
-- Kenderaan pemain yang diparkir dihantar sebagai `parked`
-- `useGLTF(urls.map(assetUrl))` ditulis terus dalam panggilan (kontrak 037)
-- Tiada objek three baharu dicipta dalam `useFrame`
-
-**Jika tersekat:** selepas tiga percubaan pada ujian yang sama, bandingkan dengan rujukan baris demi baris. Jika masih gagal, berhenti dan laporkan. Jangan longgarkan ujian.
+1. Playwright penuh, satu profil pada satu masa (desktop ~24 minit, telefon ~16 minit)
+2. Binaan Pages dan `produksi.spec.ts` (Gate 6 pelan)
+3. `npm run test:online-tempatan`
