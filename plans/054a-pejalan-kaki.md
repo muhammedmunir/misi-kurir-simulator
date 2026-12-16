@@ -1,6 +1,6 @@
 # Pelan 054a — Pejalan kaki
 
-**Status: SEDIA UNTUK DILAKSANAKAN** · Pelaksana: C9 · Audit rupa: Codex (kemudian) · Semakan akhir dan merge: Claude
+**Status: SEDANG DILAKSANAKAN** · Keadaan semasa: `plans/SERAHAN.md` · Pelaksana: C9 atau maxgen, satu pada satu masa · Audit rupa: Codex (kemudian) · Semakan akhir dan merge: Claude
 **Cabang:** `c9/054a-pejalan-kaki` (sudah wujud, mengandungi kontrak). Jangan push.
 
 ## Matlamat
@@ -27,9 +27,11 @@ Perancang sudah membuktikan semua ini boleh dicapai dengan prototaip buangan: se
 
 Di luar skop: kawasan kosong (054b), stesen (053), bunyi (056), model watak baharu, penyegerakan pejalan kaki antara pemain online. Setiap pemain online melihat pejalan kakinya sendiri.
 
-## Langkah A — logik (`src/world/pedestrians.ts`)
+## Langkah A — logik dan animasi dibakar
 
-Komit: `feat: logik pejalan kaki dan kereta memberi laluan (054a-A)`
+Komit: `feat: logik pejalan kaki, kereta memberi laluan dan animasi dibakar (054a-A)`
+
+Langkah ini termasuk `bakePedestrian` (Langkah B nombor 1), kerana pagar komit memerlukan semua 15 ujian kontrak 054a lulus. Rujukan yang lulus ada dalam `.playwright-mcp/054a/rujukan/`.
 
 **Geometri yang telah diukur.** Garis jalan = `[-WORLD_RING, ...ROAD_LINES, WORLD_RING]`. Turapan 0–4.8 m dari garis tengah, kaki lima 4.8–6.0 m. Bangunan bermula pada 5.8 m. Tiang lampu di 5.4 m. Garis jalan kaki: **5.2 m** dari garis tengah.
 
@@ -48,7 +50,7 @@ Kelajuan 1.05–1.45 m/s. `rng` sentiasa daripada hujah; tiada `Math.random` dal
 
 **Kereta** (`updateNPCTraffic`, pilihan `pedestrians`): orang dengan `fade > 0`, kurang 4.8 m dari garis tengah jalan kereta itu dan di hadapannya → kereta berhenti 3.6 m sebelum orang itu, melalui pengiraan `free` sedia ada. Tiada `pedestrians` → tingkah laku tidak berubah.
 
-## Langkah B — animasi dan paparan
+## Langkah B — paparan
 
 Komit: `feat: pejalan kaki beranimasi dalam dunia (054a-B)`
 
