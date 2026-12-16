@@ -153,14 +153,24 @@ export function RemotePlayers({
     const sampled = Array.from(remoteTracks, ([id, track]) => ({ id, pose: sampleTrack(track, now) }));
     const poses = sampled.flatMap(({ id, pose }) => (pose ? [{ id, ...pose }] : []));
     const lod = pickLod(playerState.getPosition(), poses);
-    // Slot melekat pada id selagi pemain masih "penuh": susunan jarak tidak menukar
-    // slot, jadi model GLB tidak dibina semula apabila pemain saling mendahului.
+    // Slot melekat pada id selagi pemain masih "penuh", dalam dua fasa: pemain
+    // yang kekal dahulu menerima semula slot mereka, kemudian barulah pemain baharu
+    // menerima slot kosong. Pemain lebih dekat tidak merampas slot watak yang
+    // sudah dibina, jadi model GLB tidak dibina semula apabila pemain saling
+    // mendahului.
     const assigned = new Map<string, number>();
     const taken = new Set<number>();
     for (const id of lod.full) {
       const prev = slotOf.current.get(id);
-      const slot = prev !== undefined && !taken.has(prev) ? prev : slots.find((s) => !taken.has(s));
-      if (slot === undefined) continue;
+      if (prev !== undefined && !taken.has(prev)) {
+        taken.add(prev);
+        assigned.set(id, prev);
+      }
+    }
+    for (const id of lod.full) {
+      if (assigned.has(id)) continue;
+      const slot = slots.find((s) => !taken.has(s));
+      if (slot === undefined) break;
       taken.add(slot);
       assigned.set(id, slot);
     }
