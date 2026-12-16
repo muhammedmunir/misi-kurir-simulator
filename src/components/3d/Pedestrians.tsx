@@ -19,9 +19,10 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { getWorldState, playerState } from "./PlayerController";
 import { CHARACTER_SETS } from "./character-style";
 import { CLIP_GROUND_SPEED } from "./courier-anim";
-import { SHIRT_ATLAS, dressCourier } from "./courier-look-mesh";
+import { dressCourier } from "./courier-look-mesh";
 import { type PedestrianBake, bakePedestrian } from "./pedestrian-bake";
-import { ROAD_LINES, WORLD_RING } from "./road-tiles";
+import { groundHeight } from "./pedestrian-ground";
+import { SHIRT_BASE_CELL, pedestrianLook } from "./pedestrian-look";
 
 /** Senarai hidup yang dipaparkan; dibaca oleh trafik NPC dan `__mks.pedestrians()`. */
 export const livePeds: { current: Pedestrian[] } = { current: [] };
@@ -30,26 +31,11 @@ const URLS = [CHARACTER_SETS.mini.urls.receiverF, CHARACTER_SETS.mini.urls.recei
 const TEXTURE_WIDTH = 1024;
 const MAX_FRAME_DT = 0.1;
 const AVOID_RADIUS = 8;
-const SIDEWALK_Y = 0.12;
-const CURB_EDGE = 4.8;
-const WALK_LINE = 5.2;
 const SHADOW_LIFT = 0.015;
 const BLEND_SECONDS = 0.2;
 const WALKING_SPEED = CLIP_GROUND_SPEED.walk;
 const MAX_FADE_SCALE = 1e-4;
-const LOOK_MODEL_COUNT = 2;
 const MODEL_KEYS = ["receiverF", "receiverM"] as const;
-
-const ROAD_LINES_ALL: readonly number[] = [-WORLD_RING, ...ROAD_LINES, WORLD_RING];
-
-/** Model rujukan baju selepas `dressCourier(hijau)`: sel atlas hijau (9:2). */
-const SHIRT_BASE_CELL = SHIRT_ATLAS.hijau;
-const LOOK_COLOURS = [SHIRT_ATLAS.biru, SHIRT_ATLAS.hijau, SHIRT_ATLAS.merah] as const;
-/** Anjakan UV bagi setiap warna baju dari sel hijau: [Δu, Δv]. */
-const SHIRT_SHIFTS = LOOK_COLOURS.map(([x, y]): readonly [number, number] => [
-  (x - SHIRT_BASE_CELL[0]) / 16,
-  (y - SHIRT_BASE_CELL[1]) / 4,
-]);
 
 type BuiltModel = {
   geometry: THREE.BufferGeometry;
@@ -204,23 +190,6 @@ function buildPedestrianModel(asset: GltfLike): BuiltModel {
   return { geometry, material, texture, pose, mix, shift, clips: baked.clips };
 }
 
-/** Jarak sisi terdekat ke mana-mana garis jalan: 5.2 m = kaki lima, ≤ 4.8 m = jalan. */
-function lateralToRoad(x: number, z: number): number {
-  let nearestX = Number.POSITIVE_INFINITY;
-  let nearestZ = Number.POSITIVE_INFINITY;
-  for (const line of ROAD_LINES_ALL) {
-    nearestX = Math.min(nearestX, Math.abs(x - line));
-    nearestZ = Math.min(nearestZ, Math.abs(z - line));
-  }
-  return Math.min(nearestX, nearestZ);
-}
-
-/** Ketinggian kaki: 0.12 m di kaki lima, turun beransur ke aras jalan (0) semasa melintas. */
-function groundHeight(x: number, z: number): number {
-  const fraction = Math.max(0, Math.min(1, (lateralToRoad(x, z) - CURB_EDGE) / (WALK_LINE - CURB_EDGE)));
-  return SIDEWALK_Y * fraction;
-}
-
 function wrap01(value: number): number {
   const whole = value - Math.floor(value);
   return whole < 0 ? whole + 1 : whole;
@@ -296,7 +265,8 @@ export function Pedestrians() {
 
     for (let i = 0; i < next.length; i++) {
       const p = next[i];
-      const modelIndex = p.look % LOOK_MODEL_COUNT;
+      const look = pedestrianLook(p.look);
+      const modelIndex = look.modelIndex;
       const model = models[modelIndex];
       const mesh = meshRefs.current[modelIndex];
       if (!model || !mesh) continue;
@@ -327,8 +297,7 @@ export function Pedestrians() {
         walk.start + ((walkFrame + 1) % walk.frames),
       );
       model.mix.setXYZW(slot, idleMix, walkMix, weight, 0);
-      const shirtShift = SHIRT_SHIFTS[Math.floor(p.look / LOOK_MODEL_COUNT) % SHIRT_SHIFTS.length];
-      model.shift.setXY(slot, shirtShift[0], shirtShift[1]);
+      model.shift.setXY(slot, look.shirtShift[0], look.shirtShift[1]);
 
       const ground = groundHeight(p.x, p.z);
       const scale = Math.max(p.fade, MAX_FADE_SCALE);

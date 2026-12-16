@@ -34,9 +34,11 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 - **Pelan:** `plans/054a-pejalan-kaki.md`
 - **Cabang:** `c9/054a-pejalan-kaki`
-- **Langkah siap (sudah di-commit):** A, B, C
-- **Langkah sekarang:** D (ujian unit sendiri dan kemas kini dokumen)
+- **Langkah siap (sudah di-commit):** A, B, C, D
+- **Langkah sekarang:** tiada — semua langkah siap; gate penuh dijalankan selepas komit D
 - **Ujian kontrak 054a (unit):** 15 lulus, 0 gagal
+- **Ujian unit baharu (Langkah D):** 26 lulus (`src/components/3d/pedestrian-ground.test.ts`, `pedestrian-look.test.ts`, `courier-look-mesh.test.ts`, `pedestrian-bake.test.ts`, `src/world/pedestrians.test.ts`)
+- **`npm test`:** 1150 lulus, 0 gagal (116 fail ujian)
 - **E2E pejalan-kaki:** 8 lulus, 0 gagal (`tests/contract/e2e/pejalan-kaki.spec.ts`, kedua-dua profil)
 - **E2E serah-kamera:** larian penuh 3 lulus (pixel-7 potret, pixel-7 landskap, desktop 5.0m timeout klik "Batal" semasa mesin sibuk); desktop diulang bersendirian: lulus (39.7s)
 - **Draw call (E2E):** desktop 79, pixel-7 74; online desktop 89, pixel-7 77; 3 objek dilukis
@@ -45,12 +47,13 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 |---|---|
 | — | Tiada. |
 
-**Langkah C dibina:**
+**Langkah D dibina:**
 
-- Kamera serah terima: titik pandang = tengah kurier–penerima, kamera 7.4 m dari situ, tinggi 3.6 m, diputar 0.6 rad dari garis penerima→kurier ke arah +x (kecuali garis > 0.35 rad ke +x); sudut, titik pandang dikunci semasa serah terima bermula (`handoverLock`), dilepas bila tiada serah terima. `handoverAim` dan anjakan panel kekal.
-- `removeCrutches` dieksport daripada `courier-look-mesh.ts`; `dressCourier` memanggilnya untuk perempuan. `receiverF` set Mini dalam `CharacterGLB.tsx` memanggil `removeCrutches` pada klon jadi warna baju ungu asal kekal; hanya geometri `body-mesh` diklon dan dilupuskan semasa nyahpasang (`head-mesh` berkongsi geometri GLB asal).
+- Pembantu tulen diekstrak daripada `Pedestrians.tsx` supaya boleh diuji tanpa R3F: `pedestrian-ground.ts` (`SIDEWALK_Y`, `CURB_EDGE`, `lateralToRoad`, `groundHeight`) dan `pedestrian-look.ts` (`LOOK_MODEL_COUNT`, `SHIRT_SHIFTS`, `SHIRT_BASE_CELL`, `pedestrianLook`). `Pedestrians.tsx` mengimport kedua-duanya; tingkah laku tidak berubah.
+- Ujian unit: `pedestrian-ground.test.ts` (kaki lima, jalan, lingkar, penurunan beransur), `pedestrian-look.test.ts` (6 rupa, sel warna, nilai rosak), `courier-look-mesh.test.ts` (`removeCrutches` sintetik, warna perempuan/lelaki), `pedestrian-bake.test.ts` (8/12 bingkai, skala 1.45 m, klip hilang, input tidak berubah), `src/world/pedestrians.test.ts` (bilangan, lintasan dengan kereta menghalang, elak parkir dan avoid, pudar, trafik memberi laluan, tulen).
+- Dokumen dikemas kini: `DEVELOPMENT_STATUS.md`, `CHANGELOG.md`, `TECHNICAL_DECISIONS.md`. Status pelan `plans/054a-pejalan-kaki.md` tidak diubah.
 
-**Langkah D seterusnya:** ujian unit sendiri untuk tempat mudah rosak, kemas kini dokumen sedia ada sahaja (jangan tukar status pelan), kemudian semua 9 gate.
+**Gate penuh (selepas komit D):** dijalankan oleh pelaksana dan dilaporkan dalam laporan akhir.
 
 **Rujukan perancang** dalam `.playwright-mcp/054a/rujukan/` (jangan commit):
 

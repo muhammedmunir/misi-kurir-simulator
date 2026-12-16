@@ -7,6 +7,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 Vertical slice mudah alih (Pelan 004 & 005).
 
 ### Ditambah
+- **Pejalan kaki bandar (Pelan 054a):** 24 pejalan kaki beranimasi (`idle`/`walk`) berjalan di kaki lima mengikut masa (puncak pagi 7–9, malam sunyi, hujan separuh), melintas jalan bila ruang kosong dan kereta NPC berhenti memberi laluan. Tiga warna baju bagi setiap model melalui satu shader instans; keseluruhan pejalan kaki dilukis dalam 3 draw call. Kamera serah terima kini memutarkan titik pandang ke tengah kurier–penerima supaya kurier tidak menutup penerima, dan tongkat lengan penerima perempuan Mini dibuang tanpa menukar warna baju ungu.
 - **Pilih watak (Pelan 052):** Dalam set Mini, pilih kurier lelaki atau perempuan dan seragam biru, hijau atau merah. Lihat pratonton 3D sebelum memulakan misi solo, atau tukar rupa di Tetapan. Pilihan lobi online diingati berasingan daripada simpanan solo.
 - **Sambung semula online (Pelan 049):** Selepas gangguan rangkaian, pemain kekal di bandar sementara permainan cuba menyambung semula. Bilik menahan parsel dan kedudukan sehingga 60 saat. Keluar ke lobi melepaskan parsel dan membolehkan pemain masuk semula dari titik mula. Dalam landskap telefon, papan bilik dan label pemain tidak menutup panduan arah.
 - **Penghantaran bersama (Pelan 048):** Ambil parsel daripada kolam bilik yang sama, serahkan penghantaran biasa atau COD, dan lihat kiraan penghantaran serta baki wang dalam papan bilik dan lobi. Ganjaran online tidak mengubah simpanan solo.

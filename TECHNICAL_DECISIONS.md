@@ -67,4 +67,14 @@
 - Kurier perempuan menggunakan GLB Mini sedia ada. Geometri salinan diubah sebelum ikatan IK supaya mesh asal penerima kekal utuh. Kasut mempunyai tulang hujung sendiri supaya tapak boleh diratakan ketika mengayuh tanpa mengalihkan titik sentuh pedal.
 - `hello.look` dan `RoomPlayer.look` ialah medan pilihan dalam protokol versi 1. Bandar online memaparkan GLB Mini untuk pejalan kaki terdekat mengikut had LOD, tanpa bayang. Rupa lobi disimpan berasingan daripada rupa solo. Worker perlu dideploy semula selepas merge untuk menyebarkan rupa antara pemain.
 
+## Pejalan kaki (054a)
+
+- **Logik tulen:** `src/world/pedestrians.ts` tiada React/three dan tiada `Math.random`; semua rawak melalui `rng`. Keadaan setiap orang ialah `(arah, along, lane, side)`; `x`/`z` dikira semula. Melintas hanya bila jurang kereta pada jalan yang dilintasi kosong dalam julat [−3.6, 14] m.
+- **Trafik memberi laluan:** `updateNPCTraffic` menerima `pedestrians` dan mengurangkan `free` kepada `ahead − 3.6` untuk orang di atas jalan (`|jarak dari roadValue| < 4.8`, `ahead ≥ 1.2`, `fade > 0`), melalui brek sedia ada.
+- **Animasi dibakar:** `bakePedestrian` membakar 8 bingkai `idle` dan 12 bingkai `walk` menjadi kedudukan bucu; `dressCourier` perempuan membuang tongkat melalui `removeCrutches` pada klon geometri sahaja. Normal setiap bingkai dikira daripada geometri berindeks kongsi.
+- **Paparan instans:** 2 `InstancedMesh` + 1 bulatan bayang (3 draw call). Kedudukan/normal setiap bingkai dalam `DataTexture` RGBA Float (lebar 1024), dibaca dengan `texelFetch` + `gl_VertexID` melalui `onBeforeCompile`. Warna baju = anjakan UV setiap instans (`aShirtShift`) pada bucu sel atlas hijau 9:2; `aPose`/`aMix` memilih bingkai dan campuran `idle`↔`walk` 0.2 s.
+- **Kaki melintas:** `pedestrian-ground.ts` menurunkan aras kaki dari 0.12 m (kaki lima) ke 0 (jalan) secara beransur antara 4.8 m dan 5.2 m dari garis tengah jalan.
+- **Kamera serah terima:** titik pandang = tengah kurier–penerima, kamera 7.4 m, tinggi 3.6 m, diputar 0.6 rad dari garis penerima→kurier ke +x kecuali garis > 0.35 rad ke +x; sudut dikunci sepanjang serah terima (`handoverLock`).
+- **Tongkat penerima mini:** `CharacterGLB` memanggil `removeCrutches` pada klon `body-mesh` bagi `receiverF` Mini; warna ungu asal dikekalkan dan `head-mesh` tidak diklon. Hanya geometri klon `body-mesh` dilupuskan semasa nyahpasang.
+
 *Dokumen ini dikemaskini apabila keputusan arsitektur dibuat. Setiap perubahan perlu dicatatkan di sini.*
