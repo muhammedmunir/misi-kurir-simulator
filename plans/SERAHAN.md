@@ -34,15 +34,14 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 - **Pelan:** `plans/054a-pejalan-kaki.md`
 - **Cabang:** `c9/054a-pejalan-kaki`
-- **Langkah siap (sudah di-commit):** tiada
-- **Langkah sekarang:** A
-- **Ujian kontrak 054a:** 7 lulus, 8 gagal
+- **Langkah siap (sudah di-commit):** A
+- **Langkah sekarang:** B
+- **Ujian kontrak 054a:** 15 lulus, 0 gagal
+- **Gate Langkah A:** `tsc --noEmit` 0 ralat; `biome check src/ server/` bersih (297 fail); `npm test` 1124 lulus (111 fail ujian)
 
 | Fail belum di-commit | Tindakan |
 |---|---|
-| `src/lib/npc-traffic.ts` | KEKALKAN. Berfungsi dengan rujukan (15/15). |
-| `src/world/pedestrians.ts` | GANTI. Orang yang muncul semula kekal `fade` 0 selamanya (cabang `p.fade === 0`), ada orang tersekat, dan tiada yang melepasi pemain. Jangan simpan keadaan dalam `Map` peringkat modul; simpan dalam objek `Pedestrian`. |
-| `src/components/3d/pedestrian-bake.ts` | GANTI. Stub kosong. |
+| — | Tiada. `src/world/pedestrians.ts`, `src/components/3d/pedestrian-bake.ts` dan `src/lib/npc-traffic.ts` sudah di-commit dalam Langkah A. |
 
 **Rujukan perancang** dalam `.playwright-mcp/054a/rujukan/` (jangan commit):
 
@@ -54,7 +53,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 Rujukan betul tingkah lakunya tetapi kasar kodnya. Kekalkan algoritma dan nombornya; tulis semula dengan nama jelas, fungsi kecil, jenis penuh (tiada `any`) dan lulus biome.
 
-**Belum ada dalam rujukan, mesti dibina:**
+**Belum ada dalam rujukan, mesti dibina (Langkah B/C):**
 
 - Sekurang-kurangnya 3 warna baju bagi setiap model melalui anjakan UV setiap instans; kulit dan rambut tidak berubah
 - Campuran `idle` dan `walk` dalam ~0.2 saat
