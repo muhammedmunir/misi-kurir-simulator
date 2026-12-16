@@ -34,17 +34,23 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 - **Pelan:** `plans/054a-pejalan-kaki.md`
 - **Cabang:** `c9/054a-pejalan-kaki`
-- **Langkah siap (sudah di-commit):** A, B
-- **Langkah sekarang:** C
+- **Langkah siap (sudah di-commit):** A, B, C
+- **Langkah sekarang:** D (ujian unit sendiri dan kemas kini dokumen)
 - **Ujian kontrak 054a (unit):** 15 lulus, 0 gagal
-- **E2E pejalan-kaki:** 6 lulus, 2 gagal (kedua-duanya ujian Langkah C: kamera serah terima dan tongkat penerima)
-- **Draw call (E2E):** desktop 80, pixel-7 74; online desktop 89, pixel-7 76; 3 objek dilukis
+- **E2E pejalan-kaki:** 8 lulus, 0 gagal (`tests/contract/e2e/pejalan-kaki.spec.ts`, kedua-dua profil)
+- **E2E serah-kamera:** larian penuh 3 lulus (pixel-7 potret, pixel-7 landskap, desktop 5.0m timeout klik "Batal" semasa mesin sibuk); desktop diulang bersendirian: lulus (39.7s)
+- **Draw call (E2E):** desktop 79, pixel-7 74; online desktop 89, pixel-7 77; 3 objek dilukis
 
 | Fail belum di-commit | Tindakan |
 |---|---|
 | — | Tiada. |
 
-**Langkah C seterusnya:** sudut kamera serah terima (titik pandang tengah kurier–penerima, kamera 7.4 m, tinggi 3.6 m, diputar 0.6 rad dari garis penerima→kurier ke +x kecuali garis > 0.35 rad ke +x; kunci semasa serah terima bermula) dan buang tongkat `receiverF` tanpa menukar warna baju ungu asal.
+**Langkah C dibina:**
+
+- Kamera serah terima: titik pandang = tengah kurier–penerima, kamera 7.4 m dari situ, tinggi 3.6 m, diputar 0.6 rad dari garis penerima→kurier ke arah +x (kecuali garis > 0.35 rad ke +x); sudut, titik pandang dikunci semasa serah terima bermula (`handoverLock`), dilepas bila tiada serah terima. `handoverAim` dan anjakan panel kekal.
+- `removeCrutches` dieksport daripada `courier-look-mesh.ts`; `dressCourier` memanggilnya untuk perempuan. `receiverF` set Mini dalam `CharacterGLB.tsx` memanggil `removeCrutches` pada klon jadi warna baju ungu asal kekal; hanya geometri `body-mesh` diklon dan dilupuskan semasa nyahpasang (`head-mesh` berkongsi geometri GLB asal).
+
+**Langkah D seterusnya:** ujian unit sendiri untuk tempat mudah rosak, kemas kini dokumen sedia ada sahaja (jangan tukar status pelan), kemudian semua 9 gate.
 
 **Rujukan perancang** dalam `.playwright-mcp/054a/rujukan/` (jangan commit):
 
@@ -64,10 +70,5 @@ Rujukan betul tingkah lakunya tetapi kasar kodnya. Kekalkan algoritma dan nombor
 - Kenderaan pemain yang diparkir dihantar sebagai `parked`
 - `useGLTF(urls.map(assetUrl))` ditulis terus dalam panggilan (kontrak 037)
 - Tiada objek three baharu dicipta dalam `useFrame`
-
-**Belum dibina (Langkah C):**
-
-- Sudut kamera serah terima dikunci semasa serah terima bermula
-- Baju ungu asal penerima perempuan kekal; hanya tongkat dibuang
 
 **Jika tersekat:** selepas tiga percubaan pada ujian yang sama, bandingkan dengan rujukan baris demi baris. Jika masih gagal, berhenti dan laporkan. Jangan longgarkan ujian.

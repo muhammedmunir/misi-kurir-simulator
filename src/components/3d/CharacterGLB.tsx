@@ -18,7 +18,7 @@ import {
 
 export { CHARACTER_URL, type CharacterKey, type Clip };
 
-import { courierUrl, dressCourier } from "./courier-look-mesh";
+import { courierUrl, dressCourier, removeCrutches } from "./courier-look-mesh";
 import { buildMiniCourierRig } from "./mini-courier-rig";
 
 const UPPER_BY_SET = {
@@ -176,6 +176,9 @@ function CharacterInstance({
       const dressed = body.geometry;
       buildMiniCourierRig(c);
       if (dressed !== source) dressed.dispose();
+    } else if (set === "mini" && model === "receiverF") {
+      // Penerima mini perempuan: buang tongkat lengan, kekalkan warna baju ungu asal (Pelan 054a C).
+      removeCrutches(c);
     }
     const sample = cloneSkinned(c);
     const idle = clips.find((clip) => clip.name === "idle");
@@ -195,11 +198,21 @@ function CharacterInstance({
     return c;
   }, [scene, clips, model, set, miniCourier, appearance, noShadow, getOpacity]);
   useEffect(() => {
-    if (set !== "mini" || model !== "courier") return;
-    return () =>
-      instance.traverse((node) => {
-        if (node instanceof THREE.SkinnedMesh) node.geometry.dispose();
-      });
+    if (set !== "mini") return;
+    const clonedAll = model === "courier";
+    if (!clonedAll && model !== "receiverF") return;
+    return () => {
+      if (clonedAll) {
+        instance.traverse((node) => {
+          if (node instanceof THREE.SkinnedMesh) node.geometry.dispose();
+        });
+        return;
+      }
+      // Penerima perempuan: hanya `body-mesh` diklon oleh `removeCrutches`;
+      // `head-mesh` masih berkongsi geometri GLB asal, jadi jangan dilupuskan.
+      const body = instance.getObjectByName("body-mesh");
+      if (body instanceof THREE.SkinnedMesh) body.geometry.dispose();
+    };
   }, [instance, model, set]);
   useEffect(() => {
     if (!getOpacity) return;

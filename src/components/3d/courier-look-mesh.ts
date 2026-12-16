@@ -9,14 +9,17 @@ export function courierUrl(look: CourierLook): string {
   return look.model === "perempuan" ? receiverF : courier;
 }
 
-export function dressCourier(root: Object3D, look: CourierLook): void {
-  const female = look.model === "perempuan";
-  if (!female && look.color === "biru") return;
-  const body = root.getObjectByName("body-mesh") as SkinnedMesh;
-  const geometry = body.geometry.clone();
-  body.geometry = geometry;
+type Geometry = SkinnedMesh["geometry"];
+
+type VertexCell = {
+  bone: string;
+  x: number;
+  y: number;
+};
+
+function readCells(body: SkinnedMesh, geometry: Geometry): VertexCell[] {
   const { uv, skinWeight, skinIndex } = geometry.attributes;
-  const cells = Array.from({ length: uv.count }, (_, v) => {
+  return Array.from({ length: uv.count }, (_, v) => {
     let slot = 0;
     for (let j = 1; j < 4; j++) if (skinWeight.getComponent(v, j) > skinWeight.getComponent(v, slot)) slot = j;
     return {
@@ -25,22 +28,47 @@ export function dressCourier(root: Object3D, look: CourierLook): void {
       y: Math.floor(uv.getY(v) * 4),
     };
   });
-  if (female) {
-    const index = geometry.index;
-    const kept: number[] = [];
-    for (let i = 0; i < (index?.count ?? uv.count); i += 3) {
-      const triangle = [0, 1, 2].map((j) => (index ? index.getX(i + j) : i + j));
-      if (
-        triangle.every((v) => {
-          const { bone, x, y } = cells[v];
-          return bone.startsWith("arm-") && ((x === 1 && y === 1) || (x === 5 && y === 3));
-        })
-      )
-        continue;
-      kept.push(...triangle);
-    }
-    geometry.setIndex(kept);
+}
+
+/**
+ * Buang tongkat lengan `character-female-a` (segi tiga lengan pada sel atlas
+ * biru/kelabu) pada klon geometri; geometri asal tidak berubah. Warna baju
+ * dibiarkan seperti asal.
+ */
+export function removeCrutches(root: Object3D): void {
+  const body = root.getObjectByName("body-mesh") as SkinnedMesh;
+  const geometry = body.geometry.clone();
+  body.geometry = geometry;
+  const cells = readCells(body, geometry);
+  const index = geometry.index;
+  const kept: number[] = [];
+  for (let i = 0; i < (index?.count ?? cells.length); i += 3) {
+    const triangle = [0, 1, 2].map((j) => (index ? index.getX(i + j) : i + j));
+    if (
+      triangle.every((v) => {
+        const { bone, x, y } = cells[v];
+        return bone.startsWith("arm-") && ((x === 1 && y === 1) || (x === 5 && y === 3));
+      })
+    )
+      continue;
+    kept.push(...triangle);
   }
+  geometry.setIndex(kept);
+}
+
+export function dressCourier(root: Object3D, look: CourierLook): void {
+  const female = look.model === "perempuan";
+  if (!female && look.color === "biru") return;
+  if (female) {
+    removeCrutches(root);
+  } else {
+    const body = root.getObjectByName("body-mesh") as SkinnedMesh;
+    body.geometry = body.geometry.clone();
+  }
+  const body = root.getObjectByName("body-mesh") as SkinnedMesh;
+  const geometry = body.geometry;
+  const { uv } = geometry.attributes;
+  const cells = readCells(body, geometry);
   const [x, y] = SHIRT_ATLAS[look.color];
   for (const [v, cell] of cells.entries()) {
     if (cell.y !== 1 || cell.x !== (female ? 5 : 1)) continue;
