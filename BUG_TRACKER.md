@@ -1,12 +1,13 @@
 # Bug Tracker — Courier Life Simulator 3D
 
-**Kemas kini terakhir:** 2026-11-26
+**Kemas kini terakhir:** 2026-12-16
 
 ## Ringkasan
 
 Pelan 004 selesai: B1–B11 dan B13 dibaiki. B12 dibaiki dalam Pelan 005 Langkah 2.
 Pelan 005: B15–B16 dibaiki. Ujian telefon sebenar (Redmi 9, Langkah 9b) menemui B18–B21; B18–B20 dibaiki dalam Langkah 10 (`97da0f4`) dan disahkan di telefon. B14 dan B21 dibaiki dalam Langkah 12 (`8022722`); disahkan oleh E2E dan Chrome desktop, belum di telefon.
 Pelan 006/006b: B22–B23 dibaiki. Pelan 009: B28–B29 (dunia: dinding Terrain, jalan tegak) dibaiki. Pelan 007: B24–B26 (laporan pemilik: watak terapung, A/D terbalik, tembus rumah) dibaiki; disahkan oleh E2E Chrome desktop, belum di telefon.
+Pelan 052b: B30–B34 (simpanan solo: ganti tanpa bertanya, warisi parsel, Menu tidak menyimpan, menu mengelirukan, slot watak online dirampas) dibaiki; disahkan oleh E2E `simpanan-baru.spec.ts`, ujian unit dan `test:online-tempatan`.
 Belum diuji: skrin 360px, iPhone/Safari.
 
 ## Pepijat
@@ -222,3 +223,43 @@ Belum diuji: skrin 360px, iPhone/Safari.
 - **Kesan:** separuh rangkaian jalan hilang, dan dinding hitam tambahan muncul.
 - **Ditemui:** semakan visual Pelan 009, 2026-11-26.
 - **Status:** SELESAI (Pelan 009) — `roadTransform()` (−π/2, 0, 0); w/d sudah mengikut arah. Kontrak menguji bucu setiap jalan dengan matriks three sebenar.
+
+### B30 — Permainan Baru menindih simpanan tanpa bertanya
+- **Fail:** `src/components/LoadSavePanel.tsx`
+- **Masalah:** bila simpanan lama wujud, menghantar borang "Mula Misi" terus menulis rekod IndexedDB. Tiada dialog pengesahan dan tiada jalan batal.
+- **Kesan:** kemajuan pemain (wang, XP, kenderaan, kedudukan) hilang kekal dengan satu klik.
+- **Ditemui:** Pelan 052b, 2026-12-16.
+- **Status:** SELESAI (`17f7f44`) — `<dialog>` `role="alertdialog"` "Ganti permainan lama?" dibuka dengan `showModal()`; fokus awal "Batal", Escape = Batal, nama dan watak yang dipilih kekal bila batal; pengunci ref elak klik dua kali memulakan dua permainan. Bacaan simpanan gagal (`inspectSave` → `ralat`) beritahu pemain, bukan senyap-senyap.
+- **Pengesahan:** E2E `tests/contract/e2e/simpanan-baru.spec.ts`; unit `src/save/inspect-save.test.ts` (tiada/ok/rosak/ralat).
+
+### B31 — Kurier baharu mewarisi parsel kurier lama
+- **Fail:** `src/store/gamestate.ts` (`createNewGame`)
+- **Masalah:** `createNewGame` menetapkan semula keadaan permainan tetapi bukan sesi penghantaran; kargo dan senarai masuk kurier lama kekal.
+- **Kesan:** kurier baharu bermula dengan parsel kurier lama dan kad misi memaparkan tugas salah.
+- **Ditemui:** Pelan 052b, 2026-12-16.
+- **Status:** SELESAI (`17f7f44`) — `createNewGame` memanggil `useDeliveryStore.getState().reset()`; snapshot solo dalam `enterOnlineWorld` diambil sebelum reset, jadi sesi solo masih dipulihkan apabila keluar dari dunia online.
+- **Pengesahan:** unit `src/lib/online-world.test.ts` — kargo dan senarai masuk kosong selepas kurier baharu; sesi solo pulih selepas `leaveOnlineWorld()`.
+
+### B32 — Butang Menu tidak menyimpan sebelum keluar
+- **Fail:** `src/components/HUD.tsx`
+- **Masalah:** butang Menu terus navigasi ke menu utama tanpa memanggil `saveNow`; simpanan terakhir boleh menjadi autosave lama.
+- **Kesan:** kemajuan sejak autosave terakhir hilang selepas keluar ke menu dan memuat semula halaman.
+- **Ditemui:** Pelan 052b, 2026-12-16.
+- **Status:** SELESAI (`2a95326`) — Menu menunggu `saveNow` selesai sebelum navigasi; jika gagal, permainan masih dalam memori, tetap keluar dan menu utama memaklumkan "Simpanan terakhir gagal".
+- **Pengesahan:** E2E `simpanan-baru.spec.ts`; unit `src/components/MainMenu.test.tsx` (alert kegagalan + Teruskan masih ada).
+
+### B33 — Menu utama mengelirukan selepas bermain
+- **Fail:** `src/components/MainMenu.tsx`
+- **Masalah:** menu memaparkan "Mula Misi", "Muat / Simpan" dan "Teruskan" serentak; Teruskan mengabaikan permainan dalam memori dan hanya membaca disk.
+- **Kesan:** pemain tidak pasti butang mana perlu; keluar ke menu lalu Teruskan memuatkan simpanan disk yang lebih lama, bukan permainan semasa.
+- **Ditemui:** Pelan 052b, 2026-12-16.
+- **Status:** SELESAI (`2a95326`) — satu "▶ Teruskan" (permainan dalam memori didahulukan, simpanan disk kedua) dan satu "📦 Permainan Baru"; butang lama dibuang. Menu utama tidak lagi memuat modul berat secara statik.
+- **Pengesahan:** unit `src/components/MainMenu.test.tsx`; kontrak `src/__contract__/005-langkah-7b-autosave-teruskan.test.tsx`.
+
+### B34 — Pemain online baharu merampas slot watak pemain kekal
+- **Fail:** `src/components/3d/RemotePlayers.tsx`
+- **Masalah:** slot watak diberi mengikut kedekatan dalam satu fasa; pemain baharu yang lebih dekat boleh mengambil slot pemain yang slotnya sudah dibina.
+- **Kesan:** dua pemain berkongsi slot/watak yang sama; uuid pemain kekal berubah (demo 4 e2e online tempatan).
+- **Ditemui:** Pelan 052b, 2026-12-16 (e2e online tempatan).
+- **Status:** SELESAI (`eafba5f`) — dua fasa: fasa 1 menyimpan slot semua pemain kekal, fasa 2 memberi slot kosong kepada pemain baharu.
+- **Pengesahan:** `npm run test:online-tempatan` — uuid pemain kekal tidak berubah selepas pemain baharu menyertai.

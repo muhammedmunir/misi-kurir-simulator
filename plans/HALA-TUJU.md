@@ -61,7 +61,7 @@ Menggantikan urutan 054 → 053 → 055 dalam baris 050.
 
 | Giliran | Pelan maxgen (logik) | Isi |
 |---|---|---|
-| 1 | 052b | Simpanan: sahkan sebelum ditindih, butang menu yang betul, slot watak online |
+| 1 | 052b | Simpanan: sahkan sebelum ditindih, butang menu yang betul, slot watak online: `plans/052b-simpanan.md` (diluluskan, menunggu maxgen) |
 | 2 | 054a | Pejalan kaki |
 | 3 | 053a | Logik stesen minyak dan EV (RM10, RM20, penuh) |
 | 4 | 056 | Bunyi |

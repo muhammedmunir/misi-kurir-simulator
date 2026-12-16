@@ -302,6 +302,9 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       missionNotice: null,
       isNewGame: false,
     }));
+    // Kurier baharu tidak mewarisi sesi penghantaran kurier lama: parsel,
+    // pelanggan seterusnya dan pratonton serahan dibuang bersamanya.
+    useDeliveryStore.getState().reset();
   },
 
   updatePlayer: (updater) => {

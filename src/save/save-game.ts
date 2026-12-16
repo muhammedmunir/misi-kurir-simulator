@@ -29,6 +29,26 @@ export async function saveNow(backend: SaveBackend, now: number): Promise<boolea
   }
 }
 
+export type SaveInspection = { kind: "tiada" } | { kind: "ok"; name: string } | { kind: "rosak" } | { kind: "ralat" };
+
+/** Semak keadaan simpanan sebelum permainan baharu bermula supaya UI boleh bertanya
+ *  dan bukan menindih senyap-senyap. Tidak melempar: ralat bacaan dikembalikan sebagai
+ *  { kind: "ralat" } supaya pemanggil boleh membezakannya daripada simpanan rosak. */
+export async function inspectSave(backend: SaveBackend): Promise<SaveInspection> {
+  let raw: unknown;
+  try {
+    raw = await backend.read();
+  } catch {
+    return { kind: "ralat" };
+  }
+  if (raw === null || raw === undefined) return { kind: "tiada" };
+  const migrated = migrate(raw);
+  if (!migrated.ok) return { kind: "rosak" };
+  const validated = validateSave(migrated.data);
+  if (!validated.ok) return { kind: "rosak" };
+  return { kind: "ok", name: validated.save.player.name };
+}
+
 export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { ok: false; error: string }> {
   let raw: unknown;
   try {

@@ -162,6 +162,13 @@ function SoloHUD() {
     await saveNow(saveBackends.current, Date.now());
   };
 
+  const handleMenu = async () => {
+    // Tunggu simpanan selesai sebelum keluar ke menu. Jika gagal, permainan
+    // masih dalam memori: tetap keluar dan menu utama memaklumkan kegagalan.
+    await saveNow(saveBackends.current, Date.now());
+    navigate(Scene.MENU);
+  };
+
   const stars = reputationStars(player.reputation);
 
   return (
@@ -281,7 +288,7 @@ function SoloHUD() {
           </button>
           <button
             type="button"
-            onClick={() => navigate(Scene.MENU)}
+            onClick={() => void handleMenu()}
             style={{
               padding: "8px var(--hud-action-padding, 12px)",
               background: "rgba(12, 14, 20, 0.84)",

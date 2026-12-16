@@ -1,13 +1,20 @@
 import { courierLookOf } from "@/data/courier-look";
+import { saveBackends } from "@/save/backend";
+import { inspectSave } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
-import { Component, type ReactNode, Suspense, lazy, useEffect, useState } from "react";
+import { Component, type ReactNode, Suspense, lazy, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useCharacterSet } from "./3d/character-style";
 import { SOLO_START } from "./3d/player/new-game-start";
 import { CourierLookPicker } from "./CourierLookPicker";
 
 const CourierPreview = lazy(() => import("./CourierPreview"));
+
+/** Keadaan dialog pengesahan ganti permainan; oldName undefined bila nama lama tidak diketahui
+ *  (simpanan rosak atau bacaan gagal tanpa permainan dalam memori). */
+type ReplaceConfirm = { oldName?: string; readError: boolean };
 
 class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -35,7 +42,15 @@ export function LoadSavePanel() {
   const [nameError, setNameError] = useState("");
   const [look, setLook] = useState<string>();
   const [starting, setStarting] = useState(false);
+  const [confirm, setConfirm] = useState<ReplaceConfirm | null>(null);
   const appearance = courierLookOf(look);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const startRef = useRef<HTMLButtonElement>(null);
+  // Pengunci serentak: keadaan React tidak cukup pantas untuk klik dua kali dalam
+  // satu tick, jadi rujukan ini yang menahan permainan daripada bermula dua kali.
+  const startingRef = useRef(false);
+  const confirmWasOpen = useRef(false);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -45,21 +60,72 @@ export function LoadSavePanel() {
     return () => query.removeEventListener("change", update);
   }, []);
 
+  // Buka dialog dalam top layer dan fokuskan "Batal"; selepas dialog ditutup
+  // (Batal atau Escape) pulangkan fokus ke "Mula Misi".
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (confirm) {
+      confirmWasOpen.current = true;
+      if (el && !el.open) {
+        el.showModal();
+        cancelRef.current?.focus();
+      }
+      return;
+    }
+    if (confirmWasOpen.current) {
+      confirmWasOpen.current = false;
+      startRef.current?.focus();
+    }
+  }, [confirm]);
+
+  async function beginGame(name: string) {
+    const { restoreWorld } = await import("./3d/player/world-state");
+    restoreWorld(SOLO_START);
+    createNewGame(name, mini ? look : undefined);
+    navigate(Scene.GAME);
+  }
+
   async function handleNewGame() {
     const name = playerName.trim();
-    if (starting) return;
+    if (startingRef.current) return;
     if (name.length < 2) {
       setNameError(name.length ? "Nama mestilah sekurang-kurangnya 2 aksara" : "Sila masukkan nama kurier");
       return;
     }
+    startingRef.current = true;
     setStarting(true);
+    const inspection = await inspectSave(saveBackends.current);
+    const memoryName = useGameStateStore.getState().player?.name;
+    if (inspection.kind === "tiada" && memoryName === undefined) {
+      // Tiada simpanan dan tiada permainan dalam memori: bermula terus tanpa dialog.
+      try {
+        await beginGame(name);
+      } catch {
+        setNameError("Misi tidak dapat dimulakan. Cuba lagi.");
+        startingRef.current = false;
+        setStarting(false);
+      }
+      return;
+    }
+    // Longgarkan pengunci: dialog mungkin dibatalkan, pemain perlu boleh mencuba lagi.
+    startingRef.current = false;
+    setStarting(false);
+    setConfirm({
+      oldName: memoryName ?? (inspection.kind === "ok" ? inspection.name : undefined),
+      readError: inspection.kind === "ralat",
+    });
+  }
+
+  async function handleReplace() {
+    if (startingRef.current) return;
+    startingRef.current = true;
+    setStarting(true);
+    setConfirm(null);
     try {
-      const { restoreWorld } = await import("./3d/player/world-state");
-      restoreWorld(SOLO_START);
-      createNewGame(name, mini ? look : undefined);
-      navigate(Scene.GAME);
+      await beginGame(playerName.trim());
     } catch {
       setNameError("Misi tidak dapat dimulakan. Cuba lagi.");
+      startingRef.current = false;
       setStarting(false);
     }
   }
@@ -114,11 +180,47 @@ export function LoadSavePanel() {
               {nameError}
             </p>
           )}
-          <button type="submit" className="new-courier__start" disabled={starting}>
+          <button ref={startRef} type="submit" className="new-courier__start" disabled={starting}>
             {starting ? "Memulakan misi…" : "Mula Misi"}
           </button>
         </div>
       </form>
+      {confirm &&
+        createPortal(
+          <dialog
+            ref={dialogRef}
+            className="replace-confirm"
+            role="alertdialog"
+            aria-labelledby="replace-confirm-title"
+            aria-describedby="replace-confirm-body"
+            onCancel={(e) => {
+              e.preventDefault();
+              setConfirm(null);
+            }}
+          >
+            <h2 id="replace-confirm-title">Ganti permainan lama?</h2>
+            <p id="replace-confirm-body">
+              {confirm.readError ? "Simpanan lama tidak dapat dibaca. " : ""}
+              {confirm.oldName
+                ? `Kurier ${confirm.oldName} akan diganti. Wang, kenderaan dan kemajuannya akan hilang.`
+                : "Permainan lama akan diganti. Wang, kenderaan dan kemajuannya akan hilang."}
+            </p>
+            <div className="replace-confirm__actions">
+              <button
+                ref={cancelRef}
+                type="button"
+                className="replace-confirm__cancel"
+                onClick={() => setConfirm(null)}
+              >
+                Batal
+              </button>
+              <button type="button" className="replace-confirm__replace" onClick={() => void handleReplace()}>
+                Ganti dan mula
+              </button>
+            </div>
+          </dialog>,
+          document.body,
+        )}
     </div>
   );
 }

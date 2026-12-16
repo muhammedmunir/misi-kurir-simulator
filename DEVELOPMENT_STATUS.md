@@ -39,7 +39,7 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Kotak parkir di setiap alamat | Tested | Direkod betul/tidak (tiada penalti lagi); ujian unit sahaja, belum dipandu ke kotak di pelayar |
 | Collision watak & motor | Tested | `world-collision.ts`: bulatan vs kotak XZ untuk bangunan, pagar, kereta diparkir, tong sampah dan halangan gudang. Perabot jalan tidak pejal (Pelan 007 dan 023). |
 | HUD asas | Tested | Wang, level, kad misi dan status pandu reaktif (B19); petunjuk ikut mod input (B20). Disahkan di telefon sebenar |
-| Simpan/muat | Tested | Skema v1 + validasi + autosave + Teruskan (Pelan 005 Langkah 7); E2E muat semula halaman. Pelan 027: `interact()` mengkredit wang dan XP sebelum autosave mengambil snapshot; ujian regresi menggunakan backend dalam memori. Pelan 028: tulisan berkongsi sambungan IndexedDB dan bermula mengikut turutan; autosave turut menyimpan apabila halaman disembunyikan atau ditinggalkan semasa bermain. Status paket dan wang dipulihkan dalam lima muat semula segera pada setiap profil Chrome desktop dan emulasi Pixel 7. |
+| Simpan/muat | Tested | Skema v1 + validasi + autosave + Teruskan (Pelan 005 Langkah 7); E2E muat semula halaman. Pelan 027: `interact()` mengkredit wang dan XP sebelum autosave mengambil snapshot; ujian regresi menggunakan backend dalam memori. Pelan 028: tulisan berkongsi sambungan IndexedDB dan bermula mengikut turutan; autosave turut menyimpan apabila halaman disembunyikan atau ditinggalkan semasa bermain. Status paket dan wang dipulihkan dalam lima muat semula segera pada setiap profil Chrome desktop dan emulasi Pixel 7. Pelan 052b: dialog ganti permainan sebelum menindih simpanan (B30), kurier baharu tidak mewarisi parsel (B31), butang Menu menyimpan dahulu (B32) dan menu utama satu Teruskan + Permainan Baru (B33); unit `inspect-save`, `MainMenu` dan `online-world` serta E2E `simpanan-baru.spec.ts`. |
 
 ## Phase 2 — World
 
@@ -152,5 +152,11 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 |------|--------|---------|
 | Pilihan watak (052) | Implemented | Pilihan rupa solo, pratonton, Tetapan dan pilihan lobi online. Kontrak Chromium khusus Pelan 052 lulus pada desktop dan Pixel 7; ujian penuh dan semakan visual masih diperlukan. Selepas merge, deploy semula Worker untuk menyebarkan pilihan rupa ke pemain lain. |
 
-**Kemas kini terakhir:** 2026-12-15 (Pelan 052: pilih watak)
+## Simpanan solo dan slot watak online
+
+| Ciri | Status | Catatan |
+|------|--------|---------|
+| Simpanan solo dan slot watak (052b) | Tested | Dialog "Ganti permainan lama?" (`<dialog>` showModal, Batal fokus awal, Escape = Batal) sebelum menindih simpanan; `inspectSave()` membezakan tiada/ok/rosak/ralat tanpa melempar; `createNewGame` mengosongkan sesi penghantaran; Menu dalam permainan menyimpan dahulu dan menu utama mengutamakan permainan dalam memori; slot watak online dua fasa (B30–B34). Unit 10 ujian + E2E `simpanan-baru.spec.ts` pada kedua-dua profil; `test:online-tempatan` mengesahkan uuid pemain kekal tidak berubah. |
+
+**Kemas kini terakhir:** 2026-12-16 (Pelan 052b: simpanan solo dan slot watak online)
 **Versi:** 0.0.0-alpha
