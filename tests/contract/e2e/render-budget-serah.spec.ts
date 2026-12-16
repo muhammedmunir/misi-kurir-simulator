@@ -75,6 +75,21 @@ test("bajet draw call: panel serah terima terbuka di setiap alamat yang dimuat",
   await page.getByRole("button", { name: "Bertolak (3 parsel)" }).click();
   await expect.poll(async () => (await state(page)).phase).toBe("delivering");
 
+  // Tiga alamat paling berat, yang paling berat dengan muatan penuh; alamat rawak menyembunyikan lebihan bajet (054a).
+  await page.evaluate(
+    async (zones) => {
+      const path = "/src/store/delivery.ts";
+      const { useDeliveryStore } = await import(/* @vite-ignore */ path);
+      const { session } = useDeliveryStore.getState();
+      const targets = { ...session.targets };
+      session.cargo.forEach((packet: { id: string }, i: number) => {
+        targets[packet.id] = zones[i];
+      });
+      useDeliveryStore.setState({ session: { ...session, targets } });
+    },
+    ["zone-delivery-6", "zone-delivery-9", "zone-delivery-5"],
+  );
+
   const cargo = (await state(page)).cargo;
   const results: Record<string, RenderInfo> = {};
   for (const p of cargo) {

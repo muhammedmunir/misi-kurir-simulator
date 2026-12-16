@@ -38,29 +38,30 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-- **Pelan:** `plans/054a-pejalan-kaki.md` · **Cabang:** `c9/054a-pejalan-kaki`
-- **Siap dan disemak perancang:** Langkah A, B, C, D (a51ee40, 2232524, 2ffc137, 2095ffa). Rupa lulus.
-- **Langkah sekarang:** E sudah di-commit (tampalan `.playwright-mcp/054a/baiki.patch` digunakan tanpa ditulis semula). Seterusnya: gate di bawah. Belum boleh merge.
-- **Ujian selepas E:** `npx tsc --noEmit` lulus; `npx biome check src/ server/` keluar 0 dengan 3 amaran sedia ada `noNonNullAssertion` dalam `src/lib/npc-traffic.test.ts` (fail tidak disentuh, komit fde1278); `npm test` 1156 lulus / 1156 (116 fail ujian). Ujian perancang: 8 ujian E2E yang gagal kini lulus; serah terima desktop paling tinggi 104 draw call; `pejalan-kaki` dan `serah-kamera` lulus pada kedua-dua profil.
+Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Selepas komit, tukar BELUM kepada SIAP dengan hash langkah sebelumnya jika ada, kemudian berhenti.
 
-### Langkah E: pembetulan selepas semakan (siap)
+| Giliran | Langkah | Status |
+|---|---|---|
+| 1 | 054a A–E (cabang `c9/054a-pejalan-kaki`) | SIAP: a51ee40, 2232524, 2ffc137, 2095ffa, cb7e062 |
+| 2 | 054a F: bajet serah terima (di bawah) | BELUM |
+| 3 | Buat cabang: `git switch -c c9/053-stesen`, kemudian 053 A | BELUM |
+| 4 | 053 B | BELUM |
+| 5 | 053 C | BELUM |
+| 6 | 053 D | BELUM |
+| 7 | 053 E | BELUM |
+| 8 | 053 F: gate penuh, tanpa mengubah kod | BELUM |
 
-Komit: `fix: kemunculan pejalan kaki terhad, set watak lain dan bajet serah terima (054a-E)`
+Selepas giliran 8, berhenti. Jangan mulakan pelan lain. Perancang akan menyemak 054a dan 053 bersama-sama. Jangan merge atau push.
 
-Tampalan yang sudah diuji perancang: `.playwright-mcp/054a/baiki.patch`. Jalankan `git apply .playwright-mcp/054a/baiki.patch`, baca perubahannya, kemudian uji. Jangan tulis semula.
+### 054a Langkah F: bajet serah terima
 
-| Masalah | Pembetulan dalam tampalan |
-|---|---|
-| `spawnPedestrian` bergelung tanpa had apabila `rng` tetap atau tiada ruang; halaman membeku. Punca 7 daripada 8 kegagalan E2E tetap. | 200 cubaan rawak, kemudian imbasan tetap, kemudian `null` |
-| Model Mini dimuat walaupun set watak lain dipilih (`pilihan-watak.spec.ts`) | `<Pedestrians />` hanya untuk set `mini` |
-| Serah terima Flat Sri Mawar mencapai 111 draw call (had 110) | Pejalan kaki pudar dan tidak dilukis semasa serah terima |
-| Halaju pemain salah pada FPS rendah; `livePeds` tidak dikosongkan semasa nyahpasang | `delta` sebenar; dikosongkan |
-| Tiga `export` tidak digunakan (knip) | dibuang |
+Komit: `perf: serah terima dengan muatan penuh dalam bajet (054a-F)`
 
-Keputusan perancang dengan tampalan: 1156 ujian unit lulus; 8 ujian E2E yang gagal kini lulus; serah terima desktop paling tinggi 104 draw call; `pejalan-kaki` dan `serah-kamera` lulus pada kedua-dua profil.
+Semua gate 054a lulus kecuali satu: serah terima desktop di `zone-delivery-6` (Kedai Kopi Ah Seng) dengan 3 parsel membuat **112–113 draw call; had 110**. Ini tetap, bukan goyah: alamat rawak dahulu menyembunyikannya. `render-budget-serah.spec.ts` kini sentiasa menguji zon 6, 9 dan 5.
 
-### Gate yang tinggal selepas komit E (belum dijalankan)
-
-1. Playwright penuh, satu profil pada satu masa (desktop ~24 minit, telefon ~16 minit)
-2. Binaan Pages dan `produksi.spec.ts` (Gate 6 pelan)
-3. `npm run test:online-tempatan`
+1. **Ukur dahulu.** Dalam spec sementara, senaraikan objek yang benar-benar dilukis di zon 6 dan laluan bayangnya. Laluan bayang melukis objek sekali lagi.
+2. Sudah dicuba dan **tiada kesan**: mematikan bayang rak, kotak dan meja dalam gudang.
+3. Calon: basikal pemain dilukis sebagai beberapa mesh berasingan dan setiap satu membuang bayang (`bicycle`, `bicycle-crate`, `bicycle-steering`, `bicycle-crank`), begitu juga setiap parsel di atasnya. Matikan bayang bahagian kecil yang tidak kelihatan bezanya (engkol, pedal, parsel di dalam bakul), atau gabungkan mesh statik berbahan sama.
+4. Kekalkan bayang badan basikal, roda, kurier dan penerima. Jangan ubah kamera atau kualiti bayang.
+5. Sasaran: zon 6 ≤ 108 pada desktop, tiga larian berturut-turut. Buang spec sementara.
+6. Uji: `npx playwright test --project=desktop-chrome --workers=1 --retries=0 --repeat-each=3 tests/contract/e2e/render-budget-serah.spec.ts`, kemudian ujian basikal dan `pejalan-kaki.spec.ts` pada kedua-dua profil. Laporkan draw call sebelum dan selepas.
