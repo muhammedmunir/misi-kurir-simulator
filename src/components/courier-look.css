@@ -207,6 +207,9 @@
 .replace-confirm {
   width: min(420px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);
+  /* Reset universal (*, margin: 0) di index.css memadamkan margin: auto asli
+     dialog; nilai ini memulihkan pemusatan tengah seperti kelakuan asal. */
+  margin: auto;
   overflow-y: auto;
   padding: 20px;
   border: 1px solid var(--color-border);
