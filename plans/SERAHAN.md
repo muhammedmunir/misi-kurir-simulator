@@ -49,7 +49,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 5 | 053 C | SIAP: stesen minyak 3 mesh, zon 6 99–106 draw call |
 | 6 | 053 D | SIAP: stesen cas 2 mesh 2110 tris, tukar 2 mesh 1976 tris, zon 6 105–108 draw call |
 | 7 | 053 E | SIAP: ujian unit geometri (4) dan panel (9); dokumen dikemas kini |
-| 8 | 053 F: gate penuh, tanpa mengubah kod | BELUM |
+| 8 | 053 F: gate penuh, tanpa mengubah kod | GAGAL (tidak di-commit): gate 2 pixel-7 `stesen-minyak: draw call` 91 > 80; gate 4 `test:online-tempatan` `main-bersama-sambung.spec.ts:255` canvas tersembunyi (lihat catatan 053 F di bawah) |
 
 Selepas giliran 8, berhenti. Jangan mulakan pelan lain. Perancang akan menyemak 054a dan 053 bersama-sama. Jangan merge atau push.
 
@@ -65,3 +65,16 @@ Semua gate 054a lulus kecuali satu: serah terima desktop di `zone-delivery-6` (K
 4. Kekalkan bayang badan basikal, roda, kurier dan penerima. Jangan ubah kamera atau kualiti bayang.
 5. Sasaran: zon 6 ≤ 108 pada desktop, tiga larian berturut-turut. Buang spec sementara.
 6. Uji: `npx playwright test --project=desktop-chrome --workers=1 --retries=0 --repeat-each=3 tests/contract/e2e/render-budget-serah.spec.ts`, kemudian ujian basikal dan `pejalan-kaki.spec.ts` pada kedua-dua profil. Laporkan draw call sebelum dan selepas.
+
+### 053 F: keputusan gate (tidak di-commit)
+
+Tiada kod diubah. Kerja tinggal di working tree; cabang `c9/053-stesen` di 9372357. Spec sementara tangkapan sudah dibuang.
+
+1. Lulus: `npx tsc --noEmit`; `npm run typecheck:server`; `npx biome check src/ server/` (3 info sedia ada dalam `src/lib/npc-traffic.test.ts`); `npm test` (119 fail, 1173 ujian lulus); `knip@6.44.1` sepadan garis dasar (2 pakej tidak digunakan, 1 tidak disenaraikan, 11 import tidak dijumpai, 5 eksport dan 12 jenis tidak digunakan).
+2. Playwright penuh `--project=desktop-chrome --workers=1 --retries=0`: 105 lulus, 17 dilangkau, exit 0 (`.playwright-mcp/053-playwright-desktop.log`).
+3. Playwright penuh `--project=pixel-7 --workers=1 --retries=0`: 92 lulus, 32 dilangkau, **1 gagal**, exit 1 (`.playwright-mcp/053-playwright-pixel.log`). Gagal: `tests/contract/e2e/stesen-rupa.spec.ts:59` baris 117: `stesen-minyak: draw call expect(received).toBeLessThanOrEqual(expected) Expected: <= 80 Received: 91`. Diulang 2 kali lagi pada spec itu sahaja: 91 juga (`.playwright-mcp/053-rupa-pixel*.log`). Ukuran probe sementara (sudah dipadam): gudang 70, pam 89, jauh dari stesen 62 draw call; stesen minyak menambah ~27 draw call. Ini bukan ujian goyah; bajet pixel-7 (80) dilampaui.
+4. Produksi: `$env:VITE_BASE_PATH='/misi-kurir-simulator/'; npm run build` exit 0; `npx playwright test --config=.playwright-mcp/produksi-051.config.ts --workers=1 --retries=0`: 2 lulus (3.3m), exit 0 (`.playwright-mcp/053-produksi.log`). Pemboleh ubah dibuang.
+5. `npm run test:online-tempatan`: **gagal 3 kali** (dua larian penuh dan satu larian spec sahaja): 1 gagal, 10 lulus (4.2–5.0m). Gagal: `tests/contract/e2e/main-bersama-sambung.spec.ts:255` "landskap 823×309: papan bilik tidak menutup panduan arah; lobi dan papan boleh dibaca dan disentuh": `expect(locator).toBeVisible() failed ... locator('canvas[data-engine]') Expected: visible Received: hidden Timeout: 20000ms ... <canvas width="823" height="309" data-engine="three.js r172">` di `enterCity` baris 97 selepas klik "Masuk bandar". Ujian itu **lulus bila dijalankan bersendirian** (`-g "landskap 823"`: 1 lulus, 1.6m). Kegagalan sama pernah berlaku pada giliran 049 (`plan-049/gate7-1a656d8.log`, komit 1a656d8), dan lulus pada ulangan (`plan-049/gate7-1a656d8-ulangan.log`). Puncanya belum disahkan; ia bergantung pada urutan/larian, bukan bajet draw call. Probenya (sudah dipadam) menunjukkan kanvas kelihatan selepas ~3.4 s bila bersendirian.
+6. Tangkapan skrin: `.playwright-mcp/053/` (30 fail: `stesen-{minyak,cas-1,cas-2,tukar-1}-{siang,malam}-{1280x720,412x915,823x309}.png` dan `panel-{minyak,cas}-{1280x720,412x915,823x309}.png`). Dijana oleh spec sementara (3 lulus, `.playwright-mcp/053-tangkap.log`). Perkara yang dilihat semasa semakan: `panel-minyak-823x309.png` dan `panel-cas-823x309.png` terpotong di bawah (butang utama di bawah lipatan; panel boleh ditatal); `panel-minyak-412x915.png` dan `panel-cas-412x915.png` panel lengkap tetapi latar kamera berada dalam pondok/kabin, bukan pemandangan stesen; beberapa bingkai jalan malam (1280x720) agak gelap; sebahagian bingkai 823x309 terlalu rapat pada stesen. Semakan visual tidak menyeluruh.
+
+Langkah seterusnya: perancang menyemak bersama 054a dan 053. Calon pembaikan: kurangkan draw call stesen minyak untuk pixel-7, dan siasat ujian `main-bersama-sambung.spec.ts:255` yang goyah mengikut larian. Jangan merge atau push.
