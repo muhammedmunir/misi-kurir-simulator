@@ -77,4 +77,14 @@
 - **Kamera serah terima:** titik pandang = tengah kurier–penerima, kamera 7.4 m, tinggi 3.6 m, diputar 0.6 rad dari garis penerima→kurier ke +x kecuali garis > 0.35 rad ke +x; sudut dikunci sepanjang serah terima (`handoverLock`).
 - **Tongkat penerima mini:** `CharacterGLB` memanggil `removeCrutches` pada klon `body-mesh` bagi `receiverF` Mini; warna ungu asal dikekalkan dan `head-mesh` tidak diklon. Hanya geometri klon `body-mesh` dilupuskan semasa nyahpasang.
 
+## Stesen minyak dan EV (053)
+
+- **Pembantu geometri kongsi:** `src/components/3d/station-geometry.ts` menyediakan `StationBuilder` (kotak, kotak bersudut bulat, silinder, tiub, kaca, satah atlas) yang menggabungkan geometri mengikut bahan menjadi pejal berwarna bucu, kaca dan tanda/lampu bertekstur atlas (`makeStationAtlas`, kanvas ≤ 256 × 512). Stesen minyak, cas dan tukar berkongsi pembina ini; tiada salinan kod geometri.
+- **Bajet mesh stesen:** setiap stesen ≤ 3 mesh (pejal, kaca jika ada, tanda/lampu) dan 1,200–6,000 segi tiga. Lampu, skrin dan jalur status menggunakan satu bahan `emissive` dengan `emissiveIntensity` dianimasikan dalam `useFrame` daripada `dayPhase(worldMinutes).lampsOn` (`stepLampFade`); tiada `pointLight` dan tiada render semula React setiap bingkai. Geometri dan tekstur atlas dilupuskan semasa nyahpasang.
+- **Ruang parkir kosong:** tiada geometri stesen dalam |x| < 1.2, |z| < 1.2 relatif pusat antara 0.12 m dan 2.6 m, supaya kenderaan yang diparkir di pusat tidak ditembusi (diuji unit dalam `station-geometry.test.ts`).
+- **Orientasi stesen:** kumpulan `station.id` berpusat pada `station.position`; stesen cas/tukar diputar mengikut jalan grid terdekat (`facingRotation`) supaya +z setempat menghadap jalan. Stesen cas 10 × 8 m dan tukar 10 × 8 m kekal dalam `halfX`/`halfZ`.
+- **Aksen warna:** ambar `#f59e0b` dikhaskan untuk stesen minyak dan perkara pemain; stesen cas/tukar menggunakan hijau kebiruan `#228d79`. Papan nama dalam Bahasa Melayu menggunakan nama stesen sedia ada.
+- **Collider:** hanya kedai stesen minyak ditambah sebagai collider (`station-colliders.ts`, digabung dalam `player/colliders.ts`); pam, tiang, pengecas dan kabinet kekal tanpa collider. `worldColliders()` dan `cameraObstacles()` tidak diubah (kontrak 005/007/023/044).
+- **Harga dan logik:** `fuelQuote` dalam `src/vehicles/energy.ts` mengira RM10/RM20/penuh (baki sen penuh jika wang kurang); `refillActive(partial, maxSpend)` mengehadkan belanja. Kadar cas, kos tukar dan format simpanan tidak diubah.
+
 *Dokumen ini dikemaskini apabila keputusan arsitektur dibuat. Setiap perubahan perlu dicatatkan di sini.*

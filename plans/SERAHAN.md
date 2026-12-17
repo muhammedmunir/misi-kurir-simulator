@@ -48,7 +48,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 4 | 053 B | SIAP: panel minyak dan cas dengan meter |
 | 5 | 053 C | SIAP: stesen minyak 3 mesh, zon 6 99–106 draw call |
 | 6 | 053 D | SIAP: stesen cas 2 mesh 2110 tris, tukar 2 mesh 1976 tris, zon 6 105–108 draw call |
-| 7 | 053 E | BELUM |
+| 7 | 053 E | SIAP: ujian unit geometri (4) dan panel (9); dokumen dikemas kini |
 | 8 | 053 F: gate penuh, tanpa mengubah kod | BELUM |
 
 Selepas giliran 8, berhenti. Jangan mulakan pelan lain. Perancang akan menyemak 054a dan 053 bersama-sama. Jangan merge atau push.

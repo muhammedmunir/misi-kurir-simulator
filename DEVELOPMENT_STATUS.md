@@ -164,5 +164,11 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 |------|--------|---------|
 | Pejalan kaki (054a) | Implemented | 24 pejalan kaki beranimasi `idle`/`walk` di kaki lima mengikut masa dan hujan, melintas jalan bila ruang kosong, kereta NPC memberi laluan. Tiga warna baju bagi setiap model; 3 draw call. Kamera serah terima diputar 0.6 rad dan dikunci semasa serah terima; tongkat penerima perempuan Mini dibuang tanpa menukar warna baju ungu. Ujian kontrak 15/15, E2E `pejalan-kaki.spec.ts` 8/8, ujian unit baharu (kaki lima, rupa, tongkat/baju, bake, lintasan, elak, trafik). Gate penuh (Playwright semua, Pages, online) dijalankan dalam laporan akhir pelaksana. |
 
-**Kemas kini terakhir:** 2026-12-16 (Pelan 054a: pejalan kaki bandar)
+## Stesen minyak dan EV
+
+| Ciri | Status | Catatan |
+|------|--------|---------|
+| Stesen minyak dan EV (053) | Tested | Panel minyak: meter "Tangki", butang "Isi RM10", "Isi RM20" dan "Isi minyak · RM…" dengan sebab nyahaktif ("Wang tidak mencukupi", "Tangki hampir penuh"); panel cas/tukar: meter "Bateri", anggaran masa dan kos. Rupa separa realistik: stesen minyak 3 mesh / 2,316 tris, stesen cas 2 mesh / 2,110 tris, stesen tukar 2 mesh / 1,976 tris; ruang parkir kosong, dalam lot; lampu malam melalui `lampsOn`. Kontrak E2E `stesen-rupa` dan `stesen-cas` lulus (desktop), bajet serah terima zon 6 105–108 draw call. Ujian unit: `station-geometry.test.ts` (4) dan `station-panels.test.tsx` (9). Gate penuh 053 F belum dijalankan. |
+
+**Kemas kini terakhir:** 2026-12-17 (Pelan 053: stesen minyak dan EV)
 **Versi:** 0.0.0-alpha

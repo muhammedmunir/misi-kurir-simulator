@@ -57,7 +57,7 @@ function drawAtlas(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(0, 384, 256, 128);
 }
 
-function buildFuelStation() {
+export function buildFuelStation() {
   const b = new StationBuilder(ATLAS_W, ATLAS_H);
   const green = "#173e35";
   const amber = "#f59e0b";

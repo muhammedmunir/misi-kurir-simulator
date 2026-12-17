@@ -264,7 +264,7 @@ function buildSwapLot(b: StationBuilder, halfW: number, halfD: number) {
   b.glowPlane(2.56, 0.88, sx, 4.32, sz + 0.085, SIGN_REGION);
 }
 
-function buildStation(station: ChargeStation) {
+export function buildStation(station: ChargeStation) {
   const rotationY = facingRotation(station);
   const sideways = Math.abs(Math.sin(rotationY)) > 0.5;
   const halfW = sideways ? station.halfZ : station.halfX;
