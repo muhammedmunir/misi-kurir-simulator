@@ -48,9 +48,10 @@ Pusat kumpulan = kedudukan stesen (−20, −132); +z menghadap jalan z = −120
 - **Ruang parkir mesti kosong:** tiada apa-apa dalam |x| < 1.2, |z| < 1.2 antara 0.12 m dan 2.6 m.
 - Sebelum meletak kedai, semak `worldColliders()` dan penempatan sedia ada supaya tidak bertindih. Jika bertindih, kecilkan atau anjak, dan catat. Tambah kotak kedai ke collider dunia supaya pemain tidak menembusinya. Pam dan tiang kekal tanpa collider.
 - Papan harga tidak boleh berada di garis jalan kaki z = −125.2 (± 0.8 m).
-- Kumpulan bernama `stesen-minyak`, **≤ 5 mesh**: gabung geometri mengikut bahan (cat dan konkrit dengan warna bucu; logam; kaca; lampu `emissive`; tekstur papan tanda). Ikut corak `stationGeometry` dalam `ChargeStationMeshes.tsx`.
+- Kumpulan bernama `stesen-minyak`, **≤ 3 mesh** (kontrak membenarkan 5, tetapi stesen ini kelihatan semasa serah terima di zon 6, yang kini 103–106 daripada had 110): gabung geometri mengikut bahan (cat dan konkrit dengan warna bucu; logam; kaca; lampu `emissive`; tekstur papan tanda). Ikut corak `stationGeometry` dalam `ChargeStationMeshes.tsx`.
 - 1,200–6,000 segi tiga. Tiada `pointLight`. Lampu menyala lebih terang waktu malam melalui `dayPhase(...).lampsOn`; baca jam dalam `useFrame` atau pelanggan stor, jangan render semula React setiap bingkai.
 - Lupuskan geometri dan tekstur semasa nyahpasang.
+- Sebelum komit Langkah C dan sekali lagi sebelum komit Langkah D: `npx playwright test --project=desktop-chrome --workers=1 --retries=0 --repeat-each=3 tests/contract/e2e/render-budget-serah.spec.ts`. Zon 6 mesti ≤ 109 dalam setiap larian. Catat nombornya. Jika melebihi, gabungkan mesh; jangan ubah had.
 
 ## Langkah D — stesen cas dan tukar bateri
 
