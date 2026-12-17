@@ -51,8 +51,9 @@ export class StationBuilder {
     private readonly atlasHeight: number,
   ) {}
 
-  box(w: number, h: number, d: number, x: number, y: number, z: number, hex: string, rotY = 0) {
+  box(w: number, h: number, d: number, x: number, y: number, z: number, hex: string, rotY = 0, rotX = 0) {
     const geometry = new BoxGeometry(w, h, d);
+    if (rotX) geometry.rotateX(rotX);
     if (rotY) geometry.rotateY(rotY);
     geometry.translate(x, y, z);
     this.solidParts.push(painted(geometry, hex));
@@ -123,4 +124,10 @@ export function makeStationAtlas(
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
+}
+
+/** Pudar lampu malam 0…1 mengikut `lampsOn`, kadar sama untuk semua stesen. */
+export function stepLampFade(current: number, lampsOn: boolean, delta: number): number {
+  const target = lampsOn ? 1 : 0;
+  return current + Math.sign(target - current) * Math.min(delta, Math.abs(target - current));
 }

@@ -47,7 +47,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 3 | Buat cabang: `git switch -c c9/053-stesen`, kemudian 053 A | SIAP: cabang `c9/053-stesen` dibuat |
 | 4 | 053 B | SIAP: panel minyak dan cas dengan meter |
 | 5 | 053 C | SIAP: stesen minyak 3 mesh, zon 6 99–106 draw call |
-| 6 | 053 D | BELUM |
+| 6 | 053 D | SIAP: stesen cas 2 mesh 2110 tris, tukar 2 mesh 1976 tris, zon 6 105–108 draw call |
 | 7 | 053 E | BELUM |
 | 8 | 053 F: gate penuh, tanpa mengubah kod | BELUM |
 
