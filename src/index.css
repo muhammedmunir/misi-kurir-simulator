@@ -312,6 +312,76 @@ select {
   font-weight: 600;
 }
 
+/* Meter tangki dan bateri: bar dipacu oleh state, bukan gelung animasi. */
+.wh-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wh-meter__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.wh-meter__label {
+  font-weight: 600;
+}
+
+.wh-meter__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.wh-meter__track {
+  height: 10px;
+  border-radius: 5px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-elevated);
+  overflow: hidden;
+}
+
+.wh-meter__fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--color-primary);
+  transition: width 0.35s ease-out;
+}
+
+.wh-fuel__vehicle {
+  font-weight: 600;
+}
+
+.wh-fuel__choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wh-fuel__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wh-fuel__choice .wh-btn {
+  width: 100%;
+}
+
+.wh-fuel__reason {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wh-meter__fill {
+    transition: none;
+  }
+}
+
 .wh-cod__options {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -45,7 +45,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 1 | 054a A–E (cabang `c9/054a-pejalan-kaki`) | SIAP: a51ee40, 2232524, 2ffc137, 2095ffa, cb7e062 |
 | 2 | 054a F: bajet serah terima (di bawah) | SIAP: zon 6 103–106 draw call |
 | 3 | Buat cabang: `git switch -c c9/053-stesen`, kemudian 053 A | SIAP: cabang `c9/053-stesen` dibuat |
-| 4 | 053 B | BELUM |
+| 4 | 053 B | SIAP: panel minyak dan cas dengan meter |
 | 5 | 053 C | BELUM |
 | 6 | 053 D | BELUM |
 | 7 | 053 E | BELUM |
