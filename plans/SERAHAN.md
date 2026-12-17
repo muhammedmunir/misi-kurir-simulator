@@ -50,8 +50,14 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 6 | 053 D | SIAP: stesen cas 2 mesh 2110 tris, tukar 2 mesh 1976 tris, zon 6 105–108 draw call |
 | 7 | 053 E | SIAP: ujian unit geometri (4) dan panel (9); dokumen dikemas kini |
 | 8 | 053 F: gate penuh, tanpa mengubah kod | GAGAL (tidak di-commit): gate 2 pixel-7 `stesen-minyak: draw call` 91 > 80; gate 4 `test:online-tempatan` `main-bersama-sambung.spec.ts:255` canvas tersembunyi (lihat catatan 053 F di bawah) |
+| 9 | 053 G1: bajet pixel-7 di pam (di bawah) | BELUM |
+| 10 | 053 G2: kedai tidak menutup kamera | BELUM |
+| 11 | 053 G3: papan tanda dan lampu malam | BELUM |
+| 12 | 053 G4: panel landskap 823×309 | BELUM |
+| 13 | 053 G5: ujian online `main-bersama-sambung.spec.ts:255` | BELUM |
+| 14 | 053 H: ulang gate 053 F, tanpa mengubah kod | BELUM |
 
-Selepas giliran 8, berhenti. Jangan mulakan pelan lain. Perancang akan menyemak 054a dan 053 bersama-sama. Jangan merge atau push.
+Selepas giliran 14, berhenti. Jangan mulakan pelan lain. Perancang akan menyemak 054a dan 053 bersama-sama. Jangan merge atau push.
 
 ### 054a Langkah F: bajet serah terima
 
@@ -78,3 +84,31 @@ Tiada kod diubah. Kerja tinggal di working tree; cabang `c9/053-stesen` di 93723
 6. Tangkapan skrin: `.playwright-mcp/053/` (30 fail: `stesen-{minyak,cas-1,cas-2,tukar-1}-{siang,malam}-{1280x720,412x915,823x309}.png` dan `panel-{minyak,cas}-{1280x720,412x915,823x309}.png`). Dijana oleh spec sementara (3 lulus, `.playwright-mcp/053-tangkap.log`). Perkara yang dilihat semasa semakan: `panel-minyak-823x309.png` dan `panel-cas-823x309.png` terpotong di bawah (butang utama di bawah lipatan; panel boleh ditatal); `panel-minyak-412x915.png` dan `panel-cas-412x915.png` panel lengkap tetapi latar kamera berada dalam pondok/kabin, bukan pemandangan stesen; beberapa bingkai jalan malam (1280x720) agak gelap; sebahagian bingkai 823x309 terlalu rapat pada stesen. Semakan visual tidak menyeluruh.
 
 Langkah seterusnya: perancang menyemak bersama 054a dan 053. Calon pembaikan: kurangkan draw call stesen minyak untuk pixel-7, dan siasat ujian `main-bersama-sambung.spec.ts:255` yang goyah mengikut larian. Jangan merge atau push.
+
+### 053 G: pembaikan selepas semakan perancang (2026-12-18)
+
+Kod 053 A–E diterima: logik, panel, rupa dan perlanggaran betul. Gambar jauh lebih baik. Satu komit bagi setiap giliran; mesej `fix: <ringkasan> (053-G1)` dan seterusnya.
+
+**G1 — bajet pixel-7 di pam (91, had 80).** Ukuran perancang: di pam, pixel-7 membuat **89 draw call sebelum 053** (761e103) dan 90 selepasnya. Stesen bukan puncanya. Kamera di (−20, 3, −144) memandang ke +z, merentasi seluruh bandar. Antara yang dilukis dari 150 m: bahagian dalam gudang (lantai 20×14 di (20,20), meja dan papan di (20,13) dan (20,23), cincin zon di (20,21), `gudang-rak`, `gudang-parsel`, `gudang-dinding`, dua `bumbung-zink-gudang`), penanda zon (satah `I36`, `I9`, satah ambar di (4,−4)), dan dua `pejalan-kaki I12`.
+1. Sembunyikan bahagian dalam gudang (`visible = false`, bukan nyahpasang) apabila kamera lebih 60 m dari gudang, dengan histeresis 5 m. Bacaan dalam `useFrame`, tanpa render semula React.
+2. Jika masih melebihi 76, cari penjimatan lain yang tidak kelihatan dari jauh. Jangan ubah had, kamera atau jarak lukisan dunia.
+3. Sasaran: `stesen-rupa.spec.ts` lulus pada pixel-7 tiga kali berturut-turut (`--repeat-each=3`), dan `render-budget-serah.spec.ts` serta `render-budget*.spec.ts` lain kekal lulus pada kedua-dua profil.
+
+**G2 — kedai menutup kamera.** Apabila pemain berdiri di pam menghadap jalan, kamera (8 m di belakang) berada di belakang atau di atas kedai, jadi skrin hanya menunjukkan dinding kedai (`panel-minyak-412x915.png`, `stesen-minyak-siang-823x309.png`).
+1. Pindahkan geometri kedai ke mesh sendiri (jumlah stesen ≤ 4 mesh; kontrak membenarkan 5).
+2. Dalam `useFrame`, jika segmen kamera → kepala pemain memotong kotak kedai (kembangkan 0.3 m), pudarkan mesh kedai sahaja ke kelegapan 0.25. Gantikan semakan "kamera di dalam kedai" yang sedia ada. Jangan sentuh `cameraObstacles()` atau kontraknya.
+3. Ujian unit untuk fungsi tulen persilangan segmen dengan kotak.
+
+**G3 — papan tanda dan lampu malam.**
+1. Tiang papan tanda menembusi muka papan: ada garis hitam menegak di tengah papan harga, papan "Stesen Tukar Bateri" dan papan stesen cas. Hentikan tiang di bawah papan, atau letakkannya di belakang papan.
+2. Waktu siang, papan menghadap jalan berada dalam bayang dan sukar dibaca. Beri bahan tanda keamatan `emissive` minimum 0.35 pada siang; lampu malam kekal seperti sekarang.
+3. Waktu malam, lantai di bawah kanopi gelap walaupun lampu menyala. Tambah satah lantai bercahaya (kecerunan lembut dari atlas, dalam mesh tanda yang sama) di bawah setiap kanopi, yang pudar bersama lampu. Tiada `pointLight` atau mesh baharu.
+
+**G4 — panel landskap 823×309.** Butang "Isi minyak · RM…" dan "Mula cas" berada di bawah lipatan. Pada ketinggian ≤ 420 px, susun panel dua lajur (meter di kiri, butang di kanan) supaya semua butang kelihatan tanpa tatal. Tambah ujian E2E sendiri dalam `tests/e2e/` (bukan `tests/contract/`) yang memastikan setiap butang berada dalam viewport 823×309.
+
+**G5 — ujian online goyah.** Perancang mengesahkan: pada 761e103 fail `main-bersama-sambung.spec.ts` lulus 2/2; pada 9372357 ujian `:255` gagal (`canvas[data-engine]` tersembunyi selama 20 s selepas "Masuk bandar"). Maka 053 melambatkan atau menghalang kemasukan ke bandar dalam babak kedua ini.
+1. Cari puncanya dahulu: uji setiap komit 053 A–E dengan `git switch --detach <hash>`, kemudian kembali ke `c9/053-stesen`. Jangan ubah sejarah.
+2. Cari apa yang menyembunyikan kanvas semasa memuat, dan sebab ia lebih lama sekarang. Calon: kerja segerak semasa pasang (`RoundedBoxGeometry`, `toNonIndexed`, `mergeGeometries`, kanvas atlas) atau penyusunan shader baharu.
+3. Baiki puncanya. Jangan naikkan had masa ujian. Sasaran: `npm run test:online-tempatan` lulus 11/11 dua kali berturut-turut.
+
+**H — ulang gate.** Semua langkah gate 053 F, termasuk tangkapan semula ke `.playwright-mcp/053/` (tulis ganti). Laporkan nombor draw call pam pada pixel-7 dan zon 6 pada desktop.
