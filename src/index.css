@@ -755,6 +755,28 @@ select {
   white-space: nowrap;
 }
 
+@media (orientation: landscape) and (min-width: 780px) and (max-height: 420px) {
+  body:not(:has(.online-room-bar)) .nav-hud {
+    top: calc(6px + env(safe-area-inset-top));
+    left: 52%;
+    max-width: min(34vw, 320px);
+  }
+
+  .nav-hud__content {
+    padding: 6px 10px;
+    gap: 6px;
+  }
+
+  .nav-hud__target {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-hud__arrow {
+    flex: none;
+  }
+}
+
 .nav-hud__target {
   font: 700 14px / 1.2 var(--font-main);
   color: var(--color-text);
