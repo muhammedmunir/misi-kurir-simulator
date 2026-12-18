@@ -25,6 +25,8 @@ G4 membetulkan butang minyak yang terkeluar. Bandingkan `sebelum-minyak-823x309.
 
 Kelulusan pemilik dan perancang diperlukan untuk menggantikan watak atau kenderaan. Katalog Pengedar diperiksa sebagai UI. Model setiap kenderaan yang tidak ditunggang dan semua variasi cuaca belum disahkan. Semakan peranti fizikal masih diperlukan.
 
+9 • Variasi asfalt serta sambungan kaki lima menggunakan peta kelabu 256 px. Lihat `jalan-jalan-1280x720.png`. Garisan simpang asal dikekalkan.
+
 8 • Variasi cat dinding, ketinggian dan arah pokok. Lihat `rumah-jalan-823x309.png`. Bentuk tingkap dan kanopi daun masih bergantung pada model asal.
 
 7 • Rak terbuka, kaunter berangka, kotak berlabel serta lantai konkrit. Lihat `gudang-gudang-1280x720.png`. Celah bumbung masih perlu disemak.

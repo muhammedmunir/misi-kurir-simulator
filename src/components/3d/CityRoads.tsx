@@ -38,6 +38,31 @@ function tileMatrix(box: THREE.Box3, t: RoadTile): THREE.Matrix4 {
   return fitMatrix(box, { x: t.x, z: t.z, w, h, d, rotY: rot });
 }
 
+// Saluran UV kedua mengekalkan atlas warna asal. Peta kelabu berulang mengikut
+// jubin, termasuk apabila jalan diputarkan dari timur-barat ke utara-selatan.
+function roadGrain() {
+  const size = 256;
+  const pixels = new Uint8Array(size * size);
+  let seed = 472;
+  for (let y = 0; y < size; y++) {
+    const edge = Math.min(y, size - 1 - y);
+    for (let x = 0; x < size; x++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const noise = seed >>> 27;
+      const seam = edge < 26 && x % 32 === 0;
+      const track = Math.abs((y % 96) - 48);
+      pixels[y * size + x] = seam ? 134 : edge < 26 ? 221 + noise : 184 + noise - (track < 9 ? 14 : 0);
+    }
+  }
+  const map = new THREE.DataTexture(pixels, size, size, THREE.RedFormat);
+  map.channel = 1;
+  map.generateMipmaps = true;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.needsUpdate = true;
+  return map;
+}
+
 /** Jubin, kepala lampu dan kolam cahaya dikumpulkan mengikut geometri. */
 export function CityRoads() {
   const [straight, cross, lamp] = useMergedModels(URLS);
@@ -65,6 +90,25 @@ export function CityRoads() {
     [straight.material, cross.material, lamp.material],
   );
   const [straightSurface, crossSurface, lampSurface] = surfaces;
+  const grain = useMemo(roadGrain, []);
+  const asphalt = useMemo(() => {
+    const g = straight.geometry.clone();
+    const p = g.getAttribute("position");
+    const uv = new THREE.BufferAttribute(new Float32Array(p.count * 2), 2);
+    const { min, max } = straight.box;
+    for (let i = 0; i < p.count; i++)
+      uv.setXY(i, (p.getX(i) - min.x) / (max.x - min.x), (p.getZ(i) - min.z) / (max.z - min.z));
+    g.setAttribute("uv1", uv);
+    return g;
+  }, [straight]);
+  useLayoutEffect(() => {
+    straightSurface.aoMap = grain;
+    straightSurface.needsUpdate = true;
+    return () => {
+      grain.dispose();
+      asphalt.dispose();
+    };
+  }, [straightSurface, grain, asphalt]);
 
   useEffect(
     () => () => {
@@ -91,7 +135,7 @@ export function CityRoads() {
     const dryStraight = straight.material as THREE.MeshStandardMaterial;
     const dryCross = cross.material as THREE.MeshStandardMaterial;
     straightSurface.color.copy(dryStraight.color).multiplyScalar(1 - blend * 0.15);
-    crossSurface.color.copy(dryCross.color).multiplyScalar(1 - blend * 0.15);
+    crossSurface.color.copy(dryCross.color).multiplyScalar(0.78 - blend * 0.12);
     straightSurface.roughness = THREE.MathUtils.lerp(dryStraight.roughness, 0.25, blend);
     crossSurface.roughness = THREE.MathUtils.lerp(dryCross.roughness, 0.25, blend);
     lampSurface.emissiveIntensity = 2.2 * lampFade.current;
@@ -119,7 +163,7 @@ export function CityRoads() {
 
   return (
     <group>
-      <instancedMesh ref={sRef} args={[straight.geometry, straightSurface, straightTiles.length]} receiveShadow />
+      <instancedMesh ref={sRef} args={[asphalt, straightSurface, straightTiles.length]} receiveShadow />
       <instancedMesh ref={cRef} args={[cross.geometry, crossSurface, crossTiles.length]} receiveShadow />
       <instancedMesh ref={lRef} args={[lamp.geometry, lampSurface, lamps.length]} castShadow />
       <StreetLightPools lamps={lamps} lampFade={lampFade} wetness={wetness} />
