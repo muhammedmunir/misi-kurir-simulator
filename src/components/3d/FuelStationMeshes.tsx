@@ -30,7 +30,8 @@ const ATLAS_W = 256;
 const ATLAS_H = 512;
 const PRICE_REGION: AtlasRegion = { x: 0, y: 0, w: 256, h: 224 };
 const SHOP_REGION: AtlasRegion = { x: 0, y: 224, w: 256, h: 96 };
-const LAMP_REGION: AtlasRegion = { x: 0, y: 320, w: 256, h: 84 };
+const LAMP_REGION: AtlasRegion = { x: 0, y: 320, w: 60, h: 84 };
+const PUMP_REGION: AtlasRegion = { x: 68, y: 322, w: 186, h: 80 };
 const FLOOR_REGION: AtlasRegion = { x: 0, y: 404, w: 256, h: 108 };
 
 function drawAtlas(ctx: CanvasRenderingContext2D) {
@@ -66,6 +67,13 @@ function drawAtlas(ctx: CanvasRenderingContext2D) {
   glow.addColorStop(1, "#ffe7a8");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 320, 256, 84);
+  ctx.fillStyle = "#122925";
+  ctx.fillRect(64, 320, 192, 84);
+  ctx.fillStyle = "#98efcb";
+  ctx.font = "bold 39px monospace";
+  ctx.fillText(`RM ${PETROL_PRICE_PER_L.toFixed(2)}`, 160, 348, 170);
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText("PETROL / L", 160, 386, 168);
 
   // Lantai bercahaya di bawah kanopi: kolam cahaya lutsinar, pudar ke sifar di tepi.
   ctx.clearRect(0, 404, 256, 108);
@@ -134,11 +142,25 @@ export function buildFuelStation() {
     b.box(1.2, 0.15, 2.6, x, 0.115, 0, "#9a9e96");
     // Palang pelindung kuning-hitam di hujung z ±1.45.
     for (const z of [-1.45, 1.45]) {
-      for (let i = 0; i < 4; i++) {
-        const stripeY = 0.26 + i * 0.17;
-        b.box(0.84, 0.17, 0.09, x, stripeY, z, i % 2 === 0 ? yellow : black);
+      for (const side of [-1, 1]) {
+        const xx = x + side * 0.385;
+        b.cylinder(0.094, 0.104, 0.055, xx, 0.113, z, metalDark);
+        for (let i = 0; i < 4; i++) b.cylinder(0.052, 0.052, 0.159, xx, 0.22 + i * 0.159, z, i % 2 ? black : yellow);
       }
-      b.box(0.94, 0.08, 0.12, x, 0.94, z, metalDark);
+      b.tube(
+        [
+          [x - 0.385, 0.775, z],
+          [x - 0.35, 0.896, z],
+          [x - 0.23, 0.92, z],
+          [x + 0.23, 0.92, z],
+          [x + 0.35, 0.896, z],
+          [x + 0.385, 0.775, z],
+        ],
+        0.052,
+        yellow,
+        8,
+        16,
+      );
     }
 
     // Pam 1.6 m: plinth, badan, bingkai atas, skrin, 2 muncung dengan pemegang, hos.
@@ -149,8 +171,7 @@ export function buildFuelStation() {
     // Skrin digital menghadap +z (jalan) dan −z.
     for (const facing of [1, -1]) {
       b.box(0.36, 0.2, 0.04, x, 1.48, facing * 0.21, "#12302a");
-      b.box(0.3, 0.05, 0.045, x, 1.52, facing * 0.215, "#7ff0c4");
-      b.box(0.2, 0.04, 0.045, x, 1.44, facing * 0.215, "#7ff0c4");
+      b.glowPlane(0.337, 0.161, x, 1.48, facing * 0.232, PUMP_REGION, 0, facing === 1 ? 0 : Math.PI, true);
       // Panel label ambar di badan bawah
       b.box(0.34, 0.2, 0.03, x, 0.86, facing * 0.235, amber);
     }
