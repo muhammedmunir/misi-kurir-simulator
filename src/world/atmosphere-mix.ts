@@ -37,7 +37,8 @@ export function mixAtmosphere(minutes: number, wet: boolean) {
     fogFar: wet ? 200 : 320,
     sunIntensity: 2.4 * phase.sun * (wet ? 0.55 : 1),
     sunColor: wet ? mixColor("#fff1d8", OVERCAST, 0.42) : "#fff1d8",
-    hemisphereIntensity: 0.4 + phase.sun * (wet ? 0.5 : 0.75),
+    // Pantulan langit malam memisahkan siluet daripada asfalt tanpa lampu tambahan.
+    hemisphereIntensity: 0.4 + phase.sun * (wet ? 0.5 : 0.75) + 0.34 * (1 - phase.sun) ** 2,
     hemisphereColor: wet ? mixColor("#d7e9ff", OVERCAST, 0.52) : "#d7e9ff",
   };
 }
