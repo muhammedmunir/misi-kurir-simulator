@@ -114,7 +114,7 @@ export function RemotePlayers({
   labels: RefObject<(HTMLSpanElement | null)[]>;
   onNames: (names: string[]) => void;
 }) {
-  const mini = useCharacterSet((s) => s.id === "mini");
+  const supportsLook = useCharacterSet((s) => s.id === "mini" || s.id === "realistik");
   const [couriers, setCouriers] = useState<(Pick<VisibleRemote, "id" | "look"> | undefined)[]>([]);
   const groups = useRef<(THREE.Group | null)[]>([]);
   const motions = useRef<{ s: number; opacity: number }[]>([]);
@@ -199,7 +199,7 @@ export function RemotePlayers({
       view.push({ id, name, x, z, vk, opacity, look, lod: full >= 0 ? "penuh" : "penanda", label: label >= 0 });
       const slot = assigned.get(pose.id);
       let hasCourier = false;
-      if (mini && slot !== undefined && vk === "kaki") {
+      if (supportsLook && slot !== undefined && vk === "kaki") {
         nextCouriers[slot] = { id, look };
         motions.current[slot] = { s: Math.abs(pose.s), opacity };
         const group = groups.current[slot];

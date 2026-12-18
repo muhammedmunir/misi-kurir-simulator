@@ -57,7 +57,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 13 | 053 G5: ujian online `main-bersama-sambung.spec.ts:255` | SIAP ffee2d0: `<Physics>` dibungkus `<Suspense fallback={null}>` dalam Canvas; kanvas tidak lagi `display: none` semasa Rapier dimuat; `test:online-tempatan` 11/11 dua kali |
 | 14 | 054c A: baiki prototaip watak (Codex), kemudian BERHENTI untuk kelulusan pemilik | SIAP b13a6ad (054c-A) · 6 variasi, 6,000–6,748 segi tiga, 1 draw call setiap watak. Semakan di `.playwright-mcp/codex/054c-A/semakan.html`. Tunggu kelulusan pemilik sebelum B. |
 | 15 | 054c B: eksport aset watak (Codex) | SIAP 054c-B ? 10 GLB, SHA-256 sama selepas dijana semula. 3/3 ujian desktop lulus sekali setiap satu tanpa ulangan mengikut arahan pemilik, zon 6 89 draw call. |
-| 16 | 054c C: set watak "realistik" (Codex) | BELUM |
+| 16 | 054c C: set watak "realistik" (Codex) | SIAP 054c-C ? B 31ea85a. 53/53 unit, tsc dan semakan pelayar pemilih, serah terima, basikal, motor dan kereta lulus. Mini masih lalai. |
 | 17 | 054c D: pejalan kaki realistik (Codex) | BELUM |
 | 18 | 054c E: kontrak dan set lalai (perancang) | BELUM |
 | 19 | 053 H + 054c: gate penuh, tanpa mengubah kod | BELUM |

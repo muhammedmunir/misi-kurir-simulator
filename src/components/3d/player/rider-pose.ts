@@ -130,7 +130,7 @@ export function resetIK(): void {
   const binding = poseState.riderRig;
   const rig = binding?.rig;
   if (!binding || !rig?.posed) return;
-  if (useCharacterSet.getState().id === "mini") binding.root.position.set(0, 0, 0);
+  if (["mini", "realistik"].includes(useCharacterSet.getState().id)) binding.root.position.set(0, 0, 0);
   for (const [bone, base] of rig.baseRotations) bone.quaternion.copy(base);
   rig.posed = false;
 }
@@ -166,12 +166,13 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
 
   for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
   rig.posed = true;
+  const realistic = useCharacterSet.getState().id === "realistik";
   const solvePose = () => {
     rig.spine.rotateX(
       mini ? (bicycle ? 0.2 : 0) : (quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) + (bicycle ? 0.11 : 0),
     );
     rig.spine1.rotateZ(-playerMutable.motorLean * 0.4);
-    if (mini) {
+    if (mini || realistic) {
       const { hipPosition, otherHip } = riderScratch;
       rig.leftLeg[0].getWorldPosition(hipPosition);
       rig.rightLeg[0].getWorldPosition(otherHip);
@@ -187,7 +188,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     const motorSteer = playerMutable.motorSteer;
     const { leftHand, rightHand, leftFoot, rightFoot } = bicycle
       ? bicycleTargets(playerMutable.transition ? 0 : motorSteer, crank, quaternius, mini)
-      : riderTargets(motorSteer, quaternius, mini);
+      : riderTargets(motorSteer, quaternius, mini || realistic);
     motorGroup.getWorldQuaternion(riderScratch.motorRotation);
     for (const [chain, target, arm] of [
       [rig.leftArm, leftHand, true],
@@ -198,6 +199,13 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       if (mini) riderScratch.pole.set(Math.sign(target.x) * (arm ? 0.7 : 0.24), arm ? 0.8 : 0.85, arm ? -0.4 : 0.75);
       else riderScratch.pole.set(arm ? target.x * 1.5 : target.x, arm ? 0.9 : 0.6, arm ? -0.4 : 0.6);
       motorGroup.localToWorld(riderScratch.pole);
+      if (realistic) {
+        if (arm) target.z -= 0.055;
+        else {
+          target.y += bicycle ? 0.046 : 0.069;
+          if (!bicycle) target.z -= 0.055;
+        }
+      }
       motorGroup.localToWorld(target);
       solveTwoBoneIK(...chain, target, riderScratch.pole);
       if (mini) {
@@ -208,7 +216,11 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
         }
         continue;
       }
-      riderScratch.endEuler.set(arm ? Math.PI / 2 : Math.PI / 2 - 0.18, arm ? -motorSteer * RIDER_STEER_ANGLE : 0, 0);
+      riderScratch.endEuler.set(
+        realistic ? (arm ? -1.4 : 0) : arm ? Math.PI / 2 : Math.PI / 2 - 0.18,
+        arm ? -motorSteer * RIDER_STEER_ANGLE : 0,
+        0,
+      );
       chain[1].getWorldQuaternion(riderScratch.endRotation).invert();
       chain[2].quaternion
         .setFromEuler(riderScratch.endEuler)

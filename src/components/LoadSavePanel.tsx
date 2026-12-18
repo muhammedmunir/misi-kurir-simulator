@@ -36,7 +36,7 @@ export function LoadSavePanel() {
   const navigate = useSceneStore((s) => s.navigate);
   const createNewGame = useGameStateStore((s) => s.createNewGame);
   const reduceMotion = useGameStateStore((s) => s.settings.reducedMotion);
-  const mini = useCharacterSet((s) => s.id === "mini");
+  const supportsLook = useCharacterSet((s) => s.id === "mini" || s.id === "realistik");
   const [systemStill, setSystemStill] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [playerName, setPlayerName] = useState("");
   const [nameError, setNameError] = useState("");
@@ -81,7 +81,7 @@ export function LoadSavePanel() {
   async function beginGame(name: string) {
     const { restoreWorld } = await import("./3d/player/world-state");
     restoreWorld(SOLO_START);
-    createNewGame(name, mini ? look : undefined);
+    createNewGame(name, supportsLook ? look : undefined);
     navigate(Scene.GAME);
   }
 
@@ -145,7 +145,7 @@ export function LoadSavePanel() {
           void handleNewGame();
         }}
       >
-        {mini && !starting && (
+        {supportsLook && !starting && (
           <div
             className="courier-preview"
             role="img"
@@ -159,7 +159,7 @@ export function LoadSavePanel() {
           </div>
         )}
         <div className="new-courier__controls">
-          {mini && <CourierLookPicker value={look} onChange={setLook} />}
+          {supportsLook && <CourierLookPicker value={look} onChange={setLook} />}
           <label className="new-courier__name">
             Nama kurier
             <input

@@ -103,7 +103,7 @@ export function SettingsPanel() {
   const updateSetting = useGameStateStore((s) => s.updateSetting);
   const setRainMode = useGameStateStore((s) => s.setRainMode);
   const player = useGameStateStore((s) => s.player);
-  const mini = useCharacterSet((s) => s.id === "mini");
+  const supportsLook = useCharacterSet((s) => s.id === "mini" || s.id === "realistik");
   const online = useOnlineWorld((s) => s.active);
   const [saveFailed, setSaveFailed] = useState(false);
 
@@ -162,7 +162,7 @@ export function SettingsPanel() {
         </h3>
         <SettingToggle label="Bunyi" value={settings.soundEnabled} onChange={(v) => updateSetting("soundEnabled", v)} />
 
-        {mini && player && !online && (
+        {supportsLook && player && !online && (
           <section className="courier-settings" aria-labelledby="courier-settings-heading">
             <h3 id="courier-settings-heading">Watak kurier</h3>
             <CourierLookPicker value={player.look} onChange={(look) => void changeLook(look)} />

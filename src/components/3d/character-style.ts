@@ -32,7 +32,7 @@ export const RIG_BONES = {
   rightFoot: "RightFoot",
 };
 
-export type CharacterSet = "asal" | "quaternius" | "mini";
+export type CharacterSet = "asal" | "quaternius" | "mini" | "realistik";
 export type Clip = "idle" | "walk" | "run" | "carry" | "carryWalk" | "pickup" | "take" | "drive";
 
 const mixamoClips = {
@@ -89,6 +89,33 @@ export const CHARACTER_SETS = {
       rightFoot: "foot_r",
     },
   },
+  realistik: {
+    urls: {
+      courier: "/models/realistik/courier.glb",
+      receiverF: "/models/realistik/receiver-f.glb",
+      receiverM: "/models/realistik/receiver-m.glb",
+    },
+    height: 1.75,
+    clips: { ...mixamoClips, carryWalk: "carryWalk" },
+    bones: {
+      hips: "pelvis",
+      spine: "spine",
+      spine1: "spine",
+      leftArm: "shoulder1",
+      leftForeArm: "elbow1",
+      leftHand: "wrist1",
+      rightArm: "shoulder-1",
+      rightForeArm: "elbow-1",
+      rightHand: "wrist-1",
+      leftUpLeg: "hip1",
+      leftLeg: "knee1",
+      leftFoot: "ankle1",
+      rightUpLeg: "hip-1",
+      rightLeg: "knee-1",
+      rightFoot: "ankle-1",
+    },
+    parcel: { palmX: 0, palmZ: 0.08, height: 1, depth: 1, offset: [0, 0, 0] as const },
+  },
   mini: {
     urls: {
       courier: "/models/mini-characters/character-worker.glb",
@@ -138,7 +165,7 @@ export const CHARACTER_SETS = {
 >;
 
 export function isCharacterSet(value: unknown): value is CharacterSet {
-  return value === "asal" || value === "quaternius" || value === "mini";
+  return value === "asal" || value === "quaternius" || value === "mini" || value === "realistik";
 }
 
 export const DEFAULT_CHARACTER_SET = "mini";
@@ -149,7 +176,7 @@ export const useCharacterSet = create<{ id: CharacterSet }>(() => ({
 }));
 
 /** Set yang asetnya benar-benar ada dalam binaan, ikut keutamaan. */
-const COMMITTED_SETS: CharacterSet[] = ["mini", "quaternius"];
+const COMMITTED_SETS: CharacterSet[] = ["mini", "quaternius", "realistik"];
 
 async function setAvailable(set: CharacterSet): Promise<boolean> {
   const results = await Promise.all(

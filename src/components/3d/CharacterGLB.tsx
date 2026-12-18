@@ -23,6 +23,7 @@ import { buildMiniCourierRig } from "./mini-courier-rig";
 
 const UPPER_BY_SET = {
   asal: /^mixamorig\d*:?(?:Spine|Neck|Head|(?:Left|Right)(?:Shoulder|Arm|ForeArm|Hand))/,
+  realistik: /^(?:spine|head|shoulder|elbow|wrist|thumb|fingers|tips)/,
   mini: /^(?:torso|head|arm-)/,
   quaternius: /^(?:spine|neck|Head|clavicle|upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)/,
 };
@@ -133,11 +134,22 @@ export function CharacterGLB({
   afterAnimate?: (root: THREE.Object3D, dt: number) => void;
 }) {
   const set = useCharacterSet((s) => characterSet ?? s.id);
-  const miniLook = set === "mini" && model === "courier" ? look : undefined;
+  const courierLook = (set === "mini" || set === "realistik") && model === "courier" ? look : undefined;
   return (
     <CharacterInstance
-      key={`${set}:${model}:${miniLook ?? ""}`}
-      {...{ model, clip, pickClip, timeScale, beforeAnimate, afterAnimate, set, look: miniLook, noShadow, getOpacity }}
+      key={`${set}:${model}:${courierLook ?? ""}`}
+      {...{
+        model,
+        clip,
+        pickClip,
+        timeScale,
+        beforeAnimate,
+        afterAnimate,
+        set,
+        look: courierLook,
+        noShadow,
+        getOpacity,
+      }}
     />
   );
 }
@@ -156,7 +168,14 @@ function CharacterInstance({
 }: Parameters<typeof CharacterGLB>[0] & { set: CharacterSet; clip: Clip }) {
   const appearance = courierLookOf(look);
   const miniCourier = set === "mini" && model === "courier";
-  const { scene, animations } = useGLTF(assetUrl(miniCourier ? courierUrl(appearance) : characterUrl(model, set)));
+  const realisticCourier = set === "realistik" && model === "courier";
+  const url =
+    realisticCourier && appearance.model === "perempuan"
+      ? "/models/realistik/courier-f.glb"
+      : miniCourier
+        ? courierUrl(appearance)
+        : characterUrl(model, set);
+  const { scene, animations } = useGLTF(assetUrl(url));
   const clips = useMemo(() => retargetClips(animations, model === "courier", set), [animations, model, set]);
   const root = useRef<THREE.Group>(null);
   const instance = useMemo(() => {
@@ -169,7 +188,24 @@ function CharacterInstance({
       receiverF: base * (1.66 / 1.75),
       receiverM: base * (1.72 / 1.75),
     } satisfies Record<CharacterKey, number>;
-    if (miniCourier) {
+    if (realisticCourier) {
+      const body = c.getObjectByName("body-mesh") as THREE.SkinnedMesh;
+      body.geometry = body.geometry.clone();
+      const colors = body.geometry.attributes.color;
+      const original = new THREE.Color(body.userData.shirt);
+      const uniform = new THREE.Color({ biru: 0x235ca1, hijau: 0x116356, merah: 0xb52c38 }[appearance.color]);
+      const sampleColor = new THREE.Color();
+      for (let i = 0; i < colors.count; i++) {
+        sampleColor.fromBufferAttribute(colors, i);
+        if (
+          Math.abs(sampleColor.r - original.r) +
+            Math.abs(sampleColor.g - original.g) +
+            Math.abs(sampleColor.b - original.b) <
+          0.00001
+        )
+          colors.setXYZ(i, uniform.r, uniform.g, uniform.b);
+      }
+    } else if (miniCourier) {
       const body = c.getObjectByName("body-mesh") as THREE.SkinnedMesh;
       const source = body.geometry;
       dressCourier(c, appearance);
@@ -196,9 +232,9 @@ function CharacterInstance({
         m.material = Array.isArray(m.material) ? m.material.map((mat) => mat.clone()) : m.material.clone();
     });
     return c;
-  }, [scene, clips, model, set, miniCourier, appearance, noShadow, getOpacity]);
+  }, [scene, clips, model, set, miniCourier, realisticCourier, appearance, noShadow, getOpacity]);
   useEffect(() => {
-    if (set !== "mini") return;
+    if (set !== "mini" && !realisticCourier) return;
     const clonedAll = model === "courier";
     if (!clonedAll && model !== "receiverF") return;
     return () => {
@@ -213,7 +249,7 @@ function CharacterInstance({
       const body = instance.getObjectByName("body-mesh");
       if (body instanceof THREE.SkinnedMesh) body.geometry.dispose();
     };
-  }, [instance, model, set]);
+  }, [instance, model, set, realisticCourier]);
   useEffect(() => {
     if (!getOpacity) return;
     return () =>
@@ -235,11 +271,11 @@ function CharacterInstance({
     if (current.current === next && a.isScheduled()) return;
     const prev = current.current && current.current !== next ? actions[current.current] : null;
     a.reset();
-    if (set === "mini" && next === "pickup") {
+    if ((set === "mini" || set === "realistik") && next === "pickup") {
       a.setLoop(THREE.LoopOnce, 1);
       a.clampWhenFinished = true;
     }
-    a.fadeIn(set === "mini" && next === "pickup" ? 0.08 : FADE).play();
+    a.fadeIn((set === "mini" || set === "realistik") && next === "pickup" ? 0.08 : FADE).play();
     prev?.fadeOut(FADE);
     current.current = next;
   };

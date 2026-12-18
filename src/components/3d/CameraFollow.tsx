@@ -11,6 +11,7 @@ import { cameraObstacles, containing, occluders } from "./camera-collision";
 import { followFraming, handoverAim, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { getCameraOverride } from "./camera-override";
+import { useCharacterSet } from "./character-style";
 
 const CAMERA_HEIGHT_FOOT = 3;
 const OBSTACLES = cameraObstacles();
@@ -148,6 +149,7 @@ export function CameraFollow() {
       shot.cam.set(shot.look.x + Math.sin(base + turn) * 7.4, 3.6, shot.look.z + Math.cos(base + turn) * 7.4);
       const panel = document.querySelector('dialog[aria-label="Panel Serah Terima"]');
       const aim = handoverAim(state.size.width, state.size.height, panel?.getBoundingClientRect() ?? null);
+      if (aim.y > 0 && useCharacterSet.getState().id === "realistik") shot.look.y += 0.16;
       const back = new Vector3().subVectors(shot.cam, shot.look);
       const halfHeight = back.length() * Math.tan((speedFov(0) * Math.PI) / 360);
       const right = new Vector3(back.z, 0, -back.x).normalize();

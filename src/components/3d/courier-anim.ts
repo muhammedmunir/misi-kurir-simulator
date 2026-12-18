@@ -8,6 +8,7 @@ import { type CharacterSet, type Clip, DEFAULT_CHARACTER_SET } from "./character
 // padanan langkah kekal dalam julat kontrak 026/008); alat tools/measure-mini-ground-speed.mjs
 // merekodkan ukuran mentah.
 const SET_GROUND_SPEED = {
+  realistik: { walk: 1.46, run: 4.26, carryWalk: 1.46 },
   mini: { walk: 1.46, run: 4.26, carryWalk: 1.46 },
   asal: { walk: 1.469819, run: 4.776801, carryWalk: 1.469819 },
   quaternius: { walk: 1.462727, run: 4.264873, carryWalk: 1.442195 },

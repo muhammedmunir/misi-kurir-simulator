@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useRef } from "react";
 import type { Group } from "three";
 import { CharacterGLB } from "./3d/CharacterGLB";
+import { useCharacterSet } from "./3d/character-style";
 
 function AimCamera() {
   const camera = useThree((s) => s.camera);
@@ -15,6 +16,7 @@ function AimCamera() {
 }
 
 function Turntable({ look, still }: { look?: string; still: boolean }) {
+  const realistic = useCharacterSet((s) => s.id === "realistik");
   const figure = useRef<Group>(null);
   const elapsed = useRef(0);
   const invalidate = useThree((s) => s.invalidate);
@@ -31,8 +33,8 @@ function Turntable({ look, still }: { look?: string; still: boolean }) {
     invalidate();
   });
   return (
-    <group ref={figure} rotation-y={0.32}>
-      <CharacterGLB model="courier" look={look} characterSet="mini" timeScale={still ? 0 : 1} noShadow />
+    <group scale={realistic ? 1.45 / 1.75 : 1} ref={figure} rotation-y={0.32}>
+      <CharacterGLB model="courier" look={look} timeScale={still ? 0 : 1} noShadow />
     </group>
   );
 }
