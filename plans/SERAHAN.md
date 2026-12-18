@@ -55,9 +55,14 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 11 | 053 G3: papan tanda dan lampu malam | SIAP 7a37f71: tiang berhenti di bawah papan; papan tanda emissive ≥ 0.35 siang; lantai bercahaya lutsinar di bawah kanopi minyak dan cas (bahan 0 mesh tanda); 3 ujian unit G3 |
 | 12 | 053 G4: panel landskap 823×309 | SIAP cdaec8c dua lajur, semua butang jelas tanpa tatal. Ujian stesen 6/6 desktop dan 6/6 pixel-7. Probe dipasang bersama dunia supaya bacaan pertama tidak mengukur langit sahaja. |
 | 13 | 053 G5: ujian online `main-bersama-sambung.spec.ts:255` | SIAP ffee2d0: `<Physics>` dibungkus `<Suspense fallback={null}>` dalam Canvas; kanvas tidak lagi `display: none` semasa Rapier dimuat; `test:online-tempatan` 11/11 dua kali |
-| 14 | 053 H: ulang gate 053 F, tanpa mengubah kod | BELUM |
+| 14 | 054c A: baiki prototaip watak (Codex), kemudian BERHENTI untuk kelulusan pemilik | BELUM |
+| 15 | 054c B: eksport aset watak (Codex) | BELUM, tunggu kelulusan A |
+| 16 | 054c C: set watak "realistik" (Codex) | BELUM |
+| 17 | 054c D: pejalan kaki realistik (Codex) | BELUM |
+| 18 | 054c E: kontrak dan set lalai (perancang) | BELUM |
+| 19 | 053 H + 054c: gate penuh, tanpa mengubah kod | BELUM |
 
-Selepas giliran 14, berhenti. Jangan mulakan pelan lain. Perancang akan menyemak 054a dan 053 bersama-sama. Jangan merge atau push.
+Selepas giliran 17, Codex berhenti. Giliran 18 dibuat oleh perancang. Jangan mulakan pelan lain. Perancang akan menyemak 054a dan 053 bersama-sama. Jangan merge atau push.
 
 ### 054a Langkah F: bajet serah terima
 
