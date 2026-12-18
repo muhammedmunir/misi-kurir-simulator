@@ -53,7 +53,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 9 | 053 G1: bajet pixel-7 di pam (di bawah) | SIAP c1e43a1: 76 draw call di pam (had 80); bahagian dalam+halaman gudang, bumbung 1 mesh, penanda/papan kecil disembunyi >65 m |
 | 10 | 053 G2: kedai tidak menutup kamera | SIAP 0ba7381: 4 mesh (`solid`, `shop`, `glass`, `glow`); mesh kedai pudar ke 0.25 bila segmen kamera → kepala pemain memotong kotak kedai +0.3 m; `segmentIntersectsBox` + 4 ujian unit |
 | 11 | 053 G3: papan tanda dan lampu malam | SIAP 7a37f71: tiang berhenti di bawah papan; papan tanda emissive ≥ 0.35 siang; lantai bercahaya lutsinar di bawah kanopi minyak dan cas (bahan 0 mesh tanda); 3 ujian unit G3 |
-| 12 | 053 G4: panel landskap 823×309 | SIAP (053-G4) dua lajur, semua butang jelas tanpa tatal. Ujian stesen 6/6 desktop dan 6/6 pixel-7. Probe dipasang bersama dunia supaya bacaan pertama tidak mengukur langit sahaja. |
+| 12 | 053 G4: panel landskap 823×309 | SIAP cdaec8c dua lajur, semua butang jelas tanpa tatal. Ujian stesen 6/6 desktop dan 6/6 pixel-7. Probe dipasang bersama dunia supaya bacaan pertama tidak mengukur langit sahaja. |
 | 13 | 053 G5: ujian online `main-bersama-sambung.spec.ts:255` | SIAP ffee2d0: `<Physics>` dibungkus `<Suspense fallback={null}>` dalam Canvas; kanvas tidak lagi `display: none` semasa Rapier dimuat; `test:online-tempatan` 11/11 dua kali |
 | 14 | 053 H: ulang gate 053 F, tanpa mengubah kod | BELUM |
 

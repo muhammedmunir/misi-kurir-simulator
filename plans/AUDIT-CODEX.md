@@ -1,0 +1,26 @@
+# Audit visual 053 selepas cdaec8c
+
+Bukti tempatan dalam `.playwright-mcp/codex/`. Setiap nama fail di bawah relatif kepada folder itu. Saiz ialah viewport CSS 1280×720, 412×915 dan 823×309. Chromium SwiftShader dengan profil desktop dan Pixel 7. API dev menyediakan wang, lokasi, jam dan muatan. Interaksi melalui papan kekunci dan butang. Bacaan satu bingkai tidak mengukur kelancaran Redmi 9.
+
+| Keutamaan | Kesan dan bukti | Cadangan |
+|---|---|---|
+| 1 | Bajet 80 terlepas dalam landskap Pixel 7. Sampel awal 85 siang, 86 malam di pam, 81 malam di jalan. `pam-823x309.png`, `pam-malam-823x309.png`, `malam-823x309.png` | Ukur objek yang dilukis dalam sudut lebar. Gabungkan geometri statik dan singkir butiran jauh yang tidak terbaca. Uji semula perjalanan dan serah terima. |
+| 2 | Watak kurier, penerima dan pejalan kaki berkepala hampir separuh badan, tangan berketul, langkah pendek. Topi menghalang pandangan parsel. `serah-1280x720.png`, `pam-malam-823x309.png` | Uji rangka dewasa tujuh kepala, ayunan bahu melawan pinggul, tapak kaki mendarat rata, variasi rambut, kulit dan pakaian. Semak genggaman dan tempat duduk selepas kelulusan. |
+| 3 | Kapcai nampak seperti roda kecil di bawah peti, siluet enjin dan tempat duduk hilang. Kereta trafik berbadan bongkah. `jalan-823x309.png`, `pam-malam-823x309.png` | Prototaip kapcai berskala meter dengan rim, fork, ekzos, pelana dan panel melengkung. Selepas kelulusan, semak juga nisbah roda, kaca dan lampu trafik. |
+| 4 | Lorong dan sisi bangunan hampir hitam. Kaki penunggang tenggelam dalam bayang. `malam-1280x720.png` | Laras cahaya pantulan hemisfera pada waktu malam sahaja. Kekalkan kontras lampu jalan. |
+| 5 | Panduan arah melindungi persimpangan atau fasia kanopi. `jalan-823x309.png`, `pam-malam-823x309.png` | Pendekkan jalur dan alih ke ruang antara HUD atas. Uji nama panjang serta pertindihan kawalan. |
+| 6 | Menu landskap memotong Tetapan walaupun ada ruang kosong antara tajuk dan tindakan. `menu-823x309.png` | Letak tajuk dan tindakan bersebelahan pada skrin rendah, kekalkan sasaran sentuh 44 px. |
+| 7 | Kaunter kayu polos, rak seperti tiga jalur, kotak seragam, lantai kelabu rata dan celah besar di bawah bumbung. `garaj-1280x720.png` | Bina bibir kaunter, kaki, label, pita, sambungan konkrit dan penutup segi tiga hujung bumbung dalam kelompok sedia ada. |
+| 8 | Rumah berulang dengan bingkai tingkap terlalu tebal, pintu gelap dan halaman kosong. Pokok berbentuk polihedron dan semak seperti bola. `serah-1280x720.png`, `pam-1280x720.png` | Pelbagaikan fasad, kedalaman kaca, ambang dan warna cat. Variasikan tinggi batang serta kelompok daun secara instans. |
+| 9 | Asfalt licin, garis tengah berterusan, rumput rata, tepi jalan kurang jelas. `jalan-1280x720.png` | Tambah variasi tona, sambungan bebendul dan tanda persimpangan pada atlas jalan. |
+| 10 | Skrin pam hanya dua jalur, penghadang seperti bongkah hitam kuning. Kedai pudar masih meninggalkan segi empat di jalan masuk. `pam-1280x720.png`, `pam-malam-823x309.png` | Gunakan atlas angka dan label, bentuk palang paip, semak pemudaran kaca bersama dinding tanpa menukar kamera. |
+| 11 | Cincin interaksi tebal dan bola penanda besar menarik perhatian daripada penerima. `serah-1280x720.png`, `gudang-1280x720.png` | Nipiskan cincin, lembutkan tepi dan gunakan ikon kecil dengan siluet jelas. |
+| 12 | Dalam panel pengedar desktop, HUD belakang tinggal sebagai jalur di tepi kanan. Teks spesifikasi kecil dan harga terbenam dalam nama. `garaj-1280x720.png` | Sembunyikan petunjuk bertindih semasa panel dibuka, sejajarkan harga dan naikkan kontras butiran. |
+
+## Sudah diuji
+
+G4 membetulkan butang minyak yang terkeluar. Bandingkan `sebelum-minyak-823x309.png` dengan `selepas-minyak-823x309.png`. Untuk cas dan tukar gunakan nama yang sama dengan `stesen-cas-1` dan `stesen-tukar-1` menggantikan `minyak`. Ketiga-tiga panel lulus semakan tanpa tatal.
+
+## Had semakan
+
+Kelulusan pemilik dan perancang diperlukan untuk menggantikan watak atau kenderaan. Katalog Pengedar diperiksa sebagai UI. Model setiap kenderaan yang tidak ditunggang dan semua variasi cuaca belum disahkan. Semakan peranti fizikal masih diperlukan.
