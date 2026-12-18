@@ -8,6 +8,7 @@ import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
   CanvasTexture,
+  Color,
   type Group,
   type InstancedMesh,
   Matrix4,
@@ -30,13 +31,31 @@ const yard = batchPlacements([
   { model: "car-kit/delivery", x: 8.4, z: -11.4, w: 2.3, h: 2.45, d: 4.8, rotY: Math.PI / 2, solid: false },
 ]);
 
-function paintedTexture(kind: "wall" | "shutter" | "sign") {
+function paintedTexture(kind: "wall" | "shutter" | "sign" | "floor" | "parcel") {
   const canvas = document.createElement("canvas");
   canvas.width = kind === "sign" ? 1024 : 256;
   canvas.height = kind === "sign" ? 128 : 256;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    if (kind === "sign") {
+    if (kind === "floor") {
+      ctx.fillStyle = "#878988";
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = "#6d7273";
+      for (let i = 1; i < 5; i++) ctx.fillRect(i * 51, 0, 1, 256);
+      for (let i = 1; i < 4; i++) ctx.fillRect(0, i * 64, 256, 1);
+      ctx.fillStyle = "rgba(255,255,255,0.08)";
+      for (let i = 0; i < 1800; i++) ctx.fillRect((i * 71) % 256, (i * i * 19 + Math.floor(i / 256) * 31) % 256, 1, 1);
+    } else if (kind === "parcel") {
+      ctx.fillStyle = "#c89b63";
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = "#a07042";
+      ctx.fillRect(113, 0, 30, 256);
+      ctx.fillStyle = "#eee8db";
+      ctx.fillRect(22, 52, 80, 100);
+      ctx.fillStyle = "#45443e";
+      for (let x = 30; x < 92; x += 5) ctx.fillRect(x, 65, 1 + (x % 3), 28);
+      for (let i = 0; i < 3; i++) ctx.fillRect(30, 106 + 11 * i, 53 - 7 * i, 4);
+    } else if (kind === "sign") {
       ctx.fillStyle = "#fffdf4";
       ctx.fillRect(0, 0, 1024, 128);
       ctx.fillStyle = ACCENT;
@@ -65,7 +84,7 @@ function paintedTexture(kind: "wall" | "shutter" | "sign") {
   return texture;
 }
 
-type BoxInstance = readonly [x: number, y: number, z: number, w: number, h: number, d: number];
+type BoxInstance = readonly [x: number, y: number, z: number, w: number, h: number, d: number, tint?: string];
 
 function useWarehouseOcclusion(boxes: readonly BoxInstance[], enabled: boolean) {
   const ref = useRef<InstancedMesh>(null);
@@ -137,10 +156,15 @@ function WarehouseBoxes({
     if (!mesh) return;
     mesh.count = matrices.length;
     matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
+    if (boxes.some((box) => box[6])) {
+      const tint = new Color();
+      boxes.forEach((box, i) => mesh.setColorAt(i, tint.set(box[6] ?? "#ffffff")));
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
     if (glass.current) glass.current.boundingSphere = mesh.boundingSphere?.clone() ?? null;
-  }, [ref, glass, matrices]);
+  }, [ref, glass, matrices, boxes]);
 
   return (
     <>
@@ -253,10 +277,43 @@ export function WarehouseBuilding() {
       ),
     ];
     const shelfX = [-6, -3, 3, 6];
-    const shelves = shelfX.map((x): BoxInstance => [x, 1.5, halfD - 1, 2.4, 3, 1]);
-    const parcels = shelfX.flatMap((x) =>
-      [0.6, 1.6, 2.6].map((y): BoxInstance => [x, y, halfD - 1 - 0.55, 1.8, 0.6, 0.15]),
+    const shelves: BoxInstance[] = [];
+    const parcels: BoxInstance[] = [];
+    const z = halfD - 1;
+    for (const x of shelfX) {
+      for (const side of [-1, 1])
+        for (const end of [-1, 1]) shelves.push([x + side * 1.16, 1.55, z + end * 0.45, 0.075, 3.1, 0.075, "#45525a"]);
+      for (let i = 0; i < 4; i++) {
+        const y = 0.22 + i * 0.87;
+        shelves.push([x, y, z, 2.4, 0.09, 1, "#d08a39"]);
+        for (let j = -1; j <= 1; j++) {
+          const k = Math.abs(x + 3 * i + j);
+          if (k % 7 === 0) continue;
+          const h = 0.32 + (k % 4) * 0.105;
+          parcels.push([
+            x + j * 0.72,
+            y + 0.045 + h / 2,
+            z - 0.08,
+            0.48 + (k % 3) * 0.078,
+            h,
+            0.72,
+            k % 2 ? "#ffffff" : "#dbd5c8",
+          ]);
+        }
+      }
+    }
+    // Rangka keluli dan permukaan kerja berkongsi kelompok rak.
+    for (const side of [-1, 1])
+      for (const end of [-1, 1]) shelves.push([side * 1.87, 0.49, 2.5 + end * 0.49, 0.095, 0.94, 0.095, "#475457"]);
+    shelves.push(
+      [0, 0.97, 2.5, 4, 0.075, 1.2, "#b89263"],
+      [0, 0.62, 2.14, 3.74, 0.6, 0.06, "#23534b"],
+      [0, 0.86, 2.1, 3.74, 0.045, 0.03, ACCENT],
+      [0, 0.22, 2.5, 3.8, 0.06, 0.86, "#586064"],
+      [-1.28, 1.04, 2.5, 0.55, 0.065, 0.43, "#343e44"],
+      [-1.28, 1.085, 2.5, 0.44, 0.03, 0.36, "#a2aba6"],
     );
+    parcels.push([1.2, 1.16, 2.5, 0.5, 0.3, 0.4]);
     return [walls, shelves, parcels];
   }, [width, depth, doorWidth, halfW, halfD]);
   const interior = useRef<Group>(null);
@@ -264,8 +321,14 @@ export function WarehouseBuilding() {
   const near = useMemo(() => [center], [center]);
   useNearVisibility(interior, near);
   useNearVisibility(yardGroup, near);
-  const [wall, shutter, sign] = useMemo(
-    () => [paintedTexture("wall"), paintedTexture("shutter"), paintedTexture("sign")],
+  const [wall, shutter, sign, floor, paper] = useMemo(
+    () => [
+      paintedTexture("wall"),
+      paintedTexture("shutter"),
+      paintedTexture("sign"),
+      paintedTexture("floor"),
+      paintedTexture("parcel"),
+    ],
     [],
   );
   useEffect(
@@ -273,8 +336,10 @@ export function WarehouseBuilding() {
       wall.dispose();
       shutter.dispose();
       sign.dispose();
+      floor.dispose();
+      paper.dispose();
     },
-    [wall, shutter, sign],
+    [wall, shutter, sign, floor, paper],
   );
 
   return (
@@ -283,23 +348,11 @@ export function WarehouseBuilding() {
       <group ref={interior}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} receiveShadow>
           <planeGeometry args={[width, depth]} />
-          <meshStandardMaterial color="#5b5f66" roughness={0.9} />
+          <meshStandardMaterial map={floor} roughness={0.9} />
         </mesh>
 
-        <WarehouseBoxes name="gudang-rak" boxes={shelves} color="#3d4451" roughness={0.8} />
-        <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#b08850" roughness={0.9} />
-
-        {/* Sorting desk (pickup zone sits in front of it) */}
-        <group position={[0, 0, 2.5]}>
-          <mesh position={[0, 0.5, 0]}>
-            <boxGeometry args={[4, 1, 1.2]} />
-            <meshStandardMaterial color="#6b4f2a" roughness={0.7} />
-          </mesh>
-          <mesh position={[1.2, 1.15, 0]}>
-            <boxGeometry args={[0.5, 0.3, 0.4]} />
-            <meshStandardMaterial color={ACCENT} />
-          </mesh>
-        </group>
+        <WarehouseBoxes name="gudang-rak" boxes={shelves} color="#ffffff" roughness={0.65} />
+        <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#ffffff" map={paper} roughness={0.9} />
       </group>
 
       <WarehouseBoxes name="gudang-dinding" boxes={walls} color={WALL_COLOR} map={wall} roughness={0.8} occlude />
