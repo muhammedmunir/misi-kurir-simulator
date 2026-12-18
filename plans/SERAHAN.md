@@ -56,7 +56,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 12 | 053 G4: panel landskap 823×309 | SIAP cdaec8c dua lajur, semua butang jelas tanpa tatal. Ujian stesen 6/6 desktop dan 6/6 pixel-7. Probe dipasang bersama dunia supaya bacaan pertama tidak mengukur langit sahaja. |
 | 13 | 053 G5: ujian online `main-bersama-sambung.spec.ts:255` | SIAP ffee2d0: `<Physics>` dibungkus `<Suspense fallback={null}>` dalam Canvas; kanvas tidak lagi `display: none` semasa Rapier dimuat; `test:online-tempatan` 11/11 dua kali |
 | 14 | 054c A: baiki prototaip watak (Codex), kemudian BERHENTI untuk kelulusan pemilik | SIAP b13a6ad (054c-A) · 6 variasi, 6,000–6,748 segi tiga, 1 draw call setiap watak. Semakan di `.playwright-mcp/codex/054c-A/semakan.html`. Tunggu kelulusan pemilik sebelum B. |
-| 15 | 054c B: eksport aset watak (Codex) | BELUM, tunggu kelulusan A |
+| 15 | 054c B: eksport aset watak (Codex) | BELUM. A diluluskan pemilik 2026-12-19 dengan pembaikan dahulu: badan berisi/kurus jelas, bentuk badan wanita, baju tanpa kecerunan pudar, variasi seluar dan kasut. Sebelum C: 3 ujian bajet desktop `--repeat-each=3` tanpa ulangan (lihat prompt). |
 | 16 | 054c C: set watak "realistik" (Codex) | BELUM |
 | 17 | 054c D: pejalan kaki realistik (Codex) | BELUM |
 | 18 | 054c E: kontrak dan set lalai (perancang) | BELUM |
