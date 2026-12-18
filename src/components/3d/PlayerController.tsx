@@ -21,7 +21,7 @@ import { BULK_BOX_SIZE } from "./parcel-pose";
 import { pickCourierClip } from "./player/clip";
 import { BOX_Y, BOX_Z, MOTOR_START, MOTOR_Y, PLAYER_FRAME_PRIORITY } from "./player/constants";
 import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
-import { bindInteractKey, bindKeyboard } from "./player/input";
+import { bindKeyboard } from "./player/input";
 import { performInteract, readActionButton } from "./player/interact";
 import { ScooterLights } from "./player/lights";
 import { poseParcel, resetParcel } from "./player/parcel-pose";
@@ -85,7 +85,6 @@ export function PlayerController() {
 
   // Pasang listener sebelum bingkai pertama pemain menandakan dunia sedia.
   useLayoutEffect(() => bindKeyboard(), []);
-  useLayoutEffect(() => bindInteractKey(performInteract), []);
 
   useFrame((_state, delta) => {
     stepPlayerFrame(delta, {

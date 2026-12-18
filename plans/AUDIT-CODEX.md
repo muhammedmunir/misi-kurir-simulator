@@ -24,3 +24,5 @@ G4 membetulkan butang minyak yang terkeluar. Bandingkan `sebelum-minyak-823x309.
 ## Had semakan
 
 Kelulusan pemilik dan perancang diperlukan untuk menggantikan watak atau kenderaan. Katalog Pengedar diperiksa sebagai UI. Model setiap kenderaan yang tidak ditunggang dan semua variasi cuaca belum disahkan. Semakan peranti fizikal masih diperlukan.
+
+1 • Kelompok bangunan jauh di telefon berkongsi satu model sedia ada. Sampel pam 823×309 turun daripada 86 kepada 75 siang dan 87 kepada 76 malam. Bandingkan `ukur-780-true.png` dan `selepas-ukur-780-true.png`, atau 1380 untuk malam. Perubahan siluet ketika melintasi 78–85 m perlu dinilai pada telefon. Kekunci E kini tersedia bersama HUD semasa Rapier dimuat.
