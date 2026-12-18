@@ -1,19 +1,22 @@
 import { PlacementModels, batchPlacements } from "@/components/3d/PlacementModels";
 import { playerState } from "@/components/3d/PlayerController";
 import { containing, occluders } from "@/components/3d/camera-collision";
+import { useNearVisibility } from "@/components/3d/near-visibility";
 import { WAREHOUSE_WALL_T } from "@/components/3d/world-collision";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
+  BoxGeometry,
   CanvasTexture,
   type Group,
   type InstancedMesh,
   Matrix4,
-  Mesh,
-  MeshStandardMaterial,
+  type Mesh,
+  type MeshStandardMaterial,
   SRGBColorSpace,
   Vector3,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { WAREHOUSE } from "./warehouse-logic";
 
 const WALL_H = 4.5;
@@ -167,11 +170,13 @@ function WarehouseBoxes({
   );
 }
 
+const ROOF_PITCH = 0.18;
+/** Dua panel bumbung sebagai satu mesh: satu geometri, satu draw call. Kelegapan pudar bergantung pada kamera. */
 function WarehouseRoof({ map }: { map: CanvasTexture }) {
-  const roof = useRef<Group>(null);
+  const roof = useRef<Mesh>(null);
   const { center, width, depth } = WAREHOUSE;
   const span = width / 2 + 0.32;
-  const pitch = 0.18;
+  const pitch = ROOF_PITCH;
   const localCam = useMemo(() => new Vector3(), []);
   const localEye = useMemo(() => new Vector3(), []);
   const panelBounds = useMemo(
@@ -185,43 +190,44 @@ function WarehouseRoof({ map }: { map: CanvasTexture }) {
         maxZ: (depth + 0.64) / 2,
       },
     ],
-    [span, depth],
+    [span, depth, pitch],
   );
+  const geometry = useMemo(() => {
+    const panel = new BoxGeometry(span / Math.cos(pitch), 0.15, depth + 0.64);
+    const y = WALL_H + (Math.tan(pitch) * span) / 2;
+    const left = panel.clone().applyMatrix4(new Matrix4().makeRotationZ(pitch).setPosition(-span / 2, y, 0));
+    const right = panel.clone().applyMatrix4(new Matrix4().makeRotationZ(-pitch).setPosition(span / 2, y, 0));
+    panel.dispose();
+    const merged = mergeGeometries([left, right], false) ?? left.clone();
+    left.dispose();
+    right.dispose();
+    return merged;
+  }, [span, depth, pitch]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(({ camera }) => {
-    if (!roof.current) return;
+    const mesh = roof.current;
+    if (!mesh) return;
     const target = playerState.getCameraPosition();
     const cameraInside =
       Math.abs(camera.position.x - center.x) <= width / 2 &&
       Math.abs(camera.position.z - center.z) <= depth / 2 &&
       camera.position.y < WALL_H;
-    for (const panel of roof.current.children) {
-      if (!(panel instanceof Mesh) || !(panel.material instanceof MeshStandardMaterial)) continue;
-      panel.worldToLocal(localCam.copy(camera.position));
-      panel.worldToLocal(localEye.set(target.x, target.y + 1, target.z));
-      panel.visible = !cameraInside && containing(localCam, panelBounds).length === 0;
-      const fade = occluders(localEye, localCam, panelBounds).length > 0;
-      const material = panel.material;
-      if (material.transparent !== fade) {
-        material.transparent = fade;
-        material.opacity = fade ? 0.22 : 1;
-        material.depthWrite = !fade;
-        material.needsUpdate = true;
-      }
+    mesh.worldToLocal(localCam.copy(camera.position));
+    mesh.worldToLocal(localEye.set(target.x, target.y + 1, target.z));
+    mesh.visible = !cameraInside && containing(localCam, panelBounds).length === 0;
+    const fade = occluders(localEye, localCam, panelBounds).length > 0;
+    const material = mesh.material as MeshStandardMaterial;
+    if (material.transparent !== fade) {
+      material.transparent = fade;
+      material.opacity = fade ? 0.22 : 1;
+      material.depthWrite = !fade;
+      material.needsUpdate = true;
     }
   });
   return (
-    <group name="bumbung-zink-gudang" ref={roof}>
-      {[-1, 1].map((side) => (
-        <mesh
-          key={side}
-          position={[(side * span) / 2, WALL_H + (Math.tan(pitch) * span) / 2, 0]}
-          rotation={[0, 0, -side * pitch]}
-        >
-          <boxGeometry args={[span / Math.cos(pitch), 0.15, depth + 0.64]} />
-          <meshStandardMaterial map={map} color="#91a3a7" metalness={0.25} roughness={0.66} />
-        </mesh>
-      ))}
-    </group>
+    <mesh ref={roof} name="bumbung-zink-gudang" geometry={geometry}>
+      <meshStandardMaterial map={map} color="#91a3a7" metalness={0.25} roughness={0.66} />
+    </mesh>
   );
 }
 
@@ -253,6 +259,11 @@ export function WarehouseBuilding() {
     );
     return [walls, shelves, parcels];
   }, [width, depth, doorWidth, halfW, halfD]);
+  const interior = useRef<Group>(null);
+  const yardGroup = useRef<Group>(null);
+  const near = useMemo(() => [center], [center]);
+  useNearVisibility(interior, near);
+  useNearVisibility(yardGroup, near);
   const [wall, shutter, sign] = useMemo(
     () => [paintedTexture("wall"), paintedTexture("shutter"), paintedTexture("sign")],
     [],
@@ -268,11 +279,28 @@ export function WarehouseBuilding() {
 
   return (
     <group position={[center.x, 0, center.z]}>
-      {/* Floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} receiveShadow>
-        <planeGeometry args={[width, depth]} />
-        <meshStandardMaterial color="#5b5f66" roughness={0.9} />
-      </mesh>
+      {/* Bahagian dalam gudang (lantai, meja isihan, rak, parsel): disembunyikan apabila kamera jauh. */}
+      <group ref={interior}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} receiveShadow>
+          <planeGeometry args={[width, depth]} />
+          <meshStandardMaterial color="#5b5f66" roughness={0.9} />
+        </mesh>
+
+        <WarehouseBoxes name="gudang-rak" boxes={shelves} color="#3d4451" roughness={0.8} />
+        <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#b08850" roughness={0.9} />
+
+        {/* Sorting desk (pickup zone sits in front of it) */}
+        <group position={[0, 0, 2.5]}>
+          <mesh position={[0, 0.5, 0]}>
+            <boxGeometry args={[4, 1, 1.2]} />
+            <meshStandardMaterial color="#6b4f2a" roughness={0.7} />
+          </mesh>
+          <mesh position={[1.2, 1.15, 0]}>
+            <boxGeometry args={[0.5, 0.3, 0.4]} />
+            <meshStandardMaterial color={ACCENT} />
+          </mesh>
+        </group>
+      </group>
 
       <WarehouseBoxes name="gudang-dinding" boxes={walls} color={WALL_COLOR} map={wall} roughness={0.8} occlude />
 
@@ -287,24 +315,12 @@ export function WarehouseBuilding() {
         <planeGeometry args={[doorWidth + 2, 0.96]} />
         <meshBasicMaterial map={sign} />
       </mesh>
-      <Suspense fallback={null}>
-        <PlacementModels data={yard} />
-      </Suspense>
-
-      {/* Sorting desk (pickup zone sits in front of it) */}
-      <group position={[0, 0, 2.5]}>
-        <mesh position={[0, 0.5, 0]}>
-          <boxGeometry args={[4, 1, 1.2]} />
-          <meshStandardMaterial color="#6b4f2a" roughness={0.7} />
-        </mesh>
-        <mesh position={[1.2, 1.15, 0]}>
-          <boxGeometry args={[0.5, 0.3, 0.4]} />
-          <meshStandardMaterial color={ACCENT} />
-        </mesh>
+      {/* Halaman (kon, kotak, van): tidak kelihatan dari jauh. */}
+      <group ref={yardGroup}>
+        <Suspense fallback={null}>
+          <PlacementModels data={yard} />
+        </Suspense>
       </group>
-
-      <WarehouseBoxes name="gudang-rak" boxes={shelves} color="#3d4451" roughness={0.8} />
-      <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#b08850" roughness={0.9} />
     </group>
   );
 }

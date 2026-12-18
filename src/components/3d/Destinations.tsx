@@ -1,5 +1,5 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
-import { Suspense, useLayoutEffect, useRef } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { PremiseBuildings } from "./PremiseBuildings";
 import { PremiseSigns } from "./PremiseSigns";
@@ -7,6 +7,7 @@ import { useOccludedInstances } from "./camera-occlusion";
 import { buildingLayout } from "./city-layout";
 import { destinationHouses } from "./kenney-building-model";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
+import { useNearVisibility } from "./near-visibility";
 
 const LINE = 0.15;
 const LINE_Y = 0.09;
@@ -96,6 +97,9 @@ function fill(mesh: THREE.InstancedMesh | null, items: Inst[]) {
 export function Destinations() {
   const lineRef = useRef<THREE.InstancedMesh>(null);
   const padRef = useRef<THREE.InstancedMesh>(null);
+  const markingRef = useRef<THREE.Group>(null);
+  const marks = useMemo(() => pads.map(({ p }) => ({ x: p[0], z: p[2] })), []);
+  useNearVisibility(markingRef, marks);
 
   useLayoutEffect(() => {
     fill(lineRef.current, lines);
@@ -109,14 +113,16 @@ export function Destinations() {
       </Suspense>
       <PremiseBuildings addresses={procedural} />
       <PremiseSigns addresses={bodies} />
-      <instancedMesh ref={lineRef} args={[undefined, undefined, lines.length]}>
-        <planeGeometry args={[1, 1]} />
-        <meshStandardMaterial color="#e8e8f0" />
-      </instancedMesh>
-      <instancedMesh ref={padRef} args={[undefined, undefined, pads.length]}>
-        <planeGeometry args={[1, 1]} />
-        <meshStandardMaterial color="#3b82f6" />
-      </instancedMesh>
+      <group ref={markingRef}>
+        <instancedMesh ref={lineRef} args={[undefined, undefined, lines.length]}>
+          <planeGeometry args={[1, 1]} />
+          <meshStandardMaterial color="#e8e8f0" />
+        </instancedMesh>
+        <instancedMesh ref={padRef} args={[undefined, undefined, pads.length]}>
+          <planeGeometry args={[1, 1]} />
+          <meshStandardMaterial color="#3b82f6" />
+        </instancedMesh>
+      </group>
     </group>
   );
 }

@@ -1,8 +1,10 @@
 import { pendingCargo } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import type { DeliverySession } from "@/types/delivery";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
+import type { Group } from "three";
 import { useShallow } from "zustand/react/shallow";
+import { useNearVisibility } from "./near-visibility";
 
 function pendingTargetIds(s: DeliverySession): string[] {
   return pendingCargo(s).map((p) => s.targets[p.id]);
@@ -10,12 +12,15 @@ function pendingTargetIds(s: DeliverySession): string[] {
 
 export function DeliveryZones() {
   const zones = useMemo(() => useDeliveryStore.getState().zones, []);
+  const group = useRef<Group>(null);
+  const points = useMemo(() => zones.map((zone) => ({ x: zone.position.x, z: zone.position.z })), [zones]);
+  useNearVisibility(group, points);
 
   // Highlight every zone that still has a packet waiting to be handed over.
   const activeIds = useDeliveryStore(useShallow((s) => pendingTargetIds(s.session)));
 
   return (
-    <group userData={{ noCastShadow: true }}>
+    <group ref={group} userData={{ noCastShadow: true }}>
       {zones.map((zone) => {
         const isActive = activeIds.includes(zone.id);
         // Penanda hanya untuk gudang dan alamat yang masih ada parsel (seperti aplikasi kurir sebenar).
