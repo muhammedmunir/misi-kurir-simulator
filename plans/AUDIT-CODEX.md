@@ -25,6 +25,8 @@ G4 membetulkan butang minyak yang terkeluar. Bandingkan `sebelum-minyak-823x309.
 
 Kelulusan pemilik dan perancang diperlukan untuk menggantikan watak atau kenderaan. Katalog Pengedar diperiksa sebagai UI. Model setiap kenderaan yang tidak ditunggang dan semua variasi cuaca belum disahkan. Semakan peranti fizikal masih diperlukan.
 
+11 • Cincin 16 cm dan penanda kecil membebaskan ruang di sekitar penerima. Bandingkan `serah-1280x720.png` dengan `zon-serah-1280x720.png`.
+
 10 • Palang tiub berjalur dan paparan harga sebenar menggunakan atlas lampu. Lihat `pam-pam-1280x720.png`. Kelegapan kedai dan kaca dikekalkan mengikut G2.
 
 9 • Variasi asfalt serta sambungan kaki lima menggunakan peta kelabu 256 px. Lihat `jalan-jalan-1280x720.png`. Garisan simpang asal dikekalkan.

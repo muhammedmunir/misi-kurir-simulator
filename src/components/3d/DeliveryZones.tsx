@@ -32,20 +32,21 @@ export function DeliveryZones() {
           <group key={zone.id} position={[zone.position.x, 0, zone.position.z]}>
             {/* Base ring */}
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.1, 0]}>
-              <ringGeometry args={[2, 3, 32]} />
+              <ringGeometry args={[2.34, 2.5, 64]} />
               <meshStandardMaterial
                 color={color}
                 emissive={emissive}
                 emissiveIntensity={isActive ? 0.6 : 0.2}
                 transparent
-                opacity={0.7}
+                opacity={0.62}
+                depthWrite={false}
               />
             </mesh>
 
             {/* Beacon for active zone */}
             {isActive && (
               <mesh position={[0, 4.5, 0]}>
-                <sphereGeometry args={[0.3, 16, 16]} />
+                <octahedronGeometry args={[0.18]} />
                 <meshStandardMaterial
                   color="#f59e0b"
                   emissive="#f59e0b"
