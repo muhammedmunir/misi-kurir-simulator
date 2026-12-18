@@ -981,6 +981,21 @@ select {
   background: var(--color-surface-elevated);
 }
 
+body:has(.wh-dealer) .hud-bottom__task {
+  visibility: hidden;
+}
+
+.wh-dealer .wh-row__meta {
+  color: var(--color-text);
+  font-size: 13px;
+}
+
+.wh-dealer__price {
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary);
+  white-space: nowrap;
+}
+
 .wh-dealer h3 {
   margin: 12px 0 6px;
   font: 700 14px / 1.4 var(--font-display);
