@@ -25,6 +25,10 @@ G4 membetulkan butang minyak yang terkeluar. Bandingkan `sebelum-minyak-823x309.
 
 Kelulusan pemilik dan perancang diperlukan untuk menggantikan watak atau kenderaan. Katalog Pengedar diperiksa sebagai UI. Model setiap kenderaan yang tidak ditunggang dan semua variasi cuaca belum disahkan. Semakan peranti fizikal masih diperlukan.
 
+## Susulan pembaikan dan bukti
+
+9 • Rumput zaitun bertekstur 256 px menggunakan satah asal. Bandingkan `jalan-jalan-823x309.png` dengan `rumput-jalan-823x309.png`.
+
 7 • Panel hujung segi tiga kini menutup celah di bawah rabung dan berkongsi mesh zink. Lihat `bumbung-garaj-1280x720.png`.
 
 13 • Pada landskap rendah, Penerima tiada dan Batal berada di bawah lipatan. Tindakan disusun berpasangan. Bandingkan `zon-serah-823x309.png` dan `serah-serah-823x309.png`.
