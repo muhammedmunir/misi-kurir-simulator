@@ -123,48 +123,54 @@ export function GameScene3D() {
         <Atmosphere />
         <Rain />
 
-        <Physics gravity={[0, -20, 0]}>
-          {/* Camera follow player */}
-          <CameraFollow />
+        {/* Physics memuat Rapier secara async (suspend). Tanpa Suspense di sini,
+            suspend itu sampai ke Suspense dalaman R3F; fallback Block melempar
+            promise ke Suspense App dan menyembunyikan kanvas (display: none)
+            sampai Rapier siap. Bungkus di sini supaya kanvas kekal kelihatan. */}
+        <Suspense fallback={null}>
+          <Physics gravity={[0, -20, 0]}>
+            {/* Camera follow player */}
+            <CameraFollow />
 
-          {/* Player + Motor */}
-          <PlayerController />
-          <EngineAudio />
+            {/* Player + Motor */}
+            <PlayerController />
+            <EngineAudio />
 
-          {/* World */}
-          <WorldEnvironment />
-          <Suspense fallback={null}>
-            <CityBlocks />
-          </Suspense>
-          <Suspense fallback={null}>
-            <StreetProps />
-          </Suspense>
-          <WarehouseBuilding />
-          <Destinations />
-
-          {/* Delivery zones */}
-          <DeliveryZones />
-
-          {/* NPC Traffic */}
-          <NPCTraffic />
-          {characterSet === "mini" && (
+            {/* World */}
+            <WorldEnvironment />
             <Suspense fallback={null}>
-              <Pedestrians />
+              <CityBlocks />
             </Suspense>
-          )}
+            <Suspense fallback={null}>
+              <StreetProps />
+            </Suspense>
+            <WarehouseBuilding />
+            <Destinations />
 
-          {/* Receiver figures at delivery zones */}
-          <Receiver />
+            {/* Delivery zones */}
+            <DeliveryZones />
 
-          {/* Interaction prompt */}
-          <InteractionPrompt />
+            {/* NPC Traffic */}
+            <NPCTraffic />
+            {characterSet === "mini" && (
+              <Suspense fallback={null}>
+                <Pedestrians />
+              </Suspense>
+            )}
 
-          {/* Delivery system controller */}
-          <DeliverySystemController />
+            {/* Receiver figures at delivery zones */}
+            <Receiver />
 
-          {/* 3D overlay HUD */}
-          {!online && <HUD3D />}
-        </Physics>
+            {/* Interaction prompt */}
+            <InteractionPrompt />
+
+            {/* Delivery system controller */}
+            <DeliverySystemController />
+
+            {/* 3D overlay HUD */}
+            {!online && <HUD3D />}
+          </Physics>
+        </Suspense>
 
         {online && <RemotePlayers labels={labels} onNames={setRemoteNames} />}
         {import.meta.env.DEV && <RenderInfoProbe />}

@@ -53,8 +53,8 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 9 | 053 G1: bajet pixel-7 di pam (di bawah) | SIAP c1e43a1: 76 draw call di pam (had 80); bahagian dalam+halaman gudang, bumbung 1 mesh, penanda/papan kecil disembunyi >65 m |
 | 10 | 053 G2: kedai tidak menutup kamera | SIAP 0ba7381: 4 mesh (`solid`, `shop`, `glass`, `glow`); mesh kedai pudar ke 0.25 bila segmen kamera → kepala pemain memotong kotak kedai +0.3 m; `segmentIntersectsBox` + 4 ujian unit |
 | 11 | 053 G3: papan tanda dan lampu malam | SIAP 7a37f71: tiang berhenti di bawah papan; papan tanda emissive ≥ 0.35 siang; lantai bercahaya lutsinar di bawah kanopi minyak dan cas (bahan 0 mesh tanda); 3 ujian unit G3 |
-| 12 | 053 G4: panel landskap 823×309 | BELUM |
-| 13 | 053 G5: ujian online `main-bersama-sambung.spec.ts:255` | BELUM |
+| 12 | 053 G4: panel landskap 823×309 | CODEX |
+| 13 | 053 G5: ujian online `main-bersama-sambung.spec.ts:255` | SIAP: `<Physics>` dibungkus `<Suspense fallback={null}>` dalam Canvas; kanvas tidak lagi `display: none` semasa Rapier dimuat; `test:online-tempatan` 11/11 dua kali |
 | 14 | 053 H: ulang gate 053 F, tanpa mengubah kod | BELUM |
 
 Selepas giliran 14, berhenti. Jangan mulakan pelan lain. Perancang akan menyemak 054a dan 053 bersama-sama. Jangan merge atau push.
@@ -110,5 +110,10 @@ Kod 053 A–E diterima: logik, panel, rupa dan perlanggaran betul. Gambar jauh l
 1. Cari puncanya dahulu: uji setiap komit 053 A–E dengan `git switch --detach <hash>`, kemudian kembali ke `c9/053-stesen`. Jangan ubah sejarah.
 2. Cari apa yang menyembunyikan kanvas semasa memuat, dan sebab ia lebih lama sekarang. Calon: kerja segerak semasa pasang (`RoundedBoxGeometry`, `toNonIndexed`, `mergeGeometries`, kanvas atlas) atau penyusunan shader baharu.
 3. Baiki puncanya. Jangan naikkan had masa ujian. Sasaran: `npm run test:online-tempatan` lulus 11/11 dua kali berturut-turut.
+
+**Keputusan G5.**
+- Punca kanvas tersembunyi: `<Physics>` (`@react-three/rapier`) memanggil `suspend()` semasa memuat Rapier, dan ia satu-satunya anak `<Canvas>` yang menggantung tanpa `<Suspense>` di dalam. Suspend itu sampai ke `<Suspense fallback={<Block/>}>` dalaman R3F; `Block` melemparkan promise ke `<Suspense fallback={null}>` App, lalu React menetapkan `display: none !important` pada div kanvas sehingga Rapier siap. Di bawah SwiftShader dengan dua konteks WebGL hidup (ujian 1 tidak menutup konteks `a`; `browser.newContext` manual tidak ditutup Playwright), `linkProgram`/`getProgramInfoLog` setiap program mengambil 200–900 ms, jadi 20–37 s — pada 761e103 juga (21–37 s). Bisect 053 A–E: 053-C (`43c416e`) lulus 2/2; 053-D (`a488d7e`) gagal. 053-D menambah beberapa bahan `meshStandardMaterial` bertekstur/emissive pada stesen cas (program baharu), yang menambah beban kompilasi shader tetapi bukan punca mekanisme sembunyi.
+- Pembaikan (`src/components/GameScene3D.tsx`): bungkus `<Physics>` dalam `<Suspense fallback={null}>` di dalam Canvas. Kanvas kekal kelihatan serta-merta (latar langit) dan dunia muncul apabila Rapier siap; ujian tidak diubah. Probe dua konteks: kanvas kelihatan ~0.9 s (dahulu 20–37 s).
+- Ujian: `npx tsc --noEmit` 0; `npm run typecheck:server` 0; `npx biome check src/ server/` 0 (3 info sedia ada); `npx vitest run` 119 fail, 1180 ujian lulus; `npx playwright test --config=playwright.online-tempatan.config.ts --workers=1 --retries=0`: larian 1 11 lulus (4.1m), larian 2 11 lulus (4.2m).
 
 **H — ulang gate.** Semua langkah gate 053 F, termasuk tangkapan semula ke `.playwright-mcp/053/` (tulis ganti). Laporkan nombor draw call pam pada pixel-7 dan zon 6 pada desktop.
