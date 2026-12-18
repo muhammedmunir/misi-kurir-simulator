@@ -7,6 +7,7 @@ import { type BufferGeometry, Color, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { buildStation } from "./ChargeStationMeshes";
 import { buildFuelStation } from "./FuelStationMeshes";
+import { segmentIntersectsBox, shopBox } from "./station-geometry";
 
 type Bounds = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number; blocked: number };
 
@@ -60,10 +61,10 @@ function palette(geometry: BufferGeometry) {
 
 describe("053 geometri stesen minyak", () => {
   it("berada dalam tapak, ruang parkir kosong dan dalam had mesh/segi tiga", () => {
-    const { solid, glass, glow } = buildFuelStation();
+    const { solid, glass, glow, shop } = buildFuelStation();
     try {
-      const { bounds, triangles, meshes } = measure([solid, glass, glow]);
-      expect(meshes).toBeLessThanOrEqual(3);
+      const { bounds, triangles, meshes } = measure([solid, glass, glow, shop]);
+      expect(meshes).toBeLessThanOrEqual(4);
       expect(triangles).toBeGreaterThanOrEqual(1200);
       expect(triangles).toBeLessThanOrEqual(6000);
       expect(bounds.maxY).toBeGreaterThanOrEqual(4.2);
@@ -77,7 +78,41 @@ describe("053 geometri stesen minyak", () => {
       solid.dispose();
       glass.dispose();
       glow.dispose();
+      shop.dispose();
     }
+  });
+});
+
+describe("053 persilangan segmen dengan kotak kedai", () => {
+  const box = { minX: -4.3, maxX: 4.3, minY: -0.3, maxY: 3.9, minZ: -11.3, maxZ: -6.7 };
+
+  it("mengesan segmen yang menembusi kotak, termasuk dari atas bumbung", () => {
+    // Kamera di belakang kedai (z < −11.3), kepala pemain di hadapan (z > −6.7).
+    expect(segmentIntersectsBox({ x: 0, y: 5, z: -15 }, { x: 0, y: 2, z: -5 }, box)).toBe(true);
+    // Kamera di atas kedai, kepala pemain di depan pintu.
+    expect(segmentIntersectsBox({ x: 0, y: 5, z: -9 }, { x: 0, y: 1, z: -6 }, box)).toBe(true);
+    // Kamera di dalam kotak (bermula di dalam).
+    expect(segmentIntersectsBox({ x: 1, y: 1, z: -9 }, { x: 1, y: 1, z: 0 }, box)).toBe(true);
+  });
+
+  it("menolak segmen di luar kotak atau di sisi yang tidak memintasnya", () => {
+    // Segmen selari di hadapan kedai.
+    expect(segmentIntersectsBox({ x: 0, y: 5, z: -5 }, { x: 0, y: 1, z: 0 }, box)).toBe(false);
+    // Segmen dari belakang kedai ke sisi kotak pada x > 4.3.
+    expect(segmentIntersectsBox({ x: 10, y: 5, z: -15 }, { x: 5, y: 1, z: -5 }, box)).toBe(false);
+    // Segmen tepat di atas bumbung yang dikembangkan.
+    expect(segmentIntersectsBox({ x: 0, y: 4, z: -15 }, { x: 0, y: 4, z: -5 }, box)).toBe(false);
+  });
+
+  it("menerima hujung atau titik tepat pada satah kotak", () => {
+    expect(segmentIntersectsBox({ x: 0, y: 2, z: -12 }, { x: 0, y: 2, z: -11.3 }, box)).toBe(true);
+    expect(segmentIntersectsBox({ x: 0, y: 2, z: -11 }, { x: 0, y: 2, z: -11 }, box)).toBe(true);
+    expect(segmentIntersectsBox({ x: 0, y: 2, z: -12 }, { x: 0, y: 2, z: -12 }, box)).toBe(false);
+  });
+
+  it("shopBox(0.3) mengembangkan kotak kedai 0.3 m pada semua sisi", () => {
+    expect(shopBox(0.3)).toEqual(box);
+    expect(shopBox()).toEqual({ minX: -4, maxX: 4, minY: 0, maxY: 3.6, minZ: -11, maxZ: -7 });
   });
 });
 

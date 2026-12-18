@@ -19,6 +19,7 @@ import {
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { Aabb, P3 } from "./camera-collision";
 
 /** Segi empat di dalam atlas tanda (piksel, asalan kiri atas). */
 export type AtlasRegion = { x: number; y: number; w: number; h: number };
@@ -40,42 +41,61 @@ function merged(parts: BufferGeometry[]): BufferGeometry {
   return geometry;
 }
 
-/** Bina geometri stesen dalam tiga kumpulan bahan: pejal, kaca dan tanda/lampu. */
+/**
+ * Bina geometri stesen dalam empat kumpulan bahan: pejal, kaca, tanda/lampu
+ * dan pejal kedai (boleh dipudar berasingan). Kaca kedai kekal dalam kumpulan
+ * kaca.
+ */
 export class StationBuilder {
   private readonly solidParts: BufferGeometry[] = [];
   private readonly glassParts: BufferGeometry[] = [];
   private readonly glowParts: BufferGeometry[] = [];
+  private readonly shopParts: BufferGeometry[] = [];
+  private group: BufferGeometry[] | null = null;
 
   constructor(
     private readonly atlasWidth: number,
     private readonly atlasHeight: number,
   ) {}
 
+  /** Semua geometri seterusnya masuk ke mesh kedai (boleh dipudar) sehingga `shopEnd()`. */
+  shopBegin() {
+    this.group = this.shopParts;
+  }
+
+  shopEnd() {
+    this.group = null;
+  }
+
+  private solidTarget() {
+    return this.group ?? this.solidParts;
+  }
+
   box(w: number, h: number, d: number, x: number, y: number, z: number, hex: string, rotY = 0, rotX = 0) {
     const geometry = new BoxGeometry(w, h, d);
     if (rotX) geometry.rotateX(rotX);
     if (rotY) geometry.rotateY(rotY);
     geometry.translate(x, y, z);
-    this.solidParts.push(painted(geometry, hex));
+    this.solidTarget().push(painted(geometry, hex));
   }
 
   rounded(w: number, h: number, d: number, radius: number, x: number, y: number, z: number, hex: string, rotY = 0) {
     const geometry = new RoundedBoxGeometry(w, h, d, 1, radius);
     if (rotY) geometry.rotateY(rotY);
     geometry.translate(x, y, z);
-    this.solidParts.push(painted(geometry, hex));
+    this.solidTarget().push(painted(geometry, hex));
   }
 
   cylinder(rTop: number, rBottom: number, h: number, x: number, y: number, z: number, hex: string, radial = 8) {
     const geometry = new CylinderGeometry(rTop, rBottom, h, radial, 1);
     geometry.translate(x, y, z);
-    this.solidParts.push(painted(geometry, hex));
+    this.solidTarget().push(painted(geometry, hex));
   }
 
   tube(points: readonly Point3[], radius: number, hex: string, radial = 6, tubular = 10) {
     const curve = new CatmullRomCurve3(points.map(([x, y, z]) => new Vector3(x, y, z)));
     const geometry = new TubeGeometry(curve, tubular, radius, radial, false);
-    this.solidParts.push(painted(geometry, hex));
+    this.solidTarget().push(painted(geometry, hex));
   }
 
   glassBox(w: number, h: number, d: number, x: number, y: number, z: number) {
@@ -101,13 +121,64 @@ export class StationBuilder {
     this.glowParts.push(geometry);
   }
 
-  build(): { solid: BufferGeometry; glass: BufferGeometry; glow: BufferGeometry } {
+  build(): {
+    solid: BufferGeometry;
+    glass: BufferGeometry;
+    glow: BufferGeometry;
+    shop: BufferGeometry;
+  } {
     return {
       solid: merged(this.solidParts),
       glass: merged(this.glassParts),
       glow: merged(this.glowParts),
+      shop: merged(this.shopParts),
     };
   }
+}
+
+/** Separuh saiz kotak kedai dalam lot (pejal 4 × 2, tinggi 3.6 m dengan parapet) serta kedudukan z. */
+export const SHOP_HALF_X = 4;
+export const SHOP_HALF_Z = 2;
+export const SHOP_TOP = 3.6;
+export const SHOP_Z = -9;
+
+/** Kotak kedai tempatan stesen, dikembangkan `margin` pada semua sisi. */
+export function shopBox(margin = 0): Aabb {
+  return {
+    minX: -SHOP_HALF_X - margin,
+    maxX: SHOP_HALF_X + margin,
+    minY: margin > 0 ? -margin : 0,
+    maxY: SHOP_TOP + margin,
+    minZ: SHOP_Z - SHOP_HALF_Z - margin,
+    maxZ: SHOP_Z + SHOP_HALF_Z + margin,
+  };
+}
+
+/**
+ * Adakah segmen `a` → `b` memotong kotak `box` (termasuk hujung dan satah
+ * kotak)? Kaedah papak; segmen sifar diuji sebagai titik.
+ */
+export function segmentIntersectsBox(a: P3, b: P3, box: Aabb): boolean {
+  let tNear = 0;
+  let tFar = 1;
+  const axes: [number, number, number, number][] = [
+    [a.x, b.x, box.minX, box.maxX],
+    [a.y, b.y, box.minY, box.maxY],
+    [a.z, b.z, box.minZ, box.maxZ],
+  ];
+  for (const [e, f, lo, hi] of axes) {
+    const d = f - e;
+    if (d === 0) {
+      if (e < lo || e > hi) return false;
+      continue;
+    }
+    const t1 = (lo - e) / d;
+    const t2 = (hi - e) / d;
+    tNear = Math.max(tNear, Math.min(t1, t2));
+    tFar = Math.min(tFar, Math.max(t1, t2));
+    if (tNear > tFar) return false;
+  }
+  return true;
 }
 
 /** Cipta atlas tanda/lampu (kanvas 2D) sebagai tekstur sRGB. */

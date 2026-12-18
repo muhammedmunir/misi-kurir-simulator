@@ -2,10 +2,11 @@
  * Stesen Minyak Bandar — Pelan 053 C.
  *
  * Kumpulan `stesen-minyak` berpusat pada kedudukan stesen (−20, 0, −132), +z
- * menghadap jalan z = −120. Tiga mesh bahan: pejal (cat, konkrit, logam —
- * warna bucu), kaca kedai, dan tanda/lampu bertekstur. Tiada `pointLight`;
- * lampu kanopi menyala waktu malam melalui `dayPhase(...).lampsOn`, dibaca
- * dalam `useFrame` (tiada render semula React setiap bingkai).
+ * menghadap jalan z = −120. Empat mesh bahan: pejal (cat, konkrit, logam —
+ * warna bucu), kaca kedai, tanda/lampu bertekstur, dan pejal kedai (pudar ke
+ * 0.25 apabila segmen kamera → kepala pemain memotong kotak kedai). Tiada
+ * `pointLight`; lampu kanopi menyala waktu malam melalui `dayPhase(...).lampsOn`,
+ * dibaca dalam `useFrame` (tiada render semula React setiap bingkai).
  */
 import { useGameStateStore } from "@/store/gamestate";
 import { PETROL_PRICE_PER_L } from "@/vehicles/catalog";
@@ -14,7 +15,8 @@ import { dayPhase } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { type MeshStandardMaterial, SRGBColorSpace } from "three";
-import { type AtlasRegion, StationBuilder, makeStationAtlas } from "./station-geometry";
+import { playerState } from "./PlayerController";
+import { type AtlasRegion, StationBuilder, makeStationAtlas, segmentIntersectsBox, shopBox } from "./station-geometry";
 
 const ATLAS_W = 256;
 const ATLAS_H = 512;
@@ -167,8 +169,10 @@ export function buildFuelStation() {
   // Bahagian belakang papan: panel hijau.
   b.box(2.3, 1.5, 0.04, -6, 4.3, 4.51, green);
 
-  // Kedai 8 × 4 × 3.2 m di z = −9 (belakang lantai, hadapan +z ke arah pam).
+  // Kedai 8 × 4 × 3.2 m di z = −9 (belakang lantai, hadapan +z ke arah pam);
+  // geometri pejal kedai masuk mesh sendiri supaya boleh dipudar.
   const sz = -9;
+  b.shopBegin();
   b.box(8, 3.2, 4, 0, 1.6, sz, wall);
   // Parapet bumbung dan penutup.
   b.box(8.3, 0.28, 4.3, 0, 3.34, sz, trim);
@@ -196,16 +200,18 @@ export function buildFuelStation() {
   // Penghawa dingin dan paip di dinding sisi (butiran kecil).
   b.box(0.75, 0.5, 0.3, 4.15, 2.35, sz - 0.8, metal);
   b.cylinder(0.04, 0.04, 2.8, 4.06, 1.4, sz - 0.8, metalDark, 6);
+  b.shopEnd();
 
   return b.build();
 }
 
 function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
   const built = useMemo(buildFuelStation, []);
-  const { solid, glass, glow } = built;
+  const { solid, glass, glow, shop } = built;
+  const shopHover = useMemo(() => shopBox(0.3), []);
   const atlas = useMemo(makeAtlas, []);
   const lampMaterial = useRef<MeshStandardMaterial>(null);
-  const solidMaterial = useRef<MeshStandardMaterial>(null);
+  const shopMaterial = useRef<MeshStandardMaterial>(null);
   const glassMaterial = useRef<MeshStandardMaterial>(null);
   const lampFade = useRef(0);
 
@@ -214,9 +220,10 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
       solid.dispose();
       glass.dispose();
       glow.dispose();
+      shop.dispose();
       atlas.dispose();
     },
-    [solid, glass, glow, atlas],
+    [solid, glass, glow, shop, atlas],
   );
 
   useFrame((state, delta) => {
@@ -226,24 +233,32 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
       lampFade.current = next;
       if (lampMaterial.current) lampMaterial.current.emissiveIntensity = next * 2.4;
     }
-    // Kamera di dalam kedai: jadikan kedai lutsinar supaya pemandangan tidak tertutup.
+    // Kedai antara kamera dan kepala pemain: pudarkan mesh kedai sahaja.
     const c = state.camera.position;
-    const inside = Math.abs(c.x - position.x) < 4.15 && Math.abs(c.z - (position.z - 9)) < 2.15 && c.y < 3.5;
-    if (solidMaterial.current && solidMaterial.current.transparent !== inside) {
-      solidMaterial.current.transparent = inside;
-      solidMaterial.current.opacity = inside ? 0.22 : 1;
-      solidMaterial.current.depthWrite = !inside;
-      solidMaterial.current.needsUpdate = true;
+    const head = playerState.getCameraPosition();
+    const fade = segmentIntersectsBox(
+      { x: c.x - position.x, y: c.y, z: c.z - position.z },
+      { x: head.x - position.x, y: head.y + 1, z: head.z - position.z },
+      shopHover,
+    );
+    if (shopMaterial.current && shopMaterial.current.transparent !== fade) {
+      shopMaterial.current.transparent = fade;
+      shopMaterial.current.opacity = fade ? 0.25 : 1;
+      shopMaterial.current.depthWrite = !fade;
+      shopMaterial.current.needsUpdate = true;
     }
-    if (glassMaterial.current && glassMaterial.current.opacity !== (inside ? 0.1 : 0.36)) {
-      glassMaterial.current.opacity = inside ? 0.1 : 0.36;
+    if (glassMaterial.current && glassMaterial.current.opacity !== (fade ? 0.1 : 0.36)) {
+      glassMaterial.current.opacity = fade ? 0.1 : 0.36;
     }
   });
 
   return (
     <group name="stesen-minyak" position={[position.x, 0, position.z]}>
       <mesh geometry={solid}>
-        <meshStandardMaterial ref={solidMaterial} vertexColors roughness={0.62} metalness={0.18} />
+        <meshStandardMaterial vertexColors roughness={0.62} metalness={0.18} />
+      </mesh>
+      <mesh geometry={shop}>
+        <meshStandardMaterial ref={shopMaterial} vertexColors roughness={0.62} metalness={0.18} />
       </mesh>
       <mesh geometry={glass}>
         <meshStandardMaterial

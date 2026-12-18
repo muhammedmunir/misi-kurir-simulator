@@ -272,7 +272,9 @@ export function buildStation(station: ChargeStation) {
   const b = new StationBuilder(ATLAS_W, ATLAS_H);
   if (station.kind === "cas") buildChargingLot(b, halfW, halfD);
   else buildSwapLot(b, halfW, halfD);
-  return { rotationY, ...b.build() };
+  const { solid, glass, glow, shop } = b.build();
+  shop.dispose();
+  return { rotationY, solid, glass, glow };
 }
 
 function ChargeStationMesh({ station }: { station: ChargeStation }) {
