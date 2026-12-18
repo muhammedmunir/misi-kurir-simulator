@@ -169,11 +169,12 @@ export function GameScene3D() {
 
             {/* 3D overlay HUD */}
             {!online && <HUD3D />}
+            {/* Ukur babak permainan hanya selepas dunia dipasang bersama Rapier. */}
+            {import.meta.env.DEV && <RenderInfoProbe />}
           </Physics>
         </Suspense>
 
         {online && <RemotePlayers labels={labels} onNames={setRemoteNames} />}
-        {import.meta.env.DEV && <RenderInfoProbe />}
       </Canvas>
       {online &&
         remoteLabelSlots.map(

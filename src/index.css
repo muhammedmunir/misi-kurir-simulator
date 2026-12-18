@@ -382,6 +382,39 @@ select {
   }
 }
 
+.wh-station__details,
+.wh-station__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+@media (orientation: landscape) and (max-height: 420px) {
+  .wh-panel.wh-station {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    width: min(100%, 720px);
+    max-height: calc(100dvh - 4px);
+    padding-block: 8px max(8px, env(safe-area-inset-bottom));
+    gap: 8px 20px;
+  }
+
+  .wh-station > .wh-panel__head {
+    grid-column: 1 / -1;
+    padding-bottom: 6px;
+    margin: 0;
+  }
+
+  .wh-station > .wh-btn {
+    grid-column: 2;
+  }
+
+  .wh-station__actions {
+    gap: 8px;
+  }
+}
+
 .wh-cod__options {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

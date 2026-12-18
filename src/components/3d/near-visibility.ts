@@ -7,7 +7,7 @@ const HIDE_DISTANCE = 65;
 const SHOW_DISTANCE = 60;
 
 /** Histeresis jarak: kekal kelihatan sehingga > 65 m; tersembunyi sehingga < 60 m. */
-export function nearVisible(distance: number, wasVisible: boolean): boolean {
+function nearVisible(distance: number, wasVisible: boolean): boolean {
   return wasVisible ? distance <= HIDE_DISTANCE : distance < SHOW_DISTANCE;
 }
 

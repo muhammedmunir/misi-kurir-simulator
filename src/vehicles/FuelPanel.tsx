@@ -47,7 +47,7 @@ export function FuelPanel() {
     useGameStateStore.getState().refillActive(true, choice === "penuh" ? undefined : choice);
   };
   return (
-    <section className="wh-panel" aria-labelledby="fuel-title">
+    <section className="wh-panel wh-station" aria-labelledby="fuel-title">
       <header className="wh-panel__head">
         <div>
           <h2 className="wh-panel__title" id="fuel-title">
@@ -72,55 +72,59 @@ export function FuelPanel() {
         <p>Kenderaan ini tidak menggunakan petrol.</p>
       ) : (
         <>
-          <p className="wh-fuel__vehicle">{service.model.name}</p>
-          <div className="wh-meter">
-            <div className="wh-meter__head">
-              <span className="wh-meter__label" id="fuel-tank-label">
-                Tangki
-              </span>
-              <span className="wh-meter__value" aria-hidden="true">
-                {litresNow.toFixed(1)} / {capacity} L
-              </span>
+          <div className="wh-station__details">
+            <p className="wh-fuel__vehicle">{service.model.name}</p>
+            <div className="wh-meter">
+              <div className="wh-meter__head">
+                <span className="wh-meter__label" id="fuel-tank-label">
+                  Tangki
+                </span>
+                <span className="wh-meter__value" aria-hidden="true">
+                  {litresNow.toFixed(1)} / {capacity} L
+                </span>
+              </div>
+              <div
+                className="wh-meter__track"
+                role="meter"
+                aria-labelledby="fuel-tank-label"
+                aria-valuemin={0}
+                aria-valuemax={capacity}
+                aria-valuenow={litresNow}
+                aria-valuetext={`${litresNow.toFixed(1)} daripada ${capacity} liter`}
+              >
+                <div className="wh-meter__fill" style={{ width: `${percent}%` }} aria-hidden="true" />
+              </div>
+              <p className="wh-panel__note">Harga petrol {formatRinggit(PETROL_PRICE_PER_L)} seliter</p>
             </div>
-            <div
-              className="wh-meter__track"
-              role="meter"
-              aria-labelledby="fuel-tank-label"
-              aria-valuemin={0}
-              aria-valuemax={capacity}
-              aria-valuenow={litresNow}
-              aria-valuetext={`${litresNow.toFixed(1)} daripada ${capacity} liter`}
-            >
-              <div className="wh-meter__fill" style={{ width: `${percent}%` }} aria-hidden="true" />
+          </div>
+          <div className="wh-station__actions">
+            <div className="wh-fuel__choices">
+              {QUICK_AMOUNTS.map((amount) => {
+                const q = quick[amount];
+                const reason = denyReason(q, fullCost, capacity, fuel, amount);
+                return (
+                  <div className="wh-fuel__choice" key={amount}>
+                    <button type="button" className="wh-btn" disabled={!q.allowed} onClick={() => buy(amount)}>
+                      Isi RM{amount} · {(amount / PETROL_PRICE_PER_L).toFixed(1)} L
+                    </button>
+                    {reason && <span className="wh-fuel__reason">{reason}</span>}
+                  </div>
+                );
+              })}
             </div>
-            <p className="wh-panel__note">Harga petrol {formatRinggit(PETROL_PRICE_PER_L)} seliter</p>
-          </div>
-          <div className="wh-fuel__choices">
-            {QUICK_AMOUNTS.map((amount) => {
-              const q = quick[amount];
-              const reason = denyReason(q, fullCost, capacity, fuel, amount);
-              return (
-                <div className="wh-fuel__choice" key={amount}>
-                  <button type="button" className="wh-btn" disabled={!q.allowed} onClick={() => buy(amount)}>
-                    Isi RM{amount} · {(amount / PETROL_PRICE_PER_L).toFixed(1)} L
-                  </button>
-                  {reason && <span className="wh-fuel__reason">{reason}</span>}
-                </div>
-              );
-            })}
-          </div>
-          <div className="wh-fuel__choice">
-            <button
-              type="button"
-              className="wh-btn wh-btn--primary wh-btn--wide"
-              disabled={!full.allowed}
-              onClick={() => buy("penuh")}
-            >
-              Isi minyak · {formatRinggit(full.cost)}
-            </button>
-            {denyReason(full, fullCost, capacity, fuel, "penuh") && (
-              <span className="wh-fuel__reason">{denyReason(full, fullCost, capacity, fuel, "penuh")}</span>
-            )}
+            <div className="wh-fuel__choice">
+              <button
+                type="button"
+                className="wh-btn wh-btn--primary wh-btn--wide"
+                disabled={!full.allowed}
+                onClick={() => buy("penuh")}
+              >
+                Isi minyak · {formatRinggit(full.cost)}
+              </button>
+              {denyReason(full, fullCost, capacity, fuel, "penuh") && (
+                <span className="wh-fuel__reason">{denyReason(full, fullCost, capacity, fuel, "penuh")}</span>
+              )}
+            </div>
           </div>
         </>
       )}

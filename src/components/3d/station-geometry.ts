@@ -186,10 +186,10 @@ export class StationBuilder {
 }
 
 /** Separuh saiz kotak kedai dalam lot (pejal 4 × 2, tinggi 3.6 m dengan parapet) serta kedudukan z. */
-export const SHOP_HALF_X = 4;
-export const SHOP_HALF_Z = 2;
-export const SHOP_TOP = 3.6;
-export const SHOP_Z = -9;
+const SHOP_HALF_X = 4;
+const SHOP_HALF_Z = 2;
+const SHOP_TOP = 3.6;
+const SHOP_Z = -9;
 
 /** Kotak kedai tempatan stesen, dikembangkan `margin` pada semua sisi. */
 export function shopBox(margin = 0): Aabb {

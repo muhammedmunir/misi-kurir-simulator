@@ -31,7 +31,7 @@ export function ChargePanel() {
   const cost = swap ? swapCost(fuel, capacity) : chargeCost(fuel, capacity);
   const denied = !full && (swap ? money < cost : money <= 0);
   return (
-    <section className="wh-panel" aria-label={title}>
+    <section className="wh-panel wh-station" aria-label={title}>
       <header className="wh-panel__head">
         <div>
           <h2 className="wh-panel__title">{title}</h2>
