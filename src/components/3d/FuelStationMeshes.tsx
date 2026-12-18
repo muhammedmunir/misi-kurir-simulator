@@ -257,6 +257,7 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
   const lampMaterial = useRef<MeshStandardMaterial>(null);
   const signMaterial = useRef<MeshStandardMaterial>(null);
   const shopMaterial = useRef<MeshStandardMaterial>(null);
+  const obstruction = useRef(0);
   const glassMaterial = useRef<MeshStandardMaterial>(null);
   const lampFade = useRef(0);
 
@@ -287,15 +288,22 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
       { x: head.x - position.x, y: head.y + 1, z: head.z - position.z },
       shopHover,
     );
-    if (shopMaterial.current && shopMaterial.current.transparent !== fade) {
-      shopMaterial.current.transparent = fade;
-      shopMaterial.current.opacity = fade ? 0.25 : 1;
-      shopMaterial.current.depthWrite = !fade;
-      shopMaterial.current.needsUpdate = true;
+    // Buka pandangan serta-merta. Pulihkan dinding dan kaca bersama-sama
+    // dalam 0.2 s supaya gerakan kecil di bucu tidak menyebabkan kelipan.
+    const level = fade ? 1 : Math.max(0, obstruction.current - delta * 5);
+    if (level === obstruction.current) return;
+    obstruction.current = level;
+    const mix = level * level * (3 - 2 * level);
+    const shopSurface = shopMaterial.current;
+    if (shopSurface) {
+      shopSurface.opacity = 1 - 0.75 * mix;
+      if (shopSurface.transparent !== level > 0) {
+        shopSurface.transparent = level > 0;
+        shopSurface.depthWrite = level === 0;
+        shopSurface.needsUpdate = true;
+      }
     }
-    if (glassMaterial.current && glassMaterial.current.opacity !== (fade ? 0.1 : 0.36)) {
-      glassMaterial.current.opacity = fade ? 0.1 : 0.36;
-    }
+    if (glassMaterial.current) glassMaterial.current.opacity = 0.36 - 0.26 * mix;
   });
 
   return (

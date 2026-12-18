@@ -25,6 +25,10 @@ G4 membetulkan butang minyak yang terkeluar. Bandingkan `sebelum-minyak-823x309.
 
 Kelulusan pemilik dan perancang diperlukan untuk menggantikan watak atau kenderaan. Katalog Pengedar diperiksa sebagai UI. Model setiap kenderaan yang tidak ditunggang dan semua variasi cuaca belum disahkan. Semakan peranti fizikal masih diperlukan.
 
+Prototaip berasingan 39081ac di `/prototaip/` menggunakan 4,712 segi tiga untuk kurier dan 5,024 untuk kapcai. Gambar dalam `prototaip/` termasuk `depan.png`, `sisi.png`, `belakang.png`, `jalan0.png` hingga `jalan4.png` dan `lari0.png` hingga `lari4.png`. Tiada penggantian dalam permainan.
+
+10 • Apabila pandangan pulih selepas kamera keluar dari belakang kedai, dinding dan kaca kembali dalam 0.2 s. Semasa terhalang, kelegapan dinding kekal 0.25 mengikut G2. Lihat `kamera-pam-823x309.png`.
+
 ## Susulan pembaikan dan bukti
 
 9 • Rumput zaitun bertekstur 256 px menggunakan satah asal. Bandingkan `jalan-jalan-823x309.png` dengan `rumput-jalan-823x309.png`.
@@ -37,13 +41,13 @@ Kelulusan pemilik dan perancang diperlukan untuk menggantikan watak atau kendera
 
 11 • Cincin 16 cm dan penanda kecil membebaskan ruang di sekitar penerima. Bandingkan `serah-1280x720.png` dengan `zon-serah-1280x720.png`.
 
-10 • Palang tiub berjalur dan paparan harga sebenar menggunakan atlas lampu. Lihat `pam-pam-1280x720.png`. Kelegapan kedai dan kaca dikekalkan mengikut G2.
+10 • Palang tiub berjalur dan paparan harga sebenar menggunakan atlas lampu. Lihat `pam-pam-1280x720.png`. Kelegapan kedai dan kaca semasa terhalang mengikut G2.
 
 9 • Variasi asfalt serta sambungan kaki lima menggunakan peta kelabu 256 px. Lihat `jalan-jalan-1280x720.png`. Garisan simpang asal dikekalkan.
 
 8 • Variasi cat dinding, ketinggian dan arah pokok. Lihat `rumah-jalan-823x309.png`. Bentuk tingkap dan kanopi daun masih bergantung pada model asal.
 
-7 • Rak terbuka, kaunter berangka, kotak berlabel serta lantai konkrit. Lihat `gudang-gudang-1280x720.png`. Celah bumbung masih perlu disemak.
+7 • Rak terbuka, kaunter berangka, kotak berlabel serta lantai konkrit. Lihat `gudang-gudang-1280x720.png`. Celah bumbung diselesaikan dalam f62a91a.
 
 6 • Tajuk dan tindakan menu landskap kini bersebelahan. Bandingkan `menu-823x309.png` dan `menu-menu-823x309.png`.
 
