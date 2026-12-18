@@ -222,11 +222,28 @@ function WarehouseRoof({ map }: { map: CanvasTexture }) {
     const left = panel.clone().applyMatrix4(new Matrix4().makeRotationZ(pitch).setPosition(-span / 2, y, 0));
     const right = panel.clone().applyMatrix4(new Matrix4().makeRotationZ(-pitch).setPosition(span / 2, y, 0));
     panel.dispose();
-    const merged = mergeGeometries([left, right], false) ?? left.clone();
+    // Tarik bahagian atas panel hujung ke rabung supaya siluet mengikut cerun.
+    // Kedua-dua muka kekal bertekstur dan pudar bersama bumbung.
+    const rise = Math.tan(pitch) * span;
+    const ends = [-1, 1].map((side) => {
+      const end = new BoxGeometry(width, rise, WALL_T);
+      const p = end.getAttribute("position");
+      const uv = end.getAttribute("uv");
+      for (let i = 0; i < p.count; i++) {
+        if (p.getY(i) > 0) {
+          p.setX(i, 0);
+          uv.setX(i, 0.5);
+        }
+      }
+      end.computeVertexNormals();
+      return end.translate(0, WALL_H + rise / 2, (side * depth) / 2);
+    });
+    const merged = mergeGeometries([left, right, ...ends], false) ?? left.clone();
+    for (const end of ends) end.dispose();
     left.dispose();
     right.dispose();
     return merged;
-  }, [span, depth, pitch]);
+  }, [span, depth, pitch, width]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useFrame(({ camera }) => {
     const mesh = roof.current;
