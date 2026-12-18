@@ -52,7 +52,14 @@ function animate(rig, name) {
 }
 
 function simplify(g) {
-  const [indices] = MeshoptSimplifier.simplify(g.index.array, g.attributes.position.array, 3, 2700 * 3, 0.05);
+  // compactMesh rewrites only Uint32 indices in place in meshoptimizer 0.18.
+  const [indices] = MeshoptSimplifier.simplify(
+    new Uint32Array(g.index.array),
+    g.attributes.position.array,
+    3,
+    2700 * 3,
+    0.05,
+  );
   const [remap, count] = MeshoptSimplifier.compactMesh(indices);
   for (const [key, attr] of Object.entries(g.attributes)) {
     const size = attr.itemSize;
@@ -62,7 +69,8 @@ function simplify(g) {
     });
     g.setAttribute(key, new T.BufferAttribute(data, size));
   }
-  g.setIndex(new T.BufferAttribute(indices, 1));
+  if (indices.some((i) => i >= count)) throw Error("Indeks LOD melebihi bilangan bucu");
+  g.setIndex(new T.Uint16BufferAttribute(indices, 1));
 }
 
 const dir = new URL("../public/models/realistik/", import.meta.url);

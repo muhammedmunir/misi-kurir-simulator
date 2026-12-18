@@ -30,7 +30,11 @@ function isFemaleModel(scene: THREE.Object3D, root: THREE.Object3D): boolean {
  * (xyz setiap bucu, bingkai demi bingkai) dalam meter, kaki di y = 0, hadapan
  * +z. Bingkai terakhir setiap klip ialah satu langkah sebelum bingkai pertama.
  */
-export function bakePedestrian(scene: THREE.Object3D, animations: THREE.AnimationClip[]): PedestrianBake {
+export function bakePedestrian(
+  scene: THREE.Object3D,
+  animations: THREE.AnimationClip[],
+  height = TARGET_HEIGHT,
+): PedestrianBake {
   const root = clone(scene);
   if (isFemaleModel(scene, root)) dressCourier(root, { model: "perempuan", color: "hijau" });
   root.updateMatrixWorld(true);
@@ -73,7 +77,7 @@ export function bakePedestrian(scene: THREE.Object3D, animations: THREE.Animatio
 
   let highest = Number.NEGATIVE_INFINITY;
   for (let i = 1; i < positions.length; i += 3) highest = Math.max(highest, positions[i]);
-  const scale = TARGET_HEIGHT / highest;
+  const scale = height / highest;
   return {
     vertexCount,
     positions: Float32Array.from(positions, (value) => value * scale),

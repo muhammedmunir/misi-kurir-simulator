@@ -58,7 +58,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 14 | 054c A: baiki prototaip watak (Codex), kemudian BERHENTI untuk kelulusan pemilik | SIAP b13a6ad (054c-A) · 6 variasi, 6,000–6,748 segi tiga, 1 draw call setiap watak. Semakan di `.playwright-mcp/codex/054c-A/semakan.html`. Tunggu kelulusan pemilik sebelum B. |
 | 15 | 054c B: eksport aset watak (Codex) | SIAP 054c-B ? 10 GLB, SHA-256 sama selepas dijana semula. 3/3 ujian desktop lulus sekali setiap satu tanpa ulangan mengikut arahan pemilik, zon 6 89 draw call. |
 | 16 | 054c C: set watak "realistik" (Codex) | SIAP 054c-C ? B 31ea85a. 53/53 unit, tsc dan semakan pelayar pemilih, serah terima, basikal, motor dan kereta lulus. Mini masih lalai. |
-| 17 | 054c D: pejalan kaki realistik (Codex) | BELUM |
+| 17 | 054c D: pejalan kaki realistik (Codex) | SIAP 054c-D ? C ac43913. Indeks LOD dibetulkan, enam rupa dalam satu InstancedMesh dan satu mesh bayang. 59/59 unit, tsc, Biome, 2/2 regresi desktop lulus. Semakan Realistik 24 pejalan kaki, maksimum sampel desktop 73 dan Pixel 7 59 draw call. Berhenti sebelum E. |
 | 18 | 054c E: kontrak dan set lalai (perancang) | BELUM |
 | 19 | 053 H + 054c: gate penuh, tanpa mengubah kod | BELUM |
 

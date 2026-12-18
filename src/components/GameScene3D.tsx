@@ -155,9 +155,9 @@ export function GameScene3D() {
 
             {/* NPC Traffic */}
             <NPCTraffic />
-            {characterSet === "mini" && (
+            {(characterSet === "mini" || characterSet === "realistik") && (
               <Suspense fallback={null}>
-                <Pedestrians />
+                <Pedestrians key={characterSet} realistic={characterSet === "realistik"} />
               </Suspense>
             )}
 

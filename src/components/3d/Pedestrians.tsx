@@ -5,6 +5,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { isRaining } from "@/world/daytime";
 import {
+  LOOK_COUNT,
   MAX_PEDESTRIANS,
   type Pedestrian,
   createPedestrians,
@@ -28,6 +29,7 @@ import { SHIRT_BASE_CELL, pedestrianLook } from "./pedestrian-look";
 export const livePeds: { current: Pedestrian[] } = { current: [] };
 
 const URLS = [CHARACTER_SETS.mini.urls.receiverF, CHARACTER_SETS.mini.urls.receiverM] as const;
+const REALISTIC_URLS = Array.from({ length: LOOK_COUNT }, (_, i) => `/models/realistik/ped-${i}.glb`);
 const TEXTURE_WIDTH = 1024;
 const MAX_FRAME_DT = 0.1;
 const AVOID_RADIUS = 8;
@@ -49,14 +51,23 @@ type BuiltModel = {
 
 type GltfLike = { scene: THREE.Object3D; animations: THREE.AnimationClip[] };
 
-function vertexHead(vertexCount: number): string {
+function vertexHead(vertexCount: number, corners = 0): string {
   return `uniform highp sampler2D uPedestrianTex;
 attribute vec4 aPose;
 attribute vec4 aMix;
 attribute vec2 aShirtShift;
 attribute float aShirt;
+${
+  corners
+    ? `vec4 pedestrianCorner;
+vec4 readCorner(){
+ int i=int(aShirtShift.x)*${corners}+gl_VertexID;
+ return texelFetch(uPedestrianTex,ivec2(i % ${TEXTURE_WIDTH},i / ${TEXTURE_WIDTH}),0);
+}`
+    : ""
+}
 vec3 pedestrianTexel(int frame, int channel) {
-  int index = (frame * ${vertexCount} + gl_VertexID) * 2 + channel;
+  int index = ${corners ? "int(pedestrianCorner.w) + frame * 2" : `(frame * ${vertexCount} + gl_VertexID) * 2`} + channel;
   return texelFetch(uPedestrianTex, ivec2(index % ${TEXTURE_WIDTH}, index / ${TEXTURE_WIDTH}), 0).xyz;
 }`;
 }
@@ -165,6 +176,79 @@ function buildPedestrianModel(asset: GltfLike): BuiltModel {
   texture.generateMipmaps = false;
   texture.needsUpdate = true;
 
+  const body = uvRoot.getObjectByName("body-mesh") as THREE.Mesh | undefined;
+  const sourceMaterial = (body?.material ?? (uvRoot as THREE.Mesh).material) as
+    | THREE.MeshStandardMaterial
+    | THREE.MeshStandardMaterial[];
+  const template = Array.isArray(sourceMaterial) ? sourceMaterial[0] : sourceMaterial;
+  const material = template.clone();
+  return bindAnimation(geometry, material, texture, baked.clips, vertexCount);
+}
+
+// Setiap LOD mempunyai indeks tersendiri. Peta di awal tekstur menyimpan
+// warna dan alamat bingkai pertama bagi setiap penjuru segi tiga, supaya
+// enam bentuk boleh berkongsi satu InstancedMesh.
+function buildRealisticCrowd(assets: GltfLike[]): BuiltModel {
+  const variants = assets.map(({ scene, animations }, i) => {
+    const mesh = scene.getObjectByName("body-mesh") as THREE.SkinnedMesh;
+    const baked = bakePedestrian(scene, animations, i % 2 ? 1.66 : 1.75);
+    if (!mesh.geometry.index) throw Error("Indeks LOD tiada");
+    const source = Array.from(mesh.geometry.index.array);
+    const vertices = [...new Set(source)];
+    const lookup = new Map(vertices.map((v, k) => [v, k]));
+    const indices = source.map((v) => lookup.get(v) ?? 0);
+    return { baked, indices, vertices, colors: mesh.geometry.attributes.color };
+  });
+  const clips = variants[0].baked.clips;
+  const frames = clips.idle.frames + clips.walk.frames;
+  const corners = Math.max(...variants.map((v) => v.indices.length));
+  const header = corners * variants.length;
+  const texels = header + variants.reduce((sum, v) => sum + v.baked.vertexCount * frames * 2, 0);
+  const height = Math.ceil(texels / TEXTURE_WIDTH);
+  const pixels = new Float32Array(TEXTURE_WIDTH * height * 4);
+  let base = header;
+  for (const [look, { baked, indices, vertices, colors }] of variants.entries()) {
+    const { positions, vertexCount } = baked;
+    const { normals, geometry } = bakeFrameNormals(positions, vertexCount, frames, indices);
+    geometry.dispose();
+    for (let i = 0; i < corners; i++) {
+      // Lebihan segi tiga diisi dengan satu titik yang sama.
+      const index = indices[i] ?? 0;
+      const v = vertices[index];
+      const offset = (look * corners + i) * 4;
+      pixels[offset] = colors.getX(v);
+      pixels[offset + 1] = colors.getY(v);
+      pixels[offset + 2] = colors.getZ(v);
+      pixels[offset + 3] = base + index * frames * 2;
+    }
+    for (let v = 0; v < vertexCount; v++) {
+      for (let frame = 0; frame < frames; frame++) {
+        const from = (frame * vertexCount + v) * 3;
+        const to = (base + (v * frames + frame) * 2) * 4;
+        for (let axis = 0; axis < 3; axis++) {
+          pixels[to + axis] = positions[from + axis];
+          pixels[to + 4 + axis] = normals[from + axis];
+        }
+      }
+    }
+    base += vertexCount * frames * 2;
+  }
+  const texture = new THREE.DataTexture(pixels, TEXTURE_WIDTH, height, THREE.RGBAFormat, THREE.FloatType);
+  texture.needsUpdate = true;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(corners * 3), 3));
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.84, metalness: 0.04, vertexColors: true });
+  return bindAnimation(geometry, material, texture, clips, 0, corners);
+}
+
+function bindAnimation(
+  geometry: THREE.BufferGeometry,
+  material: THREE.MeshStandardMaterial,
+  texture: THREE.DataTexture,
+  clips: PedestrianBake["clips"],
+  vertexCount: number,
+  corners = 0,
+): BuiltModel {
   const pose = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PEDESTRIANS * 4), 4);
   const mix = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PEDESTRIANS * 4), 4);
   const shift = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PEDESTRIANS * 2), 2);
@@ -172,22 +256,21 @@ function buildPedestrianModel(asset: GltfLike): BuiltModel {
   geometry.setAttribute("aMix", mix);
   geometry.setAttribute("aShirtShift", shift);
 
-  const body = uvRoot.getObjectByName("body-mesh") as THREE.Mesh | undefined;
-  const sourceMaterial = (body?.material ?? (uvRoot as THREE.Mesh).material) as
-    | THREE.MeshStandardMaterial
-    | THREE.MeshStandardMaterial[];
-  const template = Array.isArray(sourceMaterial) ? sourceMaterial[0] : sourceMaterial;
-  const material = template.clone();
   material.onBeforeCompile = (shader) => {
+    if (corners)
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <color_vertex>",
+        "pedestrianCorner=readCorner(); vColor=pedestrianCorner.rgb;",
+      );
     shader.uniforms.uPedestrianTex = { value: texture };
-    shader.vertexShader = `${vertexHead(vertexCount)}\n${shader.vertexShader}`
+    shader.vertexShader = `${vertexHead(vertexCount, corners)}\n${shader.vertexShader}`
       .replace("#include <beginnormal_vertex>", NORMAL_CHUNK)
       .replace("#include <begin_vertex>", POSITION_CHUNK)
       .replace("#include <uv_vertex>", UV_CHUNK);
   };
-  material.customProgramCacheKey = () => `pejalan-${vertexCount}-${TEXTURE_WIDTH}`;
+  material.customProgramCacheKey = () => `pejalan-${corners}-${vertexCount}-${TEXTURE_WIDTH}`;
 
-  return { geometry, material, texture, pose, mix, shift, clips: baked.clips };
+  return { geometry, material, texture, pose, mix, shift, clips };
 }
 
 function wrap01(value: number): number {
@@ -195,9 +278,12 @@ function wrap01(value: number): number {
   return whole < 0 ? whole + 1 : whole;
 }
 
-export function Pedestrians() {
-  const assets = useGLTF(URLS.map(assetUrl));
-  const models = useMemo(() => assets.map((asset) => buildPedestrianModel(asset)), [assets]);
+export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
+  const assets = useGLTF((realistic ? REALISTIC_URLS : URLS).map(assetUrl));
+  const models = useMemo(
+    () => (realistic ? [buildRealisticCrowd(assets)] : assets.map((asset) => buildPedestrianModel(asset))),
+    [assets, realistic],
+  );
   const blobGeometry = useMemo(() => new THREE.CircleGeometry(0.36, 12).rotateX(-Math.PI / 2), []);
   const blobMaterial = useMemo(
     () => new THREE.MeshBasicMaterial({ color: "#1a1c20", transparent: true, opacity: 0.28, depthWrite: false }),
@@ -271,7 +357,7 @@ export function Pedestrians() {
     for (let i = 0; i < next.length; i++) {
       const p = next[i];
       const look = pedestrianLook(p.look);
-      const modelIndex = look.modelIndex;
+      const modelIndex = realistic ? 0 : look.modelIndex;
       const model = models[modelIndex];
       const mesh = meshRefs.current[modelIndex];
       if (!model || !mesh) continue;
@@ -302,7 +388,8 @@ export function Pedestrians() {
         walk.start + ((walkFrame + 1) % walk.frames),
       );
       model.mix.setXYZW(slot, idleMix, walkMix, weight, 0);
-      model.shift.setXY(slot, look.shirtShift[0], look.shirtShift[1]);
+      if (realistic) model.shift.setXY(slot, p.look, 0);
+      else model.shift.setXY(slot, look.shirtShift[0], look.shirtShift[1]);
 
       const ground = groundHeight(p.x, p.z);
       const scale = Math.max(p.fade, MAX_FADE_SCALE);
