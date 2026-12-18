@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { type InstancedMesh, Matrix4 } from "three";
+import { Color, type InstancedMesh, Matrix4 } from "three";
 import { useOccludedInstances } from "./camera-occlusion";
 import type { Placement } from "./city-blocks";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
@@ -35,10 +35,16 @@ export function PlacementModels({ data }: { data: ReturnType<typeof batchPlaceme
     batches.forEach(([, batch], i) => {
       const mesh = meshes.current[i];
       if (!mesh) return;
+      const tree = batch.placements[0].model.includes("/tree-");
       batch.placements.forEach((p, j) => {
-        fitMatrix(models[i].box, p, matrix);
+        // Variasi tetap mengikut lot. Tapak pokok kekal pada kedudukan asal.
+        const slot = Math.abs(Math.round(p.x * 31 + p.z * 17)) % 7;
+        const target = tree ? { ...p, h: p.h * (0.86 + 0.045 * slot), rotY: p.rotY + slot * 0.76 } : p;
+        fitMatrix(models[i].box, target, matrix);
         mesh.setMatrixAt(j, matrix);
+        if (tree) mesh.setColorAt(j, new Color(["#d5dbaf", "#f2e0a2", "#b7c9aa", "#bfdbcc"][slot % 4]));
       });
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.instanceMatrix.needsUpdate = true;
       mesh.computeBoundingSphere();
     });

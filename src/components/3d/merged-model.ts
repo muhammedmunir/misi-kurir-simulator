@@ -155,6 +155,9 @@ function compileRoofWindows(shader: Parameters<THREE.Material["onBeforeCompile"]
     "#include <map_fragment>",
     `#include <map_fragment>
     #ifdef USE_MAP
+      if (diffuseColor.r > 0.46 && abs(diffuseColor.r - diffuseColor.b) < 0.12) {
+        diffuseColor.rgb *= mix(vec3(0.69,0.79,0.78), vec3(1.0,0.85,0.66), vRoofTile);
+      }
       if (vMapUv.x > 0.09 && vMapUv.x < 0.10 && vMapUv.y > 0.27 && vMapUv.y < 0.41) {
         if (vRoofTile > 0.66) diffuseColor.rgb = vec3(0.31, 0.095, 0.057);
         else if (vRoofTile > 0.33) diffuseColor.rgb = vec3(0.082, 0.123, 0.152);
