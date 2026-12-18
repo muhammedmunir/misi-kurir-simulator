@@ -7,7 +7,13 @@ import { type BufferGeometry, Color, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { buildStation } from "./ChargeStationMeshes";
 import { buildFuelStation } from "./FuelStationMeshes";
-import { segmentIntersectsBox, shopBox } from "./station-geometry";
+import {
+  LAMP_NIGHT_EMISSIVE,
+  SIGN_DAY_EMISSIVE,
+  segmentIntersectsBox,
+  shopBox,
+  stationEmissive,
+} from "./station-geometry";
 
 type Bounds = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number; blocked: number };
 
@@ -47,6 +53,11 @@ function measure(geometries: BufferGeometry[], rotationY = 0) {
     }
   }
   return { bounds, triangles, meshes };
+}
+
+/** Geometri dalam hasil build; abaikan nilai bukan geometri seperti rotationY. */
+function geometriesOf(built: Record<string, unknown>): BufferGeometry[] {
+  return Object.values(built).filter((v): v is BufferGeometry => v instanceof Object && "isBufferGeometry" in v);
 }
 
 function palette(geometry: BufferGeometry) {
@@ -113,6 +124,92 @@ describe("053 persilangan segmen dengan kotak kedai", () => {
   it("shopBox(0.3) mengembangkan kotak kedai 0.3 m pada semua sisi", () => {
     expect(shopBox(0.3)).toEqual(box);
     expect(shopBox()).toEqual({ minX: -4, maxX: 4, minY: 0, maxY: 3.6, minZ: -11, maxZ: -7 });
+  });
+});
+
+describe("053 G3 papan tanda dan lampu malam", () => {
+  it("papan tanda kekal emissive ≥ 0.35 waktu siang; lampu/lantai padam waktu siang dan terang waktu malam", () => {
+    expect(SIGN_DAY_EMISSIVE).toBe(0.35);
+    expect(stationEmissive(0, true)).toBe(SIGN_DAY_EMISSIVE);
+    expect(stationEmissive(0, true)).toBeGreaterThanOrEqual(0.35);
+    expect(stationEmissive(1, true)).toBe(LAMP_NIGHT_EMISSIVE);
+    expect(stationEmissive(0, false)).toBe(0);
+    expect(stationEmissive(1, false)).toBe(LAMP_NIGHT_EMISSIVE);
+    // Monoton: pudar lampu 0 → 1 menaikkan kedua-dua bahan.
+    expect(stationEmissive(0.5, true)).toBeGreaterThan(stationEmissive(0, true));
+    expect(stationEmissive(0.5, false)).toBeGreaterThan(0);
+  });
+
+  it("mesh tanda/lampu mempunyai dua kumpulan bahan (0 lampu/lantai, 1 papan tanda) dan lantai bercahaya", () => {
+    const stations = [buildFuelStation(), ...CHARGE_STATIONS.map((s) => buildStation(s))];
+    for (const built of stations) {
+      try {
+        const { glow } = built;
+        const indices = new Set((glow.groups ?? []).map((g) => g.materialIndex));
+        expect(indices).toEqual(new Set([0, 1]));
+        // Satu kumpulan papan tanda (bahan 1), satu atau lebih kumpulan lampu/lantai (bahan 0).
+        expect((glow.groups ?? []).some((g) => g.materialIndex === 1 && g.count > 0)).toBe(true);
+        expect((glow.groups ?? []).filter((g) => g.materialIndex === 0).every((g) => g.count > 0)).toBe(true);
+        // Bahan 0 mengandungi panel lampu + lantai bercahaya (lebih banyak segi tiga daripada papan tanda).
+        const lampTris = (glow.groups ?? []).filter((g) => g.materialIndex === 0).reduce((n, g) => n + g.count / 3, 0);
+        const signTris = (glow.groups ?? []).filter((g) => g.materialIndex === 1).reduce((n, g) => n + g.count / 3, 0);
+        expect(lampTris).toBeGreaterThan(signTris);
+      } finally {
+        for (const g of geometriesOf(built)) g.dispose();
+      }
+    }
+  });
+
+  it("tiang papan tanda berhenti di bawah muka papan (tiada bucu tiang di dalam julat tinggi papan)", () => {
+    // Stesen minyak: papan harga di (−6, y 4.3 ± 0.75, z 4.6); tiang logam berhenti ≤ 3.5.
+    const fuel = buildFuelStation();
+    try {
+      const check = (
+        solid: BufferGeometry,
+        x: number,
+        halfW: number,
+        zBottom: number,
+        zTop: number,
+        yLo: number,
+        yHi: number,
+      ) => {
+        const pos = solid.getAttribute("position");
+        let inside = 0;
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i);
+          const py = pos.getY(i);
+          const pz = pos.getZ(i);
+          if (Math.abs(px - x) < halfW && pz > zBottom && pz < zTop && py > yLo && py < yHi) inside++;
+        }
+        return inside;
+      };
+      // Tiang harga: radius ≤ 0.12 di x −6, z 4.6; julat papan y 3.55–5.05, z 4.52–4.68.
+      expect(check(fuel.solid, -6, 0.13, 4.5, 4.7, 3.55, 5.1)).toBe(0);
+    } finally {
+      for (const g of Object.values(fuel)) if (g && typeof g.dispose === "function") g.dispose();
+    }
+    for (const station of CHARGE_STATIONS) {
+      const built = buildStation(station);
+      try {
+        const pos = built.solid.getAttribute("position");
+        // Cari bucu silinder tiang papan dalam lajur sempit (x ±0.13 di sekitar tiang) dalam julat tinggi papan.
+        // Papan cas: (2.6, 4.15 ± 0.46, 4.4); papan tukar: (3.4, 4.32 ± 0.51, 3.2).
+        const sx = station.kind === "cas" ? 2.6 : 3.4;
+        const sz = station.kind === "cas" ? 4.4 : 3.2;
+        const yLo = station.kind === "cas" ? 3.69 : 3.81;
+        const yHi = station.kind === "cas" ? 4.62 : 4.84;
+        let inside = 0;
+        for (let i = 0; i < pos.count; i++) {
+          const px = pos.getX(i);
+          const py = pos.getY(i);
+          const pz = pos.getZ(i);
+          if (Math.abs(px - sx) < 0.13 && Math.abs(pz - sz) < 0.13 && py > yLo && py < yHi) inside++;
+        }
+        expect(inside, `${station.id}: tiada tiang di dalam papan`).toBe(0);
+      } finally {
+        for (const g of geometriesOf(built)) g.dispose();
+      }
+    }
   });
 });
 

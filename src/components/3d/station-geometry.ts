@@ -42,14 +42,15 @@ function merged(parts: BufferGeometry[]): BufferGeometry {
 }
 
 /**
- * Bina geometri stesen dalam empat kumpulan bahan: pejal, kaca, tanda/lampu
- * dan pejal kedai (boleh dipudar berasingan). Kaca kedai kekal dalam kumpulan
- * kaca.
+ * Bina geometri stesen dalam lima kumpulan bahan: pejal, kaca, lampu/lantai
+ * bercahaya (pudar malam), papan tanda (emissive siang minimum) dan pejal kedai
+ * (boleh dipudar berasingan). Kaca kedai kekal dalam kumpulan kaca.
  */
 export class StationBuilder {
   private readonly solidParts: BufferGeometry[] = [];
   private readonly glassParts: BufferGeometry[] = [];
   private readonly glowParts: BufferGeometry[] = [];
+  private readonly signParts: BufferGeometry[] = [];
   private readonly shopParts: BufferGeometry[] = [];
   private group: BufferGeometry[] | null = null;
 
@@ -102,8 +103,22 @@ export class StationBuilder {
     this.glassParts.push(new BoxGeometry(w, h, d).translate(x, y, z));
   }
 
-  /** Satah bertekstur atlas: rotX/rotY (radian) diputar sebelum dialih ke (x, y, z). */
-  glowPlane(w: number, h: number, x: number, y: number, z: number, region: AtlasRegion, rotX = 0, rotY = 0) {
+  /**
+   * Satah bertekstur atlas: rotX/rotY (radian) diputar sebelum dialih ke (x, y, z).
+   * `sign` benar = papan tanda/papan nama (emissive minimum waktu siang);
+   * palsu = panel lampu dan lantai bercahaya (pudar bersama lampu malam).
+   */
+  glowPlane(
+    w: number,
+    h: number,
+    x: number,
+    y: number,
+    z: number,
+    region: AtlasRegion,
+    rotX = 0,
+    rotY = 0,
+    sign = false,
+  ) {
     const geometry = new PlaneGeometry(w, h);
     const uv = geometry.getAttribute("uv");
     for (let i = 0; i < uv.count; i++) {
@@ -118,7 +133,12 @@ export class StationBuilder {
     if (rotX) geometry.rotateX(rotX);
     if (rotY) geometry.rotateY(rotY);
     geometry.translate(x, y, z);
-    this.glowParts.push(geometry);
+    (sign ? this.signParts : this.glowParts).push(geometry);
+  }
+
+  /** Satah mendatar bercahaya (lantai di bawah kanopi) menghadap ke atas: rotX = −π/2. */
+  glowFloor(w: number, d: number, x: number, y: number, z: number, region: AtlasRegion) {
+    this.glowPlane(w, d, x, y, z, region, -Math.PI / 2);
   }
 
   build(): {
@@ -130,9 +150,38 @@ export class StationBuilder {
     return {
       solid: merged(this.solidParts),
       glass: merged(this.glassParts),
-      glow: merged(this.glowParts),
+      glow: this.mergedGlow(),
       shop: merged(this.shopParts),
     };
+  }
+
+  /**
+   * Panel lampu/lantai bercahaya dan papan tanda dalam satu geometri: kumpulan
+   * bahan 0 = lampu/lantai (pudar malam), 1 = papan tanda (emissive siang ≥ 0.35).
+   */
+  private mergedGlow(): BufferGeometry {
+    const glow = merged(this.glowParts);
+    const sign = merged(this.signParts);
+    const empty = (g: BufferGeometry) => g.getAttribute("position") === undefined;
+    if (empty(glow) && empty(sign)) {
+      glow.dispose();
+      sign.dispose();
+      return new BufferGeometry();
+    }
+    if (empty(glow) || empty(sign)) {
+      const only = empty(glow) ? sign : glow;
+      glow.dispose();
+      sign.dispose();
+      only.addGroup(0, only.index ? only.index.count : only.getAttribute("position").count, empty(glow) ? 1 : 0);
+      return only;
+    }
+    const geometry = mergeGeometries([glow, sign], true) ?? new BufferGeometry();
+    glow.dispose();
+    sign.dispose();
+    // mergeGeometries memberi indeks bahan ikut kedudukan dalam senarai (0 = lampu, 1 = tanda).
+    geometry.groups[0].materialIndex = 0;
+    geometry.groups[1].materialIndex = 1;
+    return geometry;
   }
 }
 
@@ -195,6 +244,21 @@ export function makeStationAtlas(
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   return texture;
+}
+
+/** Keamatan emissive minimum papan tanda pada waktu siang (G3). */
+export const SIGN_DAY_EMISSIVE = 0.35;
+/** Keamatan emissive panel lampu/lantai bercahaya waktu malam penuh. */
+export const LAMP_NIGHT_EMISSIVE = 2.4;
+
+/**
+ * Keamatan emissive bahan tanda/lampu: papan tanda kekal ≥ 0.35 waktu siang
+ * (0.35 → 2.4 waktu malam); panel lampu dan lantai bercahaya 0 siang → 2.4 malam.
+ */
+export function stationEmissive(lampFade: number, sign: boolean): number {
+  return sign
+    ? SIGN_DAY_EMISSIVE + lampFade * (LAMP_NIGHT_EMISSIVE - SIGN_DAY_EMISSIVE)
+    : lampFade * LAMP_NIGHT_EMISSIVE;
 }
 
 /** Pudar lampu malam 0…1 mengikut `lampsOn`, kadar sama untuk semua stesen. */

@@ -14,14 +14,22 @@ import { dayPhase } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import type { MeshStandardMaterial } from "three";
-import { type AtlasRegion, StationBuilder, makeStationAtlas, stepLampFade } from "./station-geometry";
+import {
+  type AtlasRegion,
+  SIGN_DAY_EMISSIVE,
+  StationBuilder,
+  makeStationAtlas,
+  stationEmissive,
+  stepLampFade,
+} from "./station-geometry";
 
 const ATLAS_W = 256;
-const ATLAS_H = 512;
+const ATLAS_H = 768;
 const SIGN_REGION: AtlasRegion = { x: 0, y: 0, w: 256, h: 88 };
-const SCREEN_REGION: AtlasRegion = { x: 0, y: 88, w: 256, h: 144 };
-const LAMP_REGION: AtlasRegion = { x: 0, y: 232, w: 256, h: 152 };
-const STATUS_REGION: AtlasRegion = { x: 0, y: 384, w: 256, h: 128 };
+const SCREEN_REGION: AtlasRegion = { x: 0, y: 88, w: 256, h: 120 };
+const LAMP_REGION: AtlasRegion = { x: 0, y: 208, w: 256, h: 112 };
+const STATUS_REGION: AtlasRegion = { x: 0, y: 320, w: 256, h: 96 };
+const FLOOR_REGION: AtlasRegion = { x: 0, y: 416, w: 256, h: 352 };
 
 const TEAL = "#228d79";
 const TEAL_DARK = "#176e5f";
@@ -69,31 +77,41 @@ function drawAtlas(ctx: CanvasRenderingContext2D, station: ChargeStation) {
 
   // Skrin: latar gelap, bingkai dan teks hijau kebiruan.
   ctx.fillStyle = "#12302a";
-  ctx.fillRect(0, 88, 256, 144);
+  ctx.fillRect(0, 88, 256, 120);
   ctx.strokeStyle = TEAL;
   ctx.lineWidth = 6;
-  ctx.strokeRect(8, 96, 240, 128);
+  ctx.strokeRect(8, 94, 240, 108);
   ctx.fillStyle = "#7ff0c4";
-  ctx.font = "bold 46px sans-serif";
-  ctx.fillText(station.kind === "cas" ? "CAS EV" : "TUKAR", 128, 146, 216);
+  ctx.font = "bold 42px sans-serif";
+  ctx.fillText(station.kind === "cas" ? "CAS EV" : "TUKAR", 128, 134, 216);
   ctx.fillStyle = "#d7f7ea";
-  ctx.font = "bold 28px sans-serif";
-  ctx.fillText(station.kind === "cas" ? "SEDIA" : "8 SLOT", 128, 194, 216);
+  ctx.font = "bold 26px sans-serif";
+  ctx.fillText(station.kind === "cas" ? "SEDIA" : "8 SLOT", 128, 176, 216);
 
   // Panel lampu: putih sejuk (dikedarkan oleh emissiveIntensity waktu malam).
-  const lamp = ctx.createLinearGradient(0, 232, 0, 384);
+  const lamp = ctx.createLinearGradient(0, 208, 0, 320);
   lamp.addColorStop(0, "#f4fbf8");
   lamp.addColorStop(1, "#d9f3ec");
   ctx.fillStyle = lamp;
-  ctx.fillRect(0, 232, 256, 152);
+  ctx.fillRect(0, 208, 256, 112);
 
   // Jalur status: hijau kebiruan terang.
-  const status = ctx.createLinearGradient(0, 384, 0, 512);
+  const status = ctx.createLinearGradient(0, 320, 0, 416);
   status.addColorStop(0, "#8ff2dc");
   status.addColorStop(0.5, "#3fd1b3");
   status.addColorStop(1, "#8ff2dc");
   ctx.fillStyle = status;
-  ctx.fillRect(0, 384, 256, 128);
+  ctx.fillRect(0, 320, 256, 96);
+
+  // Lantai bercahaya di bawah kanopi: kolam cahaya lutsinar, pudar ke sifar di tepi.
+  ctx.clearRect(0, 416, 256, 352);
+  const pool = ctx.createRadialGradient(128, 592, 0, 128, 592, 170);
+  pool.addColorStop(0, "rgba(232,250,244,0.62)");
+  pool.addColorStop(0.4, "rgba(206,232,224,0.38)");
+  pool.addColorStop(0.75, "rgba(186,208,200,0.12)");
+  pool.addColorStop(1, "rgba(186,208,200,0)");
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, 416, 256, 352);
 }
 
 /** Bar rata pada lantai antara dua titik (x, z) dalam satah mendatar. */
@@ -180,6 +198,8 @@ function buildChargingLot(b: StationBuilder, halfW: number, halfD: number) {
   for (const x of [-1.8, 1.8]) {
     for (const z of [-3.1, 0.1]) b.glowPlane(1.3, 0.55, x, under - 0.035, z, LAMP_REGION, Math.PI / 2);
   }
+  // Lantai bercahaya di bawah kanopi (pudar bersama lampu malam).
+  b.glowFloor(7.1, 6.1, 0, 0.082, roofZ, FLOOR_REGION);
 
   // 4 tiang keluli dengan pelapik konkrit.
   for (const x of [-3.2, 3.2]) {
@@ -205,15 +225,15 @@ function buildChargingLot(b: StationBuilder, halfW: number, halfD: number) {
   }
   for (const z of [-4.35, 0.85]) b.box(6.8, 0.06, 0.08, 0, 4.49, z, METAL_DARK);
 
-  // Papan nama di hadapan kanan, menghadap jalan.
+  // Papan nama di hadapan kanan, menghadap jalan. Tiang berhenti di bawah papan.
   const sx = 2.6;
   const sz = 4.4;
   b.box(0.45, 0.3, 0.45, sx, 0.23, sz, CONCRETE);
-  b.cylinder(0.08, 0.11, 3.72, sx, 2.24, sz, METAL_DARK, 8);
+  b.cylinder(0.08, 0.11, 3.3, sx, 1.95, sz, METAL_DARK, 8);
   b.box(2.4, 0.92, 0.16, sx, 4.15, sz, TEAL);
   b.box(2.46, 0.07, 0.2, sx, 4.63, sz, TEAL_LIGHT);
   b.box(2.46, 0.07, 0.2, sx, 3.67, sz, TEAL_LIGHT);
-  b.glowPlane(2.16, 0.74, sx, 4.15, sz + 0.085, SIGN_REGION);
+  b.glowPlane(2.16, 0.74, sx, 4.15, sz + 0.085, SIGN_REGION, 0, 0, true);
 }
 
 function slotDoor(b: StationBuilder, x: number, y: number, cz: number) {
@@ -253,15 +273,15 @@ function buildSwapLot(b: StationBuilder, halfW: number, halfD: number) {
   // Gris pengudaraan di sisi kanan kabinet.
   for (const y of [0.85, 1.1, 1.35]) b.box(0.04, 0.06, 0.46, 3.0, y, cz, METAL_DARK);
 
-  // Papan nama di hadapan kanan, menghadap jalan.
+  // Papan nama di hadapan kanan, menghadap jalan. Tiang berhenti di bawah papan.
   const sx = 3.4;
   const sz = 3.2;
   b.box(0.45, 0.3, 0.45, sx, 0.23, sz, CONCRETE);
-  b.cylinder(0.09, 0.11, 3.82, sx, 2.29, sz, METAL_DARK, 8);
+  b.cylinder(0.09, 0.11, 3.05, sx, 1.905, sz, METAL_DARK, 8);
   b.box(2.8, 1.02, 0.16, sx, 4.32, sz, TEAL);
   b.box(2.86, 0.07, 0.2, sx, 4.86, sz, TEAL_LIGHT);
   b.box(2.86, 0.07, 0.2, sx, 3.78, sz, TEAL_LIGHT);
-  b.glowPlane(2.56, 0.88, sx, 4.32, sz + 0.085, SIGN_REGION);
+  b.glowPlane(2.56, 0.88, sx, 4.32, sz + 0.085, SIGN_REGION, 0, 0, true);
 }
 
 export function buildStation(station: ChargeStation) {
@@ -282,6 +302,7 @@ function ChargeStationMesh({ station }: { station: ChargeStation }) {
   const atlas = useMemo(() => makeStationAtlas(ATLAS_W, ATLAS_H, (ctx) => drawAtlas(ctx, station)), [station]);
   const { rotationY, solid, glass, glow } = built;
   const lampMaterial = useRef<MeshStandardMaterial>(null);
+  const signMaterial = useRef<MeshStandardMaterial>(null);
   const lampFade = useRef(0);
 
   useEffect(
@@ -299,7 +320,8 @@ function ChargeStationMesh({ station }: { station: ChargeStation }) {
     const next = stepLampFade(lampFade.current, on, delta);
     if (next !== lampFade.current) {
       lampFade.current = next;
-      if (lampMaterial.current) lampMaterial.current.emissiveIntensity = next * 2.4;
+      if (lampMaterial.current) lampMaterial.current.emissiveIntensity = stationEmissive(next, false);
+      if (signMaterial.current) signMaterial.current.emissiveIntensity = stationEmissive(next, true);
     }
   });
 
@@ -310,11 +332,24 @@ function ChargeStationMesh({ station }: { station: ChargeStation }) {
       </mesh>
       <mesh geometry={glow}>
         <meshStandardMaterial
+          attach="material-0"
           ref={lampMaterial}
           map={atlas}
           emissiveMap={atlas}
           emissive="#ffffff"
           emissiveIntensity={0}
+          roughness={0.4}
+          metalness={0}
+          transparent
+          depthWrite={false}
+        />
+        <meshStandardMaterial
+          attach="material-1"
+          ref={signMaterial}
+          map={atlas}
+          emissiveMap={atlas}
+          emissive="#ffffff"
+          emissiveIntensity={SIGN_DAY_EMISSIVE}
           roughness={0.4}
           metalness={0}
         />

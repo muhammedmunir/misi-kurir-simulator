@@ -52,7 +52,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 8 | 053 F: gate penuh, tanpa mengubah kod | GAGAL (tidak di-commit): gate 2 pixel-7 `stesen-minyak: draw call` 91 > 80; gate 4 `test:online-tempatan` `main-bersama-sambung.spec.ts:255` canvas tersembunyi (lihat catatan 053 F di bawah) |
 | 9 | 053 G1: bajet pixel-7 di pam (di bawah) | SIAP c1e43a1: 76 draw call di pam (had 80); bahagian dalam+halaman gudang, bumbung 1 mesh, penanda/papan kecil disembunyi >65 m |
 | 10 | 053 G2: kedai tidak menutup kamera | SIAP 0ba7381: 4 mesh (`solid`, `shop`, `glass`, `glow`); mesh kedai pudar ke 0.25 bila segmen kamera → kepala pemain memotong kotak kedai +0.3 m; `segmentIntersectsBox` + 4 ujian unit |
-| 11 | 053 G3: papan tanda dan lampu malam | BELUM |
+| 11 | 053 G3: papan tanda dan lampu malam | SIAP: tiang berhenti di bawah papan; papan tanda emissive ≥ 0.35 siang; lantai bercahaya lutsinar di bawah kanopi minyak dan cas (bahan 0 mesh tanda); 3 ujian unit G3 |
 | 12 | 053 G4: panel landskap 823×309 | BELUM |
 | 13 | 053 G5: ujian online `main-bersama-sambung.spec.ts:255` | BELUM |
 | 14 | 053 H: ulang gate 053 F, tanpa mengubah kod | BELUM |

@@ -16,47 +16,66 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { type MeshStandardMaterial, SRGBColorSpace } from "three";
 import { playerState } from "./PlayerController";
-import { type AtlasRegion, StationBuilder, makeStationAtlas, segmentIntersectsBox, shopBox } from "./station-geometry";
+import {
+  type AtlasRegion,
+  SIGN_DAY_EMISSIVE,
+  StationBuilder,
+  makeStationAtlas,
+  segmentIntersectsBox,
+  shopBox,
+  stationEmissive,
+} from "./station-geometry";
 
 const ATLAS_W = 256;
 const ATLAS_H = 512;
-const PRICE_REGION: AtlasRegion = { x: 0, y: 0, w: 256, h: 256 };
-const SHOP_REGION: AtlasRegion = { x: 0, y: 256, w: 256, h: 128 };
-const LAMP_REGION: AtlasRegion = { x: 0, y: 384, w: 256, h: 128 };
+const PRICE_REGION: AtlasRegion = { x: 0, y: 0, w: 256, h: 224 };
+const SHOP_REGION: AtlasRegion = { x: 0, y: 224, w: 256, h: 96 };
+const LAMP_REGION: AtlasRegion = { x: 0, y: 320, w: 256, h: 84 };
+const FLOOR_REGION: AtlasRegion = { x: 0, y: 404, w: 256, h: 108 };
 
 function drawAtlas(ctx: CanvasRenderingContext2D) {
   // Papan harga: hijau gudang dengan jalur ambar, nama stesen dan harga sebenar.
   ctx.fillStyle = "#173e35";
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, 256, 224);
   ctx.fillStyle = "#f59e0b";
-  ctx.fillRect(0, 0, 256, 26);
-  ctx.fillRect(0, 230, 256, 26);
+  ctx.fillRect(0, 0, 256, 22);
+  ctx.fillRect(0, 202, 256, 22);
   ctx.fillStyle = "#f2f1ec";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "bold 32px sans-serif";
-  ctx.fillText("Stesen Minyak", 128, 66, 236);
   ctx.font = "bold 30px sans-serif";
-  ctx.fillText("Bandar", 128, 104, 236);
+  ctx.fillText("Stesen Minyak", 128, 58, 236);
+  ctx.font = "bold 28px sans-serif";
+  ctx.fillText("Bandar", 128, 92, 236);
   ctx.fillStyle = "#ffd27a";
-  ctx.font = "bold 50px sans-serif";
-  ctx.fillText(`RM${PETROL_PRICE_PER_L.toFixed(2)}`, 128, 162, 236);
-  ctx.font = "bold 20px sans-serif";
-  ctx.fillText("SE LITER", 128, 206, 236);
+  ctx.font = "bold 46px sans-serif";
+  ctx.fillText(`RM${PETROL_PRICE_PER_L.toFixed(2)}`, 128, 140, 236);
+  ctx.font = "bold 18px sans-serif";
+  ctx.fillText("SE LITER", 128, 180, 236);
 
   // Papan nama kedai: coklat hangat, teks krim.
   ctx.fillStyle = "#433228";
-  ctx.fillRect(0, 256, 256, 128);
+  ctx.fillRect(0, 224, 256, 96);
   ctx.fillStyle = "#fff8e7";
-  ctx.font = "bold 46px sans-serif";
-  ctx.fillText("Kedai Stesen", 128, 322, 236);
+  ctx.font = "bold 44px sans-serif";
+  ctx.fillText("Kedai Stesen", 128, 272, 236);
 
   // Panel lampu: putih panas (dikedarkan oleh emissiveIntensity waktu malam).
-  const glow = ctx.createLinearGradient(0, 384, 0, 512);
+  const glow = ctx.createLinearGradient(0, 320, 0, 404);
   glow.addColorStop(0, "#fff4d6");
   glow.addColorStop(1, "#ffe7a8");
   ctx.fillStyle = glow;
-  ctx.fillRect(0, 384, 256, 128);
+  ctx.fillRect(0, 320, 256, 84);
+
+  // Lantai bercahaya di bawah kanopi: kolam cahaya lutsinar, pudar ke sifar di tepi.
+  ctx.clearRect(0, 404, 256, 108);
+  const pool = ctx.createRadialGradient(128, 458, 0, 128, 458, 118);
+  pool.addColorStop(0, "rgba(255,236,196,0.62)");
+  pool.addColorStop(0.4, "rgba(244,222,176,0.38)");
+  pool.addColorStop(0.75, "rgba(232,210,170,0.12)");
+  pool.addColorStop(1, "rgba(232,210,170,0)");
+  ctx.fillStyle = pool;
+  ctx.fillRect(0, 404, 256, 108);
 }
 
 export function buildFuelStation() {
@@ -160,12 +179,13 @@ export function buildFuelStation() {
   }
 
   // Papan tanda harga di (−6, +4.6), tinggi 5 m, menghadap +z (jalan).
-  b.cylinder(0.1, 0.12, 5, -6, 2.5, 4.6, metalDark, 8);
+  // Tiang berhenti di bawah papan (y 3.55) supaya tidak menembusi muka papan.
   b.box(0.5, 0.3, 0.5, -6, 0.15, 4.6, concrete);
+  b.cylinder(0.1, 0.12, 3.2, -6, 1.9, 4.6, metalDark, 8);
   b.box(2.3, 1.5, 0.16, -6, 4.3, 4.6, green);
   b.box(2.42, 0.08, 0.22, -6, 5.06, 4.6, amber);
   b.box(2.42, 0.06, 0.22, -6, 3.54, 4.6, amber);
-  b.glowPlane(2.1, 1.3, -6, 4.3, 4.7, PRICE_REGION);
+  b.glowPlane(2.1, 1.3, -6, 4.3, 4.7, PRICE_REGION, 0, 0, true);
   // Bahagian belakang papan: panel hijau.
   b.box(2.3, 1.5, 0.04, -6, 4.3, 4.51, green);
 
@@ -196,11 +216,14 @@ export function buildFuelStation() {
   // Papan nama "Kedai Stesen" di atas pintu, atas bingkai ambar.
   b.box(3.3, 0.8, 0.16, 0, 3.0, front + 0.02, "#433228");
   b.box(0.8, 0.12, 0.14, 0, 3.52, front + 0.02, "#433228");
-  b.glowPlane(3.1, 0.68, 0, 3.0, front + 0.11, SHOP_REGION);
+  b.glowPlane(3.1, 0.68, 0, 3.0, front + 0.11, SHOP_REGION, 0, 0, true);
   // Penghawa dingin dan paip di dinding sisi (butiran kecil).
   b.box(0.75, 0.5, 0.3, 4.15, 2.35, sz - 0.8, metal);
   b.cylinder(0.04, 0.04, 2.8, 4.06, 1.4, sz - 0.8, metalDark, 6);
   b.shopEnd();
+
+  // Lantai bercahaya di bawah kanopi (pudar bersama lampu malam).
+  b.glowFloor(10.6, 7.1, 0, 0.082, 0, FLOOR_REGION);
 
   return b.build();
 }
@@ -211,6 +234,7 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
   const shopHover = useMemo(() => shopBox(0.3), []);
   const atlas = useMemo(makeAtlas, []);
   const lampMaterial = useRef<MeshStandardMaterial>(null);
+  const signMaterial = useRef<MeshStandardMaterial>(null);
   const shopMaterial = useRef<MeshStandardMaterial>(null);
   const glassMaterial = useRef<MeshStandardMaterial>(null);
   const lampFade = useRef(0);
@@ -231,7 +255,8 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
     const next = lampFade.current + Math.sign(on - lampFade.current) * Math.min(delta, Math.abs(on - lampFade.current));
     if (next !== lampFade.current) {
       lampFade.current = next;
-      if (lampMaterial.current) lampMaterial.current.emissiveIntensity = next * 2.4;
+      if (lampMaterial.current) lampMaterial.current.emissiveIntensity = stationEmissive(next, false);
+      if (signMaterial.current) signMaterial.current.emissiveIntensity = stationEmissive(next, true);
     }
     // Kedai antara kamera dan kepala pemain: pudarkan mesh kedai sahaja.
     const c = state.camera.position;
@@ -272,11 +297,24 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
       </mesh>
       <mesh geometry={glow}>
         <meshStandardMaterial
+          attach="material-0"
           ref={lampMaterial}
           map={atlas}
           emissiveMap={atlas}
           emissive="#ffffff"
           emissiveIntensity={0}
+          roughness={0.4}
+          metalness={0}
+          transparent
+          depthWrite={false}
+        />
+        <meshStandardMaterial
+          attach="material-1"
+          ref={signMaterial}
+          map={atlas}
+          emissiveMap={atlas}
+          emissive="#ffffff"
+          emissiveIntensity={SIGN_DAY_EMISSIVE}
           roughness={0.4}
           metalness={0}
         />
