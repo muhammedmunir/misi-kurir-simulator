@@ -71,18 +71,18 @@ export function MainMenu() {
   };
 
   return (
-    <div className="menu-screen" style={containerStyle}>
+    <div className="menu-screen main-menu" style={containerStyle}>
       {/* Logo */}
-      <div style={logoContainerStyle}>
+      <div className="main-menu__logo" style={logoContainerStyle}>
         <h1 style={titleStyle}>MISI KURIR</h1>
         <p style={subtitleStyle}>SIMULATOR</p>
       </div>
 
       {/* Divider */}
-      <div style={dividerStyle} />
+      <div className="main-menu__divider" style={dividerStyle} />
 
       {/* Menu buttons */}
-      <div style={buttonContainerStyle}>
+      <div className="main-menu__buttons" style={buttonContainerStyle}>
         {(hasSave || hasMemoryGame) && (
           <button
             type="button"
@@ -127,7 +127,7 @@ export function MainMenu() {
       )}
 
       {/* Footer */}
-      <div style={footerStyle}>
+      <div className="main-menu__footer" style={footerStyle}>
         <p>Versi 0.0.0-alpha (Phase 0)</p>
         <p style={{ marginTop: "4px" }}>© 2026 Misi Kurir Simulator</p>
       </div>
@@ -189,6 +189,6 @@ const buttonContainerStyle: React.CSSProperties = {
 const footerStyle: React.CSSProperties = {
   marginTop: "24px",
   textAlign: "center",
-  color: "#555570",
+  color: "var(--color-text-muted)",
   fontSize: "12px",
 };

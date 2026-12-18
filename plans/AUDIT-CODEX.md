@@ -25,6 +25,8 @@ G4 membetulkan butang minyak yang terkeluar. Bandingkan `sebelum-minyak-823x309.
 
 Kelulusan pemilik dan perancang diperlukan untuk menggantikan watak atau kenderaan. Katalog Pengedar diperiksa sebagai UI. Model setiap kenderaan yang tidak ditunggang dan semua variasi cuaca belum disahkan. Semakan peranti fizikal masih diperlukan.
 
+6 • Tajuk dan tindakan menu landskap kini bersebelahan. Bandingkan `menu-823x309.png` dan `menu-menu-823x309.png`.
+
 5 • Panduan arah solo kini sebaris dengan HUD atas pada landskap lebar. Bandingkan `jalan-823x309.png` dan `hud-jalan-823x309.png`.
 
 4 • Cahaya hemisfera malam dinaikkan secara beransur hingga 0.74. Bandingkan `malam-1280x720.png` dan `malam-malam-1280x720.png`.
