@@ -293,6 +293,18 @@ export function WarehouseBuilding() {
         ],
       ),
     ];
+    // Pelantar sisi dan rel bidai kekal di luar laluan tengah.
+    for (const side of [-1, 1]) {
+      const x = side * (doorWidth / 2 + sideOfDoor / 2);
+      walls.push(
+        [x, 0.12, -halfD - 0.74, sideOfDoor - 0.38, 0.24, 1.5, "#afbbc4"],
+        [x, 0.194, -halfD - 1.5, sideOfDoor - 0.38, 0.09, 0.07, ACCENT],
+        [side * (doorWidth / 2 + 0.12), 2.24, -halfD - 0.146, 0.22, 4.48, 0.22, "#47525c"],
+        [x, 3.32, -halfD - 0.15, sideOfDoor - 0.9, 0.82, 0.12, "#486c84"],
+        [x, 3.86, -halfD - 0.27, sideOfDoor - 0.43, 0.11, 0.64, "#405765"],
+      );
+      for (const dx of [-1, 0, 1]) walls.push([x + dx, 3.32, -halfD - 0.23, 0.07, 0.87, 0.08, "#fff8df"]);
+    }
     const shelfX = [-6, -3, 3, 6];
     const shelves: BoxInstance[] = [];
     const parcels: BoxInstance[] = [];

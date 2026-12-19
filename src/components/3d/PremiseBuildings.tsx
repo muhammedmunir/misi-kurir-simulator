@@ -28,6 +28,26 @@ function workshop(h: Address): MergedModel {
       add(large ? 3.5 : 3.15, 0.206, 0.025, x, 0.11 + row * 0.22, h.d / 2, row % 2 ? "#65767b" : "#76868a");
     }
   }
+  // Rangka beralun, sengkuap dan dok mengikut lebar pintu.
+  const face = h.d / 2;
+  for (let i = 0; i <= 32; i++) {
+    const x = (i / 32 - 0.5) * (h.w - 0.1);
+    add(0.062, h.h - 3.1, 0.074, x, (h.h + 2.76) / 2, face, "#a6b3ae");
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 18; i++)
+      add(0.078, h.h - 0.3, 0.052, (side * h.w) / 2, h.h / 2, h.d * (i / 18 - 0.5), "#aab2a8");
+    add(0.22, h.h, 0.24, side * (h.w / 2 - 0.12), h.h / 2, face, "#36454a");
+  }
+  for (const x of doors) {
+    for (const side of [-1, 1]) add(0.142, 2.94, 0.15, x + side * (large ? 1.8 : 1.62), 1.47, face, "#344954");
+    add(large ? 3.7 : 3.3, 0.13, 0.6, x, 2.94, face + 0.22, "#2c5356");
+    add(large ? 3.51 : 3.1, 0.186, 0.64, x, 0.093, face + 0.25, "#919087");
+    add(large ? 3.44 : 3, 0.046, 0.06, x, 0.15, face + 0.56, "#e9b55d");
+    add(3, 0.55, 0.14, x, h.h - 0.93, face + 0.069, "#48677a");
+    for (const dx of [-1, 0, 1]) add(0.055, 0.62, 0.091, x + dx, h.h - 0.93, face + 0.13, "#d4ddd4");
+  }
+  add(h.w + 0.44, 0.18, h.d + 0.52, 0, h.h, 0, "#485658");
   const geometry = mergeGeometries(parts);
   for (const part of parts) part.dispose();
   geometry.computeBoundingBox();

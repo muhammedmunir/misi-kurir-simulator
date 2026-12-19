@@ -8,6 +8,7 @@ import { useGLTF } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { facade, facadeNight } from "./facade";
 
 export type MergedModel = {
   geometry: THREE.BufferGeometry;
@@ -18,9 +19,15 @@ export type MergedModel = {
 
 const cache = new WeakMap<THREE.Object3D, MergedModel>();
 
-function mergeScene(scene: THREE.Object3D): MergedModel {
+function mergeScene(scene: THREE.Object3D, url: string): MergedModel {
   const hit = cache.get(scene);
   if (hit) return hit;
+  const building = /\/(building-[a-z-]+)\.glb$/.exec(url);
+  if (building) {
+    const model = facade(building[1]);
+    cache.set(scene, model);
+    return model;
+  }
   scene.updateMatrixWorld(true);
   const parts: THREE.BufferGeometry[] = [];
   let material: THREE.Material | null = null;
@@ -51,7 +58,7 @@ function mergeScene(scene: THREE.Object3D): MergedModel {
 export function useMergedModels(urls: readonly string[]): MergedModel[] {
   const gltfs = useGLTF(urls.map(assetUrl));
   const list = Array.isArray(gltfs) ? gltfs : [gltfs];
-  return useMemo(() => list.map((g) => mergeScene(g.scene)), [list]);
+  return useMemo(() => list.map((g, i) => mergeScene(g.scene, urls[i])), [list, urls]);
 }
 
 const tmp = new THREE.Object3D();
@@ -84,6 +91,7 @@ const windowMaterials = new WeakMap<THREE.MeshStandardMaterial, THREE.MeshStanda
 const windowNight = { value: 0 };
 
 export function setWindowNight(lampsOn: boolean) {
+  facadeNight(lampsOn);
   windowNight.value = lampsOn ? 1 : 0;
 }
 

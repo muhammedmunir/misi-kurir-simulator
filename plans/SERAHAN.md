@@ -38,7 +38,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-055 B dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
+055 C dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
 
 | Giliran | Langkah | Status |
 |---|---|---|
@@ -65,7 +65,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 21 | 055 A: kenderaan (Codex) | SIAP. `codex/055-dunia-realistik` dari a74ebe6. Desktop 65 lulus, Pixel 7 42 lulus. Galeri di `.playwright-mcp/codex/055-A/index.html`. Berhenti untuk kelulusan gambar. |
 | 21b | 055 A2: kereta dan kapcai licin (Codex) | SIAP. Lihat catatan 055 A2. |
 | 22 | 055 B: animasi tunggang dan pandu (Codex) | SIAP. Lihat catatan 055 B. |
-| 23 | 055 C: bangunan (Codex) | BELUM |
+| 23 | 055 C: bangunan (Codex) | SIAP. Lihat catatan 055 C. |
 | 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | BELUM |
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | BELUM |
 | 26 | 055 F: gate penuh | BELUM |
@@ -83,6 +83,12 @@ Tangan ikut rim dan hendal, lutut menghala keluar, kaki kiri menyokong ketika mo
 Segi tiga/panggilan warna hatchback dan sedan 5548/3, van 5460/3, lori 4938/3 +24 setiap palet. Watak berasingan satu panggilan. Model lain seperti A2. Sebelum lihat A2. Selepas desktop 65/46/46/51/67/69/49/46/70/75, Pixel 31/25/23/27/28/31/24/25/29/58.
 
 Bukti tempatan di .playwright-mcp/codex/055-B/.
+
+### 055 C - bina fasad tempatan dan perincikan dok gudang
+
+Tebar layar, anjung, pagar, talang, gril, unit luar, lot kedai bertiang dan pelantar. Tekstur shader tanpa atlas tambahan. LOD jauh dan pelanggar kekal. 52/52 ujian fokus, tsc dan 23/23 variasi selepas semakan bumbung. Satu panggilan setiap kelompok legap. Rumah m 1376, d/o/r 1892. Komersial c/e 1296, a/b/d/h/k 1656, f/g/i/j 1804, l 2164, n 2524, m dan menara a 2884, menara b-e 3244. Bengkel 1416, industri 1680. Dinding pos 252 (+192), kelompok asal. Sebelum lihat B. Sampel sebelum kemasan tebar layar dan parapet desktop 63/44/45/51/67/67/48/45/68/75, Pixel 32/25/23/28/28/31/25/25/28/60. Gambar akhir empat subjek. Pengulangan tingkap pada menara masih ketara.
+
+Bukti tempatan di .playwright-mcp/codex/055-C/.
 
 ### 055 A — kenderaan, 2026-12-19
 

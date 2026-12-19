@@ -1,0 +1,252 @@
+import {
+  BoxGeometry,
+  BufferAttribute,
+  type BufferGeometry,
+  Color,
+  CylinderGeometry,
+  MeshStandardMaterial,
+} from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { commercialBuildingSize, suburbanBuildingSize } from "./kenney-building-size";
+import type { MergedModel } from "./merged-model";
+
+const plaster = "#efe0c4";
+const timber = "#724431";
+const iron = "#30414a";
+const white = "#f9f3df";
+const brick = "#b56547";
+const tile = "#99452f";
+const pane = "#456678";
+const night = { value: 0 };
+export function facadeNight(on: boolean) {
+  night.value = Number(on);
+}
+
+// Penanda permukaan 1 plaster, 2 bata, 3 genting, 4 kaca, 5 keluli beralun.
+function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
+  s.uniforms.facadeNight = night;
+  const vars = "varying vec3 localWall; varying float finishId, lotHue;\n";
+  s.vertexShader =
+    vars +
+    s.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+ localWall=position;
+ finishId=uv.x;
+ lotHue=fract(dot(instanceMatrix[3].xz,vec2(.2871,.4197)));`,
+    );
+  s.fragmentShader = `${vars}uniform float facadeNight;\n${s.fragmentShader.replace(
+    "#include <color_fragment>",
+    `#include <color_fragment>
+ vec2 p=vec2(localWall.x+localWall.z,localWall.y);
+ vec2 pixel=fwidth(p);
+ float wear=fract(52.982*fract(dot(floor(p*46.),vec2(.06711,.005837))));
+ if(finishId==1.){
+ diffuseColor.rgb*=mix(vec3(.46,.79,.88),vec3(1.,.81,.66),lotHue);
+ diffuseColor.rgb*=.98+.04*wear-.115*exp(-.92*p.y)*(1.+.36*sin(7.*p.x));
+ }else if(finishId==2.){
+ vec2 brick=fract(p*vec2(3.7,9.)+vec2(.5*floor(p.y*9.),0.));
+ float seam=step(min(brick.x*2.,brick.y),.085)*(1.-smoothstep(.02,.10,pixel.y));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.53,.47,.39),seam);
+ }else if(finishId==3.){
+ diffuseColor.rgb*=mix(vec3(.32,.65,.94),vec3(1.,.88,.74),smoothstep(.2,.43,lotHue));
+ diffuseColor.rgb*=.84+.13*cos(32.*p.x)-.19*step(.87,fract(p.y*7.));
+ }else if(finishId==4.){
+ diffuseColor.rgb*=.78+.28*fract(p.y*.67);
+ totalEmissiveRadiance+=vec3(.58,.31,.115)*facadeNight*step(.51,fract(lotHue+floor(p.y/3.)*.34));
+ }else if(finishId==5.) diffuseColor.rgb*=.87+.13*cos(32.*p.x);
+ `,
+  )}`;
+}
+
+export function facade(model: string): MergedModel {
+  const house = model.startsWith("building-type");
+  const { w, h, d } = house ? suburbanBuildingSize(model) : commercialBuildingSize(model);
+  const bungalow = model === "building-type-m";
+  const floors = house ? (bungalow ? 1 : 2) : Math.max(2, Math.min(8, Math.round(h / 3.45)));
+  const eaves = house ? h - 1.72 : h - 0.55;
+  const level = eaves / floors;
+  const front = d / 2;
+  const face = front - 1.66;
+  const wall = w / 2 - 0.36;
+  const parts: BufferGeometry[] = [];
+  function add(g: BufferGeometry, x: number, y: number, z: number, hex: string, id = 0) {
+    const geo = g.toNonIndexed();
+    g.dispose();
+    const c = new Color(hex);
+    const n = geo.attributes.position.count;
+    const rgb = new BufferAttribute(new Float32Array(n * 3), 3);
+    for (let i = 0; i < n; i++) {
+      rgb.setXYZ(i, c.r, c.g, c.b);
+      geo.attributes.uv.setX(i, id);
+    }
+    geo.setAttribute("color", rgb);
+    parts.push(geo.translate(x, y, z));
+  }
+  function box(x: number, y: number, z: number, a: number, b: number, c: number, tint: string, id = 0, angle = 0) {
+    add(new BoxGeometry(a, b, c).rotateX(angle), x, y, z, tint, id);
+  }
+  function column(x: number, z: number, height: number, r: number) {
+    add(new CylinderGeometry(r * 0.85, r, height, 8), x, height / 2, z, white);
+    box(x, 0.33, z, r * 2.45, 0.66, r * 2.45, brick, 2);
+    box(x, height - 0.14, z, r * 2.51, 0.28, r * 2.51, white);
+  }
+  function roof(y: number, depth: number, width: number, rise: number, z: number) {
+    if (y === eaves) {
+      for (const side of [-1, 1]) {
+        const end = new CylinderGeometry(1, 1, 0.14, 3, 1, false, 0).rotateZ(Math.PI / 2);
+        // Prisma segi tiga menutup dinding hujung bumbung.
+        end.rotateX(-Math.PI / 2).scale(1, rise / 1.5, (depth - 0.63) / 1.732);
+        add(end, side * (wall - 0.08), y + rise / 3, z, plaster, 1);
+      }
+    }
+    const pitch = Math.atan2(rise, depth / 2);
+    for (const side of [-1, 1]) {
+      box(
+        0,
+        y + rise / 2,
+        z + (side * depth) / 4,
+        width,
+        0.135,
+        Math.hypot(depth / 2, rise) + 0.08,
+        tile,
+        3,
+        side * pitch,
+      );
+      box(0, y - 0.09, z + (side * depth) / 2, width, 0.19, 0.16, iron);
+    }
+    add(new CylinderGeometry(0.125, 0.125, width, 8).rotateZ(Math.PI / 2), 0, y + rise, z, tile, 3);
+  }
+  function windowBay(x: number, y: number, z: number, width: number, grill: boolean) {
+    box(x, y, z, width + 0.18, 1.64, 0.15, white);
+    box(x, y, z + 0.074, width, 1.48, 0.08, pane, 4);
+    box(x, y - 0.81, z + 0.06, width + 0.33, 0.105, 0.37, white);
+    box(x, y + 0.82, z + 0.1, width + 0.31, 0.105, 0.44, iron);
+    box(x, y + 0.32, z + 0.128, width, 0.05, 0.04, iron);
+    for (let i = -1; i <= 1; i++) box(x + width * 0.47 * i, y, z + 0.138, 0.055, 1.5, 0.05, iron);
+    if (grill) for (const i of [-3, -1, 1, 3]) box(x + i * width * 0.112, y - 0.21, z + 0.15, 0.025, 1.05, 0.02, iron);
+  }
+  const back = -front + 0.4;
+  box(0, eaves / 2, (face + back) / 2, 2 * wall, eaves, face - back, plaster, 1);
+  box(0, 0.32, (face + back) / 2, 2 * wall + 0.09, 0.64, face - back + 0.1, brick, 2);
+  for (let i = 0; i < floors; i++) {
+    const base = i * level;
+    for (const sign of [-1, 1]) {
+      box(sign * wall, base + level * 0.53, (face + back) * 0.5, 0.15, 1.42, (face - back) * 0.68, pane, 4);
+      box(sign * wall, base + level * 0.53 + 0.79, (face + back) * 0.5, 0.48, 0.155, (face - back) * 0.73, white);
+      for (let j = -1; j <= 1; j++)
+        box(
+          sign * (wall + 0.073),
+          base + level * 0.53,
+          (face + back) * 0.5 + j * (face - back) * 0.21,
+          0.047,
+          1.44,
+          0.069,
+          iron,
+        );
+    }
+    if (i > 0) {
+      const z = house ? face : front - 0.36;
+      if (!house) box(0, base + level / 2, (face + z) / 2, 2 * wall, level, z - face + 0.01, plaster, 1);
+      for (const side of [-1, 1]) windowBay(side * wall * 0.487, base + level * 0.5, z, wall * 0.71, false);
+      box(0, base, z, w - 0.32, 0.19, 0.48, white);
+      box(0, base + level * 0.52, back, wall * 1.51, 1.5, 0.08, pane, 4);
+      box(0, base + level * 0.52, back - 0.056, 0.15, 1.5, 0.06, white);
+    }
+  }
+  if (house) {
+    // Tebar layar anjung menghadap jalan, bersilang dengan rabung utama.
+    const gableWidth = wall * (bungalow ? 0.95 : 0.78);
+    const center = bungalow ? 0 : -wall * 0.45;
+    const rise = gableWidth * 0.41;
+    const base = eaves + 0.06;
+    const slope = Math.atan2(rise, gableWidth / 2);
+    const end = new CylinderGeometry(1, 1, 0.16, 3).rotateX(-Math.PI / 2);
+    end.scale(gableWidth / 1.732, rise / 1.5, 1);
+    add(end, center, base + rise / 3, front - 0.44, white);
+    for (const side of [-1, 1]) {
+      const panel = new BoxGeometry(Math.hypot(rise, gableWidth / 2) + 0.19, 0.155, 2.67).rotateZ(-side * slope);
+      add(panel, center + side * gableWidth * 0.25, base + rise / 2, front - 1.55, tile, 3);
+    }
+    for (let i = -3; i <= 3; i++)
+      box(
+        center + i * gableWidth * 0.088,
+        base + rise * 0.24,
+        front - 0.345,
+        0.067,
+        rise * (0.4 - 0.076 * Math.abs(i)),
+        0.054,
+        timber,
+      );
+    if (!bungalow) {
+      const y = level + 0.19;
+      box(center, y, face + 0.56, gableWidth, 0.17, 1.38, white);
+      for (const h of [0.25, 0.99]) box(center, y + h, face + 1.19, gableWidth, 0.086, 0.092, timber);
+      for (let i = -5; i <= 5; i++)
+        box(center + i * gableWidth * 0.097, y + 0.555, face + 1.19, 0.061, 0.885, 0.066, iron);
+    }
+    roof(eaves, d - 0.74, w, 1.59, 0);
+    roof(2.67, 2.15, w - 0.4, 0.51, front - 1.21);
+    for (const side of [-1, 1]) {
+      windowBay(side * wall * 0.592, 1.54, face, wall * 0.52, true);
+      column(side * (wall - 0.25), front - 0.63, 2.65, 0.13);
+      box(side * (wall + 0.08), eaves * 0.5, back + 0.18, 0.112, eaves, 0.112, iron);
+      box(side * wall * 0.67, 0.34, front - 0.098, wall * 0.615, 0.68, 0.17, plaster, 1);
+      box(side * wall * 0.67, 1.03, front - 0.098, wall * 0.615, 0.084, 0.17, iron);
+      for (let i = 0; i < 7; i++)
+        box(side * wall * (0.042 + i * 0.047), 0.66, front - 0.102, wall * 0.028, 1.06, 0.07, timber);
+      for (const y of [0.28, 0.98]) box(side * wall * 0.18, y, front - 0.16, wall * 0.36, 0.084, 0.064, iron);
+      box(side * wall * 0.35, 0.67, front - 0.135, 0.22, 1.34, 0.25, white);
+    }
+    box(0, 1.16, face, 1.36, 2.32, 0.16, iron);
+    box(0, 1.11, face + 0.086, 1.17, 2.21, 0.11, timber);
+    for (const x of [-0.26, 0.26])
+      for (const y of [0.68, 1.67]) box(x, y, face + 0.153, 0.422, 0.868, 0.055, "#9d6241");
+    box(0.423, 1.03, face + 0.19, 0.054, 0.29, 0.093, white);
+    box(0, 0.09, front - 0.87, w - 0.7, 0.18, 1.56, white);
+  } else {
+    for (const side of [-1, 1]) {
+      column(side * (wall - 0.1), front - 0.26, level, 0.175);
+      box(side * wall * 0.486, 1.217, face, wall * 0.944, 2.434, 0.12, "#78878a", 5);
+      for (let j = -3; j <= 3; j++)
+        box(side * wall * 0.486 + j * wall * 0.119, 1.217, face + 0.09, 0.047, 2.434, 0.07, iron);
+    }
+    // Pilaster, parapet bertingkat dan birai kaki lima.
+    for (const side of [-1, 1]) {
+      box(side * (wall - 0.104), level + (eaves - level) / 2, front - 0.155, 0.26, eaves - level, 0.285, white);
+      box(side * wall * 0.52, eaves + 0.4, front - 0.19, wall * 0.91, 0.34, 0.33, white);
+    }
+    if (floors <= 3) {
+      const crest = new CylinderGeometry(1, 1, 0.28, 14).rotateX(Math.PI / 2).scale(w * 0.238, 0.73, 1);
+      add(crest, 0, eaves + 0.32, front - 0.156, "#36706b");
+      box(0, eaves + 0.55, front - 0.01, w * 0.31, 0.105, 0.058, white);
+      for (const side of [-1, 1]) {
+        const x = side * wall * 0.5;
+        for (let i = -3; i <= 3; i++) box(x + i * wall * 0.109, level + 0.52, front - 0.044, 0.039, 0.82, 0.046, iron);
+        box(x, level + 0.934, front - 0.05, wall * 0.8, 0.075, 0.07, iron);
+      }
+    } else {
+      box(-w * 0.15, eaves + 0.81, 0, w * 0.48, 1.11, d * 0.62, iron);
+      box(-w * 0.15, eaves + 1.44, 0, w * 0.51, 0.17, d * 0.65, white);
+      for (const side of [-1, 1]) box(side * (wall - 0.25), eaves * 0.61, back, 0.49, eaves * 0.81, 0.46, white);
+    }
+    box(0, 2.88, front - 0.129, w - 0.23, 0.79, 0.216, "#316568");
+    box(0, 2.46, front - 0.15, w, 0.106, 0.3, white);
+    box(0, eaves + 0.14, 0, w - 0.36, 0.61, d - 0.32, plaster, 1);
+    box(0, eaves + 0.48, 0, w, 0.14, d, iron);
+    box(0, 0.081, front - 0.86, w, 0.162, 1.72, white);
+  }
+  const acX = wall * 0.69;
+  const acY = house ? eaves - 0.52 : level + 0.43;
+  const acZ = house ? face + 0.19 : front - 0.2;
+  box(acX, acY, acZ, 0.876, 0.546, 0.3, "#dcded8");
+  add(new CylinderGeometry(0.218, 0.218, 0.045, 12).rotateX(Math.PI / 2), acX - 0.099, acY, acZ + 0.16, iron);
+  for (let i = -2; i <= 2; i++) box(acX - 0.101, acY + i * 0.068, acZ + 0.19, 0.401, 0.023, 0.018, white);
+  const geometry = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  geometry.computeBoundingBox();
+  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.87 });
+  material.onBeforeCompile = facadeShader;
+  if (!geometry.boundingBox) throw new Error(model);
+  return { material, geometry, box: geometry.boundingBox };
+}
