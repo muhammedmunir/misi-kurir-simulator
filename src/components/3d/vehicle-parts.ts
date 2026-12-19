@@ -166,3 +166,39 @@ export function lampShader(level: { value: number }, night: { value: number }) {
     )}`;
   };
 }
+
+// Keratan superelips. Kuasa kecil meratakan bahu tanpa memutus normal.
+export function loft(hex: string, rows: [number, number, number, number][], power = 0.65, n = 12) {
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const curve = (t: number) => Math.sign(t) * Math.abs(t) ** power;
+  for (const [y, w, b, f] of rows) {
+    const k = pos.length / 3;
+    for (let i = 0; i < n; i++) {
+      const a = (2 * Math.PI * i) / n;
+      pos.push(w * curve(Math.cos(a)), y, (f + b + (f - b) * curve(Math.sin(a))) / 2);
+      const l = k + i;
+      const r = k + ((i + 1) % n);
+      if (k) idx.push(l - n, l, r, r, r - n, l - n);
+    }
+  }
+  const last = pos.length / 3 - n;
+  for (let i = 1; i < n - 1; i++) idx.push(0, i, i + 1, last, last + i + 1, last + i);
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return colored(g, hex);
+}
+export function oval(hex: string, w: number, h: number, depth: number, taper = 0) {
+  const g = loft(
+    hex,
+    [-0.97, -0.52, 0.42, 0.97].map((v) => {
+      const r = Math.sqrt(1 - v * v) * (1 + taper * v);
+      return [h * v, w * r, -depth * r, depth * r];
+    }),
+    0.88,
+    8,
+  );
+  return g;
+}

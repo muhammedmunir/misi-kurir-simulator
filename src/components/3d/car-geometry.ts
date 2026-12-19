@@ -17,7 +17,9 @@ import {
   colored,
   glass,
   lens,
+  loft,
   merge,
+  oval,
   shell,
   tail,
   trim,
@@ -36,23 +38,39 @@ const paints: Record<string, string> = {
 };
 
 function roadWheel(r: number, detail: boolean) {
-  const n = detail ? 24 : 16;
+  const n = detail ? 20 : 14;
   const parts = [
     tube([-0.094, 0, 0], [0.094, 0, 0], r, tyre, n),
-    tube([-0.105, 0, 0], [0.105, 0, 0], r * 0.71, chrome, detail ? n : 12),
-    tube([-0.109, 0, 0], [0.109, 0, 0], r * 0.6, trim, detail ? n : 12),
-    tube([-0.121, 0, 0], [0.121, 0, 0], r * 0.2, chrome, detail ? 8 : 5),
+    tube([-0.105, 0, 0], [0.105, 0, 0], r * 0.66, chrome, detail ? 16 : 8),
   ];
+  if (!detail) {
+    // Lima liang rim pada setiap muka, tanpa hab tersembunyi.
+    for (let i = 0; i < 5; i++)
+      for (const side of [-1, 1]) {
+        const g = new BufferGeometry();
+        g.setAttribute(
+          "position",
+          new Float32BufferAttribute([0, r * 0.19, 0, 0, r * 0.54, r * 0.16, 0, r * 0.54, -r * 0.16], 3),
+        );
+        g.setIndex(side === 1 ? [0, 2, 1] : [0, 1, 2]);
+        g.computeVertexNormals();
+        parts.push(colored(g.rotateX(i * Math.PI * 0.4).translate(side * 0.107, 0, 0), trim));
+      }
+    return merge(parts);
+  }
+  parts.push(
+    tube([-0.109, 0, 0], [0.109, 0, 0], r * 0.54, trim, detail ? 16 : 8),
+    tube([-0.121, 0, 0], [0.121, 0, 0], r * 0.2, chrome, detail ? 8 : 5),
+  );
   for (let i = 0; i < 5; i++) {
     const a = i * Math.PI * 0.4;
     parts.push(block([0, r * 0.38, 0], [0.225, r * 0.56, r * 0.122], chrome).rotateX(a));
   }
-  if (detail)
-    for (const side of [-1, 1]) {
-      parts.push(
-        colored(new TorusGeometry(r - 0.033, 0.033, 5, 20).rotateY(Math.PI / 2).translate(side * 0.083, 0, 0), tyre),
-      );
-    }
+  for (const side of [-1, 1]) {
+    parts.push(
+      colored(new TorusGeometry(r - 0.041, 0.041, 4, 18).rotateY(Math.PI / 2).translate(side * 0.078, 0, 0), tyre),
+    );
+  }
   return merge(parts);
 }
 
@@ -77,27 +95,27 @@ function fender(x: number, end: number, y: number, r: number, axles: number[], p
   const indices: number[] = [];
   for (const [z, low] of stations) {
     const t = Math.max(0, (Math.abs(z) - end + 0.35) / 0.35);
-    const w = x - 0.135 * t * t;
-    const top = y - (z > 0 ? 0.115 : 0.047) * t;
+    const w = x - 0.182 * t * t;
+    const top = y - (z > 0 ? 0.162 : 0.076) * t * t - 0.034 + 0.05 * (z / end) ** 2;
     const k = vertices.length / 3;
     vertices.push(
       w - 0.235,
       low,
       z,
-      w - 0.032,
+      w - 0.012,
       low,
       z,
-      w,
+      w + 0.022,
       low + (top - low) * 0.38,
       z,
       w - 0.012,
-      top - 0.046,
+      top - 0.075,
       z,
-      w - 0.094,
+      w - 0.127,
       top,
       z,
       0,
-      top,
+      top + 0.043,
       z,
     );
     if (k) for (let i = k; i < k + 5; i++) indices.push(i - 6, i - 5, i, i, i - 5, i + 1);
@@ -138,16 +156,23 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
   const y = truck ? 1.29 : h > 1.6 ? 1.02 : 0.882;
   const paint = paints[model];
   const axles = [-z + (truck ? 1.28 : 0.81), z - (truck ? 0.89 : 0.79)];
-  const track = x - 0.117;
+  const track = x - 0.109;
   const back = truck ? z - 2.06 : saloon ? -z + 0.86 : -z + 0.154;
   const front = z - (truck ? 0.27 : van ? 0.565 : 1.03);
-  const roofBack = back + (saloon ? 0.65 : truck ? 0.036 : 0.19);
-  const roofFront = front - (truck ? 0.31 : van ? 0.465 : 0.625);
+  const roofBack = back + (saloon ? 0.65 : truck ? 0.127 : 0.31);
+  const roofFront = front - (truck ? 0.43 : van ? 0.575 : 0.74);
   const roofWidth = x - (truck ? 0.108 : 0.174);
-  const roofY = h - 0.087;
+  const roofY = h - 0.116;
   const parts: BufferGeometry[] = [];
   const windows = shell(glass, [
     [y, x - 0.085, back, front, 0.112],
+    [
+      y + (roofY - y) * 0.56,
+      (x - 0.085 + roofWidth) / 2 + 0.012,
+      back * 0.44 + roofBack * 0.56 - 0.032,
+      front * 0.44 + roofFront * 0.56 + 0.032,
+      0.137,
+    ],
     [roofY, roofWidth, roofBack, roofFront, 0.092],
   ]);
   if (truck) {
@@ -156,7 +181,17 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
       bevel([0, 0.56, -z + 0.115], [w - 0.192, 0.28, 0.224], trim, 0.022),
       bevel([0, 0.527, 0], [1.44, 0.442, d - 0.22], trim, 0.055),
       bevel([0, 0.814, -1.042], [w, 0.15, d - 2.084], chrome, 0.027),
-      bevel([0, 1.045, z - 1.04], [w - 0.05, 0.49, 2.06], paint, 0.095),
+      loft(
+        paint,
+        [
+          [0.79, x - 0.11, back + 0.05, z - 0.09],
+          [0.91, x - 0.025, back, z - 0.012],
+          [1.16, x - 0.035, back, z - 0.039],
+          [1.295, x - 0.094, back + 0.01, z - 0.18],
+        ],
+        0.29,
+        20,
+      ),
     );
     for (const axle of axles) parts.push(block([0, r, axle], [w - 0.3, 0.21, 0.21], trim));
   } else {
@@ -168,12 +203,27 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     );
   }
   parts.push(
-    shell(paint, [
-      [roofY - 0.01, roofWidth + 0.048, roofBack - 0.056, roofFront + 0.056, 0.081],
-      [h - 0.031, roofWidth, roofBack, roofFront, 0.13],
-      [h, roofWidth - 0.101, roofBack + 0.14, roofFront - 0.14, 0.131],
-    ]),
+    loft(
+      paint,
+      [
+        [roofY - 0.016, roofWidth + 0.066, roofBack - 0.098, roofFront + 0.105],
+        [h - 0.062, roofWidth + 0.013, roofBack - 0.04, roofFront + 0.05],
+        [h - 0.022, roofWidth - 0.083, roofBack + 0.08, roofFront - 0.08],
+        [h, roofWidth * 0.61, roofBack + 0.235, roofFront - 0.23],
+      ],
+      0.32,
+      16,
+    ),
   );
+  for (const axle of axles)
+    for (const side of [-1, 1]) {
+      const lip = new TorusGeometry(r + 0.045, truck ? 0.034 : 0.023, 3, 10, Math.PI);
+      lip
+        .rotateY(Math.PI / 2)
+        .scale(truck ? 3 : 1.26, truck && axle < 0 ? 0.927 : 1, 1)
+        .translate(side * (x - (truck ? 0.095 : 0.012)), r, axle);
+      parts.push(colored(lip, truck ? trim : paint));
+    }
   for (const side of [-1, 1]) {
     const sx = side * (x - 0.085);
     const rx = side * roofWidth;
@@ -207,8 +257,8 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
         }
         parts.push(block([side * (x - 0.02), 0.302, 0], [0.044, 0.019, d - 2.584], chrome));
       }
-      parts.push(tube([sx, y, mid], [rx, roofY, mid], 0.046, trim, 6));
-      for (const pos of [mid + 0.138, axles[0] + r + 0.262]) {
+      parts.push(tube([sx, y, mid], [rx, roofY, mid - 0.102], 0.046, trim, 6));
+      for (const pos of player ? [mid + 0.138, axles[0] + r + 0.262] : [mid + 0.138]) {
         parts.push(block([side * (x - 0.006), y - 0.122, pos], [0.022, 0.031, 0.166], chrome));
       }
       parts.push(block([side * (x - 0.023), 0.231, 0], [0.038, 0.065, d - 2.48], trim));
@@ -216,10 +266,12 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     }
     parts.push(
       tube([sx, y + 0.036, front - 0.145], [side * (x + 0.065), y + 0.128, front - 0.208], 0.026, trim, 5),
-      player
-        ? bevel([side * (x + 0.068), y + 0.132, front - 0.209], [0.176, 0.094, 0.127], paint, 0.018)
-        : block([side * (x + 0.068), y + 0.132, front - 0.209], [0.176, 0.094, 0.127], paint),
-      block([side * (x + 0.071), y + 0.132, front - 0.275], [0.14, 0.069, 0.009], glass),
+      oval(paint, 0.068, 0.126, 0.082, 0.37)
+        .rotateZ(side * 1.27)
+        .translate(side * (x + 0.078), y + 0.132, front - 0.209),
+      oval(glass, 0.087, 0.046, 0.012)
+        .rotateZ(-side * 0.27)
+        .translate(side * (x + 0.085), y + 0.132, front - 0.274),
     );
   }
   for (const side of [-1, 1]) {
@@ -227,31 +279,48 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     const centerY = truck ? 0.58 : y - 0.261;
     const depth = side * (z - 0.058);
     parts.push(
-      bevel([0, 0.351, depth], [w - 0.184, 0.22, 0.149], paint, 0.029),
+      loft(
+        paint,
+        [
+          [0.24, x - 0.154, -0.073, 0.073],
+          [0.31, x - 0.066, -0.11, 0.11],
+          [0.405, x - 0.082, -0.102, 0.102],
+          [0.46, x - 0.19, -0.07, 0.07],
+        ],
+        0.46,
+      ).translate(0, 0, depth),
       block([0, 0.265, depth], [w - 0.29, 0.079, 0.165], trim),
     );
     for (const s of [-1, 1]) {
-      const light = player
-        ? bevel([0, 0, 0], [0.392, 0.152, 0.112], frontEnd ? lens : tail, 0.026)
-        : block([0, 0, 0], [0.392, 0.152, 0.112], frontEnd ? lens : tail);
+      const light = oval(frontEnd ? lens : tail, 0.231, 0.099, 0.084, frontEnd ? 0.26 : -0.17);
       light
-        .rotateZ(0.12 * s)
-        .rotateY(s * side * 0.093)
-        .translate((x - 0.346) * s, centerY, side * (z - 0.021));
+        .rotateZ(0.236 * s)
+        .rotateY(s * side * 0.32)
+        .translate((x - 0.354) * s, centerY, side * (z - 0.031));
       parts.push(
         light,
-        block(
-          [(x - 0.345) * s, centerY - 0.035, side * (z + 0.036)],
-          [0.24, 0.019, 0.018],
-          frontEnd ? chrome : "#f06d41",
-        ),
+        block([0, 0, 0], [0.24, 0.019, 0.018], frontEnd ? chrome : "#f06d41")
+          .rotateZ(s * 0.236)
+          .rotateY(s * side * 0.32)
+          .translate((x - 0.345) * s, centerY - 0.035, side * (z + 0.052)),
       );
     }
     parts.push(block([0, 0.404, side * (z + 0.026)], [0.41, 0.108, 0.02], tyre));
     if (frontEnd) {
-      parts.push(block([0, centerY, z + 0.003], [w - 1.044, 0.188, 0.068], trim));
+      parts.push(
+        loft(
+          trim,
+          [
+            [-0.111, x - 0.624, -0.04, 0.04],
+            [-0.068, x - 0.54, -0.052, 0.052],
+            [0.09, x - 0.494, -0.05, 0.05],
+          ],
+          0.42,
+          8,
+        ).translate(0, centerY, z),
+      );
       for (let i = -1; i <= 1; i++)
-        parts.push(block([0, centerY + i * 0.049, z + 0.041], [w - 1.067, 0.012, 0.012], chrome));
+        parts.push(block([0, centerY + i * 0.049, z + 0.054], [w - 1.067, 0.012, 0.012], chrome));
     } else parts.push(block([0, centerY + 0.044, -z - 0.006], [w - 1.005, 0.028, 0.024], chrome));
   }
   if (player) {
@@ -276,8 +345,18 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
       }
     for (const s of [-1, 1]) {
       parts.push(
-        bevel([s * 0.399, y + 0.12, front - 0.92], [0.426, 0.373, 0.16], trim, 0.039),
-        bevel([s * 0.399, y + 0.323, front - 0.92], [0.243, 0.146, 0.122], tyre, 0.024),
+        loft(
+          trim,
+          [
+            [-0.22, 0.236, -0.085, 0.085],
+            [0.04, 0.225, -0.084, 0.09],
+            [0.198, 0.169, -0.063, 0.055],
+          ],
+          0.56,
+        )
+          .rotateX(-0.18)
+          .translate(s * 0.399, y + 0.12, front - 0.92),
+        oval(tyre, 0.146, 0.098, 0.084).translate(s * 0.399, y + 0.34, front - 0.96),
       );
     }
     parts.push(

@@ -38,7 +38,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-055 A siap pada `codex/055-dunia-realistik`. Tunggu kelulusan gambar oleh pemilik sebelum B. Tiada merge atau push.
+055 A2 dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
 
 | Giliran | Langkah | Status |
 |---|---|---|
@@ -63,12 +63,19 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 19 | 053 H + 054c: gate penuh | SIAP pada `c9/053-stesen`. Gate kod 6403939 dan pakej penutup 2026-12-19 di bawah. |
 | 20 | Merge 054a + 053 + 054c ke master (perancang) | SIAP 6d09ede, dipush 2026-12-19 dengan izin pemilik. |
 | 21 | 055 A: kenderaan (Codex) | SIAP. `codex/055-dunia-realistik` dari a74ebe6. Desktop 65 lulus, Pixel 7 42 lulus. Galeri di `.playwright-mcp/codex/055-A/index.html`. Berhenti untuk kelulusan gambar. |
-| 21b | 055 A2: kereta dan kapcai licin (Codex) | BELUM. Semakan perancang 2026-12-19: basikal lulus; kereta dan trafik masih berkotak, kapcai bersegi. Pemilik 2026-12-19: jalankan A2 hingga F berturut-turut TANPA berhenti untuk kelulusan; perancang semak di hujung. |
+| 21b | 055 A2: kereta dan kapcai licin (Codex) | SIAP. Lihat catatan 055 A2. |
 | 22 | 055 B: animasi tunggang dan pandu (Codex) | BELUM |
 | 23 | 055 C: bangunan (Codex) | BELUM |
 | 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | BELUM |
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | BELUM |
 | 26 | 055 F: gate penuh | BELUM |
+
+### 055 A2 - licinkan panel kenderaan dan bentuk gerbang roda
+
+Basikal tidak berubah. Keratan superelips, bibir ruang tayar, lampu tirus, cermin titisan, tiang dan tempat duduk. Segi tiga / panggilan warna: petrol 5452/2, elektrik 5292/2, hatchback dan sedan 5416/3, van 5328/3, lori 4860/3 (+24 setiap palet), trafik 2436/1 setiap kelompok kecuali delivery 2492/1. Tiada tekstur tambahan. npm test awal 1206/1206, tsc dan 17/17 geometri lulus. Draf trafik melebihi had di src/components/3d/vehicle-geometry.test.ts:55 sebelum rim diringkaskan.
+Zon 1-9 dan pam, sebelum lihat selepas A. Desktop 65/46/45/51/69/70/49/45/70/75, Pixel 31/25/23/27/28/32/24/26/28/58. Pam dan gambar jalan sebelum pembetulan akhir bibir lori, rim dan lampu. Gambar studio pasangan akhir kereta. Sebelum jalan daripada A. Probe run.mjs:12 tamat masa dua kali sebelum Vite mengabaikan folder binaan lama. Cermin dan rim trafik masih ringkas.
+
+Bukti tempatan di .playwright-mcp/codex/055-A2/.
 
 ### 055 A — kenderaan, 2026-12-19
 
