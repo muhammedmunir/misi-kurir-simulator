@@ -38,7 +38,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-055 C dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
+055 D dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
 
 | Giliran | Langkah | Status |
 |---|---|---|
@@ -66,7 +66,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 21b | 055 A2: kereta dan kapcai licin (Codex) | SIAP. Lihat catatan 055 A2. |
 | 22 | 055 B: animasi tunggang dan pandu (Codex) | SIAP. Lihat catatan 055 B. |
 | 23 | 055 C: bangunan (Codex) | SIAP. Lihat catatan 055 C. |
-| 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | BELUM |
+| 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | SIAP. Lihat catatan 055 D. |
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | BELUM |
 | 26 | 055 F: gate penuh | BELUM |
 
@@ -89,6 +89,12 @@ Bukti tempatan di .playwright-mcp/codex/055-B/.
 Tebar layar, anjung, pagar, talang, gril, unit luar, lot kedai bertiang dan pelantar. Tekstur shader tanpa atlas tambahan. LOD jauh dan pelanggar kekal. 52/52 ujian fokus, tsc dan 23/23 variasi selepas semakan bumbung. Satu panggilan setiap kelompok legap. Rumah m 1376, d/o/r 1892. Komersial c/e 1296, a/b/d/h/k 1656, f/g/i/j 1804, l 2164, n 2524, m dan menara a 2884, menara b-e 3244. Bengkel 1416, industri 1680. Dinding pos 252 (+192), kelompok asal. Sebelum lihat B. Sampel sebelum kemasan tebar layar dan parapet desktop 63/44/45/51/67/67/48/45/68/75, Pixel 32/25/23/28/28/31/25/25/28/60. Gambar akhir empat subjek. Pengulangan tingkap pada menara masih ketara.
 
 Bukti tempatan di .playwright-mcp/codex/055-C/.
+
+### 055 D - bentuk kanopi, palma, jalan dan perabot bandar
+
+Pokok hujan 392, palma dan kelapa 356, tiang utiliti dengan rumpun 388, lampu 148, tong 284, papan dengan bangku dan peti surat 244. Satu panggilan setiap kelompok. Palma pinggir dua kelompok menjadi satu. Kerb condong, longkang dan lurang dalam shader jubin. 33/33 ujian, 7/7 diulang, tsc dan Biome lulus. Sebelum lihat C. Selepas desktop 63/44/44/50/67/69/49/46/70/74, Pixel 31/24/23/27/27/30/25/25/29/58. Sampel sebelum kemasan kanopi terakhir. Selepas pembetulan warna dan pemulihan bilangan instans penuh ketika susun semula, tangkapan selepas D juga menjadi sebelum E. Tepi kanopi dekat masih bersegi. Gambar jalan dan taman berpasangan, tambahan bangku dan pokok hujan.
+
+Bukti tempatan di .playwright-mcp/codex/055-D/.
 
 ### 055 A — kenderaan, 2026-12-19
 
