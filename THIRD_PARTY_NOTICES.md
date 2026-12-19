@@ -29,6 +29,7 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 | `@types/three` | 0.172.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | Jenis TypeScript |
 | `@vitejs/plugin-react` | 4.7.0 | MIT | https://github.com/vitejs/vite-plugin-react | Pemalam Vite |
 | `jsdom` | 26.1.0 | MIT | https://github.com/jsdom/jsdom | DOM untuk Vitest |
+| `meshoptimizer` | 0.18.1 | MIT | https://github.com/zeux/meshoptimizer | Memudahkan geometri pejalan kaki untuk LOD |
 | `typescript` | 5.7.3 | Apache-2.0 | https://github.com/microsoft/TypeScript | Pengkompil |
 | `vite` | 6.4.6 | MIT | https://github.com/vitejs/vite | Pelayan dev & build |
 | `vitest` | 3.2.7 | MIT | https://github.com/vitest-dev/vitest | Ujian unit |

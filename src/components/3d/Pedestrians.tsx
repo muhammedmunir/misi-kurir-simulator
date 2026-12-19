@@ -279,7 +279,8 @@ function wrap01(value: number): number {
 }
 
 export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
-  const assets = useGLTF((realistic ? REALISTIC_URLS : URLS).map(assetUrl));
+  const urls = realistic ? REALISTIC_URLS : URLS;
+  const assets = useGLTF(urls.map(assetUrl));
   const models = useMemo(
     () => (realistic ? [buildRealisticCrowd(assets)] : assets.map((asset) => buildPedestrianModel(asset))),
     [assets, realistic],
