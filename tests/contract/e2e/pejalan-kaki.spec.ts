@@ -180,8 +180,9 @@ test("serah terima: kurier tidak menutup penerima, dan penerima tiada tongkat le
     expect(shot, zone).not.toBeNull();
     expect(shot?.gap, `${zone}: jarak kurier ke penerima`).toBeGreaterThan(1);
     expect(shot?.side, `${zone}: jarak sisi dari sudut kamera (m)`).toBeGreaterThanOrEqual(0.7);
-    // character-female-a asal: 626 segi tiga badan termasuk tongkat.
-    if (shot?.female) expect(shot.triangles, `${zone}: tongkat lengan`).toBeLessThan(626);
+    // Pelan 054c E (pindaan perancang): lalai kini realistik, tiada tongkat lengan dalam model jana skrip.
+    // Had 626 segi tiga khusus character-female-a Mini; kini had bajet 054c (≤ 8000 segi tiga).
+    if (shot?.female) expect(shot.triangles, `${zone}: bajet penerima realistik`).toBeLessThanOrEqual(8000);
     expect(shot?.triangles).toBeGreaterThan(300);
   }
 });

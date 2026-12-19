@@ -60,7 +60,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 16 | 054c C: set watak "realistik" (Codex) | SIAP 054c-C ? B 31ea85a. 53/53 unit, tsc dan semakan pelayar pemilih, serah terima, basikal, motor dan kereta lulus. Mini masih lalai. |
 | 17 | 054c D: pejalan kaki realistik (Codex) | SIAP 054c-D ? C ac43913. Indeks LOD dibetulkan, enam rupa dalam satu InstancedMesh dan satu mesh bayang. 59/59 unit, tsc, Biome, 2/2 regresi desktop lulus. Semakan Realistik 24 pejalan kaki, maksimum sampel desktop 73 dan Pixel 7 59 draw call. Berhenti sebelum E. |
 | 18 | 054c E: kontrak dan set lalai | SIAP. Kontrak 032 oleh perancang (f7e62e5). Lalai kini `realistik`. `npx vitest run src/__contract__/032-watak-quaternius.test.ts` sebelum 5 lulus, 1 gagal, selepas 6 lulus, 0 gagal. |
-| 19 | 053 H + 054c: gate penuh | GAGAL selepas f28a9be. Semua profil selesai. Desktop 105 lulus, 4 gagal, 17 langkau. Pixel 7 90 lulus, 4 gagal, 32 langkau. Dua fail kontrak masih menjangka Mini. Pages 1/2 serentak, 2/2 bersiri. Online-tempatan 11/11. |
+| 19 | 053 H + 054c: gate penuh | BELUM. Perancang pinda pilih-watak-kemas (cari body-mesh dalam adegan) dan pejalan-kaki:184 (had bajet 8000 bagi realistik); desktop 5/5 lulus. Codex: gate penuh akhir + pakej penutup (lihat prompt 2026-12-19). |
 
 Semakan pelayar giliran 18 di `.playwright-mcp/codex/054c-E/` (diabaikan Git). `node .playwright-mcp/codex/054c-E/check.mjs sebelum` 1 lulus, 0 gagal. `node .playwright-mcp/codex/054c-E/check.mjs selepas mini` 2 lulus, 0 gagal. Pemilih, set aktif selepas Mula Misi dan muatan GLB kurier sepadan dengan Realistik tanpa parameter dan Mini untuk `?watak=mini`.
 
