@@ -334,6 +334,7 @@ export function WarehouseBuilding() {
     return [walls, shelves, parcels];
   }, [width, depth, doorWidth, halfW, halfD]);
   const interior = useRef<Group>(null);
+  const entrance = useRef<Group>(null);
   const contents = useRef<Group>(null);
   useFrame(({ camera }) => {
     if (!contents.current) return;
@@ -347,6 +348,7 @@ export function WarehouseBuilding() {
       Math.abs(p.x - center.x) < halfW &&
       p.y < WALL_H
     );
+    if (entrance.current) entrance.current.visible = contents.current.visible;
   });
   const yardGroup = useRef<Group>(null);
   const near = useMemo(() => [center], [center]);
@@ -393,14 +395,16 @@ export function WarehouseBuilding() {
       <WarehouseRoof map={wall} />
 
       {/* Pintu gulung dibuka; ruang di bawahnya kekal boleh dilalui. */}
-      <mesh position={[0, 3.75, -halfD]}>
-        <boxGeometry args={[doorWidth, 1.5, WALL_T]} />
-        <meshStandardMaterial map={shutter} roughness={0.7} />
-      </mesh>
-      <mesh position={[0, WALL_H + 0.48, -halfD - 0.22]} rotation={[0, Math.PI, 0]}>
-        <planeGeometry args={[doorWidth + 2, 0.96]} />
-        <meshBasicMaterial map={sign} />
-      </mesh>
+      <group ref={entrance}>
+        <mesh position={[0, 3.75, -halfD]}>
+          <boxGeometry args={[doorWidth, 1.5, WALL_T]} />
+          <meshStandardMaterial map={shutter} roughness={0.7} />
+        </mesh>
+        <mesh position={[0, WALL_H + 0.48, -halfD - 0.22]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[doorWidth + 2, 0.96]} />
+          <meshBasicMaterial map={sign} />
+        </mesh>
+      </group>
       {/* Halaman (kon, kotak, van): tidak kelihatan dari jauh. */}
       <group ref={yardGroup}>
         <Suspense fallback={null}>

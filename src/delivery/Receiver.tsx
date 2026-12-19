@@ -118,6 +118,7 @@ export function Receiver() {
     <group>
       {previewSpots
         .filter((s) => {
+          if (handoverZone && s.id !== handoverZone) return false;
           if (s.id === handoverZone && activeHandover?.mood === "absent") return false;
           return shown.includes(s.id) || preview?.zone.id === s.id;
         })

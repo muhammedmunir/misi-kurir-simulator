@@ -193,16 +193,28 @@ export function SettingsPanel() {
           ]}
           onChange={(v) => updateSetting("graphicsPreset", v)}
         />
-        <SettingSelect
-          label="Hujan"
-          value={settings.rainMode}
-          options={[
-            { value: "auto", label: "Auto" },
-            { value: "on", label: "Sentiasa hujan" },
-            { value: "off", label: "Tiada hujan" },
-          ]}
-          onChange={setRainMode}
-        />
+        <section className="weather-settings" aria-labelledby="weather-title">
+          <div>
+            <h3 id="weather-title">Cuaca</h3>
+            <p>
+              {settings.rainMode === "auto"
+                ? "Hujan mengikut waktu permainan."
+                : settings.rainMode === "on"
+                  ? "Jalan sentiasa basah."
+                  : "Jalan kekal kering."}
+            </p>
+          </div>
+          <SettingSelect
+            label="Hujan"
+            value={settings.rainMode}
+            options={[
+              { value: "auto", label: "Auto" },
+              { value: "on", label: "Sentiasa hujan" },
+              { value: "off", label: "Tiada hujan" },
+            ]}
+            onChange={setRainMode}
+          />
+        </section>
         <SettingSelect
           label="Saiz Font"
           value={String(settings.fontScale)}

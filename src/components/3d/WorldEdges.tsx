@@ -10,14 +10,13 @@ import {
   SphereGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { PlacementModels, batchPlacements } from "./PlacementModels";
 import type { Placement } from "./city-blocks";
 import { ROAD_LINES, ROAD_WIDTH, WORLD_RING } from "./road-tiles";
 
 const edge = WORLD_RING + ROAD_WIDTH / 2;
 const noShadow = { noShadow: true };
 
-function edgePlacements() {
+export function edgePlacements() {
   const placements: Placement[] = [];
   function add(model: string, x: number, z: number, w: number, h: number, d: number, rotY = 0) {
     placements.push({ model, x, z, w, h, d, rotY, solid: false });
@@ -51,7 +50,7 @@ function edgePlacements() {
       place("road-sign-street", 3, 1.1, 2.1, 0.45);
     }
   }
-  return batchPlacements(placements);
+  return placements;
 }
 
 function paintGeometry(geometry: BufferGeometry, hex: string) {
@@ -190,8 +189,6 @@ function Palms() {
   );
 }
 
-const placements = edgePlacements();
-
 export function WorldEdges() {
   const terrain = useMemo(terrainGeometry, []);
   useEffect(() => () => terrain.dispose(), [terrain]);
@@ -201,7 +198,6 @@ export function WorldEdges() {
         <meshStandardMaterial vertexColors roughness={0.87} />
       </mesh>
       <Palms />
-      <PlacementModels data={placements} />
     </>
   );
 }

@@ -1,13 +1,11 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import type { Group } from "three";
 import { BufferAttribute, BufferGeometry, CanvasTexture, type InstancedMesh, Object3D, SRGBColorSpace } from "three";
-import { PlacementModels, batchPlacements } from "./PlacementModels";
 import { streetProps } from "./city-blocks";
 import { useNearVisibility } from "./near-visibility";
 import { powerLineSegments } from "./power-lines";
 
 const props = streetProps();
-const data = batchPlacements(props);
 const signs = props.filter(({ model }) => model.endsWith("/road-sign-street"));
 
 function StreetName({ text, parity, rows }: { text: string; parity: number; rows: { x: number; z: number }[] }) {
@@ -100,7 +98,6 @@ export function StreetProps() {
   );
   return (
     <>
-      <PlacementModels data={data} />
       <PowerLines />
       <StreetName text="Jalan Mawar 3" parity={0} rows={nameRows[0]} />
       <StreetName text="Lorong Cempaka" parity={1} rows={nameRows[1]} />
