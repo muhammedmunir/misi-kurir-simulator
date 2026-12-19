@@ -18,9 +18,21 @@ const files = Object.values(CHARACTER_SETS.quaternius.urls).map((u) => `public${
 
 // Pelan 038b (dipinda oleh perancang): pemilik meluluskan Kenney Mini Characters sebagai lalai (2026-12-06).
 // Quaternius kekal sebagai pilihan melalui ?watak=quaternius, jadi semakan aset di bawah dikekalkan.
+// Pelan 054c E (dipinda oleh perancang): pemilik mahu watak realistik seperti The Sims (2026-12-18),
+// set `realistik` menjadi lalai. Mini kekal sebagai pilihan melalui ?watak=mini.
 describe("set watak lalai", () => {
-  it("lalai = mini", () => {
-    expect(useCharacterSet.getState().id).toBe("mini");
+  it("lalai = realistik", () => {
+    expect(useCharacterSet.getState().id).toBe("realistik");
+  });
+
+  it("aset realistik ada dan setiap satu <= 600 KB", () => {
+    const urls = Object.values(CHARACTER_SETS.realistik.urls).map((u) => `public${u}`);
+    expect(urls.length).toBeGreaterThanOrEqual(3);
+    for (const f of urls) {
+      const n = readFileSync(f, "latin1").length;
+      expect(n).toBeGreaterThan(1000);
+      expect(n).toBeLessThanOrEqual(600 * 1024);
+    }
   });
 
   it("GLB Mini Characters wujud dan lesen CC0 Kenney disertakan", () => {
