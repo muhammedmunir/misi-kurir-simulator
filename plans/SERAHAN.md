@@ -72,6 +72,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | Desktop selepas (maksimum 3) |71|52|48|55|77|80|54|50|78|
 | Pixel 7 asal |48|47|43|47|51|51|45|45|52|
 | Pixel 7 selepas |30|25|23|27|27|29|23|24|28|
+2. SIAP selepas 99c3427. Konfigurasi produksi-051 kini menetapkan workers 1 dan retries 0. Log dua pekerja dahulu di 054c-19-f28a9be menunjukkan `tests/e2e/produksi.spec.ts:113` → `:91`, pemain sudah berjalan 29.24 dan 23.95 m dalam 40 s selepas gudang. Pada 1.91 m/s dan had simulasi 0.25 s/bingkai (player/frame.ts), perjalanan ini perlu kira-kira 2 FPS. Bukti menyokong persaingan SwiftShader, tanpa rekod FPS langsung bagi larian lama. Binaan Pages lulus, tiga larian berturut-turut 2/2 setiap satu.
 
 Semakan pelayar giliran 18 di `.playwright-mcp/codex/054c-E/` (diabaikan Git). `node .playwright-mcp/codex/054c-E/check.mjs sebelum` 1 lulus, 0 gagal. `node .playwright-mcp/codex/054c-E/check.mjs selepas mini` 2 lulus, 0 gagal. Pemilih, set aktif selepas Mula Misi dan muatan GLB kurier sepadan dengan Realistik tanpa parameter dan Mini untuk `?watak=mini`.
 
