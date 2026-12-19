@@ -80,8 +80,9 @@ function plate() {
   return parts;
 }
 
-export function buildScooter(paint: string, petrol: boolean, groundY = 0) {
+export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini = false) {
   const axleY = radius - VEHICLE_ROOT_Y + groundY;
+  const peg = mini ? SCOOTER_PEG : { x: 0.222, y: 0.269, z: 0.065 };
   const grip = SCOOTER_GRIP;
   const gz = grip.z - RIDER_STEER_PIVOT_Z;
   const seat = SCOOTER_SEAT;
@@ -134,12 +135,7 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0) {
       tube(axle, [side * 0.086, 0.32, -0.061], 0.025, trim),
       tube(axle, [side * 0.125, 0.715, -0.416], 0.018, chrome),
       tube([side * 0.13, 0.74, -0.58], [side * 0.13, 0.88, -0.66], 0.017, trim),
-      tube(
-        [side * 0.091, SCOOTER_PEG.y, SCOOTER_PEG.z],
-        [side * (SCOOTER_PEG.x + 0.046), SCOOTER_PEG.y, SCOOTER_PEG.z],
-        0.021,
-        tyre,
-      ),
+      tube([side * 0.091, peg.y, peg.z], [side * (peg.x + 0.046), peg.y, peg.z], 0.021, tyre),
       tube([side * 0.157, 0.647, -0.34], [side * 0.157, 0.741, -0.577], 0.01, chrome),
       block([side * 0.132, 0.701, -0.753], [0.032, 0.044, 0.056], "#f6a236"),
     );

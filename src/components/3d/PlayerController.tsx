@@ -18,7 +18,9 @@ import { CharacterGLB } from "./CharacterGLB";
 import { PlayerCar } from "./PlayerCar";
 import { ScooterGLB } from "./ScooterGLB";
 import { useCharacterSet } from "./character-style";
+import { cabin } from "./driving";
 import { BULK_BOX_SIZE } from "./parcel-pose";
+import { playerCarFit } from "./player-car-fit";
 import { pickCourierClip } from "./player/clip";
 import { MOTOR_START, MOTOR_Y, PLAYER_FRAME_PRIORITY } from "./player/constants";
 import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
@@ -63,6 +65,7 @@ export function PlayerController() {
   const activeId = useGameStateStore((s) => s.activeVehicleId);
   const bicycle = activeId === STARTER_VEHICLE_ID;
   const car = isCarLike(modelOf(activeId)?.kind);
+  const driver = useMemo(() => (car ? cabin(playerCarFit(activeId).model) : null), [activeId, car]);
   const riderOffset = riderOffsetFor(quaternius, bicycle, characterSet === "mini");
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
@@ -96,6 +99,7 @@ export function PlayerController() {
       quaternius,
       mini: characterSet === "mini",
       bicycle,
+      driver,
       crank: playerMutable.bicycleCrank,
     });
   };
@@ -191,19 +195,18 @@ export function PlayerController() {
             </>
           )}
           {/* Penunggang (postur duduk), disorok bila berjalan kaki. */}
-          {!car && (
-            <group ref={riderRef} name="rider" position={riderOffset} visible={false}>
-              <Suspense fallback={null}>
-                <CharacterGLB
-                  model="courier"
-                  look={look}
-                  pickClip={pickRiderClip}
-                  beforeAnimate={resetIK}
-                  afterAnimate={poseRiderFor}
-                />
-              </Suspense>
-            </group>
-          )}
+
+          <group ref={riderRef} name="rider" position={riderOffset} visible={false}>
+            <Suspense fallback={null}>
+              <CharacterGLB
+                model="courier"
+                look={look}
+                pickClip={pickRiderClip}
+                beforeAnimate={resetIK}
+                afterAnimate={poseRiderFor}
+              />
+            </Suspense>
+          </group>
         </group>
       </group>
     </>

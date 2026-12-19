@@ -2,6 +2,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
+import { useCharacterSet } from "./character-style";
 import { playerState } from "./player/world-state";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
 import { buildScooter } from "./scooter-geometry";
@@ -23,7 +24,8 @@ export function ScooterGLB() {
   const id = useGameStateStore((s) => s.activeVehicleId);
   const paint = BODY_PAINT[id] ?? "#17816d";
   const petrol = modelOf(id)?.energy === "petrol";
-  const geometry = useMemo(() => buildScooter(paint, petrol, VEHICLE_ROOT_Y), [paint, petrol]);
+  const mini = useCharacterSet((s) => s.id === "mini");
+  const geometry = useMemo(() => buildScooter(paint, petrol, VEHICLE_ROOT_Y, mini), [paint, petrol, mini]);
   const angle = useRef(0);
   const compile = useVehicleLights();
   useFrame((_, dt) => {

@@ -8,6 +8,7 @@ import {
   TorusGeometry,
 } from "three";
 import { trafficCarSize } from "./car-models";
+import { cabin } from "./driving";
 import {
   articulated,
   bevel,
@@ -76,7 +77,16 @@ function roadWheel(r: number, detail: boolean) {
 
 // Tepi bawah panel mengikut lengkung ruang tayar. Satu jalur menyambungkan
 // ambang pintu, bahu dan bonet supaya cahaya mengikut kontur yang sama.
-function fender(x: number, end: number, y: number, r: number, axles: number[], paint: string, side = 1) {
+function fender(
+  x: number,
+  end: number,
+  y: number,
+  r: number,
+  axles: number[],
+  paint: string,
+  side = 1,
+  opening?: [number, number],
+) {
   const stations = [
     [-end, 0.25],
     [-end + 0.12, 0.21],
@@ -91,6 +101,10 @@ function fender(x: number, end: number, y: number, r: number, axles: number[], p
     stations.push([z + arch + 0.026, 0.19]);
   }
   stations.push([end - 0.12, 0.21], [end, 0.25]);
+  if (opening) {
+    for (const z of opening) stations.push([z, 0.19]);
+    stations.sort((a, b) => a[0] - b[0]);
+  }
   const vertices: number[] = [];
   const indices: number[] = [];
   for (const [z, low] of stations) {
@@ -118,7 +132,8 @@ function fender(x: number, end: number, y: number, r: number, axles: number[], p
       top + 0.043,
       z,
     );
-    if (k) for (let i = k; i < k + 5; i++) indices.push(i - 6, i - 5, i, i, i - 5, i + 1);
+    const panels = opening && z > opening[0] && z <= opening[1] ? 4 : 5;
+    if (k) for (let i = k; i < k + panels; i++) indices.push(i - 6, i - 5, i, i, i - 5, i + 1);
   }
   // Tutup muka depan dan belakang hingga garis tengah bonet.
   for (const front of [false, true]) {
@@ -158,7 +173,7 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
   const axles = [-z + (truck ? 1.28 : 0.81), z - (truck ? 0.89 : 0.79)];
   const track = x - 0.109;
   const back = truck ? z - 2.06 : saloon ? -z + 0.86 : -z + 0.154;
-  const front = z - (truck ? 0.27 : van ? 0.565 : 1.03);
+  const { front, hip, seatZ, wheelY, wheelZ } = cabin(model);
   const roofBack = back + (saloon ? 0.65 : truck ? 0.127 : 0.31);
   const roofFront = front - (truck ? 0.43 : van ? 0.575 : 0.74);
   const roofWidth = x - (truck ? 0.108 : 0.174);
@@ -175,6 +190,8 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     ],
     [roofY, roofWidth, roofBack, roofFront, 0.092],
   ]);
+  // Kaca hanya pada sisi, tanpa penutup melintasi dada pemandu.
+  if (player && windows.index) windows.setIndex(Array.from(windows.index.array.slice(0, -36)));
   if (truck) {
     parts.push(
       bevel([0, 0.576, z - 0.252], [w - 0.166, 0.504, 0.5], paint, 0.047),
@@ -193,13 +210,18 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
         20,
       ),
     );
+    const nose = parts[parts.length - 1];
+    if (nose.index) nose.setIndex(Array.from(nose.index.array.slice(0, -54)));
     for (const axle of axles) parts.push(block([0, r, axle], [w - 0.3, 0.21, 0.21], trim));
   } else {
-    const panel = fender(x, z, y, r, axles, paint);
+    const opening: [number, number] | undefined = player
+      ? [axles[0] + r + 0.1, Math.min(front - 0.04, axles[1] - r - 0.09)]
+      : undefined;
+    const panel = fender(x, z, y, r, axles, paint, 1, opening);
     parts.push(
       panel,
-      fender(x, z, y, r, axles, paint, -1),
-      block([0, (y - 0.02) / 2, 0], [w - 0.48, y - 0.39, d - 0.26], trim),
+      fender(x, z, y, r, axles, paint, -1, opening),
+      block([0, 0.21, 0], [w - 0.48, 0.05, d - 0.26], trim),
     );
   }
   parts.push(
@@ -355,24 +377,21 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
           0.56,
         )
           .rotateX(-0.18)
-          .translate(s * 0.399, y + 0.12, front - 0.92),
-        oval(tyre, 0.146, 0.098, 0.084).translate(s * 0.399, y + 0.34, front - 0.96),
+          .translate(s * 0.399, hip + 0.19, seatZ - 0.15),
+        oval(tyre, 0.146, 0.098, 0.084).translate(s * 0.399, hip + 0.48, seatZ - 0.207),
       );
     }
     parts.push(
-      block([0, y, front - 0.16], [w - 0.32, 0.105, 0.37], trim),
-      block([0, y, (front + back) / 2], [w - 0.195, 0.014, front - back - 0.059], trim),
-      tube([-0.396, y + 0.129, front - 0.491], [-0.396, y, front - 0.26], 0.039, trim),
+      block([0, y, front - 0.096], [w - 0.32, 0.105, 0.213], trim),
+      ...[-1, 1].map((s) => bevel([s * 0.399, hip - 0.122, seatZ + 0.089], [0.46, 0.112, 0.47], trim, 0.045)),
+      tube([-0.396, wheelY, wheelZ], [-0.396, y, front - 0.26], 0.039, trim),
     );
   }
   const steering = player ? articulated(parts, [steeringWheel()]) : null;
   const matrix = new Matrix4();
   const tilt = new Matrix4().makeRotationX(0.49);
   function steer(angle: number) {
-    matrix
-      .makeRotationZ(angle)
-      .premultiply(tilt)
-      .setPosition(-0.396, y + 0.129, front - 0.491);
+    matrix.makeRotationZ(angle).premultiply(tilt).setPosition(-0.396, wheelY, wheelZ);
     steering?.pose(0, matrix);
   }
   steer(0);

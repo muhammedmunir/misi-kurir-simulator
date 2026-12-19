@@ -159,6 +159,8 @@ export function stepTransition(dt: number): TransitionFrame {
     s.transitionPosition.lerpVectors(mounting ? active.side : active.start, active.end, progress);
   }
   s.seatBlend = mounting ? progress : 1 - progress;
+  // Rendahkan badan dahulu sebelum melintasi ambang pintu.
+  if (isCar()) s.seatBlend = motorTransitionProgress(s.seatBlend, 0.52);
   const turn = motorTransitionProgress(active.elapsed, approachTime || duration / 2);
   s.transitionHeading = mounting ? s.viewYaw + angleDelta(s.motor.heading, s.viewYaw) * turn : s.motor.heading;
   s.lastThrottle = 0;
