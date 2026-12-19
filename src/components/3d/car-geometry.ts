@@ -9,6 +9,7 @@ import {
 } from "three";
 import { trafficCarSize } from "./car-models";
 import { cabin } from "./driving";
+import { bakeShade, vehicleFinish } from "./finishes";
 import {
   articulated,
   bevel,
@@ -395,7 +396,15 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     steering?.pose(0, matrix);
   }
   steer(0);
-  return { body: steering?.geometry ?? merge(parts), windows, wheel: roadWheel(r, player), steer, r, track, axles };
+  return {
+    body: steering ? bakeShade(steering.geometry, true) : merge(parts),
+    windows,
+    wheel: roadWheel(r, player),
+    steer,
+    r,
+    track,
+    axles,
+  };
 }
 
 // Semua roda dan lampu satu jenis trafik berada dalam kelompok badan yang sama.
@@ -405,7 +414,7 @@ export function trafficModel(model: string, capacity: number, map?: Texture | nu
   const parts = [body, windows];
   for (const z of axles) for (const side of [-1, 1]) parts.push(wheel.clone().translate(side * track, r, z));
   wheel.dispose();
-  const geometry = merge(parts);
+  const geometry = bakeShade(merge(parts), true);
   const pivot = new Float32Array(geometry.attributes.position.count * 2);
   let offset = body.attributes.position.count + windows.attributes.position.count;
   for (const z of axles)
@@ -419,6 +428,7 @@ export function trafficModel(model: string, capacity: number, map?: Texture | nu
   geometry.setAttribute("motion", motion);
   const material = new MeshStandardMaterial({ map: map ?? null, vertexColors: true, roughness: 0.46, metalness: 0.08 });
   material.onBeforeCompile = (shader) => {
+    vehicleFinish(shader);
     shader.vertexShader = `attribute vec2 axle, motion;
  attribute float lamp;
  varying float stopLight;

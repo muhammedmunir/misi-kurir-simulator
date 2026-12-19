@@ -3,6 +3,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { useCharacterSet } from "./character-style";
+import { vehicleFinish } from "./finishes";
 import { playerState } from "./player/world-state";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
 import { buildScooter } from "./scooter-geometry";
@@ -27,7 +28,11 @@ export function ScooterGLB() {
   const mini = useCharacterSet((s) => s.id === "mini");
   const geometry = useMemo(() => buildScooter(paint, petrol, VEHICLE_ROOT_Y, mini), [paint, petrol, mini]);
   const angle = useRef(0);
-  const compile = useVehicleLights();
+  const lights = useVehicleLights();
+  function compile(s: Parameters<typeof lights>[0]) {
+    lights(s);
+    vehicleFinish(s);
+  }
   useFrame((_, dt) => {
     const speed = playerState.getSpeed();
     if (!isScooterRidden() || !speed) return;

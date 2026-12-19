@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { type InstancedMesh, type Mesh, type MeshStandardMaterial, Object3D } from "three";
 import { buildCar } from "./car-geometry";
 import { cabin } from "./driving";
+import { vehicleFinish } from "./finishes";
 import { carFitModelUrl, playerCarFit } from "./player-car-fit";
 import { playerMutable } from "./player/state";
 import { playerState } from "./player/world-state";
@@ -46,6 +47,7 @@ export function PlayerCar() {
   }
   function compile(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
     lights(shader);
+    vehicleFinish(shader);
     openDoor(shader);
   }
   useEffect(

@@ -155,6 +155,7 @@ export interface GameSettings {
   musicVolume: number;
   sfxVolume: number;
   ambientVolume: number;
+  bloom?: boolean;
   graphicsPreset: "low" | "medium" | "high";
   shadowQuality: "none" | "low" | "medium" | "high";
   textureQuality: "low" | "medium" | "high";

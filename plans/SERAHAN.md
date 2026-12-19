@@ -38,7 +38,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-055 D dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
+055 E dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
 
 | Giliran | Langkah | Status |
 |---|---|---|
@@ -67,7 +67,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 22 | 055 B: animasi tunggang dan pandu (Codex) | SIAP. Lihat catatan 055 B. |
 | 23 | 055 C: bangunan (Codex) | SIAP. Lihat catatan 055 C. |
 | 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | SIAP. Lihat catatan 055 D. |
-| 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | BELUM |
+| 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | SIAP. Lihat catatan 055 E. |
 | 26 | 055 F: gate penuh | BELUM |
 
 ### 055 A2 - licinkan panel kenderaan dan bentuk gerbang roda
@@ -95,6 +95,12 @@ Bukti tempatan di .playwright-mcp/codex/055-C/.
 Pokok hujan 392, palma dan kelapa 356, tiang utiliti dengan rumpun 388, lampu 148, tong 284, papan dengan bangku dan peti surat 244. Satu panggilan setiap kelompok. Palma pinggir dua kelompok menjadi satu. Kerb condong, longkang dan lurang dalam shader jubin. 33/33 ujian, 7/7 diulang, tsc dan Biome lulus. Sebelum lihat C. Selepas desktop 63/44/44/50/67/69/49/46/70/74, Pixel 31/24/23/27/27/30/25/25/29/58. Sampel sebelum kemasan kanopi terakhir. Selepas pembetulan warna dan pemulihan bilangan instans penuh ketika susun semula, tangkapan selepas D juga menjadi sebelum E. Tepi kanopi dekat masih bersegi. Gambar jalan dan taman berpasangan, tambahan bangku dan pokok hujan.
 
 Bukti tempatan di .playwright-mcp/codex/055-D/.
+
+### 055 E - seimbangkan bahan, bayang dan pendar malam
+
+PBR berbeza mengikut kemasan, teduhan sentuhan dan permukaan bawah dibakar sebagai anggaran AO, normal plaster 64? dengan mip 21844 bait. ACES, pendedahan dan bayang sejajar texel. Pendar lampu malam dalam Tetapan, satu pas 2 segi tiga pada penunjuk halus apabila lampu menyala kecuali grafik Rendah atau lebih 2,073,600 piksel fizikal. Tekstur sementara 3.52 MiB pada 1280?720, jumlah puncak 7.94 MiB pada 1080p. Pixel tiada pas itu. 46 ujian fokus, tsc dan Biome lulus. Perbandingan malam desktop akhir 35 hidup dan 34 mati. Bintik kaca dibetulkan dengan membundarkan ID bahan. Kamera malam masih gelap di luar kolam cahaya. Sebelum lihat D. Selepas desktop 66/45/45/50/67/68/51/45/69/75, Pixel 32/24/23/27/27/30/26/25/28/57, landskap 64. Sampel sebelum pembundaran ID yang tidak menukar geometri. Semua galeri index.html.
+
+Bukti tempatan di .playwright-mcp/codex/055-E/.
 
 ### 055 A — kenderaan, 2026-12-19
 

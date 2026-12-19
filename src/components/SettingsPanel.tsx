@@ -21,6 +21,8 @@ function SettingToggle({ label, value, onChange }: { label: string; value: boole
       <span style={{ fontSize: "15px", color: "#e8e8f0" }}>{label}</span>
       <button
         type="button"
+        aria-label={label}
+        aria-pressed={value}
         onClick={() => onChange(!value)}
         style={{
           width: "48px",
@@ -193,6 +195,13 @@ export function SettingsPanel() {
           ]}
           onChange={(v) => updateSetting("graphicsPreset", v)}
         />
+        {!window.matchMedia?.("(pointer: coarse)").matches && (
+          <SettingToggle
+            label="Pendar lampu malam"
+            value={settings.bloom !== false}
+            onChange={(v) => updateSetting("bloom", v)}
+          />
+        )}
         <section className="weather-settings" aria-labelledby="weather-title">
           <div>
             <h3 id="weather-title">Cuaca</h3>

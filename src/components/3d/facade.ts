@@ -7,6 +7,7 @@ import {
   MeshStandardMaterial,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { bakeShade, grainNormals } from "./finishes";
 import { commercialBuildingSize, suburbanBuildingSize } from "./kenney-building-size";
 import type { MergedModel } from "./merged-model";
 
@@ -32,29 +33,43 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
       "#include <begin_vertex>",
       `#include <begin_vertex>
  localWall=position;
+ vNormalMapUv=vec2(dot(position.xz,abs(normal.x)>.5?vec2(0.,1.):vec2(1.,0.)),position.y+abs(normal.y)*position.z)*1.13;
  finishId=uv.x;
  lotHue=fract(dot(instanceMatrix[3].xz,vec2(.2871,.4197)));`,
+    );
+  s.fragmentShader = s.fragmentShader
+    .replace(
+      "#include <roughnessmap_fragment>",
+      `#include <roughnessmap_fragment>
+  roughnessFactor=surfaceId==4.?.17:surfaceId==5.?.46:surfaceId==3.?.68:.87;`,
+    )
+    .replace(
+      "#include <metalnessmap_fragment>",
+      `#include <metalnessmap_fragment>
+  metalnessFactor=surfaceId==5.?.61:0.;`,
     );
   s.fragmentShader = `${vars}uniform float facadeNight;\n${s.fragmentShader.replace(
     "#include <color_fragment>",
     `#include <color_fragment>
+ // Bundarkan interpolasi perspektif sebelum membandingkan ID bahan.
+ float surfaceId=floor(finishId+.5);
  vec2 p=vec2(localWall.x+localWall.z,localWall.y);
  vec2 pixel=fwidth(p);
  float wear=fract(52.982*fract(dot(floor(p*46.),vec2(.06711,.005837))));
- if(finishId==1.){
+ if(surfaceId==1.){
  diffuseColor.rgb*=mix(vec3(.46,.79,.88),vec3(1.,.81,.66),lotHue);
  diffuseColor.rgb*=.98+.04*wear-.115*exp(-.92*p.y)*(1.+.36*sin(7.*p.x));
- }else if(finishId==2.){
+ }else if(surfaceId==2.){
  vec2 brick=fract(p*vec2(3.7,9.)+vec2(.5*floor(p.y*9.),0.));
  float seam=step(min(brick.x*2.,brick.y),.085)*(1.-smoothstep(.02,.10,pixel.y));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.53,.47,.39),seam);
- }else if(finishId==3.){
+ }else if(surfaceId==3.){
  diffuseColor.rgb*=mix(vec3(.32,.65,.94),vec3(1.,.88,.74),smoothstep(.2,.43,lotHue));
  diffuseColor.rgb*=.84+.13*cos(32.*p.x)-.19*step(.87,fract(p.y*7.));
- }else if(finishId==4.){
+ }else if(surfaceId==4.){
  diffuseColor.rgb*=.78+.28*fract(p.y*.67);
  totalEmissiveRadiance+=vec3(.58,.31,.115)*facadeNight*step(.51,fract(lotHue+floor(p.y/3.)*.34));
- }else if(finishId==5.) diffuseColor.rgb*=.87+.13*cos(32.*p.x);
+ }else if(surfaceId==5.) diffuseColor.rgb*=.87+.13*cos(32.*p.x);
  `,
   )}`;
 }
@@ -244,8 +259,9 @@ export function facade(model: string): MergedModel {
   for (let i = -2; i <= 2; i++) box(acX - 0.101, acY + i * 0.068, acZ + 0.19, 0.401, 0.023, 0.018, white);
   const geometry = mergeGeometries(parts);
   for (const part of parts) part.dispose();
+  bakeShade(geometry);
   geometry.computeBoundingBox();
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.87 });
+  const material = new MeshStandardMaterial({ vertexColors: true, normalMap: grainNormals, roughness: 0.87 });
   material.onBeforeCompile = facadeShader;
   if (!geometry.boundingBox) throw new Error(model);
   return { material, geometry, box: geometry.boundingBox };

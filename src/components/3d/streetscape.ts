@@ -184,7 +184,11 @@ export function streetscape(kind: string): MergedModel {
   const geometry = mergeGeometries(parts);
   for (const part of parts) part.dispose();
   geometry.computeBoundingBox();
-  const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.86 });
+  const material = new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: isTree ? 0.81 : 0.58,
+    metalness: kind === "light-square" ? 0.56 : 0.02,
+  });
   if (isTree && kind !== "tree-large") material.side = DoubleSide;
   if (isTree || kind === "electricity-pole") material.onBeforeCompile = vegetation;
   const box3 = geometry.boundingBox ?? new Box3();

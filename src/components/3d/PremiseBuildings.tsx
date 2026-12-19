@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useOccludedInstances } from "./camera-occlusion";
+import { bakeShade, grainNormals } from "./finishes";
 import type { destinationHouses } from "./kenney-building-model";
 import type { MergedModel } from "./merged-model";
 
@@ -50,11 +51,17 @@ function workshop(h: Address): MergedModel {
   add(h.w + 0.44, 0.18, h.d + 0.52, 0, h.h, 0, "#485658");
   const geometry = mergeGeometries(parts);
   for (const part of parts) part.dispose();
+  bakeShade(geometry);
   geometry.computeBoundingBox();
   return {
     geometry,
     box: geometry.boundingBox ?? new THREE.Box3(),
-    material: new THREE.MeshStandardMaterial({ vertexColors: true }),
+    material: new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      normalMap: grainNormals,
+      roughness: 0.66,
+      metalness: 0.19,
+    }),
   };
 }
 
