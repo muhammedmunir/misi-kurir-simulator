@@ -60,11 +60,44 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 16 | 054c C: set watak "realistik" (Codex) | SIAP 054c-C ? B 31ea85a. 53/53 unit, tsc dan semakan pelayar pemilih, serah terima, basikal, motor dan kereta lulus. Mini masih lalai. |
 | 17 | 054c D: pejalan kaki realistik (Codex) | SIAP 054c-D ? C ac43913. Indeks LOD dibetulkan, enam rupa dalam satu InstancedMesh dan satu mesh bayang. 59/59 unit, tsc, Biome, 2/2 regresi desktop lulus. Semakan Realistik 24 pejalan kaki, maksimum sampel desktop 73 dan Pixel 7 59 draw call. Berhenti sebelum E. |
 | 18 | 054c E: kontrak dan set lalai | SIAP. Kontrak 032 oleh perancang (f7e62e5). Lalai kini `realistik`. `npx vitest run src/__contract__/032-watak-quaternius.test.ts` sebelum 5 lulus, 1 gagal, selepas 6 lulus, 0 gagal. |
-| 19 | 053 H + 054c: gate penuh | BELUM. Perancang pin 6 kontrak e2e khusus rig Mini ke `?watak=mini` (basikal-gaya, kamera-watak, pilih-watak, pukal-kemas, skala-mini, watak-mini-kadar); desktop 18 lulus, 1 langkau. Sambung gate penuh tanpa --max-failures. |
+| 19 | 053 H + 054c: gate penuh | GAGAL selepas f28a9be. Semua profil selesai. Desktop 105 lulus, 4 gagal, 17 langkau. Pixel 7 90 lulus, 4 gagal, 32 langkau. Dua fail kontrak masih menjangka Mini. Pages 1/2 serentak, 2/2 bersiri. Online-tempatan 11/11. |
 
 Semakan pelayar giliran 18 di `.playwright-mcp/codex/054c-E/` (diabaikan Git). `node .playwright-mcp/codex/054c-E/check.mjs sebelum` 1 lulus, 0 gagal. `node .playwright-mcp/codex/054c-E/check.mjs selepas mini` 2 lulus, 0 gagal. Pemilih, set aktif selepas Mula Misi dan muatan GLB kurier sepadan dengan Realistik tanpa parameter dan Mini untuk `?watak=mini`.
 
-### Giliran 19 — sambungan selepas c05c5eb
+### Giliran 19 — gate penuh selepas f28a9be
+
+Semua profil selesai, tanpa had bilangan kegagalan. Log PowerShell dan bukti Playwright di `.playwright-mcp/codex/054c-19-f28a9be/` dan subfolder `ulang/`. Angka dalam jadual mengikut urutan **lulus / gagal / langkau**. Setiap profil utama dijalankan berasingan, desktop dahulu. Tiada perubahan pada kontrak, had atau konfigurasi gate.
+
+| Arahan | Larian awal | Selepas pembaikan |
+|---|---|---|
+| `npx playwright test --project=desktop-chrome --workers=1 --retries=0` | 102 / 6 / 17 | 105 / 4 / 17 |
+| `npx playwright test --project=pixel-7 --workers=1 --retries=0` | 87 / 6 / 32 | 90 / 4 / 32 |
+| `$env:VITE_BASE_PATH='/misi-kurir-simulator/'; npm run build` | exit 0 | exit 0 |
+| `npx playwright test --config=.playwright-mcp/produksi-051.config.ts` | desktop 0 / 1 / 0, Pixel 7 1 / 0 / 0 | desktop 0 / 1 / 0, Pixel 7 1 / 0 / 0 |
+| `npx playwright test --config=.playwright-mcp/produksi-051.config.ts --workers=1 --retries=0` | — | desktop 1 / 0 / 0, Pixel 7 1 / 0 / 0 |
+| `npm run test:online-tempatan` | 11 / 0 / 0 | 11 / 0 / 0 |
+
+**Kegagalan kontrak yang kekal pada kedua-dua profil**
+
+- `tests/contract/e2e/pejalan-kaki.spec.ts:147:1`, semakan `:184:73`. `Error: zone-delivery-1: tongkat lengan. expect(received).toBeLessThan(expected) Expected: < 626 Received: 6144`. Angka 626 merujuk badan Mini `character-female-a` asal. Penerima Realistik mempunyai 6144 segi tiga. Bilangan ini dalam bajet 054c (8000) dan ujian lama tidak dapat menentukan sama ada tongkat lengan wujud pada model baharu.
+- `tests/contract/e2e/pilih-watak-kemas.spec.ts:65:3`, semakan `:76:74`. Tiga kes gagal pada setiap profil, iaitu desktop 1280×720, potret 412×915 dan landskap 823×309. Ketiga-tiganya memberi `Error: expect(received).not.toBeNull() Received: null. Timeout 30000ms exceeded while waiting on the predicate`. Baris 67 membuka `/?touch=1` tanpa memilih Mini. Baris 72–73 mencari nama model Mini `character-worker` dan `character-female-a`. Carian pertama gagal sebelum ukuran bingkai Realistik dibuat.
+
+**Kegagalan awal dan pembaikan**
+
+- Kod dev di sebalik `tests/contract/e2e/laju-guni-premis.spec.ts:133:1`, semakan `:140:23` pada kedua-dua profil. `expect(received).toBe(expected) Expected: "stack" Received: undefined`. `readCarryInfo()` hanya mengenali tulang Mini. `prepareCarry()` juga menukar set kepada Mini semasa ujian sudah berjalan. Kini bacaan menggunakan pemetaan tulang set aktif dan penyediaan parsel mengekalkan set tersebut. Kedua-dua profil lulus selepas pembaikan.
+- Ujian biasa `tests/e2e/pilihan-watak.spec.ts:36:1`, baris asal `:37:21` pada kedua-dua profil. `Error: page.waitForResponse: Test timeout of 90000ms exceeded.` Ujian masih menunggu kurier Mini tanpa parameter. Kini ia mengesahkan muatan GET kurier Realistik tanpa memuat set lain. Pilihan Mini kekal diuji. Kes tambahan `?watak=realistik` menjadikan jumlah 126 bagi setiap profil.
+- Pages desktop `tests/e2e/produksi.spec.ts:113:3` dalam `move` di `:91:10`. `Laluan z=40`, `Expected: <= 1.2 Received: 10.114660792591394`, `Timeout 40000ms exceeded while waiting on the predicate`. Dua pekerja berjalan serentak. Pada larian kedua baki 15.154960237669982 m. Dengan binaan sama dan satu pekerja, kedua-dua profil lulus tanpa mengubah had. Kegagalan hanya diperhatikan semasa larian serentak. Beban SwiftShader mungkin menyumbang tetapi punca tepat belum disahkan. Tiada perubahan kepada kod pergerakan atau ujian produksi.
+
+**Semakan selepas perubahan kod**
+
+- `npx playwright test --project=desktop-chrome --workers=1 --retries=0 tests/contract/e2e/laju-guni-premis.spec.ts:133 tests/e2e/pilihan-watak.spec.ts` selepas pembaikan pemetaan sahaja, 6 / 1 / 0. Ralat `stack` yang sama di baris 140. Selepas membuang pertukaran set paksa, `npx playwright test --project=desktop-chrome --workers=1 --retries=0 tests/contract/e2e/laju-guni-premis.spec.ts:133` 1 / 0 / 0.
+- Dua pusingan semakan, satu selepas setiap perubahan kod dev. Setiap pusingan menjalankan `npx tsc --noEmit`, `npm run typecheck:server` dan `npx biome check src/ server/` (semua exit 0, Biome 312 fail dan 3 info). `npm test` dua kali setiap pusingan, keempat-empat larian 1191 / 0 / 0 dalam 120 fail. `npx --yes knip@6.44.1` kedua-dua kali exit 1 dengan garis dasar 2/1/11/5/12 dan tiada tambahan.
+- `npx biome format --write tests/e2e/pilihan-watak.spec.ts` memformat satu fail. `npx biome check tests/e2e/pilihan-watak.spec.ts` exit 0 dengan dua info log konsol.
+- `npx playwright test --config=.playwright-mcp/codex/054c-19-f28a9be/capture.config.ts --workers=1 --retries=0` bagi 053 H. Desktop 1 / 0 / 2, Pixel 7 2 / 0 / 1 (langkau saiz yang tidak sepadan dengan profil). 30 PNG diperbaharui di `.playwright-mcp/053/`. Sampel draw call pam minyak Pixel 7 pada 412×915 ialah 66 dan pada 823×309 ialah 73 (had 80). Zon 6 desktop dalam `render-budget-serah.spec.ts` mencatat 98 pada larian awal dan 102 pada ulangan (had 110).
+
+Berhenti untuk semakan perancang bagi dua fail kontrak di atas dan keputusan Pages serentak. Jangan merge atau push.
+
+### Giliran 19 — rekod terdahulu selepas c05c5eb (basikal selesai dalam f28a9be)
 
 Cabang `c9/053-stesen` pada d034db9. Log di `.playwright-mcp/codex/054c-19/`. Tiada kod, kontrak atau had ujian diubah.
 

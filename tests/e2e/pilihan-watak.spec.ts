@@ -5,9 +5,8 @@ test.beforeEach(async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 640, height: 360 });
 });
 
-// Pelan 038b: Mini Characters ialah set lalai. Kurier = character-worker.glb; penerima
-// memakai character-female-a.glb dan character-male-a.glb.
 const SETS = {
+  realistik: { directory: "realistik", file: "courier.glb" },
   mini: { directory: "mini-characters", file: "character-worker.glb" },
   quaternius: { directory: "quaternius", file: "courier.glb" },
   asal: { directory: "mixamo", file: "courier.glb" },
@@ -32,24 +31,23 @@ for (const set of Object.keys(SETS) as (keyof typeof SETS)[]) {
   });
 }
 
-// Pelan 038b: tanpa parameter URL, permainan mesti memuat aset Mini — dan bukan Quaternius.
-test("tanpa parameter URL: lalai memuat Mini, bukan Quaternius", async ({ page }) => {
-  const mini = page.waitForResponse((r) => r.url().endsWith("/models/mini-characters/character-worker.glb"));
-  const quaternius: string[] = [];
+test("tanpa parameter watak, permainan memuat kurier Realistik sahaja", async ({ page }) => {
+  const courier = page.waitForResponse(
+    (r) => r.request().method() === "GET" && r.url().endsWith("/models/realistik/courier.glb"),
+  );
+  const otherSets: string[] = [];
   page.on("response", (r) => {
-    if (r.url().includes("/models/quaternius/")) quaternius.push(r.url());
+    if (/\/models\/(mini-characters|quaternius|mixamo)\//.test(r.url())) otherSets.push(r.url());
   });
   await page.goto("/?touch=0");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Lalai");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  expect((await mini).ok()).toBe(true);
+  expect((await courier).ok()).toBe(true);
   await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
-  expect(quaternius, "set bukan lalai tidak boleh dimuat").toEqual([]);
+  expect(otherSets, "set bukan lalai tidak boleh dimuat").toEqual([]);
 });
 
-// Preload mesti ikut set yang dipilih, bukan DEFAULT_CHARACTER_SET: ?watak=quaternius tidak boleh
-// menarik 3 GLB Mini yang tidak akan dipaparkan.
 test("preload hanya memuat set yang dipilih", async ({ page }) => {
   const requested: string[] = [];
   page.on("request", (r) => {
@@ -62,8 +60,8 @@ test("preload hanya memuat set yang dipilih", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
   console.log(`[preload quaternius] ${JSON.stringify([...new Set(requested)].sort())}`);
   expect(
-    requested.filter((u) => u.startsWith("mini-characters/")),
-    "aset lalai tidak boleh dimuat",
+    requested.filter((u) => u.startsWith("mini-characters/") || u.startsWith("realistik/")),
+    "aset Mini dan Realistik tidak boleh dimuat",
   ).toEqual([]);
   expect(
     requested.some((u) => u.startsWith("quaternius/")),

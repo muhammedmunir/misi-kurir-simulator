@@ -622,7 +622,6 @@ export function createTestApi(): MksTestApi {
       const delivery = useDeliveryStore.getState();
       const zone = delivery.zones.find((z) => z.id === "zone-delivery-4");
       if (!zone) throw new Error("Alamat ujian parsel tidak wujud");
-      api.setCharacterSet("mini");
       const pos = zone.position;
       restoreWorld({ pos, onFoot: true, motor: { ...MOTOR_START, heading: 0 } });
       const now = Date.now();
