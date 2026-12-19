@@ -34,7 +34,7 @@ type Extra = { prepareBulkCarry(): void; bulkGrip(): Grip };
 const grip = (page: Page) => page.evaluate(() => (window as unknown as { __mks: Extra }).__mks.bulkGrip());
 
 async function start(page: Page) {
-  await page.goto("/?touch=0");
+  await page.goto("/?watak=mini&touch=0");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Pukal");
   await page.getByRole("button", { name: "Mula Misi" }).click();

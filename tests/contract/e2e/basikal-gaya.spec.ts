@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }, info) => {
       checkDCE: () => {},
     };
   });
-  await page.goto("/?touch=0");
+  await page.goto("/?watak=mini&touch=0");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Basikal Gaya");
   await page.getByRole("button", { name: "Mula Misi" }).click();

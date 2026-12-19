@@ -22,7 +22,7 @@ const state = (page: Page) => page.evaluate(() => window.__mks?.state());
 
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(isMobile, "papan kekunci: desktop sahaja (ukuran skala sama pada kedua-dua profil)");
-  await page.goto("/?touch=0");
+  await page.goto("/?watak=mini&touch=0");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Skala");
   await page.getByRole("button", { name: "Mula Misi" }).click();

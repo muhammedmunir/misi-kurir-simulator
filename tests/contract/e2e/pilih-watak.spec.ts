@@ -141,7 +141,7 @@ test("Permainan Baru: lalai lelaki biru, pilihan berlabel dan boleh disentuh, pr
 }, info) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto(`/?touch=${isMobile ? 1 : 0}`);
+  await page.goto(`/?watak=mini&touch=${isMobile ? 1 : 0}`);
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await expect(radio(page, "Watak", "Lelaki")).toBeChecked();
   await expect(radio(page, "Warna seragam", "Biru")).toBeChecked();
@@ -171,7 +171,7 @@ test("Permainan Baru: lalai lelaki biru, pilihan berlabel dan boleh disentuh, pr
 });
 
 test("pilihan sampai ke dunia, kekal selepas muat semula, dan boleh ditukar di Tetapan", async ({ page, isMobile }) => {
-  await page.goto(`/?touch=${isMobile ? 1 : 0}`);
+  await page.goto(`/?watak=mini&touch=${isMobile ? 1 : 0}`);
   await newGame(page, "Perempuan", "Merah");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await inWorld(page);
@@ -195,7 +195,7 @@ test("pilihan sampai ke dunia, kekal selepas muat semula, dan boleh ditukar di T
 
 test("kurier perempuan: kaki di pedal, kasut tidak menunduk, tangan memegang parsel", async ({ page, isMobile }) => {
   test.skip(isMobile, "papan kekunci: desktop sahaja");
-  await page.goto("/?touch=0");
+  await page.goto("/?watak=mini&touch=0");
   await newGame(page, "Perempuan", "Biru");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await inWorld(page);
@@ -242,7 +242,7 @@ test("kurier perempuan: kaki di pedal, kasut tidak menunduk, tangan memegang par
 
 test("online: 3 pemain terdekat yang berjalan kaki memakai watak masing-masing dalam bajet", async ({ page }, info) => {
   const budget = info.project.name === "pixel-7" ? 80 : 110;
-  await page.goto(info.project.name === "pixel-7" ? "/?touch=1" : "/");
+  await page.goto(info.project.name === "pixel-7" ? "/?watak=mini&touch=1" : "/?watak=mini");
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
   await api(page, (a) => a.onlineDemo(7, "kaki"));
   await expect(page.locator("canvas[data-engine]")).toBeVisible({ timeout: 30_000 });
