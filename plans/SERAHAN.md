@@ -60,11 +60,31 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 16 | 054c C: set watak "realistik" (Codex) | SIAP 054c-C ? B 31ea85a. 53/53 unit, tsc dan semakan pelayar pemilih, serah terima, basikal, motor dan kereta lulus. Mini masih lalai. |
 | 17 | 054c D: pejalan kaki realistik (Codex) | SIAP 054c-D ? C ac43913. Indeks LOD dibetulkan, enam rupa dalam satu InstancedMesh dan satu mesh bayang. 59/59 unit, tsc, Biome, 2/2 regresi desktop lulus. Semakan Realistik 24 pejalan kaki, maksimum sampel desktop 73 dan Pixel 7 59 draw call. Berhenti sebelum E. |
 | 18 | 054c E: kontrak dan set lalai | SIAP. Kontrak 032 oleh perancang (f7e62e5). Lalai kini `realistik`. `npx vitest run src/__contract__/032-watak-quaternius.test.ts` sebelum 5 lulus, 1 gagal, selepas 6 lulus, 0 gagal. |
-| 19 | 053 H + 054c: gate penuh | BELUM. Penghalang dibuang perancang c05c5eb (lesen meshoptimizer dalam kontrak 005); kontrak 668/668 lulus. Sambung gate penuh. |
+| 19 | 053 H + 054c: gate penuh | TERHALANG pada kontrak Mini `basikal-gaya.spec.ts:116` selepas c05c5eb. Unit 1191/1191 dua kali. Desktop 1 lulus, 1 gagal, 123 belum dijalankan. Tunggu semakan perancang. |
 
 Semakan pelayar giliran 18 di `.playwright-mcp/codex/054c-E/` (diabaikan Git). `node .playwright-mcp/codex/054c-E/check.mjs sebelum` 1 lulus, 0 gagal. `node .playwright-mcp/codex/054c-E/check.mjs selepas mini` 2 lulus, 0 gagal. Pemilih, set aktif selepas Mula Misi dan muatan GLB kurier sepadan dengan Realistik tanpa parameter dan Mini untuk `?watak=mini`.
 
-### Giliran 19 — berhenti untuk semakan perancang
+### Giliran 19 — sambungan selepas c05c5eb
+
+Cabang `c9/053-stesen` pada d034db9. Log di `.playwright-mcp/codex/054c-19/`. Tiada kod, kontrak atau had ujian diubah.
+
+| Arahan | Keputusan |
+|---|---|
+| `npx tsc --noEmit` | 1 lulus, 0 gagal |
+| `npm run typecheck:server` | 1 lulus, 0 gagal |
+| `npx biome check src/ server/` | 312 fail diperiksa, 0 gagal, 3 info sedia ada |
+| `npm test` larian 1 | 1191 lulus, 0 gagal (120 fail) |
+| `npm test` larian 2 | 1191 lulus, 0 gagal (120 fail) |
+| `npx --yes knip@6.44.1` | exit 1, sepadan garis dasar 2/1/11/5/12, 0 tambahan |
+| `npx playwright test --project=desktop-chrome --workers=1 --retries=0 --max-failures=1` | 125 dipilih, 1 lulus, 1 gagal, 123 tidak dijalankan. Exit 1. Playwright berhenti pada kegagalan pertama untuk semakan punca. |
+
+**Kontrak Mini.** `tests/contract/e2e/basikal-gaya.spec.ts:52:1` gagal dalam `page.evaluate` di `:72:20`. Baris 116 membaca `rider.getObjectByName("kasut-1").parent.parent`. Ralat sebenar dalam `desktop.log` ialah `Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'parent')`.
+
+Baris 43 membuka `/?touch=0` tanpa memilih Mini. Watak lalai Realistik menggunakan `ankle1` dan `ankle-1` (disahkan dalam GLB kurier). Hanya rangka Mini menambah `kasut-1` dan `kasut--1` dalam `src/components/3d/mini-courier-rig.ts:59`. Carian baris 116 mengembalikan `undefined` sebelum ukuran kayuhan bermula.
+
+Berhenti untuk semakan perancang mengikut arahan pemilik. Baki desktop, pixel-7, binaan dan ujian Pages, online-tempatan serta tangkapan dan ukuran 053 H belum dijalankan.
+
+### Giliran 19 — rekod terdahulu sebelum c05c5eb (lesen selesai)
 
 `src/__contract__/005-langkah-9a-dokumen-fps.test.ts:123:73` gagal dengan `AssertionError: lesen meshoptimizer belum disemak perancang: expected undefined to be defined`. Pakej ini digunakan oleh `scripts/jana-watak.mjs`. Metadata tempatan `node_modules/meshoptimizer/package.json` menyatakan versi 0.18.1 dan lesen MIT. Notis sudah ditambah, tetapi jadual `LICENSES` dalam kontrak belum mengandungi pakej ini. Perancang perlu menyemak lesen dan mengemas kini jadual sebelum gate diulang. Tiada kontrak atau had diubah.
 
