@@ -76,6 +76,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 3. SIAP selepas b53e8ba. PANDUAN-GAYA mengikut keputusan pemilik 2026-12-18. Semakan istilah dan git diff --check lulus.
 4a. SIAP selepas f891018. Bidai dan tona kaca ikut lot. Dua gugus daun disatukan dalam geometri asal, lebar dan kedalaman mengikut pokok. Tiada kelompok atau bahan tambahan. Sampel maksimum selepas pada dua sudut 74 desktop, 64 Pixel 7. tsc dan semakan Chromium lulus. Bukti sebelum/selepas tingkap dan pokok di penutup/.
 4b. SIAP selepas 0e7621c. Dua lintasan dan empat garis berhenti untuk trafik kiri dalam shader asfalt sedia ada. Biome dan semakan Chromium lulus. Gambar simpang desktop 32 → 31 dan Pixel 7 39 → 39.
+4c. SIAP selepas 19db5c2. Peralihan liputan piksel pelengkap dari 78 hingga 85 m pada telefon. Indeks halangan dekat kekal. Gambar 88/82/76 m menunjukkan model jauh, peralihan dan model dekat. Sampel 60/60/60 desktop dan 56/56/55 Pixel 7. tsc dan Biome lulus.
 
 Semakan pelayar giliran 18 di `.playwright-mcp/codex/054c-E/` (diabaikan Git). `node .playwright-mcp/codex/054c-E/check.mjs sebelum` 1 lulus, 0 gagal. `node .playwright-mcp/codex/054c-E/check.mjs selepas mini` 2 lulus, 0 gagal. Pemilih, set aktif selepas Mula Misi dan muatan GLB kurier sepadan dengan Realistik tanpa parameter dan Mini untuk `?watak=mini`.
 
