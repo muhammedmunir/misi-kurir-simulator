@@ -61,6 +61,13 @@ Semua giliran selesai. Pakej penutup dijalankan berturut-turut mengikut arahan p
 | 17 | 054c D: pejalan kaki realistik (Codex) | SIAP 054c-D ? C ac43913. Indeks LOD dibetulkan, enam rupa dalam satu InstancedMesh dan satu mesh bayang. 59/59 unit, tsc, Biome, 2/2 regresi desktop lulus. Semakan Realistik 24 pejalan kaki, maksimum sampel desktop 73 dan Pixel 7 59 draw call. Berhenti sebelum E. |
 | 18 | 054c E: kontrak dan set lalai | SIAP. Kontrak 032 oleh perancang (f7e62e5). Lalai kini `realistik`. `npx vitest run src/__contract__/032-watak-quaternius.test.ts` sebelum 5 lulus, 1 gagal, selepas 6 lulus, 0 gagal. |
 | 19 | 053 H + 054c: gate penuh | SIAP pada `c9/053-stesen`. Gate kod 6403939 dan pakej penutup 2026-12-19 di bawah. |
+| 20 | Merge 054a + 053 + 054c ke master (perancang) | SIAP 6d09ede, dipush 2026-12-19 dengan izin pemilik. |
+| 21 | 055 A: kenderaan (Codex) | BELUM. Cabang codex/055-dunia-realistik dari master. Berhenti untuk kelulusan gambar. |
+| 22 | 055 B: animasi tunggang dan pandu (Codex) | BELUM |
+| 23 | 055 C: bangunan (Codex) | BELUM |
+| 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | BELUM |
+| 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | BELUM |
+| 26 | 055 F: gate penuh | BELUM |
 
 ### Pakej penutup 2026-12-19
 
