@@ -1,157 +1,98 @@
-import {
-  BoxGeometry,
-  type BufferGeometry,
-  Color,
-  CylinderGeometry,
-  Float32BufferAttribute,
-  Quaternion,
-  TorusGeometry,
-  Vector3,
-} from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { TorusGeometry } from "three";
 import { type BicycleSet, bicyclePedal, bicycleSetFor } from "./bicycle-motion";
+import { type Point, block, cargo, chrome, colored, lens, merge, shell, tail, trim, tube, tyre } from "./vehicle-parts";
 
-type Point = [number, number, number];
-const steel = "#606b69";
-const rubber = "#252729";
-const paint = "#17816d";
+const paint = "#157661";
 
-function colored(geometry: BufferGeometry, hex: string) {
-  const color = new Color(hex);
-  const count = geometry.getAttribute("position").count;
-  const rgb = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) color.toArray(rgb, i * 3);
-  geometry.setAttribute("color", new Float32BufferAttribute(rgb, 3));
-  return geometry;
-}
-
-function tube(from: Point, to: Point, radius: number, color: string) {
-  const a = new Vector3(...from);
-  const b = new Vector3(...to);
-  const direction = b.clone().sub(a);
-  const geometry = new CylinderGeometry(radius, radius, direction.length(), 6);
-  const rotation = new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), direction.normalize());
-  geometry.applyQuaternion(rotation);
-  return colored(geometry.translate(...a.lerp(b, 0.5).toArray()), color);
-}
-
-function block(p: Point, size: Point, color: string) {
-  return colored(new BoxGeometry(...size).translate(...p), color);
-}
-
-function merge(parts: BufferGeometry[]) {
-  const geometry = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return geometry;
-}
-
-function buildMiniBicycle(set: BicycleSet) {
-  const crank: Point = [0, set.crank.y, set.crank.z];
-  const saddle: Point = [0, set.seat.y - 0.045, set.seat.z];
-  const head: Point = [0, set.grip.y - 0.15, set.front - 0.055];
-  const bar: Point = [0, set.grip.y, set.grip.z];
-  const rack: Point = [0, 2 * set.radius + 0.02, set.rear - 0.08];
-  const frame = [
-    tube(crank, saddle, 0.039, paint),
-    tube(crank, head, 0.039, paint),
-    tube(saddle, head, 0.026, paint),
-    block([0, set.seat.y - 0.022, set.seat.z], [0.15, 0.044, 0.17], rubber),
-    block(rack, [0.29, 0.03, 0.27], steel),
-    block([0.046, crank[1], crank[2] - 0.035], [0.036, 0.073, 0.19], rubber),
-  ];
-  const fork = [tube(head, bar, 0.031, paint)];
-  for (const side of [-1, 1]) {
-    const rearAxle: Point = [side * 0.055, set.radius, set.rear];
-    frame.push(
-      tube(rearAxle, crank, 0.023, paint),
-      tube(rearAxle, saddle, 0.022, paint),
-      tube(rearAxle, [side * 0.105, rack[1], rack[2]], 0.018, steel),
-    );
-    fork.push(
-      tube(head, [side * 0.06, set.radius, set.front], 0.026, paint),
-      tube(bar, [side * set.grip.x, bar[1], bar[2]], 0.022, steel),
-      block([side * set.grip.x, bar[1], bar[2]], [0.083, 0.048, 0.048], rubber),
-    );
-  }
-  const rim = set.radius - 0.055;
-  const alloy = "#bfc8c5";
-  const wheel = [
-    colored(new TorusGeometry(set.radius - 0.028, 0.028, 8, 24).rotateY(Math.PI / 2).scale(1.28, 1, 1), rubber),
-    colored(new TorusGeometry(rim, 0.014, 6, 24).rotateY(Math.PI / 2), alloy),
-    tube([-0.053, 0, 0], [0.053, 0, 0], 0.036, steel),
-  ];
-  for (let i = 0; i < 3; i++) {
-    const angle = (i * 2 * Math.PI) / 3;
-    wheel.push(tube([0, 0, 0], [0, rim * Math.sin(angle), rim * Math.cos(angle)], 0.019, alloy));
-  }
-  const pedals = [-1, 1].flatMap((side) => {
-    const { x, z } = bicyclePedal(side, 0, set);
-    const end: Point = [x, 0, z - crank[2]];
-    return [tube([side * 0.05, 0, 0], end, 0.016, steel), block(end, [0.084, 0.025, 0.061], rubber)];
-  });
-  const crateY = rack[1] + 0.015 + 0.085;
-  const crate = [
-    block([0, crateY, rack[2]], [0.28, 0.17, 0.24], "#f59e0b"),
-    block([0, crateY + 0.086, rack[2]], [0.288, 0.028, 0.248], "#f59e0b"),
-    block([0, crateY + 0.005, rack[2] - 0.121], [0.155, 0.061, 0.005], "#1d3a8a"),
-    ...[-1, 1].map((side) => block([side * 0.141, crateY + 0.005, rack[2]], [0.005, 0.061, 0.133], "#1d3a8a")),
-  ];
-  return {
-    frame: merge(frame),
-    fork: merge(fork.map((part) => part.translate(0, 0, -set.front))),
-    wheel: merge(wheel),
-    pedals: merge(pedals),
-    crate: merge(crate),
-  };
-}
-
-/**
- * Pilih model Mini tanpa mengubah geometri set penuh (041b §C).
- */
 export function buildBicycle(set: BicycleSet) {
-  if (set === bicycleSetFor(true)) return buildMiniBicycle(set);
-  const s = set.scale;
+  const mini = set === bicycleSetFor(true);
+  const { radius: r, rear, front, seat, grip, scale: s } = set;
+  const axleY = r;
   const crank: Point = [0, set.crank.y, set.crank.z];
-  const seat: Point = [0, set.seat.y - 0.045 * s, set.seat.z];
-  const rear: Point = [0, set.radius, set.rear];
-  const head: Point = [0, 0.79 * s, 0.38 * s];
-  const grip: Point = [0, set.grip.y, set.grip.z];
+  const saddle: Point = [0, seat.y - 0.045, seat.z];
+  const head: Point = [0, grip.y - (mini ? 0.15 : 0.23), front - (mini ? 0.055 : 0.17)];
+  const bar: Point = [0, grip.y, grip.z];
+  const rack: Point = [0, 2 * r + 0.02, rear - 0.08];
+  const width = mini ? 0.28 : 0.365;
+  const depth = mini ? 0.24 : 0.35;
+  const height = mini ? 0.17 : 0.28;
+  const box = cargo([0, rack[1] + 0.015 + height / 2, rack[2]], [width, height, depth]);
   const frame = [
-    tube(crank, seat, 0.024 * s, paint),
-    tube(head, crank, 0.026 * s, paint),
-    tube(seat, head, 0.019 * s, paint),
-    block([0, set.seat.y - 0.022 * s, set.seat.z], [0.16 * s, 0.044 * s, 0.25 * s], rubber),
-    block([0, 0.69 * s, -0.57 * s], [0.32 * s, 0.026 * s, 0.38 * s], steel),
+    tube(crank, saddle, mini ? 0.035 : 0.024, paint),
+    tube(crank, head, mini ? 0.033 : 0.029, paint),
+    tube(saddle, head, 0.019, paint),
+    tube([0, seat.y - 0.11, seat.z], saddle, 0.025, chrome),
+    shell("#422e29", [
+      [0, 0.061, -0.09, 0.09, 0.023],
+      [0.026, 0.084, -0.114, 0.117, 0.036],
+      [0.049, 0.069, -0.103, 0.107, 0.03],
+    ])
+      .scale(s, 1, s)
+      .translate(...saddle),
+    block(rack, [width, 0.03, depth + 0.02], trim),
+    block([0, rack[1] - 0.021, rack[2] - depth / 2], [0.105, 0.038, 0.023], tail),
+    tube([-0.09, crank[1], crank[2]], [0.09, crank[1], crank[2]], 0.035, trim),
   ];
-  const fork = [tube(head, grip, 0.019 * s, steel)];
+  const fork = [
+    tube(head, bar, 0.021, chrome),
+    tube(head, [0, head[1] + 0.065, head[2]], 0.032, paint),
+    block([0, grip.y - 0.052, grip.z + 0.034], [0.065, 0.042, 0.055], lens),
+  ];
   for (const side of [-1, 1]) {
-    frame.push(tube(rear, seat, 0.012 * s, paint), tube(rear, crank, 0.013 * s, paint));
-    frame.push(tube([side * 0.13 * s, 0.68 * s, -0.69 * s], rear, 0.012 * s, steel));
-    fork.push(tube(head, [side * 0.046 * s, set.radius, set.front], 0.018 * s, paint));
-    fork.push(tube(grip, [side * set.grip.x, grip[1], grip[2]], 0.014 * s, steel));
-    fork.push(tube([side * 0.19 * s, grip[1], grip[2]], [side * 0.29 * s, grip[1], grip[2]], 0.022 * s, rubber));
-  }
-  const wheel = [
-    colored(new TorusGeometry(set.radius - 0.026 * s, 0.026 * s, 6, 24).rotateY(Math.PI / 2), rubber),
-    colored(new TorusGeometry(set.radius - 0.051 * s, 0.009 * s, 5, 24).rotateY(Math.PI / 2), steel),
-    tube([-0.046 * s, 0, 0], [0.046 * s, 0, 0], 0.026 * s, steel),
-  ];
-  for (let i = 0; i < 12; i++) {
-    const angle = (i * Math.PI) / 6;
-    const r = set.radius - 0.051 * s;
-    wheel.push(
-      tube([i % 2 ? 0.021 * s : -0.021 * s, 0, 0], [0, r * Math.sin(angle), r * Math.cos(angle)], 0.003 * s, steel),
+    const axle: Point = [side * 0.055, axleY, rear];
+    frame.push(
+      tube(axle, crank, 0.014, paint, 6),
+      tube(axle, saddle, 0.013, paint, 6),
+      tube(axle, [side * 0.11, rack[1], rack[2]], 0.009, trim, 6),
+    );
+    const elbow: Point = [side * grip.x * 0.64, bar[1] - 0.03, bar[2] + 0.034];
+    fork.push(
+      tube(head, [side * 0.057, axleY, front], 0.019, paint),
+      tube(bar, elbow, 0.013, chrome, 6),
+      tube(elbow, [side * grip.x, bar[1], bar[2]], 0.014, chrome, 6),
+      tube([side * (grip.x - 0.05), bar[1], bar[2]], [side * (grip.x + 0.048), bar[1], bar[2]], 0.021, tyre),
+      tube([side * (grip.x - 0.055), bar[1], bar[2]], [side * grip.x, bar[1] - 0.026, bar[2] + 0.047], 0.007, trim, 5),
+    );
+    frame.push(
+      tube([0.064, axleY + 0.032 * side, rear], [0.064, crank[1] + 0.084 * s * side, crank[2]], 0.006, trim, 5),
     );
   }
-  const pedals = [-1, 1].flatMap((side) => {
-    const { x, y, z } = bicyclePedal(side, 0, set);
-    const end: Point = [x, y - crank[1], z - crank[2]];
-    return [tube([side * 0.09 * s, 0, 0], end, 0.012 * s, steel), block(end, [0.11 * s, 0.022 * s, 0.065 * s], rubber)];
-  });
-  return {
-    frame: merge(frame),
-    fork: merge(fork.map((p) => p.translate(0, 0, -set.front))),
+  frame.push(tube([0.047, axleY, rear], [0.071, axleY, rear], 0.034, trim));
+  const rim = r - 0.052;
+  const wheel = [
+    colored(
+      new TorusGeometry(r - 0.027, 0.027, 8, mini ? 24 : 36).rotateY(Math.PI / 2).scale(mini ? 1.34 : 1, 1, 1),
+      tyre,
+    ),
+    colored(new TorusGeometry(rim, 0.012, 5, mini ? 24 : 36).rotateY(Math.PI / 2), chrome),
+    tube([-0.046, 0, 0], [0.046, 0, 0], 0.026, trim),
+  ];
+  const spokes = mini ? 3 : 16;
+  for (let i = 0; i < spokes; i++) {
+    const a = (i * 2 * Math.PI) / spokes;
+    wheel.push(
+      tube([i % 2 ? 0.023 : -0.023, 0, 0], [0, rim * Math.sin(a), rim * Math.cos(a)], mini ? 0.015 : 0.0035, chrome, 5),
+    );
+  }
+  const pedals = [
+    colored(new TorusGeometry(0.077 * s, 0.01 * s, 4, 16).rotateY(Math.PI / 2).translate(0.064, 0, 0), trim),
+  ];
+  for (const side of [-1, 1]) {
+    const { x } = bicyclePedal(side, 0, set);
+    const z = side * set.crankArm;
+    const end: Point = [side * 0.084 * s, 0, z];
+    pedals.push(
+      tube([end[0], 0, 0], end, 0.013, chrome, 6),
+      tube(end, [x, 0, z], 0.009, trim, 6),
+      block([x, 0, z], [0.105 * s, 0.022, 0.066], tyre),
+      block([x, 0, z + 0.033], [0.067 * s, 0.013, 0.004], "#ed9f2c"),
+    );
+  }
+  const model = {
+    frame: merge(mini ? frame : [...frame, ...box]),
+    fork: merge(fork).translate(0, 0, -front),
     wheel: merge(wheel),
     pedals: merge(pedals),
   };
+  return mini ? { ...model, crate: merge(box) } : model;
 }

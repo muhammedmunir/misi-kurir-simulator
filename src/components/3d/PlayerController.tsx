@@ -20,7 +20,7 @@ import { ScooterGLB } from "./ScooterGLB";
 import { useCharacterSet } from "./character-style";
 import { BULK_BOX_SIZE } from "./parcel-pose";
 import { pickCourierClip } from "./player/clip";
-import { BOX_Y, BOX_Z, MOTOR_START, MOTOR_Y, PLAYER_FRAME_PRIORITY } from "./player/constants";
+import { MOTOR_START, MOTOR_Y, PLAYER_FRAME_PRIORITY } from "./player/constants";
 import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
 import { bindKeyboard } from "./player/input";
 import { performInteract, readActionButton } from "./player/interact";
@@ -188,19 +188,9 @@ export function PlayerController() {
                 <ScooterGLB />
               </Suspense>
               {scooterLightsOn && <ScooterLights />}
-              {/* Kotak penghantaran di rak belakang */}
-              <mesh position={[0, BOX_Y, BOX_Z]} castShadow>
-                <boxGeometry args={[0.5, 0.44, 0.46]} />
-                <meshStandardMaterial color="#f59e0b" roughness={0.55} />
-              </mesh>
-              <mesh position={[0, BOX_Y, BOX_Z - 0.235]}>
-                <boxGeometry args={[0.38, 0.13, 0.01]} />
-                <meshStandardMaterial color="#1d3a8a" />
-              </mesh>
             </>
           )}
-          {/* Penunggang (postur duduk), disorok bila berjalan kaki. Kereta Kenney
-              tiada bahagian dalam, jadi kurier disorok dan tiada penunggang dilukis. */}
+          {/* Penunggang (postur duduk), disorok bila berjalan kaki. */}
           {!car && (
             <group ref={riderRef} name="rider" position={riderOffset} visible={false}>
               <Suspense fallback={null}>

@@ -3,60 +3,64 @@ import { useEffect, useMemo, useRef } from "react";
 import { type Group, type InstancedMesh, Matrix4, type Object3D } from "three";
 import { buildBicycle } from "./bicycle-geometry";
 import { bicyclePedal, bicycleSetFor } from "./bicycle-motion";
+import { useVehicleLights } from "./vehicle-motion";
+import { articulated } from "./vehicle-parts";
 
-/** Basikal untuk set watak semasa: Mini → geometri Mini sendiri (041d), selain itu → skala penuh. */
 export function Bicycle({ mini = false }: { mini?: boolean }) {
-  const set = useMemo(() => bicycleSetFor(mini), [mini]);
-  const geometry = useMemo(() => buildBicycle(set), [set]);
+  const set = bicycleSetFor(mini);
+  const model = useMemo(() => {
+    const g = buildBicycle(set);
+    return { ...articulated([g.frame], [g.fork, g.pedals]), wheel: g.wheel, crate: "crate" in g ? g.crate : null };
+  }, [set]);
   const rear = useRef<Object3D>(null);
   const front = useRef<Object3D>(null);
   const steering = useRef<Group>(null);
+  const crank = useRef<Group>(null);
   const wheels = useRef<InstancedMesh>(null);
   const frontMatrix = useMemo(() => new Matrix4(), []);
+  const compile = useVehicleLights();
   useFrame(() => {
-    if (!rear.current || !front.current || !steering.current || !wheels.current) return;
+    if (!rear.current || !front.current || !steering.current || !wheels.current || !crank.current) return;
     rear.current.updateMatrix();
     front.current.updateMatrix();
     steering.current.updateMatrix();
+    crank.current.updateMatrix();
+    model.pose(0, steering.current.matrix);
+    model.pose(1, crank.current.matrix);
     wheels.current.setMatrixAt(0, rear.current.matrix);
     wheels.current.setMatrixAt(1, frontMatrix.multiplyMatrices(steering.current.matrix, front.current.matrix));
     wheels.current.instanceMatrix.needsUpdate = true;
   });
   useEffect(
     () => () => {
-      for (const part of Object.values(geometry)) part.dispose();
+      model.geometry.dispose();
+      model.wheel.dispose();
+      model.crate?.dispose();
     },
-    [geometry],
+    [model],
   );
-  // Titik pedal (ruang engkol, crank = 0): sasaran ukur `pedalGap()` e2e 041d.
-  const pedalLeft = bicyclePedal(1, 0, set);
-  const pedalRight = bicyclePedal(-1, 0, set);
+  const left = bicyclePedal(1, 0, set);
+  const right = bicyclePedal(-1, 0, set);
   return (
     <group name="bicycle">
-      <mesh geometry={geometry.frame}>
-        <meshStandardMaterial vertexColors roughness={0.85} flatShading />
+      <mesh geometry={model.geometry} castShadow>
+        <meshStandardMaterial vertexColors roughness={0.46} metalness={0.08} onBeforeCompile={compile} />
       </mesh>
-      {"crate" in geometry && (
-        <mesh name="bicycle-crate" geometry={geometry.crate}>
-          <meshStandardMaterial vertexColors roughness={0.85} flatShading />
+      {model.crate && (
+        <mesh name="bicycle-crate" geometry={model.crate}>
+          <meshStandardMaterial vertexColors roughness={0.55} />
         </mesh>
       )}
-      <instancedMesh ref={wheels} args={[geometry.wheel, undefined, 2]} frustumCulled={false}>
-        <meshStandardMaterial vertexColors roughness={0.8} />
+      <instancedMesh ref={wheels} args={[model.wheel, undefined, 2]} frustumCulled={false} castShadow>
+        <meshStandardMaterial vertexColors roughness={0.82} />
       </instancedMesh>
       <object3D ref={rear} name="bicycle-rear-wheel" position={[0, set.radius, set.rear]} />
       <group ref={steering} name="bicycle-steering" position={[0, 0, set.front]}>
-        <mesh geometry={geometry.fork}>
-          <meshStandardMaterial vertexColors roughness={0.85} flatShading />
-        </mesh>
         <object3D ref={front} name="bicycle-front-wheel" position={[0, set.radius, 0]} />
       </group>
-      <group name="bicycle-crank" position={[0, set.crank.y, set.crank.z]}>
-        <mesh geometry={geometry.pedals}>
-          <meshStandardMaterial vertexColors roughness={0.65} />
-        </mesh>
-        <object3D name="bicycle-pedal-left" position={[pedalLeft.x, 0, pedalLeft.z]} />
-        <object3D name="bicycle-pedal-right" position={[pedalRight.x, 0, pedalRight.z]} />
+      <group ref={crank} name="bicycle-crank" position={[0, set.crank.y, set.crank.z]}>
+        <object3D name="bicycle-pedal-left" position={[left.x, 0, left.z - set.crank.z]} />
+        <object3D name="bicycle-pedal-right" position={[right.x, 0, right.z - set.crank.z]} />
       </group>
     </group>
   );

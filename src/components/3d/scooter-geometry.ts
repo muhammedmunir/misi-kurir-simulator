@@ -1,116 +1,172 @@
-import {
-  BoxGeometry,
-  type BufferGeometry,
-  Color,
-  CylinderGeometry,
-  Float32BufferAttribute,
-  Quaternion,
-  SphereGeometry,
-  TorusGeometry,
-  Vector3,
-} from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { Matrix4, TorusGeometry } from "three";
+import { BOX_Y, BOX_Z } from "./player/constants";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
 import { SCOOTER_GRIP, SCOOTER_PEG, SCOOTER_SEAT, VEHICLE_ROOT_Y } from "./scooter-layout";
+import {
+  type Point,
+  articulated,
+  bevel,
+  block,
+  cargo,
+  chrome,
+  colored,
+  lens,
+  merge,
+  shell,
+  tail,
+  trim,
+  tube,
+  tyre,
+} from "./vehicle-parts";
 
-type Point = [number, number, number];
-const rubber = "#252729";
-const steel = "#606b69";
-const cream = "#cbbd96";
 const radius = 0.3;
-const axleY = radius - VEHICLE_ROOT_Y;
 const rear = -0.59;
 const front = 0.22;
 
-function colored(geometry: BufferGeometry, hex: string) {
-  const color = new Color(hex);
-  const count = geometry.getAttribute("position").count;
-  const rgb = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) color.toArray(rgb, i * 3);
-  geometry.setAttribute("color", new Float32BufferAttribute(rgb, 3));
-  return geometry;
-}
-
-function block(p: Point, size: Point, hex: string) {
-  return colored(new BoxGeometry(...size).translate(...p), hex);
-}
-
-function tube(a: Point, b: Point, r: number, hex: string) {
-  const from = new Vector3(...a);
-  const to = new Vector3(...b);
-  const delta = to.clone().sub(from);
-  const geometry = new CylinderGeometry(r, r, delta.length(), 10);
-  geometry.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), delta.normalize()));
-  return colored(geometry.translate(...from.lerp(to, 0.5).toArray()), hex);
-}
-
-/** Roda bulat: tayar torus, rim silinder, dan hub — gaya Kenney seperti basikal. */
-function wheel(z: number): BufferGeometry[] {
-  const tyre = colored(
-    new TorusGeometry(radius - 0.05, 0.05, 8, 20).rotateY(Math.PI / 2).translate(0, axleY, z),
-    rubber,
-  );
-  const rim = colored(
-    new CylinderGeometry(radius * 0.62, radius * 0.62, 0.11, 16).rotateZ(Math.PI / 2).translate(0, axleY, z),
-    steel,
-  );
-  const hub = colored(new CylinderGeometry(0.05, 0.05, 0.15, 10).rotateZ(Math.PI / 2).translate(0, axleY, z), steel);
-  return [tyre, rim, hub];
-}
-
-/** Fender melengkung separuh tayar (separuh torus) di atas roda. */
-function fender(z: number, hex: string): BufferGeometry {
-  return colored(
-    new TorusGeometry(radius + 0.03, 0.035, 6, 16, Math.PI).rotateY(Math.PI / 2).translate(0, axleY, z),
-    hex,
-  );
-}
-
-function combine(parts: BufferGeometry[]) {
-  const merged = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return merged;
-}
-
-export function buildScooter(paint: string, petrol: boolean) {
-  const gripZ = SCOOTER_GRIP.z - RIDER_STEER_PIVOT_Z;
-  const chassis: BufferGeometry[] = [
-    ...wheel(rear),
-    fender(rear, paint),
-    // Pelana lembut: silinder mendatar separuh tenggelam dalam tiang pelana.
-    colored(
-      new CylinderGeometry(0.044, 0.044, 0.29, 12)
-        .rotateZ(Math.PI / 2)
-        .translate(0, SCOOTER_SEAT.y - 0.044, SCOOTER_SEAT.z),
-      rubber,
-    ),
-    tube([0, 0.5, SCOOTER_SEAT.z], [0, SCOOTER_SEAT.y - 0.088, SCOOTER_SEAT.z], 0.05, steel),
-    // Badan casis bertirus (silinder mendatar) menggantikan kotak tajam.
-    colored(new CylinderGeometry(0.16, 0.16, 0.5, 12).rotateX(Math.PI / 2).translate(0, 0.46, -0.32), paint),
-    block([0, 0.695, -0.24], [0.19, 0.23, 0.33], steel),
-    block([0, 0.55, 0.1], [0.38, 0.06, 0.34], steel),
-    // Kotak cream di belakang: silinder mendatar + sfera hujung = tepi bulat.
-    colored(new CylinderGeometry(0.15, 0.15, 0.43, 12).rotateZ(Math.PI / 2).translate(0, 0.98, -0.61), cream),
-    colored(new SphereGeometry(0.15, 12, 8).scale(1, 1, 1.2).translate(0, 0.98, -0.61), cream),
+function wheel() {
+  const parts = [
+    colored(new TorusGeometry(0.249, 0.047, 8, 32).rotateY(Math.PI / 2), tyre),
+    colored(new TorusGeometry(0.196, 0.016, 6, 24).rotateY(Math.PI / 2), chrome),
+    tube([-0.08, 0, 0], [0.08, 0, 0], 0.05, trim, 12),
+    tube([0.042, 0, 0], [0.049, 0, 0], 0.112, chrome, 16),
+    tube([0.049, 0, 0], [0.057, 0, 0], 0.066, trim),
   ];
-  for (const side of [-1, 1]) {
-    chassis.push(block([side * SCOOTER_PEG.x, SCOOTER_PEG.y - 0.015, SCOOTER_PEG.z], [0.11, 0.03, 0.1], rubber));
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    parts.push(tube([0, 0, 0], [0, 0.19 * Math.sin(a), 0.19 * Math.cos(a)], 0.015, trim, 6));
   }
-  if (petrol) {
-    chassis.push(
-      colored(new CylinderGeometry(0.11, 0.11, 0.24, 12).rotateX(Math.PI / 2).translate(0, 0.77, 0.13), paint),
-      tube([0.21, 0.26, -0.18], [0.21, 0.34, -0.72], 0.046, steel),
+  for (let i = 0; i < 32; i++) {
+    const angle = (i * Math.PI) / 16;
+    parts.push(
+      block([0, 0, 0], [0.055, 0.024, 0.01], "#303133")
+        .rotateZ(i % 2 ? 0.32 : -0.32)
+        .translate(0, 0, 0.295)
+        .rotateX(angle),
     );
   }
-  return {
-    chassis: combine(chassis),
-    steering: combine([
-      ...wheel(front),
-      fender(front, paint),
-      tube([0, axleY, front], [0, SCOOTER_GRIP.y, gripZ], 0.044, steel),
-      tube([-SCOOTER_GRIP.x, SCOOTER_GRIP.y, gripZ], [SCOOTER_GRIP.x, SCOOTER_GRIP.y, gripZ], 0.025, rubber),
-      // Panel depan bertirus (silinder tegak) menggantikan kotak tajam.
-      colored(new CylinderGeometry(0.13, 0.13, 0.31, 12).translate(0, 0.78, 0.05), paint),
+  return merge(parts);
+}
+function mudguard(z: number, paint: string, axleY: number) {
+  return colored(
+    new TorusGeometry(0.33, 0.018, 6, 16, Math.PI)
+      .rotateY(Math.PI / 2)
+      .scale(4.2, 1, 1)
+      .translate(0, axleY, z),
+    paint,
+  );
+}
+
+// Plat hitam dengan nombor tujuh segmen.
+function plate() {
+  const parts = [block([0, 0.57, -0.907], [0.21, 0.094, 0.012], tyre)];
+  for (const [i, segments] of ["abcdef", "bc", "abc", "abdeg"].entries()) {
+    const x = (i - 1.5) * 0.045;
+    for (const s of segments) {
+      const horizontal = "adg".includes(s);
+      parts.push(
+        block(
+          [
+            x + (horizontal ? 0 : "bc".includes(s) ? 0.014 : -0.014),
+            0.57 + (s === "g" ? 0 : s === "a" ? 0.03 : s === "d" ? -0.03 : "bf".includes(s) ? 0.015 : -0.015),
+            -0.914,
+          ],
+          horizontal ? [0.028, 0.005, 0.003] : [0.005, 0.029, 0.003],
+          chrome,
+        ),
+      );
+    }
+  }
+  return parts;
+}
+
+export function buildScooter(paint: string, petrol: boolean, groundY = 0) {
+  const axleY = radius - VEHICLE_ROOT_Y + groundY;
+  const grip = SCOOTER_GRIP;
+  const gz = grip.z - RIDER_STEER_PIVOT_Z;
+  const seat = SCOOTER_SEAT;
+  const chassis = [
+    mudguard(rear, trim, axleY),
+    shell(trim, [
+      [0.22, 0.1, -0.31, 0.11, 0.04],
+      [0.31, 0.151, -0.33, 0.15, 0.045],
+      [0.49, 0.142, -0.28, 0.1, 0.052],
     ]),
-  };
+    shell(paint, [
+      [0.38, 0.111, -0.26, 0.06, 0.035],
+      [0.54, 0.155, -0.36, 0.14, 0.045],
+      [0.69, 0.154, -0.68, 0.055, 0.06],
+      [0.775, 0.139, -0.79, 0.062, 0.05],
+      [0.82, 0.119, -0.73, 0.035, 0.04],
+    ]),
+    shell(tyre, [
+      [seat.y - 0.088, 0.136, -0.66, 0.068, 0.043],
+      [seat.y - 0.027, 0.161, -0.65, 0.084, 0.065],
+      [seat.y, 0.135, -0.614, 0.06, 0.052],
+    ]),
+    shell(paint, [
+      [0.31, 0.106, -0.04, 0.24, 0.042],
+      [0.45, 0.142, 0.04, 0.36, 0.064],
+      [0.68, 0.194, 0.23, 0.47, 0.083],
+      [0.805, 0.184, 0.31, 0.48, 0.063],
+      [0.87, 0.116, 0.33, 0.44, 0.034],
+    ]),
+    bevel([0, 0.886, BOX_Z], [0.421, 0.048, 0.396], trim, 0.009),
+    ...cargo([0, BOX_Y, BOX_Z], [0.5, 0.44, 0.46]),
+    bevel([0, 0.704, -0.787], [0.226, 0.081, 0.095], tail, 0.017),
+    tube([0, 0.73, -0.712], [0, 0.578, -0.905], 0.019, trim),
+    ...plate(),
+  ];
+  const steering = [
+    mudguard(front, paint, axleY),
+    tube([0, 0.624, 0.052], [0, grip.y, 0], 0.034, trim),
+    shell(paint, [
+      [0.91, 0.082, -0.084, 0.085, 0.04],
+      [0.962, 0.171, -0.112, 0.145, 0.067],
+      [1.047, 0.176, -0.108, 0.117, 0.052],
+      [1.083, 0.124, -0.08, 0.064, 0.04],
+    ]),
+    bevel([0, 0.999, 0.121], [0.224, 0.089, 0.049], lens, 0.011),
+  ];
+  for (const side of [-1, 1]) {
+    const axle: Point = [side * 0.083, axleY, rear];
+    chassis.push(
+      tube(axle, [side * 0.086, 0.32, -0.061], 0.025, trim),
+      tube(axle, [side * 0.125, 0.715, -0.416], 0.018, chrome),
+      tube([side * 0.13, 0.74, -0.58], [side * 0.13, 0.88, -0.66], 0.017, trim),
+      tube(
+        [side * 0.091, SCOOTER_PEG.y, SCOOTER_PEG.z],
+        [side * (SCOOTER_PEG.x + 0.046), SCOOTER_PEG.y, SCOOTER_PEG.z],
+        0.021,
+        tyre,
+      ),
+      tube([side * 0.157, 0.647, -0.34], [side * 0.157, 0.741, -0.577], 0.01, chrome),
+      block([side * 0.132, 0.701, -0.753], [0.032, 0.044, 0.056], "#f6a236"),
+    );
+    steering.push(
+      tube([side * 0.077, axleY, front], [side * 0.067, 0.745, 0.012], 0.024, chrome),
+      tube([side * 0.077, axleY, front], [side * 0.074, 0.49, 0.12], 0.032, trim),
+      tube([0, 1, 0], [side * grip.x, grip.y, gz], 0.021, trim),
+      tube([side * 0.225, grip.y, gz], [side * 0.334, grip.y, gz], 0.025, tyre),
+      tube([side * 0.17, 1.03, -0.112], [side * 0.293, 1.224, -0.083], 0.009, trim, 6),
+      bevel([side * 0.317, 1.244, -0.083], [0.141, 0.083, 0.045], trim, 0.01),
+      bevel([side * 0.317, 1.244, -0.106], [0.126, 0.069, 0.012], "#92adbc", 0.004),
+    );
+  }
+  if (petrol)
+    chassis.push(
+      tube([0.13, 0.291, 0.042], [0.178, 0.218, -0.349], 0.019, chrome),
+      tube([0.178, 0.218, -0.349], [0.18, 0.344, -0.856], 0.056, trim, 12),
+      tube([0.18, 0.243, -0.441], [0.18, 0.336, -0.831], 0.058, chrome, 12),
+      tube([0.18, 0.341, -0.834], [0.18, 0.351, -0.883], 0.029, tyre),
+    );
+  const back = articulated(chassis, [wheel()]);
+  const fork = articulated(steering, [wheel()]);
+  const m = new Matrix4();
+  function spin(angle: number) {
+    m.makeRotationX(angle);
+    back.pose(0, m.setPosition(0, axleY, rear));
+    fork.pose(0, m.setPosition(0, axleY, front));
+  }
+  spin(0);
+  return { chassis: back.geometry, steering: fork.geometry, spin, radius };
 }

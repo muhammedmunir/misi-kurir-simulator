@@ -38,7 +38,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-Semua giliran selesai. Pakej penutup dijalankan berturut-turut mengikut arahan pemilik. Tiada merge atau push.
+055 A siap pada `codex/055-dunia-realistik`. Tunggu kelulusan gambar oleh pemilik sebelum B. Tiada merge atau push.
 
 | Giliran | Langkah | Status |
 |---|---|---|
@@ -62,12 +62,45 @@ Semua giliran selesai. Pakej penutup dijalankan berturut-turut mengikut arahan p
 | 18 | 054c E: kontrak dan set lalai | SIAP. Kontrak 032 oleh perancang (f7e62e5). Lalai kini `realistik`. `npx vitest run src/__contract__/032-watak-quaternius.test.ts` sebelum 5 lulus, 1 gagal, selepas 6 lulus, 0 gagal. |
 | 19 | 053 H + 054c: gate penuh | SIAP pada `c9/053-stesen`. Gate kod 6403939 dan pakej penutup 2026-12-19 di bawah. |
 | 20 | Merge 054a + 053 + 054c ke master (perancang) | SIAP 6d09ede, dipush 2026-12-19 dengan izin pemilik. |
-| 21 | 055 A: kenderaan (Codex) | BELUM. Cabang codex/055-dunia-realistik dari master. Berhenti untuk kelulusan gambar. |
+| 21 | 055 A: kenderaan (Codex) | SIAP. `codex/055-dunia-realistik` dari a74ebe6. Desktop 65 lulus, Pixel 7 42 lulus. Galeri di `.playwright-mcp/codex/055-A/index.html`. Berhenti untuk kelulusan gambar. |
 | 22 | 055 B: animasi tunggang dan pandu (Codex) | BELUM |
 | 23 | 055 C: bangunan (Codex) | BELUM |
 | 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | BELUM |
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | BELUM |
 | 26 | 055 F: gate penuh | BELUM |
+
+### 055 A — kenderaan, 2026-12-19
+
+Cabang `codex/055-dunia-realistik` dari `master` a74ebe6 mengikut arahan pemilik. Berhenti di A untuk kelulusan gambar. Tiada perubahan pada IK, fizik, pelanggar, kontrak atau had. Kotak motor kini sebahagian daripada casis. API dev mengira instans roda yang kelihatan termasuk semakan induk. Atlas Car Kit asal dikongsi. Tiada GLB atau tekstur baharu (0 MB tekstur tambahan). Saiz atribut dan indeks enam model trafik bersama kapcai dianggarkan 1.48 MB, tanpa kos pemacu.
+
+| Model | Segi tiga | Draw call model |
+|---|---:|---:|
+| Basikal penuh / Mini | 3800 / 2656 | 2 / 3 |
+| Kapcai petrol / motor elektrik | 5292 / 5132 | 2 |
+| Hatchback / sedan | 5640 | 3 |
+| Van | 5552 | 3 |
+| Lori kosong / enam palet | 4988 / 5132 | 3 |
+| Trafik sedan, teksi, van, SUV dan hatchback | 2212 | 1 setiap kelompok |
+| Trafik delivery | 2268 | 1 setiap kelompok |
+
+Kiraan model untuk laluan warna. Kon lampu motor sedia ada ketika menyala menambah 48 segi tiga dan satu draw call. Angka zon ialah sampel pratonton kontrak. Trafik dan bingkai pengukuran boleh berbeza.
+
+| Draw call | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Pam |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Desktop sebelum |60|44|46|50|71|72|50|45|73|79|
+| Desktop selepas |58|48|46|52|70|72|52|47|71|74|
+| Pixel 7 sebelum |30|25|23|26|28|29|24|24|28|63|
+| Pixel 7 selepas |31|25|24|26|28|29|24|24|28|60|
+
+Pam landskap 823×309 ialah 71 → 66. Sampel pam selepas 3 s dan 45 bingkai tambahan untuk menstabilkan kamera, dengan sumber asal a74ebe6 melalui pemuat Vite untuk perbandingan. Muatan tiga parsel di zon 6/9/5 pada desktop 79/76/73 → 71/70/68 dan Pixel 7 32/33/31 → 32/31/33.
+
+`npx tsc --noEmit`, `npx biome check src/ server/` (317 fail) dan `npm test` (1206/1206) lulus. Playwright Chromium satu profil pada satu masa, `--workers=1 --retries=0`, 69 kes berkaitan setiap profil. Desktop awal 62 lulus, 3 gagal, 4 langkau. Selepas pembaikan, desktop 65/0/4 dan Pixel 7 42/0/27.
+
+- `tests/contract/e2e/kereta-visual.spec.ts:47` pada :49 menerima `null` daripada `playerCarInfo()`.
+- `tests/contract/e2e/lori-industri.spec.ts:79` pada :92 dan `tests/contract/e2e/van-pukal.spec.ts:44` pada :52 menerima `undefined` bagi `visibleWheels`, jangkaan 4.
+- Pramuat GLB individu tertinggal semasa menukar geometri. Model belum tersedia sejurus selepas masuk. Pramuat dipulihkan dan ketiga-tiga ujian lulus dalam larian desktop penuh bagi pilihan ini.
+
+Bukti tempatan di `.playwright-mcp/codex/055-A/index.html`. Tujuh subjek dari depan dan belakang serta pam pada 1280×720, 412×915 dan 823×309 sebelum/selepas, ditambah pasangan brek sedan. Gambar diambil sebelum pramuat dipulihkan, selepas model dimuat. Log akhir `pramuat-desktop-chrome.log` dan `akhir-pixel-7.log`. Chromium SwiftShader, belum diuji pada Redmi 9 fizikal. Kabin masih ringkas dan tiada pose pemandu sehingga langkah B.
 
 ### Pakej penutup 2026-12-19
 
