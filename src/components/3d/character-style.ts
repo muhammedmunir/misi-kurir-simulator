@@ -168,7 +168,7 @@ export function isCharacterSet(value: unknown): value is CharacterSet {
   return value === "asal" || value === "quaternius" || value === "mini" || value === "realistik";
 }
 
-export const DEFAULT_CHARACTER_SET = "mini";
+export const DEFAULT_CHARACTER_SET = "realistik";
 
 const requested = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("watak");
 export const useCharacterSet = create<{ id: CharacterSet }>(() => ({
