@@ -63,6 +63,29 @@ function roadGrain() {
   return map;
 }
 
+// Koordinat setempat jubin Kenney (-0.5 hingga 0.5). Cat berkongsi
+// permukaan basah dan bayang asfalt, tanpa satah bertindan di atas jalan.
+function paintJunction(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]) {
+  shader.vertexShader = `varying vec2 vRoad;\n${shader.vertexShader}`.replace(
+    "#include <begin_vertex>",
+    `#include <begin_vertex>
+    vRoad = position.xz * 12.0;`,
+  );
+  shader.fragmentShader = `varying vec2 vRoad;\n${shader.fragmentShader}`.replace(
+    "#include <map_fragment>",
+    `#include <map_fragment>
+    vec2 road = abs(vRoad);
+    float aa = max(0.01, fwidth(vRoad.x) + fwidth(vRoad.y));
+    float across = abs(mod(road.x, 0.8) - 0.4) - 0.225;
+    float zebra = max(max(across, road.x - 4.0), abs(road.y - 4.45) - 0.77);
+    // Garisan berhenti di lorong kiri bagi keempat-empat arah masuk.
+    float north = max(abs(road.y - 5.63) - 0.15, abs(vRoad.x + sign(vRoad.y)*2.1) - 1.85);
+    float east = max(abs(road.x - 4.97) - 0.15, abs(vRoad.y - sign(vRoad.x)*1.85) - 1.6);
+    float paint = 1.0 - smoothstep(-aa*0.5, aa*0.5, min(zebra, min(north,east)));
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.92,0.90,0.81), paint*(1.0-smoothstep(0.25,0.8,aa)));`,
+  );
+}
+
 /** Jubin, kepala lampu dan kolam cahaya dikumpulkan mengikut geometri. */
 export function CityRoads() {
   const [straight, cross, lamp] = useMergedModels(URLS);
@@ -102,13 +125,15 @@ export function CityRoads() {
     return g;
   }, [straight]);
   useLayoutEffect(() => {
+    crossSurface.onBeforeCompile = paintJunction;
+    crossSurface.needsUpdate = true;
     straightSurface.aoMap = grain;
     straightSurface.needsUpdate = true;
     return () => {
       grain.dispose();
       asphalt.dispose();
     };
-  }, [straightSurface, grain, asphalt]);
+  }, [straightSurface, crossSurface, grain, asphalt]);
 
   useEffect(
     () => () => {
