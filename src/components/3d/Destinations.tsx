@@ -8,6 +8,7 @@ import { buildingLayout } from "./city-layout";
 import { destinationHouses } from "./kenney-building-model";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
 import { useNearVisibility } from "./near-visibility";
+import { useStaticVisibility } from "./static-visibility";
 
 const LINE = 0.15;
 const LINE_Y = 0.09;
@@ -68,6 +69,7 @@ function AddressHouses() {
       mesh.computeBoundingSphere();
     });
   }, [models]);
+  useStaticVisibility(meshes, models);
   useOccludedInstances(meshes, obstacles, models);
 
   return batches.map(([name, houses], i) => (

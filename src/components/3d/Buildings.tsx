@@ -5,6 +5,7 @@ import { useOccludedInstances } from "./camera-occlusion";
 import { type BuildingLot, buildingLayout } from "./city-layout";
 import { commercialBuildingModel } from "./kenney-building-model";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
+import { useStaticVisibility } from "./static-visibility";
 
 const lotsByModel = new Map<string, (BuildingLot & { obstacle: number })[]>();
 buildingLayout().forEach((lot, i) => {
@@ -77,6 +78,7 @@ function CommercialBuildings() {
       mesh.computeBoundingSphere();
     });
   }, [models]);
+  useStaticVisibility(meshes, models, !window.matchMedia("(pointer: coarse)").matches);
   useOccludedInstances(meshes, obstacles, models);
 
   return (

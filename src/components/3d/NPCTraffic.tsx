@@ -7,7 +7,7 @@ import {
 } from "@/lib/npc-traffic";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useMemo, useRef, useState } from "react";
-import { Box3, type InstancedMesh, Matrix4, Sphere } from "three";
+import { Box3, Frustum, type InstancedMesh, Matrix4, Sphere } from "three";
 import { livePeds } from "./Pedestrians";
 import { playerState } from "./PlayerController";
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-models";
@@ -33,7 +33,8 @@ function TrafficModels() {
     return counts.map((n) => n + 2);
   }, [initial]);
 
-  useFrame((_state, delta) => {
+  const view = useMemo(() => new Frustum(), []);
+  useFrame(({ camera }, delta) => {
     let list = dataRef.current;
     // Arahan pindah dari dev API (clearLane / spawnTraffic, Pelan 041c):
     // senarai kenderaan dimiliki komponen ini, jadi arahan dibaca di sini.
@@ -82,16 +83,22 @@ function TrafficModels() {
     dataRef.current = updated;
     setLiveTraffic(updated);
 
+    // Kereta trafik tidak membuang bayang. Muat hanya instans yang terlihat,
+    // supaya slot simpanan tidak melukis kereta tambahan di asalan.
+    camera.updateMatrixWorld();
+    view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const box of bounds) box.makeEmpty();
+    for (const mesh of meshRefs.current) if (mesh) mesh.count = 0;
     updated.forEach((npc, i) => {
       const modelIndex = carModelFor(i);
       const mesh = meshRefs.current[modelIndex];
       if (!mesh) return;
       const { x, z } = npc.position;
-      const slot = Math.floor(i / CAR_MODELS.length);
       fitMatrix(models[modelIndex].box, { x, z, ...sizes[modelIndex], rotY: npc.heading }, matrix);
-      mesh.setMatrixAt(slot, matrix);
-      bounds[modelIndex].union(carBounds.copy(models[modelIndex].box).applyMatrix4(matrix));
+      carBounds.copy(models[modelIndex].box).applyMatrix4(matrix);
+      if (!view.intersectsBox(carBounds)) return;
+      mesh.setMatrixAt(mesh.count++, matrix);
+      bounds[modelIndex].union(carBounds);
     });
     // Julat instans bergerak setiap frame; sempadan yang lapuk boleh memotong trafik yang kelihatan.
     meshRefs.current.forEach((mesh, i) => {

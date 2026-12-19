@@ -12,7 +12,7 @@ export const HORIZON = "#cfe0ee";
 const SKY_RADIUS = 380;
 const SUN_COLOR = "#fff1d8";
 /** Arah matahari (dari sasaran ke matahari): petang tropika, condong dari barat daya. */
-const SUN_OFFSET = new THREE.Vector3(-45, 75, -30);
+export const SUN_OFFSET = new THREE.Vector3(-45, 75, -30);
 /** Separuh lebar kotak bayang-bayang di sekeliling pemain (m). */
 const SHADOW_HALF = 32;
 

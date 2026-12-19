@@ -3,6 +3,7 @@ import { Color, type InstancedMesh, Matrix4 } from "three";
 import { useOccludedInstances } from "./camera-occlusion";
 import type { Placement } from "./city-blocks";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
+import { useStaticVisibility } from "./static-visibility";
 
 export function batchPlacements(placements: readonly Placement[], firstObstacle?: number) {
   const byModel = new Map<string, { placements: Placement[]; obstacles: number[] }>();
@@ -50,6 +51,7 @@ export function PlacementModels({ data }: { data: ReturnType<typeof batchPlaceme
     });
   }, [batches, models]);
 
+  useStaticVisibility(meshes, models);
   useOccludedInstances(occluders, obstacles, models);
 
   return batches.map(([model, batch], i) => (

@@ -334,6 +334,20 @@ export function WarehouseBuilding() {
     return [walls, shelves, parcels];
   }, [width, depth, doorWidth, halfW, halfD]);
   const interior = useRef<Group>(null);
+  const contents = useRef<Group>(null);
+  useFrame(({ camera }) => {
+    if (!contents.current) return;
+    // Di belakang dinding legap, lantai dan rak terlindung sepenuhnya.
+    // Kekalkan apabila pemain di dalam (dinding boleh pudar) atau kamera tinggi.
+    const back = center.z + halfD + WALL_T;
+    const p = camera.position;
+    contents.current.visible = !(
+      p.z > back &&
+      playerState.getCameraPosition().z > back &&
+      Math.abs(p.x - center.x) < halfW &&
+      p.y < WALL_H
+    );
+  });
   const yardGroup = useRef<Group>(null);
   const near = useMemo(() => [center], [center]);
   useNearVisibility(interior, near);
@@ -363,13 +377,15 @@ export function WarehouseBuilding() {
     <group position={[center.x, 0, center.z]}>
       {/* Bahagian dalam gudang (lantai, meja isihan, rak, parsel): disembunyikan apabila kamera jauh. */}
       <group ref={interior}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} receiveShadow>
-          <planeGeometry args={[width, depth]} />
-          <meshStandardMaterial map={floor} roughness={0.9} />
-        </mesh>
+        <group ref={contents}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} receiveShadow>
+            <planeGeometry args={[width, depth]} />
+            <meshStandardMaterial map={floor} roughness={0.9} />
+          </mesh>
 
-        <WarehouseBoxes name="gudang-rak" boxes={shelves} color="#ffffff" roughness={0.65} />
-        <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#ffffff" map={paper} roughness={0.9} />
+          <WarehouseBoxes name="gudang-rak" boxes={shelves} color="#ffffff" roughness={0.65} />
+          <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#ffffff" map={paper} roughness={0.9} />
+        </group>
       </group>
 
       <WarehouseBoxes name="gudang-dinding" boxes={walls} color={WALL_COLOR} map={wall} roughness={0.8} occlude />

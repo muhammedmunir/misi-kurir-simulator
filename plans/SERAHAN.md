@@ -60,7 +60,18 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 16 | 054c C: set watak "realistik" (Codex) | SIAP 054c-C ? B 31ea85a. 53/53 unit, tsc dan semakan pelayar pemilih, serah terima, basikal, motor dan kereta lulus. Mini masih lalai. |
 | 17 | 054c D: pejalan kaki realistik (Codex) | SIAP 054c-D ? C ac43913. Indeks LOD dibetulkan, enam rupa dalam satu InstancedMesh dan satu mesh bayang. 59/59 unit, tsc, Biome, 2/2 regresi desktop lulus. Semakan Realistik 24 pejalan kaki, maksimum sampel desktop 73 dan Pixel 7 59 draw call. Berhenti sebelum E. |
 | 18 | 054c E: kontrak dan set lalai | SIAP. Kontrak 032 oleh perancang (f7e62e5). Lalai kini `realistik`. `npx vitest run src/__contract__/032-watak-quaternius.test.ts` sebelum 5 lulus, 1 gagal, selepas 6 lulus, 0 gagal. |
-| 19 | 053 H + 054c: gate penuh | BELUM. Perancang pinda pilih-watak-kemas (cari body-mesh dalam adegan) dan pejalan-kaki:184 (had bajet 8000 bagi realistik); desktop 5/5 lulus. Codex: gate penuh akhir + pakej penutup (lihat prompt 2026-12-19). |
+| 19 | 053 H + 054c: gate penuh | DALAM PROSES. Pakej penutup 2026-12-19 di bawah. |
+
+### Pakej penutup 2026-12-19
+
+1. SIAP. Pada 531afce, pratonton zon 6 dengan kamera sama memberi 89 Realistik dan 92 Mini. Dua badan satu mesh setiap satu, tiada pejalan kaki dalam serahan, pembilang Three.js direset selepas bayang. Kenaikan 89 → 102 tidak dapat dikaitkan dengan watak. Sfera kelompok meliputi lot di luar pandangan dan slot simpanan trafik turut dilukis. Tapis kotak lot termasuk unjuran bayang, kereta sebenar dan ruang di balik dinding gudang. Tiga parsel desktop 99 → 90, 88, 89. Pixel 7 60 → 37. Kontrak render-budget-serah 6/6 dan 2/2, tsc lulus. Log di `.playwright-mcp/codex/penutup/`.
+
+| Pratonton | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Desktop asal |74|61|55|62|80|88|62|56|80|
+| Desktop selepas (maksimum 3) |71|52|48|55|77|80|54|50|78|
+| Pixel 7 asal |48|47|43|47|51|51|45|45|52|
+| Pixel 7 selepas |30|25|23|27|27|29|23|24|28|
 
 Semakan pelayar giliran 18 di `.playwright-mcp/codex/054c-E/` (diabaikan Git). `node .playwright-mcp/codex/054c-E/check.mjs sebelum` 1 lulus, 0 gagal. `node .playwright-mcp/codex/054c-E/check.mjs selepas mini` 2 lulus, 0 gagal. Pemilih, set aktif selepas Mula Misi dan muatan GLB kurier sepadan dengan Realistik tanpa parameter dan Mini untuk `?watak=mini`.
 
