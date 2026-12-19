@@ -38,7 +38,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Selepas komit, tukar BELUM kepada SIAP dengan hash langkah sebelumnya jika ada, kemudian berhenti.
+Semua giliran selesai. Pakej penutup dijalankan berturut-turut mengikut arahan pemilik. Tiada merge atau push.
 
 | Giliran | Langkah | Status |
 |---|---|---|
@@ -60,7 +60,7 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | 16 | 054c C: set watak "realistik" (Codex) | SIAP 054c-C ? B 31ea85a. 53/53 unit, tsc dan semakan pelayar pemilih, serah terima, basikal, motor dan kereta lulus. Mini masih lalai. |
 | 17 | 054c D: pejalan kaki realistik (Codex) | SIAP 054c-D ? C ac43913. Indeks LOD dibetulkan, enam rupa dalam satu InstancedMesh dan satu mesh bayang. 59/59 unit, tsc, Biome, 2/2 regresi desktop lulus. Semakan Realistik 24 pejalan kaki, maksimum sampel desktop 73 dan Pixel 7 59 draw call. Berhenti sebelum E. |
 | 18 | 054c E: kontrak dan set lalai | SIAP. Kontrak 032 oleh perancang (f7e62e5). Lalai kini `realistik`. `npx vitest run src/__contract__/032-watak-quaternius.test.ts` sebelum 5 lulus, 1 gagal, selepas 6 lulus, 0 gagal. |
-| 19 | 053 H + 054c: gate penuh | DALAM PROSES. Pakej penutup 2026-12-19 di bawah. |
+| 19 | 053 H + 054c: gate penuh | SIAP pada `c9/053-stesen`. Gate kod 6403939 dan pakej penutup 2026-12-19 di bawah. |
 
 ### Pakej penutup 2026-12-19
 
@@ -72,12 +72,38 @@ Buat langkah pertama yang bertanda BELUM, **satu langkah bagi setiap sesi**. Sel
 | Desktop selepas (maksimum 3) |71|52|48|55|77|80|54|50|78|
 | Pixel 7 asal |48|47|43|47|51|51|45|45|52|
 | Pixel 7 selepas |30|25|23|27|27|29|23|24|28|
+| Desktop akhir |64|46|44|51|71|72|49|46|71|
+| Pixel 7 akhir |25|25|23|26|28|29|24|25|28|
+
 2. SIAP selepas 99c3427. Konfigurasi produksi-051 kini menetapkan workers 1 dan retries 0. Log dua pekerja dahulu di 054c-19-f28a9be menunjukkan `tests/e2e/produksi.spec.ts:113` → `:91`, pemain sudah berjalan 29.24 dan 23.95 m dalam 40 s selepas gudang. Pada 1.91 m/s dan had simulasi 0.25 s/bingkai (player/frame.ts), perjalanan ini perlu kira-kira 2 FPS. Bukti menyokong persaingan SwiftShader, tanpa rekod FPS langsung bagi larian lama. Binaan Pages lulus, tiga larian berturut-turut 2/2 setiap satu.
+
 3. SIAP selepas b53e8ba. PANDUAN-GAYA mengikut keputusan pemilik 2026-12-18. Semakan istilah dan git diff --check lulus.
+
 4a. SIAP selepas f891018. Bidai dan tona kaca ikut lot. Dua gugus daun disatukan dalam geometri asal, lebar dan kedalaman mengikut pokok. Tiada kelompok atau bahan tambahan. Sampel maksimum selepas pada dua sudut 74 desktop, 64 Pixel 7. tsc dan semakan Chromium lulus. Bukti sebelum/selepas tingkap dan pokok di penutup/.
+
 4b. SIAP selepas 0e7621c. Dua lintasan dan empat garis berhenti untuk trafik kiri dalam shader asfalt sedia ada. Biome dan semakan Chromium lulus. Gambar simpang desktop 32 → 31 dan Pixel 7 39 → 39.
+
 4c. SIAP selepas 19db5c2. Peralihan liputan piksel pelengkap dari 78 hingga 85 m pada telefon. Indeks halangan dekat kekal. Gambar 88/82/76 m menunjukkan model jauh, peralihan dan model dekat. Sampel 60/60/60 desktop dan 56/56/55 Pixel 7. tsc dan Biome lulus.
+
 4d. SIAP selepas be74ff2. Tetapan Hujan dikelompokkan di bawah Cuaca. COD dua lajur, butang dalam skrin 412×915 dan 823×309. Pratonton landskap 81 → 74, potret 37. Muatan tiga parsel COD sebenar di zon 6 pada 823×309 87 → 78 dan desktop 89 → 77. Kongsi instans pokok dan papan, gabung kadbod dan pita, tapis pintu gudang terlindung. Ketika panel dibuka, sembunyikan penanda navigasi dan penerima lain. tsc dan Biome lulus. Probe tempatan penutup/muatan.spec.ts:87 gagal pada kedua-dua profil (adegan null) dan foto.mjs:50 (preview undefined) selepas muat semula panas Vite. Selepas mulakan semula satu pelayan, probe 2/2 dan gambar lulus. Pemilih Hujan dalam foto.mjs:65 turut diperbetulkan selepas tamat masa.
+
+5. SIAP selepas 6403939. Gate akhir tanpa had bilangan kegagalan. Semua ujian rasmi lulus pada percubaan pertama atau dilangkau mengikut profil. Tiga parsel di zon 6/9/5 memberi 77/75/73 pada desktop dan 32/33/31 pada Pixel 7. Tiada fail kontrak atau had diubah.
+
+| Arahan | Lulus / gagal / langkau atau keputusan |
+|---|---|
+| `npx tsc --noEmit` | exit 0 |
+| `npm run typecheck:server` | exit 0 |
+| `npx biome check src/ server/` | exit 0, 313 fail |
+| `npm test` dua kali | 1191 / 0 / 0 setiap kali |
+| `npx --yes knip@6.44.1` | exit 1, garis dasar 2/1/11/5/12 sepadan |
+| `npx playwright test --project=desktop-chrome --workers=1 --retries=0` | 109 / 0 / 17 |
+| `npx playwright test --project=pixel-7 --workers=1 --retries=0` | 94 / 0 / 32 |
+| `npx playwright test --config=.playwright-mcp/codex/054c-19-f28a9be/capture.config.ts --workers=1 --retries=0` | desktop 1 / 0 / 2, Pixel 7 2 / 0 / 1 |
+| `$env:VITE_BASE_PATH='/misi-kurir-simulator/'; npm run build` | exit 0 |
+| `npx playwright test --config=.playwright-mcp/produksi-051.config.ts` | setiap profil 1 / 0 / 0, kemudian `Remove-Item Env:VITE_BASE_PATH` |
+| `npm run test:online-tempatan` | 11 / 0 / 0 |
+
+Bukti tempatan di `.playwright-mcp/codex/penutup/index.html` (16 pasangan sebelum dan selepas, dua tangkapan muatan) dan log dalam folder sama. Skrip probe.mjs:28 turut dibetulkan selepas ralat sintaks pada laluan gambar. Sebanyak 30 gambar 053 H diperbaharui dalam `.playwright-mcp/053/`. Pam minyak desktop 46, Pixel 7 potret 61 dan landskap 67. Ukuran Chromium SwiftShader, belum disahkan pada peranti fizikal.
 
 Semakan pelayar giliran 18 di `.playwright-mcp/codex/054c-E/` (diabaikan Git). `node .playwright-mcp/codex/054c-E/check.mjs sebelum` 1 lulus, 0 gagal. `node .playwright-mcp/codex/054c-E/check.mjs selepas mini` 2 lulus, 0 gagal. Pemilih, set aktif selepas Mula Misi dan muatan GLB kurier sepadan dengan Realistik tanpa parameter dan Mini untuk `?watak=mini`.
 
