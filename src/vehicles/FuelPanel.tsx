@@ -1,23 +1,53 @@
 import { getWorldState } from "@/components/3d/PlayerController";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
-import { modelOf } from "./catalog";
-import { refillCost } from "./energy";
+import { useEffect, useRef } from "react";
+import { PETROL_PRICE_PER_L, modelOf } from "./catalog";
+import { type FuelChoice, type FuelQuote, fuelQuote, refillCost } from "./energy";
 import { stationWithin, useFuelStation } from "./fuel-stations";
 import { activeVehicleOf } from "./garage";
+
+const QUICK_AMOUNTS = [10, 20] as const;
+
+function denyReason(quote: FuelQuote, fullCost: number, capacity: number, fuel: number, choice: FuelChoice) {
+  if (quote.allowed) return null;
+  if (fuel >= capacity || (choice !== "penuh" && fullCost <= choice)) return "Tangki hampir penuh";
+  return "Wang tidak mencukupi";
+}
 
 export function FuelPanel() {
   const station = useFuelStation((s) => s.station);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const money = useGameStateStore((s) => s.player?.money ?? 0);
+  const close = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!station) return;
+    const previous = document.activeElement;
+    close.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+    };
+  }, [station]);
   if (!station) return null;
   const model = vehicle && modelOf(vehicle.id);
   const parked = stationWithin(getWorldState().motor) === station;
-  const service = vehicle && model && model.energy === "petrol";
-  const cost = service ? refillCost(model, vehicle.fuel, vehicle.specs.fuelCapacity) : 0;
-  const full = service && vehicle.fuel >= vehicle.specs.fuelCapacity;
+  const service = vehicle && model && model.energy === "petrol" ? { vehicle, model } : null;
+  const capacity = service?.vehicle.specs.fuelCapacity ?? 0;
+  const fuel = service ? Math.min(capacity, Math.max(0, service.vehicle.fuel)) : 0;
+  const fullCost = service ? refillCost(service.model, fuel, capacity) : 0;
+  const quote = (choice: FuelChoice): FuelQuote =>
+    service ? fuelQuote(service.model, fuel, capacity, money, choice) : { cost: 0, litres: 0, allowed: false };
+  const quick = { 10: quote(10), 20: quote(20) };
+  const full = quote("penuh");
+  const litresNow = Number(fuel.toFixed(1));
+  const percent = capacity > 0 ? Math.min(100, Math.max(0, (fuel / capacity) * 100)) : 0;
+  const buy = (choice: FuelChoice) => {
+    const world = getWorldState();
+    if (!world.onFoot || stationWithin(world.motor) !== station) return;
+    useGameStateStore.getState().refillActive(true, choice === "penuh" ? undefined : choice);
+  };
   return (
-    <section className="wh-panel" aria-labelledby="fuel-title">
+    <section className="wh-panel wh-station" aria-labelledby="fuel-title">
       <header className="wh-panel__head">
         <div>
           <h2 className="wh-panel__title" id="fuel-title">
@@ -28,6 +58,7 @@ export function FuelPanel() {
           </p>
         </div>
         <button
+          ref={close}
           type="button"
           className="wh-btn wh-btn--ghost"
           onClick={() => useFuelStation.setState({ station: null })}
@@ -41,24 +72,60 @@ export function FuelPanel() {
         <p>Kenderaan ini tidak menggunakan petrol.</p>
       ) : (
         <>
-          <p>
-            {model.name} · {full ? "Penuh" : `Kos penuh ${formatRinggit(cost)}`}
-          </p>
-          <button
-            type="button"
-            className="wh-btn wh-btn--primary wh-btn--wide"
-            disabled={full || (money < 0.01 && cost > 0)}
-            onClick={() => {
-              const world = getWorldState();
-              if (world.onFoot && stationWithin(world.motor) === station)
-                useGameStateStore.getState().refillActive(true);
-            }}
-          >
-            Isi minyak
-            {money < cost
-              ? ` separa · ${formatRinggit(Math.floor(money * 100 + 1e-9) / 100)}`
-              : ` · ${formatRinggit(cost)}`}
-          </button>
+          <div className="wh-station__details">
+            <p className="wh-fuel__vehicle">{service.model.name}</p>
+            <div className="wh-meter">
+              <div className="wh-meter__head">
+                <span className="wh-meter__label" id="fuel-tank-label">
+                  Tangki
+                </span>
+                <span className="wh-meter__value" aria-hidden="true">
+                  {litresNow.toFixed(1)} / {capacity} L
+                </span>
+              </div>
+              <div
+                className="wh-meter__track"
+                role="meter"
+                aria-labelledby="fuel-tank-label"
+                aria-valuemin={0}
+                aria-valuemax={capacity}
+                aria-valuenow={litresNow}
+                aria-valuetext={`${litresNow.toFixed(1)} daripada ${capacity} liter`}
+              >
+                <div className="wh-meter__fill" style={{ width: `${percent}%` }} aria-hidden="true" />
+              </div>
+              <p className="wh-panel__note">Harga petrol {formatRinggit(PETROL_PRICE_PER_L)} seliter</p>
+            </div>
+          </div>
+          <div className="wh-station__actions">
+            <div className="wh-fuel__choices">
+              {QUICK_AMOUNTS.map((amount) => {
+                const q = quick[amount];
+                const reason = denyReason(q, fullCost, capacity, fuel, amount);
+                return (
+                  <div className="wh-fuel__choice" key={amount}>
+                    <button type="button" className="wh-btn" disabled={!q.allowed} onClick={() => buy(amount)}>
+                      Isi RM{amount} · {(amount / PETROL_PRICE_PER_L).toFixed(1)} L
+                    </button>
+                    {reason && <span className="wh-fuel__reason">{reason}</span>}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="wh-fuel__choice">
+              <button
+                type="button"
+                className="wh-btn wh-btn--primary wh-btn--wide"
+                disabled={!full.allowed}
+                onClick={() => buy("penuh")}
+              >
+                Isi minyak · {formatRinggit(full.cost)}
+              </button>
+              {denyReason(full, fullCost, capacity, fuel, "penuh") && (
+                <span className="wh-fuel__reason">{denyReason(full, fullCost, capacity, fuel, "penuh")}</span>
+              )}
+            </div>
+          </div>
         </>
       )}
     </section>

@@ -67,7 +67,7 @@ const visibleWidth = (c: Cam, distance: number) => {
 };
 
 async function newGame(page: Page, touch: boolean) {
-  await page.goto(touch ? "/?touch=1" : "/?touch=0");
+  await page.goto(touch ? "/?watak=mini&touch=1" : "/?watak=mini&touch=0");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kamera");
   await page.getByRole("button", { name: "Mula Misi" }).click();

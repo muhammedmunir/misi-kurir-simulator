@@ -211,7 +211,7 @@ interface GameState {
   addMoney: (amount: number) => void;
   spendMoney: (amount: number, vehicle?: Vehicle) => boolean;
   drainActive: (metres: number) => boolean;
-  refillActive: (partial?: boolean) => boolean;
+  refillActive: (partial?: boolean, maxSpend?: number) => boolean;
   chargeActive: (rate: number, dt: number) => number;
   swapBattery: () => { ok: true; cost: number } | { ok: false; reason: string };
   buyVehicle: (id: string) => ReturnType<typeof canSwitchVehicle>;
@@ -397,7 +397,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     return vehicle.fuel >= low && fuel < low;
   },
 
-  refillActive: (partial = false) => {
+  refillActive: (partial = false, maxSpend?: number) => {
     flushVehicleDistance();
     const { vehicles, activeVehicleId, player } = get();
     const vehicle = activeVehicleOf(vehicles, activeVehicleId);
@@ -405,10 +405,14 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     if (!player || !vehicle || model?.energy !== "petrol") return false;
     const capacity = vehicle.specs.fuelCapacity;
     if (vehicle.fuel >= capacity) return false;
+    if (maxSpend !== undefined && (typeof maxSpend !== "number" || Number.isNaN(maxSpend) || maxSpend <= 0))
+      return false;
     const cost = refillCost(model, vehicle.fuel, capacity);
-    if (player.money >= cost) return get().spendMoney(cost, { ...vehicle, fuel: capacity });
-    const budget = Math.min(player.money, Math.floor(player.money * 100 + 1e-9) / 100);
-    if (!partial || budget <= 0) return false;
+    const sen = (amount: number) => Math.floor(amount * 100 + 1e-9) / 100;
+    const budget = Math.min(cost, sen(player.money), maxSpend === undefined ? cost : sen(maxSpend));
+    if (budget <= 0) return false;
+    if (budget >= cost) return get().spendMoney(cost, { ...vehicle, fuel: capacity });
+    if (!partial) return false;
     return get().spendMoney(budget, {
       ...vehicle,
       fuel: Math.min(capacity, vehicle.fuel + budget / PETROL_PRICE_PER_L),

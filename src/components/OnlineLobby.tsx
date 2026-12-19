@@ -25,7 +25,7 @@ export function OnlineLobby() {
       return "";
     }
   });
-  const mini = useCharacterSet((s) => s.id === "mini");
+  const supportsLook = useCharacterSet((s) => s.id === "mini" || s.id === "realistik");
   const [look, setLook] = useState(() => {
     try {
       const stored = localStorage.getItem(lookKey);
@@ -74,8 +74,8 @@ export function OnlineLobby() {
       return;
     }
     setValidation(undefined);
-    if (join && normalized) joinRoom(normalized, cleaned, mini ? look : undefined);
-    else void createRoom(cleaned, mini ? look : undefined);
+    if (join && normalized) joinRoom(normalized, cleaned, supportsLook ? look : undefined);
+    else void createRoom(cleaned, supportsLook ? look : undefined);
   }
 
   async function copyCode() {
@@ -146,7 +146,7 @@ export function OnlineLobby() {
               disabled={reconnecting}
               onClick={() => {
                 const self = players.find((player) => player.id === you);
-                if (enterOnlineWorld(vehicleId, self?.name, mini ? look : undefined)) navigate(Scene.GAME);
+                if (enterOnlineWorld(vehicleId, self?.name, supportsLook ? look : undefined)) navigate(Scene.GAME);
               }}
             >
               Masuk bandar
@@ -179,7 +179,7 @@ export function OnlineLobby() {
                   setValidation(undefined);
                 }}
               />
-              {mini && (
+              {supportsLook && (
                 <fieldset className="online-lobby__look" disabled={connecting}>
                   <CourierLookPicker
                     value={look}

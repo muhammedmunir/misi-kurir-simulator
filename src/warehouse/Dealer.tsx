@@ -52,7 +52,7 @@ export function Dealer() {
                   <li className="wh-row" key={m.id}>
                     <div className="wh-row__info">
                       <strong>
-                        {m.name} · {formatRinggit(m.price)}
+                        {m.name} · <span className="wh-dealer__price">{formatRinggit(m.price)}</span>
                       </strong>
                       <span className="wh-row__meta">
                         {Math.round(m.topSpeed * 3.6)} km/j ·{" "}

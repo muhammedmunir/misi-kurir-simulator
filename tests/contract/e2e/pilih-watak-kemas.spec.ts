@@ -33,7 +33,10 @@ function frame(page: Page, glb: string) {
   return page.evaluate((name) => {
     for (const root of (window as unknown as { __kontrakRoots: Set<Any> }).__kontrakRoots) {
       const state = root.containerInfo?.getState?.();
-      const mesh = state?.scene?.getObjectByName(name)?.getObjectByName("body-mesh")?.parent;
+      // Pelan 054c E (pindaan perancang): GLB realistik tiada nod bernama seperti Mini; akar adegan
+      // terus memegang `body-mesh`, jadi cari dalam seluruh adegan pratonton jika nama Mini tiada.
+      const named = state?.scene?.getObjectByName(name);
+      const mesh = (named ?? state?.scene)?.getObjectByName("body-mesh")?.parent;
       if (!mesh) continue;
       let [left, right, bottom, top] = [9, -9, 9, -9];
       state.scene.updateMatrixWorld(true);

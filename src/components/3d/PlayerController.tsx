@@ -10,8 +10,9 @@ import { useGameStateStore } from "@/store/gamestate";
 import { STARTER_VEHICLE_ID, isCarLike, modelOf } from "@/vehicles/catalog";
 import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useLayoutEffect, useRef } from "react";
-import type { Group, Object3D } from "three";
+import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { BoxGeometry, Color, Float32BufferAttribute, type Group, type Object3D } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Bicycle } from "./Bicycle";
 import { CharacterGLB } from "./CharacterGLB";
 import { PlayerCar } from "./PlayerCar";
@@ -21,7 +22,7 @@ import { BULK_BOX_SIZE } from "./parcel-pose";
 import { pickCourierClip } from "./player/clip";
 import { BOX_Y, BOX_Z, MOTOR_START, MOTOR_Y, PLAYER_FRAME_PRIORITY } from "./player/constants";
 import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
-import { bindInteractKey, bindKeyboard } from "./player/input";
+import { bindKeyboard } from "./player/input";
 import { performInteract, readActionButton } from "./player/interact";
 import { ScooterLights } from "./player/lights";
 import { poseParcel, resetParcel } from "./player/parcel-pose";
@@ -30,6 +31,20 @@ import { playerMutable } from "./player/state";
 import { finishMotorTransition } from "./player/transition";
 import { flushVehicleDistance } from "./player/vehicle";
 import { getWorldState, parkActiveAtWarehouse, playerState, restoreWorld } from "./player/world-state";
+
+// Satu geometri berkongsi warna bucu untuk kadbod dan pita setiap parsel.
+function parcelGeometry() {
+  const box = new BoxGeometry(0.42, 0.26, 0.32);
+  const tape = new BoxGeometry(0.43, 0.005, 0.07).translate(0, 0.131, 0);
+  for (const part of [box, tape]) {
+    const color = new Color(part === box ? "#c49a5e" : "#d8c8a0");
+    const count = part.getAttribute("position").count;
+    const colors = new Float32BufferAttribute(new Float32Array(count * 3), 3);
+    for (let i = 0; i < count; i++) colors.setXYZ(i, color.r, color.g, color.b);
+    part.setAttribute("color", colors);
+  }
+  return mergeGeometries([box, tape]);
+}
 
 // Permukaan yang digunakan stor, HUD, kamera, simpanan dan kawalan sentuh.
 export { PLAYER_FRAME_PRIORITY, flushVehicleDistance, finishMotorTransition };
@@ -52,6 +67,8 @@ export function PlayerController() {
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
   const bulkRef = useRef<Group>(null);
+  const parcel = useMemo(parcelGeometry, []);
+  useLayoutEffect(() => () => parcel.dispose(), [parcel]);
   const parcelRef = useRef<Group>(null);
   const walkingRoot = useRef<Object3D | null>(null);
 
@@ -85,7 +102,6 @@ export function PlayerController() {
 
   // Pasang listener sebelum bingkai pertama pemain menandakan dunia sedia.
   useLayoutEffect(() => bindKeyboard(), []);
-  useLayoutEffect(() => bindInteractKey(performInteract), []);
 
   useFrame((_state, delta) => {
     stepPlayerFrame(delta, {
@@ -128,13 +144,8 @@ export function PlayerController() {
                   boxRefs.current[i] = g;
                 }}
               >
-                <mesh>
-                  <boxGeometry args={[0.42, 0.26, 0.32]} />
-                  <meshStandardMaterial color="#c49a5e" roughness={0.9} />
-                </mesh>
-                <mesh position={[0, 0.131, 0]}>
-                  <boxGeometry args={[0.43, 0.005, 0.07]} />
-                  <meshStandardMaterial color="#d8c8a0" roughness={0.6} />
+                <mesh geometry={parcel}>
+                  <meshStandardMaterial vertexColors roughness={0.9} />
                 </mesh>
               </group>
             ))}

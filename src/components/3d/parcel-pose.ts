@@ -60,6 +60,10 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       parent.worldToLocal(chest.getWorldPosition(center));
       // Kekalkan sebahagian ayunan dada tanpa memindahkan seluruh beban pada setiap langkah.
       if (set === "quaternius") center.lerp(carryAnchor, kind === "sack" ? 0.55 : 0.7);
+      if (set === "realistik") {
+        const lift = Math.sin(Math.PI * liftPhase) ** 2;
+        center.set(0, 1.06 - 0.22 * lift, pose === "take" ? 0.51 : 0.37 + 0.11 * lift);
+      }
       if (set === "mini") {
         const lift = Math.sin(Math.PI * liftPhase) ** 2;
         if (liftPhase < 1)

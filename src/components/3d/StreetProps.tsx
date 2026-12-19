@@ -1,15 +1,17 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
+import type { Group } from "three";
 import { BufferAttribute, BufferGeometry, CanvasTexture, type InstancedMesh, Object3D, SRGBColorSpace } from "three";
-import { PlacementModels, batchPlacements } from "./PlacementModels";
 import { streetProps } from "./city-blocks";
+import { useNearVisibility } from "./near-visibility";
 import { powerLineSegments } from "./power-lines";
 
 const props = streetProps();
-const data = batchPlacements(props);
 const signs = props.filter(({ model }) => model.endsWith("/road-sign-street"));
 
-function StreetName({ text, parity }: { text: string; parity: number }) {
+function StreetName({ text, parity, rows }: { text: string; parity: number; rows: { x: number; z: number }[] }) {
   const mesh = useRef<InstancedMesh>(null);
+  const group = useRef<Group>(null);
+  useNearVisibility(group, rows);
   const count = signs.filter((_, i) => i % 2 === parity).length;
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
@@ -50,15 +52,23 @@ function StreetName({ text, parity }: { text: string; parity: number }) {
     instance.computeBoundingSphere();
   }, [parity]);
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, count]} userData={{ noShadow: true }}>
-      <planeGeometry args={[2.15, 0.4]} />
-      <meshBasicMaterial map={texture} />
-    </instancedMesh>
+    <group ref={group}>
+      <instancedMesh ref={mesh} args={[undefined, undefined, count]} userData={{ noShadow: true }}>
+        <planeGeometry args={[2.15, 0.4]} />
+        <meshBasicMaterial map={texture} />
+      </instancedMesh>
+    </group>
   );
 }
 
 /** Kabel elektrik melendut antara tiang (satu draw call; pengganti model wayar Kenney yang diregang). */
 function PowerLines() {
+  const group = useRef<Group>(null);
+  const poles = useMemo(
+    () => props.filter((p) => p.model.endsWith("/electricity-pole")).map(({ x, z }) => ({ x, z })),
+    [],
+  );
+  useNearVisibility(group, poles);
   const geometry = useMemo(() => {
     const g = new BufferGeometry();
     g.setAttribute(
@@ -70,19 +80,27 @@ function PowerLines() {
   }, []);
   useLayoutEffect(() => () => geometry.dispose(), [geometry]);
   return (
-    <lineSegments name="power-lines" geometry={geometry} userData={{ noShadow: true }}>
-      <lineBasicMaterial color="#1f2328" />
-    </lineSegments>
+    <group ref={group}>
+      <lineSegments name="power-lines" geometry={geometry} userData={{ noShadow: true }}>
+        <lineBasicMaterial color="#1f2328" />
+      </lineSegments>
+    </group>
   );
 }
 
 export function StreetProps() {
+  const nameRows = useMemo(
+    () => [
+      signs.filter((_, i) => i % 2 === 0).map(({ x, z }) => ({ x, z })),
+      signs.filter((_, i) => i % 2 === 1).map(({ x, z }) => ({ x, z })),
+    ],
+    [],
+  );
   return (
     <>
-      <PlacementModels data={data} />
       <PowerLines />
-      <StreetName text="Jalan Mawar 3" parity={0} />
-      <StreetName text="Lorong Cempaka" parity={1} />
+      <StreetName text="Jalan Mawar 3" parity={0} rows={nameRows[0]} />
+      <StreetName text="Lorong Cempaka" parity={1} rows={nameRows[1]} />
     </>
   );
 }

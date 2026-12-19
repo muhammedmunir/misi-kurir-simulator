@@ -120,21 +120,34 @@ function windowMask(map: THREE.Texture): THREE.CanvasTexture | null {
 
 function compileWindows(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]) {
   shader.uniforms.windowNight = windowNight;
-  shader.vertexShader = `varying float vWindowOn;\n${shader.vertexShader}`.replace(
+  shader.vertexShader = `varying float vWindowOn; varying vec2 vPane;\n${shader.vertexShader}`.replace(
     "#include <begin_vertex>",
     `#include <begin_vertex>
     #ifdef USE_INSTANCING
       vec2 cell = floor(instanceMatrix[3].xz + 0.5);
+      vPane = vec2(position.y, fract(dot(cell, vec2(0.3271, 0.7213))));
       vWindowOn = step(0.7, fract(dot(cell, vec2(0.754877, 0.569841))));
     #else
       vWindowOn = 0.0;
+      vPane = vec2(0.0);
     #endif`,
   );
-  shader.fragmentShader = `uniform float windowNight;\nvarying float vWindowOn;\n${shader.fragmentShader}`.replace(
-    "#include <emissivemap_fragment>",
-    `totalEmissiveRadiance *= windowNight * vWindowOn;
+  shader.fragmentShader =
+    `uniform float windowNight;\nvarying float vWindowOn; varying vec2 vPane;\n${shader.fragmentShader}`.replace(
+      "#include <emissivemap_fragment>",
+      `// Kaca atlas. Bidai tinggi atau rendah mengikut lot, berulang setiap tingkat.
+    float blur = max(fwidth(vPane.x), 0.001);
+    if (abs(vMapUv.x - 0.71875) < 0.002 && diffuseColor.b > diffuseColor.r + 0.04) {
+      float height = mod(vPane.x, 0.4);
+      float edge = mix(0.195, 0.272, vPane.y);
+      float blind = smoothstep(edge-blur, edge+blur, height) * (1.0 - smoothstep(0.25, 0.28, height));
+      diffuseColor.rgb *= mix(vec3(0.74,1.22,1.05), vec3(1.36,1.08,0.96), vPane.y);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.65,0.54,0.38), blind);
+      totalEmissiveRadiance *= 1.0 - 0.8 * blind;
+    }
+    totalEmissiveRadiance *= windowNight * vWindowOn;
     #include <emissivemap_fragment>`,
-  );
+    );
 }
 
 const roofMaterials = new WeakMap<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
@@ -155,6 +168,9 @@ function compileRoofWindows(shader: Parameters<THREE.Material["onBeforeCompile"]
     "#include <map_fragment>",
     `#include <map_fragment>
     #ifdef USE_MAP
+      if (diffuseColor.r > 0.46 && abs(diffuseColor.r - diffuseColor.b) < 0.12) {
+        diffuseColor.rgb *= mix(vec3(0.69,0.79,0.78), vec3(1.0,0.85,0.66), vRoofTile);
+      }
       if (vMapUv.x > 0.09 && vMapUv.x < 0.10 && vMapUv.y > 0.27 && vMapUv.y < 0.41) {
         if (vRoofTile > 0.66) diffuseColor.rgb = vec3(0.31, 0.095, 0.057);
         else if (vRoofTile > 0.33) diffuseColor.rgb = vec3(0.082, 0.123, 0.152);

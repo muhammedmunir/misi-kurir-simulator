@@ -67,4 +67,24 @@
 - Kurier perempuan menggunakan GLB Mini sedia ada. Geometri salinan diubah sebelum ikatan IK supaya mesh asal penerima kekal utuh. Kasut mempunyai tulang hujung sendiri supaya tapak boleh diratakan ketika mengayuh tanpa mengalihkan titik sentuh pedal.
 - `hello.look` dan `RoomPlayer.look` ialah medan pilihan dalam protokol versi 1. Bandar online memaparkan GLB Mini untuk pejalan kaki terdekat mengikut had LOD, tanpa bayang. Rupa lobi disimpan berasingan daripada rupa solo. Worker perlu dideploy semula selepas merge untuk menyebarkan rupa antara pemain.
 
+## Pejalan kaki (054a)
+
+- **Logik tulen:** `src/world/pedestrians.ts` tiada React/three dan tiada `Math.random`; semua rawak melalui `rng`. Keadaan setiap orang ialah `(arah, along, lane, side)`; `x`/`z` dikira semula. Melintas hanya bila jurang kereta pada jalan yang dilintasi kosong dalam julat [−3.6, 14] m.
+- **Trafik memberi laluan:** `updateNPCTraffic` menerima `pedestrians` dan mengurangkan `free` kepada `ahead − 3.6` untuk orang di atas jalan (`|jarak dari roadValue| < 4.8`, `ahead ≥ 1.2`, `fade > 0`), melalui brek sedia ada.
+- **Animasi dibakar:** `bakePedestrian` membakar 8 bingkai `idle` dan 12 bingkai `walk` menjadi kedudukan bucu; `dressCourier` perempuan membuang tongkat melalui `removeCrutches` pada klon geometri sahaja. Normal setiap bingkai dikira daripada geometri berindeks kongsi.
+- **Paparan instans:** 2 `InstancedMesh` + 1 bulatan bayang (3 draw call). Kedudukan/normal setiap bingkai dalam `DataTexture` RGBA Float (lebar 1024), dibaca dengan `texelFetch` + `gl_VertexID` melalui `onBeforeCompile`. Warna baju = anjakan UV setiap instans (`aShirtShift`) pada bucu sel atlas hijau 9:2; `aPose`/`aMix` memilih bingkai dan campuran `idle`↔`walk` 0.2 s.
+- **Kaki melintas:** `pedestrian-ground.ts` menurunkan aras kaki dari 0.12 m (kaki lima) ke 0 (jalan) secara beransur antara 4.8 m dan 5.2 m dari garis tengah jalan.
+- **Kamera serah terima:** titik pandang = tengah kurier–penerima, kamera 7.4 m, tinggi 3.6 m, diputar 0.6 rad dari garis penerima→kurier ke +x kecuali garis > 0.35 rad ke +x; sudut dikunci sepanjang serah terima (`handoverLock`).
+- **Tongkat penerima mini:** `CharacterGLB` memanggil `removeCrutches` pada klon `body-mesh` bagi `receiverF` Mini; warna ungu asal dikekalkan dan `head-mesh` tidak diklon. Hanya geometri klon `body-mesh` dilupuskan semasa nyahpasang.
+
+## Stesen minyak dan EV (053)
+
+- **Pembantu geometri kongsi:** `src/components/3d/station-geometry.ts` menyediakan `StationBuilder` (kotak, kotak bersudut bulat, silinder, tiub, kaca, satah atlas) yang menggabungkan geometri mengikut bahan menjadi pejal berwarna bucu, kaca dan tanda/lampu bertekstur atlas (`makeStationAtlas`, kanvas ≤ 256 × 512). Stesen minyak, cas dan tukar berkongsi pembina ini; tiada salinan kod geometri.
+- **Bajet mesh stesen:** setiap stesen ≤ 3 mesh (pejal, kaca jika ada, tanda/lampu) dan 1,200–6,000 segi tiga. Lampu, skrin dan jalur status menggunakan satu bahan `emissive` dengan `emissiveIntensity` dianimasikan dalam `useFrame` daripada `dayPhase(worldMinutes).lampsOn` (`stepLampFade`); tiada `pointLight` dan tiada render semula React setiap bingkai. Geometri dan tekstur atlas dilupuskan semasa nyahpasang.
+- **Ruang parkir kosong:** tiada geometri stesen dalam |x| < 1.2, |z| < 1.2 relatif pusat antara 0.12 m dan 2.6 m, supaya kenderaan yang diparkir di pusat tidak ditembusi (diuji unit dalam `station-geometry.test.ts`).
+- **Orientasi stesen:** kumpulan `station.id` berpusat pada `station.position`; stesen cas/tukar diputar mengikut jalan grid terdekat (`facingRotation`) supaya +z setempat menghadap jalan. Stesen cas 10 × 8 m dan tukar 10 × 8 m kekal dalam `halfX`/`halfZ`.
+- **Aksen warna:** ambar `#f59e0b` dikhaskan untuk stesen minyak dan perkara pemain; stesen cas/tukar menggunakan hijau kebiruan `#228d79`. Papan nama dalam Bahasa Melayu menggunakan nama stesen sedia ada.
+- **Collider:** hanya kedai stesen minyak ditambah sebagai collider (`station-colliders.ts`, digabung dalam `player/colliders.ts`); pam, tiang, pengecas dan kabinet kekal tanpa collider. `worldColliders()` dan `cameraObstacles()` tidak diubah (kontrak 005/007/023/044).
+- **Harga dan logik:** `fuelQuote` dalam `src/vehicles/energy.ts` mengira RM10/RM20/penuh (baki sen penuh jika wang kurang); `refillActive(partial, maxSpend)` mengehadkan belanja. Kadar cas, kos tukar dan format simpanan tidak diubah.
+
 *Dokumen ini dikemaskini apabila keputusan arsitektur dibuat. Setiap perubahan perlu dicatatkan di sini.*

@@ -1,7 +1,9 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, PlaneGeometry, SRGBColorSpace } from "three";
+import type { Group } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { destinationHouses } from "./kenney-building-model";
+import { useNearVisibility } from "./near-visibility";
 
 type Address = ReturnType<typeof destinationHouses>[number];
 const COLORS = {
@@ -15,6 +17,9 @@ const COLORS = {
 };
 
 export function PremiseSigns({ addresses }: { addresses: readonly Address[] }) {
+  const group = useRef<Group>(null);
+  const points = useMemo(() => addresses.map(({ x, z }) => ({ x, z })), [addresses]);
+  useNearVisibility(group, points);
   const batch = useMemo(() => {
     const signs = addresses.filter((h) => h.sign !== null);
     const canvas = document.createElement("canvas");
@@ -56,8 +61,10 @@ export function PremiseSigns({ addresses }: { addresses: readonly Address[] }) {
   );
   if (!batch) return null;
   return (
-    <mesh geometry={batch.geometry} userData={{ noShadow: true }}>
-      <meshBasicMaterial map={batch.map} />
-    </mesh>
+    <group ref={group}>
+      <mesh geometry={batch.geometry} userData={{ noShadow: true }}>
+        <meshBasicMaterial map={batch.map} />
+      </mesh>
+    </group>
   );
 }

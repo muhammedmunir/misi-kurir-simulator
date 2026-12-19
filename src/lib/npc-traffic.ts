@@ -85,7 +85,11 @@ function setAxisPos(v: NPCTrafficVehicle, value: number): void {
 export function updateNPCTraffic(
   vehicles: NPCTrafficVehicle[],
   delta: number,
-  ctx?: { player?: { x: number; z: number }; parked?: ReadonlySet<string> },
+  ctx?: {
+    player?: { x: number; z: number };
+    parked?: ReadonlySet<string>;
+    pedestrians?: readonly { x: number; z: number; fade?: number }[];
+  },
 ): NPCTrafficVehicle[] {
   return vehicles.map((src) => {
     const v: NPCTrafficVehicle = { ...src, position: { ...src.position } };
@@ -112,6 +116,22 @@ export function updateNPCTraffic(
       const lateral = v.roadAxis === "z" ? Math.abs(player.x - v.position.x) : Math.abs(player.z - v.position.z);
       const ahead = v.roadAxis === "z" ? dir * (player.z - s) : dir * (player.x - s);
       if (lateral < 2 && ahead >= 0 && ahead <= 25) free = Math.min(free, ahead - FOLLOW_GAP);
+    }
+
+    // Pelan 054a: pejalan kaki di atas jalan di hadapan kereta memberi laluan —
+    // kereta berhenti 3.6 m sebelum orang itu, melalui pengiraan `free` sedia ada.
+    // "Di atas jalan" diukur dari garis tengah jalan kereta (roadValue), bukan
+    // dari lorong kereta: orang di kaki lima (≥ 4.8 m) tidak menghalang.
+    const peds = ctx?.pedestrians;
+    if (peds) {
+      for (const ped of peds) {
+        if ((ped.fade ?? 1) <= 0) continue;
+        const fromRoadCentre = v.roadAxis === "z" ? Math.abs(ped.x - v.roadValue) : Math.abs(ped.z - v.roadValue);
+        if (fromRoadCentre >= 4.8) continue;
+        const ahead = v.roadAxis === "z" ? dir * (ped.z - s) : dir * (ped.x - s);
+        if (ahead < 1.2) continue;
+        free = Math.min(free, ahead - 3.6);
+      }
     }
 
     // Garis simpang hadapan (pusat = gandaan 40 dalam julat -120…120).

@@ -16,7 +16,7 @@ import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
 import { WarehousePanel } from "@/warehouse/WarehousePanel";
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Atmosphere } from "./3d/Atmosphere";
 import { CameraFollow } from "./3d/CameraFollow";
 import { CityBlocks } from "./3d/CityBlocks";
@@ -26,11 +26,14 @@ import { Destinations } from "./3d/Destinations";
 import { HUD3D } from "./3d/HUD3D";
 import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
-import { PlayerController } from "./3d/PlayerController";
+import { Pedestrians } from "./3d/Pedestrians";
+import { PlayerController, performInteract } from "./3d/PlayerController";
 import { Rain } from "./3d/Rain";
 import { RemotePlayers } from "./3d/RemotePlayers";
 import { StreetProps } from "./3d/StreetProps";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
+import { useCharacterSet } from "./3d/character-style";
+import { bindInteractKey } from "./3d/player/input";
 import { TouchJoystick } from "./TouchJoystick";
 
 const remoteLabelSlots = Array.from({ length: MAX_LABELS }, (_, slot) => slot);
@@ -42,8 +45,11 @@ function SoloAutosave() {
 
 export function GameScene3D() {
   const online = useOnlineWorld((state) => state.active);
+  const characterSet = useCharacterSet((state) => state.id);
   useEffect(() => (online ? startOnlinePresence() : undefined), [online]);
   const [contextLost, setContextLost] = useState(false);
+  // Seperti butang sentuh, kekunci interaksi tersedia bersama HUD semasa Rapier dimuat.
+  useLayoutEffect(() => (contextLost ? undefined : bindInteractKey(performInteract)), [contextLost]);
   const [remoteNames, setRemoteNames] = useState<string[]>([]);
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
 
@@ -120,46 +126,58 @@ export function GameScene3D() {
         <Atmosphere />
         <Rain />
 
-        <Physics gravity={[0, -20, 0]}>
-          {/* Camera follow player */}
-          <CameraFollow />
+        {/* Physics memuat Rapier secara async (suspend). Tanpa Suspense di sini,
+            suspend itu sampai ke Suspense dalaman R3F; fallback Block melempar
+            promise ke Suspense App dan menyembunyikan kanvas (display: none)
+            sampai Rapier siap. Bungkus di sini supaya kanvas kekal kelihatan. */}
+        <Suspense fallback={null}>
+          <Physics gravity={[0, -20, 0]}>
+            {/* Camera follow player */}
+            <CameraFollow />
 
-          {/* Player + Motor */}
-          <PlayerController />
-          <EngineAudio />
+            {/* Player + Motor */}
+            <PlayerController />
+            <EngineAudio />
 
-          {/* World */}
-          <WorldEnvironment />
-          <Suspense fallback={null}>
-            <CityBlocks />
-          </Suspense>
-          <Suspense fallback={null}>
-            <StreetProps />
-          </Suspense>
-          <WarehouseBuilding />
-          <Destinations />
+            {/* World */}
+            <WorldEnvironment />
+            <Suspense fallback={null}>
+              <CityBlocks />
+            </Suspense>
+            <Suspense fallback={null}>
+              <StreetProps />
+            </Suspense>
+            <WarehouseBuilding />
+            <Destinations />
 
-          {/* Delivery zones */}
-          <DeliveryZones />
+            {/* Delivery zones */}
+            <DeliveryZones />
 
-          {/* NPC Traffic */}
-          <NPCTraffic />
+            {/* NPC Traffic */}
+            <NPCTraffic />
+            {(characterSet === "mini" || characterSet === "realistik") && (
+              <Suspense fallback={null}>
+                <Pedestrians key={characterSet} realistic={characterSet === "realistik"} />
+              </Suspense>
+            )}
 
-          {/* Receiver figures at delivery zones */}
-          <Receiver />
+            {/* Receiver figures at delivery zones */}
+            <Receiver />
 
-          {/* Interaction prompt */}
-          <InteractionPrompt />
+            {/* Interaction prompt */}
+            <InteractionPrompt />
 
-          {/* Delivery system controller */}
-          <DeliverySystemController />
+            {/* Delivery system controller */}
+            <DeliverySystemController />
 
-          {/* 3D overlay HUD */}
-          {!online && <HUD3D />}
-        </Physics>
+            {/* 3D overlay HUD */}
+            {!online && <HUD3D />}
+            {/* Ukur babak permainan hanya selepas dunia dipasang bersama Rapier. */}
+            {import.meta.env.DEV && <RenderInfoProbe />}
+          </Physics>
+        </Suspense>
 
         {online && <RemotePlayers labels={labels} onNames={setRemoteNames} />}
-        {import.meta.env.DEV && <RenderInfoProbe />}
       </Canvas>
       {online &&
         remoteLabelSlots.map(

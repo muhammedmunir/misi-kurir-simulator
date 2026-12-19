@@ -42,7 +42,13 @@ export function HandoverPanel() {
   const codDone = !isCod || handover.codCollected === true;
 
   return (
-    <dialog className="wh-panel" open aria-label="Panel Serah Terima" style={{ pointerEvents: "auto" }}>
+    <dialog
+      data-cod={isCod || undefined}
+      className="wh-panel"
+      open
+      aria-label="Panel Serah Terima"
+      style={{ pointerEvents: "auto" }}
+    >
       <h3>Serah Terima</h3>
 
       {receiver && (
@@ -62,7 +68,7 @@ export function HandoverPanel() {
         <span className="wh-panel__mono">{packet.trackingNumber}</span>
       </div>
 
-      <div className="wh-panel__row">
+      <div className="wh-panel__row wh-handover__payment">
         <span className="wh-panel__label">Status:</span>
         <span>{isCod ? `COD ${formatRinggit(packet.codAmount)}` : "Prabayar"}</span>
       </div>

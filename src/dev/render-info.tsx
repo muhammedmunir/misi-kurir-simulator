@@ -5,7 +5,7 @@
  */
 import { playerState } from "@/components/3d/PlayerController";
 import { bicyclePedal, bicycleSetFor } from "@/components/3d/bicycle-motion";
-import { useCharacterSet } from "@/components/3d/character-style";
+import { CHARACTER_SETS, useCharacterSet } from "@/components/3d/character-style";
 import { playerMutable } from "@/components/3d/player/state";
 import { RIDER_STEER_PIVOT_Z } from "@/components/3d/rider-ik";
 import { SCOOTER_GRIP } from "@/components/3d/scooter-layout";
@@ -217,12 +217,13 @@ export function readCarryInfo() {
   for (let p: Object3D | null = parcel; p; p = p.parent) if (!p.visible) return null;
 
   const bones = player.getObjectsByProperty("type", "Bone");
-  const bone = (name: string) => bones.find((o) => o.name === name);
-  const left = bone("tangan-1");
-  const right = bone("tangan--1");
-  const feet = [bone("kasut-1"), bone("kasut--1")];
-  const hips = [bone("leg-left"), bone("leg-right")];
-  const shoulders = [bone("arm-left"), bone("arm-right")];
+  const rig = CHARACTER_SETS[useCharacterSet.getState().id].bones;
+  const bone = (name: string) => bones.find((o) => o.name.replace(/^mixamorig\d*:?/, "") === name);
+  const left = bone(rig.leftHand);
+  const right = bone(rig.rightHand);
+  const feet = [bone(rig.leftFoot), bone(rig.rightFoot)];
+  const hips = [bone(rig.leftUpLeg), bone(rig.rightUpLeg)];
+  const shoulders = [bone(rig.leftArm), bone(rig.rightArm)];
   if (!left || !right || !feet[0] || !feet[1] || !hips[0] || !hips[1] || !shoulders[0] || !shoulders[1]) return null;
 
   const bounds = new Box3();

@@ -113,7 +113,8 @@ export function performInteract(): void {
       return;
     }
     if (takeableFromMotor(store.session, playerMutable.motor)) {
-      if (useCharacterSet.getState().id === "mini") playerMutable.miniPickupStarted = performance.now();
+      if (["mini", "realistik"].includes(useCharacterSet.getState().id))
+        playerMutable.miniPickupStarted = performance.now();
       store.takeFromMotor({ x: playerMutable.motor.x, z: playerMutable.motor.z }, now);
       return;
     }

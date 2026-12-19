@@ -1,4 +1,5 @@
 /** API ujian dev untuk E2E Playwright. Hanya wujud dalam `vite dev`. */
+import { livePeds } from "@/components/3d/Pedestrians";
 import {
   finishMotorTransition,
   getWorldState,
@@ -113,6 +114,7 @@ export interface MksTestApi {
   state(): MksState;
   onlineDemo(others: number, vk?: RemoteKind): void;
   onlineDrop(): void;
+  pedestrians(): unknown[];
   onlineWorld(): { active: boolean; remotes: typeof remoteView.current };
   finishMotorTransition(): void;
   setCharacterSet(id: CharacterSet): void;
@@ -212,6 +214,7 @@ declare global {
 export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
     onlineDrop: dropOnlineConnection,
+    pedestrians: () => livePeds.current,
     onlineDemo(others, vk) {
       leaveRoom();
       if (!enterOnlineWorld(SCOOTER_ID)) return;
@@ -619,7 +622,6 @@ export function createTestApi(): MksTestApi {
       const delivery = useDeliveryStore.getState();
       const zone = delivery.zones.find((z) => z.id === "zone-delivery-4");
       if (!zone) throw new Error("Alamat ujian parsel tidak wujud");
-      api.setCharacterSet("mini");
       const pos = zone.position;
       restoreWorld({ pos, onFoot: true, motor: { ...MOTOR_START, heading: 0 } });
       const now = Date.now();

@@ -1,0 +1,238 @@
+# Serahan pelaksana
+
+Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesiapa yang mengambil alih membaca fail ini dahulu. **Satu pelaksana sahaja pada satu masa.**
+
+## Apabila mengambil alih
+
+1. Jalankan `git status` dan `git log --oneline -8`. Pastikan cabang sama seperti "Keadaan semasa". Jika berbeza, berhenti dan laporkan.
+2. Simpan salinan kerja yang belum di-commit sebelum mengubah apa-apa (Git Bash):
+   ```bash
+   D=.playwright-mcp/serahan/$(date +%Y%m%d-%H%M); mkdir -p "$D"
+   git diff HEAD --binary > "$D/kerja.diff"
+   git ls-files -o --exclude-standard | while IFS= read -r f; do cp --parents "$f" "$D/"; done
+   ```
+3. Baca pelan yang dinyatakan sepenuhnya, kemudian semua fail yang belum di-commit.
+4. Jalankan ujian pelan itu dahulu. Percaya keputusan ujian dan git, bukan laporan lama.
+5. Sambung dari langkah pertama yang belum di-commit. Jangan ulang langkah yang sudah di-commit.
+6. Kekalkan kerja separuh siap yang betul. Ganti sesuatu fail hanya jika ujian membuktikan ia rosak atau "Keadaan semasa" menyuruh, dan nyatakan sebabnya dalam laporan.
+
+## Semasa bekerja
+
+- Satu komit bagi setiap langkah, sebaik sahaja langkah itu lulus. Komit ialah titik selamat untuk pelaksana seterusnya.
+- Kemas kini "Keadaan semasa" dalam komit yang sama.
+- Jangan sekali-kali `git stash`, `git reset`, `git checkout -- <fail>`, `git clean`, `--amend` atau `--no-verify`.
+
+## Apabila diminta berhenti
+
+1. Jangan mula perkara baharu. Siapkan suntingan semasa supaya fail tidak terpotong.
+2. Jangan buang atau pulihkan fail. Biarkan kerja dalam working tree.
+3. Jangan paksa komit yang gagal ujian.
+4. Kemas kini "Keadaan semasa": langkah, ujian lulus dan gagal, fail belum siap, punca yang sudah ditemui, dan perkara seterusnya.
+5. Hentikan pelayan dan proses yang anda sendiri mulakan.
+
+## Larangan `node_modules`
+
+- **Jangan buat junction atau symlink `node_modules` ke worktree.** `git worktree remove` mengikut pautan itu dan mengosongkan `node_modules` utama. Ini sudah berlaku dua kali.
+- Jika worktree benar-benar perlu, jalankan `npm ci` di dalam worktree itu.
+- Pelaksana tidak perlu worktree untuk membandingkan knip: garis dasar ialah 2 pakej tidak digunakan, 1 tidak disenaraikan, 11 import tidak dijumpai, 5 eksport dan 12 jenis tidak digunakan.
+
+## Keadaan semasa
+
+Semua giliran selesai. Pakej penutup dijalankan berturut-turut mengikut arahan pemilik. Tiada merge atau push.
+
+| Giliran | Langkah | Status |
+|---|---|---|
+| 1 | 054a A–E (cabang `c9/054a-pejalan-kaki`) | SIAP: a51ee40, 2232524, 2ffc137, 2095ffa, cb7e062 |
+| 2 | 054a F: bajet serah terima (di bawah) | SIAP: zon 6 103–106 draw call |
+| 3 | Buat cabang: `git switch -c c9/053-stesen`, kemudian 053 A | SIAP: cabang `c9/053-stesen` dibuat |
+| 4 | 053 B | SIAP: panel minyak dan cas dengan meter |
+| 5 | 053 C | SIAP: stesen minyak 3 mesh, zon 6 99–106 draw call |
+| 6 | 053 D | SIAP: stesen cas 2 mesh 2110 tris, tukar 2 mesh 1976 tris, zon 6 105–108 draw call |
+| 7 | 053 E | SIAP: ujian unit geometri (4) dan panel (9); dokumen dikemas kini |
+| 8 | 053 F: gate penuh, tanpa mengubah kod | GAGAL (tidak di-commit): gate 2 pixel-7 `stesen-minyak: draw call` 91 > 80; gate 4 `test:online-tempatan` `main-bersama-sambung.spec.ts:255` canvas tersembunyi (lihat catatan 053 F di bawah) |
+| 9 | 053 G1: bajet pixel-7 di pam (di bawah) | SIAP c1e43a1: 76 draw call di pam (had 80); bahagian dalam+halaman gudang, bumbung 1 mesh, penanda/papan kecil disembunyi >65 m |
+| 10 | 053 G2: kedai tidak menutup kamera | SIAP 0ba7381: 4 mesh (`solid`, `shop`, `glass`, `glow`); mesh kedai pudar ke 0.25 bila segmen kamera → kepala pemain memotong kotak kedai +0.3 m; `segmentIntersectsBox` + 4 ujian unit |
+| 11 | 053 G3: papan tanda dan lampu malam | SIAP 7a37f71: tiang berhenti di bawah papan; papan tanda emissive ≥ 0.35 siang; lantai bercahaya lutsinar di bawah kanopi minyak dan cas (bahan 0 mesh tanda); 3 ujian unit G3 |
+| 12 | 053 G4: panel landskap 823×309 | SIAP cdaec8c dua lajur, semua butang jelas tanpa tatal. Ujian stesen 6/6 desktop dan 6/6 pixel-7. Probe dipasang bersama dunia supaya bacaan pertama tidak mengukur langit sahaja. |
+| 13 | 053 G5: ujian online `main-bersama-sambung.spec.ts:255` | SIAP ffee2d0: `<Physics>` dibungkus `<Suspense fallback={null}>` dalam Canvas; kanvas tidak lagi `display: none` semasa Rapier dimuat; `test:online-tempatan` 11/11 dua kali |
+| 14 | 054c A: baiki prototaip watak (Codex), kemudian BERHENTI untuk kelulusan pemilik | SIAP b13a6ad (054c-A) · 6 variasi, 6,000–6,748 segi tiga, 1 draw call setiap watak. Semakan di `.playwright-mcp/codex/054c-A/semakan.html`. Tunggu kelulusan pemilik sebelum B. |
+| 15 | 054c B: eksport aset watak (Codex) | SIAP 054c-B ? 10 GLB, SHA-256 sama selepas dijana semula. 3/3 ujian desktop lulus sekali setiap satu tanpa ulangan mengikut arahan pemilik, zon 6 89 draw call. Perancang sahkan 2026-12-19: `--repeat-each=3 --retries=0` 15/15 lulus. A–D diterima perancang. |
+| 16 | 054c C: set watak "realistik" (Codex) | SIAP 054c-C ? B 31ea85a. 53/53 unit, tsc dan semakan pelayar pemilih, serah terima, basikal, motor dan kereta lulus. Mini masih lalai. |
+| 17 | 054c D: pejalan kaki realistik (Codex) | SIAP 054c-D ? C ac43913. Indeks LOD dibetulkan, enam rupa dalam satu InstancedMesh dan satu mesh bayang. 59/59 unit, tsc, Biome, 2/2 regresi desktop lulus. Semakan Realistik 24 pejalan kaki, maksimum sampel desktop 73 dan Pixel 7 59 draw call. Berhenti sebelum E. |
+| 18 | 054c E: kontrak dan set lalai | SIAP. Kontrak 032 oleh perancang (f7e62e5). Lalai kini `realistik`. `npx vitest run src/__contract__/032-watak-quaternius.test.ts` sebelum 5 lulus, 1 gagal, selepas 6 lulus, 0 gagal. |
+| 19 | 053 H + 054c: gate penuh | SIAP pada `c9/053-stesen`. Gate kod 6403939 dan pakej penutup 2026-12-19 di bawah. |
+
+### Pakej penutup 2026-12-19
+
+1. SIAP. Pada 531afce, pratonton zon 6 dengan kamera sama memberi 89 Realistik dan 92 Mini. Dua badan satu mesh setiap satu, tiada pejalan kaki dalam serahan, pembilang Three.js direset selepas bayang. Kenaikan 89 → 102 tidak dapat dikaitkan dengan watak. Sfera kelompok meliputi lot di luar pandangan dan slot simpanan trafik turut dilukis. Tapis kotak lot termasuk unjuran bayang, kereta sebenar dan ruang di balik dinding gudang. Tiga parsel desktop 99 → 90, 88, 89. Pixel 7 60 → 37. Kontrak render-budget-serah 6/6 dan 2/2, tsc lulus. Log di `.playwright-mcp/codex/penutup/`.
+
+| Pratonton | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| Desktop asal |74|61|55|62|80|88|62|56|80|
+| Desktop selepas (maksimum 3) |71|52|48|55|77|80|54|50|78|
+| Pixel 7 asal |48|47|43|47|51|51|45|45|52|
+| Pixel 7 selepas |30|25|23|27|27|29|23|24|28|
+| Desktop akhir |64|46|44|51|71|72|49|46|71|
+| Pixel 7 akhir |25|25|23|26|28|29|24|25|28|
+
+2. SIAP selepas 99c3427. Konfigurasi produksi-051 kini menetapkan workers 1 dan retries 0. Log dua pekerja dahulu di 054c-19-f28a9be menunjukkan `tests/e2e/produksi.spec.ts:113` → `:91`, pemain sudah berjalan 29.24 dan 23.95 m dalam 40 s selepas gudang. Pada 1.91 m/s dan had simulasi 0.25 s/bingkai (player/frame.ts), perjalanan ini perlu kira-kira 2 FPS. Bukti menyokong persaingan SwiftShader, tanpa rekod FPS langsung bagi larian lama. Binaan Pages lulus, tiga larian berturut-turut 2/2 setiap satu.
+
+3. SIAP selepas b53e8ba. PANDUAN-GAYA mengikut keputusan pemilik 2026-12-18. Semakan istilah dan git diff --check lulus.
+
+4a. SIAP selepas f891018. Bidai dan tona kaca ikut lot. Dua gugus daun disatukan dalam geometri asal, lebar dan kedalaman mengikut pokok. Tiada kelompok atau bahan tambahan. Sampel maksimum selepas pada dua sudut 74 desktop, 64 Pixel 7. tsc dan semakan Chromium lulus. Bukti sebelum/selepas tingkap dan pokok di penutup/.
+
+4b. SIAP selepas 0e7621c. Dua lintasan dan empat garis berhenti untuk trafik kiri dalam shader asfalt sedia ada. Biome dan semakan Chromium lulus. Gambar simpang desktop 32 → 31 dan Pixel 7 39 → 39.
+
+4c. SIAP selepas 19db5c2. Peralihan liputan piksel pelengkap dari 78 hingga 85 m pada telefon. Indeks halangan dekat kekal. Gambar 88/82/76 m menunjukkan model jauh, peralihan dan model dekat. Sampel 60/60/60 desktop dan 56/56/55 Pixel 7. tsc dan Biome lulus.
+
+4d. SIAP selepas be74ff2. Tetapan Hujan dikelompokkan di bawah Cuaca. COD dua lajur, butang dalam skrin 412×915 dan 823×309. Pratonton landskap 81 → 74, potret 37. Muatan tiga parsel COD sebenar di zon 6 pada 823×309 87 → 78 dan desktop 89 → 77. Kongsi instans pokok dan papan, gabung kadbod dan pita, tapis pintu gudang terlindung. Ketika panel dibuka, sembunyikan penanda navigasi dan penerima lain. tsc dan Biome lulus. Probe tempatan penutup/muatan.spec.ts:87 gagal pada kedua-dua profil (adegan null) dan foto.mjs:50 (preview undefined) selepas muat semula panas Vite. Selepas mulakan semula satu pelayan, probe 2/2 dan gambar lulus. Pemilih Hujan dalam foto.mjs:65 turut diperbetulkan selepas tamat masa.
+
+5. SIAP selepas 6403939. Gate akhir tanpa had bilangan kegagalan. Semua ujian rasmi lulus pada percubaan pertama atau dilangkau mengikut profil. Tiga parsel di zon 6/9/5 memberi 77/75/73 pada desktop dan 32/33/31 pada Pixel 7. Tiada fail kontrak atau had diubah.
+
+| Arahan | Lulus / gagal / langkau atau keputusan |
+|---|---|
+| `npx tsc --noEmit` | exit 0 |
+| `npm run typecheck:server` | exit 0 |
+| `npx biome check src/ server/` | exit 0, 313 fail |
+| `npm test` dua kali | 1191 / 0 / 0 setiap kali |
+| `npx --yes knip@6.44.1` | exit 1, garis dasar 2/1/11/5/12 sepadan |
+| `npx playwright test --project=desktop-chrome --workers=1 --retries=0` | 109 / 0 / 17 |
+| `npx playwright test --project=pixel-7 --workers=1 --retries=0` | 94 / 0 / 32 |
+| `npx playwright test --config=.playwright-mcp/codex/054c-19-f28a9be/capture.config.ts --workers=1 --retries=0` | desktop 1 / 0 / 2, Pixel 7 2 / 0 / 1 |
+| `$env:VITE_BASE_PATH='/misi-kurir-simulator/'; npm run build` | exit 0 |
+| `npx playwright test --config=.playwright-mcp/produksi-051.config.ts` | setiap profil 1 / 0 / 0, kemudian `Remove-Item Env:VITE_BASE_PATH` |
+| `npm run test:online-tempatan` | 11 / 0 / 0 |
+
+Bukti tempatan di `.playwright-mcp/codex/penutup/index.html` (16 pasangan sebelum dan selepas, dua tangkapan muatan) dan log dalam folder sama. Skrip probe.mjs:28 turut dibetulkan selepas ralat sintaks pada laluan gambar. Sebanyak 30 gambar 053 H diperbaharui dalam `.playwright-mcp/053/`. Pam minyak desktop 46, Pixel 7 potret 61 dan landskap 67. Ukuran Chromium SwiftShader, belum disahkan pada peranti fizikal.
+
+Semakan pelayar giliran 18 di `.playwright-mcp/codex/054c-E/` (diabaikan Git). `node .playwright-mcp/codex/054c-E/check.mjs sebelum` 1 lulus, 0 gagal. `node .playwright-mcp/codex/054c-E/check.mjs selepas mini` 2 lulus, 0 gagal. Pemilih, set aktif selepas Mula Misi dan muatan GLB kurier sepadan dengan Realistik tanpa parameter dan Mini untuk `?watak=mini`.
+
+### Giliran 19 — gate penuh selepas f28a9be
+
+Semua profil selesai, tanpa had bilangan kegagalan. Log PowerShell dan bukti Playwright di `.playwright-mcp/codex/054c-19-f28a9be/` dan subfolder `ulang/`. Angka dalam jadual mengikut urutan **lulus / gagal / langkau**. Setiap profil utama dijalankan berasingan, desktop dahulu. Tiada perubahan pada kontrak, had atau konfigurasi gate.
+
+| Arahan | Larian awal | Selepas pembaikan |
+|---|---|---|
+| `npx playwright test --project=desktop-chrome --workers=1 --retries=0` | 102 / 6 / 17 | 105 / 4 / 17 |
+| `npx playwright test --project=pixel-7 --workers=1 --retries=0` | 87 / 6 / 32 | 90 / 4 / 32 |
+| `$env:VITE_BASE_PATH='/misi-kurir-simulator/'; npm run build` | exit 0 | exit 0 |
+| `npx playwright test --config=.playwright-mcp/produksi-051.config.ts` | desktop 0 / 1 / 0, Pixel 7 1 / 0 / 0 | desktop 0 / 1 / 0, Pixel 7 1 / 0 / 0 |
+| `npx playwright test --config=.playwright-mcp/produksi-051.config.ts --workers=1 --retries=0` | — | desktop 1 / 0 / 0, Pixel 7 1 / 0 / 0 |
+| `npm run test:online-tempatan` | 11 / 0 / 0 | 11 / 0 / 0 |
+
+**Kegagalan kontrak yang kekal pada kedua-dua profil**
+
+- `tests/contract/e2e/pejalan-kaki.spec.ts:147:1`, semakan `:184:73`. `Error: zone-delivery-1: tongkat lengan. expect(received).toBeLessThan(expected) Expected: < 626 Received: 6144`. Angka 626 merujuk badan Mini `character-female-a` asal. Penerima Realistik mempunyai 6144 segi tiga. Bilangan ini dalam bajet 054c (8000) dan ujian lama tidak dapat menentukan sama ada tongkat lengan wujud pada model baharu.
+- `tests/contract/e2e/pilih-watak-kemas.spec.ts:65:3`, semakan `:76:74`. Tiga kes gagal pada setiap profil, iaitu desktop 1280×720, potret 412×915 dan landskap 823×309. Ketiga-tiganya memberi `Error: expect(received).not.toBeNull() Received: null. Timeout 30000ms exceeded while waiting on the predicate`. Baris 67 membuka `/?touch=1` tanpa memilih Mini. Baris 72–73 mencari nama model Mini `character-worker` dan `character-female-a`. Carian pertama gagal sebelum ukuran bingkai Realistik dibuat.
+
+**Kegagalan awal dan pembaikan**
+
+- Kod dev di sebalik `tests/contract/e2e/laju-guni-premis.spec.ts:133:1`, semakan `:140:23` pada kedua-dua profil. `expect(received).toBe(expected) Expected: "stack" Received: undefined`. `readCarryInfo()` hanya mengenali tulang Mini. `prepareCarry()` juga menukar set kepada Mini semasa ujian sudah berjalan. Kini bacaan menggunakan pemetaan tulang set aktif dan penyediaan parsel mengekalkan set tersebut. Kedua-dua profil lulus selepas pembaikan.
+- Ujian biasa `tests/e2e/pilihan-watak.spec.ts:36:1`, baris asal `:37:21` pada kedua-dua profil. `Error: page.waitForResponse: Test timeout of 90000ms exceeded.` Ujian masih menunggu kurier Mini tanpa parameter. Kini ia mengesahkan muatan GET kurier Realistik tanpa memuat set lain. Pilihan Mini kekal diuji. Kes tambahan `?watak=realistik` menjadikan jumlah 126 bagi setiap profil.
+- Pages desktop `tests/e2e/produksi.spec.ts:113:3` dalam `move` di `:91:10`. `Laluan z=40`, `Expected: <= 1.2 Received: 10.114660792591394`, `Timeout 40000ms exceeded while waiting on the predicate`. Dua pekerja berjalan serentak. Pada larian kedua baki 15.154960237669982 m. Dengan binaan sama dan satu pekerja, kedua-dua profil lulus tanpa mengubah had. Kegagalan hanya diperhatikan semasa larian serentak. Beban SwiftShader mungkin menyumbang tetapi punca tepat belum disahkan. Tiada perubahan kepada kod pergerakan atau ujian produksi.
+
+**Semakan selepas perubahan kod**
+
+- `npx playwright test --project=desktop-chrome --workers=1 --retries=0 tests/contract/e2e/laju-guni-premis.spec.ts:133 tests/e2e/pilihan-watak.spec.ts` selepas pembaikan pemetaan sahaja, 6 / 1 / 0. Ralat `stack` yang sama di baris 140. Selepas membuang pertukaran set paksa, `npx playwright test --project=desktop-chrome --workers=1 --retries=0 tests/contract/e2e/laju-guni-premis.spec.ts:133` 1 / 0 / 0.
+- Dua pusingan semakan, satu selepas setiap perubahan kod dev. Setiap pusingan menjalankan `npx tsc --noEmit`, `npm run typecheck:server` dan `npx biome check src/ server/` (semua exit 0, Biome 312 fail dan 3 info). `npm test` dua kali setiap pusingan, keempat-empat larian 1191 / 0 / 0 dalam 120 fail. `npx --yes knip@6.44.1` kedua-dua kali exit 1 dengan garis dasar 2/1/11/5/12 dan tiada tambahan.
+- `npx biome format --write tests/e2e/pilihan-watak.spec.ts` memformat satu fail. `npx biome check tests/e2e/pilihan-watak.spec.ts` exit 0 dengan dua info log konsol.
+- `npx playwright test --config=.playwright-mcp/codex/054c-19-f28a9be/capture.config.ts --workers=1 --retries=0` bagi 053 H. Desktop 1 / 0 / 2, Pixel 7 2 / 0 / 1 (langkau saiz yang tidak sepadan dengan profil). 30 PNG diperbaharui di `.playwright-mcp/053/`. Sampel draw call pam minyak Pixel 7 pada 412×915 ialah 66 dan pada 823×309 ialah 73 (had 80). Zon 6 desktop dalam `render-budget-serah.spec.ts` mencatat 98 pada larian awal dan 102 pada ulangan (had 110).
+
+Berhenti untuk semakan perancang bagi dua fail kontrak di atas dan keputusan Pages serentak. Jangan merge atau push.
+
+### Giliran 19 — rekod terdahulu selepas c05c5eb (basikal selesai dalam f28a9be)
+
+Cabang `c9/053-stesen` pada d034db9. Log di `.playwright-mcp/codex/054c-19/`. Tiada kod, kontrak atau had ujian diubah.
+
+| Arahan | Keputusan |
+|---|---|
+| `npx tsc --noEmit` | 1 lulus, 0 gagal |
+| `npm run typecheck:server` | 1 lulus, 0 gagal |
+| `npx biome check src/ server/` | 312 fail diperiksa, 0 gagal, 3 info sedia ada |
+| `npm test` larian 1 | 1191 lulus, 0 gagal (120 fail) |
+| `npm test` larian 2 | 1191 lulus, 0 gagal (120 fail) |
+| `npx --yes knip@6.44.1` | exit 1, sepadan garis dasar 2/1/11/5/12, 0 tambahan |
+| `npx playwright test --project=desktop-chrome --workers=1 --retries=0 --max-failures=1` | 125 dipilih, 1 lulus, 1 gagal, 123 tidak dijalankan. Exit 1. Playwright berhenti pada kegagalan pertama untuk semakan punca. |
+
+**Kontrak Mini.** `tests/contract/e2e/basikal-gaya.spec.ts:52:1` gagal dalam `page.evaluate` di `:72:20`. Baris 116 membaca `rider.getObjectByName("kasut-1").parent.parent`. Ralat sebenar dalam `desktop.log` ialah `Error: page.evaluate: TypeError: Cannot read properties of undefined (reading 'parent')`.
+
+Baris 43 membuka `/?touch=0` tanpa memilih Mini. Watak lalai Realistik menggunakan `ankle1` dan `ankle-1` (disahkan dalam GLB kurier). Hanya rangka Mini menambah `kasut-1` dan `kasut--1` dalam `src/components/3d/mini-courier-rig.ts:59`. Carian baris 116 mengembalikan `undefined` sebelum ukuran kayuhan bermula.
+
+Berhenti untuk semakan perancang mengikut arahan pemilik. Baki desktop, pixel-7, binaan dan ujian Pages, online-tempatan serta tangkapan dan ukuran 053 H belum dijalankan.
+
+### Giliran 19 — rekod terdahulu sebelum c05c5eb (lesen selesai)
+
+`src/__contract__/005-langkah-9a-dokumen-fps.test.ts:123:73` gagal dengan `AssertionError: lesen meshoptimizer belum disemak perancang: expected undefined to be defined`. Pakej ini digunakan oleh `scripts/jana-watak.mjs`. Metadata tempatan `node_modules/meshoptimizer/package.json` menyatakan versi 0.18.1 dan lesen MIT. Notis sudah ditambah, tetapi jadual `LICENSES` dalam kontrak belum mengandungi pakej ini. Perancang perlu menyemak lesen dan mengemas kini jadual sebelum gate diulang. Tiada kontrak atau had diubah.
+
+Arahan mengikut urutan, dua larian dalam PowerShell. Log di `.playwright-mcp/codex/054c-E/` (akhiran 2 untuk larian kedua).
+
+| Arahan | Larian 1 | Larian 2 |
+|---|---|---|
+| `npx tsc --noEmit` | 1 lulus, 0 gagal | 1 lulus, 0 gagal |
+| `npm run typecheck:server` | 1 lulus, 0 gagal | 1 lulus, 0 gagal |
+| `npx biome check src/ server/` | 312 fail, 0 gagal, 3 info | 312 fail, 0 gagal, 3 info |
+| `npm test` | 1189 lulus, 2 gagal (118 fail lulus, 2 gagal) | 1190 lulus, 1 gagal (119 fail lulus, 1 gagal). 032 lulus 6/6, 037 lulus 21/21 |
+| `npx --yes knip@6.44.1` | exit 1, 2/1/11/5/12 serta 1 fail dan 1 devDependency tidak digunakan | exit 1, sepadan garis dasar 2/1/11/5/12, 0 tambahan |
+
+Selepas larian 1, tambah lesen dalam `THIRD_PARTY_NOTICES.md` (005 baris 118), pilih senarai URL sebelum `useGLTF(urls.map(assetUrl))` dalam `Pedestrians.tsx` (037 baris 270), dan daftarkan `jana:watak` dalam `package.json` supaya Knip mengesan penjana serta import `meshoptimizer`.
+
+Belum dijalankan kerana syarat berhenti 054c apabila kontrak menghalang langkah. Selepas semakan perancang, ulang gate di atas, kemudian jalankan desktop-chrome dan pixel-7 satu per satu (`--workers=1 --retries=0`), binaan dan ujian Pages, online-tempatan serta tangkapan dan ukuran 053 H. Jangan merge atau push.
+
+### 054a Langkah F: bajet serah terima
+
+Komit: `perf: serah terima dengan muatan penuh dalam bajet (054a-F)`
+
+Semua gate 054a lulus kecuali satu: serah terima desktop di `zone-delivery-6` (Kedai Kopi Ah Seng) dengan 3 parsel membuat **112–113 draw call; had 110**. Ini tetap, bukan goyah: alamat rawak dahulu menyembunyikannya. `render-budget-serah.spec.ts` kini sentiasa menguji zon 6, 9 dan 5.
+
+1. **Ukur dahulu.** Dalam spec sementara, senaraikan objek yang benar-benar dilukis di zon 6 dan laluan bayangnya. Laluan bayang melukis objek sekali lagi.
+2. Sudah dicuba dan **tiada kesan**: mematikan bayang rak, kotak dan meja dalam gudang.
+3. Calon: basikal pemain dilukis sebagai beberapa mesh berasingan dan setiap satu membuang bayang (`bicycle`, `bicycle-crate`, `bicycle-steering`, `bicycle-crank`), begitu juga setiap parsel di atasnya. Matikan bayang bahagian kecil yang tidak kelihatan bezanya (engkol, pedal, parsel di dalam bakul), atau gabungkan mesh statik berbahan sama.
+4. Kekalkan bayang badan basikal, roda, kurier dan penerima. Jangan ubah kamera atau kualiti bayang.
+5. Sasaran: zon 6 ≤ 108 pada desktop, tiga larian berturut-turut. Buang spec sementara.
+6. Uji: `npx playwright test --project=desktop-chrome --workers=1 --retries=0 --repeat-each=3 tests/contract/e2e/render-budget-serah.spec.ts`, kemudian ujian basikal dan `pejalan-kaki.spec.ts` pada kedua-dua profil. Laporkan draw call sebelum dan selepas.
+
+### 053 F: keputusan gate (tidak di-commit)
+
+Tiada kod diubah. Kerja tinggal di working tree; cabang `c9/053-stesen` di 9372357. Spec sementara tangkapan sudah dibuang.
+
+1. Lulus: `npx tsc --noEmit`; `npm run typecheck:server`; `npx biome check src/ server/` (3 info sedia ada dalam `src/lib/npc-traffic.test.ts`); `npm test` (119 fail, 1173 ujian lulus); `knip@6.44.1` sepadan garis dasar (2 pakej tidak digunakan, 1 tidak disenaraikan, 11 import tidak dijumpai, 5 eksport dan 12 jenis tidak digunakan).
+2. Playwright penuh `--project=desktop-chrome --workers=1 --retries=0`: 105 lulus, 17 dilangkau, exit 0 (`.playwright-mcp/053-playwright-desktop.log`).
+3. Playwright penuh `--project=pixel-7 --workers=1 --retries=0`: 92 lulus, 32 dilangkau, **1 gagal**, exit 1 (`.playwright-mcp/053-playwright-pixel.log`). Gagal: `tests/contract/e2e/stesen-rupa.spec.ts:59` baris 117: `stesen-minyak: draw call expect(received).toBeLessThanOrEqual(expected) Expected: <= 80 Received: 91`. Diulang 2 kali lagi pada spec itu sahaja: 91 juga (`.playwright-mcp/053-rupa-pixel*.log`). Ukuran probe sementara (sudah dipadam): gudang 70, pam 89, jauh dari stesen 62 draw call; stesen minyak menambah ~27 draw call. Ini bukan ujian goyah; bajet pixel-7 (80) dilampaui.
+4. Produksi: `$env:VITE_BASE_PATH='/misi-kurir-simulator/'; npm run build` exit 0; `npx playwright test --config=.playwright-mcp/produksi-051.config.ts --workers=1 --retries=0`: 2 lulus (3.3m), exit 0 (`.playwright-mcp/053-produksi.log`). Pemboleh ubah dibuang.
+5. `npm run test:online-tempatan`: **gagal 3 kali** (dua larian penuh dan satu larian spec sahaja): 1 gagal, 10 lulus (4.2–5.0m). Gagal: `tests/contract/e2e/main-bersama-sambung.spec.ts:255` "landskap 823×309: papan bilik tidak menutup panduan arah; lobi dan papan boleh dibaca dan disentuh": `expect(locator).toBeVisible() failed ... locator('canvas[data-engine]') Expected: visible Received: hidden Timeout: 20000ms ... <canvas width="823" height="309" data-engine="three.js r172">` di `enterCity` baris 97 selepas klik "Masuk bandar". Ujian itu **lulus bila dijalankan bersendirian** (`-g "landskap 823"`: 1 lulus, 1.6m). Kegagalan sama pernah berlaku pada giliran 049 (`plan-049/gate7-1a656d8.log`, komit 1a656d8), dan lulus pada ulangan (`plan-049/gate7-1a656d8-ulangan.log`). Puncanya belum disahkan; ia bergantung pada urutan/larian, bukan bajet draw call. Probenya (sudah dipadam) menunjukkan kanvas kelihatan selepas ~3.4 s bila bersendirian.
+6. Tangkapan skrin: `.playwright-mcp/053/` (30 fail: `stesen-{minyak,cas-1,cas-2,tukar-1}-{siang,malam}-{1280x720,412x915,823x309}.png` dan `panel-{minyak,cas}-{1280x720,412x915,823x309}.png`). Dijana oleh spec sementara (3 lulus, `.playwright-mcp/053-tangkap.log`). Perkara yang dilihat semasa semakan: `panel-minyak-823x309.png` dan `panel-cas-823x309.png` terpotong di bawah (butang utama di bawah lipatan; panel boleh ditatal); `panel-minyak-412x915.png` dan `panel-cas-412x915.png` panel lengkap tetapi latar kamera berada dalam pondok/kabin, bukan pemandangan stesen; beberapa bingkai jalan malam (1280x720) agak gelap; sebahagian bingkai 823x309 terlalu rapat pada stesen. Semakan visual tidak menyeluruh.
+
+Langkah seterusnya: perancang menyemak bersama 054a dan 053. Calon pembaikan: kurangkan draw call stesen minyak untuk pixel-7, dan siasat ujian `main-bersama-sambung.spec.ts:255` yang goyah mengikut larian. Jangan merge atau push.
+
+### 053 G: pembaikan selepas semakan perancang (2026-12-18)
+
+Kod 053 A–E diterima: logik, panel, rupa dan perlanggaran betul. Gambar jauh lebih baik. Satu komit bagi setiap giliran; mesej `fix: <ringkasan> (053-G1)` dan seterusnya.
+
+**G1 — bajet pixel-7 di pam (91, had 80).** Ukuran perancang: di pam, pixel-7 membuat **89 draw call sebelum 053** (761e103) dan 90 selepasnya. Stesen bukan puncanya. Kamera di (−20, 3, −144) memandang ke +z, merentasi seluruh bandar. Antara yang dilukis dari 150 m: bahagian dalam gudang (lantai 20×14 di (20,20), meja dan papan di (20,13) dan (20,23), cincin zon di (20,21), `gudang-rak`, `gudang-parsel`, `gudang-dinding`, dua `bumbung-zink-gudang`), penanda zon (satah `I36`, `I9`, satah ambar di (4,−4)), dan dua `pejalan-kaki I12`.
+1. Sembunyikan bahagian dalam gudang (`visible = false`, bukan nyahpasang) apabila kamera lebih 60 m dari gudang, dengan histeresis 5 m. Bacaan dalam `useFrame`, tanpa render semula React.
+2. Jika masih melebihi 76, cari penjimatan lain yang tidak kelihatan dari jauh. Jangan ubah had, kamera atau jarak lukisan dunia.
+3. Sasaran: `stesen-rupa.spec.ts` lulus pada pixel-7 tiga kali berturut-turut (`--repeat-each=3`), dan `render-budget-serah.spec.ts` serta `render-budget*.spec.ts` lain kekal lulus pada kedua-dua profil.
+
+**G2 — kedai menutup kamera.** Apabila pemain berdiri di pam menghadap jalan, kamera (8 m di belakang) berada di belakang atau di atas kedai, jadi skrin hanya menunjukkan dinding kedai (`panel-minyak-412x915.png`, `stesen-minyak-siang-823x309.png`).
+1. Pindahkan geometri kedai ke mesh sendiri (jumlah stesen ≤ 4 mesh; kontrak membenarkan 5).
+2. Dalam `useFrame`, jika segmen kamera → kepala pemain memotong kotak kedai (kembangkan 0.3 m), pudarkan mesh kedai sahaja ke kelegapan 0.25. Gantikan semakan "kamera di dalam kedai" yang sedia ada. Jangan sentuh `cameraObstacles()` atau kontraknya.
+3. Ujian unit untuk fungsi tulen persilangan segmen dengan kotak.
+
+**G3 — papan tanda dan lampu malam.**
+1. Tiang papan tanda menembusi muka papan: ada garis hitam menegak di tengah papan harga, papan "Stesen Tukar Bateri" dan papan stesen cas. Hentikan tiang di bawah papan, atau letakkannya di belakang papan.
+2. Waktu siang, papan menghadap jalan berada dalam bayang dan sukar dibaca. Beri bahan tanda keamatan `emissive` minimum 0.35 pada siang; lampu malam kekal seperti sekarang.
+3. Waktu malam, lantai di bawah kanopi gelap walaupun lampu menyala. Tambah satah lantai bercahaya (kecerunan lembut dari atlas, dalam mesh tanda yang sama) di bawah setiap kanopi, yang pudar bersama lampu. Tiada `pointLight` atau mesh baharu.
+
+**G4 — panel landskap 823×309.** Butang "Isi minyak · RM…" dan "Mula cas" berada di bawah lipatan. Pada ketinggian ≤ 420 px, susun panel dua lajur (meter di kiri, butang di kanan) supaya semua butang kelihatan tanpa tatal. Tambah ujian E2E sendiri dalam `tests/e2e/` (bukan `tests/contract/`) yang memastikan setiap butang berada dalam viewport 823×309.
+
+**G5 — ujian online goyah.** Perancang mengesahkan: pada 761e103 fail `main-bersama-sambung.spec.ts` lulus 2/2; pada 9372357 ujian `:255` gagal (`canvas[data-engine]` tersembunyi selama 20 s selepas "Masuk bandar"). Maka 053 melambatkan atau menghalang kemasukan ke bandar dalam babak kedua ini.
+1. Cari puncanya dahulu: uji setiap komit 053 A–E dengan `git switch --detach <hash>`, kemudian kembali ke `c9/053-stesen`. Jangan ubah sejarah.
+2. Cari apa yang menyembunyikan kanvas semasa memuat, dan sebab ia lebih lama sekarang. Calon: kerja segerak semasa pasang (`RoundedBoxGeometry`, `toNonIndexed`, `mergeGeometries`, kanvas atlas) atau penyusunan shader baharu.
+3. Baiki puncanya. Jangan naikkan had masa ujian. Sasaran: `npm run test:online-tempatan` lulus 11/11 dua kali berturut-turut.
+
+**Keputusan G5.**
+- Punca kanvas tersembunyi: `<Physics>` (`@react-three/rapier`) memanggil `suspend()` semasa memuat Rapier, dan ia satu-satunya anak `<Canvas>` yang menggantung tanpa `<Suspense>` di dalam. Suspend itu sampai ke `<Suspense fallback={<Block/>}>` dalaman R3F; `Block` melemparkan promise ke `<Suspense fallback={null}>` App, lalu React menetapkan `display: none !important` pada div kanvas sehingga Rapier siap. Di bawah SwiftShader dengan dua konteks WebGL hidup (ujian 1 tidak menutup konteks `a`; `browser.newContext` manual tidak ditutup Playwright), `linkProgram`/`getProgramInfoLog` setiap program mengambil 200–900 ms, jadi 20–37 s — pada 761e103 juga (21–37 s). Bisect 053 A–E: 053-C (`43c416e`) lulus 2/2; 053-D (`a488d7e`) gagal. 053-D menambah beberapa bahan `meshStandardMaterial` bertekstur/emissive pada stesen cas (program baharu), yang menambah beban kompilasi shader tetapi bukan punca mekanisme sembunyi.
+- Pembaikan (`src/components/GameScene3D.tsx`): bungkus `<Physics>` dalam `<Suspense fallback={null}>` di dalam Canvas. Kanvas kekal kelihatan serta-merta (latar langit) dan dunia muncul apabila Rapier siap; ujian tidak diubah. Probe dua konteks: kanvas kelihatan ~0.9 s (dahulu 20–37 s).
+- Ujian: `npx tsc --noEmit` 0; `npm run typecheck:server` 0; `npx biome check src/ server/` 0 (3 info sedia ada); `npx vitest run` 119 fail, 1180 ujian lulus; `npx playwright test --config=playwright.online-tempatan.config.ts --workers=1 --retries=0`: larian 1 11 lulus (4.1m), larian 2 11 lulus (4.2m).
+
+**H — ulang gate.** Semua langkah gate 053 F, termasuk tangkapan semula ke `.playwright-mcp/053/` (tulis ganti). Laporkan nombor draw call pam pada pixel-7 dan zon 6 pada desktop.

@@ -1,5 +1,5 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "entry": ["server/src/index.ts"],
+  "entry": ["server/src/index.ts", "prototaip/studio.js"],
   "ignore": ["tools/**"]
 }

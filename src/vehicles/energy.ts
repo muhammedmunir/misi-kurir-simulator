@@ -27,6 +27,44 @@ export function refillCost(model: VehicleModel, fuel: number, capacity: number):
   }
 }
 
+export interface FuelQuote {
+  cost: number;
+  litres: number;
+  allowed: boolean;
+}
+
+export type FuelChoice = 10 | 20 | "penuh";
+
+function wholeSen(amount: number): number {
+  return Math.floor(amount * 100 + 1e-9) / 100;
+}
+
+export function fuelQuote(
+  model: VehicleModel,
+  fuel: number,
+  capacity: number,
+  money: number,
+  choice: FuelChoice,
+): FuelQuote {
+  const empty = { cost: 0, litres: 0, allowed: false };
+  if (!Number.isFinite(money)) return empty;
+  if (model.energy !== "petrol" || fuel >= capacity) return empty;
+  const fullCost = refillCost(model, fuel, capacity);
+  if (choice !== "penuh") {
+    const amount = choice;
+    if (money < amount || fullCost <= amount) return empty;
+    return { cost: amount, litres: amount / PETROL_PRICE_PER_L, allowed: true };
+  }
+  if (money >= fullCost && fullCost > 0) return { cost: fullCost, litres: capacity - fuel, allowed: true };
+  const budget = wholeSen(Math.min(money, fullCost));
+  if (budget <= 0) return empty;
+  return {
+    cost: budget,
+    litres: Math.min(capacity - fuel, budget / PETROL_PRICE_PER_L),
+    allowed: true,
+  };
+}
+
 export function rangeKm(model: VehicleModel, fuel: number): number {
   return model.energy === "manusia" ? Number.POSITIVE_INFINITY : Math.max(0, fuel) / model.perKm;
 }

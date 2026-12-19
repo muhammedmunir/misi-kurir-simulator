@@ -11,6 +11,7 @@ import { cameraObstacles, containing, occluders } from "./camera-collision";
 import { followFraming, handoverAim, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { getCameraOverride } from "./camera-override";
+import { useCharacterSet } from "./character-style";
 
 const CAMERA_HEIGHT_FOOT = 3;
 const OBSTACLES = cameraObstacles();
@@ -60,6 +61,9 @@ export function handoverShot(door: { x: number; z: number }, aspect = 1) {
 export function CameraFollow() {
   const camPos = useRef(new Vector3(0, CAMERA_HEIGHT_FOOT, -CAMERA_DISTANCE));
   const lookAt = useRef(new Vector3());
+  // Sudut kamera serah terima dikunci bila serah terima bermula supaya kamera
+  // tidak berpusing jika kurier bergerak (Pelan 054a C).
+  const handoverLock = useRef<{ key: string; angle: number; midX: number; midZ: number } | null>(null);
   useLayoutEffect(() => () => setCameraOcclusion(), []);
 
   useFrame((state, delta) => {
@@ -121,10 +125,31 @@ export function CameraFollow() {
       else shot.look.set(door.x, 0, door.z - 1.5);
       shot.look.y += 0.85;
 
-      // Jauhkan kamera daripada perabot jalan, kemudian letak subjek dalam ruang di sisi panel.
-      shot.cam.set(door.x + 1.9, 4.8, door.z + 8.5);
+      // Titik pandang = tengah antara kurier dan penerima; kamera 7.4 m dari situ,
+      // 3.6 m tinggi, diputar 0.6 rad dari garis penerima→kurier ke arah +x kecuali
+      // garis itu sudah melebihi 0.35 rad ke +x (Pelan 054a C: kurier tidak lagi
+      // menutup penerima).
+      const player = playerState.getPosition();
+      const receiverX = shot.look.x;
+      const receiverZ = shot.look.z;
+      const lockKey = `${h?.zoneId}:${h?.packetId}`;
+      const lineAngle = Math.atan2(player.x - receiverX, player.z - receiverZ);
+      if (handoverLock.current?.key !== lockKey) {
+        handoverLock.current = {
+          key: lockKey,
+          angle: lineAngle,
+          midX: (receiverX + player.x) / 2,
+          midZ: (receiverZ + player.z) / 2,
+        };
+      }
+      const { angle: base, midX, midZ } = handoverLock.current;
+      const turn = base > 0.35 ? -0.6 : 0.6;
+      shot.look.x = midX;
+      shot.look.z = midZ;
+      shot.cam.set(shot.look.x + Math.sin(base + turn) * 7.4, 3.6, shot.look.z + Math.cos(base + turn) * 7.4);
       const panel = document.querySelector('dialog[aria-label="Panel Serah Terima"]');
       const aim = handoverAim(state.size.width, state.size.height, panel?.getBoundingClientRect() ?? null);
+      if (aim.y > 0 && useCharacterSet.getState().id === "realistik") shot.look.y += 0.16;
       const back = new Vector3().subVectors(shot.cam, shot.look);
       const halfHeight = back.length() * Math.tan((speedFov(0) * Math.PI) / 360);
       const right = new Vector3(back.z, 0, -back.x).normalize();
@@ -147,6 +172,7 @@ export function CameraFollow() {
       }
       return;
     }
+    handoverLock.current = null;
 
     // Kedudukan: susulan ikut halaju; tinggi kekal kadar CAMERA_LERP (tiada
     // lonjakan menegak semasa memecut).

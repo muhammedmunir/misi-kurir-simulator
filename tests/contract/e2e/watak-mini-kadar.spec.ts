@@ -13,7 +13,7 @@ type Rig = { name: string; hip: number; top: number; riding: boolean };
 type Mks = { rigProportions(): Rig[] };
 
 test("Mini: nisbah pinggul / tinggi kekal seperti GLB asal untuk kurier dan penerima", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?watak=mini");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kadar");
   await page.getByRole("button", { name: "Mula Misi" }).click();

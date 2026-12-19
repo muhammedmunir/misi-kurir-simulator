@@ -1,12 +1,12 @@
-# Panduan gaya: separa realistik
+# Panduan gaya realistik
 
-Dipersetujui pemilik 2026-12-15/16. Terpakai untuk semua kerja rupa: C9 membina mengikutnya, Codex mengaudit berdasarkannya, Claude menyemak pada akhir.
+Keputusan pemilik pada 2026-12-18 terpakai kepada semua kerja visual. C9 membina mengikut panduan ini, Codex mengaudit dan Claude menyemak hasil akhir.
 
-**Maksud "separa realistik" di sini:** bentuk dan bahan boleh dipercayai, seperti model mainan berkualiti tinggi yang difoto dalam cahaya sebenar. Bukan realistik foto, dan bukan blok warna rata.
+**Tiada chibi.** Watak kurier, penerima dan pejalan kaki perlu kelihatan realistik seperti The Sims. Gunakan kadar badan dewasa dengan tinggi keseluruhan kira-kira tujuh kali tinggi kepala. Semak panjang anggota, kedudukan tangan ketika memegang parsel dan kedudukan kaki ketika menunggang.
 
 ## 1. Bentuk
 
-- **Ukuran sebenar dahulu.** Pintu 2.1 m, kaunter 0.9 m, pam minyak 1.6 m, kanopi stesen 4.5–5 m, bebendul 12 cm. Watak Mini 1.40–1.55 m; skala objek yang dipegang atau dinaiki ikut watak.
+- **Ukuran sebenar dahulu.** Pintu 2.1 m, kaunter 0.9 m, pam minyak 1.6 m, kanopi stesen 4.5–5 m, bebendul 12 cm. Padankan skala objek yang dipegang atau dinaiki dengan tubuh dewasa.
 - **Tiada kotak kosong.** Setiap objek utama ada tiga tahap: siluet, bahagian (bingkai, panel, kaki) dan butiran kecil (engsel, skru, label). Objek jauh cukup dua tahap.
 - **Tepi besar dibulatkan** (bevel 1–3 cm) supaya menangkap cahaya. Jangan bevel objek yang jarang dilihat dekat.
 - **Ada sebab.** Setiap butiran wujud kerana fungsi sebenar: paip ke tangki, kabel ke pengecas, palang pelindung di hadapan pam.

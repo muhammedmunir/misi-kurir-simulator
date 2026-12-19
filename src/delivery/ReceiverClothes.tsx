@@ -28,14 +28,24 @@ function clothes(outfit: Garment) {
 }
 
 const geometries = { apron: clothes("apron"), "kot-putih": clothes("kot-putih"), "baju-kerja": clothes("baju-kerja") };
+const realisticWorkwear = new BoxGeometry(0.27, 0.19, 0.06).translate(0, 0.32, 0.168);
 const colors = { apron: "#9a482d", "kot-putih": "#fffdf2", "baju-kerja": "#39566a" };
 
 export function ReceiverClothes({ outfit, name, female }: { outfit: Outfit; name: string; female: boolean }) {
   const set = useCharacterSet((s) => s.id);
   if (outfit === "biasa") return null;
   const height = CHARACTER_SETS[set].height * ((female ? 1.66 : 1.72) / 1.75);
+  const fitted = set === "realistik";
+  const scale = fitted ? 1 : height;
+  const geometry = fitted && outfit === "baju-kerja" ? realisticWorkwear : geometries[outfit];
   return (
-    <mesh name={name} geometry={geometries[outfit]} scale={[height, height, height]} dispose={null}>
+    <mesh
+      name={name}
+      geometry={geometry}
+      position={fitted ? [0, height * 0.68 - 0.31, female ? -0.048 : -0.014] : undefined}
+      scale={[scale, scale, scale]}
+      dispose={null}
+    >
       <meshStandardMaterial color={colors[outfit]} roughness={0.88} />
     </mesh>
   );

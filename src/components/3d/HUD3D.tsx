@@ -1,6 +1,14 @@
+import { useRef } from "react";
+import type { Group } from "three";
+import { useNearVisibility } from "./near-visibility";
+
+const ORIGIN = [{ x: 4, z: -4 }];
+
 export function HUD3D() {
+  const group = useRef<Group>(null);
+  useNearVisibility(group, ORIGIN);
   return (
-    <group>
+    <group ref={group}>
       {/* Compass */}
       <mesh position={[4, 6, -4]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[1, 1]} />

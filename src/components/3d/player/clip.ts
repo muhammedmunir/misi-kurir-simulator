@@ -21,6 +21,8 @@ export function miniPickupPhase(): number {
 export function pickCourierClip() {
   const set = useCharacterSet.getState().id;
   const carrying = inHand(useDeliveryStore.getState().session).length > 0;
+  if (set === "realistik" && carrying && miniPickupPhase() < 1)
+    return { clip: "pickup" as const, timeScale: 850 / MINI_PICKUP_MS };
   if (set === "mini" && carrying && miniPickupPhase() < 1) return { clip: "pickup" as const, timeScale: 0.7 };
   return courierClip(
     {

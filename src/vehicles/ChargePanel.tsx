@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { stopCharging, useCharging } from "./charge-session";
 import { CHARGE_RATE, chargeSeconds, swapCost } from "./charging";
 import { activeVehicleOf } from "./garage";
+import { chargeCost } from "./scooter-economy";
 
 export function ChargePanel() {
   const station = useCharging((s) => s.station);
@@ -21,12 +22,16 @@ export function ChargePanel() {
   }, [station]);
   if (!station || !vehicle) return null;
   const capacity = vehicle.specs.fuelCapacity;
-  const full = vehicle.fuel >= capacity;
+  const fuel = Math.min(capacity, Math.max(0, vehicle.fuel));
+  const full = fuel >= capacity;
   const swap = station.kind === "tukar";
   const title = swap ? "Stesen tukar bateri" : "Stesen cas";
-  const cost = swapCost(vehicle.fuel, capacity);
+  const percent = capacity > 0 ? Math.floor((100 * fuel) / capacity) : 0;
+  const seconds = full ? 0 : Math.ceil(chargeSeconds(fuel, capacity, CHARGE_RATE.stesen));
+  const cost = swap ? swapCost(fuel, capacity) : chargeCost(fuel, capacity);
+  const denied = !full && (swap ? money < cost : money <= 0);
   return (
-    <section className="wh-panel" aria-label={title}>
+    <section className="wh-panel wh-station" aria-label={title}>
       <header className="wh-panel__head">
         <div>
           <h2 className="wh-panel__title">{title}</h2>
@@ -38,13 +43,35 @@ export function ChargePanel() {
           Tutup
         </button>
       </header>
-      <p>
-        Bateri {Math.floor((100 * vehicle.fuel) / capacity)}%
-        {full
-          ? " · Penuh"
-          : !swap && ` · ${Math.ceil(chargeSeconds(vehicle.fuel, capacity, CHARGE_RATE.stesen))} s hingga penuh`}
-      </p>
-      {!full && (swap ? money < cost : money <= 0) && <p className="wh-panel__msg">Baki tidak mencukupi.</p>}
+      <div className="wh-meter">
+        <div className="wh-meter__head">
+          <span className="wh-meter__label" id="battery-meter-label">
+            Bateri
+          </span>
+          <span className="wh-meter__value" aria-hidden="true">
+            {percent}%
+          </span>
+        </div>
+        <div
+          className="wh-meter__track"
+          role="meter"
+          aria-labelledby="battery-meter-label"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          aria-valuetext={`${percent} peratus`}
+        >
+          <div className="wh-meter__fill" style={{ width: `${percent}%` }} aria-hidden="true" />
+        </div>
+        <p className="wh-panel__note">
+          {full
+            ? "Penuh"
+            : swap
+              ? `Tukar bateri hingga penuh · ${formatRinggit(cost)} · serta-merta`
+              : `${seconds} s hingga penuh · ${formatRinggit(cost)}`}
+        </p>
+      </div>
+      {denied && <p className="wh-panel__msg">Baki tidak mencukupi.</p>}
       <button
         type="button"
         className="wh-btn wh-btn--primary wh-btn--wide"
