@@ -107,6 +107,7 @@ describe("package.json & manifest", () => {
     wrangler: "MIT OR Apache-2.0",
     ws: "MIT", // Pelan 047b Pindaan 4: pelayan bilik tiruan tempatan (dev sahaja)
     "@cloudflare/workers-types": "MIT OR Apache-2.0",
+    meshoptimizer: "MIT", // Pelan 054c B: skrip jana-watak (dev sahaja), disemak perancang 2026-12-19
   };
 
   it("THIRD_PARTY_NOTICES menyenaraikan SETIAP kebergantungan terus dengan lesennya pada baris yang sama", () => {
