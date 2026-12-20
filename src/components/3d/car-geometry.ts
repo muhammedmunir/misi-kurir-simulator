@@ -416,10 +416,13 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
         block([0, (roofY + y) / 2, -0.766], [0.018, roofY - y, 0.834], glass),
       ])
     : null;
-  const steering = panel ? articulated(parts, [steeringWheel(), panel]) : null;
-  if (steering && panel) {
+  // Stereng kekal terakhir supaya setiap belokan hanya memuat naik julat kecil.
+  const wheel = panel ? steeringWheel() : null;
+  const steering = panel && wheel ? articulated(parts, [panel, wheel]) : null;
+  if (steering && panel && wheel) {
     const mask = new Float32Array(steering.geometry.attributes.position.count);
-    mask.fill(1, mask.length - panel.attributes.position.count);
+    const end = mask.length - wheel.attributes.position.count;
+    mask.fill(1, end - panel.attributes.position.count, end);
     steering.geometry.setAttribute("doorPanel", new Float32BufferAttribute(mask, 1));
   }
   const hinge = new Matrix4();
@@ -427,14 +430,14 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     if (!steering) return;
     if (!side || !angle) hinge.makeScale(0, 0, 0);
     else hinge.makeRotationY(-side * angle).setPosition(side * (x - 0.048), 0, seatZ + 0.7);
-    steering.pose(1, hinge);
+    steering.pose(0, hinge);
   }
   swing(0, 0);
   const matrix = new Matrix4();
   const tilt = new Matrix4().makeRotationX(0.49);
   function steer(angle: number) {
     matrix.makeRotationZ(angle).premultiply(tilt).setPosition(-0.396, wheelY, wheelZ);
-    steering?.pose(0, matrix);
+    steering?.pose(1, matrix);
   }
   steer(0);
   return {

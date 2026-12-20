@@ -188,7 +188,7 @@ function SoloHUD() {
           <div
             className="hud-top__level"
             style={{
-              background: "var(--hud-bg)",
+              background: "rgba(12, 14, 20, 0.84)",
               backdropFilter: "blur(10px)",
               borderRadius: "8px",
               display: "flex",
@@ -244,7 +244,7 @@ function SoloHUD() {
           <div
             className="hud-top__balance"
             style={{
-              background: "var(--hud-bg)",
+              background: "rgba(12, 14, 20, 0.84)",
               border: "1px solid rgba(34, 197, 94, 0.3)",
               borderRadius: "8px",
               fontSize: "14px",
