@@ -1,10 +1,11 @@
+import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { Color, IcosahedronGeometry, type InstancedMesh, Matrix4 } from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { Color, type InstancedMesh, Matrix4 } from "three";
 import { useOccludedInstances } from "./camera-occlusion";
 import type { Placement } from "./city-blocks";
-import { type MergedModel, fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
+import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
 import { useStaticVisibility } from "./static-visibility";
+import { breeze, streetscape } from "./streetscape";
 
 export function batchPlacements(placements: readonly Placement[], firstObstacle?: number) {
   const byModel = new Map<string, { placements: Placement[]; obstacles: number[] }>();
@@ -26,37 +27,29 @@ export function batchPlacements(placements: readonly Placement[], firstObstacle?
   };
 }
 
-// Dua gugus sampingan berkongsi jalur hijau atlas pokok dan kelompok asal.
-function treeCrown(model: MergedModel) {
-  const { geometry, box } = model;
-  const top = box.max.y;
-  const lobes = [-1, 1].map((side) => {
-    const leaf = new IcosahedronGeometry(1, 0);
-    const uv = leaf.getAttribute("uv");
-    const p = leaf.getAttribute("position");
-    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.219, 0.87 - 0.085 * p.getY(i));
-    // Normal jejari melicinkan sambungan muka tanpa segi tiga tambahan.
-    leaf.setAttribute("normal", p.clone());
-    return leaf
-      .scale(0.103, side > 0 ? 0.17 : 0.13, 0.101)
-      .translate(side * 0.092, top - (side > 0 ? 0.205 : 0.27), side * 0.052);
-  });
-  const crown = mergeGeometries([geometry, ...lobes]);
-  crown.computeBoundingBox();
-  return { ...model, geometry: crown, box: crown.boundingBox ?? box };
-}
-
 export function PlacementModels({ data }: { data: ReturnType<typeof batchPlacements> }) {
   const { batches, urls, obstacles } = data;
   const originals = useMergedModels(urls);
+  useFrame(({ clock }) => {
+    breeze.value = clock.elapsedTime * 1.64;
+  });
   const models = useMemo(
-    () => originals.map((model, i) => (urls[i].includes("/tree-") ? treeCrown(model) : model)),
+    () =>
+      originals.map((model, i) => {
+        const kind = urls[i].split("/").pop()?.replace(".glb", "") ?? "";
+        return ["tree-large", "tree-small", "electricity-pole", "road-sign-street", "dumpster"].includes(kind)
+          ? streetscape(kind)
+          : model;
+      }),
     [originals, urls],
   );
   useLayoutEffect(
     () => () =>
       models.forEach((model, i) => {
-        if (model !== originals[i]) model.geometry.dispose();
+        if (model !== originals[i]) {
+          model.geometry.dispose();
+          model.material.dispose();
+        }
       }),
     [models, originals],
   );
@@ -68,6 +61,8 @@ export function PlacementModels({ data }: { data: ReturnType<typeof batchPlaceme
     batches.forEach(([, batch], i) => {
       const mesh = meshes.current[i];
       if (!mesh) return;
+      // Bingkai terdahulu mungkin hanya memuat sebahagian instans yang kelihatan.
+      mesh.count = batch.placements.length;
       const tree = batch.placements[0].model.includes("/tree-");
       batch.placements.forEach((p, j) => {
         // Variasi tetap mengikut lot. Tapak pokok kekal pada kedudukan asal.
@@ -82,6 +77,8 @@ export function PlacementModels({ data }: { data: ReturnType<typeof batchPlaceme
             }
           : p;
         fitMatrix(models[i].box, target, matrix);
+        if (p.model.endsWith("road-sign-street") || p.model.endsWith("electricity-pole"))
+          matrix.makeRotationY(p.rotY).setPosition(p.x, 0, p.z);
         mesh.setMatrixAt(j, matrix);
         if (tree) mesh.setColorAt(j, new Color(["#d5dbaf", "#f2e0a2", "#b7c9aa", "#bfdbcc"][slot % 4]));
       });

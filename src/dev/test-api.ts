@@ -48,7 +48,7 @@ import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { upgradeLevel } from "@/vehicles/scooter-economy";
 import { MINUTES_PER_DAY } from "@/world/daytime";
-import type { Material, Mesh, MeshStandardMaterial, Object3D } from "three";
+import type { InstancedMesh, Material, Mesh, MeshStandardMaterial, Object3D } from "three";
 import {
   type CameraSample,
   type RigProportion,
@@ -759,19 +759,10 @@ export function createTestApi(): MksTestApi {
       const scene = readActiveScene();
       const car = scene?.getObjectByName("player-car");
       if (!car) return null;
-      const wheelNames = ["wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right"];
-      let visibleWheels = 0;
-      for (const name of wheelNames) {
-        const wheel = car.getObjectByName(name);
-        if (!wheel || !(wheel as Mesh).isMesh) continue;
-        let visible = true;
-        for (let p: Object3D | null = wheel; p; p = p.parent) {
-          if (!p.visible) {
-            visible = false;
-            break;
-          }
-        }
-        if (visible) visibleWheels += 1;
+      const wheels = car.getObjectByName("car-wheels") as InstancedMesh | undefined;
+      let visibleWheels = wheels?.isInstancedMesh ? wheels.count : 0;
+      for (let node: Object3D | undefined | null = wheels; node; node = node.parent) {
+        if (!node.visible) visibleWheels = 0;
       }
       const body = car.getObjectByName("body") as Mesh | undefined;
       let bodyTextured = false;

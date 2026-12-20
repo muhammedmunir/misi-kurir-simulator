@@ -6,18 +6,21 @@ import {
   updateNPCTraffic,
 } from "@/lib/npc-traffic";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useMemo, useRef, useState } from "react";
-import { Box3, Frustum, type InstancedMesh, Matrix4, Sphere } from "three";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Box3, Frustum, type InstancedMesh, Matrix4, type MeshStandardMaterial, Sphere } from "three";
 import { livePeds } from "./Pedestrians";
 import { playerState } from "./PlayerController";
+import { trafficModel } from "./car-geometry";
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-models";
 import { fitMatrix, useMergedModels } from "./merged-model";
+import { VEHICLE_ROOT_Y } from "./scooter-layout";
 
 const NPC_COUNT = 8;
 const sizes = CAR_MODELS.map((url) => trafficCarSize(carModelPath(url)));
 
 function TrafficModels() {
-  const models = useMergedModels(CAR_MODELS);
+  const originals = useMergedModels(CAR_MODELS);
+  const angles = useRef<number[]>([]);
   const [initial] = useState(() => generateNPCTraffic(NPC_COUNT));
   const dataRef = useRef(initial);
   const meshRefs = useRef<(InstancedMesh | null)[]>([]);
@@ -32,6 +35,23 @@ function TrafficModels() {
     initial.forEach((_, i) => counts[carModelFor(i)]++);
     return counts.map((n) => n + 2);
   }, [initial]);
+
+  const models = useMemo(
+    () =>
+      originals.map((source, i) =>
+        trafficModel(carModelPath(CAR_MODELS[i]), counts[i], (source.material as MeshStandardMaterial).map),
+      ),
+    [originals, counts],
+  );
+  useEffect(
+    () => () => {
+      for (const m of models) {
+        m.geometry.dispose();
+        m.material.dispose();
+      }
+    },
+    [models],
+  );
 
   const view = useMemo(() => new Frustum(), []);
   useFrame(({ camera }, delta) => {
@@ -94,9 +114,15 @@ function TrafficModels() {
       const mesh = meshRefs.current[modelIndex];
       if (!mesh) return;
       const { x, z } = npc.position;
-      fitMatrix(models[modelIndex].box, { x, z, ...sizes[modelIndex], rotY: npc.heading }, matrix);
-      carBounds.copy(models[modelIndex].box).applyMatrix4(matrix);
+      const model = models[modelIndex];
+      const previous = list[i];
+      const travelled = Math.hypot(x - previous.position.x, z - previous.position.z);
+      angles.current[i] = ((angles.current[i] ?? 0) + travelled / model.r) % (2 * Math.PI);
+      fitMatrix(model.box, { x, z, ...sizes[modelIndex], rotY: npc.heading }, matrix);
+      matrix.elements[13] += VEHICLE_ROOT_Y;
+      carBounds.copy(model.box).applyMatrix4(matrix);
       if (!view.intersectsBox(carBounds)) return;
+      model.motion.setXY(mesh.count, angles.current[i], Number(npc.speed < previous.speed || !!npc.waitLeft));
       mesh.setMatrixAt(mesh.count++, matrix);
       bounds[modelIndex].union(carBounds);
     });
@@ -104,6 +130,7 @@ function TrafficModels() {
     meshRefs.current.forEach((mesh, i) => {
       if (!mesh || bounds[i].isEmpty()) return;
       mesh.instanceMatrix.needsUpdate = true;
+      models[i].motion.needsUpdate = true;
       mesh.boundingSphere ??= new Sphere();
       bounds[i].getBoundingSphere(mesh.boundingSphere);
     });

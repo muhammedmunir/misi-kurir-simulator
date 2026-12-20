@@ -1,9 +1,10 @@
 import { useGameStateStore } from "@/store/gamestate";
 import { mixAtmosphere } from "@/world/atmosphere-mix";
-import { isRaining } from "@/world/daytime";
+import { dayPhase, isRaining } from "@/world/daytime";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
 import { setWindowNight } from "./merged-model";
 
@@ -15,6 +16,9 @@ const SUN_COLOR = "#fff1d8";
 export const SUN_OFFSET = new THREE.Vector3(-45, 75, -30);
 /** Separuh lebar kotak bayang-bayang di sekeliling pemain (m). */
 const SHADOW_HALF = 32;
+export const sunlightView = new THREE.Frustum();
+const lateral = new THREE.Vector3(SUN_OFFSET.z, 0, -SUN_OFFSET.x).normalize();
+const vertical = new THREE.Vector3().crossVectors(SUN_OFFSET, lateral).normalize();
 
 /**
  * Bayang-bayang aktif? "Rendah": tidak. "Sederhana": hanya pada penunjuk halus
@@ -65,6 +69,7 @@ function tintSky(geometry: THREE.BufferGeometry, horizon: THREE.Color, zenith: T
  */
 export function Atmosphere() {
   const preset = useGameStateStore((s) => s.settings.graphicsPreset);
+  const bloom = useGameStateStore((s) => s.settings.bloom !== false && dayPhase(s.worldMinutes).lampsOn);
   const shadows = shadowsEnabled(preset, isCoarse());
   const { gl, scene } = useThree();
   const sun = useRef<THREE.DirectionalLight>(null);
@@ -84,6 +89,7 @@ export function Atmosphere() {
   }, [scene]);
 
   useEffect(() => {
+    gl.toneMapping = THREE.ACESFilmicToneMapping;
     gl.shadowMap.enabled = shadows;
     gl.shadowMap.type = THREE.PCFSoftShadowMap;
     // Tandakan pembuang bayang selepas adegan dipasang. Satah rata (jalan, tanah,
@@ -108,14 +114,26 @@ export function Atmosphere() {
     const light = sun.current;
     if (!light) return;
     const p = playerState.getPosition();
-    light.target.position.set(p.x, 0, p.z);
-    light.position.set(p.x + SUN_OFFSET.x, SUN_OFFSET.y, p.z + SUN_OFFSET.z);
+    // Jajarkan pusat ortografik pada grid texel dalam ruang cahaya.
+    const target = light.target.position.set(p.x, 0, p.z);
+    const step = (SHADOW_HALF * 2) / light.shadow.mapSize.width;
+    const u = target.dot(lateral);
+    const v = target.dot(vertical);
+    target.addScaledVector(lateral, Math.round(u / step) * step - u);
+    target.addScaledVector(vertical, Math.round(v / step) * step - v);
+    light.position.copy(target).add(SUN_OFFSET);
     light.target.updateMatrixWorld();
+    if (shadows) {
+      light.updateMatrixWorld();
+      light.shadow.updateMatrices(light);
+      sunlightView.copy(light.shadow.getFrustum());
+    }
 
     if (clock.elapsedTime - lastTint.current < 0.5) return;
     lastTint.current = clock.elapsedTime;
     const { worldMinutes, settings } = useGameStateStore.getState();
     const phase = mixAtmosphere(worldMinutes, isRaining(settings.rainMode, worldMinutes));
+    gl.toneMappingExposure = 1.39 - 0.28 * phase.sun;
     setWindowNight(phase.lampsOn);
     const horizon = new THREE.Color(phase.horizon);
     const zenith = new THREE.Color(phase.sky);
@@ -137,10 +155,11 @@ export function Atmosphere() {
 
   return (
     <>
+      {bloom && !isCoarse() && preset !== "low" && <NightBloom />}
       <mesh geometry={skyGeometry} userData={{ noShadow: true }} renderOrder={-1}>
         <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} depthWrite={false} toneMapped={false} />
       </mesh>
-      <hemisphereLight ref={hemisphere} color="#d7e9ff" groundColor="#6b5a3e" />
+      <hemisphereLight ref={hemisphere} color="#d7e9ff" groundColor="#93826b" />
       <directionalLight
         ref={sun}
         color={SUN_COLOR}
@@ -155,7 +174,7 @@ export function Atmosphere() {
         shadow-camera-near={10}
         shadow-camera-far={200}
         shadow-bias={-0.0004}
-        shadow-normalBias={0.04}
+        shadow-normalBias={0.031}
       />
     </>
   );

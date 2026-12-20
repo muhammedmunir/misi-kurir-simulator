@@ -7,9 +7,11 @@ import * as THREE from "three";
 import { StreetLightPools } from "./StreetLightPools";
 import { fitMatrix, useMergedModels } from "./merged-model";
 import { type RoadTile, roadTiles, streetLamps } from "./road-tiles";
+import { useStaticVisibility } from "./static-visibility";
+import { streetscape } from "./streetscape";
 
 const BASE = "/models/city-kit-roads";
-const URLS = [`${BASE}/road-straight.glb`, `${BASE}/road-crossroad.glb`, `${BASE}/light-square.glb`];
+const URLS = [`${BASE}/road-straight.glb`, `${BASE}/road-crossroad.glb`];
 
 /**
  * Orientasi jubin Kenney: jubin lurus menghala paksi x setempat (disahkan secara
@@ -87,8 +89,41 @@ function paintJunction(shader: Parameters<THREE.Material["onBeforeCompile"]>[0])
 }
 
 /** Jubin, kepala lampu dan kolam cahaya dikumpulkan mengikut geometri. */
+// Pemotongan kecil pada bibir bebendul. Alur dan lurang mengikut koordinat jubin.
+function paintRoad(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]) {
+  shader.vertexShader = `varying vec2 lane;\n${shader.vertexShader.replace(
+    "#include <begin_vertex>",
+    `#include <begin_vertex>
+ lane=position.xz*12.;
+ if(abs(abs(position.z)-.4)<.0001&&position.y>.0199)transformed.z+=sign(position.z)*.004;
+ `,
+  )}`;
+  shader.fragmentShader = `varying vec2 lane;\n${shader.fragmentShader.replace(
+    "#include <map_fragment>",
+    `#include <map_fragment>
+ float curb=abs(lane.y);
+ float fw=max(fwidth(lane.x),fwidth(lane.y));
+ float drain=1.-smoothstep(.105,.135+fw,abs(curb-4.61));
+ float grate=smoothstep(.39,.41,abs(fract(lane.x*7.)-.5));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.029+.137*grate),drain);
+ float ring=length(lane-vec2(2.2,-3.31));
+ float cover=1.-smoothstep(.32,.35+fw,ring);
+ float grooves=step(.82,fract(lane.x*17.))*step(.18,fract(lane.y*11.));
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.048+.044*grooves+.063*step(.276,ring)),cover);
+ if(curb>4.8)diffuseColor.rgb*=mix(.52,1.,smoothstep(4.8,4.89,curb));
+ `,
+  )}`;
+}
 export function CityRoads() {
-  const [straight, cross, lamp] = useMergedModels(URLS);
+  const [straight, cross] = useMergedModels(URLS);
+  const lamp = useMemo(() => streetscape("light-square"), []);
+  useEffect(
+    () => () => {
+      lamp.geometry.dispose();
+      lamp.material.dispose();
+    },
+    [lamp],
+  );
   const tiles = useMemo(() => [...roadTiles(), ...industrialRoadTiles()], []);
   const straightTiles = useMemo(() => tiles.filter((t) => t.kind === "straight"), [tiles]);
   const crossTiles = useMemo(() => tiles.filter((t) => t.kind === "cross"), [tiles]);
@@ -104,6 +139,8 @@ export function CityRoads() {
   const sRef = useRef<THREE.InstancedMesh>(null);
   const cRef = useRef<THREE.InstancedMesh>(null);
   const lRef = useRef<THREE.InstancedMesh>(null);
+  const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const models = useMemo(() => [straight, cross, lamp], [straight, cross, lamp]);
   const wetness = useRef(0);
   const lampFade = useRef(0);
   const lampsOn = useGameStateStore((s) => dayPhase(s.worldMinutes).lampsOn);
@@ -125,6 +162,7 @@ export function CityRoads() {
     return g;
   }, [straight]);
   useLayoutEffect(() => {
+    straightSurface.onBeforeCompile = paintRoad;
     crossSurface.onBeforeCompile = paintJunction;
     crossSurface.needsUpdate = true;
     straightSurface.aoMap = grain;
@@ -173,23 +211,38 @@ export function CityRoads() {
     const lb = lamp.box;
     const size = lb.getSize(new THREE.Vector3());
     const k = LAMP_HEIGHT / Math.max(size.y, 1e-6);
-    lamps.forEach((l, i) =>
-      lRef.current?.setMatrixAt(
-        i,
-        fitMatrix(lb, { x: l.x, z: l.z, w: size.x * k, h: LAMP_HEIGHT, d: size.z * k, rotY: l.rotY }, m),
-      ),
-    );
-    for (const r of [sRef, cRef, lRef]) {
-      if (!r.current) continue;
-      r.current.instanceMatrix.needsUpdate = true;
-      r.current.computeBoundingSphere();
+    // Pangkal tiang di koordinat kaki lima. Kepala melengkung ke arah kolam cahaya.
+    lamps.forEach((l, i) => {
+      const angle = l.rotY === 0 ? Math.PI : l.rotY;
+      m.makeRotationY(angle)
+        .scale(new THREE.Vector3(k, k, k))
+        .setPosition(l.x, 0, l.z);
+      lRef.current?.setMatrixAt(i, m);
+    });
+    meshes.current = [sRef.current, cRef.current, lRef.current];
+    for (const mesh of meshes.current) {
+      if (!mesh) continue;
+      mesh.count = mesh.instanceMatrix.count;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
     }
   }, [straight, cross, lamp, straightTiles, crossTiles, lamps]);
+  useStaticVisibility(meshes, models);
 
   return (
     <group>
-      <instancedMesh ref={sRef} args={[asphalt, straightSurface, straightTiles.length]} receiveShadow />
-      <instancedMesh ref={cRef} args={[cross.geometry, crossSurface, crossTiles.length]} receiveShadow />
+      <instancedMesh
+        ref={sRef}
+        userData={{ noCastShadow: true }}
+        args={[asphalt, straightSurface, straightTiles.length]}
+        receiveShadow
+      />
+      <instancedMesh
+        ref={cRef}
+        userData={{ noCastShadow: true }}
+        args={[cross.geometry, crossSurface, crossTiles.length]}
+        receiveShadow
+      />
       <instancedMesh ref={lRef} args={[lamp.geometry, lampSurface, lamps.length]} castShadow />
       <StreetLightPools lamps={lamps} lampFade={lampFade} wetness={wetness} />
     </group>

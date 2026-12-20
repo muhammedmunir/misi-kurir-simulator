@@ -38,7 +38,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-Semua giliran selesai. Pakej penutup dijalankan berturut-turut mengikut arahan pemilik. Tiada merge atau push.
+055 F selesai dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
 
 | Giliran | Langkah | Status |
 |---|---|---|
@@ -62,12 +62,118 @@ Semua giliran selesai. Pakej penutup dijalankan berturut-turut mengikut arahan p
 | 18 | 054c E: kontrak dan set lalai | SIAP. Kontrak 032 oleh perancang (f7e62e5). Lalai kini `realistik`. `npx vitest run src/__contract__/032-watak-quaternius.test.ts` sebelum 5 lulus, 1 gagal, selepas 6 lulus, 0 gagal. |
 | 19 | 053 H + 054c: gate penuh | SIAP pada `c9/053-stesen`. Gate kod 6403939 dan pakej penutup 2026-12-19 di bawah. |
 | 20 | Merge 054a + 053 + 054c ke master (perancang) | SIAP 6d09ede, dipush 2026-12-19 dengan izin pemilik. |
-| 21 | 055 A: kenderaan (Codex) | BELUM. Cabang codex/055-dunia-realistik dari master. Berhenti untuk kelulusan gambar. |
-| 22 | 055 B: animasi tunggang dan pandu (Codex) | BELUM |
-| 23 | 055 C: bangunan (Codex) | BELUM |
-| 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | BELUM |
-| 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | BELUM |
-| 26 | 055 F: gate penuh | BELUM |
+| 21 | 055 A: kenderaan (Codex) | SIAP. `codex/055-dunia-realistik` dari a74ebe6. Desktop 65 lulus, Pixel 7 42 lulus. Galeri di `.playwright-mcp/codex/055-A/index.html`. Berhenti untuk kelulusan gambar. |
+| 21b | 055 A2: kereta dan kapcai licin (Codex) | SIAP. Lihat catatan 055 A2. |
+| 22 | 055 B: animasi tunggang dan pandu (Codex) | SIAP. Lihat catatan 055 B. |
+| 23 | 055 C: bangunan (Codex) | SIAP. Lihat catatan 055 C. |
+| 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | SIAP. Lihat catatan 055 D. |
+| 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | SIAP. Lihat catatan 055 E. |
+| 26 | 055 F: gate penuh | SIAP. Semua ujian akhir lulus atau dilangkau mengikut profil. Knip kekal pada garis dasar. |
+
+### 055 A2 - licinkan panel kenderaan dan bentuk gerbang roda
+
+Basikal tidak berubah. Keratan superelips, bibir ruang tayar, lampu tirus, cermin titisan, tiang dan tempat duduk. Segi tiga / panggilan warna: petrol 5452/2, elektrik 5292/2, hatchback dan sedan 5416/3, van 5328/3, lori 4860/3 (+24 setiap palet), trafik 2436/1 setiap kelompok kecuali delivery 2492/1. Tiada tekstur tambahan. npm test awal 1206/1206, tsc dan 17/17 geometri lulus. Draf trafik melebihi had di src/components/3d/vehicle-geometry.test.ts:55 sebelum rim diringkaskan.
+Zon 1-9 dan pam, sebelum lihat selepas A. Desktop 65/46/45/51/69/70/49/45/70/75, Pixel 31/25/23/27/28/32/24/26/28/58. Pam dan gambar jalan sebelum pembetulan akhir bibir lori, rim dan lampu. Gambar studio pasangan akhir kereta. Sebelum jalan daripada A. Probe run.mjs:12 tamat masa dua kali sebelum Vite mengabaikan folder binaan lama. Cermin dan rim trafik masih ringkas.
+
+Bukti tempatan di .playwright-mcp/codex/055-A2/.
+
+### 055 B - padankan IK penunggang dan pemandu dengan kabin
+
+Tangan ikut rim dan hendal, lutut menghala keluar, kaki kiri menyokong ketika motor berhenti. Condong dan kayuhan ikut fizik sedia ada. Campur pose masuk dan keluar 0.8 s, ambang dibuka secara visual ketika melintas. 26 ujian fokus dan tsc lulus, 10 diulang selepas perubahan ambang. Ukuran dan gambar lelaki dan wanita desktop pada enam kenderaan, telefon tiga kenderaan. Gambar pose statik sebelum pelarasan ambang. Belum mengesahkan setiap bingkai peralihan bebas tindihan. Probe tempatan probe.mjs:61 adegan null dan :49 pembelian berganda dibetulkan.
+Segi tiga/panggilan warna hatchback dan sedan 5548/3, van 5460/3, lori 4938/3 +24 setiap palet. Watak berasingan satu panggilan. Model lain seperti A2. Sebelum lihat A2. Selepas desktop 65/46/46/51/67/69/49/46/70/75, Pixel 31/25/23/27/28/31/24/25/29/58.
+
+Bukti tempatan di .playwright-mcp/codex/055-B/.
+
+### 055 C - bina fasad tempatan dan perincikan dok gudang
+
+Tebar layar, anjung, pagar, talang, gril, unit luar, lot kedai bertiang dan pelantar. Tekstur shader tanpa atlas tambahan. LOD jauh dan pelanggar kekal. 52/52 ujian fokus, tsc dan 23/23 variasi selepas semakan bumbung. Satu panggilan setiap kelompok legap. Rumah m 1376, d/o/r 1892. Komersial c/e 1296, a/b/d/h/k 1656, f/g/i/j 1804, l 2164, n 2524, m dan menara a 2884, menara b-e 3244. Bengkel 1416, industri 1680. Dinding pos 252 (+192), kelompok asal. Sebelum lihat B. Sampel sebelum kemasan tebar layar dan parapet desktop 63/44/45/51/67/67/48/45/68/75, Pixel 32/25/23/28/28/31/25/25/28/60. Gambar akhir empat subjek. Pengulangan tingkap pada menara masih ketara.
+
+Bukti tempatan di .playwright-mcp/codex/055-C/.
+
+### 055 D - bentuk kanopi, palma, jalan dan perabot bandar
+
+Pokok hujan 392, palma dan kelapa 356, tiang utiliti dengan rumpun 388, lampu 148, tong 284, papan dengan bangku dan peti surat 244. Satu panggilan setiap kelompok. Palma pinggir dua kelompok menjadi satu. Kerb condong, longkang dan lurang dalam shader jubin. 33/33 ujian, 7/7 diulang, tsc dan Biome lulus. Sebelum lihat C. Selepas desktop 63/44/44/50/67/69/49/46/70/74, Pixel 31/24/23/27/27/30/25/25/29/58. Sampel sebelum kemasan kanopi terakhir. Selepas pembetulan warna dan pemulihan bilangan instans penuh ketika susun semula, tangkapan selepas D juga menjadi sebelum E. Tepi kanopi dekat masih bersegi. Gambar jalan dan taman berpasangan, tambahan bangku dan pokok hujan.
+
+Bukti tempatan di .playwright-mcp/codex/055-D/.
+
+### 055 E - seimbangkan bahan, bayang dan pendar malam
+
+PBR berbeza mengikut kemasan, teduhan sentuhan dan permukaan bawah dibakar sebagai anggaran AO, normal plaster 64² dengan mip 21844 bait. ACES, pendedahan dan bayang sejajar texel. Pendar lampu malam dalam Tetapan, satu pas 2 segi tiga pada penunjuk halus apabila lampu menyala kecuali grafik Rendah atau lebih 2,073,600 piksel fizikal. Tekstur sementara 3.52 MiB pada 1280×720, jumlah puncak 7.94 MiB pada 1080p. Pixel tiada pas itu. 46 ujian fokus, tsc dan Biome lulus. Perbandingan malam desktop akhir 35 hidup dan 34 mati. Bintik kaca dibetulkan dengan membundarkan ID bahan. Kamera malam masih gelap di luar kolam cahaya. Sebelum lihat D. Selepas desktop 66/45/45/50/67/68/51/45/69/75, Pixel 32/24/23/27/27/30/26/25/28/57, landskap 64. Sampel sebelum pembundaran ID yang tidak menukar geometri. Semua galeri index.html.
+
+Bukti tempatan di .playwright-mcp/codex/055-E/.
+
+### 055 F - gate penuh dan penapisan instans, 2026-12-20
+
+Komit terdahulu ialah A2 `55e43fb`, B `ad29e3d`, C `fd58b5f`, D `15b4c13` dan E `ed2781e`. F menapis lot, palma, lampu dan jubin di luar kamera. Bahagian hadapan penimbal instans memuatkan lot yang boleh memasuki peta bayang. Susunan khas ketika objek dipudarkan kamera dikekalkan. Permukaan jalan menerima bayang. Vite mengabaikan salinan binaan, hasil ujian dan galeri semasa mengesan perubahan sumber. Tiada perubahan kontrak, pelanggar, fizik atau had ujian.
+
+Had akhir pendar malam diketatkan untuk MB perpuluhan. Salinan RGBA8 sehingga 1,994,539 piksel dan mip normal 21,844 bait berjumlah maksimum 8,000,000 bait sebelum kos pemacu. Pada 1280×720 jumlahnya 3,708,244 bait. Pendar tidak aktif pada 1920×1080 penuh, grafik Rendah atau penunjuk kasar. Kiraan model akhir ikut A2–E di atas termasuk perubahan stereng B. Kon lampu motor ketika hidup menambah 48 segi tiga dan satu panggilan. Tiada model tambahan dalam F.
+
+| Gate pada kod akhir | Lulus | Gagal | Langkau |
+|---|---:|---:|---:|
+| `npx tsc --noEmit` | 1 | 0 | 0 |
+| `npm run typecheck:server` | 1 | 0 | 0 |
+| `npx biome check src/ server/` (326 fail) | 1 | 0 | 0 |
+| `npm test` kali 1 | 1240 | 0 | 0 |
+| `npm test` kali 2 | 1240 | 0 | 0 |
+| `npx --yes knip@6.44.1` | garis dasar 2/1/11/5/12 | kod keluar 1 | 0 |
+| `npx playwright test --project=desktop-chrome --workers=1 --retries=0` | 109 | 0 | 17 |
+| `npx playwright test --project=pixel-7 --workers=1 --retries=0` | 94 | 0 | 32 |
+| `npm run build` dengan laluan Pages | 1 | 0 | 0 |
+| `npx playwright test --config=.playwright-mcp/produksi-051.config.ts` desktop-chrome | 1 | 0 | 0 |
+| Perintah produksi sama, pixel-7 | 1 | 0 | 0 |
+| `npm run test:online-tempatan` desktop-chrome | 11 | 0 | 0 |
+
+PowerShell menetapkan `$env:VITE_BASE_PATH='/misi-kurir-simulator/'` sebelum binaan dan menjalankan `Remove-Item Env:VITE_BASE_PATH` selepas ujian produksi. Chromium, satu pekerja, profil berturutan, tanpa `--max-failures`. Log akhir dalam `.playwright-mcp/codex/055-F/jalan/` untuk Pages dan `lengkap/` untuk gate lain serta gambar. Log percubaan awal di 055-F, akhir dan bayang.
+
+Kegagalan terdahulu yang lulus selepas pembetulan atau ulangan penuh
+
+- `src/components/3d/finishes.test.ts:9–10` TS2339 dan TS7053 pada gate F pertama selepas ujian normal ditambah. Semak Uint8Array sebelum membaca indeks.
+- `tests/e2e/kenderaan.spec.ts:96` (semakan :133) laju 5.706 m/s, syarat >5.85. `:142` (semakan :202) kedudukan x −25.153 m, syarat >−25. Desktop pertama 107 lulus, 2 gagal, 17 langkau. Kedua-duanya lulus dalam dua ulangan penuh selepas penapisan lot.
+- `tests/e2e/produksi.spec.ts:6` (semakan :91, panggilan :113) desktop berbaki 5.89, 4.66 dan 4.58 m ke z=40 selepas 40 s, syarat ≤1.2 m. Lulus selepas penapisan jalan dan lampu. Pixel lulus keempat-empat larian. Beban lukisan disyaki menyumbang, punca tunggal belum diasingkan.
+
+| Sampel draw call | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Pam |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Desktop sebelum A |60|44|46|50|71|72|50|45|73|79|
+| Desktop selepas E |66|45|45|50|67|68|51|45|69|75|
+| Desktop akhir F |61|45|42|48|64|67|48|45|64|70|
+| Pixel 7 sebelum A |30|25|23|26|28|29|24|24|28|63|
+| Pixel 7 selepas E |32|24|23|27|27|30|26|25|28|57|
+| Pixel 7 akhir F |31|22|23|26|26|28|25|24|27|55|
+
+Pam landskap 823×309 sebelum A 71, selepas E 64, akhir 65. Pendar desktop akhir 36 hidup, 35 mati. Trafik menyebabkan variasi antara bingkai. Semakan visual F meliputi 19 pasangan pada 1280×720, 412×915 dan 823×309. Jalan, lampu dan bayang kekal dalam pandangan sampel. Galeri tempatan di `.playwright-mcp/codex/055-<langkah>/index.html` untuk A2, B, C, D, E dan F. Jumlah 127 pasangan dan 16 gambar tambahan. Chromium SwiftShader sahaja. Prestasi Redmi 9 fizikal belum diukur. Kanopi dekat masih bersudut dan beberapa fasad berulang. Peralihan kereta menggunakan bukaan visual tanpa engsel. Semakan pose tidak meliputi setiap bingkai.
+
+### 055 A — kenderaan, 2026-12-19
+
+Cabang `codex/055-dunia-realistik` dari `master` a74ebe6 mengikut arahan pemilik. Berhenti di A untuk kelulusan gambar. Tiada perubahan pada IK, fizik, pelanggar, kontrak atau had. Kotak motor kini sebahagian daripada casis. API dev mengira instans roda yang kelihatan termasuk semakan induk. Atlas Car Kit asal dikongsi. Tiada GLB atau tekstur baharu (0 MB tekstur tambahan). Saiz atribut dan indeks enam model trafik bersama kapcai dianggarkan 1.48 MB, tanpa kos pemacu.
+
+| Model | Segi tiga | Draw call model |
+|---|---:|---:|
+| Basikal penuh / Mini | 3800 / 2656 | 2 / 3 |
+| Kapcai petrol / motor elektrik | 5292 / 5132 | 2 |
+| Hatchback / sedan | 5640 | 3 |
+| Van | 5552 | 3 |
+| Lori kosong / enam palet | 4988 / 5132 | 3 |
+| Trafik sedan, teksi, van, SUV dan hatchback | 2212 | 1 setiap kelompok |
+| Trafik delivery | 2268 | 1 setiap kelompok |
+
+Kiraan model untuk laluan warna. Kon lampu motor sedia ada ketika menyala menambah 48 segi tiga dan satu draw call. Angka zon ialah sampel pratonton kontrak. Trafik dan bingkai pengukuran boleh berbeza.
+
+| Draw call | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Pam |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Desktop sebelum |60|44|46|50|71|72|50|45|73|79|
+| Desktop selepas |58|48|46|52|70|72|52|47|71|74|
+| Pixel 7 sebelum |30|25|23|26|28|29|24|24|28|63|
+| Pixel 7 selepas |31|25|24|26|28|29|24|24|28|60|
+
+Pam landskap 823×309 ialah 71 → 66. Sampel pam selepas 3 s dan 45 bingkai tambahan untuk menstabilkan kamera, dengan sumber asal a74ebe6 melalui pemuat Vite untuk perbandingan. Muatan tiga parsel di zon 6/9/5 pada desktop 79/76/73 → 71/70/68 dan Pixel 7 32/33/31 → 32/31/33.
+
+`npx tsc --noEmit`, `npx biome check src/ server/` (317 fail) dan `npm test` (1206/1206) lulus. Playwright Chromium satu profil pada satu masa, `--workers=1 --retries=0`, 69 kes berkaitan setiap profil. Desktop awal 62 lulus, 3 gagal, 4 langkau. Selepas pembaikan, desktop 65/0/4 dan Pixel 7 42/0/27.
+
+- `tests/contract/e2e/kereta-visual.spec.ts:47` pada :49 menerima `null` daripada `playerCarInfo()`.
+- `tests/contract/e2e/lori-industri.spec.ts:79` pada :92 dan `tests/contract/e2e/van-pukal.spec.ts:44` pada :52 menerima `undefined` bagi `visibleWheels`, jangkaan 4.
+- Pramuat GLB individu tertinggal semasa menukar geometri. Model belum tersedia sejurus selepas masuk. Pramuat dipulihkan dan ketiga-tiga ujian lulus dalam larian desktop penuh bagi pilihan ini.
+
+Bukti tempatan di `.playwright-mcp/codex/055-A/index.html`. Tujuh subjek dari depan dan belakang serta pam pada 1280×720, 412×915 dan 823×309 sebelum/selepas, ditambah pasangan brek sedan. Gambar diambil sebelum pramuat dipulihkan, selepas model dimuat. Log akhir `pramuat-desktop-chrome.log` dan `akhir-pixel-7.log`. Chromium SwiftShader, belum diuji pada Redmi 9 fizikal. Kabin masih ringkas dan tiada pose pemandu sehingga langkah B.
 
 ### Pakej penutup 2026-12-19
 

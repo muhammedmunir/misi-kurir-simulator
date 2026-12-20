@@ -1,0 +1,196 @@
+import {
+  Box3,
+  BoxGeometry,
+  BufferGeometry,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  IcosahedronGeometry,
+  MeshStandardMaterial,
+  Quaternion,
+  SphereGeometry,
+  Vector3,
+} from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import type { MergedModel } from "./merged-model";
+import { CABLE_ANCHORS } from "./power-lines";
+
+type XYZ = [number, number, number];
+export const breeze = { value: 0 };
+function vegetation(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
+  shader.uniforms.windTime = breeze;
+  shader.fragmentShader = `varying vec3 canopy;\n${shader.fragmentShader.replace(
+    "#include <color_fragment>",
+    `#include <color_fragment>
+ if(diffuseColor.g>diffuseColor.r*1.14){
+ vec3 cells=floor(canopy*vec3(7.,13.,9.));
+ float shade=fract(52.982*fract(dot(cells,vec3(.06711,.005837,.04167))));
+ diffuseColor.rgb*=1.05+.39*(shade-.5)*(1.-smoothstep(.06,.23,length(fwidth(canopy))));
+ }`,
+  )}`;
+  shader.vertexShader = `varying vec3 canopy; uniform float windTime;
+ ${shader.vertexShader.replace(
+   "#include <begin_vertex>",
+   `#include <begin_vertex>
+ canopy=position;
+ float phase=windTime+instanceMatrix[3].x*.68+instanceMatrix[3].z;
+ float wave=sin(phase+position.y*.6)+.42*sin(phase*2.31+position.x*1.43);
+ transformed.xz+=vec2(.048,.023)*wave*uv.x;`,
+ )}`;
+}
+export function streetscape(kind: string): MergedModel {
+  const parts: BufferGeometry[] = [];
+  const metal = "#49575c";
+  const wood = "#91613b";
+  const leaf = "#52823f";
+  const isTree = kind.startsWith("tree-");
+  function paint(shape: BufferGeometry, hex: string, wind = 0) {
+    const g = shape.index ? shape.toNonIndexed() : shape;
+    const p = g.attributes.position;
+    const rgb = new Float32Array(3 * p.count);
+    const c = new Color(hex);
+    for (let i = 0; i < p.count; i++) {
+      const light = wind ? 0.78 + g.attributes.normal.getY(i) * 0.29 : 0.93;
+      rgb.set([c.r * light, c.g * light, c.b * light], i * 3);
+      if (hex === "#fff6d3") g.attributes.uv.setXY(i, 0.53, 0.625);
+      else g.attributes.uv.setX(i, wind);
+    }
+    g.setAttribute("color", new Float32BufferAttribute(rgb, 3));
+    parts.push(g);
+  }
+  function beam(a: XYZ, b: XYZ, r: number, t: number, c: string, n = 6) {
+    const v = new Vector3(...a);
+    const dist = new Vector3(...b).sub(v);
+    const tube = new CylinderGeometry(t, r, dist.length(), n, 1, true);
+    tube.applyQuaternion(new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), dist.clone().normalize()));
+    paint(tube.translate(...v.addScaledVector(dist, 0.5).toArray()), c);
+  }
+  function box(a: XYZ, size: XYZ, c: string, angle = 0) {
+    paint(new BoxGeometry(...size).rotateX(angle).translate(...a), c);
+  }
+  function bunch(a: XYZ, size: XYZ, hex: string, full = false) {
+    const g = full ? new SphereGeometry(1, 7, 4) : new IcosahedronGeometry(1, 0);
+    g.rotateY(3 * a[0]).rotateX(0.5 * Math.cos(4 * a[2]));
+    const p = g.attributes.position;
+    g.setAttribute("normal", p.clone());
+    for (let i = 0; i < p.count; i++) {
+      const r = 1 + 0.113 * Math.sin(p.getX(i) * 4 + p.getZ(i) * 3 + a[0]);
+      p.setXYZ(i, p.getX(i) * r, p.getY(i) * r, p.getZ(i) * r);
+    }
+    paint(g.scale(...size).translate(...a), hex, 0.78);
+  }
+  if (isTree) {
+    const palm = kind !== "tree-large";
+    const bark = palm ? "#927454" : "#73553e";
+    const top = palm ? 4.18 : 2.43;
+    beam([0, 0, 0], [-0.18, 1.24, 0.09], 0.32, 0.195, bark, 6);
+    beam([-0.18, 1.21, 0.09], [0.08, top - 0.37, 0], 0.204, 0.154, bark, 6);
+    beam([0.08, top - 0.4, 0], [0.19, top, 0], 0.16, 0.151, bark, 6);
+    if (palm) {
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.4;
+        const g = new BufferGeometry();
+        const p: number[] = [];
+        const index: number[] = [];
+        for (let j = 0; j <= 5; j++) {
+          const t = j / 5;
+          const width = (0.035 + 0.256 * Math.sin(t * Math.PI)) * (j === 5 ? 0.06 : 1);
+          const y = top + t * (2.33 + (i % 3) * 0.49) - (kind === "tree-coconut" ? 3.14 : 2.41) * t * t;
+          p.push(t * 2.24, y - width * 0.48, -width, t * 2.24, y, 0, t * 2.24, y - width * 0.48, width);
+          if (j) for (let k = j * 3; k < j * 3 + 2; k++) index.push(k - 3, k - 2, k, k, k - 2, k + 1);
+        }
+        g.setIndex(index);
+        g.setAttribute("position", new Float32BufferAttribute(p, 3));
+        g.setAttribute("uv", new Float32BufferAttribute(new Float32Array((p.length / 3) * 2), 2));
+        g.computeVertexNormals();
+        paint(g.rotateY(a).translate(0.19, 0, 0), i % 3 === 0 ? "#88a043" : leaf, 1);
+      }
+      for (const i of [-1, 0, 1]) bunch([0.16 + i * 0.14, top - 0.12, i * 0.12], [0.162, 0.213, 0.168], "#947038");
+    } else {
+      for (let i = 0; i < 8; i++) {
+        const a = 2.4 * i;
+        const x = Math.sin(a) * (1.3 + (i % 2) * 0.42);
+        const z = Math.cos(a) * 1.53;
+        const h = 3.51 + (i % 3) * 0.31;
+        beam([0.084, top - 0.28, 0], [x, h, z], 0.139, 0.056, bark, 3);
+        bunch(
+          [x, h + 0.17, z],
+          [1.49, 1.09 + (i % 2) * 0.28, 1.56],
+          ["#477b3c", "#709747", "#588942"][i % 3],
+          i % 2 === 1,
+        );
+      }
+      bunch([0.1, 4.68, 0], [1.98, 1.05, 1.89], "#70994b");
+    }
+    for (const side of [-1, 1]) bunch([side * 0.85, 0.36, 0.4 * side], [0.82, 0.56, 0.62], leaf);
+  } else if (kind === "electricity-pole") {
+    beam([0, 0, 0], [-0.05, 7, 0], 0.18, 0.096, "#918979", 8);
+    for (const h of [5.73, 6.058]) box([-0.03, h, 0], [1.6, 0.115, 0.132], metal);
+    for (const { dx, y } of CABLE_ANCHORS) {
+      beam([dx, y - 0.25, 0], [dx, y + 0.065, 0], 0.055, 0.054, "#e5d7c5");
+      for (const h of [-0.14, -0.061])
+        paint(new CylinderGeometry(0.084, 0.084, 0.044, 7).translate(dx, y + h, 0), metal);
+    }
+    for (let i = 0; i < 24; i++) {
+      const x = Math.sin(i * 3.78) * 0.83;
+      const z = Math.cos(i * 7.2) * 0.23;
+      paint(
+        new CylinderGeometry(0.003, 0.067, 0.34 + 0.14 * Math.sin(i), 3, 1, true)
+          .rotateZ(Math.sin(i) * 0.52)
+          .translate(x, 0.147, z),
+        i % 2 ? leaf : "#9aa24c",
+        0.21,
+      );
+    }
+  } else if (kind === "light-square") {
+    beam([0, 0, 0], [0, 5.82, 0], 0.109, 0.061, metal, 8);
+    beam([0, 0, 0], [0, 0.67, 0], 0.23, 0.164, "#737b7d", 8);
+    let last: XYZ = [0, 5.82, 0];
+    for (let i = 1; i <= 6; i++) {
+      const a = (i * Math.PI) / 12;
+      const next: XYZ = [0, 5.82 + 1.02 * Math.sin(a), 1.02 * (Math.cos(a) - 1)];
+      beam(last, next, 0.07, 0.071, metal);
+      last = next;
+    }
+    beam(last, [0, 6.84, -2.27], 0.067, 0.054, metal);
+    bunch([0, 6.863, -2.22], [0.274, 0.128, 0.611], metal);
+    box([0, 6.774, -2.22], [0.379, 0.048, 0.748], "#fff6d3");
+  } else if (kind === "dumpster") {
+    box([0, 0.51, 0], [1.68, 0.78, 1.02], "#387567");
+    for (const x of [-0.74, 0.74])
+      for (const z of [-0.43, 0.43])
+        paint(new CylinderGeometry(0.112, 0.112, 0.11, 8).rotateZ(Math.PI / 2).translate(x, 0.111, z), metal);
+    for (const side of [-1, 1]) {
+      box([0, 1.01, side * 0.283], [1.81, 0.093, 0.63], metal, side * 0.21);
+      for (let j = -2; j <= 2; j++) box([j * 0.31, 0.55, side * 0.514], [0.052, 0.631, 0.054], "#468676");
+    }
+  } else {
+    beam([0, 0, 0], [0, 2.64, 0], 0.061, 0.048, metal);
+    box([0, 2.438, 0.22], [2.2, 0.439, 0.071], "#164865");
+    for (const side of [-1, 1]) {
+      box([side * 0.68, 0.228, 0], [0.081, 0.456, 0.45], metal);
+      box([side * 0.68, 0.632, -0.21], [0.062, 0.67, 0.07], metal, -0.11);
+    }
+    for (let i = 0; i < 4; i++) {
+      box([0, 0.473, i * 0.122 - 0.15], [1.84, 0.061, 0.106], wood);
+      box([0, 0.606 + i * 0.112, -0.23 - i * 0.015], [1.84, 0.089, 0.058], wood, -0.11);
+    }
+    beam([-1.33, 0, 0], [-1.33, 1.013, 0], 0.052, 0.05, metal);
+    box([-1.33, 1.056, 0], [0.482, 0.437, 0.316], "#a8362c");
+    paint(new CylinderGeometry(0.159, 0.159, 0.492, 10).rotateZ(Math.PI / 2).translate(-1.33, 1.264, 0), "#be4639");
+    box([-1.33, 1.17, 0.16], [0.337, 0.055, 0.021], "#24282d");
+  }
+  const geometry = mergeGeometries(parts);
+  for (const part of parts) part.dispose();
+  geometry.computeBoundingBox();
+  const material = new MeshStandardMaterial({
+    vertexColors: true,
+    roughness: isTree ? 0.81 : 0.58,
+    metalness: kind === "light-square" ? 0.56 : 0.02,
+  });
+  if (isTree && kind !== "tree-large") material.side = DoubleSide;
+  if (isTree || kind === "electricity-pole") material.onBeforeCompile = vegetation;
+  const box3 = geometry.boundingBox ?? new Box3();
+  return { geometry, material, box: box3 };
+}

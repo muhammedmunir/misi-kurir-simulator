@@ -12,6 +12,8 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Placement } from "./city-blocks";
 import { ROAD_LINES, ROAD_WIDTH, WORLD_RING } from "./road-tiles";
+import { useStaticVisibility } from "./static-visibility";
+import { streetscape } from "./streetscape";
 
 const edge = WORLD_RING + ROAD_WIDTH / 2;
 const noShadow = { noShadow: true };
@@ -129,29 +131,19 @@ function terrainGeometry() {
 const palmRows = 5;
 const palmColumns = 32;
 
-function palmCrownGeometry() {
-  return mergeParts(
-    Array.from({ length: 6 }, (_, leaf) =>
-      paintGeometry(
-        new BoxGeometry(2.6, 0.1, 0.64)
-          .rotateZ(-0.24)
-          .translate(1.05, 0, 0)
-          .rotateY((leaf * Math.PI) / 3),
-        leaf % 2 ? "#57762f" : "#3f622d",
-      ),
-    ),
-  );
-}
-
 function Palms() {
-  const trunks = useRef<InstancedMesh>(null);
-  const crowns = useRef<InstancedMesh>(null);
-  const crown = useMemo(palmCrownGeometry, []);
-  useEffect(() => () => crown.dispose(), [crown]);
+  const crowns = useRef<(InstancedMesh | null)[]>([]);
+  const palm = useMemo(() => streetscape("tree-coconut"), []);
+  useEffect(
+    () => () => {
+      palm.geometry.dispose();
+      palm.material.dispose();
+    },
+    [palm],
+  );
   useLayoutEffect(() => {
-    const trunkMesh = trunks.current;
-    const crownMesh = crowns.current;
-    if (!trunkMesh || !crownMesh) return;
+    const crownMesh = crowns.current[0];
+    if (!crownMesh) return;
     const transform = new Object3D();
     for (let row = 0; row < palmRows; row++) {
       for (let col = 0; col < palmColumns; col++) {
@@ -159,33 +151,27 @@ function Palms() {
         const x = -160 + col * 10;
         const z = edge + 11 + row * 11;
         const height = 3.8 + ((col + row) % 4) * 0.4;
-        transform.position.set(x, height / 2, z);
-        transform.scale.set(1, height, 1);
-        transform.rotation.y = 0;
-        transform.updateMatrix();
-        trunkMesh.setMatrixAt(index, transform.matrix);
-        transform.position.y = height;
-        transform.scale.y = 1;
+        transform.position.set(x, 0, z);
+        transform.scale.set(1, height / 4.18, 1);
         transform.rotation.y = col * 0.3;
         transform.updateMatrix();
         crownMesh.setMatrixAt(index, transform.matrix);
       }
     }
-    for (const mesh of [trunkMesh, crownMesh]) {
-      mesh.instanceMatrix.needsUpdate = true;
-      mesh.computeBoundingSphere();
-    }
+    crownMesh.count = palmRows * palmColumns;
+    crownMesh.instanceMatrix.needsUpdate = true;
+    crownMesh.computeBoundingSphere();
   }, []);
+  const models = useMemo(() => [palm], [palm]);
+  useStaticVisibility(crowns, models);
   return (
-    <>
-      <instancedMesh ref={trunks} args={[undefined, undefined, palmRows * palmColumns]} userData={noShadow}>
-        <cylinderGeometry args={[0.14, 0.24, 1, 5]} />
-        <meshStandardMaterial color="#716043" roughness={0.87} />
-      </instancedMesh>
-      <instancedMesh ref={crowns} args={[crown, undefined, palmRows * palmColumns]} userData={noShadow}>
-        <meshStandardMaterial vertexColors roughness={0.87} />
-      </instancedMesh>
-    </>
+    <instancedMesh
+      ref={(mesh) => {
+        crowns.current[0] = mesh;
+      }}
+      args={[palm.geometry, palm.material, palmRows * palmColumns]}
+      userData={noShadow}
+    />
   );
 }
 
