@@ -69,6 +69,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 24 | 055 D: tumbuhan, jalan, perabot jalan (Codex) | SIAP. Lihat catatan 055 D. |
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | SIAP. Lihat catatan 055 E. |
 | 26 | 055 F: gate penuh | SIAP. Semua ujian akhir lulus atau dilangkau mengikut profil. Knip kekal pada garis dasar. |
+| 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
+| 28 | 055G: polish selepas semakan (Codex) | BELUM. Cabang codex/055g-polish dari master. Lampu depan kereta, badan kereta lebih ramping, bebola hijau terapung di pangkal palma, kanopi pokok licin, pengulangan tingkap bangunan tinggi, kecekapan prestasi (ujian laju kenderaan hampir had). Jalan terus hingga gate, perancang semak di hujung. |
 
 ### 055 A2 - licinkan panel kenderaan dan bentuk gerbang roda
 
