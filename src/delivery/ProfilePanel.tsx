@@ -89,7 +89,13 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
         </div>
         <div>
           <h3>Misi harian · Hari {career.day + 1}</h3>
-          <Goals missions={career.challenge ? [...career.missions, career.challenge] : career.missions} />
+          <Goals missions={career.missions} />
+          {career.challenge && (
+            <>
+              <h3>Cabaran harian</h3>
+              <Goals missions={[career.challenge]} />
+            </>
+          )}
           <h3>Misi mingguan · Minggu {Math.floor(career.day / 7) + 1}</h3>
           <Goals missions={career.weekly ?? []} />
           <h3>

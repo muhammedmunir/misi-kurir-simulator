@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057-hidup-kerjaya · 057 Gate K3–K4: pisahkan nama, pangkat dan cabaran harian — Desktop 108 lulus, 17 langkau, tests/contract/e2e/bandar-online-bajet.spec.ts:50 gagal kerana teks Demo 1 bercantum dengan pangkat. Elemen berasingan dan jarak ikut tinggi label. Pixel 7 lulus label dan landskap, tsc lulus. Gate selebihnya dan ulangan desktop menyusul.
+
 - codex/057-hidup-kerjaya · 057 Gate B0b: semak kepala, pose duduk dan semua klip penerima — src/components/3d/realistik.test.ts:77 awal gagal LOD 0/2/4 duduk, hujung kaki z=0.659 m. Laras pinggul dan pelvis, 12/12 lulus tanpa ubah had. Ukuran dan mod penuh perlu ulang dengan Vite baharu kerana HMR ketika pembetulan.
 
 - codex/057-hidup-kerjaya · 057 K4: migrasi kerjaya v1 dan pangkat bilik online — 61 ujian lulus, tsc lulus. Statistik baharu lalai kosong. Pangkat ikut level dan reputasi sebenar, jika tiada reputasi guna minimum level lama. Online menggunakan XP pelayan dan dua mata setiap serahan bilik. Gate seterusnya.
