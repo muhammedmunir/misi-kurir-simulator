@@ -1,3 +1,4 @@
+import { listenForSound } from "@/audio/sound";
 import { useSceneStore } from "@/store/game";
 import { Scene } from "@/types/scene";
 import { Suspense, lazy, useEffect } from "react";
@@ -13,6 +14,7 @@ import { FeedbackForm } from "./feedback/FeedbackForm";
 const GameScene3D = lazy(() => import("./components/GameScene3D").then((m) => ({ default: m.GameScene3D })));
 
 export function App() {
+  useEffect(listenForSound, []);
   const { currentScene, nextScene, confirmScene } = useSceneStore();
 
   // Complete a requested transition after a brief delay

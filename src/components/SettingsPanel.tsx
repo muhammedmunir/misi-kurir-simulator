@@ -164,6 +164,29 @@ export function SettingsPanel() {
         </h3>
         <SettingToggle label="Bunyi" value={settings.soundEnabled} onChange={(v) => updateSetting("soundEnabled", v)} />
 
+        {(
+          [
+            ["masterVolume", "Isipadu utama"],
+            ["musicVolume", "Muzik"],
+            ["sfxVolume", "Kesan bunyi"],
+          ] as const
+        ).map(([key, label]) => {
+          const value = Math.round((settings[key] ?? 0.8) * 100);
+          return (
+            <label key={key} className="volume-control">
+              <span>{label}</span>
+              <input
+                type="range"
+                aria-label={label}
+                min={0}
+                max={100}
+                value={value}
+                onChange={(e) => updateSetting(key, Number(e.target.value) / 100)}
+              />
+              <span>{value}%</span>
+            </label>
+          );
+        })}
         {supportsLook && player && !online && (
           <section className="courier-settings" aria-labelledby="courier-settings-heading">
             <h3 id="courier-settings-heading">Watak kurier</h3>

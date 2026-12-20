@@ -152,6 +152,7 @@ export interface Player {
 export interface GameSettings {
   rainMode: "auto" | "on" | "off";
   soundEnabled: boolean;
+  masterVolume?: number;
   musicVolume: number;
   sfxVolume: number;
   ambientVolume: number;

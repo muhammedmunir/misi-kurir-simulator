@@ -90,6 +90,21 @@ summary {
   outline: 3px solid var(--color-primary);
   outline-offset: 2px;
 }
+.volume-control {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(60px, 2fr) 3rem;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.volume-control input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--color-primary);
+}
+.volume-control span:last-child {
+  text-align: right;
+}
 .main-menu {
   display: flex;
   flex-direction: column;

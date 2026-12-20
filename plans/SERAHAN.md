@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- P4 ? WebAudio selepas interaksi, 3 kawalan isipadu, pilihan tempatan dan simpanan v1. 18 ujian lulus. Chromium tiga saiz sahkan senyap awal, satu konteks, simpan/muat, suspend/resume melalui visibilitychange simulasi. Tiada fail audio. Bukti penamat-P4.
+
 - P3 ? Menu hijau gudang dan aksen ambar, tetapan, pilihan watak, HUD, rak, troli dan kaunter. 11 ujian terpilih lulus. Audit Chromium tiga saiz pada menu, pilihan, HUD dan isihan tanpa pertembungan kawalan. Gambar penamat-P3.
 
 - P2 ? 12 lot hiasan di grid -140, 300 hingga 1,020 segi tiga setiap set kelengkapan dalam mesh tanah. Pagar, pokok dan kereta parkir tanpa pelanggar baharu. 227 ujian terpilih lulus termasuk 044/005/023/007. Bukti penamat-P2.
