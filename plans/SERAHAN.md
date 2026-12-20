@@ -87,6 +87,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 28 | 055G pada codex/055g-polish dari master 6fb74f3 | SIAP hingga gate |
 | 29 | Pakej penamat P1–P5 (Codex) | SIAP. Rujuk plans/PENAMAT-CODEX.md. Pemilik 2026-12-20: tiada ujian Redmi 9 fizikal; Codex siapkan semua terus di cabang codex/055g-polish, perancang semak dan merge sekali di hujung. P1 baki 055, P2 054b isi kawasan kosong, P3 menu/gudang/panel, P4 056 bunyi, P5 kestabilan + gate. |
 | 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. SIAP. L1 ca68647, L2 da19eac, L3 d25e92e. Unit 1292 dua kali, desktop akhir 109/0/17, Pixel 94/0/32, Pages 2/2, online 11/11. Knip kekal 2/1/11/5/12. Rujuk audit dan keputusan 057a di bawah. Tiada merge atau push. |
+| 31 | 057 dunia hidup (H1–H3) + kerjaya (K1–K4) (Codex) | BELUM. plans/057-hidup-kerjaya.md. Cabang codex/057-hidup-kerjaya dari master. Jalan terus hingga gate, perancang semak di hujung. |
 
 ### 055G - kemasan selepas semakan
 
