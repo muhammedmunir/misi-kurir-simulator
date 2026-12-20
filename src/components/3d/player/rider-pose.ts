@@ -267,6 +267,13 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     const standingHipY =
       footHip.getWorldPosition(riderScratch.hipPosition).y - playerMutable.transitionPosition.y + GROUND_Y;
     const blendedHipY = rig.hips.getWorldPosition(riderScratch.hipPosition).y;
+    if (realistic && !driver) {
+      // Angkat kaki kiri merentasi pelana sebelum menurunkannya ke pemijak.
+      const lift = Math.sin(Math.PI * playerMutable.seatBlend);
+      rig.leftLeg[0].rotateX(-1.12 * lift);
+      rig.leftLeg[1].rotateX(0.82 * lift);
+      rider.position.y += 0.115 * lift;
+    }
     rider.position.y += MathUtils.lerp(standingHipY, seatedHipY, playerMutable.seatBlend) - blendedHipY;
   }
 }

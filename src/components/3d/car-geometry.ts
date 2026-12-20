@@ -404,7 +404,32 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
       tube([-0.396, wheelY, wheelZ], [-0.396, y, front - 0.26], 0.039, trim),
     );
   }
-  const steering = player ? articulated(parts, [steeringWheel()]) : null;
+  // Engsel di tepi hadapan. Panel berkongsi penimbal badan dan bergerak bersama bingkai.
+  const panel = player
+    ? merge([
+        block([0, (y + 0.26) / 2, -0.61], [0.075, y - 0.26, 1.22], paint),
+        block([0, y, -0.61], [0.085, 0.045, 1.22], trim),
+        block([0, y - 0.117, -1.02], [0.118, 0.034, 0.17], chrome),
+        block([0, (roofY + y) / 2, -1.19], [0.048, roofY - y, 0.055], trim),
+        block([0, roofY, -0.77], [0.048, 0.05, 0.89], trim),
+        tube([0, roofY, -0.34], [0, y, -0.02], 0.029, trim, 6),
+        block([0, (roofY + y) / 2, -0.766], [0.018, roofY - y, 0.834], glass),
+      ])
+    : null;
+  const steering = panel ? articulated(parts, [steeringWheel(), panel]) : null;
+  if (steering && panel) {
+    const mask = new Float32Array(steering.geometry.attributes.position.count);
+    mask.fill(1, mask.length - panel.attributes.position.count);
+    steering.geometry.setAttribute("doorPanel", new Float32BufferAttribute(mask, 1));
+  }
+  const hinge = new Matrix4();
+  function swing(side: number, angle: number) {
+    if (!steering) return;
+    if (!side || !angle) hinge.makeScale(0, 0, 0);
+    else hinge.makeRotationY(-side * angle).setPosition(side * (x - 0.048), 0, seatZ + 0.7);
+    steering.pose(1, hinge);
+  }
+  swing(0, 0);
   const matrix = new Matrix4();
   const tilt = new Matrix4().makeRotationX(0.49);
   function steer(angle: number) {
@@ -416,6 +441,7 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     body: steering ? bakeShade(steering.geometry, true) : merge(parts),
     windows,
     wheel: roadWheel(r, player),
+    swing,
     steer,
     r,
     track,

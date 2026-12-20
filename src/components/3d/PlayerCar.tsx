@@ -9,6 +9,7 @@ import { type InstancedMesh, type Mesh, type MeshStandardMaterial, Object3D } fr
 import { buildCar } from "./car-geometry";
 import { cabin } from "./driving";
 import { vehicleFinish } from "./finishes";
+import { MOTOR_TRANSITION_S, motorTransitionProgress } from "./motor-transition";
 import { carFitModelUrl, playerCarFit } from "./player-car-fit";
 import { playerMutable } from "./player/state";
 import { playerState } from "./player/world-state";
@@ -35,10 +36,10 @@ export function PlayerCar() {
   const lights = useVehicleLights();
   // Buka laluan di sisi yang dipilih semasa masuk atau keluar sahaja.
   const door = useMemo(() => ({ side: { value: 0 }, z: { value: cabin(model).seatZ } }), [model]);
-  function openDoor(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
+  function openDoor(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0], body = false) {
     shader.uniforms.doorSide = door.side;
     shader.uniforms.seatZ = door.z;
-    shader.vertexShader = `varying vec3 panelPoint;\n${shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\npanelPoint=position;")}`;
+    shader.vertexShader = `${body ? "attribute float doorPanel;" : ""} varying vec3 panelPoint;\n${shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>\npanelPoint=position;${body ? "if(doorPanel>.5)panelPoint=vec3(0.);" : ""}`)}`;
     shader.fragmentShader = `varying vec3 panelPoint; uniform float doorSide,seatZ;\n${shader.fragmentShader.replace(
       "#include <clipping_planes_fragment>",
       `#include <clipping_planes_fragment>
@@ -48,7 +49,7 @@ export function PlayerCar() {
   function compile(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
     lights(shader);
     vehicleFinish(shader);
-    openDoor(shader);
+    openDoor(shader, true);
   }
   useEffect(
     () => () => {
@@ -64,10 +65,16 @@ export function PlayerCar() {
     const t = playerMutable.transition;
     const motor = playerMutable.motor;
     const point = t?.kind === "mounting" ? t.side : t?.end;
+    const u = t
+      ? (t.elapsed - (t.kind === "mounting" ? t.approachTime : 0)) /
+        (t.kind === "mounting" ? MOTOR_TRANSITION_S.mount : MOTOR_TRANSITION_S.dismount)
+      : 0;
+    const angle = 1.74 * motorTransitionProgress(Math.min(u, 1 - u), 0.26);
     door.side.value =
-      point && playerMutable.seatBlend > 0
+      point && angle > 0
         ? Math.sign((point.x - motor.x) * Math.cos(motor.heading) - (point.z - motor.z) * Math.sin(motor.heading))
         : 0;
+    car.swing(door.side.value, angle);
     const steer = playerState.isOnFoot() ? 0 : -playerState.getSteer();
     spin.current = (spin.current + (playerState.getSpeed() * Math.min(dt, 0.25)) / car.r) % (2 * Math.PI);
     car.steer(steer * 2.25);
@@ -89,7 +96,7 @@ export function PlayerCar() {
         <meshStandardMaterial
           map={atlas}
           vertexColors
-          onBeforeCompile={openDoor}
+          onBeforeCompile={(shader) => openDoor(shader)}
           transparent
           opacity={0.53}
           depthWrite={false}
