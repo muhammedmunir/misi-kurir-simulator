@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { StreetLightPools } from "./StreetLightPools";
 import { fitMatrix, useMergedModels } from "./merged-model";
 import { type RoadTile, roadTiles, streetLamps } from "./road-tiles";
+import { useStaticVisibility } from "./static-visibility";
 import { streetscape } from "./streetscape";
 
 const BASE = "/models/city-kit-roads";
@@ -138,6 +139,8 @@ export function CityRoads() {
   const sRef = useRef<THREE.InstancedMesh>(null);
   const cRef = useRef<THREE.InstancedMesh>(null);
   const lRef = useRef<THREE.InstancedMesh>(null);
+  const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const models = useMemo(() => [straight, cross, lamp], [straight, cross, lamp]);
   const wetness = useRef(0);
   const lampFade = useRef(0);
   const lampsOn = useGameStateStore((s) => dayPhase(s.worldMinutes).lampsOn);
@@ -216,17 +219,30 @@ export function CityRoads() {
         .setPosition(l.x, 0, l.z);
       lRef.current?.setMatrixAt(i, m);
     });
-    for (const r of [sRef, cRef, lRef]) {
-      if (!r.current) continue;
-      r.current.instanceMatrix.needsUpdate = true;
-      r.current.computeBoundingSphere();
+    meshes.current = [sRef.current, cRef.current, lRef.current];
+    for (const mesh of meshes.current) {
+      if (!mesh) continue;
+      mesh.count = mesh.instanceMatrix.count;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
     }
   }, [straight, cross, lamp, straightTiles, crossTiles, lamps]);
+  useStaticVisibility(meshes, models);
 
   return (
     <group>
-      <instancedMesh ref={sRef} args={[asphalt, straightSurface, straightTiles.length]} receiveShadow />
-      <instancedMesh ref={cRef} args={[cross.geometry, crossSurface, crossTiles.length]} receiveShadow />
+      <instancedMesh
+        ref={sRef}
+        userData={{ noCastShadow: true }}
+        args={[asphalt, straightSurface, straightTiles.length]}
+        receiveShadow
+      />
+      <instancedMesh
+        ref={cRef}
+        userData={{ noCastShadow: true }}
+        args={[cross.geometry, crossSurface, crossTiles.length]}
+        receiveShadow
+      />
       <instancedMesh ref={lRef} args={[lamp.geometry, lampSurface, lamps.length]} castShadow />
       <StreetLightPools lamps={lamps} lampFade={lampFade} wetness={wetness} />
     </group>

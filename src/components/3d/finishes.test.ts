@@ -5,6 +5,7 @@ it("normal plaster berkala dan hampir unit", () => {
   const { data, width, height } = grainNormals.image;
   expect(width).toBe(64);
   expect(height).toBe(64);
+  if (!(data instanceof Uint8Array)) throw new Error("Peta normal mesti menyimpan saluran 8 bit");
   let error = 0;
   for (let i = 0; i < data.length; i += 4) {
     const length = Math.hypot(data[i] - 128, data[i + 1] - 128, data[i + 2] - 128);

@@ -12,6 +12,7 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Placement } from "./city-blocks";
 import { ROAD_LINES, ROAD_WIDTH, WORLD_RING } from "./road-tiles";
+import { useStaticVisibility } from "./static-visibility";
 import { streetscape } from "./streetscape";
 
 const edge = WORLD_RING + ROAD_WIDTH / 2;
@@ -131,7 +132,7 @@ const palmRows = 5;
 const palmColumns = 32;
 
 function Palms() {
-  const crowns = useRef<InstancedMesh>(null);
+  const crowns = useRef<(InstancedMesh | null)[]>([]);
   const palm = useMemo(() => streetscape("tree-coconut"), []);
   useEffect(
     () => () => {
@@ -141,7 +142,7 @@ function Palms() {
     [palm],
   );
   useLayoutEffect(() => {
-    const crownMesh = crowns.current;
+    const crownMesh = crowns.current[0];
     if (!crownMesh) return;
     const transform = new Object3D();
     for (let row = 0; row < palmRows; row++) {
@@ -157,11 +158,20 @@ function Palms() {
         crownMesh.setMatrixAt(index, transform.matrix);
       }
     }
+    crownMesh.count = palmRows * palmColumns;
     crownMesh.instanceMatrix.needsUpdate = true;
     crownMesh.computeBoundingSphere();
   }, []);
+  const models = useMemo(() => [palm], [palm]);
+  useStaticVisibility(crowns, models);
   return (
-    <instancedMesh ref={crowns} args={[palm.geometry, palm.material, palmRows * palmColumns]} userData={noShadow} />
+    <instancedMesh
+      ref={(mesh) => {
+        crowns.current[0] = mesh;
+      }}
+      args={[palm.geometry, palm.material, palmRows * palmColumns]}
+      userData={noShadow}
+    />
   );
 }
 

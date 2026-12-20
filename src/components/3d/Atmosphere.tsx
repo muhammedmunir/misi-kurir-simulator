@@ -16,6 +16,7 @@ const SUN_COLOR = "#fff1d8";
 export const SUN_OFFSET = new THREE.Vector3(-45, 75, -30);
 /** Separuh lebar kotak bayang-bayang di sekeliling pemain (m). */
 const SHADOW_HALF = 32;
+export const sunlightView = new THREE.Frustum();
 const lateral = new THREE.Vector3(SUN_OFFSET.z, 0, -SUN_OFFSET.x).normalize();
 const vertical = new THREE.Vector3().crossVectors(SUN_OFFSET, lateral).normalize();
 
@@ -122,6 +123,11 @@ export function Atmosphere() {
     target.addScaledVector(vertical, Math.round(v / step) * step - v);
     light.position.copy(target).add(SUN_OFFSET);
     light.target.updateMatrixWorld();
+    if (shadows) {
+      light.updateMatrixWorld();
+      light.shadow.updateMatrices(light);
+      sunlightView.copy(light.shadow.getFrustum());
+    }
 
     if (clock.elapsedTime - lastTint.current < 0.5) return;
     lastTint.current = clock.elapsedTime;

@@ -20,7 +20,8 @@ export function NightBloom() {
   const pass = useMemo(() => {
     const w = Math.floor(size.width * dpr);
     const h = Math.floor(size.height * dpr);
-    if (!w || !h || w * h > 1920 * 1080) return null;
+    // Salinan RGBA8 dan semua aras mip normal plaster 64 x 64.
+    if (!w || !h || w * h * 4 + 21_844 > 8_000_000) return null;
     const screen = new FramebufferTexture(w, h);
     const material = new ShaderMaterial({
       transparent: true,
