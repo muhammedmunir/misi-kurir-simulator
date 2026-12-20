@@ -65,10 +65,10 @@ export function bakePedestrian(
       mixer.setTime((clip.duration * frame) / frames);
       if (seated && name === "idle" && frame === frames - 1) {
         const pelvis = root.getObjectByName("pelvis");
-        if (pelvis) pelvis.position.y = 0.62;
+        if (pelvis) pelvis.position.y = 0.56;
         for (const side of [-1, 1]) {
           for (const [joint, pitch] of [
-            ["hip", -1.49],
+            ["hip", -1.43],
             ["knee", 1.34],
             ["ankle", 0.15],
             ["shoulder", -0.45],
