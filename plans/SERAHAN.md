@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057-hidup-kerjaya · 057 H2: lengkung langkah, bangku, perbualan dan reaksi penerima — 53 ujian pejalan dan 14 ujian watak/penerima lulus. src/__contract__/054a-pejalan-kaki.test.ts:223 benih 13 mula gagal berjalan mengiring. Asingkan arah muka daripada arah gerak. Tsc lulus. H3 seterusnya.
+
 - codex/057-hidup-kerjaya · 057 H1: campuran klip, langkah sebenar dan gerak sekunder kurier — 35 ujian lulus dan tsc lulus. Campuran 0.16–0.25 s, jam pada saat kelima, pandang sasaran dan genggaman bergerak 0.2 s. Capai penerima disambung dalam H2. B0 sapuan Chromium 384 titik 64 blok × kaki, kapcai, kereta × siang/malam melalui pertukaran posisi. onBeforeRender 163/163 lot blok hadir.
 
 - codex/057-hidup-kerjaya · 057 B0c: mod ujian penuh dengan slot IndexedDB berasingan — DEV localhost:5173/?ujian=penuh. Tiada had aras asal, gunakan 99. Chromium sahkan 11 kenderaan, muatan 4–10, RM9999999, reputasi 100 dan menu biasa tanpa Teruskan. Menukar kenderaan menetapkan semula manifest ujian. Biome dan tsc lulus. Seterusnya H1.

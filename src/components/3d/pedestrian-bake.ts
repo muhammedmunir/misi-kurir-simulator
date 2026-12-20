@@ -34,6 +34,7 @@ export function bakePedestrian(
   scene: THREE.Object3D,
   animations: THREE.AnimationClip[],
   height = TARGET_HEIGHT,
+  seated = false,
 ): PedestrianBake {
   const root = clone(scene);
   if (isFemaleModel(scene, root)) dressCourier(root, { model: "perempuan", color: "hijau" });
@@ -62,6 +63,22 @@ export function bakePedestrian(
     clips[name] = { start, frames, duration: clip.duration };
     for (let frame = 0; frame < frames; frame++) {
       mixer.setTime((clip.duration * frame) / frames);
+      if (seated && name === "idle" && frame === frames - 1) {
+        const pelvis = root.getObjectByName("pelvis");
+        if (pelvis) pelvis.position.y = 0.62;
+        for (const side of [-1, 1]) {
+          for (const [joint, pitch] of [
+            ["hip", -1.49],
+            ["knee", 1.34],
+            ["ankle", 0.15],
+            ["shoulder", -0.45],
+            ["elbow", -0.94],
+          ] as const) {
+            const bone = root.getObjectByName(joint + side);
+            if (bone) bone.rotation.x = pitch;
+          }
+        }
+      }
       root.updateMatrixWorld(true);
       for (let m = 0; m < meshes.length; m++) {
         const mesh = meshes[m];
