@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057-hidup-kerjaya · 057 K3: panel Kerjaya dan statistik perjalanan — 9 ujian, tsc dan Chromium 1280×720, 412×915, 823×309 lulus. Tiada limpahan mendatar. Tutup 74×44. Kegemaran mengikut jarak, peratus tepat masa mengikut ekspres. Bukti kerjaya-*.png. K4 seterusnya.
+
 - codex/057-hidup-kerjaya · 057 K2: cabaran harian, misi mingguan dan lencana kekal — 39 ujian dan tsc lulus. Minggu 7 hari permainan. Cabaran bergilir dua minit dan tanpa perlanggaran sejak keluar gudang. Empat lencana, termasuk hari aktif tanpa lewat selepas tengah malam. K3 seterusnya.
 
 - codex/057-hidup-kerjaya · 057 K1: lima pangkat dan kadar bayaran asas — 10 ujian dan tsc lulus. Bonus pangkat solo 0/5/10/15/25%, termasuk palet. Mod DEV kini melalui imbas, muat dan berlepas untuk membina manifest sebenar. K2 seterusnya.
