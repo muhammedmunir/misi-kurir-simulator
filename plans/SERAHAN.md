@@ -86,7 +86,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
 | 28 | 055G pada codex/055g-polish dari master 6fb74f3 | SIAP hingga gate |
 | 29 | Pakej penamat P1–P5 (Codex) | SIAP. Rujuk plans/PENAMAT-CODEX.md. Pemilik 2026-12-20: tiada ujian Redmi 9 fizikal; Codex siapkan semua terus di cabang codex/055g-polish, perancang semak dan merge sekali di hujung. P1 baki 055, P2 054b isi kawasan kosong, P3 menu/gudang/panel, P4 056 bunyi, P5 kestabilan + gate. |
-| 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. L1 ca68647, L2 siap. 254 ujian lulus. Dunia 288 ke 342 ke 772, kamera 198 + 4. Tambah batang, perabot jalan, tiang, kenderaan parkir, troli dan peti. Kekalkan bangunan lama, tong, rak dan meja. Lihat catatan 057a. Seterusnya L3 dan gate. |
+| 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. L1 ca68647, L2 da19eac, L3 siap. Grid 10 m untuk senarai statik. Laluan NPC melengkung di tiang lampu. 22 ujian baharu dan 21 kontrak 054a lulus, tsc lulus. Percubaan awal src/__contract__/054a-pejalan-kaki.test.ts:125,225 gagal empat kes selepas fungsi streetLamps tersisip dalam ROAD_LINES_ALL. Dibetulkan dalam src/world/pedestrians.ts. Ukuran, gambar dan gate menyusul. |
 
 ### 055G - kemasan selepas semakan
 

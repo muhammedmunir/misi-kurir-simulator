@@ -112,6 +112,38 @@ export function worldColliders(scope: "city" | "play" = "city"): Rect[] {
   return [...fromCamera, ...warehouseColliders(), ...lowProps, ...lots, ...worldBoundary()];
 }
 
+// Pecah petak jalan 40 m kepada empat jalur setiap paksi. Lebihan 2 m
+// merangkumi jejari lori (1.15 m). Trafik berubah setiap bingkai, jadi
+// hanya senarai statik permainan didaftarkan.
+const CELL = 10;
+const MARGIN = 2;
+const grids = new WeakMap<readonly Rect[], Map<number, Rect[]>>();
+const cellKey = (x: number, z: number) => x * 1024 + z;
+
+export function indexColliders(rects: Rect[]) {
+  const grid = new Map<number, Rect[]>();
+  for (const b of rects) {
+    for (let x = Math.floor((b.minX - MARGIN) / CELL); x <= Math.floor((b.maxX + MARGIN) / CELL); x++) {
+      for (let z = Math.floor((b.minZ - MARGIN) / CELL); z <= Math.floor((b.maxZ + MARGIN) / CELL); z++) {
+        const key = cellKey(x, z);
+        const bucket = grid.get(key);
+        if (bucket) bucket.push(b);
+        else grid.set(key, [b]);
+      }
+    }
+  }
+  grids.set(rects, grid);
+  return rects;
+}
+
+const empty: readonly Rect[] = [];
+export function nearbyRects(rects: readonly Rect[], x: number, z: number, r: number) {
+  // Di luar sempadan, kekalkan tolakan sehala termasuk teleport jauh.
+  if (r > MARGIN || x < -WORLD_EDGE || x > INDUSTRIAL_AREA.maxX || Math.abs(z) > WORLD_EDGE) return rects;
+  const grid = grids.get(rects);
+  return grid ? (grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL))) ?? empty) : rects;
+}
+
 /**
  * Tolak bulatan (pusat `p`, jejari `r`) keluar daripada setiap segi empat.
  * Dua laluan supaya sudut antara dua halangan juga diselesaikan.
@@ -121,7 +153,7 @@ export function resolveCircle(p: P2, r: number, rects: readonly Rect[]): { x: nu
   let { x, z } = p;
   let hit = false;
   for (let pass = 0; pass < 2; pass++) {
-    for (const b of rects) {
+    for (const b of nearbyRects(rects, x, z, r)) {
       // Sempadan sehala: walaupun pusat sudah di luar, tolak ke arah bandar.
       if (b.maxZ - b.minZ === BOUNDARY_SPAN && (b.minX === WORLD_EDGE || b.maxX === -WORLD_EDGE)) {
         const inside = b.minX === WORLD_EDGE ? Math.min(x, WORLD_EDGE - r) : Math.max(x, -WORLD_EDGE + r);

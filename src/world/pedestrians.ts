@@ -8,7 +8,7 @@
  * semula daripadanya. Di bucu blok orang membelok mengikut blok, atau melintas
  * jalan terus ke hadapan selepas menunggu ruang kosong antara kereta.
  */
-import { ROAD_LINES, WORLD_RING } from "@/components/3d/road-tiles";
+import { ROAD_LINES, WORLD_RING, streetLamps } from "@/components/3d/road-tiles";
 import type { NPCTrafficVehicle } from "@/lib/npc-traffic";
 
 type PedestrianState = "jalan" | "menunggu" | "melintas" | "berdiri" | "mengelak";
@@ -123,8 +123,27 @@ function isAlongX(direction: WalkDirection): boolean {
   return direction % 2 === 0;
 }
 
+// Lampu berada 0.2 m di luar garis berjalan. Lengkungkan laluan di
+// pangkal tiang, termasuk semasa kemunculan dan ketika berhenti rehat.
+const lampsByLane = [new Map<number, number[]>(), new Map<number, number[]>()];
+for (const lamp of streetLamps()) {
+  const alongX = lamp.rotY === 0;
+  const key = Math.round(alongX ? lamp.z : lamp.x);
+  const lanes = lampsByLane[alongX ? 0 : 1];
+  const row = lanes.get(key) ?? [];
+  row.push(alongX ? lamp.x : lamp.z);
+  lanes.set(key, row);
+}
+
 function placeAlong(p: Pedestrian): void {
-  const lateral = p.lane + towardRoadSign(p.direction) * p.side;
+  let side = p.side;
+  const row = lampsByLane[p.direction % 2].get(Math.round(p.lane));
+  if (row)
+    for (const along of row) {
+      const distance = Math.abs(p.along - along);
+      if (distance < 2) side = Math.max(side, 0.4 - Math.max(0, distance - 0.6) * 0.65);
+    }
+  const lateral = p.lane + towardRoadSign(p.direction) * side;
   if (isAlongX(p.direction)) {
     p.x = p.along;
     p.z = lateral;
