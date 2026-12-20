@@ -123,7 +123,6 @@ export function streetscape(kind: string): MergedModel {
       }
       bunch([0.1, 4.68, 0], [1.98, 1.05, 1.89], "#70994b");
     }
-    for (const side of [-1, 1]) bunch([side * 0.85, 0.36, 0.4 * side], [0.82, 0.56, 0.62], leaf);
   } else if (kind === "electricity-pole") {
     beam([0, 0, 0], [-0.05, 7, 0], 0.18, 0.096, "#918979", 8);
     for (const h of [5.73, 6.058]) box([-0.03, h, 0], [1.6, 0.115, 0.132], metal);

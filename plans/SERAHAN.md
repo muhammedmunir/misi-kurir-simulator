@@ -70,7 +70,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | SIAP. Lihat catatan 055 E. |
 | 26 | 055 F: gate penuh | SIAP. Semua ujian akhir lulus atau dilangkau mengikut profil. Knip kekal pada garis dasar. |
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
-| 28 | 055G pada codex/055g-polish dari master 6fb74f3 | G1-G1 siap. Seterusnya G2 |
+| 28 | 055G pada codex/055g-polish dari master 6fb74f3 | G1-G2 siap. Seterusnya G3 |
 
 ### 055G - kemasan selepas semakan
 
@@ -78,6 +78,8 @@ Bukti tempatan di .playwright-mcp/codex/055G/. Urutan zon 1?9 kemudian pam. Sebe
 
 
 **G1** Kanta dan bingkai berasingan dalam kelompok asal. Panel, bonet dan bumbung direndahkan kecuali lori. Sebelum dari A2. Hatchback dan sedan 5740/3, van 5652/3, lori 5130/3 +24 setiap palet. Trafik 2372/1, delivery 2428/1. Ujian awal 1240/1240 dan geometri 15/15. Pam selepas 45 bingkai dalam car.log kerana sampel awal desktop belum stabil. Desktop 61/45/44/49/65/65/49/44/63/69, Pixel 7 31/23/23/26/27/29/25/24/27/56.
+
+**G2** Dua gugus dibuang daripada semua pokok. Palma dan kelapa 316/1, hujan 352/1. Taman sepadan dengan F. 10/10 ujian termasuk pemeriksaan pangkal. Desktop 60/46/43/48/64/65/49/45/63/70, Pixel 7 32/23/23/26/26/29/25/24/28/59.
 
 ### 055 A2 - licinkan panel kenderaan dan bentuk gerbang roda
 

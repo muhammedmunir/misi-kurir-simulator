@@ -20,3 +20,13 @@ it.each([
   geometry.dispose();
   material.dispose();
 });
+
+it.each(["tree-small", "tree-large", "tree-coconut"])("%s hanya mempunyai batang di pangkal", (kind) => {
+  const { geometry, material } = streetscape(kind);
+  const { position, uv } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    if (position.getY(i) < 1.5) expect(uv.getX(i)).toBe(0);
+  }
+  geometry.dispose();
+  material.dispose();
+});
