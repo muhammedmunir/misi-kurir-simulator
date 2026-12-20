@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- P5a ? tests/e2e/ekonomi-skuter.spec.ts:118. Model trafik lewat menyebabkan clearLane hilang ketika live kosong. Probe tahan taxi.glb pada 21 draw call menghasilkan 8 pelanggar sebelum, 0 selepas. Simpang z=-40, lorong -3, separuh lebar 0.9 dan jejari 0.7 menghasilkan -44.6. Permintaan kini digunakan pada bingkai pertama senarai sebenar. Regresi unit dan pixel-7 --repeat-each=5 --workers=1 --retries=0 lulus 5/5. Gate penuh menyusul.
+
 - P4 ? WebAudio selepas interaksi, 3 kawalan isipadu, pilihan tempatan dan simpanan v1. 18 ujian lulus. Chromium tiga saiz sahkan senyap awal, satu konteks, simpan/muat, suspend/resume melalui visibilitychange simulasi. Tiada fail audio. Bukti penamat-P4.
 
 - P3 ? Menu hijau gudang dan aksen ambar, tetapan, pilihan watak, HUD, rak, troli dan kaunter. 11 ujian terpilih lulus. Audit Chromium tiga saiz pada menu, pilihan, HUD dan isihan tanpa pertembungan kawalan. Gambar penamat-P3.
