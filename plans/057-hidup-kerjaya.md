@@ -1,6 +1,6 @@
 # Pelan 057: dunia hidup dan kerjaya kurier
 
-**Status: SEDIA** · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057-hidup-kerjaya` dari `master`
+**Status: SEDIA** · Urutan: B0 → H → K → gate · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057-hidup-kerjaya` dari `master`
 
 Pemilik (2026-12-20):
 
@@ -8,6 +8,54 @@ Pemilik (2026-12-20):
 - Kerjaya kurier (giliran 6 dalam HALA-TUJU) dilaksanakan dalam pakej yang sama.
 - Codex menyiapkan semua langkah berturut-turut. Perancang menyemak di hujung.
 - Tiada ujian pada telefon fizikal.
+
+## Bahagian B0: pepijat dan mod ujian (dibuat paling awal)
+
+Pemilik melaporkan perkara ini pada 2026-12-20 selepas master 6bdc564.
+
+### B0a: rumah kadang-kadang hilang atau nampak rosak
+
+Kemungkinan punca:
+
+- penapisan objek terlindung atau instans (055F `2e3d1d0`, 055G-G5 `d3612ec`);
+- peralihan LOD 78–85 m (`be74ff2`);
+- variasi fasad P1.
+
+Langkah:
+
+1. Hasilkan semula masalah dengan berjalan, menunggang dan memandu mengelilingi semua blok, siang dan malam, dari pelbagai sudut kamera.
+2. Cari punca sebenar, contohnya kotak sempadan instans yang salah, objek yang ditapis walaupun kelihatan, atau indeks LOD.
+3. Baiki punca itu dan tambah ujian regresi: setiap lot bangunan dilukis apabila berada dalam pandangan kamera.
+
+### B0b: badan NPC kadang-kadang rosak
+
+Kemungkinan punca:
+
+- LOD pejalan kaki (054c-D, indeks LOD);
+- animasi yang dibakar;
+- penerima realistik.
+
+Langkah:
+
+1. Tangkap gambar NPC yang rosak.
+2. Cari puncanya, contohnya bucu yang terseret, tulang yang salah, atau atlas pose yang tidak sepadan dengan LOD.
+3. Baiki punca itu dan tambah ujian: semua bucu setiap rupa NPC berada dalam kotak sempadan badan yang munasabah bagi setiap bingkai animasi.
+
+### B0c: mod ujian penuh untuk pemilik (DEV sahaja)
+
+1. URL `http://localhost:5173/?ujian=penuh` hanya berfungsi apabila `import.meta.env.DEV` aktif. Dalam binaan produksi, URL ini tiada kesan.
+2. Apabila dibuka, mod ini memberi:
+   - level maksimum, reputasi penuh dan wang RM 9,999,999;
+   - semua kenderaan dalam `src/vehicles/catalog.ts` dimiliki dan boleh digunakan;
+   - semua kawasan dan jenis parsel dibuka;
+   - selepas K1, semua pangkat, pencapaian dan lencana dibuka.
+3. Panel kecil "Mod ujian" hanya kelihatan dalam DEV, dengan butang berikut:
+   - tukar kenderaan dengan segera;
+   - teleport ke gudang, pam atau zon 1–9;
+   - tukar waktu siang atau malam;
+   - hidupkan atau matikan hujan;
+   - isi parsel penuh.
+4. Simpanan permainan biasa pemain tidak boleh tercemar. Mod ini menggunakan slot simpanan ujian yang berasingan.
 
 ## Bahagian H: dunia hidup (didahulukan)
 
