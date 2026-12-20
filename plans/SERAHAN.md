@@ -38,7 +38,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-055 F selesai dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
+055G pada cabang codex/055g-polish. Rujuk baris 28. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
 
 | Giliran | Langkah | Status |
 |---|---|---|
@@ -70,7 +70,14 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | SIAP. Lihat catatan 055 E. |
 | 26 | 055 F: gate penuh | SIAP. Semua ujian akhir lulus atau dilangkau mengikut profil. Knip kekal pada garis dasar. |
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
-| 28 | 055G: polish selepas semakan (Codex) | BELUM. Cabang codex/055g-polish dari master. Lampu depan kereta, badan kereta lebih ramping, bebola hijau terapung di pangkal palma, kanopi pokok licin, pengulangan tingkap bangunan tinggi, kecekapan prestasi (ujian laju kenderaan hampir had). Jalan terus hingga gate, perancang semak di hujung. |
+| 28 | 055G pada codex/055g-polish dari master 6fb74f3 | G1-G1 siap. Seterusnya G2 |
+
+### 055G - kemasan selepas semakan
+
+Bukti tempatan di .playwright-mcp/codex/055G/. Urutan zon 1?9 kemudian pam. Sebelum G1 ikut 055 F, langkah seterusnya ikut bacaan sebelumnya.
+
+
+**G1** Kanta dan bingkai berasingan dalam kelompok asal. Panel, bonet dan bumbung direndahkan kecuali lori. Sebelum dari A2. Hatchback dan sedan 5740/3, van 5652/3, lori 5130/3 +24 setiap palet. Trafik 2372/1, delivery 2428/1. Ujian awal 1240/1240 dan geometri 15/15. Pam selepas 45 bingkai dalam car.log kerana sampel awal desktop belum stabil. Desktop 61/45/44/49/65/65/49/44/63/69, Pixel 7 31/23/23/26/27/29/25/24/27/56.
 
 ### 055 A2 - licinkan panel kenderaan dan bentuk gerbang roda
 
