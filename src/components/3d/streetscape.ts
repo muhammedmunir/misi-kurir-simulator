@@ -39,15 +39,45 @@ function vegetation(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[
  transformed.xz+=vec2(.048,.023)*wave*uv.x;`,
  )}`;
 }
-export function streetscape(kind: string): MergedModel {
+// Setiap gugus dibalut jejaring jarang. Potong bucu luarnya mengikut
+// jarak sinar kamera daripada pusat elipsoid dalam ruang sfera unit.
+function roundCrown(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
+  vegetation(shader);
+  shader.vertexShader = `attribute vec3 clusterPoint,clusterScale;
+ varying vec3 vCluster,vRay;
+ ${shader.vertexShader.replace(
+   "canopy=position;",
+   `canopy=position;
+ vCluster=clusterPoint;
+ vRay=vec3(0.);
+ if(clusterScale.x>0.){
+   mat4 world=modelMatrix*instanceMatrix;
+   vRay=(inverse(mat3(world)) * ((world*vec4(position,1.)).xyz-cameraPosition))/clusterScale;
+ }`,
+ )}`;
+  shader.fragmentShader = `varying vec3 vCluster,vRay;
+ ${shader.fragmentShader.replace(
+   "#include <clipping_planes_fragment>",
+   `#include <clipping_planes_fragment>
+ if(dot(vRay,vRay)>0.){
+   vec3 edge=cross(normalize(vRay),vCluster);
+   if(dot(edge,edge)>.60)discard;
+ }`,
+ )}`;
+}
+export function streetscape(kind: string, distantPalm = false): MergedModel {
   const parts: BufferGeometry[] = [];
   const metal = "#49575c";
   const wood = "#91613b";
   const leaf = "#52823f";
   const isTree = kind.startsWith("tree-");
-  function paint(shape: BufferGeometry, hex: string, wind = 0) {
-    const g = shape.index ? shape.toNonIndexed() : shape;
+  function paint(g: BufferGeometry, hex: string, wind = 0) {
+    if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
     const p = g.attributes.position;
+    if (kind === "tree-large" && !g.hasAttribute("clusterPoint")) {
+      for (const key of ["clusterPoint", "clusterScale"])
+        g.setAttribute(key, new Float32BufferAttribute(new Float32Array(3 * p.count), 3));
+    }
     const rgb = new Float32Array(3 * p.count);
     const c = new Color(hex);
     for (let i = 0; i < p.count; i++) {
@@ -69,16 +99,36 @@ export function streetscape(kind: string): MergedModel {
   function box(a: XYZ, size: XYZ, c: string, angle = 0) {
     paint(new BoxGeometry(...size).rotateX(angle).translate(...a), c);
   }
-  function bunch(a: XYZ, size: XYZ, hex: string, full = false) {
-    const g = full ? new SphereGeometry(1, 7, 4) : new IcosahedronGeometry(1, 0);
+  function bunch(a: XYZ, size: XYZ, hex: string, segments = 0) {
+    const g = segments ? new SphereGeometry(1, segments, 4) : new IcosahedronGeometry(1, 0);
     g.rotateY(3 * a[0]).rotateX(0.5 * Math.cos(4 * a[2]));
     const p = g.attributes.position;
     g.setAttribute("normal", p.clone());
     for (let i = 0; i < p.count; i++) {
-      const r = 1 + 0.113 * Math.sin(p.getX(i) * 4 + p.getZ(i) * 3 + a[0]);
+      const r = 1 + (segments ? 0.044 : 0.113) * Math.sin(p.getX(i) * 4 + p.getZ(i) * 3 + a[0]);
       p.setXYZ(i, p.getX(i) * r, p.getY(i) * r, p.getZ(i) * r);
     }
-    paint(g.scale(...size).translate(...a), hex, 0.78);
+    if (segments) {
+      const scale = new Float32Array(3 * p.count);
+      for (let i = 0; i < p.count; i++) scale.set(size, 3 * i);
+      g.setAttribute("clusterPoint", p.clone());
+      g.setAttribute("clusterScale", new Float32BufferAttribute(scale, 3));
+      g.scale(1.24, 1.24, 1.24);
+    }
+    g.scale(...size).translate(...a);
+    if (segments) {
+      // Campur normal elipsoid setempat dengan normal seluruh kanopi
+      // supaya persilangan gugus tidak menghasilkan jalur gelap.
+      const n = g.attributes.normal;
+      const local = new Vector3();
+      const crown = new Vector3();
+      for (let i = 0; i < p.count; i++) {
+        crown.set(p.getX(i), (p.getY(i) - 4.02) * 2, p.getZ(i)).normalize();
+        local.fromBufferAttribute(n, i).lerp(crown, 0.61).normalize();
+        n.setXYZ(i, local.x, local.y, local.z);
+      }
+    }
+    paint(g, hex, 0.78);
   }
   if (isTree) {
     const palm = kind !== "tree-large";
@@ -93,10 +143,17 @@ export function streetscape(kind: string): MergedModel {
         const g = new BufferGeometry();
         const p: number[] = [];
         const index: number[] = [];
-        for (let j = 0; j <= 5; j++) {
-          const t = j / 5;
-          const width = (0.035 + 0.256 * Math.sin(t * Math.PI)) * (j === 5 ? 0.06 : 1);
+        const steps = distantPalm ? 3 : 5;
+        for (let j = 0; j <= steps; j++) {
+          const t = j / steps;
+          const width = (0.035 + 0.256 * Math.sin(t * Math.PI)) * (j === steps ? 0.06 : 1);
           const y = top + t * (2.33 + (i % 3) * 0.49) - (kind === "tree-coconut" ? 3.14 : 2.41) * t * t;
+          if (distantPalm) {
+            p.push(t * 2.24, y, -width, t * 2.24, y, width);
+            const k = j * 2;
+            if (j) index.push(k - 2, k - 1, k, k, k - 1, k + 1);
+            continue;
+          }
           p.push(t * 2.24, y - width * 0.48, -width, t * 2.24, y, 0, t * 2.24, y - width * 0.48, width);
           if (j) for (let k = j * 3; k < j * 3 + 2; k++) index.push(k - 3, k - 2, k, k, k - 2, k + 1);
         }
@@ -106,24 +163,19 @@ export function streetscape(kind: string): MergedModel {
         g.computeVertexNormals();
         paint(g.rotateY(a).translate(0.19, 0, 0), i % 3 === 0 ? "#88a043" : leaf, 1);
       }
-      for (const i of [-1, 0, 1]) bunch([0.16 + i * 0.14, top - 0.12, i * 0.12], [0.162, 0.213, 0.168], "#947038");
+      if (!distantPalm)
+        for (const i of [-1, 0, 1]) bunch([0.16 + i * 0.14, top - 0.12, i * 0.12], [0.162, 0.213, 0.168], "#947038");
     } else {
       for (let i = 0; i < 8; i++) {
-        const a = 2.4 * i;
-        const x = Math.sin(a) * (1.3 + (i % 2) * 0.42);
-        const z = Math.cos(a) * 1.53;
+        const a = (Math.PI / 4) * i + 0.23;
+        const x = Math.sin(a) * (1.69 + (i % 2) * 0.29);
+        const z = Math.cos(a) * 1.88;
         const h = 3.51 + (i % 3) * 0.31;
-        beam([0.084, top - 0.28, 0], [x, h, z], 0.139, 0.056, bark, 3);
-        bunch(
-          [x, h + 0.17, z],
-          [1.49, 1.09 + (i % 2) * 0.28, 1.56],
-          ["#477b3c", "#709747", "#588942"][i % 3],
-          i % 2 === 1,
-        );
+        if (i % 4 !== 3) beam([0.084, top - 0.28, 0], [x, h, z], 0.139, 0.056, bark, 3);
+        bunch([x, h + 0.17, z], [1.54, 1.21 + (i % 2) * 0.19, 1.56], ["#477b3c", "#709747", "#588942"][i % 3], 6);
       }
-      bunch([0.1, 4.68, 0], [1.98, 1.05, 1.89], "#70994b");
+      bunch([0.1, 4.61, 0], [2.18, 1.14, 2.12], "#70994b", 6);
     }
-    for (const side of [-1, 1]) bunch([side * 0.85, 0.36, 0.4 * side], [0.82, 0.56, 0.62], leaf);
   } else if (kind === "electricity-pole") {
     beam([0, 0, 0], [-0.05, 7, 0], 0.18, 0.096, "#918979", 8);
     for (const h of [5.73, 6.058]) box([-0.03, h, 0], [1.6, 0.115, 0.132], metal);
@@ -191,6 +243,7 @@ export function streetscape(kind: string): MergedModel {
   });
   if (isTree && kind !== "tree-large") material.side = DoubleSide;
   if (isTree || kind === "electricity-pole") material.onBeforeCompile = vegetation;
+  if (kind === "tree-large") material.onBeforeCompile = roundCrown;
   const box3 = geometry.boundingBox ?? new Box3();
   return { geometry, material, box: box3 };
 }

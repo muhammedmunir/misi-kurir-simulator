@@ -1,0 +1,123 @@
+// Lot di antara jalan lingkar dan grid lama. Lorong masuk stesen dibiarkan kosong.
+import { BoxGeometry, type BufferGeometry, CylinderGeometry, SphereGeometry } from "three";
+
+export const neighbourhoods = [
+  [-140, -140, "padang"],
+  [-140, -100, "parkir"],
+  [-140, -60, "taman"],
+  [-140, -20, "surau"],
+  [-140, 20, "gerai"],
+  [-140, 60, "padang"],
+  [-140, 140, "taman"],
+  [-100, -140, "kedai"],
+  [-60, -140, "taman"],
+  [20, -140, "parkir"],
+  [60, -140, "gerai"],
+  [140, -140, "padang"],
+] as const;
+
+export function furnishLot(kind: (typeof neighbourhoods)[number][2], paint: (g: BufferGeometry, c: string) => void) {
+  const cream = "#e5ddc5";
+  const iron = "#475853";
+  const green = "#226259";
+  const wood = "#a4643b";
+  const white = "#edece2";
+  function box(x: number, y: number, z: number, w: number, h: number, d: number, c: string, angle = 0) {
+    paint(new BoxGeometry(w, h, d).rotateZ(angle).translate(x, y, z), c);
+  }
+  for (const x of [-12, -8, -4, 0, 4, 8, 12]) box(x, 0.57, -11, 0.14, 1.14, 0.14, iron);
+  for (const y of [0.35, 0.92]) box(0, y, -11, 24, 0.09, 0.08, wood);
+  if (kind === "padang") {
+    box(0, 0.018, 0, 21, 0.036, 15, "#73984f");
+    for (const z of [-7, 7]) box(0, 0.043, z, 20, 0.012, 0.09, white);
+    for (const x of [-10, 0, 10]) box(x, 0.043, 0, 0.09, 0.012, 14, white);
+    for (const x of [-10, 10]) {
+      for (const z of [-1.6, 1.6]) box(x, 1, z, 0.09, 2, 0.09, white);
+      box(x, 2, 0, 0.09, 0.09, 3.29, white);
+      for (let i = -5; i <= 5; i++)
+        box(x + Math.sign(x) * 0.4, 0.96, i * 0.29, 0.025, 2.13, 0.025, cream, Math.sign(x) * 0.4);
+    }
+  } else if (kind === "parkir") {
+    box(0, 0.018, 2, 18, 0.036, 23, "#727978");
+    for (const x of [-7.5, -5, -2.5, 0, 2.5, 5, 7.5]) {
+      box(x, 0.042, -5, 0.085, 0.012, 5.6, white);
+      if (x < 7) box(x + 1.25, 0.11, -7, 1.45, 0.15, 0.19, cream);
+    }
+    for (const x of [-8, 8]) box(x, 0.092, 1, 0.19, 0.18, 20, cream);
+  } else if (kind === "taman") {
+    box(0, 0.04, 0, 15, 0.08, 10, "#c89a67");
+    for (const x of [-5, -2]) {
+      for (const i of [-1, 1]) box(x, 1.41, i * 0.69, 0.11, 2.98, 0.11, green);
+      box(x, 2.86, 0, 0.14, 0.14, 1.5, green);
+    }
+    box(-3.5, 2.86, 0, 3.2, 0.13, 0.13, green);
+    for (const x of [-4.22, -2.78]) {
+      for (const i of [-1, 1]) box(x + i * 0.31, 1.78, 0, 0.024, 2.12, 0.024, iron);
+      box(x, 0.71, 0, 0.72, 0.09, 0.36, wood);
+    }
+    for (const z of [-0.48, 0.48]) {
+      box(1, 1.24, z, 0.08, 2.38, 0.08, iron);
+      box(3.48, 1.09, z, 4.4, 0.21, 0.09, green, -0.38);
+    }
+    for (let i = 1; i <= 5; i++) box(1, i * 0.33, 0, 0.51, 0.08, 1, wood);
+    box(3.48, 0.985, 0, 4.35, 0.08, 0.92, "#c95a34", -0.38);
+    box(1.3, 1.75, 0, 0.55, 0.12, 1, green);
+  } else {
+    const stall = kind === "gerai";
+    const prayer = kind === "surau";
+    const w = stall ? 5 : 10;
+    const h = stall ? 2.45 : 3.25;
+    box(0, 0.08, 0, w + 2, 0.16, 8, cream);
+    for (const s of [-1, 1]) {
+      box(s * (w / 2 - 0.14), h / 2, 2.93, 0.19, h, 0.19, iron);
+      box(s * (w / 4 + 0.13), h + 0.51, 0, w * 0.52 + 0.48, 0.16, 7.4, prayer ? green : wood, -s * Math.atan(2 / w));
+      box(s * w * 0.49, h / 2, -0.62, 0.16, h, stall ? 1 : 4.6, cream);
+      box(s * w * 0.49, h / 2 + 0.05, 1.83, 0.18, h, 0.21, green);
+    }
+    box(0, h / 2, -2.91, w, h, 0.18, cream);
+    box(0, h, 0, w + 0.8, 0.18, 7.26, iron);
+    for (const z of [-3.46, 3.46]) {
+      paint(
+        new CylinderGeometry(1, 1, 0.13, 3)
+          .rotateX(-Math.PI / 2)
+          .scale(w / 1.732, 0.66, 1)
+          .translate(0, h + 0.36, z),
+        cream,
+      );
+      for (const offset of [-0.16, 0, 0.16])
+        box(0, h + 0.44 + offset, z + Math.sign(z) * 0.075, 1.15, 0.069, 0.044, iron);
+    }
+    if (prayer) {
+      paint(new SphereGeometry(1.56, 16, 7, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, h + 0.86, 0), green);
+      paint(new CylinderGeometry(0.02, 0.09, 0.71, 8).translate(0, h + 2.68, 0), wood);
+      box(0, h / 2, 1.73, w, h, 0.16, cream);
+      box(0, 1.22, 1.83, 1.95, 2.22, 0.09, wood);
+      for (const s of [-1, 1]) {
+        box(s * 0.1, 1.19, 1.905, 0.044, 0.36, 0.06, cream);
+        box(s * 0.49, 2.36, 1.9, 1.09, 0.1, 0.11, iron);
+        box(s * 1.01, 1.21, 1.9, 0.09, 2.26, 0.1, iron);
+        box(s * 2.89, 1.76, 1.83, 2.32, 1.64, 0.1, iron);
+        for (let j = -3; j <= 3; j++) box(s * 2.89 + j * 0.31, 1.76, 1.9, 0.064, 1.64, 0.05, cream);
+      }
+    } else {
+      box(0, h - 0.32, 2.98, w, 0.56, 0.16, green);
+      box(-0.66, 0.59, 1.74, w - 1.6, 0.86, 0.64, wood);
+      box(-0.66, 1.05, 1.74, w - 1.42, 0.08, 0.77, cream);
+      for (let j = 0; j < 3; j++) {
+        box(0, 0.59 + j * 0.63, -2.36, w - 0.6, 0.08, 0.8, iron);
+        for (let i = 0; i < 9; i++)
+          box(
+            ((i - 4) * (w - 0.9)) / 9,
+            0.83 + j * 0.63,
+            -2.36,
+            (w - 0.9) / 11,
+            0.4,
+            0.51,
+            [wood, cream, green][(i + j) % 3],
+          );
+      }
+      for (let i = 0; i < 8; i++)
+        paint(new SphereGeometry(0.14, 6, 4).translate(-1.9 + i * 0.32, 1.22, 1.74), i % 2 ? "#ba5b30" : "#829744");
+    }
+  }
+}

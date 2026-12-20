@@ -1,4 +1,4 @@
-export function createRainSound(ctx: AudioContext) {
+export function createRainSound(ctx: AudioContext, destination: AudioNode) {
   const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
   const samples = buffer.getChannelData(0);
   for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
@@ -12,7 +12,7 @@ export function createRainSound(ctx: AudioContext) {
   filter.Q.value = 0.45;
   const out = ctx.createGain();
   out.gain.value = 0;
-  noise.connect(filter).connect(out).connect(ctx.destination);
+  noise.connect(filter).connect(out).connect(destination);
   noise.start();
 
   let wasAudible = false;

@@ -1,4 +1,5 @@
 import {
+  applyLaneClear,
   drainTrafficMoves,
   generateNPCTraffic,
   parkedTrafficIds,
@@ -55,7 +56,7 @@ function TrafficModels() {
 
   const view = useMemo(() => new Frustum(), []);
   useFrame(({ camera }, delta) => {
-    let list = dataRef.current;
+    let list = applyLaneClear(dataRef.current);
     // Arahan pindah dari dev API (clearLane / spawnTraffic, Pelan 041c):
     // senarai kenderaan dimiliki komponen ini, jadi arahan dibaca di sini.
     const moves = drainTrafficMoves();

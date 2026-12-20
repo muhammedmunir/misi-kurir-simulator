@@ -22,6 +22,7 @@ import {
   liveTraffic,
   parkTraffic,
   queueTrafficMove,
+  requestLaneClear,
   setLiveTraffic,
 } from "@/lib/npc-traffic";
 import {
@@ -526,31 +527,7 @@ export function createTestApi(): MksTestApi {
     },
 
     clearLane(): void {
-      // Trafik NPC dijana secara rawak setiap muat semula; satu kereta di lorong
-      // pemain boleh memperlahankan pecut di bawah 80% topSpeed. Pindahkan setiap
-      // kereta ke jalan z = 120 (paksi-x) supaya lorong paksi-z pemain bebas,
-      // dan PARKIRKAN: tanpa parkir kereta terus memandu dan boleh lalu kembali
-      // ke silang lorong pemain (punca G3 tidak stabil, Pelan 041c).
-      const moved = liveTraffic().map((v) => ({
-        ...v,
-        position: { x: v.position.x, z: 120 - LANE_OFFSET * v.direction },
-        heading: v.direction === 1 ? Math.PI / 2 : -Math.PI / 2,
-        roadAxis: "x" as const,
-        roadValue: 120,
-      }));
-      setLiveTraffic(moved);
-      parkTraffic(moved.map((v) => v.id));
-      for (const v of moved) {
-        queueTrafficMove({
-          id: v.id,
-          position: v.position,
-          heading: v.heading,
-          roadAxis: v.roadAxis,
-          roadValue: v.roadValue,
-          direction: v.direction,
-          speed: 0,
-        });
-      }
+      requestLaneClear();
     },
 
     parkAtPump() {

@@ -5,6 +5,7 @@ import { PlacementModels, batchPlacements } from "./PlacementModels";
 import { edgePlacements } from "./WorldEdges";
 import { blockPlacements, streetProps } from "./city-blocks";
 import { buildingLayout } from "./city-layout";
+import { neighbourhoods } from "./neighbourhood";
 
 const addressCount = DELIVERY_ZONES.filter((zone) => zone.type === "delivery" && zone.lot).length;
 const placements = blockPlacements();
@@ -13,9 +14,14 @@ const data = batchPlacements(
   [...placements, ...streetProps(), ...edgePlacements()],
   buildingLayout().length + addressCount,
 );
+const storefronts = neighbourhoods.flatMap(([x, z, kind]) =>
+  kind === "gerai" || kind === "kedai"
+    ? [{ x, z, d: 6.12, rotY: 0, sign: kind === "gerai" ? "Gerai Minuman" : "Kedai Runcit" }]
+    : [],
+);
 const signs = {
-  "Kedai Runcit": placements.filter((p) => p.sign === "Kedai Runcit"),
-  "Gerai Minuman": placements.filter((p) => p.sign === "Gerai Minuman"),
+  "Kedai Runcit": [...placements, ...storefronts].filter((p) => p.sign === "Kedai Runcit"),
+  "Gerai Minuman": [...placements, ...storefronts].filter((p) => p.sign === "Gerai Minuman"),
 };
 
 function ShopSigns({ text }: { text: keyof typeof signs }) {

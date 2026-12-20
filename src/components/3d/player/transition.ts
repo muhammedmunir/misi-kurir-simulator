@@ -160,7 +160,18 @@ export function stepTransition(dt: number): TransitionFrame {
   }
   s.seatBlend = mounting ? progress : 1 - progress;
   // Rendahkan badan dahulu sebelum melintasi ambang pintu.
-  if (isCar()) s.seatBlend = motorTransitionProgress(s.seatBlend, 0.52);
+  if (!approaching) {
+    const phase = mounting ? (active.elapsed - approachTime) / duration : 1 - active.elapsed / duration;
+    const outside = mounting ? active.side : active.end;
+    const inside = mounting ? active.end : active.start;
+    if (isCar()) {
+      // Tunduk di luar sebelum melintas. Pintu terbuka penuh ketika badan melintasi ambang.
+      s.seatBlend = motorTransitionProgress(phase - 0.18, 0.29);
+      s.transitionPosition.lerpVectors(outside, inside, motorTransitionProgress(phase - 0.21, 0.49));
+    } else {
+      s.transitionPosition.lerpVectors(outside, inside, motorTransitionProgress(phase - 0.08, 0.78));
+    }
+  }
   const turn = motorTransitionProgress(active.elapsed, approachTime || duration / 2);
   s.transitionHeading = mounting ? s.viewYaw + angleDelta(s.motor.heading, s.viewYaw) * turn : s.motor.heading;
   s.lastThrottle = 0;

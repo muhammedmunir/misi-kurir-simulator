@@ -1,3 +1,9 @@
+.look-options select {
+  padding-inline: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
 .look-picker {
   display: grid;
   gap: 10px;
@@ -46,6 +52,8 @@
 
 .look-choice:has(input:checked) {
   border-color: var(--color-primary);
+  background: var(--color-brand);
+  font-weight: 700;
 }
 .look-choice:hover {
   background: var(--color-surface-elevated);
@@ -304,6 +312,14 @@
   .new-courier__controls .look-picker {
     gap: 4px;
     grid-column: 1 / -1;
+  }
+  .new-courier__controls .look-options:first-child legend {
+    float: left;
+    margin-right: 8px;
+  }
+  .new-courier__controls .look-options:first-child legend span {
+    position: absolute;
+    clip-path: inset(50%);
   }
   .new-courier__controls .look-options legend {
     margin-bottom: 0;

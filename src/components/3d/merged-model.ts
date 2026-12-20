@@ -15,6 +15,7 @@ export type MergedModel = {
   material: THREE.Material;
   /** Kotak sempadan geometri (unit model asal). */
   box: THREE.Box3;
+  solidCore?: THREE.Box3;
 };
 
 const cache = new WeakMap<THREE.Object3D, MergedModel>();
@@ -40,7 +41,8 @@ function mergeScene(scene: THREE.Object3D, url: string): MergedModel {
     for (const name of Object.keys(g.attributes)) {
       if (name !== "position" && name !== "normal" && name !== "uv") g.deleteAttribute(name);
     }
-    parts.push(g.index ? g.toNonIndexed() : g);
+    if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+    parts.push(g);
     material ??= Array.isArray(m.material) ? m.material[0] : m.material;
   });
   const geometry = parts.length === 1 ? parts[0] : (mergeGeometries(parts, false) ?? parts[0]);

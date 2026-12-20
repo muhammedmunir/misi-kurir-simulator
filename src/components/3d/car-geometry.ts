@@ -111,7 +111,7 @@ function fender(
   for (const [z, low] of stations) {
     const t = Math.max(0, (Math.abs(z) - end + 0.35) / 0.35);
     const w = x - 0.182 * t * t;
-    const top = y - (z > 0 ? 0.162 : 0.076) * t * t - 0.034 + 0.05 * (z / end) ** 2;
+    const top = y - (z > 0 ? 0.18 : 0.076) * t * t - 0.034 + 0.05 * (z / end) ** 2;
     const k = vertices.length / 3;
     vertices.push(
       w - 0.235,
@@ -130,7 +130,7 @@ function fender(
       top,
       z,
       0,
-      top + 0.043,
+      top + 0.028,
       z,
     );
     const panels = opening && z > opening[0] && z <= opening[1] ? 4 : 5;
@@ -162,14 +162,15 @@ function steeringWheel() {
 }
 
 export function buildCar(model: string, player: boolean, pallets = 0) {
-  const { w, h, d } = trafficCarSize(model);
+  const { w, h: height, d } = trafficCarSize(model);
   const truck = model === "car-kit/delivery-flat";
+  const h = height - (truck ? 0 : height > 1.6 ? 0.09 : 0.042);
   const van = model === "car-kit/delivery";
   const saloon = model === "car-kit/sedan" || model === "car-kit/taxi";
   const x = w / 2;
   const z = d / 2;
   const r = truck ? 0.42 : h > 1.6 ? 0.35 : 0.315;
-  const y = truck ? 1.29 : h > 1.6 ? 1.02 : 0.882;
+  const y = truck ? 1.29 : h > 1.6 ? 0.95 : 0.834;
   const paint = paints[model];
   const axles = [-z + (truck ? 1.28 : 0.81), z - (truck ? 0.89 : 0.79)];
   const track = x - 0.109;
@@ -284,7 +285,7 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
       for (const pos of player ? [mid + 0.138, axles[0] + r + 0.262] : [mid + 0.138]) {
         parts.push(block([side * (x - 0.006), y - 0.122, pos], [0.022, 0.031, 0.166], chrome));
       }
-      parts.push(block([side * (x - 0.023), 0.231, 0], [0.038, 0.065, d - 2.48], trim));
+      parts.push(block([side * (x - 0.023), 0.234, 0], [0.038, 0.042, d - 2.48], trim));
       if (van && player) parts.push(block([side * (x - 0.013), 0.792, -0.22], [0.039, 0.16, 2.75], "#f59e0b"));
     }
     parts.push(
@@ -299,7 +300,7 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
   }
   for (const side of [-1, 1]) {
     const frontEnd = side === 1;
-    const centerY = truck ? 0.58 : y - 0.261;
+    const centerY = truck ? 0.58 : y - (frontEnd ? 0.257 : 0.205);
     const depth = side * (z - 0.058);
     parts.push(
       loft(
@@ -315,18 +316,33 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
       block([0, 0.265, depth], [w - 0.29, 0.079, 0.165], trim),
     );
     for (const s of [-1, 1]) {
-      const light = oval(frontEnd ? lens : tail, 0.231, 0.099, 0.084, frontEnd ? 0.26 : -0.17);
-      light
-        .rotateZ(0.236 * s)
-        .rotateY(s * side * 0.32)
-        .translate((x - 0.354) * s, centerY, side * (z - 0.031));
-      parts.push(
-        light,
-        block([0, 0, 0], [0.24, 0.019, 0.018], frontEnd ? chrome : "#f06d41")
-          .rotateZ(s * 0.236)
-          .rotateY(s * side * 0.32)
-          .translate((x - 0.345) * s, centerY - 0.035, side * (z + 0.052)),
+      // Dua keratan sepusat pada muka panel. Bingkai masuk ke dalam badan.
+      const segments = player ? 16 : 8;
+      const frame = loft(
+        trim,
+        [
+          [-0.072, 0.21, -0.084, 0.084],
+          [0.024, 0.198, -0.077, 0.077],
+        ],
+        0.56,
+        segments,
       );
+      const cover = loft(
+        frontEnd ? lens : tail,
+        [
+          [0.023, 0.18, -0.061, 0.061],
+          [0.044, 0.164, -0.049, 0.049],
+        ],
+        0.56,
+        segments,
+      );
+      for (const unit of [frame, cover]) {
+        unit
+          .rotateX((side * Math.PI) / 2)
+          .rotateZ(s * 0.105)
+          .translate((x - 0.326) * s, centerY, side * z);
+        parts.push(unit);
+      }
     }
     parts.push(block([0, 0.404, side * (z + 0.026)], [0.41, 0.108, 0.02], tyre));
     if (frontEnd) {
@@ -388,18 +404,47 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
       tube([-0.396, wheelY, wheelZ], [-0.396, y, front - 0.26], 0.039, trim),
     );
   }
-  const steering = player ? articulated(parts, [steeringWheel()]) : null;
+  // Engsel di tepi hadapan. Panel berkongsi penimbal badan dan bergerak bersama bingkai.
+  const panel = player
+    ? merge([
+        block([0, (y + 0.26) / 2, -0.61], [0.075, y - 0.26, 1.22], paint),
+        block([0, y, -0.61], [0.085, 0.045, 1.22], trim),
+        block([0, y - 0.117, -1.02], [0.118, 0.034, 0.17], chrome),
+        block([0, (roofY + y) / 2, -1.19], [0.048, roofY - y, 0.055], trim),
+        block([0, roofY, -0.77], [0.048, 0.05, 0.89], trim),
+        tube([0, roofY, -0.34], [0, y, -0.02], 0.029, trim, 6),
+        block([0, (roofY + y) / 2, -0.766], [0.018, roofY - y, 0.834], glass),
+      ])
+    : null;
+  // Stereng kekal terakhir supaya setiap belokan hanya memuat naik julat kecil.
+  const wheel = panel ? steeringWheel() : null;
+  const steering = panel && wheel ? articulated(parts, [panel, wheel]) : null;
+  if (steering && panel && wheel) {
+    const mask = new Float32Array(steering.geometry.attributes.position.count);
+    const end = mask.length - wheel.attributes.position.count;
+    mask.fill(1, end - panel.attributes.position.count, end);
+    steering.geometry.setAttribute("doorPanel", new Float32BufferAttribute(mask, 1));
+  }
+  const hinge = new Matrix4();
+  function swing(side: number, angle: number) {
+    if (!steering) return;
+    if (!side || !angle) hinge.makeScale(0, 0, 0);
+    else hinge.makeRotationY(-side * angle).setPosition(side * (x - 0.048), 0, seatZ + 0.7);
+    steering.pose(0, hinge);
+  }
+  swing(0, 0);
   const matrix = new Matrix4();
   const tilt = new Matrix4().makeRotationX(0.49);
   function steer(angle: number) {
     matrix.makeRotationZ(angle).premultiply(tilt).setPosition(-0.396, wheelY, wheelZ);
-    steering?.pose(0, matrix);
+    steering?.pose(1, matrix);
   }
   steer(0);
   return {
     body: steering ? bakeShade(steering.geometry, true) : merge(parts),
     windows,
     wheel: roadWheel(r, player),
+    swing,
     steer,
     r,
     track,

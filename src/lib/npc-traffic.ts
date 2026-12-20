@@ -213,6 +213,35 @@ let live: readonly NPCTrafficVehicle[] = [];
  */
 const parkedIds = new Set<string>();
 
+// clearLane boleh tiba sebelum Suspense selesai memuat model trafik.
+// Terapkan pada senarai pemilik sebelum gerakan berikutnya, termasuk bingkai pertama.
+let pendingClear = false;
+function parkOffRoute(vehicles: readonly NPCTrafficVehicle[]): NPCTrafficVehicle[] {
+  return vehicles.map((v) => {
+    parkedIds.add(v.id);
+    return {
+      ...v,
+      position: { x: v.position.x, z: 120 - LANE_OFFSET * v.direction },
+      roadAxis: "x",
+      roadValue: 120,
+      heading: (v.direction * Math.PI) / 2,
+      speed: 0,
+      cruise: 0,
+      waitLeft: 0,
+      lastStop: null,
+    };
+  });
+}
+export function requestLaneClear() {
+  pendingClear = true;
+  live = parkOffRoute(live);
+}
+export function applyLaneClear(vehicles: NPCTrafficVehicle[]) {
+  if (!pendingClear || !vehicles.length) return vehicles;
+  pendingClear = false;
+  return parkOffRoute(vehicles);
+}
+
 /** Dipanggil oleh `NPCTraffic` setiap frame selepas kenderaan bergerak. */
 export function setLiveTraffic(vehicles: readonly NPCTrafficVehicle[]): void {
   live = vehicles;

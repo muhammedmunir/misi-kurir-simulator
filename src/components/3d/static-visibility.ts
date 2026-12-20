@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { type Box3, Color, Frustum, type InstancedMesh, Matrix4 } from "three";
 import { SUN_OFFSET, sunlightView } from "./Atmosphere";
 import type { MergedModel } from "./merged-model";
+import { behindWall } from "./wall-visibility";
 
 // Sfera satu kelompok boleh meliputi seluruh bandar walaupun setiap lot di luar
 // pandangan. Simpan kotak asal sebelum useOccludedInstances menyusun semula lot.
@@ -11,6 +12,8 @@ export function useStaticVisibility(
   models: readonly MergedModel[],
   enabled = true,
 ) {
+  const walls = useRef<{ batch: number; box: Box3 }[]>([]);
+  const surfaces = useRef<Box3[][]>([]);
   const bounds = useRef<Box3[][]>([]);
   // Simpan susunan asal bagi kelompok besar. Kamera boleh mengambil alih
   // susunan penimbal apabila sebahagian bangunan perlu dipudarkan.
@@ -30,7 +33,8 @@ export function useStaticVisibility(
     if (!enabled) return;
     const matrix = new Matrix4();
     const cleanup: (() => void)[] = [];
-    bounds.current = models.map(({ box }, i) => {
+    walls.current = [];
+    bounds.current = models.map(({ box, solidCore }, i) => {
       const mesh = meshes.current[i];
       if (!mesh) return [];
       mesh.updateWorldMatrix(true, false);
@@ -59,6 +63,8 @@ export function useStaticVisibility(
         });
       }
       const boxes: Box3[] = [];
+      const visible: Box3[] = [];
+      surfaces.current[i] = visible;
       for (let j = 0; j < mesh.count; j++) {
         mesh.getMatrixAt(j, matrix);
         if (compact) {
@@ -69,7 +75,13 @@ export function useStaticVisibility(
             colors.push(c);
           }
         }
-        const lot = box.clone().applyMatrix4(matrix.premultiply(mesh.matrixWorld));
+        matrix.premultiply(mesh.matrixWorld);
+        const lot = box.clone().applyMatrix4(matrix);
+        visible.push(lot.clone().expandByScalar(0.24));
+        // Kotak sejajar paksi hanya mewakili dinding pada putaran suku bulatan.
+        const e = matrix.elements;
+        if (solidCore && compact && (Math.abs(e[0]) + Math.abs(e[10]) < 1e-5 || Math.abs(e[2]) + Math.abs(e[8]) < 1e-5))
+          walls.current.push({ batch: i, box: solidCore.clone().applyMatrix4(matrix).expandByScalar(-0.02) });
         // Kekalkan pembuang bayang di luar skrin hingga unjuran di atas tanah.
         if (!mesh.userData.noShadow) {
           const tip = lot.max.clone().addScaledVector(SUN_OFFSET, -lot.max.y / SUN_OFFSET.y);
@@ -87,6 +99,19 @@ export function useStaticVisibility(
     if (!enabled) return;
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const eye = camera.position;
+    const nearby = walls.current.filter(({ batch, box }) => {
+      const group = packed.current[batch];
+      const mesh = meshes.current[batch];
+      return (
+        group &&
+        mesh &&
+        !group.split &&
+        group.version === mesh.instanceMatrix.version &&
+        box.distanceToPoint(eye) < 65 &&
+        view.intersectsBox(box)
+      );
+    });
     bounds.current.forEach((boxes, i) => {
       const mesh = meshes.current[i];
       if (!mesh) return;
@@ -108,7 +133,9 @@ export function useStaticVisibility(
       for (let pass = shadows ? 0 : 1; pass < 2; pass++) {
         for (let j = 0; j < boxes.length; j++) {
           if (shadows && sunlightView.intersectsBox(boxes[j]) !== (pass === 0)) continue;
-          if (!view.intersectsBox(boxes[j])) continue;
+          const target = pass === 0 ? boxes[j] : surfaces.current[i][j];
+          if (!view.intersectsBox(target)) continue;
+          if (pass === 1 && nearby.some(({ box }) => behindWall(eye, target, box))) continue;
           if (group.slots[count] !== j) {
             group.slots[count] = j;
             mesh.setMatrixAt(count, group.matrices[j]);

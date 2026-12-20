@@ -1,47 +1,38 @@
-import { playerState } from "@/components/3d/PlayerController";
+import { playerMutable } from "@/components/3d/player/state";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
-import { MOTOR_PHYS } from "@/vehicles/motor-physics";
-import { isRaining } from "@/world/daytime";
+import { dayPhase, isRaining } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef } from "react";
-import { type EngineSound, createEngineSound } from "./engine-sound";
+import { useEffect } from "react";
+import { worldAudio } from "./sound";
 
-/**
- * Bunyi enjin dan hujan. AudioContext hanya dicipta selepas
- * gerak isyarat pertama pengguna (dasar autoplay pelayar). Mengikut tetapan
- * "Bunyi".
- */
-export function EngineAudio(): null {
-  const engine = useRef<EngineSound | null>(null);
-
-  useEffect(() => {
-    const start = () => {
-      if (!engine.current) engine.current = createEngineSound();
-    };
-    window.addEventListener("keydown", start);
-    window.addEventListener("pointerdown", start);
-    return () => {
-      window.removeEventListener("keydown", start);
-      window.removeEventListener("pointerdown", start);
-      engine.current?.dispose();
-      engine.current = null;
-    };
-  }, []);
-
+export function EngineAudio() {
+  useEffect(() => () => worldAudio()?.stopWorld(), []);
   useFrame(() => {
-    const e = engine.current;
-    if (!e) return;
-    const { settings, worldMinutes, activeVehicleId } = useGameStateStore.getState();
-    const soundOn = settings.soundEnabled;
-    const riding = !playerState.isOnFoot();
-    e.update(
-      soundOn && riding && modelOf(activeVehicleId)?.energy === "petrol",
-      Math.abs(playerState.getSpeed()) / MOTOR_PHYS.maxSpeed,
-      playerState.getThrottle(),
-      soundOn && isRaining(settings.rainMode, worldMinutes),
+    const audio = worldAudio();
+    if (!audio || document.hidden) return;
+    const { activeVehicleId, worldMinutes, settings } = useGameStateStore.getState();
+    const v = modelOf(activeVehicleId);
+    const s = playerMutable;
+    const mode =
+      s.onFoot || s.transition
+        ? "foot"
+        : v?.kind === "basikal"
+          ? "cycle"
+          : v?.energy === "elektrik"
+            ? "electric"
+            : v?.kind === "motor"
+              ? "motor"
+              : "car";
+    const speed = mode === "foot" ? s.footSpeed : Math.abs(s.motor.speed);
+    audio.update(
+      mode,
+      speed,
+      speed / (v?.topSpeed ?? 1),
+      s.lastThrottle,
+      dayPhase(worldMinutes).lampsOn,
+      isRaining(settings.rainMode, worldMinutes),
     );
   });
-
   return null;
 }

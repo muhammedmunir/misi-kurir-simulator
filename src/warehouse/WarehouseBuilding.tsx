@@ -314,6 +314,10 @@ export function WarehouseBuilding() {
         for (const end of [-1, 1]) shelves.push([x + side * 1.16, 1.55, z + end * 0.45, 0.075, 3.1, 0.075, "#45525a"]);
       for (let i = 0; i < 4; i++) {
         const y = 0.22 + i * 0.87;
+        shelves.push(
+          [x - 0.84, y, z - 0.511, 0.41, 0.084, 0.026, "#f2f1ec"],
+          [x - 0.84, y, z - 0.528, 0.24, 0.036, 0.012, "#324642"],
+        );
         shelves.push([x, y, z, 2.4, 0.09, 1, "#d08a39"]);
         for (let j = -1; j <= 1; j++) {
           const k = Math.abs(x + 3 * i + j);
@@ -343,6 +347,21 @@ export function WarehouseBuilding() {
       [-1.28, 1.085, 2.5, 0.44, 0.03, 0.36, "#a2aba6"],
     );
     parcels.push([1.2, 1.16, 2.5, 0.5, 0.3, 0.4]);
+    // Troli di sebelah meja, dengan pelantar, roda berkembar dan pemegang.
+    shelves.push([3, 0.27, 2.52, 1.24, 0.085, 0.77, "#3b6256"], [2.45, 1.09, 2.52, 0.072, 0.075, 0.81, "#283635"]);
+    for (const side of [-1, 1]) {
+      shelves.push([2.45, 0.68, 2.52 + side * 0.34, 0.052, 0.81, 0.052, "#728683"]);
+      for (const x of [2.55, 3.45]) {
+        shelves.push(
+          [x, 0.155, 2.52 + side * 0.29, 0.175, 0.18, 0.082, "#252c2e"],
+          [x, 0.186, 2.52 + side * 0.34, 0.074, 0.116, 0.021, "#96a29e"],
+        );
+      }
+    }
+    parcels.push([3.16, 0.51, 2.54, 0.58, 0.4, 0.53], [3.11, 0.82, 2.51, 0.49, 0.22, 0.4]);
+    // Tiga petak isihan dan bibir meja.
+    shelves.push([0, 0.935, 1.89, 4, 0.102, 0.04, "#805935"], [0, 1.13, 2.92, 1.53, 0.24, 0.042, "#536562"]);
+    for (const x of [-0.75, -0.25, 0.25, 0.75]) shelves.push([x, 1.13, 2.68, 0.032, 0.24, 0.49, "#536562"]);
     return [walls, shelves, parcels];
   }, [width, depth, doorWidth, halfW, halfD]);
   const interior = useRef<Group>(null);

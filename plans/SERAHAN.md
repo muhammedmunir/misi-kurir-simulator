@@ -38,7 +38,21 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-055 F selesai dalam cabang codex/055-dunia-realistik. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
+- P5b akhir — SIAP pada codex/055g-polish. Kod akhir 3bf7500. Tiada merge, push atau telefon fizikal. Rujuk [laporan dan arahan](PENAMAT-CODEX.md) dan bukti tempatan .playwright-mcp/codex/penamat-P1/ hingga penamat-P5/. tsc, server, Biome, unit 1270/1270 dua kali. Knip kod 1 kekal 2/1/11/5/12. Desktop awal 105 lulus, 4 gagal, 17 langkau. tests/contract/e2e/pejalan-kaki.spec.ts:106 menerima 22 melebihi 8, simpanan-baru.spec.ts:118,138,155 menerima data stor berlainan selepas muat semula panas Vite. Ulangan penuh pelayan baharu 109 lulus, 0 gagal, 17 langkau. Pixel 7 94 lulus, 0 gagal, 32 langkau. Pages lulus, produksi 1/1 setiap profil, online tempatan 11/11.
+
+- P5b awal — tsc, server dan Biome lulus. Dua larian unit awal 1265/1270. src/__contract__/011-pencahayaan.test.ts:39 memerlukan rgba(12, 14, 20, 0.84) pada kad HUD. src/components/3d/vehicle-geometry.test.ts:49 gagal empat model kerana julat akhir penimbal kini pintu. Pulih warna kad dan letak stereng terakhir, 24/24 ujian terpilih lulus. Knip 2/1/11/5/12. Lihat keputusan akhir di atas.
+
+- P5a — tests/e2e/ekonomi-skuter.spec.ts:118. Model trafik lewat menyebabkan clearLane hilang ketika live kosong. Probe tahan taxi.glb pada 21 draw call menghasilkan 8 pelanggar sebelum, 0 selepas. Simpang z=-40, lorong -3, separuh lebar 0.9 dan jejari 0.7 menghasilkan -44.6. Permintaan kini digunakan pada bingkai pertama senarai sebenar. Regresi unit dan pixel-7 --repeat-each=5 --workers=1 --retries=0 lulus 5/5. Gate penuh menyusul.
+
+- P4 — WebAudio selepas interaksi, 3 kawalan isipadu, pilihan tempatan dan simpanan v1. 18 ujian lulus. Chromium tiga saiz sahkan senyap awal, satu konteks, simpan/muat, suspend/resume melalui visibilitychange simulasi. Tiada fail audio. Bukti penamat-P4.
+
+- P3 — Menu hijau gudang dan aksen ambar, tetapan, pilihan watak, HUD, rak, troli dan kaunter. 11 ujian terpilih lulus. Audit Chromium tiga saiz pada menu, pilihan, HUD dan isihan tanpa pertembungan kawalan. Gambar penamat-P3.
+
+- P2 — 12 lot hiasan di grid -140, 300 hingga 1,020 segi tiga setiap set kelengkapan dalam mesh tanah. Pagar, pokok dan kereta parkir tanpa pelanggar baharu. 227 ujian terpilih lulus termasuk 044/005/023/007. Bukti penamat-P2.
+
+- P1 — Kanopi 9 gugus (396 segi tiga), variasi fasad, pintu berengsel 0.8 s dan pose naik/turun. tsc dan 48 ujian terpilih lulus. Sampel kedua-dua watak pada 0.24/0.40/0.56 s dalam .playwright-mcp/codex/penamat-P1. Semakan visual terhad kepada sudut sampel.
+
+Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 2026-12-19 meliputi A2 hingga F tanpa jeda kelulusan gambar. Tiada merge atau push.
 
 | Giliran | Langkah | Status |
 |---|---|---|
@@ -70,7 +84,29 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | SIAP. Lihat catatan 055 E. |
 | 26 | 055 F: gate penuh | SIAP. Semua ujian akhir lulus atau dilangkau mengikut profil. Knip kekal pada garis dasar. |
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
-| 28 | 055G: polish selepas semakan (Codex) | BELUM. Cabang codex/055g-polish dari master. Lampu depan kereta, badan kereta lebih ramping, bebola hijau terapung di pangkal palma, kanopi pokok licin, pengulangan tingkap bangunan tinggi, kecekapan prestasi (ujian laju kenderaan hampir had). Jalan terus hingga gate, perancang semak di hujung. |
+| 28 | 055G pada codex/055g-polish dari master 6fb74f3 | SIAP hingga gate |
+| 29 | Pakej penamat P1–P5 (Codex) | SIAP. Rujuk plans/PENAMAT-CODEX.md. Pemilik 2026-12-20: tiada ujian Redmi 9 fizikal; Codex siapkan semua terus di cabang codex/055g-polish, perancang semak dan merge sekali di hujung. P1 baki 055, P2 054b isi kawasan kosong, P3 menu/gudang/panel, P4 056 bunyi, P5 kestabilan + gate. |
+
+### 055G - kemasan selepas semakan
+
+Bukti tempatan di .playwright-mcp/codex/055G/. Urutan zon 1-9 kemudian pam. Sebelum G1 ikut 055 F, langkah seterusnya ikut bacaan sebelumnya.
+
+
+**G1** cd604d5. Kanta dan bingkai berasingan dalam kelompok asal. Panel, bonet dan bumbung direndahkan kecuali lori. Sebelum dari A2. Hatchback dan sedan 5740/3, van 5652/3, lori 5130/3 +24 setiap palet. Trafik 2372/1, delivery 2428/1. Ujian awal 1240/1240 dan geometri 15/15. Pam selepas 45 bingkai dalam car.log kerana sampel awal desktop belum stabil. Desktop 61/45/44/49/65/65/49/44/63/69, Pixel 7 31/23/23/26/27/29/25/24/27/56.
+
+**G2** ea5fd0d. Dua gugus dibuang daripada semua pokok. Palma dan kelapa 316/1, hujan 352/1. Taman sepadan dengan F. 10/10 ujian termasuk pemeriksaan pangkal. Desktop 60/46/43/48/64/65/49/45/63/70, Pixel 7 32/23/23/26/26/29/25/24/28/59.
+
+**G3** 462c4c1. Enam gugus luar bertindih dengan satu mahkota. Normal setempat dicampur dengan normal kanopi, 396/1. Siluet dekat masih bersegi pada sudut tertentu. 10/10 ujian. Desktop 59/44/42/48/63/64/48/44/62/71, Pixel 7 31/23/23/26/26/29/25/24/27/58.
+
+**G4** 9a60eec. Warna bucu dan UV untuk panel kaca komersial mulai tiga tingkat. Tiada tambahan tekstur atau geometri, 1656 hingga 3244/1 mengikut model C. 25/25 ujian. Gambar menara siang dan malam. Desktop 60/46/43/49/65/66/49/46/64/71, Pixel 7 31/23/23/26/26/29/25/24/27/58.
+
+**G5** Indeks geometri dikekalkan. Dinding plaster legap menapis instans terlindung sepenuhnya di luar pas bayang. Shader melangkau bacaan pose di luar pandangan. Kelapa jauh 102/1, dekat 316/1. Tiada tekstur tambahan. Galeri index.html mempunyai 108 gambar termasuk pam (sebelum dari F). Pam landskap 64.
+
+Chromium SwiftShader, laluan jalan statik selepas prepareVehicleRoute, 20 bingkai pemanasan dan 60 sampel requestAnimationFrame. Desktop 418.91 ke 339.64 ms, 58 ke 59 panggilan dan 467619 ke 341703 segi tiga. Pixel 7 177.88 ke 152.36 ms, 53 ke 51 panggilan dan 296848 ke 227752 segi tiga. Trafik rawak, satu sampel setiap profil dan versi. Tiada ukuran peranti fizikal.
+
+Gate 055G pada 2026-12-20, skrip dan log tempatan dalam direktori bukti. tsc, typecheck:server, Biome (328 fail selepas pemformatan semula facade.ts, facade.test.ts dan merged-model.ts), unit 1251/1251 dua kali. Knip kod 1 kekal 2/1/11/5/12. Desktop 109 lulus 17 langkau. Pixel 7 awal 93 lulus 1 gagal 32 langkau, ulangan penuh 94 lulus 0 gagal 32 langkau. tests/e2e/ekonomi-skuter.spec.ts:118 menerima z=-44.6 berbanding >45 selepas 35 s, lulus semula dalam 30.2 s tanpa perubahan logik. Punca belum disahkan. Binaan Pages lulus, produksi 1/1 setiap profil, online tempatan 11/11. Tiada pindaan kontrak, pelanggar atau had. Tiada merge atau push.
+
+Bacaan akhir zon dan pam. Desktop 59/45/43/49/64/66/49/47/63/70, Pixel 7 31/23/23/26/26/29/25/24/27/56.
 
 ### 055 A2 - licinkan panel kenderaan dan bentuk gerbang roda
 

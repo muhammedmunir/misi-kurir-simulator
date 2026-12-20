@@ -1,3 +1,4 @@
+import { audioPreferences } from "@/audio/preferences";
 import { careerForMinutes } from "@/career/missions";
 import { flushVehicleDistance, restoreWorld } from "@/components/3d/PlayerController";
 import { createSession } from "@/lib/delivery-system";
@@ -81,7 +82,7 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
   useGameStateStore.setState((state) => ({
     player: save.player,
     ...garage,
-    settings: { ...save.settings, rainMode: state.rainModeOverride ?? save.settings.rainMode },
+    settings: { ...save.settings, ...audioPreferences(), rainMode: state.rainModeOverride ?? save.settings.rainMode },
     worldMinutes: save.worldMinutes,
     career: save.career ?? careerForMinutes(save.worldMinutes),
     missionNotice: null,

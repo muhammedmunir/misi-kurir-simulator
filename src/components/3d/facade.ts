@@ -1,10 +1,12 @@
 import {
+  Box3,
   BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
   Color,
   CylinderGeometry,
   MeshStandardMaterial,
+  Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bakeShade, grainNormals } from "./finishes";
@@ -26,7 +28,7 @@ export function facadeNight(on: boolean) {
 // Penanda permukaan 1 plaster, 2 bata, 3 genting, 4 kaca, 5 keluli beralun.
 function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
   s.uniforms.facadeNight = night;
-  const vars = "varying vec3 localWall; varying float finishId, lotHue;\n";
+  const vars = "varying vec3 localWall, room; varying float finishId, lotHue;\n";
   s.vertexShader =
     vars +
     s.vertexShader.replace(
@@ -35,6 +37,8 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
  localWall=position;
  vNormalMapUv=vec2(dot(position.xz,abs(normal.x)>.5?vec2(0.,1.):vec2(1.,0.)),position.y+abs(normal.y)*position.z)*1.13;
  finishId=uv.x;
+ float bay=floor(uv.y*.5);
+ room=vec3((uv.x-4.)*4.,uv.y-2.*bay,bay);
  lotHue=fract(dot(instanceMatrix[3].xz,vec2(.2871,.4197)));`,
     );
   s.fragmentShader = s.fragmentShader
@@ -67,8 +71,23 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
  diffuseColor.rgb*=mix(vec3(.32,.65,.94),vec3(1.,.88,.74),smoothstep(.2,.43,lotHue));
  diffuseColor.rgb*=.84+.13*cos(32.*p.x)-.19*step(.87,fract(p.y*7.));
  }else if(surfaceId==4.){
+ if(room.z>.5){
+ float seed=fract(room.z*.618034+lotHue);
+ float light=step(.55,fract(room.z*.371+lotHue));
+ float edge=abs(room.x-.5);
+ float blind=step(.33,seed)*step(seed,.69)*step(.17+.61*fract(seed*9.),room.y);
+ float curtain=step(.69,seed)*step(.09+.28*fract(seed*7.),edge);
+ float panel=step(seed,.17)*step(.5,room.x);
+ float detail=1.-smoothstep(.02,.09,pixel.y);
+ vec3 fabric=vec3(.54,.46,.34)*(.87+.13*detail*cos(room.x*78.));
+ diffuseColor.rgb=mix(diffuseColor.rgb,fabric,curtain);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.42,.42)*(.86+.14*detail*cos(room.y*67.)),blind);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.19,.21),panel);
+ totalEmissiveRadiance+=mix(vec3(.69,.37,.13),vec3(.46,.49,.41),seed)*facadeNight*light*(1.-.82*max(panel,max(blind,curtain)));
+ }else{
  diffuseColor.rgb*=.78+.28*fract(p.y*.67);
  totalEmissiveRadiance+=vec3(.58,.31,.115)*facadeNight*step(.51,fract(lotHue+floor(p.y/3.)*.34));
+ }
  }else if(surfaceId==5.) diffuseColor.rgb*=.87+.13*cos(32.*p.x);
  `,
   )}`;
@@ -76,24 +95,34 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
 
 export function facade(model: string): MergedModel {
   const house = model.startsWith("building-type");
-  const { w, h, d } = house ? suburbanBuildingSize(model) : commercialBuildingSize(model);
+  const { w: lotWidth, h, d } = house ? suburbanBuildingSize(model) : commercialBuildingSize(model);
+  const variant = model === "building-type-r" ? 1 : model.charCodeAt(model.length - 1) % 3;
+  const w = lotWidth - variant * 0.24;
   const bungalow = model === "building-type-m";
-  const floors = house ? (bungalow ? 1 : 2) : Math.max(2, Math.min(8, Math.round(h / 3.45)));
+  const floors = house ? (bungalow ? 1 : 2) : Math.max(2, Math.min(8, Math.round(h / (variant === 2 ? 3.95 : 3.35))));
   const eaves = house ? h - 1.72 : h - 0.55;
   const level = eaves / floors;
   const front = d / 2;
   const face = front - 1.66;
   const wall = w / 2 - 0.36;
   const parts: BufferGeometry[] = [];
-  function add(g: BufferGeometry, x: number, y: number, z: number, hex: string, id = 0) {
-    const geo = g.toNonIndexed();
-    g.dispose();
+  let bay = 0;
+  function add(geo: BufferGeometry, x: number, y: number, z: number, hex: string, id = 0) {
     const c = new Color(hex);
+    const room = id === 4 && !house && floors >= 3;
+    if (room) {
+      bay++;
+      c.set(["#486b78", "#385362", "#658085", "#476078", "#3b6166"][bay % 5]);
+    }
     const n = geo.attributes.position.count;
     const rgb = new BufferAttribute(new Float32Array(n * 3), 3);
     for (let i = 0; i < n; i++) {
       rgb.setXYZ(i, c.r, c.g, c.b);
-      geo.attributes.uv.setX(i, id);
+      const uv = geo.attributes.uv;
+      // Pecahan ID kaca menyimpan U. Setiap bilik menggunakan dua unit V
+      // supaya nombor bilik tetap sama sepanjang permukaan.
+      if (room) uv.setXY(i, id + uv.getX(i) * 0.25, 2 * bay + uv.getY(i));
+      else uv.setX(i, id);
     }
     geo.setAttribute("color", rgb);
     parts.push(geo.translate(x, y, z));
@@ -171,8 +200,8 @@ export function facade(model: string): MergedModel {
   }
   if (house) {
     // Tebar layar anjung menghadap jalan, bersilang dengan rabung utama.
-    const gableWidth = wall * (bungalow ? 0.95 : 0.78);
-    const center = bungalow ? 0 : -wall * 0.45;
+    const gableWidth = wall * (bungalow ? 0.95 : variant === 0 ? 1.04 : 0.71);
+    const center = bungalow ? 0 : wall * (variant === 0 ? 0.38 : -0.45);
     const rise = gableWidth * 0.41;
     const base = eaves + 0.06;
     const slope = Math.atan2(rise, gableWidth / 2);
@@ -193,7 +222,7 @@ export function facade(model: string): MergedModel {
         0.054,
         timber,
       );
-    if (!bungalow) {
+    if (!bungalow && variant !== 1) {
       const y = level + 0.19;
       box(center, y, face + 0.56, gableWidth, 0.17, 1.38, white);
       for (const h of [0.25, 0.99]) box(center, y + h, face + 1.19, gableWidth, 0.086, 0.092, timber);
@@ -201,10 +230,14 @@ export function facade(model: string): MergedModel {
         box(center + i * gableWidth * 0.097, y + 0.555, face + 1.19, 0.061, 0.885, 0.066, iron);
     }
     roof(eaves, d - 0.74, w, 1.59, 0);
-    roof(2.67, 2.15, w - 0.4, 0.51, front - 1.21);
+    const porch = variant === 0 ? w * 0.67 : w - 0.4;
+    if (variant === 1) {
+      box(0, 2.69, front - 1.14, porch, 0.18, 2.06, white);
+      box(0, 2.83, front - 0.16, porch, 0.15, 0.12, iron);
+    } else roof(2.67, 2.15, porch, bungalow ? 0.72 : 0.44, front - 1.21);
     for (const side of [-1, 1]) {
       windowBay(side * wall * 0.592, 1.54, face, wall * 0.52, true);
-      column(side * (wall - 0.25), front - 0.63, 2.65, 0.13);
+      column(side * (porch / 2 - 0.36), front - 0.63, 2.65, 0.13);
       box(side * (wall + 0.08), eaves * 0.5, back + 0.18, 0.112, eaves, 0.112, iron);
       box(side * wall * 0.67, 0.34, front - 0.098, wall * 0.615, 0.68, 0.17, plaster, 1);
       box(side * wall * 0.67, 1.03, front - 0.098, wall * 0.615, 0.084, 0.17, iron);
@@ -231,7 +264,7 @@ export function facade(model: string): MergedModel {
       box(side * (wall - 0.104), level + (eaves - level) / 2, front - 0.155, 0.26, eaves - level, 0.285, white);
       box(side * wall * 0.52, eaves + 0.4, front - 0.19, wall * 0.91, 0.34, 0.33, white);
     }
-    if (floors <= 3) {
+    if (floors <= 3 && variant !== 0) {
       const crest = new CylinderGeometry(1, 1, 0.28, 14).rotateX(Math.PI / 2).scale(w * 0.238, 0.73, 1);
       add(crest, 0, eaves + 0.32, front - 0.156, "#36706b");
       box(0, eaves + 0.55, front - 0.01, w * 0.31, 0.105, 0.058, white);
@@ -264,5 +297,7 @@ export function facade(model: string): MergedModel {
   const material = new MeshStandardMaterial({ vertexColors: true, normalMap: grainNormals, roughness: 0.87 });
   material.onBeforeCompile = facadeShader;
   if (!geometry.boundingBox) throw new Error(model);
-  return { material, geometry, box: geometry.boundingBox };
+  // Hanya isipadu plaster legap, tanpa anjung atau cucur atap.
+  const solidCore = new Box3(new Vector3(-wall, 0, back), new Vector3(wall, eaves, face));
+  return { material, geometry, box: geometry.boundingBox, solidCore };
 }

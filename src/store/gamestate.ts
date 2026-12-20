@@ -1,3 +1,4 @@
+import { audioPreferences, rememberAudio } from "@/audio/preferences";
 import {
   type Career,
   type MissionEvent,
@@ -50,9 +51,11 @@ export function createSettings(): GameSettings {
   return {
     rainMode: "auto",
     soundEnabled: true,
+    masterVolume: 0.8,
     musicVolume: 0.7,
     sfxVolume: 0.8,
     ambientVolume: 0.5,
+    ...audioPreferences(),
     graphicsPreset: "medium",
     shadowQuality: "medium",
     textureQuality: "medium",
@@ -537,6 +540,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
 
   updateSetting: (key, value) => {
     set((state) => ({ settings: { ...state.settings, [key]: value } }));
+    if (key === "soundEnabled" || key.endsWith("Volume")) rememberAudio(useGameStateStore.getState().settings);
   },
 
   setRainMode: (mode) => {

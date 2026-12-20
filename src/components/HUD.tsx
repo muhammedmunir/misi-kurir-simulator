@@ -196,7 +196,7 @@ function SoloHUD() {
               gap: "2px",
             }}
           >
-            <span style={{ fontSize: "14px", lineHeight: 1, fontWeight: 600, color: "#f59e0b" }}>
+            <span style={{ fontSize: "14px", lineHeight: 1, fontWeight: 600, color: "var(--color-primary)" }}>
               Lv.{player.level}
             </span>
             <div
@@ -213,7 +213,7 @@ function SoloHUD() {
                 style={{
                   width: `${(player.xp / player.xpToNext) * 100}%`,
                   height: "100%",
-                  background: "#f59e0b",
+                  background: "var(--color-primary)",
                   borderRadius: "2px",
                 }}
               />
@@ -232,8 +232,8 @@ function SoloHUD() {
                 <span
                   key={key}
                   style={{
-                    color: i < stars ? "#f59e0b" : "rgba(255,255,255,0.25)",
-                    textShadow: i < stars ? "0 0 4px #f59e0b" : "none",
+                    color: i < stars ? "var(--color-primary)" : "rgba(255,255,255,0.25)",
+                    textShadow: i < stars ? "0 0 4px var(--color-primary)" : "none",
                   }}
                 >
                   ★
@@ -249,7 +249,7 @@ function SoloHUD() {
               borderRadius: "8px",
               fontSize: "14px",
               fontWeight: 600,
-              color: "#22c55e",
+              color: "var(--color-text)",
               display: "flex",
               alignItems: "center",
               whiteSpace: "nowrap",
@@ -259,7 +259,7 @@ function SoloHUD() {
             <time
               dateTime={clock}
               aria-label={`Waktu permainan: ${clock}`}
-              style={{ color: "#e8e8f0", fontSize: "12px", fontVariantNumeric: "tabular-nums" }}
+              style={{ color: "var(--color-text)", fontSize: "12px", fontVariantNumeric: "tabular-nums" }}
             >
               {clock}
             </time>
@@ -272,10 +272,10 @@ function SoloHUD() {
             onClick={handleSave}
             style={{
               padding: "8px var(--hud-action-padding, 12px)",
-              background: "rgba(12, 14, 20, 0.84)",
+              background: "var(--hud-bg)",
               border: "1px solid rgba(245, 158, 11, 0.5)",
               borderRadius: "8px",
-              color: "#f59e0b",
+              color: "var(--color-primary)",
               fontSize: "14px",
               fontWeight: 600,
               cursor: "pointer",
@@ -291,10 +291,10 @@ function SoloHUD() {
             onClick={() => void handleMenu()}
             style={{
               padding: "8px var(--hud-action-padding, 12px)",
-              background: "rgba(12, 14, 20, 0.84)",
+              background: "var(--hud-bg)",
               border: "1px solid rgba(255,255,255,0.2)",
               borderRadius: "8px",
-              color: "#e8e8f0",
+              color: "var(--color-text)",
               fontSize: "14px",
               cursor: "pointer",
             }}
@@ -310,10 +310,10 @@ function SoloHUD() {
               minWidth: "44px",
               minHeight: "44px",
               padding: "8px var(--hud-action-padding, 12px)",
-              background: otherPanelOpen ? "rgba(12, 14, 20, 0.5)" : "rgba(12, 14, 20, 0.84)",
+              background: otherPanelOpen ? "rgba(12, 14, 20, 0.5)" : "var(--hud-bg)",
               border: otherPanelOpen ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(245, 158, 11, 0.5)",
               borderRadius: "8px",
-              color: otherPanelOpen ? "#8888a0" : "#f59e0b",
+              color: otherPanelOpen ? "var(--color-text-muted)" : "var(--color-primary)",
               fontSize: "16px",
               fontWeight: 600,
               cursor: otherPanelOpen ? "not-allowed" : "pointer",
@@ -338,11 +338,11 @@ function SoloHUD() {
             top: "118px",
             left: "50%",
             transform: "translateX(-50%)",
-            background: "rgba(12, 14, 20, 0.92)",
+            background: "var(--hud-bg)",
             border: "1px solid rgba(245, 158, 11, 0.6)",
             borderRadius: "10px",
             padding: "10px 18px",
-            color: "#f59e0b",
+            color: "var(--color-primary)",
             fontSize: "16px",
             fontWeight: 700,
             whiteSpace: "nowrap",
@@ -375,16 +375,16 @@ function SoloHUD() {
           <div
             className="hud-bottom__status"
             style={{
-              background: "rgba(12, 14, 20, 0.84)",
+              background: "var(--hud-bg)",
               border: isOnFoot ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid rgba(220, 38, 38, 0.4)",
-              borderRadius: "12px",
+              borderRadius: "var(--radius-md)",
               padding: "10px 16px",
               pointerEvents: "auto",
             }}
           >
             <p
               className="hud-bottom__mode"
-              style={{ fontSize: "12px", color: isOnFoot ? "#3b82f6" : "#dc2626", margin: "0 0 2px" }}
+              style={{ fontSize: "12px", color: "var(--color-text-muted)", margin: "0 0 2px" }}
             >
               {isOnFoot
                 ? "Berjalan"
@@ -421,7 +421,10 @@ function SoloHUD() {
                 </span>
               </div>
             )}
-            <p className="hud-bottom__hint" style={{ fontSize: "11px", color: "#a9aec0", margin: "4px 0 0" }}>
+            <p
+              className="hud-bottom__hint"
+              style={{ fontSize: "11px", color: "var(--color-text-muted)", margin: "4px 0 0" }}
+            >
               {touch ? "Ketik butang tindakan" : "Tekan E"} untuk{" "}
               {isCarLike(kind) ? (isOnFoot ? "masuk" : "keluar") : isOnFoot ? "naik" : "turun"} {vehicleLabel} /
               interaksi
@@ -432,14 +435,20 @@ function SoloHUD() {
           <div
             className="hud-bottom__task"
             style={{
-              background: "rgba(12, 14, 20, 0.84)",
+              background: "var(--hud-bg)",
               border: hasPacket ? "1px solid rgba(245, 158, 11, 0.5)" : "1px solid rgba(34, 197, 94, 0.4)",
-              borderRadius: "12px",
+              borderRadius: "var(--radius-md)",
               padding: "10px 16px",
               maxWidth: "250px",
             }}
           >
-            <p style={{ fontSize: "12px", color: hasPacket ? "#f59e0b" : "#22c55e", margin: "0 0 2px" }}>
+            <p
+              style={{
+                fontSize: "12px",
+                color: hasPacket ? "var(--color-primary)" : "var(--color-text)",
+                margin: "0 0 2px",
+              }}
+            >
               {loadingPallets
                 ? `Memuat: ${session.cargo.length} palet`
                 : palletPending > 0
@@ -456,11 +465,14 @@ function SoloHUD() {
             </p>
             {nextPacket && targetZone && (
               <>
-                <p style={{ fontSize: "11px", color: "#e8e8f0", margin: "0 0 2px" }}>
+                <p style={{ fontSize: "11px", color: "var(--color-text)", margin: "0 0 2px" }}>
                   Seterusnya: {targetZone.name}
                   {receiver && !isPallet(nextPacket) ? ` (${receiver})` : ""}
                 </p>
-                <p className="hud-bottom__detail" style={{ fontSize: "11px", color: "#8888a0", margin: "0 0 2px" }}>
+                <p
+                  className="hud-bottom__detail"
+                  style={{ fontSize: "11px", color: "var(--color-text-muted)", margin: "0 0 2px" }}
+                >
                   {nextPacket.trackingNumber}
                 </p>
                 {nextPacket.priority === "express" && (
@@ -472,13 +484,15 @@ function SoloHUD() {
               </>
             )}
             {completeMessage && (
-              <p style={{ fontSize: "13px", fontWeight: 700, color: "#22c55e", margin: "4px 0 0" }}>
+              <p style={{ fontSize: "13px", fontWeight: 700, color: "var(--color-text)", margin: "4px 0 0" }}>
                 ✅ {completeMessage}
               </p>
             )}
             {interactionMessage &&
               (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
-                <p style={{ fontSize: "11px", color: "#f59e0b", margin: "4px 0 0" }}>{interactionMessage}</p>
+                <p style={{ fontSize: "11px", color: "var(--color-primary)", margin: "4px 0 0" }}>
+                  {interactionMessage}
+                </p>
               )}
             {!hasPacket && !interactionMessage && (
               <p className="hud-bottom__hint" style={{ fontSize: "12px", fontWeight: 600 }}>

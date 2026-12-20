@@ -1,4 +1,5 @@
 import { FACTORY_BODY, INDUSTRIAL_AREA, INDUSTRIAL_ZONES, industrialGateWalls } from "@/world/industrial";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
@@ -11,6 +12,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Placement } from "./city-blocks";
+import { furnishLot, neighbourhoods } from "./neighbourhood";
 import { ROAD_LINES, ROAD_WIDTH, WORLD_RING } from "./road-tiles";
 import { useStaticVisibility } from "./static-visibility";
 import { streetscape } from "./streetscape";
@@ -51,6 +53,12 @@ export function edgePlacements() {
       place("construction-cone", 0, 0.65, 0.85, 0.65);
       place("road-sign-street", 3, 1.1, 2.1, 0.45);
     }
+  }
+  for (const [x, z, kind] of neighbourhoods) {
+    for (const side of [-1, 1]) add("city-kit-suburban/tree-large", x + side * 9, z - 9, 5, 5.8, 5, side);
+    if (kind === "parkir")
+      for (const offset of [-6.25, 1.25, 3.75]) add("car-kit/sedan", x + offset, z - 4.55, 1.8, 1.45, 4.5);
+    if (kind === "kedai" || kind === "gerai") add("city-kit-suburban/tree-small", x + 8, z + 6, 3, 4, 3);
   }
   return placements;
 }
@@ -125,6 +133,9 @@ function terrainGeometry() {
       i % 2 ? "#727c46" : "#667744",
     );
   }
+  for (const [x, z, kind] of neighbourhoods) {
+    furnishLot(kind, (g, c) => paint(g.translate(x, 0, z), c));
+  }
   return mergeParts(parts);
 }
 
@@ -134,12 +145,23 @@ const palmColumns = 32;
 function Palms() {
   const crowns = useRef<(InstancedMesh | null)[]>([]);
   const palm = useMemo(() => streetscape("tree-coconut"), []);
+  const far = useMemo(() => streetscape("tree-coconut", true), []);
+  // Seluruh kebun di selatan berkongsi satu kelompok dan satu bahan.
+  useFrame(({ camera }) => {
+    const mesh = crowns.current[0];
+    if (!mesh) return;
+    const distance = edge + 11 - camera.position.z;
+    if (distance > 125) mesh.geometry = far.geometry;
+    else if (distance < 115) mesh.geometry = palm.geometry;
+  });
   useEffect(
     () => () => {
+      far.geometry.dispose();
+      far.material.dispose();
       palm.geometry.dispose();
       palm.material.dispose();
     },
-    [palm],
+    [palm, far],
   );
   useLayoutEffect(() => {
     const crownMesh = crowns.current[0];
