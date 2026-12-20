@@ -27,7 +27,7 @@ it.each([
 ])("%s satu kelompok dan di bawah 4000 segi tiga", (id) => {
   const { geometry, box, material } = facade(id);
   expect(geometry.groups).toHaveLength(0);
-  expect(geometry.attributes.position.count / 3).toBeLessThanOrEqual(4000);
+  expect((geometry.index?.count ?? geometry.attributes.position.count) / 3).toBeLessThanOrEqual(4000);
   expect(box.isEmpty()).toBe(false);
   expect(geometry.attributes.color.count).toBe(geometry.attributes.position.count);
   geometry.dispose();

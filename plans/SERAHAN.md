@@ -70,20 +70,28 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | SIAP. Lihat catatan 055 E. |
 | 26 | 055 F: gate penuh | SIAP. Semua ujian akhir lulus atau dilangkau mengikut profil. Knip kekal pada garis dasar. |
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
-| 28 | 055G pada codex/055g-polish dari master 6fb74f3 | G1-G4 siap. Seterusnya G5 |
+| 28 | 055G pada codex/055g-polish dari master 6fb74f3 | SIAP hingga gate |
 
 ### 055G - kemasan selepas semakan
 
-Bukti tempatan di .playwright-mcp/codex/055G/. Urutan zon 1?9 kemudian pam. Sebelum G1 ikut 055 F, langkah seterusnya ikut bacaan sebelumnya.
+Bukti tempatan di .playwright-mcp/codex/055G/. Urutan zon 1-9 kemudian pam. Sebelum G1 ikut 055 F, langkah seterusnya ikut bacaan sebelumnya.
 
 
-**G1** Kanta dan bingkai berasingan dalam kelompok asal. Panel, bonet dan bumbung direndahkan kecuali lori. Sebelum dari A2. Hatchback dan sedan 5740/3, van 5652/3, lori 5130/3 +24 setiap palet. Trafik 2372/1, delivery 2428/1. Ujian awal 1240/1240 dan geometri 15/15. Pam selepas 45 bingkai dalam car.log kerana sampel awal desktop belum stabil. Desktop 61/45/44/49/65/65/49/44/63/69, Pixel 7 31/23/23/26/27/29/25/24/27/56.
+**G1** cd604d5. Kanta dan bingkai berasingan dalam kelompok asal. Panel, bonet dan bumbung direndahkan kecuali lori. Sebelum dari A2. Hatchback dan sedan 5740/3, van 5652/3, lori 5130/3 +24 setiap palet. Trafik 2372/1, delivery 2428/1. Ujian awal 1240/1240 dan geometri 15/15. Pam selepas 45 bingkai dalam car.log kerana sampel awal desktop belum stabil. Desktop 61/45/44/49/65/65/49/44/63/69, Pixel 7 31/23/23/26/27/29/25/24/27/56.
 
-**G2** Dua gugus dibuang daripada semua pokok. Palma dan kelapa 316/1, hujan 352/1. Taman sepadan dengan F. 10/10 ujian termasuk pemeriksaan pangkal. Desktop 60/46/43/48/64/65/49/45/63/70, Pixel 7 32/23/23/26/26/29/25/24/28/59.
+**G2** ea5fd0d. Dua gugus dibuang daripada semua pokok. Palma dan kelapa 316/1, hujan 352/1. Taman sepadan dengan F. 10/10 ujian termasuk pemeriksaan pangkal. Desktop 60/46/43/48/64/65/49/45/63/70, Pixel 7 32/23/23/26/26/29/25/24/28/59.
 
-**G3** Enam gugus luar bertindih dengan satu mahkota. Normal setempat dicampur dengan normal kanopi, 396/1. Siluet dekat masih bersegi pada sudut tertentu. 10/10 ujian. Desktop 59/44/42/48/63/64/48/44/62/71, Pixel 7 31/23/23/26/26/29/25/24/27/58.
+**G3** 462c4c1. Enam gugus luar bertindih dengan satu mahkota. Normal setempat dicampur dengan normal kanopi, 396/1. Siluet dekat masih bersegi pada sudut tertentu. 10/10 ujian. Desktop 59/44/42/48/63/64/48/44/62/71, Pixel 7 31/23/23/26/26/29/25/24/27/58.
 
-**G4** Warna bucu dan UV untuk panel kaca komersial mulai tiga tingkat. Tiada tambahan tekstur atau geometri, 1656 hingga 3244/1 mengikut model C. 25/25 ujian. Gambar menara siang dan malam. Desktop 60/46/43/49/65/66/49/46/64/71, Pixel 7 31/23/23/26/26/29/25/24/27/58.
+**G4** 9a60eec. Warna bucu dan UV untuk panel kaca komersial mulai tiga tingkat. Tiada tambahan tekstur atau geometri, 1656 hingga 3244/1 mengikut model C. 25/25 ujian. Gambar menara siang dan malam. Desktop 60/46/43/49/65/66/49/46/64/71, Pixel 7 31/23/23/26/26/29/25/24/27/58.
+
+**G5** Indeks geometri dikekalkan. Dinding plaster legap menapis instans terlindung sepenuhnya di luar pas bayang. Shader melangkau bacaan pose di luar pandangan. Kelapa jauh 102/1, dekat 316/1. Tiada tekstur tambahan. Galeri index.html mempunyai 108 gambar termasuk pam (sebelum dari F). Pam landskap 64.
+
+Chromium SwiftShader, laluan jalan statik selepas prepareVehicleRoute, 20 bingkai pemanasan dan 60 sampel requestAnimationFrame. Desktop 418.91 ke 339.64 ms, 58 ke 59 panggilan dan 467619 ke 341703 segi tiga. Pixel 7 177.88 ke 152.36 ms, 53 ke 51 panggilan dan 296848 ke 227752 segi tiga. Trafik rawak, satu sampel setiap profil dan versi. Tiada ukuran peranti fizikal.
+
+Gate 055G pada 2026-12-20, skrip dan log tempatan dalam direktori bukti. tsc, typecheck:server, Biome (328 fail selepas pemformatan semula facade.ts, facade.test.ts dan merged-model.ts), unit 1251/1251 dua kali. Knip kod 1 kekal 2/1/11/5/12. Desktop 109 lulus 17 langkau. Pixel 7 awal 93 lulus 1 gagal 32 langkau, ulangan penuh 94 lulus 0 gagal 32 langkau. tests/e2e/ekonomi-skuter.spec.ts:118 menerima z=-44.6 berbanding >45 selepas 35 s, lulus semula dalam 30.2 s tanpa perubahan logik. Punca belum disahkan. Binaan Pages lulus, produksi 1/1 setiap profil, online tempatan 11/11. Tiada pindaan kontrak, pelanggar atau had. Tiada merge atau push.
+
+Bacaan akhir zon dan pam. Desktop 59/45/43/49/64/66/49/47/63/70, Pixel 7 31/23/23/26/26/29/25/24/27/56.
 
 ### 055 A2 - licinkan panel kenderaan dan bentuk gerbang roda
 

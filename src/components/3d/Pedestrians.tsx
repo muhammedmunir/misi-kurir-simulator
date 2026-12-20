@@ -264,6 +264,14 @@ function bindAnimation(
       );
     shader.uniforms.uPedestrianTex = { value: texture };
     shader.vertexShader = `${vertexHead(vertexCount, corners)}\n${shader.vertexShader}`
+      .replace(
+        "void main() {",
+        `void main() {
+        if (aMix.w > .5) {
+          gl_Position = vec4(2., 2., 2., 1.);
+          return;
+        }`,
+      )
       .replace("#include <beginnormal_vertex>", NORMAL_CHUNK)
       .replace("#include <begin_vertex>", POSITION_CHUNK)
       .replace("#include <uv_vertex>", UV_CHUNK);
@@ -314,7 +322,12 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
     [models, blobGeometry, blobMaterial],
   );
 
-  useFrame((_, delta) => {
+  const view = useMemo(() => new THREE.Frustum(), []);
+  const projection = useMemo(() => new THREE.Matrix4(), []);
+  const bounds = useMemo(() => new THREE.Sphere(new THREE.Vector3(), 1.6), []);
+  useFrame(({ camera }, delta) => {
+    camera.updateMatrixWorld();
+    view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const dt = Math.min(delta, MAX_FRAME_DT);
     const position = playerState.getPosition();
     const game = useGameStateStore.getState();
@@ -388,11 +401,13 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
         walk.start + walkFrame,
         walk.start + ((walkFrame + 1) % walk.frames),
       );
-      model.mix.setXYZW(slot, idleMix, walkMix, weight, 0);
+      // Kekalkan slot dan fasa gerak, langkau bacaan tekstur pose di luar kamera.
+      const ground = groundHeight(p.x, p.z);
+      bounds.center.set(p.x, ground + 0.9, p.z);
+      model.mix.setXYZW(slot, idleMix, walkMix, weight, view.intersectsSphere(bounds) ? 0 : 1);
       if (realistic) model.shift.setXY(slot, p.look, 0);
       else model.shift.setXY(slot, look.shirtShift[0], look.shirtShift[1]);
 
-      const ground = groundHeight(p.x, p.z);
       const scale = Math.max(p.fade, MAX_FADE_SCALE);
       dummy.position.set(p.x, ground, p.z);
       dummy.rotation.set(0, p.heading, 0);

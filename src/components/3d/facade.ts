@@ -1,10 +1,12 @@
 import {
+  Box3,
   BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
   Color,
   CylinderGeometry,
   MeshStandardMaterial,
+  Vector3,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { bakeShade, grainNormals } from "./finishes";
@@ -103,9 +105,7 @@ export function facade(model: string): MergedModel {
   const wall = w / 2 - 0.36;
   const parts: BufferGeometry[] = [];
   let bay = 0;
-  function add(g: BufferGeometry, x: number, y: number, z: number, hex: string, id = 0) {
-    const geo = g.toNonIndexed();
-    g.dispose();
+  function add(geo: BufferGeometry, x: number, y: number, z: number, hex: string, id = 0) {
     const c = new Color(hex);
     const room = id === 4 && !house && floors >= 3;
     if (room) {
@@ -291,5 +291,7 @@ export function facade(model: string): MergedModel {
   const material = new MeshStandardMaterial({ vertexColors: true, normalMap: grainNormals, roughness: 0.87 });
   material.onBeforeCompile = facadeShader;
   if (!geometry.boundingBox) throw new Error(model);
-  return { material, geometry, box: geometry.boundingBox };
+  // Hanya isipadu plaster legap, tanpa anjung atau cucur atap.
+  const solidCore = new Box3(new Vector3(-wall, 0, back), new Vector3(wall, eaves, face));
+  return { material, geometry, box: geometry.boundingBox, solidCore };
 }

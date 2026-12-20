@@ -1,4 +1,5 @@
 import { FACTORY_BODY, INDUSTRIAL_AREA, INDUSTRIAL_ZONES, industrialGateWalls } from "@/world/industrial";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
@@ -134,12 +135,23 @@ const palmColumns = 32;
 function Palms() {
   const crowns = useRef<(InstancedMesh | null)[]>([]);
   const palm = useMemo(() => streetscape("tree-coconut"), []);
+  const far = useMemo(() => streetscape("tree-coconut", true), []);
+  // Seluruh kebun di selatan berkongsi satu kelompok dan satu bahan.
+  useFrame(({ camera }) => {
+    const mesh = crowns.current[0];
+    if (!mesh) return;
+    const distance = edge + 11 - camera.position.z;
+    if (distance > 125) mesh.geometry = far.geometry;
+    else if (distance < 115) mesh.geometry = palm.geometry;
+  });
   useEffect(
     () => () => {
+      far.geometry.dispose();
+      far.material.dispose();
       palm.geometry.dispose();
       palm.material.dispose();
     },
-    [palm],
+    [palm, far],
   );
   useLayoutEffect(() => {
     const crownMesh = crowns.current[0];

@@ -39,14 +39,14 @@ function vegetation(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[
  transformed.xz+=vec2(.048,.023)*wave*uv.x;`,
  )}`;
 }
-export function streetscape(kind: string): MergedModel {
+export function streetscape(kind: string, distantPalm = false): MergedModel {
   const parts: BufferGeometry[] = [];
   const metal = "#49575c";
   const wood = "#91613b";
   const leaf = "#52823f";
   const isTree = kind.startsWith("tree-");
-  function paint(shape: BufferGeometry, hex: string, wind = 0) {
-    const g = shape.index ? shape.toNonIndexed() : shape;
+  function paint(g: BufferGeometry, hex: string, wind = 0) {
+    if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
     const p = g.attributes.position;
     const rgb = new Float32Array(3 * p.count);
     const c = new Color(hex);
@@ -106,10 +106,17 @@ export function streetscape(kind: string): MergedModel {
         const g = new BufferGeometry();
         const p: number[] = [];
         const index: number[] = [];
-        for (let j = 0; j <= 5; j++) {
-          const t = j / 5;
-          const width = (0.035 + 0.256 * Math.sin(t * Math.PI)) * (j === 5 ? 0.06 : 1);
+        const steps = distantPalm ? 3 : 5;
+        for (let j = 0; j <= steps; j++) {
+          const t = j / steps;
+          const width = (0.035 + 0.256 * Math.sin(t * Math.PI)) * (j === steps ? 0.06 : 1);
           const y = top + t * (2.33 + (i % 3) * 0.49) - (kind === "tree-coconut" ? 3.14 : 2.41) * t * t;
+          if (distantPalm) {
+            p.push(t * 2.24, y, -width, t * 2.24, y, width);
+            const k = j * 2;
+            if (j) index.push(k - 2, k - 1, k, k, k - 1, k + 1);
+            continue;
+          }
           p.push(t * 2.24, y - width * 0.48, -width, t * 2.24, y, 0, t * 2.24, y - width * 0.48, width);
           if (j) for (let k = j * 3; k < j * 3 + 2; k++) index.push(k - 3, k - 2, k, k, k - 2, k + 1);
         }
@@ -119,7 +126,8 @@ export function streetscape(kind: string): MergedModel {
         g.computeVertexNormals();
         paint(g.rotateY(a).translate(0.19, 0, 0), i % 3 === 0 ? "#88a043" : leaf, 1);
       }
-      for (const i of [-1, 0, 1]) bunch([0.16 + i * 0.14, top - 0.12, i * 0.12], [0.162, 0.213, 0.168], "#947038");
+      if (!distantPalm)
+        for (const i of [-1, 0, 1]) bunch([0.16 + i * 0.14, top - 0.12, i * 0.12], [0.162, 0.213, 0.168], "#947038");
     } else {
       for (let i = 0; i < 6; i++) {
         const a = (Math.PI / 3) * i + 0.23;
