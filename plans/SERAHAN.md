@@ -86,6 +86,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
 | 28 | 055G pada codex/055g-polish dari master 6fb74f3 | SIAP hingga gate |
 | 29 | Pakej penamat P1–P5 (Codex) | SIAP. Rujuk plans/PENAMAT-CODEX.md. Pemilik 2026-12-20: tiada ujian Redmi 9 fizikal; Codex siapkan semua terus di cabang codex/055g-polish, perancang semak dan merge sekali di hujung. P1 baki 055, P2 054b isi kawasan kosong, P3 menu/gudang/panel, P4 056 bunyi, P5 kestabilan + gate. |
+| 30 | 057a pelanggar lot baharu (Codex) | BELUM. Cabang codex/057a-pelanggar dari master dc2f99a. Bangunan dan perabot P2 (neighbourhood.ts: surau, gerai, kedai, pagar, taman, parkir) tiada pelanggar; tambah ke worldColliders()/cameraObstacles() dan semak semua objek dunia lain yang boleh ditembusi. Jalan terus hingga gate, perancang semak di hujung. |
 
 ### 055G - kemasan selepas semakan
 
