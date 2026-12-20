@@ -86,7 +86,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
 | 28 | 055G pada codex/055g-polish dari master 6fb74f3 | SIAP hingga gate |
 | 29 | Pakej penamat P1–P5 (Codex) | SIAP. Rujuk plans/PENAMAT-CODEX.md. Pemilik 2026-12-20: tiada ujian Redmi 9 fizikal; Codex siapkan semua terus di cabang codex/055g-polish, perancang semak dan merge sekali di hujung. P1 baki 055, P2 054b isi kawasan kosong, P3 menu/gudang/panel, P4 056 bunyi, P5 kestabilan + gate. |
-| 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. L1 siap, 68 ujian dan tsc lulus. Dunia 288 ke 342, kamera 198 + 4. Kontrak 005-langkah-12-kamera-landskap.test.tsx:51 dan 007-asas-pergerakan.test.ts:82 menetapkan panjang tepat, 023-isi-dunia.test.ts:72 mengehadkan blok lama. Tambahan terus akan memberi 202 berbanding 198 dan 342 berbanding 288. Guna worldColliders('play') dan cameraObstacles('lots') secara berasingan daripada indeks pelutsinaran. 005:133 melarang clampCamera, kamera mengorbit lot. Seterusnya L2, L3 dan gate. |
+| 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. L1 ca68647, L2 siap. 254 ujian lulus. Dunia 288 ke 342 ke 772, kamera 198 + 4. Tambah batang, perabot jalan, tiang, kenderaan parkir, troli dan peti. Kekalkan bangunan lama, tong, rak dan meja. Lihat catatan 057a. Seterusnya L3 dan gate. |
 
 ### 055G - kemasan selepas semakan
 
@@ -388,3 +388,9 @@ Kod 053 A–E diterima: logik, panel, rupa dan perlanggaran betul. Gambar jauh l
 - Ujian: `npx tsc --noEmit` 0; `npm run typecheck:server` 0; `npx biome check src/ server/` 0 (3 info sedia ada); `npx vitest run` 119 fail, 1180 ujian lulus; `npx playwright test --config=playwright.online-tempatan.config.ts --workers=1 --retries=0`: larian 1 11 lulus (4.1m), larian 2 11 lulus (4.2m).
 
 **H — ulang gate.** Semua langkah gate 053 F, termasuk tangkapan semula ke `.playwright-mcp/053/` (tulis ganti). Laporkan nombor draw call pam pada pixel-7 dan zon 6 pada desktop.
+### 057a - audit L1 dan L2
+
+- src/__contract__/005-langkah-12-kamera-landskap.test.tsx:51 dan src/__contract__/007-asas-pergerakan.test.ts:82 menetapkan panjang tepat. Tambahan terus akan menghasilkan 202 berbanding 198 dan 772 berbanding 288. src/__contract__/023-isi-dunia.test.ts:72 mengehadkan blok lama. Oleh itu senarai permainan menggunakan worldColliders("play") dan cameraObstacles("lots") berasingan daripada indeks pelutsinaran. 005:133 melarang clampCamera dalam CameraFollow. Kamera mengorbit lot pejal sambil mengekalkan jarak. Tiada kontrak atau stesen diubah.
+- L1 menambah 54 kotak. Empat bangunan hingga ke muka pintu atau kaunter, lapan tiang anjung, 24 sayap pagar, 12 tiang gol, tiga set buaian dan tiga gelongsor. Bukaan pagar 1.86 m bersih. P2 tidak mempunyai bangku atau tong tersendiri.
+- L2 menambah 430 kotak. Batang pokok dalam sempadan, lampu jalan termasuk industri, elektrik, lampu isyarat, bangku dengan tiang papan, peti surat, kaki payung, kereta parkir P2, van dan peti halaman serta troli gudang. Badan bangunan 055-C/P1 termasuk kemasan fasad, kereta blok, pagar rendah, tong, meja isihan dan empat rak sudah dilindungi. Saiznya kekal.
+- Laluan terbuka meliputi padang dan jaring gol ringan, petak parkir kosong, penahan tayar rendah, jalan masuk, garisan dan turapan. Kanopi, daun, kabel dan bumbung berada di atas laluan. Kon sementara dan hiasan kecil dok kekal boleh dilalui untuk ruang manuver. Pokok latar di luar sempadan tidak boleh dicapai. Pam dan stesen EV kekal seperti asal.

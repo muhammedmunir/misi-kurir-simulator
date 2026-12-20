@@ -7,9 +7,11 @@ import { WAREHOUSE } from "@/warehouse/warehouse-logic";
  */
 import { INDUSTRIAL_AREA, industrialGateWalls } from "@/world/industrial";
 import { cameraObstacles } from "./camera-collision";
-import { blockPlacements, placementFootprint } from "./city-blocks";
+import { type Placement, blockPlacements, placementFootprint, streetProps } from "./city-blocks";
+import { edgePlacements } from "./edge-placements";
 import { lotObstacles } from "./neighbourhood";
 import { ROAD_WIDTH, WORLD_RING } from "./road-tiles";
+import { worldLamps } from "./world-lamps";
 
 export type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
 export type P2 = { x: number; z: number };
@@ -72,13 +74,41 @@ export function worldBoundary(): Rect[] {
   ];
 }
 
+/** Objek tanah yang tidak menggunakan kotak pelutsinaran bangunan. */
+function furniture(blocks: Placement[]): Rect[] {
+  const { x, z } = WAREHOUSE.center;
+  const out = [
+    rect(x + 3, z + 2.52, 1.24, 0.81), // troli
+    rect(x - 7, z - 10, 1, 0.9),
+    rect(x + 8.4, z - 11.4, 4.8, 2.3), // peti dan van halaman
+  ];
+  for (const lamp of worldLamps()) out.push(rect(lamp.x, lamp.z, 0.46, 0.46));
+  for (const p of [...blocks, ...streetProps(), ...edgePlacements()]) {
+    if (p.solid || p.z < -WORLD_EDGE) continue;
+    const { model, x, z, rotY } = p;
+    if (model.includes("/tree-")) {
+      const diameter = p.w * 0.14;
+      out.push(rect(x, z, diameter, diameter));
+    } else if (model.endsWith("/road-sign-street")) {
+      // Tiang di tengah bangku. Peti surat teranjak di paksi X setempat.
+      out.push(
+        placementFootprint({ ...p, w: 1.84, d: 0.57 }),
+        placementFootprint({ ...p, x: x - 1.33 * Math.cos(rotY), z: z + 1.33 * Math.sin(rotY), w: 0.49, d: 0.32 }),
+      );
+    } else if (model.endsWith("/electricity-pole")) out.push(rect(x, z, 0.36, 0.36));
+    else if (model.endsWith("/traffic-light")) out.push(rect(x, z, 0.28, 0.28));
+    else if (model.endsWith("/detail-parasol-a")) out.push(rect(x, z, 0.22, 0.22));
+    else if (model.startsWith("car-kit/")) out.push(placementFootprint(p));
+  }
+  return out;
+}
+
 /** Semua halangan pejal: bangunan bandar, rumah alamat dan gudang. */
 export function worldColliders(scope: "city" | "play" = "city"): Rect[] {
-  const lots = scope === "play" ? [...cameraObstacles("lots"), ...lotObstacles().props] : [];
+  const blocks = blockPlacements();
+  const lots = scope === "play" ? [...cameraObstacles("lots"), ...lotObstacles().props, ...furniture(blocks)] : [];
   const fromCamera = cameraObstacles().map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }));
-  const lowProps = blockPlacements()
-    .filter((p) => p.solid && p.h < 2)
-    .map(placementFootprint);
+  const lowProps = blocks.filter((p) => p.solid && p.h < 2).map(placementFootprint);
   return [...fromCamera, ...warehouseColliders(), ...lowProps, ...lots, ...worldBoundary()];
 }
 

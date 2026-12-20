@@ -2,14 +2,14 @@ import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { CanvasTexture, type InstancedMesh, Object3D, SRGBColorSpace } from "three";
 import { PlacementModels, batchPlacements } from "./PlacementModels";
-import { edgePlacements } from "./WorldEdges";
 import { blockPlacements, streetProps } from "./city-blocks";
 import { buildingLayout } from "./city-layout";
+import { edgePlacements } from "./edge-placements";
 import { neighbourhoods } from "./neighbourhood";
 
 const addressCount = DELIVERY_ZONES.filter((zone) => zone.type === "delivery" && zone.lot).length;
 const placements = blockPlacements();
-// Objek tanpa halangan di hujung senarai berkongsi instans pokok dan papan jalan.
+// Objek tanpa indeks pelutsinaran di hujung senarai berkongsi instans pokok dan papan jalan.
 const data = batchPlacements(
   [...placements, ...streetProps(), ...edgePlacements()],
   buildingLayout().length + addressCount,
