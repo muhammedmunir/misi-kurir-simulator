@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- P3 ? Menu hijau gudang dan aksen ambar, tetapan, pilihan watak, HUD, rak, troli dan kaunter. 11 ujian terpilih lulus. Audit Chromium tiga saiz pada menu, pilihan, HUD dan isihan tanpa pertembungan kawalan. Gambar penamat-P3.
+
 - P2 ? 12 lot hiasan di grid -140, 300 hingga 1,020 segi tiga setiap set kelengkapan dalam mesh tanah. Pagar, pokok dan kereta parkir tanpa pelanggar baharu. 227 ujian terpilih lulus termasuk 044/005/023/007. Bukti penamat-P2.
 
 - P1 ? Kanopi 9 gugus (396 segi tiga), variasi fasad, pintu berengsel 0.8 s dan pose naik/turun. tsc dan 48 ujian terpilih lulus. Sampel kedua-dua watak pada 0.24/0.40/0.56 s dalam .playwright-mcp/codex/penamat-P1. Semakan visual terhad kepada sudut sampel.

@@ -18,7 +18,7 @@ function SettingToggle({ label, value, onChange }: { label: string; value: boole
         borderBottom: "1px solid rgba(255,255,255,0.08)",
       }}
     >
-      <span style={{ fontSize: "15px", color: "#e8e8f0" }}>{label}</span>
+      <span style={{ fontSize: "15px", color: "var(--color-text)" }}>{label}</span>
       <button
         type="button"
         aria-label={label}
@@ -26,9 +26,9 @@ function SettingToggle({ label, value, onChange }: { label: string; value: boole
         onClick={() => onChange(!value)}
         style={{
           width: "48px",
-          height: "28px",
-          borderRadius: "14px",
-          background: value ? "#f59e0b" : "rgba(255,255,255,0.15)",
+          height: "44px",
+          borderRadius: "var(--radius-sm)",
+          background: value ? "var(--color-primary)" : "rgba(255,255,255,0.15)",
           border: "none",
           cursor: "pointer",
           position: "relative",
@@ -38,7 +38,7 @@ function SettingToggle({ label, value, onChange }: { label: string; value: boole
         <div
           style={{
             position: "absolute",
-            top: "3px",
+            top: "11px",
             left: value ? "23px" : "3px",
             width: "22px",
             height: "22px",
@@ -74,7 +74,7 @@ function SettingSelect<K extends string | number>({
         alignItems: "center",
       }}
     >
-      <span style={{ fontSize: "15px", color: "#e8e8f0" }}>{label}</span>
+      <span style={{ fontSize: "15px", color: "var(--color-text)" }}>{label}</span>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value as K)}
@@ -82,10 +82,10 @@ function SettingSelect<K extends string | number>({
           minHeight: "44px",
           padding: "6px 12px",
           colorScheme: "dark",
-          background: "#24242d",
+          background: "var(--color-surface-elevated)",
           border: "1px solid rgba(255,255,255,0.2)",
           borderRadius: "8px",
-          color: "#e8e8f0",
+          color: "var(--color-text)",
           fontSize: "14px",
         }}
       >
@@ -126,7 +126,7 @@ export function SettingsPanel() {
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        background: "rgba(10, 10, 15, 0.95)",
+        background: "var(--color-bg)",
         padding: "24px",
       }}
     >
@@ -140,7 +140,7 @@ export function SettingsPanel() {
             background: "rgba(255,255,255,0.1)",
             borderRadius: "8px",
             marginRight: "12px",
-            color: "#e8e8f0",
+            color: "var(--color-text)",
           }}
         >
           ← Kembali
@@ -154,7 +154,7 @@ export function SettingsPanel() {
           style={{
             fontSize: "14px",
             fontWeight: 600,
-            color: "#8888a0",
+            color: "var(--color-text-muted)",
             marginBottom: "16px",
             textTransform: "uppercase",
             letterSpacing: "0.08em",
@@ -176,7 +176,7 @@ export function SettingsPanel() {
           style={{
             fontSize: "14px",
             fontWeight: 600,
-            color: "#8888a0",
+            color: "var(--color-text-muted)",
             marginTop: "24px",
             marginBottom: "16px",
             textTransform: "uppercase",
@@ -239,7 +239,7 @@ export function SettingsPanel() {
           style={{
             fontSize: "14px",
             fontWeight: 600,
-            color: "#8888a0",
+            color: "var(--color-text-muted)",
             marginTop: "24px",
             marginBottom: "16px",
             textTransform: "uppercase",
@@ -268,7 +268,7 @@ export function SettingsPanel() {
           style={{
             fontSize: "14px",
             fontWeight: 600,
-            color: "#8888a0",
+            color: "var(--color-text-muted)",
             marginTop: "24px",
             marginBottom: "16px",
             textTransform: "uppercase",
@@ -298,7 +298,7 @@ export function SettingsPanel() {
           style={{
             fontSize: "14px",
             fontWeight: 600,
-            color: "#8888a0",
+            color: "var(--color-text-muted)",
             marginTop: "24px",
             marginBottom: "12px",
             textTransform: "uppercase",
