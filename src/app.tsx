@@ -1,4 +1,5 @@
 import { listenForSound } from "@/audio/sound";
+import { fullMode } from "@/dev/full-mode";
 import { useSceneStore } from "@/store/game";
 import { Scene } from "@/types/scene";
 import { Suspense, lazy, useEffect } from "react";
@@ -13,6 +14,7 @@ import { FeedbackForm } from "./feedback/FeedbackForm";
 // menu utama tidak perlu memuat kod fizik.
 const GameScene3D = lazy(() => import("./components/GameScene3D").then((m) => ({ default: m.GameScene3D })));
 
+const TestPanel = import.meta.env.DEV && fullMode ? lazy(() => import("./dev/FullPanel")) : null;
 export function App() {
   useEffect(listenForSound, []);
   const { currentScene, nextScene, confirmScene } = useSceneStore();
@@ -37,6 +39,11 @@ export function App() {
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
+      {TestPanel && (
+        <Suspense fallback={null}>
+          <TestPanel />
+        </Suspense>
+      )}
     </div>
   );
 }

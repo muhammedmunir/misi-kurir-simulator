@@ -1,3 +1,4 @@
+import { fullMode } from "@/dev/full-mode";
 import { openDB } from "@/lib/idb";
 
 export interface SaveBackend {
@@ -7,7 +8,8 @@ export interface SaveBackend {
 }
 
 const STORE_NAME = "saves";
-const KEY = "current";
+
+const KEY = fullMode ? "ujian-penuh" : "current";
 
 let connection: IDBDatabase | undefined;
 let opening: Promise<IDBDatabase> | undefined;

@@ -77,7 +77,7 @@ export default defineConfig({
   server: {
     // Abaikan salinan aset binaan ujian dan bukti pelayar semasa mengesan perubahan sumber.
     watch: { ignored: ["**/dist*/**", "**/.playwright-mcp/**", "**/test-results/**"] },
-    port: 3000,
+    port: 5173,
     strictPort: true,
     cors: true,
   },
