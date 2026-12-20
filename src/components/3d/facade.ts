@@ -26,7 +26,7 @@ export function facadeNight(on: boolean) {
 // Penanda permukaan 1 plaster, 2 bata, 3 genting, 4 kaca, 5 keluli beralun.
 function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
   s.uniforms.facadeNight = night;
-  const vars = "varying vec3 localWall; varying float finishId, lotHue;\n";
+  const vars = "varying vec3 localWall, room; varying float finishId, lotHue;\n";
   s.vertexShader =
     vars +
     s.vertexShader.replace(
@@ -35,6 +35,8 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
  localWall=position;
  vNormalMapUv=vec2(dot(position.xz,abs(normal.x)>.5?vec2(0.,1.):vec2(1.,0.)),position.y+abs(normal.y)*position.z)*1.13;
  finishId=uv.x;
+ float bay=floor(uv.y*.5);
+ room=vec3((uv.x-4.)*4.,uv.y-2.*bay,bay);
  lotHue=fract(dot(instanceMatrix[3].xz,vec2(.2871,.4197)));`,
     );
   s.fragmentShader = s.fragmentShader
@@ -67,8 +69,23 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
  diffuseColor.rgb*=mix(vec3(.32,.65,.94),vec3(1.,.88,.74),smoothstep(.2,.43,lotHue));
  diffuseColor.rgb*=.84+.13*cos(32.*p.x)-.19*step(.87,fract(p.y*7.));
  }else if(surfaceId==4.){
+ if(room.z>.5){
+ float seed=fract(room.z*.618034+lotHue);
+ float light=step(.55,fract(room.z*.371+lotHue));
+ float edge=abs(room.x-.5);
+ float blind=step(.33,seed)*step(seed,.69)*step(.17+.61*fract(seed*9.),room.y);
+ float curtain=step(.69,seed)*step(.09+.28*fract(seed*7.),edge);
+ float panel=step(seed,.17)*step(.5,room.x);
+ float detail=1.-smoothstep(.02,.09,pixel.y);
+ vec3 fabric=vec3(.54,.46,.34)*(.87+.13*detail*cos(room.x*78.));
+ diffuseColor.rgb=mix(diffuseColor.rgb,fabric,curtain);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.42,.42)*(.86+.14*detail*cos(room.y*67.)),blind);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.19,.21),panel);
+ totalEmissiveRadiance+=mix(vec3(.69,.37,.13),vec3(.46,.49,.41),seed)*facadeNight*light*(1.-.82*max(panel,max(blind,curtain)));
+ }else{
  diffuseColor.rgb*=.78+.28*fract(p.y*.67);
  totalEmissiveRadiance+=vec3(.58,.31,.115)*facadeNight*step(.51,fract(lotHue+floor(p.y/3.)*.34));
+ }
  }else if(surfaceId==5.) diffuseColor.rgb*=.87+.13*cos(32.*p.x);
  `,
   )}`;
@@ -85,15 +102,25 @@ export function facade(model: string): MergedModel {
   const face = front - 1.66;
   const wall = w / 2 - 0.36;
   const parts: BufferGeometry[] = [];
+  let bay = 0;
   function add(g: BufferGeometry, x: number, y: number, z: number, hex: string, id = 0) {
     const geo = g.toNonIndexed();
     g.dispose();
     const c = new Color(hex);
+    const room = id === 4 && !house && floors >= 3;
+    if (room) {
+      bay++;
+      c.set(["#486b78", "#385362", "#658085", "#476078", "#3b6166"][bay % 5]);
+    }
     const n = geo.attributes.position.count;
     const rgb = new BufferAttribute(new Float32Array(n * 3), 3);
     for (let i = 0; i < n; i++) {
       rgb.setXYZ(i, c.r, c.g, c.b);
-      geo.attributes.uv.setX(i, id);
+      const uv = geo.attributes.uv;
+      // Pecahan ID kaca menyimpan U. Setiap bilik menggunakan dua unit V
+      // supaya nombor bilik tetap sama sepanjang permukaan.
+      if (room) uv.setXY(i, id + uv.getX(i) * 0.25, 2 * bay + uv.getY(i));
+      else uv.setX(i, id);
     }
     geo.setAttribute("color", rgb);
     parts.push(geo.translate(x, y, z));

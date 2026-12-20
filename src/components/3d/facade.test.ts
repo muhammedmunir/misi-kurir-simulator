@@ -33,3 +33,19 @@ it.each([
   geometry.dispose();
   material.dispose();
 });
+
+it.each(["building-m", "building-skyscraper-d"])("kaca %s berbeza mengikut bilik", (id) => {
+  const { geometry, material } = facade(id);
+  const { uv, color } = geometry.attributes;
+  const rooms = new Set<number>();
+  const shades = new Set<number>();
+  for (let i = 0; i < uv.count; i++) {
+    if (Math.round(uv.getX(i)) !== 4) continue;
+    rooms.add(Math.floor(uv.getY(i) / 2));
+    shades.add(Math.round((100 * color.getX(i)) / color.getZ(i)));
+  }
+  expect(rooms.size).toBeGreaterThan(10);
+  expect(shades.size).toBeGreaterThan(3);
+  geometry.dispose();
+  material.dispose();
+});

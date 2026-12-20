@@ -70,7 +70,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 | 25 | 055 E: cahaya, bahan, kesan akhir (Codex) | SIAP. Lihat catatan 055 E. |
 | 26 | 055 F: gate penuh | SIAP. Semua ujian akhir lulus atau dilangkau mengikut profil. Knip kekal pada garis dasar. |
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
-| 28 | 055G pada codex/055g-polish dari master 6fb74f3 | G1-G3 siap. Seterusnya G4 |
+| 28 | 055G pada codex/055g-polish dari master 6fb74f3 | G1-G4 siap. Seterusnya G5 |
 
 ### 055G - kemasan selepas semakan
 
@@ -82,6 +82,8 @@ Bukti tempatan di .playwright-mcp/codex/055G/. Urutan zon 1?9 kemudian pam. Sebe
 **G2** Dua gugus dibuang daripada semua pokok. Palma dan kelapa 316/1, hujan 352/1. Taman sepadan dengan F. 10/10 ujian termasuk pemeriksaan pangkal. Desktop 60/46/43/48/64/65/49/45/63/70, Pixel 7 32/23/23/26/26/29/25/24/28/59.
 
 **G3** Enam gugus luar bertindih dengan satu mahkota. Normal setempat dicampur dengan normal kanopi, 396/1. Siluet dekat masih bersegi pada sudut tertentu. 10/10 ujian. Desktop 59/44/42/48/63/64/48/44/62/71, Pixel 7 31/23/23/26/26/29/25/24/27/58.
+
+**G4** Warna bucu dan UV untuk panel kaca komersial mulai tiga tingkat. Tiada tambahan tekstur atau geometri, 1656 hingga 3244/1 mengikut model C. 25/25 ujian. Gambar menara siang dan malam. Desktop 60/46/43/49/65/66/49/46/64/71, Pixel 7 31/23/23/26/26/29/25/24/27/58.
 
 ### 055 A2 - licinkan panel kenderaan dan bentuk gerbang roda
 
