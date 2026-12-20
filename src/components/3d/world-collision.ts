@@ -8,6 +8,7 @@ import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { INDUSTRIAL_AREA, industrialGateWalls } from "@/world/industrial";
 import { cameraObstacles } from "./camera-collision";
 import { blockPlacements, placementFootprint } from "./city-blocks";
+import { lotObstacles } from "./neighbourhood";
 import { ROAD_WIDTH, WORLD_RING } from "./road-tiles";
 
 export type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
@@ -72,12 +73,13 @@ export function worldBoundary(): Rect[] {
 }
 
 /** Semua halangan pejal: bangunan bandar, rumah alamat dan gudang. */
-export function worldColliders(): Rect[] {
+export function worldColliders(scope: "city" | "play" = "city"): Rect[] {
+  const lots = scope === "play" ? [...cameraObstacles("lots"), ...lotObstacles().props] : [];
   const fromCamera = cameraObstacles().map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }));
   const lowProps = blockPlacements()
     .filter((p) => p.solid && p.h < 2)
     .map(placementFootprint);
-  return [...fromCamera, ...warehouseColliders(), ...lowProps, ...worldBoundary()];
+  return [...fromCamera, ...warehouseColliders(), ...lowProps, ...lots, ...worldBoundary()];
 }
 
 /**

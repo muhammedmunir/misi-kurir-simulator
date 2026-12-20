@@ -7,7 +7,7 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useRef } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./PlayerController";
-import { cameraObstacles, containing, occluders } from "./camera-collision";
+import { cameraObstacles, containing, lotCamera, occluders } from "./camera-collision";
 import { followFraming, handoverAim, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { getCameraOverride } from "./camera-override";
@@ -15,6 +15,7 @@ import { useCharacterSet } from "./character-style";
 
 const CAMERA_HEIGHT_FOOT = 3;
 const OBSTACLES = cameraObstacles();
+const LOTS = cameraObstacles("lots");
 const CAMERA_HEIGHT_MOTOR = 5;
 const CAMERA_DISTANCE = 8;
 const CAMERA_LERP = 6;
@@ -180,12 +181,12 @@ export function CameraFollow() {
     camPos.current.y += (targetHeight - camPos.current.y) * (1 - Math.exp(-CAMERA_LERP * 0.5 * dt));
     camPos.current.z += (camTargetZ - camPos.current.z) * trackFactor;
 
-    const cam = camPos.current;
+    const cam = lotCamera(eye, camPos.current, LOTS);
     setCameraOcclusion(occluders(eye, cam, OBSTACLES), containing(cam, OBSTACLES));
     lookAt.current.set(eye.x, eye.y - 0.5 * seat, eye.z);
     const horizontal = Math.hypot(cam.x - eye.x, cam.z - eye.z);
     lookAt.current.y = Math.max(lookAt.current.y, cam.y - horizontal * Math.tan((32 * Math.PI) / 180));
-    state.camera.position.copy(cam);
+    state.camera.position.set(cam.x, cam.y, cam.z);
     state.camera.lookAt(lookAt.current);
 
     // FOV melebar bila laju: rasa kelajuan.

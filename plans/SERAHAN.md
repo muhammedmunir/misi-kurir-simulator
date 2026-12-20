@@ -86,7 +86,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
 | 28 | 055G pada codex/055g-polish dari master 6fb74f3 | SIAP hingga gate |
 | 29 | Pakej penamat P1–P5 (Codex) | SIAP. Rujuk plans/PENAMAT-CODEX.md. Pemilik 2026-12-20: tiada ujian Redmi 9 fizikal; Codex siapkan semua terus di cabang codex/055g-polish, perancang semak dan merge sekali di hujung. P1 baki 055, P2 054b isi kawasan kosong, P3 menu/gudang/panel, P4 056 bunyi, P5 kestabilan + gate. |
-| 30 | 057a pelanggar lot baharu (Codex) | BELUM. Cabang codex/057a-pelanggar dari master dc2f99a. Bangunan dan perabot P2 (neighbourhood.ts: surau, gerai, kedai, pagar, taman, parkir) tiada pelanggar; tambah ke worldColliders()/cameraObstacles() dan semak semua objek dunia lain yang boleh ditembusi. Jalan terus hingga gate, perancang semak di hujung. |
+| 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. L1 siap, 68 ujian dan tsc lulus. Dunia 288 ke 342, kamera 198 + 4. Kontrak 005-langkah-12-kamera-landskap.test.tsx:51 dan 007-asas-pergerakan.test.ts:82 menetapkan panjang tepat, 023-isi-dunia.test.ts:72 mengehadkan blok lama. Tambahan terus akan memberi 202 berbanding 198 dan 342 berbanding 288. Guna worldColliders('play') dan cameraObstacles('lots') secara berasingan daripada indeks pelutsinaran. 005:133 melarang clampCamera, kamera mengorbit lot. Seterusnya L2, L3 dan gate. |
 
 ### 055G - kemasan selepas semakan
 
