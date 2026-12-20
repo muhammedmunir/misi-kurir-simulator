@@ -1,6 +1,6 @@
 import { courierLookOf } from "@/data/courier-look";
 import { assetUrl } from "@/lib/asset-url";
-import { useAnimations, useGLTF } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -259,36 +259,59 @@ function CharacterInstance({
         }
       });
   }, [getOpacity, instance]);
-  // Pulihkan pose klip sebelum mixer: Three.js tidak menulis semula trek yang tidak berubah.
-  useFrame(() => beforeAnimate?.());
-  const { actions } = useAnimations(clips, root);
-  const current = useRef<Clip | null>(null);
-
-  const play = (next: Clip, speed = 1) => {
-    const a = actions[next];
-    if (!a) return;
-    a.timeScale = speed;
-    if (current.current === next && a.isScheduled()) return;
-    const prev = current.current && current.current !== next ? actions[current.current] : null;
-    a.reset();
-    if ((set === "mini" || set === "realistik") && next === "pickup") {
-      a.setLoop(THREE.LoopOnce, 1);
-      a.clampWhenFinished = true;
-    }
-    a.fadeIn((set === "mini" || set === "realistik") && next === "pickup" ? 0.08 : FADE).play();
-    prev?.fadeOut(FADE);
-    current.current = next;
-  };
-
-  useEffect(() => {
-    if (!pickClip) play(clip, timeScale ?? 1);
-  });
-
+  const mixer = useMemo(() => new THREE.AnimationMixer(instance), [instance]);
+  const blend = useMemo(
+    () => ({
+      actions: new Map(clips.map((c) => [c.name, mixer.clipAction(c)])),
+      weights: new Map<THREE.AnimationAction, number>(),
+      current: null as THREE.AnimationAction | null,
+      elapsed: 0,
+    }),
+    [clips, mixer],
+  );
+  useEffect(
+    () => () => {
+      mixer.stopAllAction();
+      blend.current = null;
+      blend.weights.clear();
+    },
+    [blend, mixer],
+  );
   useFrame((_state, dt) => {
-    if (pickClip) {
-      const p = pickClip();
-      play(p.clip, p.timeScale ?? 1);
+    beforeAnimate?.();
+    const requested = pickClip?.() ?? { clip, timeScale };
+    const action = blend.actions.get(requested.clip);
+    if (action) {
+      const previous = blend.current;
+      if (previous !== action) {
+        // Tangkap semua pemberat sebenar jika klip bertukar di tengah campuran.
+        for (const a of blend.weights.keys()) blend.weights.set(a, a.getEffectiveWeight());
+        const start = blend.weights.has(action) ? action.getEffectiveWeight() : 0;
+        blend.weights.set(action, start);
+        action.reset();
+        const step = /^(walk|carryWalk|run)$/;
+        if (previous && step.test(previous.getClip().name) && step.test(requested.clip))
+          action.time = (previous.time / previous.getClip().duration) * action.getClip().duration;
+        if (requested.clip === "pickup" && (set === "mini" || set === "realistik")) {
+          action.setLoop(THREE.LoopOnce, 1);
+          action.clampWhenFinished = true;
+        }
+        action.play();
+        blend.current = action;
+        blend.elapsed = previous ? 0 : FADE;
+      }
+      action.timeScale = requested.timeScale ?? 1;
+      blend.elapsed += dt;
+      const t = THREE.MathUtils.smoothstep(blend.elapsed, 0, requested.clip === "pickup" ? 0.16 : FADE);
+      for (const [a, w] of blend.weights) {
+        a.setEffectiveWeight(THREE.MathUtils.lerp(w, a === action ? 1 : 0, t));
+        if (t === 1 && a !== action) {
+          a.stop();
+          blend.weights.delete(a);
+        }
+      }
     }
+    mixer.update(Math.min(0.25, dt));
     if (getOpacity) {
       const opacity = getOpacity();
       instance.traverse((node) => {

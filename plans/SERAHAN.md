@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057-hidup-kerjaya · 057 H1: campuran klip, langkah sebenar dan gerak sekunder kurier — 35 ujian lulus dan tsc lulus. Campuran 0.16–0.25 s, jam pada saat kelima, pandang sasaran dan genggaman bergerak 0.2 s. Capai penerima disambung dalam H2. B0 sapuan Chromium 384 titik 64 blok × kaki, kapcai, kereta × siang/malam melalui pertukaran posisi. onBeforeRender 163/163 lot blok hadir.
+
 - codex/057-hidup-kerjaya · 057 B0c: mod ujian penuh dengan slot IndexedDB berasingan — DEV localhost:5173/?ujian=penuh. Tiada had aras asal, gunakan 99. Chromium sahkan 11 kenderaan, muatan 4–10, RM9999999, reputasi 100 dan menu biasa tanpa Teruskan. Menukar kenderaan menetapkan semula manifest ujian. Biome dan tsc lulus. Seterusnya H1.
 
 - codex/057-hidup-kerjaya · 057 B0a-b: selaraskan indeks lot dan asingkan penjanaan LOD NPC — Asas master 6908d4b. Tiga kilang tertinggal dalam indeks blok. Pandang +Z dari pemain (-50.1,117.9), kamera (-50.1,3,109.9) menyorok lot 49 dan bukannya 46. Aina rosak sebelum compactMesh selepas turutan 0,1,2,3. Luas kepala y>1.5 berubah 0.164 ke 0.425 m² apabila WASM diasingkan. Kamera (1.65,1.28,-60) ke (5.2,0.93,-60). 11 ujian lulus. Bukti .playwright-mcp/codex/057/ B0a dan pudar-0,4. B0c seterusnya.

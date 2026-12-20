@@ -54,6 +54,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       pose: "carry" | "take" = "carry",
       liftPhase = 1,
       count = 4,
+      extension = pose === "take" ? 1 : 0,
     ) {
       for (const { bone, rotation } of base) rotation.copy(bone.quaternion);
       posed = true;
@@ -62,7 +63,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       if (set === "quaternius") center.lerp(carryAnchor, kind === "sack" ? 0.55 : 0.7);
       if (set === "realistik") {
         const lift = Math.sin(Math.PI * liftPhase) ** 2;
-        center.set(0, 1.06 - 0.22 * lift, pose === "take" ? 0.51 : 0.37 + 0.11 * lift);
+        center.set(0, 1.06 - 0.22 * lift, 0.37 + 0.14 * extension + 0.11 * lift);
       }
       if (set === "mini") {
         const lift = Math.sin(Math.PI * liftPhase) ** 2;

@@ -1,0 +1,67 @@
+import { useDeliveryStore } from "@/store/delivery";
+import { MathUtils, type Object3D } from "three";
+import { angleDelta } from "../world-collision";
+import { playerMutable as s } from "./state";
+
+export function walkingGesture() {
+  let yaw = 0;
+  let speed = 0;
+  let pitch = 0;
+  let roll = 0;
+  let gaze = 0;
+  let still = 0;
+  let time = 0;
+  let nodes: ReturnType<typeof joints> | undefined;
+  function joints(root: Object3D) {
+    const parts = ["spine", "head", "shoulder-1", "elbow-1", "wrist-1"].map((name) => root.getObjectByName(name));
+    return { root, parts, base: parts.map((p) => p?.quaternion.clone()) };
+  }
+  function reset() {
+    if (!nodes) return;
+    const { parts, base } = nodes;
+    for (const [i, p] of parts.entries()) {
+      const q = base[i];
+      if (q) p?.quaternion.copy(q);
+    }
+  }
+  function pose(root: Object3D, heading: number, delta: number) {
+    if (root !== nodes?.root) nodes = joints(root);
+    const { parts, base } = nodes;
+    const [chest, head, arm, elbow, hand] = parts;
+    if (!chest || !head || !arm || !elbow || !hand) return;
+    for (const [i, p] of parts.entries()) if (p) base[i]?.copy(p.quaternion);
+    const dt = MathUtils.clamp(delta, 0.001, 0.15);
+    const moving = s.footSpeed > 0.08;
+    const session = useDeliveryStore.getState().session;
+    const zone = session.nearbyZone;
+    still = moving || session.carry?.length || session.handover || s.transition ? 0 : still + dt;
+    time += dt;
+    const glance = Math.sin(Math.PI * MathUtils.clamp(((still % 7.6) - 5) / 2, 0, 1)) ** 2;
+    const turn = angleDelta(heading, yaw) / dt;
+    const accel = (s.footSpeed - speed) / dt;
+    yaw = heading;
+    speed = s.footSpeed;
+    pitch = MathUtils.damp(pitch, MathUtils.clamp(accel * 0.01, -0.06, 0.13) + speed * 0.012, 8, dt);
+    roll = MathUtils.damp(roll, MathUtils.clamp(-turn * speed * 0.018, -0.14, 0.14), 7, dt);
+    const target = zone ? { x: zone.position.x, z: zone.position.z + (zone.type === "pickup" ? 1 : -1.5) } : s.motor;
+    const dx = target.x - s.pos.x;
+    const dz = target.z - s.pos.z;
+    const angle = angleDelta(Math.atan2(dx, dz), heading);
+    gaze = MathUtils.damp(
+      gaze,
+      Math.hypot(dx, dz) < 4 && Math.abs(angle) < 1.9 ? MathUtils.clamp(angle, -0.68, 0.68) : 0,
+      5,
+      dt,
+    );
+    chest.rotation.x += pitch + 0.018 * Math.sin(time * 2.25) + glance * 0.068;
+    chest.rotation.z += roll;
+    head.rotation.y += gaze * (1 - glance) - glance * 0.29;
+    head.rotation.x += glance * 0.45 - pitch * 0.55;
+    arm.rotation.x -= 0.56 * glance;
+    arm.rotation.z -= 0.24 * glance;
+    elbow.rotation.x -= 1.72 * glance;
+    elbow.rotation.y -= 0.74 * glance;
+    hand.rotation.z += 1.28 * glance;
+  }
+  return { reset, pose };
+}

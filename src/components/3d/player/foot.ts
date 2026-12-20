@@ -60,7 +60,7 @@ export function stepFoot(
   let sprinting = false;
   if (dt > 0) {
     const actualSpeed = Math.hypot(solved.x - s.pos.x, solved.z - s.pos.z) / dt;
-    playerMutable.footSpeed += (actualSpeed - playerMutable.footSpeed) * (1 - Math.exp(-dt / 0.1));
+    playerMutable.footSpeed = Math.min(actualSpeed, 5.5);
     if (!paused) {
       sprinting = running && Math.hypot(target.x, target.z) >= SPRINT_FROM && actualSpeed >= SPRINT_FROM;
       playerMutable.stamina = stepStamina(playerMutable.stamina, sprinting ? "run" : "rest", dt);
