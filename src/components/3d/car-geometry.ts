@@ -469,12 +469,12 @@ export function trafficModel(model: string, capacity: number, map?: Texture | nu
       offset++;
     }
   geometry.setAttribute("axle", new Float32BufferAttribute(pivot, 2));
-  const motion = new InstancedBufferAttribute(new Float32Array(capacity * 2), 2);
+  const motion = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
   geometry.setAttribute("motion", motion);
   const material = new MeshStandardMaterial({ map: map ?? null, vertexColors: true, roughness: 0.46, metalness: 0.08 });
   material.onBeforeCompile = (shader) => {
     vehicleFinish(shader);
-    shader.vertexShader = `attribute vec2 axle, motion;
+    shader.vertexShader = `attribute vec2 axle; attribute vec3 motion;
  attribute float lamp;
  varying float stopLight;
  ${shader.vertexShader
@@ -484,13 +484,19 @@ export function trafficModel(model: string, capacity: number, map?: Texture | nu
  #include <beginnormal_vertex>
  float c=cos(motion.x),s=sin(motion.x);
  mat2 spin=mat2(c,s,-s,c);
- if(axle.x>0.) objectNormal.yz=spin*objectNormal.yz;`,
+ mat2 steer=mat2(cos(motion.z),-sin(motion.z),sin(motion.z),cos(motion.z));
+ if(axle.x>0.) objectNormal.yz=spin*objectNormal.yz;
+ if(axle.y>0.)objectNormal.xz=steer*objectNormal.xz;`,
    )
    .replace(
      "#include <begin_vertex>",
      `
  #include <begin_vertex>
  if(axle.x>0.) transformed.yz=axle+spin*(position.yz-axle);
+ if(axle.y>0.){
+ vec2 hub=vec2(sign(position.x)*${track.toFixed(5)},axle.y);
+ transformed.xz=hub+steer*(transformed.xz-hub);
+ }
  stopLight=max(lamp,0.)*motion.y;`,
    )}`;
     shader.fragmentShader = `varying float stopLight;\n${shader.fragmentShader.replace(

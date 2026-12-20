@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
 import { setWindowNight } from "./merged-model";
+import { gust } from "./streetscape";
 
 /** Warna ufuk: latar, kabus dan bahagian bawah langit mesti sama supaya tiada jahitan. */
 export const HORIZON = "#cfe0ee";
@@ -134,7 +135,8 @@ export function Atmosphere() {
     const { worldMinutes, settings } = useGameStateStore.getState();
     const phase = mixAtmosphere(worldMinutes, isRaining(settings.rainMode, worldMinutes));
     gl.toneMappingExposure = 1.39 - 0.28 * phase.sun;
-    setWindowNight(phase.lampsOn);
+    gust.value = isRaining(settings.rainMode, worldMinutes) ? 2.7 : 1;
+    setWindowNight(phase.lampsOn, worldMinutes);
     const horizon = new THREE.Color(phase.horizon);
     const zenith = new THREE.Color(phase.sky);
     tintSky(skyGeometry, horizon, zenith);

@@ -12,6 +12,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { bakeShade, grainNormals } from "./finishes";
 import { commercialBuildingSize, suburbanBuildingSize } from "./kenney-building-size";
 import type { MergedModel } from "./merged-model";
+import { breeze, gust } from "./streetscape";
 
 const plaster = "#efe0c4";
 const timber = "#724431";
@@ -21,13 +22,18 @@ const brick = "#b56547";
 const tile = "#99452f";
 const pane = "#456678";
 const night = { value: 0 };
-export function facadeNight(on: boolean) {
+const hour = { value: 0 };
+export function facadeNight(on: boolean, minutes = 0) {
+  hour.value = minutes / 60;
   night.value = Number(on);
 }
 
 // Penanda permukaan 1 plaster, 2 bata, 3 genting, 4 kaca, 5 keluli beralun.
 function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
   s.uniforms.facadeNight = night;
+  s.uniforms.hour = hour;
+  s.uniforms.breeze = breeze;
+  s.uniforms.gust = gust;
   const vars = "varying vec3 localWall, room; varying float finishId, lotHue;\n";
   s.vertexShader =
     vars +
@@ -52,7 +58,7 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
       `#include <metalnessmap_fragment>
   metalnessFactor=surfaceId==5.?.61:0.;`,
     );
-  s.fragmentShader = `${vars}uniform float facadeNight;\n${s.fragmentShader.replace(
+  s.fragmentShader = `${vars}uniform float facadeNight,hour,breeze,gust;\n${s.fragmentShader.replace(
     "#include <color_fragment>",
     `#include <color_fragment>
  // Bundarkan interpolasi perspektif sebelum membandingkan ID bahan.
@@ -73,8 +79,8 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
  }else if(surfaceId==4.){
  if(room.z>.5){
  float seed=fract(room.z*.618034+lotHue);
- float light=step(.55,fract(room.z*.371+lotHue));
- float edge=abs(room.x-.5);
+ float light=step(.55,fract(room.z*.371+lotHue+floor((hour+seed)*.5)*.13));
+ float edge=abs(room.x-.5+.025*gust*sin(breeze+room.y*3.+seed*6.)*(1.-room.y));
  float blind=step(.33,seed)*step(seed,.69)*step(.17+.61*fract(seed*9.),room.y);
  float curtain=step(.69,seed)*step(.09+.28*fract(seed*7.),edge);
  float panel=step(seed,.17)*step(.5,room.x);
@@ -85,8 +91,9 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.19,.21),panel);
  totalEmissiveRadiance+=mix(vec3(.69,.37,.13),vec3(.46,.49,.41),seed)*facadeNight*light*(1.-.82*max(panel,max(blind,curtain)));
  }else{
- diffuseColor.rgb*=.78+.28*fract(p.y*.67);
- totalEmissiveRadiance+=vec3(.58,.31,.115)*facadeNight*step(.51,fract(lotHue+floor(p.y/3.)*.34));
+ float curtain=.5+.5*sin(localWall.x*15.+.46*gust*sin(breeze+p.y+lotHue*7.));
+ diffuseColor.rgb*=.78+.28*fract(p.y*.67)+curtain*.16;
+ totalEmissiveRadiance+=vec3(.58,.31,.115)*facadeNight*step(.51,fract(lotHue+floor(p.y/3.)*.34+floor((hour+lotHue)*.5)*.17));
  }
  }else if(surfaceId==5.) diffuseColor.rgb*=.87+.13*cos(32.*p.x);
  `,

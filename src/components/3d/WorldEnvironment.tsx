@@ -5,6 +5,7 @@ import { ChargeStationMeshes } from "./ChargeStationMeshes";
 import { CityRoads } from "./CityRoads";
 import { FactoryWorkers } from "./FactoryWorkers";
 import { FuelStationMeshes } from "./FuelStationMeshes";
+import { OutdoorMotion } from "./OutdoorMotion";
 import { WorldEdges } from "./WorldEdges";
 
 function lawnTexture() {
@@ -53,6 +54,7 @@ export function WorldEnvironment() {
         <WorldEdges />
       </Suspense>
       <Buildings />
+      <OutdoorMotion />
       <FactoryWorkers />
       <FuelStationMeshes />
       <ChargeStationMeshes />
