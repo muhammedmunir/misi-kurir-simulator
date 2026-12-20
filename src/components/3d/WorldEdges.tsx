@@ -12,6 +12,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Placement } from "./city-blocks";
+import { furnishLot, neighbourhoods } from "./neighbourhood";
 import { ROAD_LINES, ROAD_WIDTH, WORLD_RING } from "./road-tiles";
 import { useStaticVisibility } from "./static-visibility";
 import { streetscape } from "./streetscape";
@@ -52,6 +53,12 @@ export function edgePlacements() {
       place("construction-cone", 0, 0.65, 0.85, 0.65);
       place("road-sign-street", 3, 1.1, 2.1, 0.45);
     }
+  }
+  for (const [x, z, kind] of neighbourhoods) {
+    for (const side of [-1, 1]) add("city-kit-suburban/tree-large", x + side * 9, z - 9, 5, 5.8, 5, side);
+    if (kind === "parkir")
+      for (const offset of [-6.25, 1.25, 3.75]) add("car-kit/sedan", x + offset, z - 4.55, 1.8, 1.45, 4.5);
+    if (kind === "kedai" || kind === "gerai") add("city-kit-suburban/tree-small", x + 8, z + 6, 3, 4, 3);
   }
   return placements;
 }
@@ -125,6 +132,9 @@ function terrainGeometry() {
       new SphereGeometry(1, 10, 5).scale(27, 6 + (i % 3) * 4, 29).translate(x, -0.7, z),
       i % 2 ? "#727c46" : "#667744",
     );
+  }
+  for (const [x, z, kind] of neighbourhoods) {
+    furnishLot(kind, (g, c) => paint(g.translate(x, 0, z), c));
   }
   return mergeParts(parts);
 }
