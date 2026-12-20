@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057-hidup-kerjaya · 057 K4: migrasi kerjaya v1 dan pangkat bilik online — 61 ujian lulus, tsc lulus. Statistik baharu lalai kosong. Pangkat ikut level dan reputasi sebenar, jika tiada reputasi guna minimum level lama. Online menggunakan XP pelayan dan dua mata setiap serahan bilik. Gate seterusnya.
+
 - codex/057-hidup-kerjaya · 057 K3: panel Kerjaya dan statistik perjalanan — 9 ujian, tsc dan Chromium 1280×720, 412×915, 823×309 lulus. Tiada limpahan mendatar. Tutup 74×44. Kegemaran mengikut jarak, peratus tepat masa mengikut ekspres. Bukti kerjaya-*.png. K4 seterusnya.
 
 - codex/057-hidup-kerjaya · 057 K2: cabaran harian, misi mingguan dan lencana kekal — 39 ujian dan tsc lulus. Minggu 7 hari permainan. Cabaran bergilir dua minit dan tanpa perlanggaran sejak keluar gudang. Empat lencana, termasuk hari aktif tanpa lewat selepas tengah malam. K3 seterusnya.

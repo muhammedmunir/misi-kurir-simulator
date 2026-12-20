@@ -1,4 +1,5 @@
 import { mergePool, parcelToPacket, sameHeld } from "@/bersama/online-parcel";
+import { roomGrade } from "@/career/ranks";
 import { getWorldState, playerState, restoreWorld } from "@/components/3d/player/world-state";
 import { isLookCode } from "@/data/courier-look";
 import { type PosMessage, roundPresence, wrapHeading } from "@/online/presence";
@@ -30,6 +31,7 @@ type OnlineState = {
   players: RoomPlayer[];
   error: string | null;
   pool: Parcel[];
+  grades?: Record<string, string>;
   board: BoardEntry[] | null;
   wallet: { money: number; xp: number } | null;
   pending: "load" | "deliver" | null;
@@ -42,6 +44,7 @@ const initial: OnlineState = {
   players: [],
   error: null,
   pool: [],
+  grades: {},
   board: null,
   wallet: null,
   pending: null,
@@ -284,7 +287,12 @@ function connect(active: AbortController, code: string, name: string, look?: str
         } else if (message.t === "board") {
           useOnline.setState(({ you, wallet }) => {
             const own = message.p.find(([id]) => id === you);
-            return { board: message.p, wallet: own ? { money: own[2], xp: wallet?.xp ?? 0 } : wallet };
+            const grades = Object.fromEntries(message.p.map(([id, n], i) => [id, roomGrade(message.xp?.[i] ?? 0, n)]));
+            return {
+              grades,
+              board: message.p,
+              wallet: own ? { money: own[2], xp: message.xp?.[message.p.indexOf(own)] ?? wallet?.xp ?? 0 } : wallet,
+            };
           });
         } else if (message.t === "result") {
           receiveResult(message);

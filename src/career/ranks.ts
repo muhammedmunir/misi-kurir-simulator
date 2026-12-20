@@ -26,3 +26,16 @@ export function nextStep(p: Player) {
   }
   return `${next.name} · Baki ${Math.max(0, xp - p.xp)} XP dan ${Math.max(0, next.rep - p.reputation)} mata reputasi`;
 }
+
+// Bilik hanya menerima serahan berjaya. Dua mata reputasi asas setiap satu.
+export function roomGrade(xp: number, delivered: number) {
+  let level = 1;
+  let cost = 100;
+  let remaining = xp;
+  while (remaining >= cost && level < grades[grades.length - 1].level) {
+    remaining -= cost;
+    cost = Math.floor(cost * 1.3);
+    level++;
+  }
+  return grades[rank({ level, reputation: 2 * delivered })].name;
+}

@@ -228,7 +228,7 @@ export function RemotePlayers({
         fading ||= opacity < 1;
       }
       if (label >= 0) {
-        names[label] = name;
+        names[label] = `${name}\n${useOnline.getState().grades?.[id] ?? "Kurier Pelatih"}`;
         const p = assets.point.set(x, vk === "lori" || vk === "van" ? 2.65 : 1.9, z).project(camera);
         candidates[label] = { x: (p.x * 0.5 + 0.5) * size.width, y: (0.5 - p.y * 0.5) * size.height, opacity };
       }

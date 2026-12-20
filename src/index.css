@@ -1402,8 +1402,9 @@ body:has(.wh-dealer) .hud-bottom__task {
   padding: 2px 6px;
   font-size: 0.75rem;
   font-weight: 700;
-  max-width: 120px;
-  white-space: nowrap;
+  max-width: 150px;
+  text-align: center;
+  white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
 }

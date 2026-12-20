@@ -1,5 +1,6 @@
 import { audioPreferences } from "@/audio/preferences";
-import { careerForMinutes } from "@/career/missions";
+import { grades, rank } from "@/career/ranks";
+import { restoreCareer } from "@/career/restore";
 import { flushVehicleDistance, restoreWorld } from "@/components/3d/PlayerController";
 import { createSession } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -73,6 +74,14 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
   }
 
   const save = validated.save;
+  const player = { ...save.player };
+  if (!Number.isSafeInteger(player.level) || player.level < 1) player.level = 1;
+  if (!Number.isFinite(player.reputation))
+    player.reputation = grades[rank({ level: player.level, reputation: 100 })].rep;
+  if (!Number.isFinite(player.xpToNext) || player.xpToNext < 1) {
+    player.xpToNext = 100;
+    for (let i = 1; i < Math.min(99, player.level); i++) player.xpToNext = Math.floor(player.xpToNext * 1.3);
+  }
   const garage = migrateVehicles(
     save.vehicles,
     typeof save.activeVehicleId === "string" ? save.activeVehicleId : undefined,
@@ -80,11 +89,11 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
 
   // 1. Restore player, vehicles, settings
   useGameStateStore.setState((state) => ({
-    player: save.player,
+    player,
     ...garage,
     settings: { ...save.settings, ...audioPreferences(), rainMode: state.rainModeOverride ?? save.settings.rainMode },
     worldMinutes: save.worldMinutes,
-    career: save.career ?? careerForMinutes(save.worldMinutes),
+    career: restoreCareer(save.career, save.worldMinutes, player.successfulDeliveries),
     missionNotice: null,
     isNewGame: false,
   }));
