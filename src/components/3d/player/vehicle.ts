@@ -83,13 +83,19 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
 
   // Move motor; the rider (and camera target) moves with it
   const { x: prevX, z: prevZ } = motor;
-  motor.x += Math.sin(motor.heading) * motor.speed * dt;
-  motor.z += Math.cos(motor.heading) * motor.speed * dt;
-  const solved = carLike ? resolveCar(motor, COLLIDERS, carBodyOf) : resolveCircle(motor, MOTOR_RADIUS, COLLIDERS);
-  if (solved.hit) {
-    motor.x = solved.x;
-    motor.z = solved.z;
-    motor.speed *= 0.5; // hentaman: hilang separuh laju
+  // Jangan lepasi pusat pagar nipis dalam satu langkah pada kelajuan tinggi.
+  const travel = motor.speed * dt;
+  const steps = Math.max(1, Math.ceil(Math.abs(travel) / MOTOR_RADIUS));
+  for (let i = 0; i < steps; i++) {
+    motor.x += (Math.sin(motor.heading) * travel) / steps;
+    motor.z += (Math.cos(motor.heading) * travel) / steps;
+    const solved = carLike ? resolveCar(motor, COLLIDERS, carBodyOf) : resolveCircle(motor, MOTOR_RADIUS, COLLIDERS);
+    if (solved.hit) {
+      motor.x = solved.x;
+      motor.z = solved.z;
+      motor.speed *= 0.5;
+      break;
+    }
   }
   const hitCar = carLike
     ? resolveCar(motor, liveTrafficRects(), carBodyOf)

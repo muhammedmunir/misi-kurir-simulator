@@ -8,6 +8,7 @@ import { FACTORY_BODY, INDUSTRIAL_ZONES } from "@/world/industrial";
 import { blockPlacements, placementFootprint } from "./city-blocks";
 import { buildingLayout } from "./city-layout";
 import { destinationHouses } from "./kenney-building-model";
+import { lotObstacles } from "./neighbourhood";
 
 export type P3 = { x: number; y: number; z: number };
 
@@ -28,7 +29,9 @@ const CAMERA_PADDING = 0.3;
  * bumbung) dan badan setiap rumah alamat. Gudang sengaja dikecualikan —
  * pemain perlu melihat ke dalamnya semasa memuat parsel.
  */
-export function cameraObstacles(): Aabb[] {
+export function cameraObstacles(layer: "city" | "lots" = "city"): Aabb[] {
+  // Lot tergabung dalam tanah dan tidak mempunyai indeks instans untuk dipudarkan.
+  if (layer === "lots") return lotObstacles().buildings;
   const boxes: Aabb[] = [];
 
   for (const b of buildingLayout()) {
@@ -105,6 +108,23 @@ export function occluders(eye: P3, cam: P3, boxes: readonly Aabb[]): number[] {
     if (t !== null && t <= 1) hits.push(i);
   }
   return hits;
+}
+
+/** Alih orbit di sekitar lot pejal tanpa memendekkan jarak susulan. */
+export function lotCamera(eye: P3, desired: P3, lots: readonly Aabb[]): P3 {
+  const dx = desired.x - eye.x;
+  const dz = desired.z - eye.z;
+  if (!occluders(eye, desired, lots).length) return desired;
+  for (let i = 1; i <= 12; i++) {
+    for (const sign of [1, -1]) {
+      const angle = (sign * i * Math.PI) / 12;
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      const candidate = { x: eye.x + c * dx - s * dz, y: desired.y, z: eye.z + s * dx + c * dz };
+      if (!occluders(eye, candidate, lots).length) return candidate;
+    }
+  }
+  return desired;
 }
 
 /** Indeks kotak yang mengandungi titik `p` (kamera di dalam bangunan). */

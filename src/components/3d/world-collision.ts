@@ -7,8 +7,11 @@ import { WAREHOUSE } from "@/warehouse/warehouse-logic";
  */
 import { INDUSTRIAL_AREA, industrialGateWalls } from "@/world/industrial";
 import { cameraObstacles } from "./camera-collision";
-import { blockPlacements, placementFootprint } from "./city-blocks";
+import { type Placement, blockPlacements, placementFootprint, streetProps } from "./city-blocks";
+import { edgePlacements } from "./edge-placements";
+import { lotObstacles } from "./neighbourhood";
 import { ROAD_WIDTH, WORLD_RING } from "./road-tiles";
+import { worldLamps } from "./world-lamps";
 
 export type Rect = { minX: number; maxX: number; minZ: number; maxZ: number };
 export type P2 = { x: number; z: number };
@@ -71,13 +74,74 @@ export function worldBoundary(): Rect[] {
   ];
 }
 
+/** Objek tanah yang tidak menggunakan kotak pelutsinaran bangunan. */
+function furniture(blocks: Placement[]): Rect[] {
+  const { x, z } = WAREHOUSE.center;
+  const out = [
+    rect(x + 3, z + 2.52, 1.24, 0.81), // troli
+    rect(x - 7, z - 10, 1, 0.9),
+    rect(x + 8.4, z - 11.4, 4.8, 2.3), // peti dan van halaman
+  ];
+  for (const lamp of worldLamps()) out.push(rect(lamp.x, lamp.z, 0.46, 0.46));
+  for (const p of [...blocks, ...streetProps(), ...edgePlacements()]) {
+    if (p.solid || p.z < -WORLD_EDGE) continue;
+    const { model, x, z, rotY } = p;
+    if (model.includes("/tree-")) {
+      const diameter = p.w * 0.14;
+      out.push(rect(x, z, diameter, diameter));
+    } else if (model.endsWith("/road-sign-street")) {
+      // Tiang di tengah bangku. Peti surat teranjak di paksi X setempat.
+      out.push(
+        placementFootprint({ ...p, w: 1.84, d: 0.57 }),
+        placementFootprint({ ...p, x: x - 1.33 * Math.cos(rotY), z: z + 1.33 * Math.sin(rotY), w: 0.49, d: 0.32 }),
+      );
+    } else if (model.endsWith("/electricity-pole")) out.push(rect(x, z, 0.36, 0.36));
+    else if (model.endsWith("/traffic-light")) out.push(rect(x, z, 0.28, 0.28));
+    else if (model.endsWith("/detail-parasol-a")) out.push(rect(x, z, 0.22, 0.22));
+    else if (model.startsWith("car-kit/")) out.push(placementFootprint(p));
+  }
+  return out;
+}
+
 /** Semua halangan pejal: bangunan bandar, rumah alamat dan gudang. */
-export function worldColliders(): Rect[] {
+export function worldColliders(scope: "city" | "play" = "city"): Rect[] {
+  const blocks = blockPlacements();
+  const lots = scope === "play" ? [...cameraObstacles("lots"), ...lotObstacles().props, ...furniture(blocks)] : [];
   const fromCamera = cameraObstacles().map((b) => ({ minX: b.minX, maxX: b.maxX, minZ: b.minZ, maxZ: b.maxZ }));
-  const lowProps = blockPlacements()
-    .filter((p) => p.solid && p.h < 2)
-    .map(placementFootprint);
-  return [...fromCamera, ...warehouseColliders(), ...lowProps, ...worldBoundary()];
+  const lowProps = blocks.filter((p) => p.solid && p.h < 2).map(placementFootprint);
+  return [...fromCamera, ...warehouseColliders(), ...lowProps, ...lots, ...worldBoundary()];
+}
+
+// Pecah petak jalan 40 m kepada empat jalur setiap paksi. Lebihan 2 m
+// merangkumi jejari lori (1.15 m). Trafik berubah setiap bingkai, jadi
+// hanya senarai statik permainan didaftarkan.
+const CELL = 10;
+const MARGIN = 2;
+const grids = new WeakMap<readonly Rect[], Map<number, Rect[]>>();
+const cellKey = (x: number, z: number) => x * 1024 + z;
+
+export function indexColliders(rects: Rect[]) {
+  const grid = new Map<number, Rect[]>();
+  for (const b of rects) {
+    for (let x = Math.floor((b.minX - MARGIN) / CELL); x <= Math.floor((b.maxX + MARGIN) / CELL); x++) {
+      for (let z = Math.floor((b.minZ - MARGIN) / CELL); z <= Math.floor((b.maxZ + MARGIN) / CELL); z++) {
+        const key = cellKey(x, z);
+        const bucket = grid.get(key);
+        if (bucket) bucket.push(b);
+        else grid.set(key, [b]);
+      }
+    }
+  }
+  grids.set(rects, grid);
+  return rects;
+}
+
+const empty: readonly Rect[] = [];
+export function nearbyRects(rects: readonly Rect[], x: number, z: number, r: number) {
+  // Di luar sempadan, kekalkan tolakan sehala termasuk teleport jauh.
+  if (r > MARGIN || x < -WORLD_EDGE || x > INDUSTRIAL_AREA.maxX || Math.abs(z) > WORLD_EDGE) return rects;
+  const grid = grids.get(rects);
+  return grid ? (grid.get(cellKey(Math.floor(x / CELL), Math.floor(z / CELL))) ?? empty) : rects;
 }
 
 /**
@@ -89,7 +153,7 @@ export function resolveCircle(p: P2, r: number, rects: readonly Rect[]): { x: nu
   let { x, z } = p;
   let hit = false;
   for (let pass = 0; pass < 2; pass++) {
-    for (const b of rects) {
+    for (const b of nearbyRects(rects, x, z, r)) {
       // Sempadan sehala: walaupun pusat sudah di luar, tolak ke arah bandar.
       if (b.maxZ - b.minZ === BOUNDARY_SPAN && (b.minX === WORLD_EDGE || b.maxX === -WORLD_EDGE)) {
         const inside = b.minX === WORLD_EDGE ? Math.min(x, WORLD_EDGE - r) : Math.max(x, -WORLD_EDGE + r);

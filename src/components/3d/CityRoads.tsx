@@ -1,14 +1,15 @@
 import { useGameStateStore } from "@/store/gamestate";
 import { dayPhase, isRaining } from "@/world/daytime";
-import { INDUSTRIAL_ACCESS_Z, INDUSTRIAL_ROAD_WIDTH, industrialRoadTiles } from "@/world/industrial";
+import { industrialRoadTiles } from "@/world/industrial";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { StreetLightPools } from "./StreetLightPools";
 import { fitMatrix, useMergedModels } from "./merged-model";
-import { type RoadTile, roadTiles, streetLamps } from "./road-tiles";
+import { type RoadTile, roadTiles } from "./road-tiles";
 import { useStaticVisibility } from "./static-visibility";
 import { streetscape } from "./streetscape";
+import { worldLamps } from "./world-lamps";
 
 const BASE = "/models/city-kit-roads";
 const URLS = [`${BASE}/road-straight.glb`, `${BASE}/road-crossroad.glb`];
@@ -127,15 +128,7 @@ export function CityRoads() {
   const tiles = useMemo(() => [...roadTiles(), ...industrialRoadTiles()], []);
   const straightTiles = useMemo(() => tiles.filter((t) => t.kind === "straight"), [tiles]);
   const crossTiles = useMemo(() => tiles.filter((t) => t.kind === "cross"), [tiles]);
-  const lamps = useMemo(
-    () => [
-      ...streetLamps(),
-      ...INDUSTRIAL_ACCESS_Z.flatMap((z) =>
-        [188, 219, 263, 287].map((x) => ({ x, z: z - INDUSTRIAL_ROAD_WIDTH / 2 + 0.6, rotY: 0 })),
-      ),
-    ],
-    [],
-  );
+  const lamps = useMemo(worldLamps, []);
   const sRef = useRef<THREE.InstancedMesh>(null);
   const cRef = useRef<THREE.InstancedMesh>(null);
   const lRef = useRef<THREE.InstancedMesh>(null);

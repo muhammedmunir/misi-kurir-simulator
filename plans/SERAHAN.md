@@ -86,7 +86,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 27 | Merge 055 ke master (perancang) | SIAP 8fddc9f, dipush 2026-12-20 dengan izin pemilik. |
 | 28 | 055G pada codex/055g-polish dari master 6fb74f3 | SIAP hingga gate |
 | 29 | Pakej penamat P1–P5 (Codex) | SIAP. Rujuk plans/PENAMAT-CODEX.md. Pemilik 2026-12-20: tiada ujian Redmi 9 fizikal; Codex siapkan semua terus di cabang codex/055g-polish, perancang semak dan merge sekali di hujung. P1 baki 055, P2 054b isi kawasan kosong, P3 menu/gudang/panel, P4 056 bunyi, P5 kestabilan + gate. |
-| 30 | 057a pelanggar lot baharu (Codex) | BELUM. Cabang codex/057a-pelanggar dari master dc2f99a. Bangunan dan perabot P2 (neighbourhood.ts: surau, gerai, kedai, pagar, taman, parkir) tiada pelanggar; tambah ke worldColliders()/cameraObstacles() dan semak semua objek dunia lain yang boleh ditembusi. Jalan terus hingga gate, perancang semak di hujung. |
+| 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. SIAP. L1 ca68647, L2 da19eac, L3 d25e92e. Unit 1292 dua kali, desktop akhir 109/0/17, Pixel 94/0/32, Pages 2/2, online 11/11. Knip kekal 2/1/11/5/12. Rujuk audit dan keputusan 057a di bawah. Tiada merge atau push. |
 
 ### 055G - kemasan selepas semakan
 
@@ -388,3 +388,54 @@ Kod 053 A–E diterima: logik, panel, rupa dan perlanggaran betul. Gambar jauh l
 - Ujian: `npx tsc --noEmit` 0; `npm run typecheck:server` 0; `npx biome check src/ server/` 0 (3 info sedia ada); `npx vitest run` 119 fail, 1180 ujian lulus; `npx playwright test --config=playwright.online-tempatan.config.ts --workers=1 --retries=0`: larian 1 11 lulus (4.1m), larian 2 11 lulus (4.2m).
 
 **H — ulang gate.** Semua langkah gate 053 F, termasuk tangkapan semula ke `.playwright-mcp/053/` (tulis ganti). Laporkan nombor draw call pam pada pixel-7 dan zon 6 pada desktop.
+
+### 057a - audit L1 dan L2
+
+- src/__contract__/005-langkah-12-kamera-landskap.test.tsx:51 dan src/__contract__/007-asas-pergerakan.test.ts:82 menetapkan panjang tepat. Tambahan terus akan menghasilkan 202 berbanding 198 dan 772 berbanding 288. src/__contract__/023-isi-dunia.test.ts:72 mengehadkan blok lama. Oleh itu senarai permainan menggunakan worldColliders("play") dan cameraObstacles("lots") berasingan daripada indeks pelutsinaran. 005:133 melarang clampCamera dalam CameraFollow. Kamera mengorbit lot pejal sambil mengekalkan jarak. Tiada kontrak atau stesen diubah.
+- L1 menambah 54 kotak. Empat bangunan hingga ke muka pintu atau kaunter, lapan tiang anjung, 24 sayap pagar, 12 tiang gol, tiga set buaian dan tiga gelongsor. Bukaan pagar 1.86 m bersih. P2 tidak mempunyai bangku atau tong tersendiri.
+- L2 menambah 430 kotak. Batang pokok dalam sempadan, lampu jalan termasuk industri, elektrik, lampu isyarat, bangku dengan tiang papan, peti surat, kaki payung, kereta parkir P2, van dan peti halaman serta troli gudang. Badan bangunan 055-C/P1 termasuk kemasan fasad, kereta blok, pagar rendah, tong, meja isihan dan empat rak sudah dilindungi. Saiznya kekal.
+- Laluan terbuka meliputi padang dan jaring gol ringan, petak parkir kosong, penahan tayar rendah, jalan masuk, garisan dan turapan. Kanopi, daun, kabel dan bumbung berada di atas laluan. Kon sementara dan hiasan kecil dok kekal boleh dilalui untuk ruang manuver. Pokok latar di luar sempadan tidak boleh dicapai. Pam dan stesen EV kekal seperti asal.
+
+### 057a - keputusan akhir pada d25e92e
+
+Chromium SwiftShader, prepareVehicleRoute('jalan'), 20 bingkai pemanasan dan 60 sela requestAnimationFrame. Kos resolveCircle purata 30,000 sampel menggunakan senarai pemain termasuk satu kotak stesen lama. Grid 10 m di atas petak jalan 40 m untuk senarai statik sahaja. Bacaan bingkai meliputi keseluruhan pelayar dan berubah mengikut beban. Tiada telefon fizikal.
+
+| Langkah | Dunia | Kamera | Desktop ms/bingkai | Pixel ms/bingkai | Desktop us/semakan | Pixel us/semakan |
+|---|---:|---:|---:|---:|---:|---:|
+| c4b5ee3 | 288 | 198 | 380.54 | 187.22 | 7.44 | 10.63 |
+| L1 ca68647 | 342 | 202 | 414.15 | 179.16 | 9.63 | 3.52 |
+| L2 da19eac | 772 | 202 | 393.04 | 180.55 | 17.02 | 12.03 |
+| L3 d25e92e | 772 | 202 | 355.54 | 161.38 | 1.15 | 0.57 |
+
+| Draw call | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | Pam |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Desktop asal |63|46|44|49|63|65|50|45|62|65|
+| Desktop L1 |60|45|42|48|62|65|49|44|61|66|
+| Desktop L2 |61|43|44|46|61|64|50|42|61|66|
+| Desktop L3 |60|47|45|49|64|66|52|44|62|67|
+| Pixel asal |31|23|23|27|27|29|25|24|27|58|
+| Pixel L1 |31|23|23|26|26|29|25|24|27|56|
+| Pixel L2 |31|23|24|26|26|29|25|24|27|55|
+| Pixel L3 |30|23|23|26|26|29|25|23|27|54|
+
+| Arahan | Lulus | Gagal | Langkau |
+|---|---:|---:|---:|
+| npx tsc --noEmit |1|0|0|
+| npm run typecheck:server |1|0|0|
+| npx biome check src/ server/ |1|0|0|
+| npm test kali 1 |1292|0|0|
+| npm test kali 2 |1292|0|0|
+| npx --yes knip@6.44.1 | garis dasar 2/1/11/5/12 | kod 1 | 0 |
+| npx playwright test --project=desktop-chrome --workers=1 --retries=0 (awal) |108|1|17|
+| npx playwright test --project=pixel-7 --workers=1 --retries=0 |94|0|32|
+| npm run build |1|0|0|
+| npx playwright test --config=.playwright-mcp/produksi-051.config.ts (desktop-chrome) |1|0|0|
+| Arahan produksi sama (pixel-7) |1|0|0|
+| npm run test:online-tempatan (desktop-chrome) |11|0|0|
+| npx playwright test --project=desktop-chrome --workers=1 --retries=0 (ulangan penuh) |109|0|17|
+
+PowerShell menetapkan $env:VITE_BASE_PATH='/misi-kurir-simulator/' sebelum binaan dan menjalankan Remove-Item Env:VITE_BASE_PATH selepas produksi.
+
+- Semakan awal L3 gagal di src/__contract__/054a-pejalan-kaki.test.ts:125 dan :225 (benih 11-13). Fungsi streetLamps tersisip dalam senarai garis jalan. Selepas pembetulan, 43/43 ujian terpilih dan dua larian penuh lulus.
+- tests/contract/e2e/pejalan-kaki.spec.ts:73 (semakan :80) mendapat 0 variasi, jangkaan sekurang-kurangnya 5. Ulangan desktop penuh pada pelayan baharu lulus tanpa perubahan kod. Punca bacaan kosong seketika belum disahkan.
+- Bukti tempatan .playwright-mcp/codex/057a/index.html, 15 PNG surau, kamera, gerai, kedai dan pagar pada 1280x720, 412x915 dan 823x309. Kamera mengubah sudut dalam langkah 15 darjah dan boleh beralih mendadak dekat sudut. Kotak gerai dan kedai meliputi ruang kerja di belakang kaunter.

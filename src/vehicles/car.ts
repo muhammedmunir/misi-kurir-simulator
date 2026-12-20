@@ -7,7 +7,7 @@
  * dengan mengulang `resolveCircle` sehingga kedua-dua bulatan bebas. Keluar
  * kereta: pintu pemandu di sebelah kanan (pandu kiri, Malaysia).
  */
-import { type Rect, resolveCircle } from "@/components/3d/world-collision";
+import { type Rect, nearbyRects, resolveCircle } from "@/components/3d/world-collision";
 import { CAR_BODIES, type CarBody } from "./car-body";
 export { type CarBody, carBody } from "./car-body";
 
@@ -78,7 +78,9 @@ export function resolveCar(
       const dz = cz - nz;
       return dx * dx + dz * dz < radius * radius;
     };
-    hit = carCircles({ x, z, heading: state.heading }, b).some((c) => rects.some((r) => touching(c.x, c.z, r)));
+    hit = carCircles({ x, z, heading: state.heading }, b).some((c) =>
+      nearbyRects(rects, c.x, c.z, radius).some((r) => touching(c.x, c.z, r)),
+    );
   }
   return { x, z, hit };
 }

@@ -8,6 +8,6 @@
  */
 import { stationColliders } from "../station-colliders";
 import type { Rect } from "../world-collision";
-import { worldColliders } from "../world-collision";
+import { indexColliders, worldColliders } from "../world-collision";
 
-export const COLLIDERS: Rect[] = [...worldColliders(), ...stationColliders()];
+export const COLLIDERS: Rect[] = indexColliders([...worldColliders("play"), ...stationColliders()]);

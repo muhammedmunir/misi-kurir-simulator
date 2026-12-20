@@ -16,6 +16,33 @@ export const neighbourhoods = [
   [140, -140, "padang"],
 ] as const;
 
+// Pagar dua sayap dengan bukaan tengah. Dimensi juga dipakai oleh mesh.
+const wings = [-6.5, 6.5];
+
+export function lotObstacles() {
+  const buildings = [];
+  const props = [];
+  for (const [x, z, kind] of neighbourhoods) {
+    function footprint(dx: number, dz: number, w: number, d: number) {
+      return { minX: x + dx - w / 2, maxX: x + dx + w / 2, minZ: z + dz - d / 2, maxZ: z + dz + d / 2 };
+    }
+    for (const dx of wings) props.push(footprint(dx, -11, 11.14, 0.14));
+    if (kind === "padang") {
+      for (const dx of [-10, 10]) for (const dz of [-1.6, 1.6]) props.push(footprint(dx, dz, 0.09, 0.09));
+    } else if (kind === "taman") {
+      props.push(footprint(-3.5, 0, 3.12, 1.49), footprint(3.15, 0, 4.82, 1.05));
+    } else if (kind !== "parkir") {
+      const stall = kind === "gerai";
+      const w = stall ? 5 : 10;
+      // Muka luar dinding belakang z=-3 hingga pintu atau tepi kaunter.
+      const front = kind === "surau" ? 1.81 : 2.125;
+      buildings.push({ ...footprint(0, (front - 3) / 2, w, front + 3), minY: 0, maxY: stall ? 2.54 : 3.34 });
+      for (const side of [-1, 1]) props.push(footprint(side * (w / 2 - 0.14), 2.93, 0.19, 0.19));
+    }
+  }
+  return { buildings, props };
+}
+
 export function furnishLot(kind: (typeof neighbourhoods)[number][2], paint: (g: BufferGeometry, c: string) => void) {
   const cream = "#e5ddc5";
   const iron = "#475853";
@@ -25,8 +52,8 @@ export function furnishLot(kind: (typeof neighbourhoods)[number][2], paint: (g: 
   function box(x: number, y: number, z: number, w: number, h: number, d: number, c: string, angle = 0) {
     paint(new BoxGeometry(w, h, d).rotateZ(angle).translate(x, y, z), c);
   }
-  for (const x of [-12, -8, -4, 0, 4, 8, 12]) box(x, 0.57, -11, 0.14, 1.14, 0.14, iron);
-  for (const y of [0.35, 0.92]) box(0, y, -11, 24, 0.09, 0.08, wood);
+  for (const x of [-12, -8, -4, -1, 1, 4, 8, 12]) box(x, 0.57, -11, 0.14, 1.14, 0.14, iron);
+  for (const dx of wings) for (const y of [0.35, 0.92]) box(dx, y, -11, 11, 0.09, 0.08, wood);
   if (kind === "padang") {
     box(0, 0.018, 0, 21, 0.036, 15, "#73984f");
     for (const z of [-7, 7]) box(0, 0.043, z, 20, 0.012, 0.09, white);
