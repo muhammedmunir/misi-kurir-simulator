@@ -14,7 +14,7 @@ import {
 } from "@/world/pedestrians";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { getWorldState, playerState } from "./PlayerController";
@@ -320,6 +320,15 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
   const clock = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
+  // Hayat senarai ikut komponen, bukan penjanaan semula bahan atau tekstur.
+  // StrictMode boleh memasang semula kesan tanpa menjalankan useFrame dahulu.
+  useLayoutEffect(() => {
+    if (list.current) livePeds.current = list.current;
+    return () => {
+      if (livePeds.current === list.current) livePeds.current = [];
+    };
+  }, []);
+
   useEffect(
     () => () => {
       for (const model of models) {
@@ -327,7 +336,6 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
         model.material.dispose();
         model.texture.dispose();
       }
-      livePeds.current = [];
       blobGeometry.dispose();
       blobMaterial.dispose();
     },

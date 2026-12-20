@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057-hidup-kerjaya · 057 Gate H2: kekalkan senarai hidup semasa pemasangan semula — tests/contract/e2e/pejalan-kaki.spec.ts:80 bacaan 0 rupa selepas 20 orang pada ulangan pertama. Asingkan kesan pendaftaran daripada pembersihan grafik. Ujian desktop itu kembali lulus. Tsc, pelayan, Biome dan 1300 unit dua kali lulus. Laluan 864/864 di kedua-dua versi, galeri 82 imej sah. Gate penuh masih berjalan.
+
 - codex/057-hidup-kerjaya · 057 Gate K3–K4: pisahkan nama, pangkat dan cabaran harian — Desktop 108 lulus, 17 langkau, tests/contract/e2e/bandar-online-bajet.spec.ts:50 gagal kerana teks Demo 1 bercantum dengan pangkat. Elemen berasingan dan jarak ikut tinggi label. Pixel 7 lulus label dan landskap, tsc lulus. Gate selebihnya dan ulangan desktop menyusul.
 
 - codex/057-hidup-kerjaya · 057 Gate B0b: semak kepala, pose duduk dan semua klip penerima — src/components/3d/realistik.test.ts:77 awal gagal LOD 0/2/4 duduk, hujung kaki z=0.659 m. Laras pinggul dan pelvis, 12/12 lulus tanpa ubah had. Ukuran dan mod penuh perlu ulang dengan Vite baharu kerana HMR ketika pembetulan.
