@@ -69,16 +69,29 @@ export function streetscape(kind: string): MergedModel {
   function box(a: XYZ, size: XYZ, c: string, angle = 0) {
     paint(new BoxGeometry(...size).rotateX(angle).translate(...a), c);
   }
-  function bunch(a: XYZ, size: XYZ, hex: string, full = false) {
-    const g = full ? new SphereGeometry(1, 7, 4) : new IcosahedronGeometry(1, 0);
+  function bunch(a: XYZ, size: XYZ, hex: string, segments = 0) {
+    const g = segments ? new SphereGeometry(1, segments, 4) : new IcosahedronGeometry(1, 0);
     g.rotateY(3 * a[0]).rotateX(0.5 * Math.cos(4 * a[2]));
     const p = g.attributes.position;
     g.setAttribute("normal", p.clone());
     for (let i = 0; i < p.count; i++) {
-      const r = 1 + 0.113 * Math.sin(p.getX(i) * 4 + p.getZ(i) * 3 + a[0]);
+      const r = 1 + (segments ? 0.044 : 0.113) * Math.sin(p.getX(i) * 4 + p.getZ(i) * 3 + a[0]);
       p.setXYZ(i, p.getX(i) * r, p.getY(i) * r, p.getZ(i) * r);
     }
-    paint(g.scale(...size).translate(...a), hex, 0.78);
+    g.scale(...size).translate(...a);
+    if (segments) {
+      // Campur normal elipsoid setempat dengan normal seluruh kanopi
+      // supaya persilangan gugus tidak menghasilkan jalur gelap.
+      const n = g.attributes.normal;
+      const local = new Vector3();
+      const crown = new Vector3();
+      for (let i = 0; i < p.count; i++) {
+        crown.set(p.getX(i), (p.getY(i) - 4.02) * 2, p.getZ(i)).normalize();
+        local.fromBufferAttribute(n, i).lerp(crown, 0.44).normalize();
+        n.setXYZ(i, local.x, local.y, local.z);
+      }
+    }
+    paint(g, hex, 0.78);
   }
   if (isTree) {
     const palm = kind !== "tree-large";
@@ -108,20 +121,15 @@ export function streetscape(kind: string): MergedModel {
       }
       for (const i of [-1, 0, 1]) bunch([0.16 + i * 0.14, top - 0.12, i * 0.12], [0.162, 0.213, 0.168], "#947038");
     } else {
-      for (let i = 0; i < 8; i++) {
-        const a = 2.4 * i;
-        const x = Math.sin(a) * (1.3 + (i % 2) * 0.42);
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI / 3) * i + 0.23;
+        const x = Math.sin(a) * (1.46 + (i % 2) * 0.27);
         const z = Math.cos(a) * 1.53;
         const h = 3.51 + (i % 3) * 0.31;
         beam([0.084, top - 0.28, 0], [x, h, z], 0.139, 0.056, bark, 3);
-        bunch(
-          [x, h + 0.17, z],
-          [1.49, 1.09 + (i % 2) * 0.28, 1.56],
-          ["#477b3c", "#709747", "#588942"][i % 3],
-          i % 2 === 1,
-        );
+        bunch([x, h + 0.17, z], [1.81, 1.28 + (i % 2) * 0.23, 1.83], ["#477b3c", "#709747", "#588942"][i % 3], 8);
       }
-      bunch([0.1, 4.68, 0], [1.98, 1.05, 1.89], "#70994b");
+      bunch([0.1, 4.61, 0], [2.18, 1.14, 2.12], "#70994b", 6);
     }
   } else if (kind === "electricity-pole") {
     beam([0, 0, 0], [-0.05, 7, 0], 0.18, 0.096, "#918979", 8);
