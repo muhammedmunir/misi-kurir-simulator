@@ -1,3 +1,4 @@
+import { badges } from "@/career/missions";
 import { SOLO_START } from "@/components/3d/player/new-game-start";
 import { getWorldState, restoreWorld } from "@/components/3d/player/world-state";
 import { BULK_ZONE_IDS, bulkBatchFor, generateBulkInbound } from "@/delivery/bulk";
@@ -66,6 +67,7 @@ function fill() {
   }
   const result = dispatch(session, now);
   if (!result.ok) throw Error(result.error);
+  game.setState((s) => ({ career: { ...s.career, damaged: false } }));
   delivery.setState({ session: { ...result.session, carry: [] } });
 }
 export default function FullPanel() {
@@ -80,6 +82,7 @@ export default function FullPanel() {
   useEffect(() => {
     if (scene !== Scene.GAME || online) return;
     game.setState((s) => ({
+      career: { ...s.career, badges: [...badges], damaged: false },
       player: s.player && {
         ...s.player,
         level: 99,

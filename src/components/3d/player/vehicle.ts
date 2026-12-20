@@ -84,6 +84,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   // Move motor; the rider (and camera target) moves with it
   const { x: prevX, z: prevZ } = motor;
   // Jangan lepasi pusat pagar nipis dalam satu langkah pada kelajuan tinggi.
+  let collision = false;
   const travel = motor.speed * dt;
   const steps = Math.max(1, Math.ceil(Math.abs(travel) / MOTOR_RADIUS));
   for (let i = 0; i < steps; i++) {
@@ -91,6 +92,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
     motor.z += (Math.cos(motor.heading) * travel) / steps;
     const solved = carLike ? resolveCar(motor, COLLIDERS, carBodyOf) : resolveCircle(motor, MOTOR_RADIUS, COLLIDERS);
     if (solved.hit) {
+      collision = true;
       motor.x = solved.x;
       motor.z = solved.z;
       motor.speed *= 0.5;
@@ -110,6 +112,12 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
     }
     motor.speed *= 0.2;
   }
+  if (
+    (collision || hitCar.hit) &&
+    useDeliveryStore.getState().session.phase === "delivering" &&
+    !useGameStateStore.getState().career.damaged
+  )
+    useGameStateStore.setState((state) => ({ career: { ...state.career, damaged: true } }));
   s.pos.set(motor.x, MOTOR_Y, motor.z);
 
   const metres = Math.hypot(motor.x - prevX, motor.z - prevZ);
