@@ -1,4 +1,5 @@
 ﻿import { mkdir, writeFile } from "node:fs/promises";
+import { Worker, isMainThread, workerData } from "node:worker_threads";
 import { MeshoptSimplifier } from "meshoptimizer";
 import * as T from "three";
 import { GLTFExporter } from "three/addons/exporters/GLTFExporter.js";
@@ -53,13 +54,14 @@ function animate(rig, name) {
 
 function simplify(g) {
   // compactMesh rewrites only Uint32 indices in place in meshoptimizer 0.18.
-  const [indices] = MeshoptSimplifier.simplify(
+  const [indices, error] = MeshoptSimplifier.simplify(
     new Uint32Array(g.index.array),
     g.attributes.position.array,
     3,
     2700 * 3,
     0.05,
   );
+  if (error > 0.01) throw Error("Ralat LOD terlalu besar: " + error);
   const [remap, count] = MeshoptSimplifier.compactMesh(indices);
   for (const [key, attr] of Object.entries(g.attributes)) {
     const size = attr.itemSize;
@@ -97,8 +99,17 @@ async function exportModel(name, id, lod = false) {
   if (tris > (lod ? 3000 : 8000) || data.byteLength > 600000) throw Error(name);
   await writeFile(new URL(`${name}.glb`, dir), new Uint8Array(data));
 }
-await exportModel("courier", 0);
-await exportModel("courier-f", 3);
-await exportModel("receiver-f", 1);
-await exportModel("receiver-m", 2);
-for (const id of styles.keys()) await exportModel(`ped-${id}`, id, true);
+if (isMainThread) {
+  await exportModel("courier", 0);
+  await exportModel("courier-f", 3);
+  await exportModel("receiver-f", 1);
+  await exportModel("receiver-m", 2);
+  // Meshoptimizer 0.18.1 menghasilkan indeks berbeza apabila keadaan WASM
+  // dikongsi antara rupa (ralat Aina 0.04961 berbanding 0.00351 secara tunggal).
+  for (const id of styles.keys())
+    await new Promise((resolve, reject) => {
+      const worker = new Worker(new URL(import.meta.url), { workerData: id });
+      worker.once("error", reject);
+      worker.once("exit", (code) => (code ? reject(Error("LOD " + id)) : resolve()));
+    });
+} else await exportModel(`ped-${workerData}`, workerData, true);

@@ -32,6 +32,16 @@ const CAMERA_PADDING = 0.3;
 export function cameraObstacles(layer: "city" | "lots" = "city"): Aabb[] {
   // Lot tergabung dalam tanah dan tidak mempunyai indeks instans untuk dipudarkan.
   if (layer === "lots") return lotObstacles().buildings;
+  const boxes = buildingObstacles();
+  for (const p of blockPlacements()) {
+    if (p.solid && p.h >= 2) boxes.push({ ...placementFootprint(p), minY: 0, maxY: p.h });
+  }
+
+  return boxes;
+}
+
+/** Awalan indeks sebelum lot blok, termasuk kilang industri. */
+export function buildingObstacles() {
   const boxes: Aabb[] = [];
 
   for (const b of buildingLayout()) {
@@ -60,10 +70,6 @@ export function cameraObstacles(layer: "city" | "lots" = "city"): Aabb[] {
       minZ: lot.z - depth / 2,
       maxZ: lot.z + depth / 2,
     });
-  }
-
-  for (const p of blockPlacements()) {
-    if (p.solid && p.h >= 2) boxes.push({ ...placementFootprint(p), minY: 0, maxY: p.h });
   }
 
   return boxes;

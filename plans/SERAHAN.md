@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057-hidup-kerjaya · 057 B0a-b: selaraskan indeks lot dan asingkan penjanaan LOD NPC — Asas master 6908d4b. Tiga kilang tertinggal dalam indeks blok. Pandang +Z dari pemain (-50.1,117.9), kamera (-50.1,3,109.9) menyorok lot 49 dan bukannya 46. Aina rosak sebelum compactMesh selepas turutan 0,1,2,3. Luas kepala y>1.5 berubah 0.164 ke 0.425 m² apabila WASM diasingkan. Kamera (1.65,1.28,-60) ke (5.2,0.93,-60). 11 ujian lulus. Bukti .playwright-mcp/codex/057/ B0a dan pudar-0,4. B0c seterusnya.
+
 - P5b akhir — SIAP pada codex/055g-polish. Kod akhir 3bf7500. Tiada merge, push atau telefon fizikal. Rujuk [laporan dan arahan](PENAMAT-CODEX.md) dan bukti tempatan .playwright-mcp/codex/penamat-P1/ hingga penamat-P5/. tsc, server, Biome, unit 1270/1270 dua kali. Knip kod 1 kekal 2/1/11/5/12. Desktop awal 105 lulus, 4 gagal, 17 langkau. tests/contract/e2e/pejalan-kaki.spec.ts:106 menerima 22 melebihi 8, simpanan-baru.spec.ts:118,138,155 menerima data stor berlainan selepas muat semula panas Vite. Ulangan penuh pelayan baharu 109 lulus, 0 gagal, 17 langkau. Pixel 7 94 lulus, 0 gagal, 32 langkau. Pages lulus, produksi 1/1 setiap profil, online tempatan 11/11.
 
 - P5b awal — tsc, server dan Biome lulus. Dua larian unit awal 1265/1270. src/__contract__/011-pencahayaan.test.ts:39 memerlukan rgba(12, 14, 20, 0.84) pada kad HUD. src/components/3d/vehicle-geometry.test.ts:49 gagal empat model kerana julat akhir penimbal kini pintu. Pulih warna kad dan letak stereng terakhir, 24/24 ujian terpilih lulus. Knip 2/1/11/5/12. Lihat keputusan akhir di atas.

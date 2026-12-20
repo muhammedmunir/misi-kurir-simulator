@@ -52,6 +52,25 @@ for (let i = 0; i < LOOK_COUNT; i++) {
     const { positions, vertexCount, clips } = bakePedestrian(scene, animations, height);
     expect(positions.every(Number.isFinite)).toBe(true);
     const stride = 3 * vertexCount;
+    // Kotak sahaja tidak mengesan segi tiga terlipat di dalam badan.
+    const triangle = new T.Triangle();
+    let area = 0;
+    for (let j = 0; j < index.count; j += 3)
+      area += triangle
+        .setFromAttributeAndIndices(
+          attributes.position as T.BufferAttribute,
+          index.getX(j),
+          index.getX(j + 1),
+          index.getX(j + 2),
+        )
+        .getArea();
+    expect(area).toBeGreaterThan(2.6);
+    for (let f = 0; f < clips.idle.frames + clips.walk.frames; f++) {
+      const box = new T.Box3().setFromArray(positions.subarray(f * stride, (f + 1) * stride));
+      expect(
+        new T.Box3(new T.Vector3(-0.45, -0.09, -0.6), new T.Vector3(0.45, height + 0.001, 0.65)).containsBox(box),
+      ).toBe(true);
+    }
     const { start, frames } = clips.walk;
     let swing = 0;
     for (let frame = start; frame < start + frames; frame++) {

@@ -1,18 +1,16 @@
-import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { CanvasTexture, type InstancedMesh, Object3D, SRGBColorSpace } from "three";
 import { PlacementModels, batchPlacements } from "./PlacementModels";
+import { buildingObstacles } from "./camera-collision";
 import { blockPlacements, streetProps } from "./city-blocks";
-import { buildingLayout } from "./city-layout";
 import { edgePlacements } from "./edge-placements";
 import { neighbourhoods } from "./neighbourhood";
 
-const addressCount = DELIVERY_ZONES.filter((zone) => zone.type === "delivery" && zone.lot).length;
 const placements = blockPlacements();
 // Objek tanpa indeks pelutsinaran di hujung senarai berkongsi instans pokok dan papan jalan.
-const data = batchPlacements(
+export const cityBatches = batchPlacements(
   [...placements, ...streetProps(), ...edgePlacements()],
-  buildingLayout().length + addressCount,
+  buildingObstacles().length,
 );
 const storefronts = neighbourhoods.flatMap(([x, z, kind]) =>
   kind === "gerai" || kind === "kedai"
@@ -75,7 +73,7 @@ function ShopSigns({ text }: { text: keyof typeof signs }) {
 export function CityBlocks() {
   return (
     <>
-      <PlacementModels data={data} />
+      <PlacementModels data={cityBatches} />
       <ShopSigns text="Kedai Runcit" />
       <ShopSigns text="Gerai Minuman" />
     </>
