@@ -1494,3 +1494,25 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
     padding-block: 2px;
   }
 }
+
+.promotion {
+  position: fixed;
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  white-space: pre-line;
+  text-align: center;
+  line-height: 1.6;
+  width: min(90vw, 440px);
+  background: var(--color-bg);
+  color: var(--color-text);
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  pointer-events: none;
+}
+.promotion::first-line {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-success);
+}

@@ -11,7 +11,7 @@ import { useSceneStore } from "@/store/game";
 import { useGameStateStore as game } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
 import { VEHICLE_CATALOG, modelOf } from "@/vehicles/catalog";
-import { generateInbound, inboundBatchFor } from "@/warehouse/warehouse-logic";
+import { dispatch, generateInbound, inboundBatchFor, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
 import { isRaining } from "@/world/daytime";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { useEffect } from "react";
@@ -49,13 +49,24 @@ function fill() {
             now,
             100,
           );
-  const cargo = packets.map((p) => ({
+  const share = (limit: number, i: number) =>
+    Math.floor((limit * (i + 1)) / packets.length) - Math.floor((limit * i) / packets.length);
+  const inbound = packets.map((p, i) => ({
     ...p,
-    status: "out_for_delivery" as const,
-    weight: model.cargo.maxWeight / packets.length,
-    volume: model.cargo.maxVolume / packets.length,
+    weight: share(model.cargo.maxWeight, i),
+    volume: share(model.cargo.maxVolume, i),
   }));
-  delivery.setState({ session: { ...createSession(), phase: "delivering", targets, cargo } });
+  let session = { ...createSession(), inbound, targets };
+  for (const p of inbound) {
+    const scan = scanPacket(session, p.id, now);
+    if (!scan.ok) throw Error(scan.error);
+    const load = loadOntoVehicle(scan.session, p.id, model.cargo, deps.createId, now, model.kind);
+    if (!load.ok) throw Error(load.error);
+    session = load.session;
+  }
+  const result = dispatch(session, now);
+  if (!result.ok) throw Error(result.error);
+  delivery.setState({ session: { ...result.session, carry: [] } });
 }
 export default function FullPanel() {
   const scene = useSceneStore((s) => s.currentScene);
@@ -72,6 +83,7 @@ export default function FullPanel() {
       player: s.player && {
         ...s.player,
         level: 99,
+        unlockedAreas: ["bandar", "perumahan", "pasar", "industri"],
         xp: 0,
         xpToNext: Math.floor(100 * 1.3 ** 98),
         reputation: 100,

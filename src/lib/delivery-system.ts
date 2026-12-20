@@ -1,3 +1,4 @@
+import { basePay } from "@/career/ranks";
 import { BULK_ZONE_IDS, generateBulkInbound, isBulk } from "@/delivery/bulk";
 import { type CustomerMood, rollCustomer } from "@/delivery/customer";
 import { rewardWithBonuses } from "@/delivery/express";
@@ -201,6 +202,7 @@ export function interact(
     dock?: { x: number; z: number; speed: number; heading?: number };
     nextCustomer?: CustomerMood;
     reputation?: number;
+    grade?: number;
   },
 ): { result: DeliveryResult; session: DeliverySession } {
   // Default: no context = onFoot is false (not inferred from zone type).
@@ -290,10 +292,13 @@ export function interact(
       let xpReward = 0;
       const cargo = session.cargo.map((p) => {
         if (!ids.has(p.id)) return p;
-        reward += rewardWithBonuses(PALLET_REWARD_MIN + deps.rng() * (PALLET_REWARD_MAX - PALLET_REWARD_MIN), {
-          express: null,
-          reputation: ctx.reputation ?? 0,
-        });
+        reward += rewardWithBonuses(
+          basePay(PALLET_REWARD_MIN + deps.rng() * (PALLET_REWARD_MAX - PALLET_REWARD_MIN), ctx.grade),
+          {
+            express: null,
+            reputation: ctx.reputation ?? 0,
+          },
+        );
         xpReward += 120 + Math.floor(deps.rng() * 60);
         return transition(p, "delivered", "Palet dipunggah di dok kilang", now, {
           inOpenManifest: isCarrying(session.manifest, p.id),

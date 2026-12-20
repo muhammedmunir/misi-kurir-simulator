@@ -1,3 +1,4 @@
+import { rank } from "@/career/ranks";
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
 import { bulkBatchFor } from "@/delivery/bulk";
 import { stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
@@ -197,6 +198,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         palletBatch: online ? 0 : palletBatchFor(activeModel),
         nextCustomer: online ? "home" : nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
+        grade: rank(useGameStateStore.getState().player),
       });
       if (online) return interactOnline(s, session, result);
       if (result.action === "deliver") {
@@ -303,7 +305,14 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (useOnlineWorld.getState().active) return confirmHandoverOnline();
       const before = get().session;
       const reputation = useGameStateStore.getState().player?.reputation;
-      const { result, session } = completeHandover(before, now, get().deps, reputation);
+      const { result, session } = completeHandover(
+        before,
+        now,
+        get().deps,
+        reputation,
+        undefined,
+        rank(useGameStateStore.getState().player),
+      );
       if (result.action === "deliver") {
         const { delta, onTime } = deliveryCredit(before, session, now);
         const game = useGameStateStore.getState();

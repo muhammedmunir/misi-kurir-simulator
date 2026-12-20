@@ -1,3 +1,4 @@
+import { Promotion } from "@/career/Promotion";
 import { reputationStars } from "@/career/reputation";
 import { HandoverPanel } from "@/delivery/HandoverPanel";
 import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
@@ -354,6 +355,7 @@ function SoloHUD() {
         </output>
       )}
 
+      <Promotion />
       <output className="mission-notice">{missionNotice?.text}</output>
 
       {/* Bottom */}

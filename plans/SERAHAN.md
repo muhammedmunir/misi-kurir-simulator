@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057-hidup-kerjaya · 057 K1: lima pangkat dan kadar bayaran asas — 10 ujian dan tsc lulus. Bonus pangkat solo 0/5/10/15/25%, termasuk palet. Mod DEV kini melalui imbas, muat dan berlepas untuk membina manifest sebenar. K2 seterusnya.
+
 - codex/057-hidup-kerjaya · 057 H3: trafik berisyarat, angin, kawanan burung dan orbit kamera — 77 ujian trafik dan pejalan, 84 ujian geometri dan orbit lulus. Tsc lulus. Bingkai sebelum/selepas H1-H3 0–5 di .playwright-mcp/codex/057/. H3 simpang tidak menjamin kereta melalui kamera. K1 seterusnya.
 
 - codex/057-hidup-kerjaya · 057 H2: lengkung langkah, bangku, perbualan dan reaksi penerima — 53 ujian pejalan dan 14 ujian watak/penerima lulus. src/__contract__/054a-pejalan-kaki.test.ts:223 benih 13 mula gagal berjalan mengiring. Asingkan arah muka daripada arah gerak. Tsc lulus. H3 seterusnya.
