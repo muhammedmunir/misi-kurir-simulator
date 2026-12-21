@@ -1,6 +1,6 @@
 # 057c | Inventori visual dunia
 
-Cabang codex/057c-kemasan. Senarai di bawah memadankan 1535 penempatan daripada fungsi susun atur dengan model dan koordinatnya. Objek tambahan dalam komponen, termasuk kelengkapan bangunan dan objek bergerak, disenaraikan berasingan. Satu gambar mewakili model yang sama pada banyak lokasi.
+Cabang codex/057c-kemasan. Senarai di bawah memadankan 1535 penempatan daripada fungsi susun atur dengan model dan koordinatnya. Objek tambahan dalam komponen, termasuk kelengkapan bangunan dan objek bergerak, disenaraikan berasingan. [Sudut tambahan](../.playwright-mcp/codex/057c/akhir/tambahan.json) menggantikan sudut yang terlindung. Satu gambar mewakili model yang sama pada banyak lokasi.
 
 Gambar diambil daripada kanvas permainan 896 x 504 dengan kedudukan kamera pembangun tetap, sasaran kira-kira 5 hingga 10 m dari permukaan hadapan. Jarak ke pusat bangunan besar boleh lebih jauh. Langit, latar, zarah dan watak bergerak tidak mempunyai jarak tetap. GIF dalam laporan menggunakan kamera ikut pemain. Fail bukti kekal setempat dan tidak termasuk dalam Git.
 
@@ -332,10 +332,21 @@ Fail relatif kepada src/components/3d kecuali laluan bermula dengan src/. Baris 
 | Petunjuk interaksi | InteractionPrompt.tsx:7 | Kod | [siang](../.playwright-mcp/codex/057c/akhir/penerima-780.jpg) | Baik sebagai kesan atau petunjuk. Bingkai menunjukkan kawasan, keadaan aktif berubah. |
 | Kompas | HUD3D.tsx:7 | Kod | [siang](../.playwright-mcp/codex/057c/akhir/simpang-780.jpg) [malam](../.playwright-mcp/codex/057c/akhir/simpang-1380.jpg) | Baik sebagai kesan atau petunjuk. Bingkai menunjukkan kawasan, keadaan aktif berubah. |
 
-### Objek bersyarat tanpa foto khusus
+## Pemain jauh dan hujan
 
-- RemotePlayers.tsx:20 Pemain online berjalan, basikal, motor, kereta, van, lori, nama, gred dan penanda jarak jauh. Kod dan GLB. Dibaiki, pose penunggang kekal statik kerana data rangkaian terhad.
-- Rain.tsx:22 Hujan dijana kod. Sesi audit cuaca cerah.
+| Objek | Fail dan baris | Asal | Foto | Penilaian |
+|---|---|---|---|---|
+| Pemain online kaki | RemotePlayers.tsx:20 | GLB kod | [siang](../.playwright-mcp/codex/057c/akhir/online-kaki-780.jpg) | Dibaiki. Pose penunggang tetap, cermin kabin gelap. |
+| Pemain online basikal | RemotePlayers.tsx:20 | Kod | [siang](../.playwright-mcp/codex/057c/akhir/online-basikal-780.jpg) | Dibaiki. Pose penunggang tetap, cermin kabin gelap. |
+| Pemain online motor | RemotePlayers.tsx:20 | Kod | [siang](../.playwright-mcp/codex/057c/akhir/online-motor-780.jpg) | Dibaiki. Pose penunggang tetap, cermin kabin gelap. |
+| Pemain online kereta | RemotePlayers.tsx:20 | Kod | [siang](../.playwright-mcp/codex/057c/akhir/online-kereta-780.jpg) | Dibaiki. Pose penunggang tetap, cermin kabin gelap. |
+| Pemain online van | RemotePlayers.tsx:20 | Kod | [siang](../.playwright-mcp/codex/057c/akhir/online-van-780.jpg) | Dibaiki. Pose penunggang tetap, cermin kabin gelap. |
+| Pemain online lori | RemotePlayers.tsx:20 | Kod | [siang](../.playwright-mcp/codex/057c/akhir/online-lori-780.jpg) | Dibaiki. Pose penunggang tetap, cermin kabin gelap. |
+| Hujan | Rain.tsx:22 | Kod | [siang](../.playwright-mcp/codex/057c/akhir/hujan-780.jpg) | Baik |
+
+### Petunjuk dan kesan tanpa foto khusus
+
+- RemotePlayers.tsx:88 Nama, gred dan penanda jarak jauh. Teks DOM tersembunyi semasa rakaman. Tujuh pemain demo melalui laluan snap yang sama.
 - NightBloom.tsx:16 Pendar cahaya malam dijana kod. Kesan bergantung pada tetapan.
 
 ## Lokasi setiap instans dalam susun atur

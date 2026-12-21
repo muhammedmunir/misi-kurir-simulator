@@ -207,7 +207,8 @@ export function PlayerController() {
         <group name="motor">
           {car ? (
             <Suspense fallback={null}>
-              <PlayerCar />
+              {/* Bina semula bahan agar shader pintu merujuk engsel dan tempat duduk model aktif. */}
+              <PlayerCar key={activeId} />
             </Suspense>
           ) : bicycle ? (
             <Bicycle mini={characterSet === "mini"} />
