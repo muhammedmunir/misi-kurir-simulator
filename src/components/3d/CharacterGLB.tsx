@@ -15,6 +15,7 @@ import {
   characterUrl,
   useCharacterSet,
 } from "./character-style";
+import { clothMaps } from "./cloth-maps";
 
 export { CHARACTER_URL, type CharacterKey, type Clip };
 
@@ -230,6 +231,13 @@ function CharacterInstance({
       }
       if (getOpacity)
         m.material = Array.isArray(m.material) ? m.material.map((mat) => mat.clone()) : m.material.clone();
+      if (set === "realistik" && m.material instanceof THREE.MeshStandardMaterial) {
+        const maps = clothMaps();
+        m.material.normalMap = maps.normal;
+        m.material.roughnessMap = maps.roughness;
+        m.material.roughness = 1;
+        m.material.metalness = 0;
+      }
     });
     return c;
   }, [scene, clips, model, set, miniCourier, realisticCourier, appearance, noShadow, getOpacity]);

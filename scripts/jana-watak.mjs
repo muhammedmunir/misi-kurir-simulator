@@ -78,6 +78,10 @@ function animate(rig, name, style) {
         elbow.rotation.x = name === "take" ? -0.68 : -1.13;
       }
       if (name === "drive") {
+        const fingers = bones.find(b=>b.name === "fingers"+s);
+        const tips = bones.find(b=>b.name === "tips"+s);
+        fingers.rotation.z = -s * 1.15;
+        tips.rotation.z = -s * 1.24;
         thigh.rotation.x = -1.46;
         knee.rotation.x = 1.12;
         ankle.rotation.x = 0.34;

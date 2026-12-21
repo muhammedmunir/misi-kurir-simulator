@@ -36,20 +36,25 @@ export function buildCharacter(id, withBike = false) {
     g.deleteAttribute("uv");
     const pos = g.attributes.position;
     const colors = [];
+    const uv = [];
+    const fabric = c === shirt || c === denim || c === dark || c === trim || c === 0xb97558;
     const idx = [];
     const wt = [];
     const color = new T.Color(c);
     for (let i = 0; i < pos.count; i++) {
       colors.push(...color.toArray());
       if (batch === 0) {
+        // Reserve the right quarter for skin and hard accessories.
+        uv.push(fabric ? 0.375 + pos.getX(i) + pos.getZ(i)*0.13 : c === skin ? 0.84 : 0.96, pos.getY(i)/1.8);
         // Positive widths favour the parent above the pivot, negative below.
-        const f = blend ? T.MathUtils.clamp(0.5 + (pos.getY(i) - hinge) / blend, 0, 1) : 0;
+        const f = blend ? T.MathUtils.smoothstep(0.5 + (pos.getY(i) - hinge) / (blend * 1.32), 0, 1) : 0;
         idx.push(joint, Math.max(0, parent), 0, 0);
         wt.push(1 - f, f, 0, 0);
       }
     }
     g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     if (!batch) {
+      g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
       g.setAttribute("skinIndex", new T.Uint16BufferAttribute(idx, 4));
       g.setAttribute("skinWeight", new T.Float32BufferAttribute(wt, 4));
     }
@@ -279,6 +284,7 @@ export function buildCharacter(id, withBike = false) {
       },
     );
     if (bun) {
+      for (const s of [-1,1]) bar(0x392b27,[s*0.083,1.671,0.043],[s*0.059,1.724,-0.064],0.006,6,0.012);
       oval(hair, 0, 1.705, -0.111, 0.071, 0.062, 0.063, 14, 8);
       for (const side of [-1, 1])
         bar(hair, [side * 0.076, 1.665, 0.046], [side * 0.081, 1.594, 0.035], 0.012, 7, 0.003);
@@ -295,7 +301,7 @@ export function buildCharacter(id, withBike = false) {
             .scale(0.066 - i * 0.006, 0.025, 0.028)
             .rotateZ(0.32)
             .translate(-0.024 + i * 0.013, 1.707 + i * 0.007, 0.084 - i * 0.006),
-          hair,
+          i % 2 ? 0x392b27 : hair,
         );
     }
   }
@@ -303,12 +309,12 @@ export function buildCharacter(id, withBike = false) {
     skin,
     [
       [1.591, 0.017, 0.012, 0.115],
-      [1.6, 0.016, 0.016, 0.118],
+      [1.6, 0.016, 0.017, 0.12],
       [1.636, 0.008, 0.008, 0.106],
     ],
     8,
   );
-  oval(female ? 0xa14d49 : 0x87493f, 0, 1.562, 0.111, 0.018, 0.003, 0.003);
+  oval(female ? 0xa14d49 : 0x87493f, 0, 1.562, 0.111, 0.021, 0.0038, 0.0034);
   const limbs = [];
   for (const s of [-1, 1]) {
     if (!covered) oval(skin, s * 0.084, 1.609, 0.004, 0.014, 0.026, 0.016);
@@ -317,12 +323,12 @@ export function buildCharacter(id, withBike = false) {
         .scale(0.016, 0.006, 0.0045)
         .rotateY(s * 0.43)
         .translate(s * 0.034, 1.624, 0.102),
-      0xdac5af,
+      0xebd9c4,
     );
     bar(hair, [s * 0.02, 1.627, 0.108], [s * 0.05, 1.628, 0.095], 0.0015, 5);
-    oval(hair, s * 0.034, 1.624, 0.106, 0.0054, 0.0054, 0.003);
-    oval(white, s * 0.034 - 0.001, 1.626, 0.109, 0.0013, 0.0013, 0.001, 5, 3);
-    bar(hair, [s * 0.015, 1.644, 0.109], [s * 0.041, 1.648, 0.101], female ? 0.0026 : 0.0035);
+    oval(hair, s * 0.034, 1.624, 0.106, 0.0061, 0.0061, 0.0038);
+    oval(white, s * 0.034 - 0.001, 1.626, 0.109, 0.0019, 0.0019, 0.0015, 5, 3);
+    bar(hair, [s * 0.015, 1.644, 0.109], [s * 0.041, 1.648, 0.101], female ? 0.0032 : 0.004);
     bar(hair, [s * 0.041, 1.648, 0.101], [s * 0.056, 1.644, 0.091], 0.003, 6, 0.001);
     bar(0x703933, [0, 1.565, 0.113], [s * 0.024, 1.568, 0.107], 0.002, 6, 0.001);
   }
@@ -344,6 +350,7 @@ export function buildCharacter(id, withBike = false) {
         [1.423, 0.014, 0.016, 0, s * 0.16],
       ],
       16,
+      0.145,
     );
     bands(sleeve, 16, [0, 1], trim);
     const cloth = covered || id === 5;
@@ -361,7 +368,7 @@ export function buildCharacter(id, withBike = false) {
         [1.18, 0.051, 0.054, 0, x],
       ],
       12,
-      0.09,
+      0.114,
     );
     if (cloth) bands(forearm, 12, [0, 1], shirt);
     if (s < 0) bar(shoe, [x, 0.814, 0.046], [x, 0.842, 0.04], 0.036, 10);
@@ -376,7 +383,7 @@ export function buildCharacter(id, withBike = false) {
         [0.813, 0.02, 0.026, 0.046, x],
       ],
       12,
-      0.042,
+      0.055,
     );
     const thumb = bone(`thumb${s}`, [x, 0.769, 0.073], wrist);
     form(
@@ -405,7 +412,7 @@ export function buildCharacter(id, withBike = false) {
           [0.716, 0.012, 0.011, z, x],
         ],
         8,
-        0.025,
+        0.04,
       );
     }
     const a = s * 0.087;
@@ -432,7 +439,7 @@ export function buildCharacter(id, withBike = false) {
         [1.016, width - 0.018, depth - 0.008],
       ],
       n,
-      0.12,
+      0.15,
       (p, j, t) => {
         if (j < 11) return;
         const u = ((s === 1 ? t : -t) + Math.PI * 2) % (2 * Math.PI);
@@ -655,7 +662,8 @@ export function buildCharacter(id, withBike = false) {
     for (const { s, arm, elbow, wrist, thumb, fingers, tips, thigh, knee, ankle } of limbs) {
       for (const joint of [arm, elbow, wrist, thumb, thigh, knee, ankle]) joint.rotation.set(0, 0, 0);
       wrist.rotation.y = s * 0.42;
-      fingers.rotation.z = -s * (running ? 1.02 : 0.24);
+      thumb.rotation.y = -s * (running ? 0.41 : 0.15);
+      fingers.rotation.z = -s * (running ? 1.02 : 0.29);
       tips.rotation.z = -s * (running ? 1.1 : 0.32);
       const p = phase + (s < 0 ? Math.PI : 0);
       const lift = Math.max(0, Math.cos(p - 0.15));
