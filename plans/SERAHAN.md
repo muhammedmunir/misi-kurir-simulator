@@ -131,6 +131,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. SIAP. L1 ca68647, L2 da19eac, L3 d25e92e. Unit 1292 dua kali, desktop akhir 109/0/17, Pixel 94/0/32, Pages 2/2, online 11/11. Knip kekal 2/1/11/5/12. Rujuk audit dan keputusan 057a di bawah. Tiada merge atau push. |
 | 31 | 057 B0 pepijat rumah hilang/NPC rosak + mod ujian DEV, H1–H3 dunia hidup, K1–K4 kerjaya (Codex) | SIAP bb444dc. Disemak perancang 2026-12-21 (kontrak tidak berubah, tsc lulus, kontrak 668/668). Merge 11bb357. |
 | 32 | 057b realisme gerak, naik kenderaan dan model (Codex) | GATE SELESAI DENGAN HAD. Cabang codex/057b-realisme dari df42a3c. Lihat [laporan](LAPORAN-057b.md) dan [audit](AUDIT-057b.md). Menunggu semakan. |
+| 33 | 057c naik kenderaan berkoreografi, kilang, sisa chibi, inventori dunia (Codex) | BELUM. plans/057c-naik-kilang-chibi.md. Cabang codex/057c-kemasan dari codex/057b-realisme. Kontrak 031 dinaikkan kepada 2.2 s oleh perancang. |
 
 ### 055G - kemasan selepas semakan
 

@@ -1,0 +1,70 @@
+# Pelan 057c: naik kenderaan, kilang dan sisa chibi
+
+**Status: BELUM** · Urutan: A → B → C → D → gate · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057c-kemasan` dari `codex/057b-realisme`
+
+Pemilik (2026-12-21) selepas 057b: cara naik kenderaan masih pelik, kilang di hujung masih kotak, dan masih ada watak chibi.
+
+Syarat 057b kekal: PANDUAN-GAYA, aset dijana kod tanpa muat turun, bajet draw call (pixel-7 ≤ 80, desktop ≤ 110), masa bingkai ≤ +10% berbanding `df42a3c`, tiada ujian telefon fizikal.
+
+## A: naik dan turun kenderaan
+
+Punca yang ditemui perancang:
+
+- `src/components/3d/player/transition.ts` (`stepTransition`) menggerakkan seluruh badan dengan `lerpVectors` dari sisi ke tempat duduk. Badan meluncur, bukan dibawa oleh langkah kaki. Dalam `pasangan/gen-2-matic-naik-*.jpg`, pandangan depan menunjukkan watak mencangkung di udara di sebelah motor.
+- Kontrak 031 mengehadkan tempoh kepada 0.9 s. Perancang sudah menaikkan had kepada 2.2 s.
+
+Kerja: ganti lerp dengan koreografi berfasa. Setiap fasa menetapkan kaki yang menapak, sasaran tangan dan laluan pelvis. Pelvis bergerak kerana kaki tumpuan menolak badan.
+
+Dua roda, 1.4–1.8 s:
+
+1. Berjalan ke sisi dengan klip jalan sebenar, kemudian berhenti dan menghadap motor.
+2. Tangan memegang hendal. Berat beralih ke kaki tumpuan yang rata di tanah.
+3. Kaki sebelah lagi dihayun melepasi pelana; badan condong ke hadapan sebagai imbangan. Skuter dengan lantai rata: kaki melangkah melalui ruang depan.
+4. Pelvis turun ke pelana, kaki kedua menapak di tanah, kemudian naik ke pemijak apabila bergerak.
+
+Kabin, 1.8–2.2 s:
+
+1. Tangan mencapai pemegang pintu sebelum pintu mula terbuka.
+2. Kaki dalam masuk dahulu, punggung duduk, kepala tunduk di bawah bumbung, kaki kedua ditarik masuk.
+3. Tangan menarik pintu tertutup, kemudian ke stereng. Lori: naik melalui anak tangga dengan tangan pada pemegang.
+
+Turun ialah koreografi tersendiri, bukan rakaman songsang yang nampak terbalik.
+
+Ujian (30 Hz dan 60 Hz):
+
+- Kaki tumpuan bergelincir ≤ 2 cm. Sekurang-kurangnya satu kaki menapak, atau pelvis disokong tempat duduk, pada setiap sampel.
+- Tapak kaki tidak terapung semasa fasa tumpuan (≤ 2 cm dari tanah, pemijak atau lantai kabin).
+- Pintu tidak bergerak sebelum tangan berada ≤ 5 cm dari pemegangnya.
+- Tiada bucu badan menembusi badan kenderaan.
+- Had 10 cm antara bingkai pada pelvis kekal; buku lali diukur sebagai kelajuan (≤ 6 m/s), bukan jarak antara bingkai.
+
+## B: kilang
+
+`src/components/3d/WorldEdges.tsx` melukis tiga kilang sebagai satu `box(20, 7, 12)` dengan bumbung leper dan pintu. Pelan 055 dan 057b tidak menyebut kilang, jadi ia tertinggal.
+
+- Tiga kilang berlainan bentuk: papan (bumbung gigi gergaji, susunan kayu), gudang sejuk (panel berpenebat, unit penyejuk, dok berpelindung), tekstil (bumbung berjongkong, tingkap jalur, menara tangki).
+- Dinding zink beralun, bumbung cerun dengan cucur dan talang air, tingkap, pintu pejabat, papan nama, lampu, paip, pengudara bumbung, dok berperingkat dengan bampar getah.
+- Halaman: tanda jalan, palet, tong, pondok pengawal, pagar yang munasabah.
+- Sama kualiti dari semua sisi yang boleh dilihat. Jejak pelanggar `FACTORY_BODY`, petak parkir dan titik punggah tidak berubah.
+
+## C: sisa chibi
+
+- `src/components/3d/FactoryWorkers.tsx:18` menetapkan `characterSet="mini"`. Tukar kepada set realistik dengan pakaian pekerja (vest, topi keselamatan) dan klip rehat hidup. Kemas kini `FactoryWorkers.test.tsx`.
+- Periksa semua `CharacterGLB`, instans pejalan kaki, pemain online, penerima, skrin pilih watak dan pekerja gudang. Set mini hanya boleh muncul melalui `?watak=mini`.
+- Ujian regresi: pada tetapan lalai, tiada permintaan rangkaian ke `mini-characters` atau `quaternius` selepas mengunjungi semua zon dan ketiga-tiga kilang dengan lori dan palet.
+- Jika realistik gagal dimuat, sandaran tidak boleh chibi secara senyap; laporkan apa yang berlaku sekarang.
+
+## D: inventori seluruh dunia
+
+Supaya tiada lagi benda yang tertinggal, senaraikan **setiap** objek yang boleh dilihat dalam `plans/AUDIT-057c.md`: nama, fail:baris, asal geometri (kod, Kenney, kotak), gambar pada jarak 5–10 m dari kamera permainan, dan penilaian (baik / perlu dibaiki). Liputi setiap zon, gudang, pam, cas, kawasan industri, tepi dunia, latar kaki langit, gerai dan perabot jalan. Baiki semua yang masih kotak atau bergaya mainan. Nyatakan yang tidak dibaiki dan sebabnya.
+
+## Gate dan bukti
+
+- Gate penuh seperti 057b.
+- Video atau GIF **dari permainan sebenar dan kamera permainan** pada kelajuan biasa bagi naik dan turun: basikal, skuter, kapcai, motor sport, kereta, van, lori. Tambah helaian besar (watak sekurang-kurangnya 400 px tinggi) untuk menyemak kaki dan tangan.
+- Lulus angka tidak mencukupi. Tonton setiap rakaman dan tulis apa yang masih nampak pelik.
+- Bukti dalam `.playwright-mcp/codex/057c/`, laporan `plans/LAPORAN-057c.md`.
+
+## Keadaan semasa
+
+- (Codex kemas kini setiap komit.)
