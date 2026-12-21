@@ -38,6 +38,16 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057c-kemasan - 057c Gate 2 hadkan bukaan pintu pada bawah bumbung - Rakaman pertukaran model mengesahkan panel van dan lori tidak lagi menutup pintu. Had ketinggian shader kini mengikut setiap bumbung. Pages 2/2, online tempatan 11/11. Ralat pelayar awal dalam SERAHAN. Ulang gate tanpa perubahan sumber.
+
+**057c | Catatan gate pertama**
+
+- tests/contract/e2e/bandar-online-bajet.spec.ts:61, locator.click tamat masa 90000 ms ketika Keluar ke lobi. Halaman dimuat semula selepas pemformatan PlayerController semasa Vite hidup.
+- tests/contract/e2e/pejalan-kaki.spec.ts:106 membaca 22 pada waktu malam, had 8. tests/contract/e2e/simpanan-baru.spec.ts:118 dan :138 menerima nama serta wang undefined, :155 menerima 500 dan menjangka 623. Import terus ujian tidak mempunyai parameter masa. Vite menghantar gamestate.ts?t=1797824573163 kepada permainan selepas muat semula. Salinan stor berasingan disyaki. Bukti vite-hmr.txt dalam folder 057c.
+- tests/e2e/kenderaan.spec.ts:202, kapcai desktop kehabisan minyak mencapai -25.051 m dalam 15000 ms, syarat melebihi -25. tests/e2e/ekonomi-skuter.spec.ts:92, Pixel masih mounting selepas 5000 ms. Punca belum disahkan, kedua-duanya bergantung kepada kadar simulasi.
+- Tiada kontrak atau had masa disunting. Ulang dua profil penuh dengan pelayan bersih.
+
+
 - codex/057c-kemasan - 057c Gate 1 ikat bahan pintu kepada model aktif dan lengkapkan bukti online - Rakaman tukar kereta ke van dan lori menunjukkan panel lama menutupi ambang. Pasang semula PlayerCar mengikut ID. Masa bingkai sebelum pembetulan ini 381.93 dan 171.11 ms. Unit 1308 lulus dua kali selepas timeout RPC awal. Semakan pelayar sedang berjalan, ulang unit dan rakaman kabin selepasnya.
 
 - codex/057c-kemasan - 057c D audit dunia dan kemaskan bangunan, kenderaan serta muatan - AUDIT-057c.md menyenaraikan 1535 penempatan dan objek komponen. 308 ujian terpilih lulus sebelum sentuhan akhir. Semakan visual mendedahkan lengan terlindung dan langkah skuter tinggi. Baiki arah siku dan ruang lantai, ulang ukuran 30 dan 60 Hz. Gate penuh menyusul.

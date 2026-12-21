@@ -487,6 +487,7 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
   }
   steer(0);
   return {
+    roofY,
     body: steering ? bakeShade(steering.geometry, true) : merge(parts),
     windows,
     wheel: roadWheel(r, player),

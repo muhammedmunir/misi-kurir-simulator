@@ -39,11 +39,12 @@ export function PlayerCar() {
   function openDoor(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0], body = false) {
     shader.uniforms.doorSide = door.side;
     shader.uniforms.seatZ = door.z;
+    shader.uniforms.doorTop = { value: car.roofY - 0.016 };
     shader.vertexShader = `${body ? "attribute float doorPanel;" : ""} varying vec3 panelPoint;\n${shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>\npanelPoint=position;${body ? "if(doorPanel>.5)panelPoint=vec3(0.);" : ""}`)}`;
-    shader.fragmentShader = `varying vec3 panelPoint; uniform float doorSide,seatZ;\n${shader.fragmentShader.replace(
+    shader.fragmentShader = `varying vec3 panelPoint; uniform float doorSide,seatZ,doorTop;\n${shader.fragmentShader.replace(
       "#include <clipping_planes_fragment>",
       `#include <clipping_planes_fragment>
-   if(panelPoint.x*doorSide>.62 && panelPoint.y>.26 && abs(panelPoint.z-seatZ-.09)<.61)discard;`,
+   if(panelPoint.x*doorSide>.62 && panelPoint.y>.26 && panelPoint.y<doorTop && abs(panelPoint.z-seatZ-.09)<.61)discard;`,
     )}`;
   }
   function compile(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
