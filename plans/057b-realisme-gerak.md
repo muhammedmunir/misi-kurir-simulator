@@ -1,6 +1,6 @@
 # Pelan 057b: realisme gerak, naik kenderaan dan model
 
-**Status: BERJALAN** · Urutan: A → B → C → D → E → F · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057b-realisme` dari `master` (selepas merge 057)
+**Status: GATE SELESAI DENGAN HAD** · Urutan: A → B → C → D → E → F · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057b-realisme` dari `master` (selepas merge 057)
 
 Pemilik (2026-12-21) selepas 057:
 
@@ -68,6 +68,8 @@ Rujukan gerak manusia dewasa (gunakan sebagai sasaran yang diukur):
 - Jujur tentang had model yang dijana kod: nyatakan perkara yang hanya boleh dicapai dengan aset luar, supaya pemilik boleh memilih.
 
 ## Keadaan semasa
+
+- codex/057b-realisme · 057b F laporan akhir dan bukti gerak — Gate 7d25790 selesai dengan had. Unit 1302 dua kali, desktop 109, Pixel 94, Pages 2, online 11 lulus. Knip kod 1 pada garis dasar. Masa bingkai −0.99% dan −9.97%. Lihat LAPORAN-057b.md dan 590 pasangan setempat. src/__contract__/031-motor-peralihan.test.ts:18–22 mengehadkan fasa naik/turun kepada 0.9 s. Anjakan buku lali 9.393 cm pada 60 Hz tetapi 18.742 cm melebihi had 10 cm pada 30 Hz. Memanjangkan fasa melanggar kontrak. Jumlah termasuk hampiri boleh melebihi 1.5 s. src/__contract__/026-gerakan.test.ts:45 menetapkan Shift ≥4.5 m/s, menghasilkan 202.25 langkah/min. Kontrak dikekalkan. Tiada merge atau push.
 
 - codex/057b-realisme · 057b F hadkan lukisan lot terlindung dan saiz peta bayang — Pages desktop tests/e2e/produksi.spec.ts:91,113 berbaki 4.08 dan 3.49 m selepas 40 s. Peta bayang sahaja 2.31 m. Selepas penapisan kabus, kedua-dua profil lulus tanpa melonggarkan ujian. Ulang gate akhir.
 
