@@ -1,6 +1,6 @@
 # Pelan 057c: naik kenderaan, kilang dan sisa chibi
 
-**Status: BELUM** · Urutan: A → B → C → D → gate · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057c-kemasan` dari `codex/057b-realisme`
+**Status: DALAM KERJA** · Urutan: A → B → C → D → gate · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057c-kemasan` dari `codex/057b-realisme`
 
 Pemilik (2026-12-21) selepas 057b: cara naik kenderaan masih pelik, kilang di hujung masih kotak, dan masih ada watak chibi.
 
@@ -67,4 +67,5 @@ Supaya tiada lagi benda yang tertinggal, senaraikan **setiap** objek yang boleh 
 
 ## Keadaan semasa
 
-- (Codex kemas kini setiap komit.)
+- codex/057c-kemasan ? 057c A koreografi kaki, pelvis, genggaman dan pintu ? Dari 3413411. 1302 ujian asal, 36 ujian khusus dan tsc lulus. 11 model, 30/60 Hz, maksimum 9.82 cm pelvis, 5.17 m/s buku lali, gelincir 1.78 cm. Ruang dalaman terpilih sahaja. Lihat metrics.txt. B seterusnya.
+

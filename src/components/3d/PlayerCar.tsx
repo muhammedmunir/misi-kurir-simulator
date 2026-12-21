@@ -9,7 +9,7 @@ import { type InstancedMesh, type Mesh, type MeshStandardMaterial, Object3D } fr
 import { buildCar } from "./car-geometry";
 import { cabin, steeringAngle } from "./driving";
 import { vehicleFinish } from "./finishes";
-import { MOTOR_TRANSITION_S, motorTransitionProgress } from "./motor-transition";
+import { boarding } from "./motor-transition";
 import { carFitModelUrl, playerCarFit } from "./player-car-fit";
 import { playerMutable } from "./player/state";
 import { playerState } from "./player/world-state";
@@ -65,11 +65,7 @@ export function PlayerCar() {
     const t = playerMutable.transition;
     const motor = playerMutable.motor;
     const point = t?.kind === "mounting" ? t.side : t?.end;
-    const u = t
-      ? (t.elapsed - (t.kind === "mounting" ? t.approachTime : 0)) /
-        (t.kind === "mounting" ? MOTOR_TRANSITION_S.mount : MOTOR_TRANSITION_S.dismount)
-      : 0;
-    const angle = 1.74 * motorTransitionProgress(Math.min(u, 1 - u), 0.21);
+    const angle = t ? boarding(t, true).angle : 0;
     door.side.value =
       point && angle > 0
         ? Math.sign((point.x - motor.x) * Math.cos(motor.heading) - (point.z - motor.z) * Math.sin(motor.heading))

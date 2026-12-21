@@ -14,8 +14,9 @@ import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { Vector3 } from "three";
+import { trafficCarSize } from "../car-models";
 import { cabin } from "../driving";
-import { MOTOR_TRANSITION_S, motorTransitionProgress } from "../motor-transition";
+import { MOTOR_TRANSITION_S, boarding, motorTransitionProgress } from "../motor-transition";
 import { playerCarFit } from "../player-car-fit";
 import { PLAYER_RADIUS, angleDelta, resolveCircle } from "../world-collision";
 import { COLLIDERS } from "./colliders";
@@ -25,7 +26,7 @@ import { playerMutable, stopped } from "./state";
 import { flushVehicleDistance } from "./vehicle";
 
 /** Kadar kamera menyusul ke sisi motor semasa naik (m/s). */
-const APPROACH_SPEED = 2.5;
+const APPROACH_SPEED = 1.46;
 const TRUCK_PARKING_BOXES = [
   ...PARKING_BOXES,
   ...INDUSTRIAL_ZONES.flatMap(({ id, parking }) => (parking ? [{ zoneId: id, box: parking }] : [])),
@@ -46,15 +47,23 @@ function activeBody() {
 function atDoor(point: { x: number; z: number }) {
   const { heading } = playerMutable.motor;
   const { model } = playerCarFit(useGameStateStore.getState().activeVehicleId);
-  const { seatZ } = cabin(model);
+  const { seatZ, edge } = cabin(model);
   // Tunggu di belakang sapuan pintu, dalam jarak interaksi termasuk bagi lori.
-  const offset = seatZ - 0.5;
-  return { x: point.x + Math.sin(heading) * offset, z: point.z + Math.cos(heading) * offset };
+  const offset = seatZ - 0.68;
+  const { x, z } = playerMutable.motor;
+  const side = Math.sign((point.x - x) * Math.cos(heading) - (point.z - z) * Math.sin(heading));
+  const stance = { x: x + side * (edge + 0.37) * Math.cos(heading), z: z - side * (edge + 0.37) * Math.sin(heading) };
+  return { x: stance.x + Math.sin(heading) * offset, z: stance.z + Math.cos(heading) * offset };
 }
 
+function besideSaddle() {
+  const m = playerMutable.motor;
+  const step = dismountPosition(m);
+  return { x: m.x + (step.x - m.x) * 0.26, z: m.z + (step.z - m.z) * 0.26 };
+}
 function sidePoint(): { x: number; z: number } {
   const motor = playerMutable.motor;
-  return isCar() ? atDoor(carExitPosition(motor, activeBody())) : dismountPosition(motor);
+  return isCar() ? atDoor(carExitPosition(motor, activeBody())) : besideSaddle();
 }
 
 /** Naik atau turun kenderaan; tidak melakukan apa-apa apabila belum boleh. */
@@ -66,12 +75,40 @@ export function toggleMotor(): void {
     const beside = resolveCircle(sidePoint(), PLAYER_RADIUS, COLLIDERS);
     const side = new Vector3(beside.x, GROUND_Y, beside.z);
     const start = s.pos.clone();
-    const approachTime = start.distanceTo(side) / APPROACH_SPEED;
+    // Jika pemain datang dari sebelah bertentangan, kelilingi hujung badan dahulu.
+    const { x, z, heading } = s.motor;
+    const cos = Math.cos(heading);
+    const sin = Math.sin(heading);
+    const lateral = (start.x - x) * cos - (start.z - z) * sin;
+    const along = (start.x - x) * sin + (start.z - z) * cos;
+    const size = car
+      ? trafficCarSize(playerCarFit(useGameStateStore.getState().activeVehicleId).model)
+      : { w: 0.51, d: 2 };
+    const route = [start];
+    if (lateral > -size.w / 2 - 0.1) {
+      const width = size.w / 2 + 0.33;
+      const end = Math.sign(along || 1) * (size.d / 2 + 0.38);
+      const corner = (offset: number) =>
+        new Vector3(x + cos * offset + sin * end, GROUND_Y, z - sin * offset + cos * end);
+      if (lateral > 0 && Math.abs(along) < Math.abs(end)) route.push(corner(width));
+      route.push(corner(-width));
+    }
+    route.push(side);
+    const approachTime = route.slice(1).reduce((sum, q, i) => sum + q.distanceTo(route[i]), 0) / APPROACH_SPEED;
     s.onFoot = false;
     clearSprintInput();
     s.motor.speed = 0;
     s.pos.set(s.motor.x, MOTOR_Y, s.motor.z);
-    s.transition = { kind: "mounting", elapsed: 0, start, side, end: s.pos.clone(), approachTime };
+    s.transition = {
+      kind: "mounting",
+      duration: car ? MOTOR_TRANSITION_S.cabin : MOTOR_TRANSITION_S.mount,
+      elapsed: 0,
+      start,
+      side,
+      end: s.pos.clone(),
+      approachTime,
+      route,
+    };
     s.transitionPosition.copy(start);
     s.transitionHeading = s.viewYaw;
     s.seatBlend = 0;
@@ -108,7 +145,13 @@ export function toggleMotor(): void {
     s.vel = stopped;
     s.footSpeed = 0;
     s.viewYaw = s.motor.heading;
-    s.transition = { kind: "dismounting", elapsed: 0, start, end: s.pos.clone() };
+    s.transition = {
+      kind: "dismounting",
+      duration: car ? MOTOR_TRANSITION_S.cabin : MOTOR_TRANSITION_S.dismount,
+      elapsed: 0,
+      start,
+      end: s.pos.clone(),
+    };
     s.transitionPosition.copy(start);
     s.transitionHeading = s.motor.heading;
     s.seatBlend = 1;
@@ -116,13 +159,19 @@ export function toggleMotor(): void {
   }
   s.onFoot = true;
   s.motor.speed = 0;
-  const step = dismountPosition(s.motor);
+  const step = besideSaddle();
   const safe = resolveCircle(step, PLAYER_RADIUS, COLLIDERS);
   s.pos.set(safe.x, GROUND_Y, safe.z);
   s.vel = stopped;
   s.footSpeed = 0;
   s.viewYaw = s.motor.heading;
-  s.transition = { kind: "dismounting", elapsed: 0, start, end: s.pos.clone() };
+  s.transition = {
+    kind: "dismounting",
+    duration: car ? MOTOR_TRANSITION_S.cabin : MOTOR_TRANSITION_S.dismount,
+    elapsed: 0,
+    start,
+    end: s.pos.clone(),
+  };
   s.transitionPosition.copy(start);
   s.transitionHeading = s.motor.heading;
   s.seatBlend = 1;
@@ -159,32 +208,42 @@ export function stepTransition(dt: number): TransitionFrame {
   const active = s.transition;
   if (!active) return { approaching: false, progress: 1 };
   const mounting = active.kind === "mounting";
-  const duration = mounting ? MOTOR_TRANSITION_S.mount : MOTOR_TRANSITION_S.dismount;
+  const duration = active.duration ?? MOTOR_TRANSITION_S[mounting ? "mount" : "dismount"];
   active.elapsed += dt;
   const approachTime = mounting ? active.approachTime : 0;
   const approaching = active.elapsed < approachTime;
   const progress = motorTransitionProgress(active.elapsed - approachTime, duration);
   if (mounting && approaching) {
-    s.transitionPosition.lerpVectors(active.start, active.side, active.elapsed / approachTime);
+    const route = active.route ?? [active.start, active.side];
+    let metres = active.elapsed * APPROACH_SPEED;
+    let i = 1;
+    while (i < route.length - 1 && metres >= route[i - 1].distanceTo(route[i])) {
+      metres -= route[i - 1].distanceTo(route[i]);
+      i++;
+    }
+    const travel = s.transitionPosition.subVectors(route[i], route[i - 1]);
+    const heading = Math.atan2(travel.x, travel.z);
+    s.transitionHeading =
+      heading +
+      angleDelta(s.motor.heading, heading) * motorTransitionProgress(active.elapsed - approachTime + 0.24, 0.24);
+    travel.setLength(Math.min(metres, travel.length())).add(route[i - 1]);
+    s.seatBlend = 0;
   } else {
-    s.transitionPosition.lerpVectors(mounting ? active.side : active.start, active.end, progress);
-  }
-  s.seatBlend = mounting ? progress : 1 - progress;
-  // Rendahkan badan dahulu sebelum melintasi ambang pintu.
-  if (!approaching) {
-    const phase = mounting ? (active.elapsed - approachTime) / duration : 1 - active.elapsed / duration;
     const outside = mounting ? active.side : active.end;
     const inside = mounting ? active.end : active.start;
-    if (isCar()) {
-      // Tunduk di luar sebelum melintas. Pintu terbuka penuh ketika badan melintasi ambang.
-      s.seatBlend = motorTransitionProgress(phase - 0.09, 0.79);
-      s.transitionPosition.lerpVectors(outside, inside, s.seatBlend);
-    } else {
-      s.transitionPosition.lerpVectors(outside, inside, s.seatBlend);
-    }
+    const { heading } = s.motor;
+    const beat = boarding(active, duration === MOTOR_TRANSITION_S.cabin);
+    // Kamera mengikuti tolakan kaki dan pusingan di ambang, bebas daripada campuran klip.
+    const push = beat.push;
+    s.transitionPosition
+      .copy(outside)
+      .multiplyScalar(1 - push)
+      .addScaledVector(inside, push);
+    s.transitionPosition.x += Math.sin(heading) * beat.advance;
+    s.transitionPosition.z += Math.cos(heading) * beat.advance;
+    s.transitionHeading = heading;
+    s.seatBlend = mounting ? progress : 1 - progress;
   }
-  const turn = motorTransitionProgress(active.elapsed, approachTime || duration / 2);
-  s.transitionHeading = mounting ? s.viewYaw + angleDelta(s.motor.heading, s.viewYaw) * turn : s.motor.heading;
   s.lastThrottle = 0;
   s.footSpeed = approaching ? APPROACH_SPEED : 0;
   return { approaching, progress };

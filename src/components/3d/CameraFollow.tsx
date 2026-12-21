@@ -82,14 +82,23 @@ export function CameraFollow() {
     }
 
     const target = playerState.getCameraPosition();
-    const heading = playerState.getHeading();
+    const transition = playerMutable.transition;
+    const blend = playerState.getCameraSeatBlend();
+    const side = transition?.kind === "mounting" ? transition.side : transition?.end;
+    const m = playerMutable.motor;
+    // Lihat melalui bahu di sisi pintu semasa kaki melintasi ambang.
+    const turn = side
+      ? -Math.sign((side.x - m.x) * Math.cos(m.heading) - (side.z - m.z) * Math.sin(m.heading)) *
+        Math.sin(Math.PI * blend)
+      : 0;
+    const heading = transition ? m.heading + turn * 0.82 : playerState.getHeading();
     const isOnFoot = playerState.isOnFoot();
 
     // Behind the player/motor
     const speed = isOnFoot ? 0 : Math.abs(playerState.getSpeed());
     // Dalam kereta/van: kamera lebih jauh dan tinggi (Pelan 041/042).
     const activeKind = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
-    const inCar = !isOnFoot && isCarLike(activeKind);
+    const inCar = (!isOnFoot || !!transition) && isCarLike(activeKind);
     const baseDistance = inCar ? (activeKind === "lori" ? LORI_CAMERA_DISTANCE : CAR_CAMERA_DISTANCE) : CAMERA_DISTANCE;
     const baseHeight = inCar
       ? activeKind === "lori"
@@ -99,7 +108,12 @@ export function CameraFollow() {
           : CAR_CAMERA_HEIGHT
       : CAMERA_HEIGHT_MOTOR;
     const trackRate = CAMERA_LERP + CAMERA_SPEED_TRACK * speed;
-    const { distance, lead } = vehicleFollow(baseDistance, speed, MOTOR_PHYS.maxSpeed, trackRate);
+    const { distance, lead } = vehicleFollow(
+      transition ? CAMERA_DISTANCE + (baseDistance - CAMERA_DISTANCE) * blend - 2.6 * Math.abs(turn) : baseDistance,
+      speed,
+      MOTOR_PHYS.maxSpeed,
+      trackRate,
+    );
     const seat = playerState.getCameraSeatBlend();
     const targetHeight = CAMERA_HEIGHT_FOOT + (baseHeight - CAMERA_HEIGHT_FOOT) * seat;
     const eye = { x: target.x, y: target.y + 1, z: target.z };

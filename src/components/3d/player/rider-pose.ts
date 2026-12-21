@@ -1,3 +1,4 @@
+import { useGameStateStore } from "@/store/gamestate";
 import { Euler, type Group, MathUtils, type Object3D, Quaternion, Vector3 } from "three";
 import { bicycleSetFor } from "../bicycle-motion";
 import { CHARACTER_SETS, type RIG_BONES, useCharacterSet } from "../character-style";
@@ -12,6 +13,7 @@ import { courierClip } from "../courier-anim";
  * alokasi baharu setiap frame.
  */
 import { type Cabin, drivingTargets } from "../driving";
+import { boarding } from "../motor-transition";
 import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "../rider-ik";
 import { RIDER_PEG, SCOOTER_SEAT } from "../scooter-layout";
 import { GROUND_Y } from "./constants";
@@ -279,13 +281,14 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     solvePose();
     return;
   }
+  const endHip = new Vector3();
   const endFeet = [new Vector3(), new Vector3()];
   let seatedHipY = 0;
   withSeatedRider(rider, riderOffset, () => {
     solvePose();
     rig.leftLeg[2].getWorldPosition(endFeet[0]);
     rig.rightLeg[2].getWorldPosition(endFeet[1]);
-    seatedHipY = rig.hips.getWorldPosition(riderScratch.hipPosition).y;
+    seatedHipY = rig.hips.getWorldPosition(endHip).y;
   });
   if (realistic) root.position.multiplyScalar(playerMutable.seatBlend);
   blendRiderPose(root);
@@ -295,54 +298,144 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     const standingHipY =
       footHip.getWorldPosition(riderScratch.hipPosition).y - playerMutable.transitionPosition.y + GROUND_Y;
     const blendedHipY = rig.hips.getWorldPosition(riderScratch.hipPosition).y;
-    if (realistic && !driver) {
-      // Angkat kaki kiri merentasi pelana sebelum menurunkannya ke pemijak.
-      const blend = playerMutable.seatBlend;
-      const lift = Math.sin(Math.PI * MathUtils.smoothstep(blend, 0.25, 1));
-      rider.position.y +=
-        0.115 * lift + (bicycle ? 0 : 0.048 * Math.sin(Math.PI * MathUtils.smoothstep(blend, 0.66, 1)));
-    } else if (realistic && driver) {
-      const duck = Math.sin(Math.PI * playerMutable.seatBlend);
-      rig.spine.rotateX(0.34 * duck);
-      rig.head?.rotateX(0.19 * duck);
-      rider.position.y -= (driver.hip < 0.6 ? 0.13 : -0.105) * duck;
+    if (!realistic) {
+      rider.position.y += MathUtils.lerp(standingHipY, seatedHipY, playerMutable.seatBlend) - blendedHipY;
+      return;
     }
-    rider.position.y += MathUtils.lerp(standingHipY, seatedHipY, playerMutable.seatBlend) - blendedHipY;
-    if (realistic) {
-      const t = playerMutable.seatBlend;
-      const transition = playerMutable.transition;
-      const start = transition.kind === "mounting" ? transition.side : transition.end;
-      for (const [i, leg] of [rig.leftLeg, rig.rightLeg].entries()) {
-        const side = i === 0 ? 1 : -1;
-        const target = motorGroup.worldToLocal(endFeet[i]);
-        const origin = motorGroup.worldToLocal(start.clone());
-        origin.x += side * 0.094;
-        origin.y += 0.096;
-        if (driver) {
-          // Lift each shoe over the sill before extending it towards the pedals.
-          const lead = origin.x * side < 0 ? 0.09 : -0.09;
-          const step = t + lead * Math.sin(Math.PI * t);
-          target.lerpVectors(origin, target, step);
-          target.y += Math.sin(Math.PI * step) * (driver.hip > 1 ? 0.28 : 0.24);
-          target.z += Math.sin(Math.PI * step) * 0.066;
-        } else if (i === 0) {
-          // The foot must clear both the saddle and the box behind it.
-          const lift = Math.sin(Math.PI * t) ** 0.86;
-          const across = MathUtils.smoothstep(t, 0.02, 0.79);
-          target.lerpVectors(origin, target, across);
-          target.y += 1.085 * lift;
-          target.z -= 0.09 * lift;
-        } else {
-          target.lerpVectors(origin, target, t);
-          target.y += 0.068 * Math.sin(2 * Math.PI * t) ** 2;
-        }
-        const pole = riderScratch.pole.copy(target);
-        pole.z += 0.6;
-        pole.x += side * (driver ? 0.05 : 0.45);
-        solveTwoBoneIK(...leg, motorGroup.localToWorld(target), motorGroup.localToWorld(pole));
-        leg[1].getWorldQuaternion(riderScratch.endRotation).invert();
-        leg[2].quaternion.copy(riderScratch.endRotation).multiply(riderScratch.motorRotation);
+    const t = playerMutable.transition;
+    const { up, phase, push, advance, lead, trail, grip, angle } = boarding(t, !!driver);
+    const origin = motorGroup.worldToLocal((up && t.kind === "mounting" ? t.side : t.end).clone());
+    const sign = Math.sign(origin.x);
+    const truck = driver && driver.hip > 1;
+    const through = useGameStateStore.getState().activeVehicleId === "gen-2-matic";
+    const seated = motorGroup.worldToLocal(endHip);
+    const pelvis = origin.clone();
+    pelvis.y += 0.92;
+    // Penunggang menolak dari kaki luar. Pemandu merendah di bawah bingkai sebelum duduk.
+    const dip = up ? phase(0, 0.15) - phase(0.24, 0.38) : phase(0.62, 0.81) - phase(0.86, 1);
+    const arc = Math.sin(Math.PI * push);
+    pelvis.x += (seated.x - origin.x) * push;
+    pelvis.z += (seated.z - origin.z) * push + advance;
+    pelvis.y += (seated.y - pelvis.y) * push;
+    if (driver) {
+      pelvis.y -= (driver.hip < 0.6 ? 0.16 : 0.085) * dip;
+      pelvis.y += (truck ? 0.076 : driver.hip < 0.6 ? 0.035 : 0.055) * arc;
+      pelvis.z -= 0.18 * (up ? phase(0.155, 0.222) - phase(0.25, 0.37) : phase(0.63, 0.75) - phase(0.812, 0.857));
+      pelvis.y +=
+        (truck ? 0.112 : 0.082) * (up ? phase(0.5, 0.63) - phase(0.69, 0.8) : phase(0.2, 0.31) - phase(0.37, 0.5));
+      pelvis.y -= 0.124 * Math.sin(Math.PI * MathUtils.smoothstep(push, 0, 0.39));
+      rig.spine.rotateX(0.48 * arc + 0.32 * dip);
+      rig.head?.rotateX(0.23 * arc);
+    } else {
+      pelvis.y -= 0.058 * arc + 0.021 * (up ? phase(0, 0.18) - phase(0.35, 0.5) : phase(0.53, 0.68) - phase(0.83, 1));
+      pelvis.z += 0.078 * arc;
+      rig.spine.rotateX(0.44 * Math.sin(Math.PI * lead));
+      rig.spine1.rotateZ(-0.22 * arc);
+    }
+    const feet = endFeet.map((end, i) => {
+      const side = i === 0 ? 1 : -1;
+      const first = side !== sign;
+      const step = first ? lead : trail;
+      const start = origin.clone().add(new Vector3(side * 0.094, 0.096, 0));
+      const goal = motorGroup.worldToLocal(end);
+      if (driver && !first) {
+        const floor = new Vector3(sign * (driver.edge - 0.24), goal.y, driver.seatZ + 0.34);
+        const onto = up ? phase(0.432, 0.63) : 1 - phase(0.37, 0.568);
+        const off = up ? phase(0.756, 0.9) : 1 - phase(0.1, 0.244);
+        const foot = start.lerp(floor, onto).lerp(goal, off);
+        foot.y += 0.164 * Math.sin(Math.PI * onto) + 0.046 * Math.sin(Math.PI * off);
+        return foot;
       }
+      if (driver && first) {
+        const tread = new Vector3(sign * (driver.edge - 0.17), truck ? 0.596 : 0.36, driver.seatZ + 0.22);
+        const onto = up ? phase(0.26, 0.432) : 1 - phase(0.568, 0.74);
+        const off = up ? phase(0.63, 0.8) : 1 - phase(0.2, 0.37);
+        const foot = start.lerp(tread, onto).lerp(goal, off);
+        foot.y += 0.095 * Math.sin(Math.PI * onto) + (truck ? 0.197 : 0.11) * Math.sin(Math.PI * off);
+        foot.z += (truck ? 0.012 : 0.088) * Math.sin(Math.PI * off);
+        return foot;
+      }
+      if (!driver && !first) {
+        const plant = up ? phase(0, 0.2) : 1 - phase(0.82, 1);
+        start.x += 0.16 * plant;
+        start.y += 0.06 * Math.sin(Math.PI * plant);
+        start.z -= 0.045 * plant;
+      }
+      const swing = Math.sin(Math.PI * step);
+      if (!driver && first) {
+        // Lintas hanya setelah kasut melepasi pelana.
+        const foot = start.lerp(goal, MathUtils.smoothstep(step, 0.18, 0.82));
+        foot.y += (through ? 0.946 : 1.1) * swing ** 0.8;
+        foot.z += (through ? -0.005 : -0.181) * swing;
+        return foot;
+      }
+      const foot = start.lerp(goal, step);
+      foot.y += 0.085 * swing;
+      return foot;
+    });
+    const current = motorGroup.worldToLocal(rig.hips.getWorldPosition(new Vector3()));
+    rider.position.add(pelvis.sub(current));
+    const hands = driver
+      ? drivingTargets(driver, 0)
+      : bicycle
+        ? bicycleTargets(0, crank, false, false, true)
+        : riderTargets(0, false, true);
+    for (const [i, chain] of [rig.leftLeg, rig.rightLeg, rig.leftArm, rig.rightArm].entries()) {
+      const arm = i >= 2;
+      const side = i % 2 === 0 ? 1 : -1;
+      const target = arm ? (side === 1 ? hands.leftHand : hands.rightHand) : feet[i];
+      let weight = 1;
+      if (arm) {
+        weight = grip;
+        if (driver) {
+          const outside = side === sign;
+          const latch = up ? phase(0, 0.15) - phase(0.17, 0.22) : phase(0.815, 0.845) - phase(0.86, 1);
+          const pull = up ? phase(0.63, 0.76) - phase(0.93, 1) : phase(0, 0.11) - phase(0.29, 0.42);
+          if (outside) {
+            const length = 0.36;
+            const door = new Vector3(
+              sign * (driver.edge - 0.048 - 0.124 * Math.cos(angle) + length * Math.sin(angle)),
+              driver.belt - (truck ? 0.01 : 0.085),
+              driver.seatZ + 0.7 - 0.124 * Math.sin(angle) - length * Math.cos(angle),
+            );
+            target.lerp(door, pull);
+          }
+          if (!outside) {
+            const rail = new Vector3(
+              sign * (driver.edge + 0.24 * (1 - push)),
+              truck ? 1.48 : driver.belt + 0.1,
+              driver.seatZ + 0.54 - 1.13 * (1 - push) ** 4,
+            );
+            target.lerp(rail, 1 - push);
+            target.lerp(
+              new Vector3(
+                sign * (driver.edge + 0.095 + 1.02 * Math.sin(angle)),
+                driver.belt - 0.117,
+                driver.seatZ + 0.7 - 1.02 * Math.cos(angle),
+              ),
+              latch,
+            );
+            weight = up ? phase(0, 0.145) : 1 - phase(0.86, 1);
+          } else weight = up ? phase(0.34, 0.62) : 1 - phase(0.37, 0.65);
+        }
+        target.y += 0.0095;
+        target.z -= 0.055;
+        target.lerp(motorGroup.worldToLocal(chain[2].getWorldPosition(new Vector3())), 1 - weight);
+      }
+      const pole = riderScratch.pole.copy(target);
+      pole.z += arm ? -0.55 : 0.62;
+      pole.y += arm ? -0.33 : 0.12;
+      pole.x += side * (arm ? (driver ? 0.11 : 0.42) : driver ? 0.11 : 0.54);
+      if (i === 0 && !driver) pole.x -= 2.15 * (1 - MathUtils.smoothstep(lead, 0.23, 0.61));
+      if (i === 0 && driver) pole.y += 0.7 * Math.sin(Math.PI * (up ? phase(0.46, 0.84) : phase(0.16, 0.54)));
+      if (driver && i === 0) pole.z -= 0.28 * dip;
+      if (driver && i === 2) pole.x -= 0.53 * (1 - push);
+      if (driver && arm && side === sign) pole.x -= side * 0.24;
+      solveTwoBoneIK(...chain, motorGroup.localToWorld(target), motorGroup.localToWorld(pole));
+      chain[1].getWorldQuaternion(riderScratch.endRotation).invert();
+      const rotation = riderScratch.endRotation.multiply(riderScratch.motorRotation);
+      if (arm) rotation.multiply(new Quaternion().setFromEuler(riderScratch.endEuler.set(-1.4, 0, 0)));
+      chain[2].quaternion.slerp(rotation, weight);
     }
   }
 }

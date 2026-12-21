@@ -10,9 +10,18 @@ import type { Stamina } from "../stamina";
  */
 import { MOTOR_START, MOTOR_Y } from "./constants";
 
-type MotorTransition =
-  | { kind: "mounting"; elapsed: number; start: Vector3; side: Vector3; end: Vector3; approachTime: number }
-  | { kind: "dismounting"; elapsed: number; start: Vector3; end: Vector3 };
+type MotorTransition = { duration?: number } & (
+  | {
+      kind: "mounting";
+      elapsed: number;
+      start: Vector3;
+      side: Vector3;
+      end: Vector3;
+      approachTime: number;
+      route?: Vector3[];
+    }
+  | { kind: "dismounting"; elapsed: number; start: Vector3; end: Vector3 }
+);
 
 interface PlayerMutable {
   /** Kedudukan pemain: kaki pada GROUND_Y, motor pada MOTOR_Y. */

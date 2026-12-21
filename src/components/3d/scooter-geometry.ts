@@ -88,6 +88,7 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini =
   const grip = SCOOTER_GRIP;
   const gz = grip.z - RIDER_STEER_PIVOT_Z;
   const seat = SCOOTER_SEAT;
+  const stepThrough = model === "gen-2-matic";
   const chassis = [
     mudguard(rear, trim, axleY),
     loft(trim, [
@@ -109,8 +110,8 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini =
     ]),
     loft(paint, [
       [0.31, 0.106, -0.04, 0.24],
-      [0.45, 0.142, 0.04, 0.36],
-      [0.68, 0.194, 0.23, 0.47],
+      [0.45, 0.142, stepThrough ? 0.26 : 0.04, 0.36],
+      [0.68, stepThrough ? 0.112 : 0.194, stepThrough ? 0.355 : 0.23, 0.47],
       [0.805, 0.184, 0.31, 0.48],
       [0.87, 0.116, 0.33, 0.44],
     ]),
@@ -120,6 +121,7 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini =
     tube([0, 0.73, -0.712], [0, 0.578, -0.905], 0.019, trim),
     ...plate(),
   ];
+  if (stepThrough) chassis.push(block([0, 0.32, 0.12], [0.39, 0.037, 0.31], tyre));
   const steering = [
     mudguard(front, paint, axleY),
     tube([0, 0.624, 0.052], [0, grip.y, 0], 0.034, trim),

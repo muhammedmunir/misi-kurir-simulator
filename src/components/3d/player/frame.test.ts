@@ -121,7 +121,7 @@ describe("stepPlayerFrame substep", () => {
     expect(playerMutable.transition?.elapsed).toBeCloseTo(0.5, 5);
     stepPlayerFrame(0.25, ctx());
     expect(playerMutable.transition?.elapsed).toBeCloseTo(0.75, 5);
-    stepPlayerFrame(0.25, ctx());
+    for (let i = 3; i < Math.ceil(MOTOR_TRANSITION_S.mount / 0.25); i++) stepPlayerFrame(0.25, ctx());
     expect(playerMutable.transition).toBeNull();
     expect(playerMutable.seatBlend).toBe(1);
   });
@@ -141,7 +141,7 @@ describe("stepPlayerFrame substep", () => {
     expect(playerMutable.transition?.elapsed).toBeCloseTo(0.25, 5);
   });
 
-  it("peralihan 0.8 s tamat tepat pada had durasi (beberapa bingkai)", () => {
+  it("peralihan tamat tepat pada had durasi (beberapa bingkai)", () => {
     startMount();
     const frames = Math.ceil(MOTOR_TRANSITION_S.mount / 0.25);
     for (let i = 0; i < frames; i++) stepPlayerFrame(0.25, ctx());
