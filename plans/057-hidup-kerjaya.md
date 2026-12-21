@@ -1,6 +1,6 @@
 # Pelan 057: dunia hidup dan kerjaya kurier
 
-**Status: SEDIA** · Urutan: B0 → H → K → gate · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057-hidup-kerjaya` dari `master`
+**Status: SIAP UNTUK SEMAKAN** · [Laporan gate dan bukti](LAPORAN-057.md) · Urutan: B0 → H → K → gate · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057-hidup-kerjaya` dari `master`
 
 Pemilik (2026-12-20):
 

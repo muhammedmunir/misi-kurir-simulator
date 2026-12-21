@@ -1,13 +1,18 @@
 import { CharacterGLB, type CharacterKey } from "@/components/3d/CharacterGLB";
 import { playerState } from "@/components/3d/PlayerController";
+import { solveTwoBoneIK } from "@/components/3d/rider-ik";
 import { isBulk } from "@/delivery/bulk";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { DELIVERY_ZONES, pendingCargo } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import type { DeliverySession } from "@/types/delivery";
 import { premiseOf } from "@/world/premises";
+import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { type Group, MathUtils, type Object3D, Vector3 } from "three";
 import { ReceiverClothes } from "./ReceiverClothes";
+import { expressOutcome } from "./express";
 import { receiverOutfit } from "./receiver-look";
 
 /** Penerima keluar ke pintu bila pemain berada dalam jarak ini (m). */
@@ -57,7 +62,124 @@ export function visibleBulkWorkers(
 }
 
 /** Penerima menunggu di hadapan pintu dan menghulur tangan semasa serah terima. */
+type Reaction = { zone: string; kind: "lewat" | "cod" | "gembira" };
+function Resident({
+  spot,
+  receive,
+  cash,
+  preview,
+  reaction,
+}: { spot: Spot; receive: boolean; cash: boolean; preview: boolean; reaction?: Reaction["kind"] }) {
+  const group = useRef<Group>(null);
+  const age = useRef(0);
+  const done = useRef(0);
+  const outfit = receiverOutfit(premiseOf(spot.id));
+  const grip = useMemo(() => ({ point: new Vector3(), pole: new Vector3() }), []);
+  const restore = useRef<(() => void)[]>([]);
+  useFrame((_, dt) => {
+    const g = group.current;
+    if (!g) return;
+    age.current += dt;
+    done.current = reaction ? done.current + dt : 0;
+    const retreat = done.current > 1.55;
+    const player = playerState.getPosition();
+    const approach = receive && !preview;
+    const k = 1 - Math.exp(-dt * (approach ? 7 : 3));
+    g.position.x += ((approach ? player.x : spot.x) - g.position.x) * k;
+    g.position.z += ((approach ? player.z - 1.12 : spot.z - (retreat ? 2.4 : 0)) - g.position.z) * k;
+    g.rotation.y += ((retreat ? Math.PI : 0) - g.rotation.y) * k;
+  });
+  function pose(root: Object3D) {
+    const head = root.getObjectByName("head");
+    if (!head) return;
+    const t = age.current;
+    const wave = receive || reaction ? 0 : Math.sin(Math.PI * MathUtils.clamp((t - 0.6) / 2, 0, 1)) ** 2;
+    const strength = Math.sin(Math.PI * Math.min(1, done.current / 1.55));
+    const remember = (bone: Object3D) => {
+      const q = bone.quaternion.clone();
+      restore.current.push(() => bone.quaternion.copy(q));
+    };
+    remember(head);
+    head.rotation.x += strength * (reaction === "lewat" ? 0.42 : reaction === "cod" ? 0.32 : 0.18 * Math.sin(t * 9));
+    head.rotation.y += wave * 0.16;
+    let scene = root;
+    while (scene.parent) scene = scene.parent;
+    const box = receive && !preview ? scene.getObjectByName("parcel-grip") : null;
+    for (const side of [-1, 1]) {
+      const arm = root.getObjectByName(`shoulder${side}`);
+      const elbow = root.getObjectByName(`elbow${side}`);
+      const hand = root.getObjectByName(`wrist${side}`);
+      if (!arm || !elbow || !hand) continue;
+      remember(arm);
+      remember(elbow);
+      if (box?.visible) {
+        box.localToWorld(grip.point.set(-side * 0.19, -0.055, 0.14));
+        root.localToWorld(grip.pole.set(side * 0.6, 0.64, 0));
+        solveTwoBoneIK(arm, elbow, hand, grip.point, grip.pole);
+      } else if (reaction === "cod") {
+        arm.rotation.x -= strength * 0.48;
+        elbow.rotation.x -= strength * (1.3 + side * 0.21 * Math.sin(t * 14));
+      } else {
+        arm.rotation.z += side * strength * (reaction === "gembira" ? 0.65 : 0.04);
+        if (side === 1) {
+          arm.rotation.z += wave * 1.65;
+          elbow.rotation.x -= wave * 1.25;
+          elbow.rotation.z += wave * (1.06 + 0.36 * Math.sin(t * 12));
+        }
+      }
+    }
+  }
+  return (
+    <group ref={group} name={`penerima-${spot.id}`} position={[spot.x, 0, spot.z - (receive || preview ? 0 : 1.65)]}>
+      <Suspense fallback={null}>
+        <CharacterGLB
+          model={spot.model}
+          pickClip={() => ({ clip: receive ? "take" : done.current > 1.55 || age.current < 0.68 ? "walk" : "idle" })}
+          beforeAnimate={() => {
+            for (const undo of restore.current) undo();
+            restore.current.length = 0;
+          }}
+          afterAnimate={pose}
+        />
+      </Suspense>
+      <ReceiverClothes outfit={outfit} name={`pakaian-${outfit}`} female={spot.model === "receiverF"} />
+      {(cash || reaction === "cod") && (
+        <mesh position={[-0.17, 1.05, 0.38]} rotation={[-0.4, 0.3, 0]}>
+          <boxGeometry args={[0.24, 0.015, 0.12]} />
+          <meshStandardMaterial color="#5fae6e" />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
 export function Receiver() {
+  const [reaction, setReaction] = useState<Reaction>();
+  useEffect(() => {
+    let timeout: number;
+    const off = useDeliveryStore.subscribe(({ session: s }, { session: before }) => {
+      if (s.cargo === before.cargo) return;
+      const packet = s.cargo.find(
+        (p) => p.status === "delivered" && before.cargo.some((q) => q.id === p.id && q.status !== "delivered"),
+      );
+      if (!packet) return;
+      setReaction({
+        zone: s.targets[packet.id],
+        kind:
+          expressOutcome(packet, packet.updatedAt) === "lewat"
+            ? "lewat"
+            : packet.paymentMethod === "cod"
+              ? "cod"
+              : "gembira",
+      });
+      window.clearTimeout(timeout);
+      timeout = window.setTimeout(() => setReaction(undefined), 3100);
+    });
+    return () => {
+      off();
+      window.clearTimeout(timeout);
+    };
+  }, []);
   const spots = useMemo<Spot[]>(
     () =>
       DELIVERY_ZONES.filter((z) => z.type === "delivery" && z.receiverHome !== false).map((z, i) => ({
@@ -120,25 +242,18 @@ export function Receiver() {
         .filter((s) => {
           if (handoverZone && s.id !== handoverZone) return false;
           if (s.id === handoverZone && activeHandover?.mood === "absent") return false;
-          return shown.includes(s.id) || preview?.zone.id === s.id;
+          return shown.includes(s.id) || reaction?.zone === s.id || preview?.zone.id === s.id || handoverZone === s.id;
         })
-        .map((s) => {
-          const outfit = receiverOutfit(premiseOf(s.id));
-          return (
-            <group key={s.id} name={`penerima-${s.id}`} position={[s.x, 0, s.z]}>
-              <Suspense fallback={null}>
-                <CharacterGLB model={s.model} clip={handoverZone === s.id && canReceive ? "take" : "idle"} />
-              </Suspense>
-              <ReceiverClothes outfit={outfit} name={`pakaian-${outfit}`} female={s.model === "receiverF"} />
-              {handoverZone === s.id && showCash && (
-                <mesh position={[-0.2, 1.05, 0.38]} rotation={[-0.4, 0.3, 0]}>
-                  <boxGeometry args={[0.3, 0.015, 0.14]} />
-                  <meshStandardMaterial color="#5fae6e" roughness={0.8} />
-                </mesh>
-              )}
-            </group>
-          );
-        })}
+        .map((s) => (
+          <Resident
+            key={s.id}
+            spot={s}
+            receive={handoverZone === s.id && canReceive}
+            cash={handoverZone === s.id && showCash}
+            preview={!!preview}
+            reaction={s.id === reaction?.zone ? reaction.kind : undefined}
+          />
+        ))}
       {workerSpots
         .filter((s) => workersShown.includes(s.id) && preview?.zone.id !== s.id)
         .map((s) => (

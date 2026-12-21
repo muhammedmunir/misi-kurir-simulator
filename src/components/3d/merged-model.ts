@@ -92,8 +92,8 @@ const windowMasks = new WeakMap<object, THREE.CanvasTexture>();
 const windowMaterials = new WeakMap<THREE.MeshStandardMaterial, THREE.MeshStandardMaterial>();
 const windowNight = { value: 0 };
 
-export function setWindowNight(lampsOn: boolean) {
-  facadeNight(lampsOn);
+export function setWindowNight(lampsOn: boolean, minutes = 0) {
+  facadeNight(lampsOn, minutes);
   windowNight.value = lampsOn ? 1 : 0;
 }
 

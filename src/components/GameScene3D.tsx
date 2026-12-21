@@ -29,7 +29,7 @@ import { NPCTraffic } from "./3d/NPCTraffic";
 import { Pedestrians } from "./3d/Pedestrians";
 import { PlayerController, performInteract } from "./3d/PlayerController";
 import { Rain } from "./3d/Rain";
-import { RemotePlayers } from "./3d/RemotePlayers";
+import { type RemoteLabel, RemotePlayers } from "./3d/RemotePlayers";
 import { StreetProps } from "./3d/StreetProps";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
@@ -50,7 +50,7 @@ export function GameScene3D() {
   const [contextLost, setContextLost] = useState(false);
   // Seperti butang sentuh, kekunci interaksi tersedia bersama HUD semasa Rapier dimuat.
   useLayoutEffect(() => (contextLost ? undefined : bindInteractKey(performInteract)), [contextLost]);
-  const [remoteNames, setRemoteNames] = useState<string[]>([]);
+  const [remoteNames, setRemoteNames] = useState<RemoteLabel[]>([]);
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
 
   const handleContextLost = useCallback((e: Event) => {
@@ -190,7 +190,9 @@ export function GameScene3D() {
                   labels.current[slot] = el;
                 }}
               >
-                {remoteNames[slot]}
+                <span>{remoteNames[slot].name}</span>
+                <br />
+                <small>{remoteNames[slot].grade}</small>
               </span>
             ),
         )}

@@ -1,3 +1,4 @@
+import { redSignal } from "@/lib/npc-traffic";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, type InstancedMesh, Matrix4 } from "three";
@@ -5,7 +6,7 @@ import { useOccludedInstances } from "./camera-occlusion";
 import type { Placement } from "./city-blocks";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
 import { useStaticVisibility } from "./static-visibility";
-import { breeze, streetscape } from "./streetscape";
+import { breeze, redEast, streetscape } from "./streetscape";
 
 export function batchPlacements(placements: readonly Placement[], firstObstacle?: number) {
   const byModel = new Map<string, { placements: Placement[]; obstacles: number[] }>();
@@ -32,12 +33,20 @@ export function PlacementModels({ data }: { data: ReturnType<typeof batchPlaceme
   const originals = useMergedModels(urls);
   useFrame(({ clock }) => {
     breeze.value = clock.elapsedTime * 1.64;
+    redEast.value = Number(redSignal("x", clock.elapsedTime));
   });
   const models = useMemo(
     () =>
       originals.map((model, i) => {
         const kind = urls[i].split("/").pop()?.replace(".glb", "") ?? "";
-        return ["tree-large", "tree-small", "electricity-pole", "road-sign-street", "dumpster"].includes(kind)
+        return [
+          "tree-large",
+          "tree-small",
+          "traffic-light",
+          "electricity-pole",
+          "road-sign-street",
+          "dumpster",
+        ].includes(kind)
           ? streetscape(kind)
           : model;
       }),

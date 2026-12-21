@@ -6,6 +6,8 @@ import {
   careerForMinutes,
   isMissionComplete,
   missionLabels,
+  nextDay,
+  progressCareer,
 } from "@/career/missions";
 import { applyDeliveryOutcome } from "@/career/reputation";
 import { flushVehicleDistance, parkActiveAtWarehouse, playerState } from "@/components/3d/PlayerController";
@@ -257,7 +259,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       const absoluteMinutes = state.career.day * MINUTES_PER_DAY + state.worldMinutes + seconds;
       const worldMinutes = advanceTime(state.worldMinutes, seconds);
       if (Math.floor(absoluteMinutes / MINUTES_PER_DAY) === state.career.day) return { worldMinutes };
-      return { worldMinutes, career: careerForMinutes(absoluteMinutes), missionNotice: null };
+      return { worldMinutes, career: nextDay(state.career, absoluteMinutes), missionNotice: null };
     }),
   recordMissionEvents: (events) =>
     set((state) => {
@@ -265,7 +267,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       const notices: string[] = [];
       let money = 0;
       let xp = 0;
-      const missions = state.career.missions.map((mission) => {
+      const career = progressCareer(state.career, events, state.player.successfulDeliveries, (mission) => {
         const next = events.reduce(advanceMission, mission);
         if (next !== mission && isMissionComplete(next)) {
           money += next.rewardMoney;
@@ -276,8 +278,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
         }
         return next;
       });
-      if (missions.every((mission, i) => mission === state.career.missions[i])) return state;
-      const career = { ...state.career, missions };
+
       if (!notices.length) return { career };
       return {
         career,

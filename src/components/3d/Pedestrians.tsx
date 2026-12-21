@@ -14,11 +14,12 @@ import {
 } from "@/world/pedestrians";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { getWorldState, playerState } from "./PlayerController";
 import { CHARACTER_SETS } from "./character-style";
+import { streetProps } from "./city-blocks";
 import { CLIP_GROUND_SPEED } from "./courier-anim";
 import { dressCourier } from "./courier-look-mesh";
 import { type PedestrianBake, bakePedestrian } from "./pedestrian-bake";
@@ -36,7 +37,7 @@ const AVOID_RADIUS = 8;
 const SHADOW_LIFT = 0.015;
 const BLEND_SECONDS = 0.2;
 const WALKING_SPEED = CLIP_GROUND_SPEED.walk;
-const MAX_FADE_SCALE = 1e-4;
+const benches = streetProps().filter((p) => p.model.endsWith("/road-sign-street"));
 const MODEL_KEYS = ["receiverF", "receiverM"] as const;
 
 type BuiltModel = {
@@ -53,6 +54,7 @@ type GltfLike = { scene: THREE.Object3D; animations: THREE.AnimationClip[] };
 
 function vertexHead(vertexCount: number, corners = 0): string {
   return `uniform highp sampler2D uPedestrianTex;
+varying float vFade;
 attribute vec4 aPose;
 attribute vec4 aMix;
 attribute vec2 aShirtShift;
@@ -78,7 +80,11 @@ vec3 objectNormal = normalize(mix(normalIdle, normalWalk, aMix.z));`;
 
 const POSITION_CHUNK = `vec3 positionIdle = mix(pedestrianTexel(int(aPose.x), 0), pedestrianTexel(int(aPose.y), 0), aMix.x);
 vec3 positionWalk = mix(pedestrianTexel(int(aPose.z), 0), pedestrianTexel(int(aPose.w), 0), aMix.y);
-vec3 transformed = mix(positionIdle, positionWalk, aMix.z);`;
+vec3 transformed = mix(positionIdle, positionWalk, aMix.z);
+float glance=aShirtShift.y*smoothstep(1.32,1.53,transformed.y);
+#ifdef USE_COLOR
+transformed.xz=mat2(cos(glance),sin(glance),-sin(glance),cos(glance))*transformed.xz;
+#endif`;
 
 const UV_CHUNK = `#include <uv_vertex>
 #ifdef USE_MAP
@@ -191,7 +197,7 @@ function buildPedestrianModel(asset: GltfLike): BuiltModel {
 function buildRealisticCrowd(assets: GltfLike[]): BuiltModel {
   const variants = assets.map(({ scene, animations }, i) => {
     const mesh = scene.getObjectByName("body-mesh") as THREE.SkinnedMesh;
-    const baked = bakePedestrian(scene, animations, i % 2 ? 1.66 : 1.75);
+    const baked = bakePedestrian(scene, animations, i % 2 ? 1.66 : 1.75, true);
     if (!mesh.geometry.index) throw Error("Indeks LOD tiada");
     const source = Array.from(mesh.geometry.index.array);
     const vertices = [...new Set(source)];
@@ -262,12 +268,17 @@ function bindAnimation(
         "#include <color_vertex>",
         "pedestrianCorner=readCorner(); vColor=pedestrianCorner.rgb;",
       );
+    shader.fragmentShader = `varying float vFade;\n${shader.fragmentShader.replace(
+      "#include <clipping_planes_fragment>",
+      `#include <clipping_planes_fragment>
+    if (vFade < 1. && fract(dot(floor(gl_FragCoord.xy),vec2(.754877,.56984)))>=vFade) discard;`,
+    )}`;
     shader.uniforms.uPedestrianTex = { value: texture };
     shader.vertexShader = `${vertexHead(vertexCount, corners)}\n${shader.vertexShader}`
       .replace(
         "void main() {",
         `void main() {
-        if (aMix.w > .5) {
+        vFade=aMix.w; if (aMix.w <= 0.) {
           gl_Position = vec4(2., 2., 2., 1.);
           return;
         }`,
@@ -303,10 +314,20 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
   const blobRef = useRef<THREE.InstancedMesh | null>(null);
   const list = useRef<Pedestrian[] | null>(null);
   const lastPlayer = useRef({ x: 0, z: 0 });
+  const paths = useRef(new Map<string, THREE.Vector3>());
   const stride = useRef(new Map<string, number>());
   const blend = useRef(new Map<string, number>());
   const clock = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  // Hayat senarai ikut komponen, bukan penjanaan semula bahan atau tekstur.
+  // StrictMode boleh memasang semula kesan tanpa menjalankan useFrame dahulu.
+  useLayoutEffect(() => {
+    if (list.current) livePeds.current = list.current;
+    return () => {
+      if (livePeds.current === list.current) livePeds.current = [];
+    };
+  }, []);
 
   useEffect(
     () => () => {
@@ -315,7 +336,6 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
         model.material.dispose();
         model.texture.dispose();
       }
-      livePeds.current = [];
       blobGeometry.dispose();
       blobMaterial.dispose();
     },
@@ -360,6 +380,25 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
       count: target,
       rng: Math.random,
     });
+    if (realistic) {
+      // Isi bangku semasa kemunculan sahaja. Tiada orang berjalan dipindahkan di depan kamera.
+      for (const p of next.slice(-2)) {
+        if (p.seated || p.leaving || (p.fade > 0 && clock.current > 0)) continue;
+        const bench = benches.find((b) => {
+          const r = Math.hypot(position.x - b.x, position.z - b.z);
+          return r > 7 && r < 56 && !next.some((q) => q !== p && Math.hypot(q.x - b.x, q.z - b.z) < 1.6);
+        });
+        if (bench)
+          Object.assign(p, {
+            x: bench.x + 0.47 * Math.cos(bench.rotY),
+            z: bench.z - 0.47 * Math.sin(bench.rotY),
+            seated: true,
+            heading: bench.rotY,
+            speed: 0,
+            state: "berdiri",
+          });
+      }
+    }
     list.current = next;
     livePeds.current = next;
     clock.current += dt;
@@ -377,7 +416,7 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
       if (!model || !mesh) continue;
       const slot = slots[modelIndex];
 
-      const travelled = (stride.current.get(p.id) ?? 0) + p.speed * dt;
+      const travelled = (stride.current.get(p.id) ?? p.phase ?? 0) + p.speed * dt;
       stride.current.set(p.id, travelled);
       const previousWeight = blend.current.get(p.id) ?? 0;
       const targetWeight = p.speed > 0.08 ? 1 : 0;
@@ -385,39 +424,56 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
       blend.current.set(p.id, weight);
 
       const { idle, walk } = model.clips;
-      const walkPhase = wrap01(travelled / (WALKING_SPEED * walk.duration));
+      const walkPhase = wrap01(travelled / (WALKING_SPEED * walk.duration * (0.85 + 0.3 * (p.phase ?? 0.5))));
       const walkPos = walkPhase * walk.frames;
       const walkFrame = Math.floor(walkPos) % walk.frames;
       const walkMix = walkPos - Math.floor(walkPos);
-      const idlePhase = wrap01(elapsed / idle.duration + i * 0.3);
-      const idlePos = idlePhase * idle.frames;
+      const idlePhase = wrap01(elapsed / idle.duration + (p.phase ?? i * 0.3));
+      const idleFrames = idle.frames - Number(realistic);
+      const idlePos = p.seated ? idleFrames : idlePhase * idleFrames;
       const idleFrame = Math.floor(idlePos) % idle.frames;
       const idleMix = idlePos - Math.floor(idlePos);
 
       model.pose.setXYZW(
         slot,
         idle.start + idleFrame,
-        idle.start + ((idleFrame + 1) % idle.frames),
+        idle.start + ((idleFrame + 1) % idleFrames),
         walk.start + walkFrame,
         walk.start + ((walkFrame + 1) % walk.frames),
       );
       // Kekalkan slot dan fasa gerak, langkau bacaan tekstur pose di luar kamera.
       const ground = groundHeight(p.x, p.z);
       bounds.center.set(p.x, ground + 0.9, p.z);
-      model.mix.setXYZW(slot, idleMix, walkMix, weight, view.intersectsSphere(bounds) ? 0 : 1);
-      if (realistic) model.shift.setXY(slot, p.look, 0);
+      model.mix.setXYZW(slot, idleMix, walkMix, weight, view.intersectsSphere(bounds) ? p.fade : 0);
+      if (realistic)
+        model.shift.setXY(
+          slot,
+          p.look,
+          p.speed < 0.08 ? Math.sin(elapsed * (p.talking ? 4 : 1.6) + i) * (p.talking ? 0.18 : 0.49) : 0,
+        );
       else model.shift.setXY(slot, look.shirtShift[0], look.shirtShift[1]);
 
-      const scale = Math.max(p.fade, MAX_FADE_SCALE);
-      dummy.position.set(p.x, ground, p.z);
-      dummy.rotation.set(0, p.heading, 0);
-      dummy.scale.setScalar(scale);
+      // Penapis kedudukan dan sudut menghasilkan lengkung pendek pada bucu.
+      let path = paths.current.get(p.id);
+      if (!path || p.fade === 0 || Math.hypot(path.x - p.x, path.z - p.z) > 1) {
+        path = new THREE.Vector3(p.x, p.heading, p.z);
+        paths.current.set(p.id, path);
+      }
+      const alpha = 1 - Math.exp(-dt * 8);
+      const facing = p.talking ? (p.face ?? p.heading) : p.heading;
+      path.x += (p.x - path.x) * alpha;
+      path.z += (p.z - path.z) * alpha;
+      path.y += Math.atan2(Math.sin(facing - path.y), Math.cos(facing - path.y)) * alpha;
+      dummy.position.set(path.x, ground, path.z);
+      dummy.rotation.set(0, path.y, 0);
+      dummy.scale.setScalar(1);
       dummy.updateMatrix();
       mesh.setMatrixAt(slot, dummy.matrix);
       slots[modelIndex] = slot + 1;
 
       if (blobRef.current) {
-        dummy.position.set(p.x, ground + SHADOW_LIFT, p.z);
+        dummy.scale.setScalar(p.fade);
+        dummy.position.set(path.x, ground + SHADOW_LIFT, path.z);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         blobRef.current.setMatrixAt(i, dummy.matrix);

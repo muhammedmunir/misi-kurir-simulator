@@ -1,6 +1,6 @@
 import { MINUTES_PER_DAY } from "@/world/daytime";
 
-export type MissionEvent = "delivered" | "parkedProper" | "expressOnTime" | "codCollected";
+export type MissionEvent = "delivered" | "parkedProper" | "expressOnTime" | "codCollected" | "quick" | "clean" | "late";
 
 export interface Mission {
   kind: MissionEvent;
@@ -13,6 +13,15 @@ export interface Mission {
 export interface Career {
   day: number;
   missions: Mission[];
+  weekly?: Mission[];
+  challenge?: Mission;
+  badges?: string[];
+  today?: number;
+  late?: number;
+  expressTotal?: number;
+  expressTimely?: number;
+  distance?: Record<string, number>;
+  damaged?: boolean;
 }
 
 export const DAILY_MISSION_COUNT = 3;
@@ -25,6 +34,9 @@ const templates: ReadonlyArray<Omit<Mission, "progress">> = [
 ];
 
 export const missionLabels: Record<MissionEvent, string> = {
+  quick: "Hantar dalam dua minit",
+  clean: "Hantar tanpa perlanggaran",
+  late: "Ekspres lewat",
   delivered: "Hantar parsel",
   parkedProper: "Parkir dalam kotak",
   codCollected: "Kutip bayaran COD",
@@ -39,7 +51,19 @@ export function dailyMissions(dayIndex: number): Mission[] {
 
 export function careerForMinutes(worldMinutes: number): Career {
   const day = Math.floor(worldMinutes / MINUTES_PER_DAY);
-  return { day, missions: dailyMissions(day) };
+  return {
+    day,
+    missions: dailyMissions(day),
+    weekly: week(),
+    challenge: challenge(day),
+    badges: [],
+    today: 0,
+    late: 0,
+    expressTotal: 0,
+    expressTimely: 0,
+    distance: {},
+    damaged: false,
+  };
 }
 
 export function advanceMission(mission: Mission, event: MissionEvent): Mission {
@@ -50,4 +74,54 @@ export function advanceMission(mission: Mission, event: MissionEvent): Mission {
 
 export function isMissionComplete(mission: Mission): boolean {
   return mission.progress >= mission.target;
+}
+
+export const badges = ["Serahan pertama", "100 serahan", "Sehari tanpa lewat", "Pakar ekspres"];
+function week(): Mission[] {
+  return [
+    { kind: "delivered", target: 20, progress: 0, rewardMoney: 100, rewardXp: 300 },
+    { kind: "clean", target: 12, progress: 0, rewardMoney: 60, rewardXp: 150 },
+  ];
+}
+function challenge(day: number): Mission {
+  return { kind: day % 2 ? "clean" : "quick", target: 3, progress: 0, rewardMoney: 15, rewardXp: 45 };
+}
+export function nextDay(c: Career, minutes: number): Career {
+  const fresh = careerForMinutes(minutes);
+  const earned = new Set(c.badges);
+  if (c.today && !c.late) earned.add(badges[2]);
+  return {
+    ...c,
+    ...fresh,
+    weekly: Math.floor(c.day / 7) === Math.floor(fresh.day / 7) ? (c.weekly ?? week()) : fresh.weekly,
+    badges: [...earned],
+    distance: c.distance,
+    expressTotal: c.expressTotal,
+    expressTimely: c.expressTimely,
+    damaged: c.damaged,
+  };
+}
+export function progressCareer(
+  c: Career,
+  events: readonly MissionEvent[],
+  successful: number,
+  advance: (m: Mission) => Mission,
+): Career {
+  const count = (e: MissionEvent) => events.filter((item) => item === e).length;
+  const timely = (c.expressTimely ?? 0) + count("expressOnTime");
+  const earned = new Set(c.badges);
+  if (successful >= 1) earned.add(badges[0]);
+  if (successful >= 100) earned.add(badges[1]);
+  if (timely >= 10) earned.add(badges[3]);
+  return {
+    ...c,
+    missions: c.missions.map(advance),
+    weekly: (c.weekly ?? week()).map(advance),
+    challenge: advance(c.challenge ?? challenge(c.day)),
+    badges: [...earned],
+    today: (c.today ?? 0) + count("delivered"),
+    late: (c.late ?? 0) + count("late"),
+    expressTotal: (c.expressTotal ?? 0) + count("late") + count("expressOnTime"),
+    expressTimely: timely,
+  };
 }

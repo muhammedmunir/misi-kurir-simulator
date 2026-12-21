@@ -64,7 +64,7 @@ export type ServerMessage =
   | { t: "fix"; x: number; z: number; h: number }
   | { t: "held"; p: Parcel[] }
   | { t: "pool"; p: Parcel[] }
-  | { t: "board"; p: BoardEntry[] }
+  | { t: "board"; p: BoardEntry[]; xp?: number[] }
   | ResultMessage
   | { t: "err"; code: ErrorCode };
 

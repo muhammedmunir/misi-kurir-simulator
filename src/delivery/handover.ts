@@ -1,3 +1,4 @@
+import { basePay, grades } from "@/career/ranks";
 import { rollDeliveryReward } from "@/data/economy";
 import { BULK_REWARD_MAX, BULK_REWARD_MIN, BULK_XP_MAX, BULK_XP_MIN, isBulk } from "@/delivery/bulk";
 import { codCollectedTotal } from "@/delivery/cod";
@@ -22,6 +23,7 @@ function deliverPacket(
   discounted: boolean,
   reputation: number,
   authoritative?: { reward: number; xpReward: number },
+  grade = 0,
 ): { session: DeliverySession; result: DeliveryResult } {
   const receiver = toNeighbour ? "jiran" : packet.receiverName;
   const reason = toNeighbour ? "Parsel diserahkan kepada jiran" : "Parsel diserahkan kepada penerima";
@@ -39,8 +41,10 @@ function deliverPacket(
       : rollDeliveryReward(deps.rng));
   const express = expressOutcome(packet, now);
   const reward =
-    authoritative?.reward ?? rewardWithBonuses(discounted ? baseReward * 0.8 : baseReward, { express, reputation });
+    authoritative?.reward ??
+    rewardWithBonuses(basePay(discounted ? baseReward * 0.8 : baseReward, grade), { express, reputation });
   const bonuses: string[] = [];
+  if (!authoritative && grade) bonuses.push(`pangkat +${grades[grade].bonus}%`);
   const reputationBonus = reputationBonusPercent(reputation);
   if (express === "tepat") bonuses.push(`ekspres +${Math.round((EXPRESS_MULTIPLIER - 1) * 100)}%`);
   if (express === "lewat") bonuses.push("ekspres lewat: −1 reputasi");
@@ -115,6 +119,7 @@ export function completeHandover(
   deps: Deps,
   reputation = 0,
   authoritative?: { reward: number; xpReward: number },
+  grade = 0,
 ): { result: DeliveryResult; session: DeliverySession } {
   if (!session.handover) {
     return { result: { action: "nothing", message: "Tiada serah terima aktif" }, session };
@@ -153,6 +158,7 @@ export function completeHandover(
     titip,
     reputation,
     authoritative,
+    grade,
   );
   // Parsel berpindah dari tangan kurier kepada penerima.
   const carry = (delivered.carry ?? []).filter((id) => id !== packet.id);

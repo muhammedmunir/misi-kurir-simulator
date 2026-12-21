@@ -1,3 +1,7 @@
+import { isBulk } from "@/delivery/bulk";
+import { carryKind, inHand } from "@/delivery/carry";
+import { isProfileOpen } from "@/lib/profile-panel";
+import { useDeliveryStore } from "@/store/delivery";
 /**
  * Bingkai pemain: satu langkah `useFrame` (Pelan 039).
  *
@@ -6,10 +10,7 @@
  * memiliki rujukan mesh dan menghantar `refs` ke sini, supaya `PlayerController`
  * kekal sebagai penyambung sahaja.
  */
-import { isBulk } from "@/delivery/bulk";
-import { carryKind, inHand } from "@/delivery/carry";
-import { isProfileOpen } from "@/lib/profile-panel";
-import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
 import { advanceCharging, useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import type { Object3D } from "three";
@@ -269,7 +270,17 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
 
   // Setiap substep berjalan sehingga jumlah masa simulasi sama dengan `delta`,
   // supaya masa permainan kekal sama dengan masa nyata pada apa pun kadar frame.
+  let metres = 0;
+  const onFoot = s.onFoot;
   for (let i = 0; i < steps; i++) {
+    const { x, z } = s.pos;
     if (!stepSimulation(dt, ctx, input)) break;
+    if (!s.transition && onFoot === s.onFoot) metres += Math.hypot(s.pos.x - x, s.pos.z - z);
   }
+  if (metres > 0.0001)
+    useGameStateStore.setState(({ career, activeVehicleId }) => {
+      const key = onFoot ? "foot" : activeVehicleId;
+      if (!key) return {};
+      return { career: { ...career, distance: { ...career.distance, [key]: (career.distance?.[key] ?? 0) + metres } } };
+    });
 }

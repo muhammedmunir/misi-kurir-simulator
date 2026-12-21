@@ -32,6 +32,16 @@ const CAMERA_PADDING = 0.3;
 export function cameraObstacles(layer: "city" | "lots" = "city"): Aabb[] {
   // Lot tergabung dalam tanah dan tidak mempunyai indeks instans untuk dipudarkan.
   if (layer === "lots") return lotObstacles().buildings;
+  const boxes = buildingObstacles();
+  for (const p of blockPlacements()) {
+    if (p.solid && p.h >= 2) boxes.push({ ...placementFootprint(p), minY: 0, maxY: p.h });
+  }
+
+  return boxes;
+}
+
+/** Awalan indeks sebelum lot blok, termasuk kilang industri. */
+export function buildingObstacles() {
   const boxes: Aabb[] = [];
 
   for (const b of buildingLayout()) {
@@ -60,10 +70,6 @@ export function cameraObstacles(layer: "city" | "lots" = "city"): Aabb[] {
       minZ: lot.z - depth / 2,
       maxZ: lot.z + depth / 2,
     });
-  }
-
-  for (const p of blockPlacements()) {
-    if (p.solid && p.h >= 2) boxes.push({ ...placementFootprint(p), minY: 0, maxY: p.h });
   }
 
   return boxes;
@@ -121,7 +127,26 @@ export function lotCamera(eye: P3, desired: P3, lots: readonly Aabb[]): P3 {
       const c = Math.cos(angle);
       const s = Math.sin(angle);
       const candidate = { x: eye.x + c * dx - s * dz, y: desired.y, z: eye.z + s * dx + c * dz };
-      if (!occluders(eye, candidate, lots).length) return candidate;
+      if (!occluders(eye, candidate, lots).length) {
+        // Cari tangen bebas dengan ketepatan di bawah 0.1 darjah.
+        let lo = (angle * (i - 1)) / i;
+        let hi = angle;
+        let clear = candidate;
+        for (let j = 0; j < 8; j++) {
+          const mid = (lo + hi) / 2;
+          const point = {
+            x: eye.x + Math.cos(mid) * dx - Math.sin(mid) * dz,
+            y: desired.y,
+            z: eye.z + Math.sin(mid) * dx + Math.cos(mid) * dz,
+          };
+          if (occluders(eye, point, lots).length) lo = mid;
+          else {
+            hi = mid;
+            clear = point;
+          }
+        }
+        return clear;
+      }
     }
   }
   return desired;

@@ -49,9 +49,34 @@ for (let i = 0; i < LOOK_COUNT; i++) {
     expect(index.count / 3).toBeLessThanOrEqual(3000);
     expect(Math.max(...index.array)).toBeLessThan(attributes.position.count);
     const height = i % 2 ? 1.66 : 1.75;
-    const { positions, vertexCount, clips } = bakePedestrian(scene, animations, height);
+    const { positions, vertexCount, clips } = bakePedestrian(scene, animations, height, true);
     expect(positions.every(Number.isFinite)).toBe(true);
     const stride = 3 * vertexCount;
+    // Kotak sahaja tidak mengesan segi tiga terlipat di dalam badan.
+    const triangle = new T.Triangle();
+    let area = 0;
+    let head = 0;
+    for (let j = 0; j < index.count; j += 3) {
+      const surface = triangle
+        .setFromAttributeAndIndices(
+          attributes.position as T.BufferAttribute,
+          index.getX(j),
+          index.getX(j + 1),
+          index.getX(j + 2),
+        )
+        .getArea();
+      area += surface;
+      if (attributes.position.getY(index.getX(j)) > 1.5) head += surface;
+    }
+    expect(head).toBeGreaterThan(0.3);
+    expect(area).toBeGreaterThan(2.6);
+    for (let f = 0; f < clips.idle.frames + clips.walk.frames; f++) {
+      const box = new T.Box3().setFromArray(positions.subarray(f * stride, (f + 1) * stride));
+      expect(
+        new T.Box3(new T.Vector3(-0.45, -0.09, -0.6), new T.Vector3(0.45, height + 0.001, 0.65)).containsBox(box),
+        JSON.stringify(box),
+      ).toBe(true);
+    }
     const { start, frames } = clips.walk;
     let swing = 0;
     for (let frame = start; frame < start + frames; frame++) {
@@ -64,5 +89,28 @@ for (let i = 0; i < LOOK_COUNT; i++) {
       expect(Math.abs(ground)).toBeLessThan(0.09);
     }
     expect(swing).toBeGreaterThan(0.2);
+  });
+}
+
+for (const url of [set.urls.receiverF, set.urls.receiverM]) {
+  it(`semua bucu penerima ${url} kekal dalam jangkauan badan bagi setiap pose`, async () => {
+    const { scene, animations } = await load(url);
+    const mesh = scene.getObjectByName("body-mesh") as T.SkinnedMesh;
+    const mixer = new T.AnimationMixer(scene);
+    const point = new T.Vector3();
+    const bounds = new T.Box3(new T.Vector3(-1, -0.2, -1), new T.Vector3(1, 2, 1));
+    for (const clip of animations) {
+      mixer.stopAllAction();
+      mixer.clipAction(clip).setLoop(T.LoopOnce, 1).play().clampWhenFinished = true;
+      for (const time of clip.tracks[0].times) {
+        mixer.setTime(time);
+        scene.updateMatrixWorld(true);
+        mesh.skeleton.update();
+        const box = new T.Box3();
+        for (let i = 0; i < mesh.geometry.attributes.position.count; i++)
+          box.expandByPoint(mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld));
+        expect(bounds.containsBox(box), `${clip.name} ${time} ${JSON.stringify(box)}`).toBe(true);
+      }
+    }
   });
 }

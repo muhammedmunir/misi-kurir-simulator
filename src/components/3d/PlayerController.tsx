@@ -24,6 +24,7 @@ import { playerCarFit } from "./player-car-fit";
 import { pickCourierClip } from "./player/clip";
 import { MOTOR_START, MOTOR_Y, PLAYER_FRAME_PRIORITY } from "./player/constants";
 import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
+import { walkingGesture } from "./player/gesture";
 import { bindKeyboard } from "./player/input";
 import { performInteract, readActionButton } from "./player/interact";
 import { ScooterLights } from "./player/lights";
@@ -84,12 +85,15 @@ export function PlayerController() {
       setWalkingRoot(root);
     }
   };
+  const gesture = useMemo(walkingGesture, []);
   const resetParcelFor = () => {
     if (walkingRoot.current) resetParcel(walkingRoot.current);
+    gesture.reset();
   };
-  const poseParcelFor = (root: Object3D) => {
+  const poseParcelFor = (root: Object3D, dt: number) => {
     noteWalkingRoot(root);
-    poseParcel(parcelRef.current, Boolean(groupRef.current?.visible));
+    if (characterSet === "realistik" && groupRef.current?.visible) gesture.pose(root, groupRef.current.rotation.y, dt);
+    poseParcel(parcelRef.current, Boolean(groupRef.current?.visible), dt);
   };
   const poseRiderFor = (root: Object3D) => {
     poseRider(root, {

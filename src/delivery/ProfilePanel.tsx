@@ -1,7 +1,9 @@
-import { isMissionComplete, missionLabels } from "@/career/missions";
+import { type Mission, badges, isMissionComplete, missionLabels } from "@/career/missions";
+import { grades, nextStep, rank } from "@/career/ranks";
 import { reputationStars } from "@/career/reputation";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
 import { useEffect } from "react";
 
 export function ProfilePanel({ onClose }: { onClose: () => void }) {
@@ -23,247 +25,111 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const successRate = totalDeliveries > 0 ? Math.round((player.successfulDeliveries / totalDeliveries) * 100) : null;
   const stars = reputationStars(player.reputation);
 
+  const grade = grades[rank(player)];
+  const paths = Object.entries(career.distance ?? {});
+  const metres = paths.reduce((sum, [, distance]) => sum + distance, 0);
+  const favourite = paths.filter(([key]) => key !== "foot").sort((a, b) => b[1] - a[1])[0];
+  const stats = [
+    ["Jumlah penghantaran", totalDeliveries],
+    ["Berjaya", player.successfulDeliveries],
+    ["Gagal", player.failedDeliveries],
+    ["Kadar kejayaan", successRate === null ? "—" : `${successRate}%`],
+    [
+      "Ekspres tepat masa",
+      career.expressTotal ? `${Math.round((100 * (career.expressTimely ?? 0)) / career.expressTotal)}%` : "—",
+    ],
+    ["Jarak perjalanan", `${(metres / 1000).toFixed(2)} km`],
+    ["Kenderaan kegemaran", favourite ? modelOf(favourite[0])?.name : "—"],
+    ["Jumlah pendapatan", formatRinggit(player.totalEarnings)],
+    ["Wang semasa", formatRinggit(player.money)],
+  ] as const;
   return (
-    <section className="wh-panel" aria-label="Profil Kurier" style={{ pointerEvents: "auto" }}>
+    <section className="wh-panel career" aria-label="Profil Kurier">
       <header className="wh-panel__head">
         <div>
-          <h2 className="wh-panel__title">Profil Kurier</h2>
-          <p className="wh-panel__usage">
-            {player.name} · Lv.{player.level}
-          </p>
+          <p className="wh-panel__usage">Profil Kurier · {player.name}</p>
+          <h2>Kerjaya</h2>
         </div>
-        <button type="button" className="wh-btn wh-btn--ghost" onClick={onClose}>
+        <button type="button" className="wh-btn" onClick={onClose}>
           Tutup
         </button>
       </header>
-
-      <div className="wh-profile">
-        <section className="wh-profile__section">
-          <h3>Misi harian · Hari {career.day + 1}</h3>
-          <ul className="mission-list">
-            {career.missions.map((mission) => (
-              <li key={mission.kind}>
-                <strong>{missionLabels[mission.kind]}</strong>
-                <span>
-                  {isMissionComplete(mission) ? "Siap · " : ""}
-                  {mission.progress}/{mission.target}
+      <div className="career-body">
+        <div>
+          <h3>{grade.name}</h3>
+          <p>
+            Lv.{player.level} · {player.xp} / {player.xpToNext} XP
+          </p>
+          <progress aria-label="Kemajuan tahap" value={player.xp} max={player.xpToNext} />
+          <p>
+            Reputasi {player.reputation} / 100{" "}
+            <span aria-hidden="true">
+              {["star-0", "star-1", "star-2", "star-3", "star-4"].map((key, i) => (
+                <span
+                  key={key}
+                  style={{
+                    color: i < stars ? "#f59e0b" : "rgba(255,255,255,0.25)",
+                  }}
+                >
+                  ★
                 </span>
-                <small>
-                  {formatRinggit(mission.rewardMoney)} · {mission.rewardXp} XP
-                </small>
+              ))}
+            </span>
+          </p>
+          <p className="career-next">{nextStep(player)}</p>
+          <h3>Rekod perjalanan</h3>
+          <dl className="wh-profile__grid">
+            {stats.map(([k, v]) => (
+              <div key={k} className="wh-profile__row">
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div>
+          <h3>Misi harian · Hari {career.day + 1}</h3>
+          <Goals missions={career.missions} />
+          {career.challenge && (
+            <>
+              <h3>Cabaran harian</h3>
+              <Goals missions={[career.challenge]} />
+            </>
+          )}
+          <h3>Misi mingguan · Minggu {Math.floor(career.day / 7) + 1}</h3>
+          <Goals missions={career.weekly ?? []} />
+          <h3>
+            Lencana · {career.badges?.length ?? 0}/{badges.length}
+          </h3>
+          <ul className="career-awards">
+            {badges.map((b) => (
+              <li key={b} data-earned={career.badges?.includes(b)}>
+                {career.badges?.includes(b) ? "✓" : "○"} {b}
               </li>
             ))}
           </ul>
-        </section>
-        <div className="wh-profile__section">
-          <h3
-            style={{
-              fontSize: "12px",
-              fontWeight: 600,
-              color: "#8888a0",
-              marginBottom: "6px",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-            }}
-          >
-            Kemajuan
-          </h3>
-          <dl className="wh-profile__grid">
-            <div className="wh-profile__row">
-              <dt>Level</dt>
-              <dd style={{ fontWeight: 700, color: "#f59e0b", fontSize: "16px" }}>Lv.{player.level}</dd>
-            </div>
-            <div className="wh-profile__row">
-              <dt>XP</dt>
-              <dd style={{ fontVariantNumeric: "tabular-nums" }}>
-                {player.xp} / {player.xpToNext}
-              </dd>
-            </div>
-            <div className="wh-profile__row">
-              <dt>XP ke seterusnya</dt>
-              <dd style={{ fontVariantNumeric: "tabular-nums" }}>{player.xpToNext - player.xp}</dd>
-            </div>
-          </dl>
-
-          {/* XP bar */}
-          <div style={{ marginTop: "6px" }}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                fontSize: "11px",
-                color: "#8888a0",
-                marginBottom: "3px",
-              }}
-            >
-              <span>0</span>
-              <span>{player.xpToNext}</span>
-            </div>
-            <div
-              style={{ height: "6px", background: "rgba(255,255,255,0.1)", borderRadius: "3px", overflow: "hidden" }}
-            >
-              <div
-                style={{
-                  width: `${Math.min(100, (player.xp / player.xpToNext) * 100)}%`,
-                  height: "100%",
-                  background: "#f59e0b",
-                  borderRadius: "3px",
-                  transition: "width 0.3s ease-out",
-                }}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div
-          className="wh-profile__section"
-          style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
-        >
-          <h3
-            style={{
-              fontSize: "12px",
-              fontWeight: 600,
-              color: "#8888a0",
-              marginBottom: "6px",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-            }}
-          >
-            Reputasi
-          </h3>
-          <dl className="wh-profile__grid">
-            <div className="wh-profile__row">
-              <dt>Nilai</dt>
-              <dd style={{ fontWeight: 700, fontSize: "16px", color: "#e8e8f0" }}>{player.reputation} / 100</dd>
-            </div>
-            <div className="wh-profile__row">
-              <dt>Bintang</dt>
-              <dd style={{ display: "flex", gap: "2px", fontSize: "16px", lineHeight: 1 }}>
-                {["star-0", "star-1", "star-2", "star-3", "star-4"].map((key, i) => (
-                  <span
-                    key={key}
-                    style={{
-                      color: i < stars ? "#f59e0b" : "rgba(255,255,255,0.25)",
-                    }}
-                  >
-                    ★
-                  </span>
-                ))}
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        <div
-          className="wh-profile__section"
-          style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
-        >
-          <h3
-            style={{
-              fontSize: "12px",
-              fontWeight: 600,
-              color: "#8888a0",
-              marginBottom: "6px",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-            }}
-          >
-            Statistik Penghantaran
-          </h3>
-          <dl className="wh-profile__grid">
-            <div className="wh-profile__row">
-              <dt>Jumlah penghantaran</dt>
-              <dd style={{ fontVariantNumeric: "tabular-nums", fontWeight: 600 }}>{totalDeliveries}</dd>
-            </div>
-            <div className="wh-profile__row">
-              <dt>Berjaya</dt>
-              <dd style={{ color: "#22c55e", fontVariantNumeric: "tabular-nums" }}>{player.successfulDeliveries}</dd>
-            </div>
-            <div className="wh-profile__row">
-              <dt>Gagal</dt>
-              <dd style={{ color: "#ef4444", fontVariantNumeric: "tabular-nums" }}>{player.failedDeliveries}</dd>
-            </div>
-            <div className="wh-profile__row">
-              <dt>Kadar kejayaan</dt>
-              <dd style={{ fontWeight: 700, fontSize: "16px", color: successRate !== null ? "#f59e0b" : "#8888a0" }}>
-                {successRate !== null ? `${successRate}%` : "—"}
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        <div
-          className="wh-profile__section"
-          style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
-        >
-          <h3
-            style={{
-              fontSize: "12px",
-              fontWeight: 600,
-              color: "#8888a0",
-              marginBottom: "6px",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-            }}
-          >
-            Pendapatan
-          </h3>
-          <dl className="wh-profile__grid">
-            <div className="wh-profile__row">
-              <dt>Jumlah pendapatan</dt>
-              <dd style={{ fontWeight: 700, fontSize: "18px", color: "#f59e0b" }}>
-                {formatRinggit(player.totalEarnings)}
-              </dd>
-            </div>
-            <div className="wh-profile__row">
-              <dt>Wang semasa</dt>
-              <dd style={{ fontWeight: 600, color: "#22c55e" }}>{formatRinggit(player.money)}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <div
-          className="wh-profile__section"
-          style={{ marginTop: "12px", paddingTop: "12px", borderTop: "1px solid rgba(255,255,255,0.08)" }}
-        >
-          <h3
-            style={{
-              fontSize: "12px",
-              fontWeight: 600,
-              color: "#8888a0",
-              marginBottom: "6px",
-              textTransform: "uppercase",
-              letterSpacing: "0.05em",
-            }}
-          >
-            Permainan
-          </h3>
-          <dl className="wh-profile__grid">
-            <div className="wh-profile__row">
-              <dt>Dicipta pada</dt>
-              <dd style={{ fontSize: "12px", color: "#a9aec0" }}>
-                {new Date(player.createdAt).toLocaleDateString("ms-MY", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </dd>
-            </div>
-            <div className="wh-profile__row">
-              <dt>Kemas kini terakhir</dt>
-              <dd style={{ fontSize: "12px", color: "#a9aec0" }}>
-                {new Date(player.updatedAt).toLocaleDateString("ms-MY", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </dd>
-            </div>
-          </dl>
         </div>
       </div>
     </section>
+  );
+}
+function Goals({ missions }: { missions: Mission[] }) {
+  return (
+    <ul className="career-goals">
+      {missions.map((m) => (
+        <li key={m.kind}>
+          <div>
+            {missionLabels[m.kind]}
+            <small>
+              {formatRinggit(m.rewardMoney)} · {m.rewardXp} XP
+            </small>
+          </div>
+          <span>
+            {isMissionComplete(m) ? "Siap · " : ""}
+            {m.progress}/{m.target}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

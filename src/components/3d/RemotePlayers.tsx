@@ -78,8 +78,8 @@ function placeLabels(
     const ys = THREE.MathUtils.clamp(pose.y, halfH + 4, height - halfH - 4);
     for (const [x, y] of [
       [xs, ys],
-      [xs, ys + 28],
-      [xs, ys - 28],
+      [xs, ys + halfH * 2 + 4],
+      [xs, ys - halfH * 2 - 4],
       [xs, height / 2],
       [xs, height - halfH - 4],
     ]) {
@@ -107,12 +107,13 @@ function placeLabels(
   }
 }
 
+export type RemoteLabel = { name: string; grade: string } | undefined;
 export function RemotePlayers({
   labels,
   onNames,
 }: {
   labels: RefObject<(HTMLSpanElement | null)[]>;
-  onNames: (names: string[]) => void;
+  onNames: (names: RemoteLabel[]) => void;
 }) {
   const supportsLook = useCharacterSet((s) => s.id === "mini" || s.id === "realistik");
   const [couriers, setCouriers] = useState<(Pick<VisibleRemote, "id" | "look"> | undefined)[]>([]);
@@ -132,7 +133,7 @@ export function RemotePlayers({
   );
   const bodies = useRef<(THREE.Mesh | null)[]>([]);
   const markers = useRef<THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>(null);
-  const lastNames = useRef<string[]>([]);
+  const lastNames = useRef<RemoteLabel[]>([]);
   const assets = useMemo(() => {
     const models = new Map(REMOTE_KINDS.map((kind) => [kind, model(kind)]));
     const marker = new THREE.OctahedronGeometry(0.62);
@@ -177,7 +178,7 @@ export function RemotePlayers({
     slotOf.current = assigned;
     const players = useOnline.getState().players;
     const view: VisibleRemote[] = [];
-    const names = labelSlots.map(() => "");
+    const names: RemoteLabel[] = labelSlots.map(() => undefined);
     const nextCouriers = slots.map<Pick<VisibleRemote, "id" | "look"> | undefined>(() => undefined);
     for (const group of groups.current) if (group) group.visible = false;
     const candidates: Parameters<typeof placeLabels>[0] = Array(MAX_LABELS).fill(undefined);
@@ -228,7 +229,7 @@ export function RemotePlayers({
         fading ||= opacity < 1;
       }
       if (label >= 0) {
-        names[label] = name;
+        names[label] = { name, grade: useOnline.getState().grades?.[id] ?? "Kurier Pelatih" };
         const p = assets.point.set(x, vk === "lori" || vk === "van" ? 2.65 : 1.9, z).project(camera);
         candidates[label] = { x: (p.x * 0.5 + 0.5) * size.width, y: (0.5 - p.y * 0.5) * size.height, opacity };
       }
@@ -245,7 +246,9 @@ export function RemotePlayers({
       assets.alpha.needsUpdate = true;
     }
     remoteView.current = view;
-    if (names.some((name, i) => name !== lastNames.current[i])) {
+    if (
+      names.some((item, i) => item?.name !== lastNames.current[i]?.name || item?.grade !== lastNames.current[i]?.grade)
+    ) {
       lastNames.current = names;
       onNames(names);
     }

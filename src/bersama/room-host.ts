@@ -45,7 +45,8 @@ export class RoomHost extends RoomCore {
   }
 
   private board(): Outbound {
-    return { to: this.socketIds(), msg: { t: "board", p: this.delivery.board(this.players().map((p) => p.id)) } };
+    const p = this.delivery.board(this.players().map((p) => p.id));
+    return { to: this.socketIds(), msg: { t: "board", p, xp: p.map(([id]) => this.delivery.wallet(id).xp) } };
   }
 
   override hello(socket: string, msg: HelloMessage, hash: string, now: number) {

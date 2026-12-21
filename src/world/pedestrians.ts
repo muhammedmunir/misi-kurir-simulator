@@ -43,6 +43,10 @@ export type Pedestrian = {
   leaving: boolean;
   /** Masa sehingga berhenti seketika yang berikutnya (s). */
   nextRest: number;
+  seated?: boolean;
+  talking?: number;
+  face?: number;
+  phase?: number;
 };
 
 export interface PedestrianContext {
@@ -66,8 +70,8 @@ const DIR_X = [1, 0, -1, 0] as const;
 const DIR_Z = [0, 1, 0, -1] as const;
 
 const FADE_SECONDS = 0.4;
-const CRUISE_BASE = 1.05;
-const CRUISE_RANGE = 0.4;
+const CRUISE_BASE = 1.25 * 0.85;
+const CRUISE_RANGE = 1.25 * 0.3;
 const FIRST_REST_MIN = 10;
 const FIRST_REST_RANGE = 60;
 const REST_EVERY_MIN = 25;
@@ -199,6 +203,9 @@ function makePedestrian(
     leaving: false,
     nextRest: FIRST_REST_MIN + rng() * FIRST_REST_RANGE,
   };
+  person.phase = (person.nextRest * 0.618034) % 1;
+  person.seated = false;
+  person.talking = 0;
   placeAlong(person);
   return person;
 }
@@ -325,6 +332,7 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
       p.fade = Math.min(1, p.fade + dt / FADE_SECONDS);
     }
 
+    if (p.seated) continue;
     const sign = axisSign(p.direction);
     const dx = DIR_X[p.direction];
     const dz = DIR_Z[p.direction];
@@ -336,6 +344,7 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
     // Berhenti seketika: 3–9 s setiap 25–95 s, sekurang-kurangnya 9 m dari simpang.
     if (p.restLeft > 0) {
       p.restLeft -= dt;
+      if (p.talking) p.talking = Math.max(0, p.talking - dt);
       speed = 0;
       state = "berdiri";
       side = REST_OFFSET;
@@ -351,7 +360,24 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
     const passTargets: Obstacle[] = [...obstacles];
     for (const other of now) {
       if (other !== p && other.restLeft > 0 && other.fade > 0) {
-        passTargets.push({ x: other.x, z: other.z, r: 0.1 });
+        const gap = Math.hypot(other.x - p.x, other.z - p.z);
+        if (
+          !p.crossing &&
+          !p.talking &&
+          !other.talking &&
+          other.restLeft > 2 &&
+          gap > 0.95 &&
+          gap < 1.55 &&
+          distanceToRoadLines(p.along) > 8
+        ) {
+          p.restLeft = other.restLeft;
+          p.talking = other.talking = other.restLeft;
+          p.face = Math.atan2(other.x - p.x, other.z - p.z);
+          other.face = p.face + Math.PI;
+          state = "berdiri";
+          speed = 0;
+        }
+        if (!p.talking) passTargets.push({ x: other.x, z: other.z, r: 0.1 });
       }
     }
     for (const obstacle of passTargets) {
@@ -481,6 +507,7 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
     p.state = p.crossing && state === "jalan" ? "melintas" : state;
     const moved = Math.hypot(p.x - oldX, p.z - oldZ);
     p.speed = moved / Math.max(dt, 1e-6);
+    if (p.restLeft <= 0) p.talking = 0;
     if (moved > 1e-4) p.heading = Math.atan2(p.x - oldX, p.z - oldZ);
   }
 

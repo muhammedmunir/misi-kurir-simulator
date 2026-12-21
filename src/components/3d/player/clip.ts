@@ -24,6 +24,8 @@ export function pickCourierClip() {
   if (set === "realistik" && carrying && miniPickupPhase() < 1)
     return { clip: "pickup" as const, timeScale: 850 / MINI_PICKUP_MS };
   if (set === "mini" && carrying && miniPickupPhase() < 1) return { clip: "pickup" as const, timeScale: 0.7 };
+  if (set === "realistik" && carrying && useDeliveryStore.getState().session.handover)
+    return { clip: "take" as const, timeScale: 1 };
   return courierClip(
     {
       riding: false,

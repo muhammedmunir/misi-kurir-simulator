@@ -1,0 +1,26 @@
+.full-panel {
+  position: fixed;
+  z-index: 999;
+  right: 12px;
+  top: 22%;
+  max-height: 74dvh;
+  overflow: auto;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border-radius: var(--radius-md);
+  padding: 4px;
+}
+.full-panel :is(summary, select, button) {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px;
+  cursor: pointer;
+  background: var(--color-surface-elevated);
+  color: inherit;
+  border: 1px solid var(--color-border);
+}
+.full-panel button:last-child {
+  background: var(--color-primary);
+  color: var(--color-bg);
+}

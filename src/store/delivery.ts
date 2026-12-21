@@ -1,3 +1,4 @@
+import { rank } from "@/career/ranks";
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
 import { bulkBatchFor } from "@/delivery/bulk";
 import { stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
@@ -65,7 +66,16 @@ function deliveryCredit(before: DeliverySession, after: DeliverySession, now: nu
       zoneId: before.handover?.zoneId ?? before.nearbyZone?.id ?? "",
       parking: before.lastParking,
     }) - (express === "lewat" ? 1 : 0);
-  return { delta, onTime: express === "tepat" };
+  const goals: import("@/career/missions").MissionEvent[] = [];
+  if (express === "tepat") goals.push("expressOnTime");
+  if (express === "lewat") goals.push("late");
+  for (const p of after.cargo) {
+    if (p.status !== "delivered" || before.cargo.some((q) => q.id === p.id && q.status === "delivered")) continue;
+    const start = p.history.find((h) => h.status === "out_for_delivery");
+    if (start && now >= start.timestamp && now - start.timestamp <= 120000) goals.push("quick");
+    if (!useGameStateStore.getState().career.damaged) goals.push("clean");
+  }
+  return { delta, goals };
 }
 
 interface DeliveryStore {
@@ -197,10 +207,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         palletBatch: online ? 0 : palletBatchFor(activeModel),
         nextCustomer: online ? "home" : nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
+        grade: rank(useGameStateStore.getState().player),
       });
       if (online) return interactOnline(s, session, result);
       if (result.action === "deliver") {
-        const { delta, onTime } = deliveryCredit(s, session, now);
+        const { delta, goals } = deliveryCredit(s, session, now);
         const game = useGameStateStore.getState();
         game.recordDeliveryOutcome({ success: true, reputation: delta });
         game.addMoney(result.reward ?? 0);
@@ -208,7 +219,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         const events = session.cargo.flatMap((p, i) =>
           p.status === "delivered" && s.cargo[i]?.status !== "delivered" ? ["delivered" as const] : [],
         );
-        game.recordMissionEvents(onTime ? [...events, "expressOnTime"] : events);
+        game.recordMissionEvents([...events, ...goals]);
         set({ session: withReputationFeedback(session, delta), nextCustomer: undefined });
         return { result };
       }
@@ -238,7 +249,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         else get().notify(actErrorText(result.e), Date.now());
       });
     },
-    dispatch: (now) => apply(dispatch(get().session, now), now),
+    dispatch: (now) => {
+      const out = dispatch(get().session, now);
+      if (out.ok) useGameStateStore.setState((s) => ({ career: { ...s.career, damaged: false } }));
+      apply(out, now);
+    },
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),
 
     notify: (message, now) =>
@@ -303,14 +318,21 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (useOnlineWorld.getState().active) return confirmHandoverOnline();
       const before = get().session;
       const reputation = useGameStateStore.getState().player?.reputation;
-      const { result, session } = completeHandover(before, now, get().deps, reputation);
+      const { result, session } = completeHandover(
+        before,
+        now,
+        get().deps,
+        reputation,
+        undefined,
+        rank(useGameStateStore.getState().player),
+      );
       if (result.action === "deliver") {
-        const { delta, onTime } = deliveryCredit(before, session, now);
+        const { delta, goals } = deliveryCredit(before, session, now);
         const game = useGameStateStore.getState();
         game.recordDeliveryOutcome({ success: true, reputation: delta });
         game.addMoney(result.reward ?? 0);
         game.addXP(result.xpReward ?? 0);
-        game.recordMissionEvents(onTime ? ["delivered", "expressOnTime"] : ["delivered"]);
+        game.recordMissionEvents(["delivered", ...goals]);
         set({ session: withReputationFeedback(session, delta) });
         return;
       }

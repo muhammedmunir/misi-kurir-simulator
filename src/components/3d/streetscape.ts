@@ -17,9 +17,12 @@ import type { MergedModel } from "./merged-model";
 import { CABLE_ANCHORS } from "./power-lines";
 
 type XYZ = [number, number, number];
+export const gust = { value: 1 };
+export const redEast = { value: 0 };
 export const breeze = { value: 0 };
 function vegetation(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
   shader.uniforms.windTime = breeze;
+  shader.uniforms.gust = gust;
   shader.fragmentShader = `varying vec3 canopy;\n${shader.fragmentShader.replace(
     "#include <color_fragment>",
     `#include <color_fragment>
@@ -29,14 +32,14 @@ function vegetation(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[
  diffuseColor.rgb*=1.05+.39*(shade-.5)*(1.-smoothstep(.06,.23,length(fwidth(canopy))));
  }`,
   )}`;
-  shader.vertexShader = `varying vec3 canopy; uniform float windTime;
+  shader.vertexShader = `varying vec3 canopy; uniform float windTime,gust;
  ${shader.vertexShader.replace(
    "#include <begin_vertex>",
    `#include <begin_vertex>
  canopy=position;
  float phase=windTime+instanceMatrix[3].x*.68+instanceMatrix[3].z;
  float wave=sin(phase+position.y*.6)+.42*sin(phase*2.31+position.x*1.43);
- transformed.xz+=vec2(.048,.023)*wave*uv.x;`,
+ transformed.xz+=vec2(.048,.023)*wave*uv.x*gust;`,
  )}`;
 }
 // Setiap gugus dibalut jejaring jarang. Potong bucu luarnya mengikut
@@ -208,6 +211,19 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
     beam(last, [0, 6.84, -2.27], 0.067, 0.054, metal);
     bunch([0, 6.863, -2.22], [0.274, 0.128, 0.611], metal);
     box([0, 6.774, -2.22], [0.379, 0.048, 0.748], "#fff6d3");
+  } else if (kind === "traffic-light") {
+    beam([0, 0, 0], [0, 4, 0], 0.105, 0.086, metal);
+    box([0, 3.48, 0], [0.55, 1.44, 0.38], "#242e30");
+    for (const face of [-1, 1])
+      for (let i = 0; i < 3; i++) {
+        const y = 3.92 - i * 0.44;
+        paint(
+          new CylinderGeometry(0.17, 0.17, 0.08, 12).rotateX(Math.PI / 2).translate(0, y, face * 0.22),
+          ["#e63629", "#eead42", "#18ba71"][i],
+          i + 1,
+        );
+        box([0, y + 0.19, face * 0.27], [0.41, 0.043, 0.26], metal);
+      }
   } else if (kind === "dumpster") {
     box([0, 0.51, 0], [1.68, 0.78, 1.02], "#387567");
     for (const x of [-0.74, 0.74])
@@ -244,6 +260,22 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
   if (isTree && kind !== "tree-large") material.side = DoubleSide;
   if (isTree || kind === "electricity-pole") material.onBeforeCompile = vegetation;
   if (kind === "tree-large") material.onBeforeCompile = roundCrown;
+  if (kind === "traffic-light")
+    material.onBeforeCompile = (s) => {
+      s.uniforms.redEast = redEast;
+      s.vertexShader = `uniform float redEast; varying float lit;\n${s.vertexShader}`.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+    float red=abs(instanceMatrix[0].x)<.1?redEast:1.-redEast;
+    lit=(uv.x==1.?red:uv.x==3.?1.-red:0.);`,
+      );
+      s.fragmentShader = `varying float lit;\n${s.fragmentShader}`.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+   totalEmissiveRadiance+=diffuseColor.rgb*4.*lit;
+   diffuseColor.rgb*=.32+.68*lit;`,
+      );
+    };
   const box3 = geometry.boundingBox ?? new Box3();
   return { geometry, material, box: box3 };
 }

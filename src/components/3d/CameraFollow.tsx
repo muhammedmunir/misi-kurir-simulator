@@ -12,6 +12,7 @@ import { followFraming, handoverAim, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { getCameraOverride } from "./camera-override";
 import { useCharacterSet } from "./character-style";
+import { playerMutable } from "./player/state";
 
 const CAMERA_HEIGHT_FOOT = 3;
 const OBSTACLES = cameraObstacles();
@@ -60,6 +61,7 @@ export function handoverShot(door: { x: number; z: number }, aspect = 1) {
 
 /** Third-person follow. Moves R3F's default (rendering) camera. */
 export function CameraFollow() {
+  const orbit = useRef(0);
   const camPos = useRef(new Vector3(0, CAMERA_HEIGHT_FOOT, -CAMERA_DISTANCE));
   const lookAt = useRef(new Vector3());
   // Sudut kamera serah terima dikunci bila serah terima bermula supaya kamera
@@ -181,7 +183,25 @@ export function CameraFollow() {
     camPos.current.y += (targetHeight - camPos.current.y) * (1 - Math.exp(-CAMERA_LERP * 0.5 * dt));
     camPos.current.z += (camTargetZ - camPos.current.z) * trackFactor;
 
-    const cam = lotCamera(eye, camPos.current, LOTS);
+    const desired = camPos.current;
+    const dx = desired.x - eye.x;
+    const dz = desired.z - eye.z;
+    const angle = orbit.current * Math.exp(-dt * 7);
+    const cam = lotCamera(
+      eye,
+      {
+        x: eye.x + dx * Math.cos(angle) - dz * Math.sin(angle),
+        z: eye.z + dx * Math.sin(angle) + dz * Math.cos(angle),
+        y: desired.y,
+      },
+      LOTS,
+    );
+    orbit.current = Math.atan2(
+      dx * (cam.z - eye.z) - dz * (cam.x - eye.x),
+      dx * (cam.x - eye.x) + dz * (cam.z - eye.z),
+    );
+    const amplitude = isOnFoot ? Math.max(0, playerMutable.footSpeed - 2.6) * 0.011 : Math.max(0, speed - 10) * 0.0017;
+    cam.y += amplitude * Math.sin(state.clock.elapsedTime * (isOnFoot ? 17 : 24));
     setCameraOcclusion(occluders(eye, cam, OBSTACLES), containing(cam, OBSTACLES));
     lookAt.current.set(eye.x, eye.y - 0.5 * seat, eye.z);
     const horizontal = Math.hypot(cam.x - eye.x, cam.z - eye.z);

@@ -33,6 +33,8 @@ export interface NPCTrafficVehicle {
   waitLeft?: number;
   /** Pusat simpang terakhir kereta berhenti; elak berhenti dua kali di simpang sama. */
   lastStop?: number | null;
+  turn?: number;
+  blocked?: number;
 }
 
 export function generateNPCTraffic(count: number, rng: () => number = Math.random): NPCTrafficVehicle[] {
@@ -65,6 +67,9 @@ export function generateNPCTraffic(count: number, rng: () => number = Math.rando
 }
 
 /** Simpan kedudukan mengikut paksi jalan (z untuk roadAxis "z", x sebaliknya). */
+export function redSignal(axis: "x" | "z", time: number) {
+  return time % 12 < 6 === (axis === "x");
+}
 function axisPos(v: NPCTrafficVehicle): number {
   return v.roadAxis === "z" ? v.position.z : v.position.x;
 }
@@ -88,6 +93,7 @@ export function updateNPCTraffic(
   ctx?: {
     player?: { x: number; z: number };
     parked?: ReadonlySet<string>;
+    signalTime?: number;
     pedestrians?: readonly { x: number; z: number; fade?: number }[];
   },
 ): NPCTrafficVehicle[] {
@@ -111,11 +117,15 @@ export function updateNPCTraffic(
       if (ahead > 0) free = Math.min(free, ahead - FOLLOW_GAP);
     }
 
+    v.blocked = 0;
     const player = ctx?.player;
     if (player) {
       const lateral = v.roadAxis === "z" ? Math.abs(player.x - v.position.x) : Math.abs(player.z - v.position.z);
       const ahead = v.roadAxis === "z" ? dir * (player.z - s) : dir * (player.x - s);
-      if (lateral < 2 && ahead >= 0 && ahead <= 25) free = Math.min(free, ahead - FOLLOW_GAP);
+      if (lateral < 2 && ahead >= 0 && ahead <= 25) {
+        if (ahead <= FOLLOW_GAP + 0.1 && v.speed < 0.2) v.blocked = (src.blocked ?? 0) + delta;
+        free = Math.min(free, ahead - FOLLOW_GAP);
+      }
     }
 
     // Pelan 054a: pejalan kaki di atas jalan di hadapan kereta memberi laluan —
@@ -138,7 +148,7 @@ export function updateNPCTraffic(
     // Skip simpang yang kereta sudah berhenti di situ (lastStop) supaya
     // ia tidak berhenti dua kali di simpang yang sama.
     let center = dir * Math.ceil((dir * s + 1e-9) / 40) * 40;
-    if (center - STOP_LINE * dir < s) center += 40 * dir;
+    if (dir * (center - STOP_LINE * dir - s) < 0) center += 40 * dir;
     if (center === v.lastStop) center += 40 * dir;
     if (center >= -120 && center <= 120) {
       const line = center - STOP_LINE * dir;
@@ -151,6 +161,15 @@ export function updateNPCTraffic(
       }
     }
 
+    // Lampu di dua paksi utama berkongsi jam dengan kanta isyarat.
+    if (
+      ctx?.signalTime !== undefined &&
+      v.lastStop != null &&
+      Math.abs(s + dir * STOP_LINE - v.lastStop) < 0.01 &&
+      (v.roadValue === 0) !== (v.lastStop === 0) &&
+      redSignal(v.roadAxis, ctx.signalTime)
+    )
+      v.waitLeft = Math.max(0.1, v.waitLeft);
     // Laju sasaran: 0 semasa menunggu; selain itu cruise dihadkan model brek.
     let target: number;
     if (v.waitLeft > 0) target = 0;
@@ -177,19 +196,22 @@ export function updateNPCTraffic(
     let s2 = s + displacement * dir;
 
     // Berpatah balik di simpang lingkar, bukan muncul di hujung bertentangan.
-    if (dir * s2 >= WORLD_RING) {
-      s2 = dir * WORLD_RING;
-      v.direction = dir === 1 ? -1 : 1;
-      if (v.roadAxis === "z") {
-        v.position.x = v.roadValue + LANE_OFFSET * v.direction;
-        v.heading = v.direction === 1 ? 0 : Math.PI;
-      } else {
-        v.position.z = v.roadValue - LANE_OFFSET * v.direction;
-        v.heading = v.direction === 1 ? Math.PI / 2 : -Math.PI / 2;
+    const entry = WORLD_RING - LANE_OFFSET;
+    if (v.turn !== undefined || dir * s2 >= entry) {
+      const arc = v.turn === undefined ? dir * s2 - entry : v.turn + displacement;
+      const angle = Math.min(Math.PI, arc / LANE_OFFSET);
+      s2 = dir * (entry + LANE_OFFSET * Math.sin(angle));
+      const side = dir * LANE_OFFSET * Math.cos(angle);
+      if (v.roadAxis === "z") v.position.x = v.roadValue + side;
+      else v.position.z = v.roadValue - side;
+      v.heading = (v.roadAxis === "z" ? 0 : Math.PI / 2) + (dir === 1 ? 0 : Math.PI) - angle;
+      v.turn = arc;
+      if (angle === Math.PI) {
+        v.direction = dir === 1 ? -1 : 1;
+        v.turn = undefined;
+        v.lastStop = null;
       }
-      v.lastStop = null;
     }
-
     setAxisPos(v, Math.max(-WORLD_RING, Math.min(WORLD_RING, s2)));
     v.speed = speed;
     if (stopCenter !== null) {

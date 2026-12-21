@@ -1,3 +1,4 @@
+import { worldAudio } from "@/audio/sound";
 import {
   applyLaneClear,
   drainTrafficMoves,
@@ -21,6 +22,7 @@ const sizes = CAR_MODELS.map((url) => trafficCarSize(carModelPath(url)));
 
 function TrafficModels() {
   const originals = useMergedModels(CAR_MODELS);
+  const nextHorn = useRef(0);
   const angles = useRef<number[]>([]);
   const [initial] = useState(() => generateNPCTraffic(NPC_COUNT));
   const dataRef = useRef(initial);
@@ -55,7 +57,7 @@ function TrafficModels() {
   );
 
   const view = useMemo(() => new Frustum(), []);
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, clock }, delta) => {
     let list = applyLaneClear(dataRef.current);
     // Arahan pindah dari dev API (clearLane / spawnTraffic, Pelan 041c):
     // senarai kenderaan dimiliki komponen ini, jadi arahan dibaca di sini.
@@ -76,6 +78,8 @@ function TrafficModels() {
             cruise: m.speed,
             waitLeft: 0,
             lastStop: null,
+            turn: undefined,
+            direction: m.direction,
           });
         } else if (m.spawn) {
           // Kereta ujian baharu (dev `spawnTraffic`): id mesti unik `npc-ujian-`.
@@ -100,6 +104,7 @@ function TrafficModels() {
       player: playerState.getPosition(),
       parked: parkedTrafficIds(),
       pedestrians: livePeds.current,
+      signalTime: clock.elapsedTime,
     });
     dataRef.current = updated;
     setLiveTraffic(updated);
@@ -111,6 +116,11 @@ function TrafficModels() {
     for (const box of bounds) box.makeEmpty();
     for (const mesh of meshRefs.current) if (mesh) mesh.count = 0;
     updated.forEach((npc, i) => {
+      if ((npc.blocked ?? 0) > 2.2 && clock.elapsedTime > nextHorn.current) {
+        nextHorn.current = clock.elapsedTime + 12 + Math.random() * 10;
+        worldAudio()?.note(392, 0.21, 0.056);
+        worldAudio()?.note(493, 0.19, 0.045, 0.018);
+      }
       const modelIndex = carModelFor(i);
       const mesh = meshRefs.current[modelIndex];
       if (!mesh) return;
@@ -123,7 +133,12 @@ function TrafficModels() {
       matrix.elements[13] += VEHICLE_ROOT_Y;
       carBounds.copy(model.box).applyMatrix4(matrix);
       if (!view.intersectsBox(carBounds)) return;
-      model.motion.setXY(mesh.count, angles.current[i], Number(npc.speed < previous.speed || !!npc.waitLeft));
+      model.motion.setXYZ(
+        mesh.count,
+        angles.current[i],
+        Number(npc.speed < previous.speed || npc.speed < 0.08),
+        npc.turn !== undefined ? -0.52 : 0,
+      );
       mesh.setMatrixAt(mesh.count++, matrix);
       bounds[modelIndex].union(carBounds);
     });

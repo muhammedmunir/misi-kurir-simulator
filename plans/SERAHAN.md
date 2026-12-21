@@ -38,6 +38,32 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057-hidup-kerjaya · 057 Gate: laporan akhir dan bukti dunia hidup serta kerjaya — SIAP untuk semakan perancang. Kod 05bed18 dari master 6908d4b. [Laporan](LAPORAN-057.md) dan [82 imej perbandingan](../.playwright-mcp/codex/057/index.html). Tsc, pelayan, Biome, unit 1300/1300 dua kali. Knip kod 1 pada garis dasar 2/1/11/5/12. Desktop 109/0/17 dan Pixel 7 94/0/32 mengikut lulus/gagal/langkau. Pages dua profil dan online 11/11 lulus. Masa bingkai desktop −0.78%, Pixel +1.24%. Tiada suntingan kontrak, ujian telefon fizikal, merge atau push.
+
+- codex/057-hidup-kerjaya · 057 Gate H2: kekalkan senarai hidup semasa pemasangan semula — tests/contract/e2e/pejalan-kaki.spec.ts:80 bacaan 0 rupa selepas 20 orang pada ulangan pertama. Asingkan kesan pendaftaran daripada pembersihan grafik. Ujian desktop itu kembali lulus. Tsc, pelayan, Biome dan 1300 unit dua kali lulus. Laluan 864/864 di kedua-dua versi, galeri 82 imej sah. Gate penuh masih berjalan.
+
+- codex/057-hidup-kerjaya · 057 Gate K3–K4: pisahkan nama, pangkat dan cabaran harian — Desktop 108 lulus, 17 langkau, tests/contract/e2e/bandar-online-bajet.spec.ts:50 gagal kerana teks Demo 1 bercantum dengan pangkat. Elemen berasingan dan jarak ikut tinggi label. Pixel 7 lulus label dan landskap, tsc lulus. Gate selebihnya dan ulangan desktop menyusul.
+
+- codex/057-hidup-kerjaya · 057 Gate B0b: semak kepala, pose duduk dan semua klip penerima — src/components/3d/realistik.test.ts:77 awal gagal LOD 0/2/4 duduk, hujung kaki z=0.659 m. Laras pinggul dan pelvis, 12/12 lulus tanpa ubah had. Ukuran dan mod penuh perlu ulang dengan Vite baharu kerana HMR ketika pembetulan.
+
+- codex/057-hidup-kerjaya · 057 K4: migrasi kerjaya v1 dan pangkat bilik online — 61 ujian lulus, tsc lulus. Statistik baharu lalai kosong. Pangkat ikut level dan reputasi sebenar, jika tiada reputasi guna minimum level lama. Online menggunakan XP pelayan dan dua mata setiap serahan bilik. Gate seterusnya.
+
+- codex/057-hidup-kerjaya · 057 K3: panel Kerjaya dan statistik perjalanan — 9 ujian, tsc dan Chromium 1280×720, 412×915, 823×309 lulus. Tiada limpahan mendatar. Tutup 74×44. Kegemaran mengikut jarak, peratus tepat masa mengikut ekspres. Bukti kerjaya-*.png. K4 seterusnya.
+
+- codex/057-hidup-kerjaya · 057 K2: cabaran harian, misi mingguan dan lencana kekal — 39 ujian dan tsc lulus. Minggu 7 hari permainan. Cabaran bergilir dua minit dan tanpa perlanggaran sejak keluar gudang. Empat lencana, termasuk hari aktif tanpa lewat selepas tengah malam. K3 seterusnya.
+
+- codex/057-hidup-kerjaya · 057 K1: lima pangkat dan kadar bayaran asas — 10 ujian dan tsc lulus. Bonus pangkat solo 0/5/10/15/25%, termasuk palet. Mod DEV kini melalui imbas, muat dan berlepas untuk membina manifest sebenar. K2 seterusnya.
+
+- codex/057-hidup-kerjaya · 057 H3: trafik berisyarat, angin, kawanan burung dan orbit kamera — 77 ujian trafik dan pejalan, 84 ujian geometri dan orbit lulus. Tsc lulus. Bingkai sebelum/selepas H1-H3 0–5 di .playwright-mcp/codex/057/. H3 simpang tidak menjamin kereta melalui kamera. K1 seterusnya.
+
+- codex/057-hidup-kerjaya · 057 H2: lengkung langkah, bangku, perbualan dan reaksi penerima — 53 ujian pejalan dan 14 ujian watak/penerima lulus. src/__contract__/054a-pejalan-kaki.test.ts:223 benih 13 mula gagal berjalan mengiring. Asingkan arah muka daripada arah gerak. Tsc lulus. H3 seterusnya.
+
+- codex/057-hidup-kerjaya · 057 H1: campuran klip, langkah sebenar dan gerak sekunder kurier — 35 ujian lulus dan tsc lulus. Campuran 0.16–0.25 s, jam pada saat kelima, pandang sasaran dan genggaman bergerak 0.2 s. Capai penerima disambung dalam H2. B0 sapuan Chromium 384 titik 64 blok × kaki, kapcai, kereta × siang/malam melalui pertukaran posisi. onBeforeRender 163/163 lot blok hadir.
+
+- codex/057-hidup-kerjaya · 057 B0c: mod ujian penuh dengan slot IndexedDB berasingan — DEV localhost:5173/?ujian=penuh. Tiada had aras asal, gunakan 99. Chromium sahkan 11 kenderaan, muatan 4–10, RM9999999, reputasi 100 dan menu biasa tanpa Teruskan. Menukar kenderaan menetapkan semula manifest ujian. Biome dan tsc lulus. Seterusnya H1.
+
+- codex/057-hidup-kerjaya · 057 B0a-b: selaraskan indeks lot dan asingkan penjanaan LOD NPC — Asas master 6908d4b. Tiga kilang tertinggal dalam indeks blok. Pandang +Z dari pemain (-50.1,117.9), kamera (-50.1,3,109.9) menyorok lot 49 dan bukannya 46. Aina rosak sebelum compactMesh selepas turutan 0,1,2,3. Luas kepala y>1.5 berubah 0.164 ke 0.425 m² apabila WASM diasingkan. Kamera (1.65,1.28,-60) ke (5.2,0.93,-60). 11 ujian lulus. Bukti .playwright-mcp/codex/057/ B0a dan pudar-0,4. B0c seterusnya.
+
 - P5b akhir — SIAP pada codex/055g-polish. Kod akhir 3bf7500. Tiada merge, push atau telefon fizikal. Rujuk [laporan dan arahan](PENAMAT-CODEX.md) dan bukti tempatan .playwright-mcp/codex/penamat-P1/ hingga penamat-P5/. tsc, server, Biome, unit 1270/1270 dua kali. Knip kod 1 kekal 2/1/11/5/12. Desktop awal 105 lulus, 4 gagal, 17 langkau. tests/contract/e2e/pejalan-kaki.spec.ts:106 menerima 22 melebihi 8, simpanan-baru.spec.ts:118,138,155 menerima data stor berlainan selepas muat semula panas Vite. Ulangan penuh pelayan baharu 109 lulus, 0 gagal, 17 langkau. Pixel 7 94 lulus, 0 gagal, 32 langkau. Pages lulus, produksi 1/1 setiap profil, online tempatan 11/11.
 
 - P5b awal — tsc, server dan Biome lulus. Dua larian unit awal 1265/1270. src/__contract__/011-pencahayaan.test.ts:39 memerlukan rgba(12, 14, 20, 0.84) pada kad HUD. src/components/3d/vehicle-geometry.test.ts:49 gagal empat model kerana julat akhir penimbal kini pintu. Pulih warna kad dan letak stereng terakhir, 24/24 ujian terpilih lulus. Knip 2/1/11/5/12. Lihat keputusan akhir di atas.
