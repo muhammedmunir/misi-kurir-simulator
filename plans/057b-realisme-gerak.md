@@ -1,6 +1,6 @@
 # Pelan 057b: realisme gerak, naik kenderaan dan model
 
-**Status: BELUM** · Urutan: A → B → C → D → E → F · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057b-realisme` dari `master` (selepas merge 057)
+**Status: BERJALAN** · Urutan: A → B → C → D → E → F · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057b-realisme` dari `master` (selepas merge 057)
 
 Pemilik (2026-12-21) selepas 057:
 
@@ -69,4 +69,4 @@ Rujukan gerak manusia dewasa (gunakan sebagai sasaran yang diukur):
 
 ## Keadaan semasa
 
-- (Codex kemas kini setiap komit.)
+- codex/057b-realisme · 057b A audit gerak dan model — 559 bingkai tiga sudut dan 12 imej dunia, lihat AUDIT-057b.md. Seterusnya B.

@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057b-realisme · 057b A audit gerak dan model — 559 bingkai tiga sudut dan 12 imej dunia, lihat AUDIT-057b.md. Seterusnya B.
+
 - codex/057-hidup-kerjaya · 057 Gate: laporan akhir dan bukti dunia hidup serta kerjaya — SIAP untuk semakan perancang. Kod 05bed18 dari master 6908d4b. [Laporan](LAPORAN-057.md) dan [82 imej perbandingan](../.playwright-mcp/codex/057/index.html). Tsc, pelayan, Biome, unit 1300/1300 dua kali. Knip kod 1 pada garis dasar 2/1/11/5/12. Desktop 109/0/17 dan Pixel 7 94/0/32 mengikut lulus/gagal/langkau. Pages dua profil dan online 11/11 lulus. Masa bingkai desktop −0.78%, Pixel +1.24%. Tiada suntingan kontrak, ujian telefon fizikal, merge atau push.
 
 - codex/057-hidup-kerjaya · 057 Gate H2: kekalkan senarai hidup semasa pemasangan semula — tests/contract/e2e/pejalan-kaki.spec.ts:80 bacaan 0 rupa selepas 20 orang pada ulangan pertama. Asingkan kesan pendaftaran daripada pembersihan grafik. Ujian desktop itu kembali lulus. Tsc, pelayan, Biome dan 1300 unit dua kali lulus. Laluan 864/864 di kedua-dua versi, galeri 82 imej sah. Gate penuh masih berjalan.
@@ -114,7 +116,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 29 | Pakej penamat P1–P5 (Codex) | SIAP. Rujuk plans/PENAMAT-CODEX.md. Pemilik 2026-12-20: tiada ujian Redmi 9 fizikal; Codex siapkan semua terus di cabang codex/055g-polish, perancang semak dan merge sekali di hujung. P1 baki 055, P2 054b isi kawasan kosong, P3 menu/gudang/panel, P4 056 bunyi, P5 kestabilan + gate. |
 | 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. SIAP. L1 ca68647, L2 da19eac, L3 d25e92e. Unit 1292 dua kali, desktop akhir 109/0/17, Pixel 94/0/32, Pages 2/2, online 11/11. Knip kekal 2/1/11/5/12. Rujuk audit dan keputusan 057a di bawah. Tiada merge atau push. |
 | 31 | 057 B0 pepijat rumah hilang/NPC rosak + mod ujian DEV, H1–H3 dunia hidup, K1–K4 kerjaya (Codex) | SIAP bb444dc. Disemak perancang 2026-12-21 (kontrak tidak berubah, tsc lulus, kontrak 668/668). Merge 11bb357. |
-| 32 | 057b realisme gerak, naik kenderaan dan model (Codex) | BELUM. plans/057b-realisme-gerak.md. Cabang codex/057b-realisme dari master. Audit A dahulu, kemudian jalan terus hingga gate F. |
+| 32 | 057b realisme gerak, naik kenderaan dan model (Codex) | BERJALAN. plans/057b-realisme-gerak.md. Cabang codex/057b-realisme dari master. Audit A dahulu, kemudian jalan terus hingga gate F. |
 
 ### 055G - kemasan selepas semakan
 
