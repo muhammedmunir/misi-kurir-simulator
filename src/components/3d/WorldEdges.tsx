@@ -1,4 +1,4 @@
-import { FACTORY_BODY, INDUSTRIAL_AREA, INDUSTRIAL_ZONES, industrialGateWalls } from "@/world/industrial";
+import { INDUSTRIAL_AREA, industrialGateWalls } from "@/world/industrial";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
@@ -11,6 +11,7 @@ import {
   SphereGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { Factories } from "./Factories";
 import { furnishLot, neighbourhoods } from "./neighbourhood";
 import { ROAD_WIDTH, WORLD_RING } from "./road-tiles";
 import { useStaticVisibility } from "./static-visibility";
@@ -60,27 +61,6 @@ function terrainGeometry() {
   for (const z of [minZ, maxZ]) fence(170.5, z, maxX, z);
   fence(maxX, minZ, maxX, maxZ);
 
-  const { width, height, depth } = FACTORY_BODY;
-  const finishes = ["#9f866a", "#a8b5af", "#ad8d76"];
-  INDUSTRIAL_ZONES.forEach(({ lot, parking }, i) => {
-    if (!lot || !parking) return;
-    const { x, z } = lot;
-    const front = z - depth / 2;
-    box(width, height, depth, x, height / 2, z, finishes[i]);
-    box(width + 0.5, 0.38, depth + 0.5, x, height - 0.19, z, "#3c4947");
-    box(5.6, 4.35, 0.18, x, 2.175, front - 0.09, "#303935");
-    for (let row = 0; row < 9; row++) {
-      box(5.1, 0.42, 0.08, x, 0.32 + row * 0.45, front - 0.19, "#68736e");
-    }
-    box(7.2, 0.22, 1.4, x, 4.45, front - 0.6, "#c6924a");
-    for (const side of [-1, 1]) {
-      box(0.11, 0.01, parking.halfZ * 2, x + side * parking.halfX, 0.018, parking.z, "#ebc77a");
-      box(0.24, 0.85, 0.24, x + side * 3.2, 0.425, front - 0.42, "#c6924a");
-    }
-    for (const offset of [0, 0.68]) {
-      box(0.51, 0.74, 0.51, x + 7 + offset, 0.37, front - 1.1, "#786848");
-    }
-  });
   for (let i = 0; i < 12; i++) {
     const z = -191 + i * 34;
     const x = -205 - Math.sin(i * 2) * 7;
@@ -161,6 +141,7 @@ export function WorldEdges() {
       <mesh geometry={terrain} userData={noShadow}>
         <meshStandardMaterial vertexColors roughness={0.87} />
       </mesh>
+      <Factories />
       <Palms />
     </>
   );

@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057c-kemasan ? 057c B bina kilang papan, gudang sejuk dan kilang tekstil ? 203 ujian, tsc dan Biome lulus. Satu mesh setiap kilang, atlas 512 ? 256. 24 gambar asal dan 24 selepas, semakan awal menemukan lampu malap. Tambah cahaya pada lampu dan papan nama serta pintu servis. C seterusnya.
+
 - codex/057c-kemasan ? 057c A koreografi kaki, pelvis, genggaman dan pintu ? Dari 3413411. 1302 ujian asal, 36 ujian khusus dan tsc lulus. 11 model, 30/60 Hz, maksimum 9.82 cm pelvis, 5.17 m/s buku lali, gelincir 1.78 cm. Ruang dalaman terpilih sahaja. Lihat metrics.txt. B seterusnya.
 
 - codex/057b-realisme · 057b F laporan akhir dan bukti gerak — Gate 7d25790 selesai dengan had. Unit 1302 dua kali, desktop 109, Pixel 94, Pages 2, online 11 lulus. Knip kod 1 pada garis dasar. Masa bingkai −0.99% dan −9.97%. Lihat LAPORAN-057b.md dan 590 pasangan setempat. src/__contract__/031-motor-peralihan.test.ts:18–22 mengehadkan fasa naik/turun kepada 0.9 s. Anjakan buku lali 9.393 cm pada 60 Hz tetapi 18.742 cm melebihi had 10 cm pada 30 Hz. Memanjangkan fasa melanggar kontrak. Jumlah termasuk hampiri boleh melebihi 1.5 s. src/__contract__/026-gerakan.test.ts:45 menetapkan Shift ≥4.5 m/s, menghasilkan 202.25 langkah/min. Kontrak dikekalkan. Tiada merge atau push.
