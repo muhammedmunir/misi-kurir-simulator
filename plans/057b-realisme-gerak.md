@@ -69,6 +69,8 @@ Rujukan gerak manusia dewasa (gunakan sebagai sasaran yang diukur):
 
 ## Keadaan semasa
 
+- codex/057b-realisme · 057b F hadkan lukisan lot terlindung dan saiz peta bayang — Pages desktop tests/e2e/produksi.spec.ts:91,113 berbaki 4.08 dan 3.49 m selepas 40 s. Peta bayang sahaja 2.31 m. Selepas penapisan kabus, kedua-dua profil lulus tanpa melonggarkan ujian. Ulang gate akhir.
+
 - codex/057b-realisme · 057b F betulkan ruang pintu dan pelana hasil ukuran bucu — Ujian awal 1302 dua kali dan 44 ujian khusus lulus. Hentikan desktop awal selepas ujian 14 untuk membetulkan pertindihan. Ulang gate lengkap dan tangkapan pada kod ini.
 
 - codex/057b-realisme · 057b E bentuk tayar, perincian kenderaan dan lot kejiranan — 44 ujian lulus. Maksimum 5884 segi tiga kereta, 5596 motor sport, 3976 basikal. Seterusnya F.

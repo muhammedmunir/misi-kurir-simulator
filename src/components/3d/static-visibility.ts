@@ -1,6 +1,6 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { type Box3, Color, Frustum, type InstancedMesh, Matrix4 } from "three";
+import { type Box3, Color, Fog, Frustum, type InstancedMesh, Matrix4 } from "three";
 import { SUN_OFFSET, sunlightView } from "./Atmosphere";
 import type { MergedModel } from "./merged-model";
 import { behindWall } from "./wall-visibility";
@@ -95,11 +95,17 @@ export function useStaticVisibility(
       for (const reset of cleanup) reset();
     };
   }, [models, meshes, enabled]);
-  useFrame(({ camera }) => {
+  useFrame(({ camera, scene }) => {
     if (!enabled) return;
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const eye = camera.position;
+    // Four side planes, then far and near. Beyond linear fog the surface is
+    // entirely horizon colour. Leave the actual camera and sky dome alone.
+    if (scene.fog instanceof Fog) {
+      const far = view.planes[4];
+      far.constant -= Math.max(0, far.distanceToPoint(eye) - scene.fog.far);
+    }
     const nearby = walls.current.filter(({ batch, box }) => {
       const group = packed.current[batch];
       const mesh = meshes.current[batch];

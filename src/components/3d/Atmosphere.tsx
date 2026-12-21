@@ -72,7 +72,12 @@ export function Atmosphere() {
   const preset = useGameStateStore((s) => s.settings.graphicsPreset);
   const bloom = useGameStateStore((s) => s.settings.bloom !== false && dayPhase(s.worldMinutes).lampsOn);
   const shadows = shadowsEnabled(preset, isCoarse());
-  const { gl, scene } = useThree();
+  const { gl, scene, size } = useThree();
+  // Kekalkan 16 texel/m pada pratetap sederhana. Paparan rendah cukup
+  // dengan peta 512 px di sekitar pemain dan tidak meraster lot jauh dua kali.
+  const compact = preset === "medium" && shadows && size.height <= 512;
+  const shadowHalf = compact ? SHADOW_HALF / 2 : SHADOW_HALF;
+  const shadowSize = preset === "high" ? 2048 : compact ? 512 : 1024;
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemisphere = useRef<THREE.HemisphereLight>(null);
   const skyGeometry = useMemo(makeSkyGeometry, []);
@@ -117,7 +122,7 @@ export function Atmosphere() {
     const p = playerState.getPosition();
     // Jajarkan pusat ortografik pada grid texel dalam ruang cahaya.
     const target = light.target.position.set(p.x, 0, p.z);
-    const step = (SHADOW_HALF * 2) / light.shadow.mapSize.width;
+    const step = (shadowHalf * 2) / light.shadow.mapSize.width;
     const u = target.dot(lateral);
     const v = target.dot(vertical);
     target.addScaledVector(lateral, Math.round(u / step) * step - u);
@@ -143,8 +148,8 @@ export function Atmosphere() {
     if (scene.background instanceof THREE.Color) scene.background.copy(horizon);
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(horizon);
-      scene.fog.near = phase.fogNear;
-      scene.fog.far = phase.fogFar;
+      scene.fog.near = compact ? Math.min(phase.fogNear, 56) : phase.fogNear;
+      scene.fog.far = compact ? Math.min(phase.fogFar, 120) : phase.fogFar;
     }
     light.color.set(phase.sunColor);
     light.intensity = phase.sunIntensity;
@@ -163,16 +168,17 @@ export function Atmosphere() {
       </mesh>
       <hemisphereLight ref={hemisphere} color="#d7e9ff" groundColor="#93826b" />
       <directionalLight
+        key={shadowSize}
         ref={sun}
         color={SUN_COLOR}
         intensity={2.4}
         castShadow={shadows}
-        shadow-mapSize-width={preset === "high" ? 2048 : 1024}
-        shadow-mapSize-height={preset === "high" ? 2048 : 1024}
-        shadow-camera-left={-SHADOW_HALF}
-        shadow-camera-right={SHADOW_HALF}
-        shadow-camera-top={SHADOW_HALF}
-        shadow-camera-bottom={-SHADOW_HALF}
+        shadow-mapSize-width={shadowSize}
+        shadow-mapSize-height={shadowSize}
+        shadow-camera-left={-shadowHalf}
+        shadow-camera-right={shadowHalf}
+        shadow-camera-top={shadowHalf}
+        shadow-camera-bottom={-shadowHalf}
         shadow-camera-near={10}
         shadow-camera-far={200}
         shadow-bias={-0.0004}
