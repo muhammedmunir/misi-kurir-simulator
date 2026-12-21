@@ -26,7 +26,7 @@ export function ScooterGLB() {
   const paint = BODY_PAINT[id] ?? "#17816d";
   const petrol = modelOf(id)?.energy === "petrol";
   const mini = useCharacterSet((s) => s.id === "mini");
-  const geometry = useMemo(() => buildScooter(paint, petrol, VEHICLE_ROOT_Y, mini), [paint, petrol, mini]);
+  const geometry = useMemo(() => buildScooter(paint, petrol, VEHICLE_ROOT_Y, mini, id), [paint, petrol, mini, id]);
   const angle = useRef(0);
   const lights = useVehicleLights();
   function compile(s: Parameters<typeof lights>[0]) {

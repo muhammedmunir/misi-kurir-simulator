@@ -88,6 +88,17 @@ export function buildBicycle(set: BicycleSet) {
       block([x, 0, z + 0.033], [0.067 * s, 0.013, 0.004], "#ed9f2c"),
     );
   }
+  if (!mini) {
+    // Chain runs from the chainring to the rear sprocket.
+    frame.push(tube([0.046, axleY, rear], [0.078, axleY, rear], 0.043, trim, 12));
+    for (const side of [-1, 1]) {
+      frame.push(
+        tube([0.064, axleY + side * 0.042, rear], [0.064, set.crank.y + side * 0.078, set.crank.z], 0.006, trim, 5),
+      );
+      fork.push(tube([side * 0.115, grip.y, grip.z], [side * 0.057, 0.526, front - 0.087], 0.005, tyre, 5));
+      wheel.push(block([side * 0.009, rim * 0.68, 0], [0.013, 0.068, 0.031], "#df9034"));
+    }
+  }
   const model = {
     frame: merge(mini ? frame : [...frame, ...box]),
     fork: merge(fork).translate(0, 0, -front),

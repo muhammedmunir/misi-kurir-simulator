@@ -43,8 +43,8 @@ export function bakeShade(g: BufferGeometry, vehicle = false) {
       const metal = hex === 0xc4cdd1;
       const rubber = hex === 0x242629 || hex === 0x30363d;
       const glass = hex === 0x41617a;
-      coating[2 * i] = metal ? 0.245 : rubber ? 0.83 : glass ? 0.14 : 0.335;
-      coating[2 * i + 1] = metal ? 0.79 : rubber || glass ? 0 : 0.21;
+      coating[2 * i] = metal ? 0.34 : rubber ? 0.9 : glass ? 0.14 : 0.4;
+      coating[2 * i + 1] = metal ? 0.79 : rubber || glass ? 0 : 0.08;
     }
     const height = Math.max(0, position.getY(i));
     const under = Math.max(0, -normal.getY(i));

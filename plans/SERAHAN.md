@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057b-realisme · 057b E bentuk tayar, perincian kenderaan dan lot kejiranan — 44 ujian lulus. Maksimum 5884 segi tiga kereta, 5596 motor sport, 3976 basikal. Seterusnya F.
+
 - codex/057b-realisme · 057b D perhalus sendi, wajah, genggaman dan tekstur pakaian — 14 ujian watak, tsc dan Biome lulus. Peta normal dan kekasaran 256 px dikongsi. GLB terbesar 513860 bait. Seterusnya E.
 
 - codex/057b-realisme · 057b C sejajarkan pintu kabin, stereng, pedal dan langkah naik — 52 ujian lulus. Fasa 0.9 s, pelvis ≤6.27 cm, buku lali ≤9.53 cm pada 60 Hz, tapak kiri 0.03 cm di atas tanah. Had kadar bingkai rendah dan semakan penembusan dalam laporan F. Seterusnya D.

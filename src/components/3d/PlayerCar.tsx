@@ -98,13 +98,13 @@ export function PlayerCar() {
           vertexColors
           onBeforeCompile={(shader) => openDoor(shader)}
           transparent
-          opacity={0.53}
+          opacity={0.39}
           depthWrite={false}
           roughness={0.14}
         />
       </mesh>
       <instancedMesh name="car-wheels" ref={wheels} args={[car.wheel, undefined, 4]} castShadow>
-        <meshStandardMaterial vertexColors roughness={0.84} />
+        <meshStandardMaterial vertexColors roughness={0.9} onBeforeCompile={vehicleFinish} />
       </instancedMesh>
     </group>
   );

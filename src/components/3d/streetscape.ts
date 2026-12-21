@@ -149,8 +149,8 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
         const steps = distantPalm ? 3 : 5;
         for (let j = 0; j <= steps; j++) {
           const t = j / steps;
-          const width = (0.035 + 0.256 * Math.sin(t * Math.PI)) * (j === steps ? 0.06 : 1);
-          const y = top + t * (2.33 + (i % 3) * 0.49) - (kind === "tree-coconut" ? 3.14 : 2.41) * t * t;
+          const width = (0.035 + 0.291 * Math.sin(t * Math.PI)) * (j === steps ? 0.06 : 1);
+          const y = top + t * (1.85 + (i % 4) * 0.54) - (kind === "tree-coconut" ? 3.14 : 2.41) * t * t;
           if (distantPalm) {
             p.push(t * 2.24, y, -width, t * 2.24, y, width);
             const k = j * 2;
@@ -213,6 +213,8 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
     box([0, 6.774, -2.22], [0.379, 0.048, 0.748], "#fff6d3");
   } else if (kind === "traffic-light") {
     beam([0, 0, 0], [0, 4, 0], 0.105, 0.086, metal);
+    beam([0, 0, 0], [0, 0.41, 0], 0.21, 0.153, "#78847f", 8);
+    for (const y of [0.43, 2.72]) beam([0, y, 0], [0, y + 0.056, 0], 0.124, 0.124, "#9baca7", 8);
     box([0, 3.48, 0], [0.55, 1.44, 0.38], "#242e30");
     for (const face of [-1, 1])
       for (let i = 0; i < 3; i++) {

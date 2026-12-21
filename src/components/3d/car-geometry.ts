@@ -2,10 +2,12 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   InstancedBufferAttribute,
+  LatheGeometry,
   Matrix4,
   MeshStandardMaterial,
   type Texture,
   TorusGeometry,
+  Vector2,
 } from "three";
 import { trafficCarSize } from "./car-models";
 import { cabin, drivingTargets } from "./driving";
@@ -42,7 +44,25 @@ const paints: Record<string, string> = {
 function roadWheel(r: number, detail: boolean) {
   const n = detail ? 20 : 14;
   const parts = [
-    tube([-0.094, 0, 0], [0.094, 0, 0], r, tyre, n),
+    detail
+      ? colored(
+          new LatheGeometry(
+            [
+              [0.63, -0.102],
+              [0.79, -0.113],
+              [0.93, -0.104],
+              [0.995, -0.074],
+              [1, 0],
+              [0.995, 0.074],
+              [0.93, 0.104],
+              [0.79, 0.113],
+              [0.63, 0.102],
+            ].map(([radius, offset]) => new Vector2(radius * r, offset)),
+            n,
+          ).rotateZ(Math.PI / 2),
+          tyre,
+        )
+      : tube([-0.094, 0, 0], [0.094, 0, 0], r, tyre, n),
     tube([-0.105, 0, 0], [0.105, 0, 0], r * 0.66, chrome, detail ? 16 : 8),
   ];
   if (!detail) {
@@ -68,12 +88,7 @@ function roadWheel(r: number, detail: boolean) {
     const a = i * Math.PI * 0.4;
     parts.push(block([0, r * 0.38, 0], [0.225, r * 0.56, r * 0.122], chrome).rotateX(a));
   }
-  for (const side of [-1, 1]) {
-    parts.push(
-      colored(new TorusGeometry(r - 0.041, 0.041, 4, 18).rotateY(Math.PI / 2).translate(side * 0.078, 0, 0), tyre),
-    );
-  }
-  return merge(parts);
+  return bakeShade(merge(parts), true);
 }
 
 // Tepi bawah panel mengikut lengkung ruang tayar. Satu jalur menyambungkan
@@ -345,6 +360,13 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
       }
     }
     parts.push(block([0, 0.404, side * (z + 0.026)], [0.41, 0.108, 0.02], tyre));
+    if (player) {
+      // Raised plate strokes and the amber outer edge of each lens.
+      for (const x of [-0.14, -0.096, -0.051, 0.025, 0.069, 0.114, 0.158])
+        parts.push(block([x, 0.404, side * (z + 0.038)], [0.02, 0.061, 0.003], "#e1dfce"));
+      for (const s of [-1, 1])
+        parts.push(block([s * (w / 2 - 0.177), centerY, side * (z + 0.009)], [0.056, 0.064, 0.023], "#e99837"));
+    }
     if (frontEnd) {
       parts.push(
         loft(

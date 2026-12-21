@@ -11,6 +11,7 @@ import {
   cargo,
   chrome,
   colored,
+  glass,
   lens,
   loft,
   merge,
@@ -81,7 +82,7 @@ function plate() {
   return parts;
 }
 
-export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini = false) {
+export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini = false, model = "") {
   const axleY = radius - VEHICLE_ROOT_Y + groundY;
   const peg = mini ? SCOOTER_PEG : RIDER_PEG;
   const grip = SCOOTER_GRIP;
@@ -153,6 +154,40 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini =
         .rotateZ(side * 0.28)
         .translate(side * 0.317, 1.244, -0.103),
     );
+  }
+  const sport = model === "sport-250" || model === "motor-150";
+  if (sport) {
+    chassis.push(
+      loft(
+        paint,
+        [
+          [0.51, 0.141, 0.015, 0.285],
+          [0.68, 0.156, 0.084, 0.342],
+          [0.76, 0.123, 0.123, 0.36],
+        ],
+        0.45,
+        12,
+      ),
+    );
+    steering.push(
+      loft(
+        glass,
+        [
+          [1.054, 0.132, -0.014, 0.099],
+          [1.192, 0.091, -0.073, -0.037],
+        ],
+        0.48,
+        10,
+      ),
+    );
+  }
+  for (const side of [-1, 1]) {
+    steering.push(tube([side * 0.203, grip.y, gz], [side * 0.327, grip.y - 0.03, gz + 0.059], 0.008, chrome, 5));
+    if (!petrol) {
+      chassis.push(bevel([side * 0.128, 0.409, -0.117], [0.045, 0.205, 0.335], trim, 0.012));
+      for (let j = 0; j < 3; j++)
+        chassis.push(block([side * 0.153, 0.37 + j * 0.04, -0.125], [0.009, 0.012, 0.2], chrome));
+    }
   }
   if (petrol)
     chassis.push(
