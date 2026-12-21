@@ -1,0 +1,72 @@
+# Pelan 057b: realisme gerak, naik kenderaan dan model
+
+**Status: BELUM** · Urutan: A → B → C → D → E → F · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057b-realisme` dari `master` (selepas merge 057)
+
+Pemilik (2026-12-21) selepas 057:
+
+- Makin okay, tetapi belum realistik.
+- **Berjalan macam robot.**
+- **Naik kenderaan nampak pelik** (basikal hingga lori).
+- Model watak, kenderaan dan dunia masih banyak yang belum nampak sebenar.
+- Codex mesti **semak dengan teliti** dahulu, kemudian baiki.
+
+Syarat tetap: PANDUAN-GAYA (realistik ala The Sims, ~7 kepala, bukan chibi). Model, tekstur dan bunyi dijana oleh kod sahaja, tiada muat turun. Tiada ujian telefon fizikal. Bajet draw call dan masa bingkai 057 kekal (pixel-7 ≤ 80, desktop ≤ 110, masa bingkai ≤ +10% berbanding master).
+
+## A: audit teliti (sebelum menyentuh kod)
+
+1. Tangkap siri bingkai (sekurang-kurangnya 12 bingkai sekitaran) untuk setiap klip: rehat, jalan, jog, lari, mula/berhenti, pusing, angkat dan bawa kotak, serah; naik, tunggang/pandu, berhenti dan turun bagi **setiap kelas kenderaan** (basikal, kapcai/skuter, motor besar, e-moto, kereta, van, lori); NPC berjalan dan penerima.
+2. Tangkap dari sisi, depan dan sudut kamera permainan. Simpan di `.playwright-mcp/codex/057b/audit/`.
+3. Tulis `plans/AUDIT-057b.md`: senarai kecacatan dengan bukti gambar, punca dalam kod (fail:baris) dan keutamaan (P1 paling ketara kepada pemain). Bandingkan dengan ukuran rujukan di bawah.
+
+Rujukan gerak manusia dewasa (gunakan sebagai sasaran yang diukur):
+
+| Ukuran | Jalan | Jog/lari |
+|---|---|---|
+| Kelajuan | 1.3–1.5 m/s | 2.5–4 m/s |
+| Langkah (satu kaki) | 0.65–0.8 m | 1.0–1.6 m |
+| Kadens | 100–120 langkah/min | 150–180 langkah/min |
+| Lantun pelvis menegak | 3–5 cm | 6–10 cm |
+| Goyang pelvis sisi | 2–4 cm | kecil |
+| Putaran pelvis / bahu berlawanan | ±4–8° / ±6–10° | lebih besar |
+| Hayun lengan berlawanan kaki | ±20–30° bahu, siku sedikit bengkok | siku ~90° |
+| Lutut fasa hayun | ~60° | 90–120° |
+| Kaki | tumit cecah → rata → jari tolak; tiada gelincir semasa tapak di tanah | sama |
+
+## B: kitaran jalan semula jadi
+
+- Bina semula klip jalan/jog/lari dalam `scripts/jana-watak.mjs` mengikut jadual rujukan: lantun dan goyang pelvis, putaran pelvis dan bahu berlawanan, lengan berlawanan, gulungan tumit ke jari, kepala stabil.
+- Kunci kaki (IK atau padanan kelajuan): kelajuan main klip ikut kelajuan sebenar supaya tiada gelincir. Ujian: anjakan kaki semasa fasa tapak ≤ 2 cm.
+- Peralihan mula, berhenti dan pusing (berat badan beralih, langkah kecil), bukan potongan terus. Tiada pose T atau lompatan tulang semasa campuran.
+- Variasi kecil per NPC (panjang langkah, hayun lengan, postur) tanpa klip baharu jika boleh.
+
+## C: naik, tunggang, pandu dan turun
+
+- Setiap kenderaan ada titik sauh: tempat duduk, pemegang kiri/kanan, pedal atau pijakan kaki, stereng, pintu.
+- Urutan naik/turun 0.8–1.5 s: hampiri dari sisi, kaki dihayun melintas tempat duduk (basikal/motor), atau buka pintu, duduk dan tutup (kereta/van/lori). Pemain tidak boleh "teleport" ke tempat duduk.
+- Semasa tunggang: tangan pada pemegang (IK), kaki pada pijakan; basikal kayuh selari dengan putaran roda; condong ke dalam selekoh; kaki turun ke tanah apabila berhenti.
+- Semasa pandu: duduk betul, tangan pada stereng dan berpusing bersama stereng, kepala ikut arah; kelihatan melalui tingkap.
+- Ujian: jarak tangan–pemegang dan kaki–pijakan ≤ 3 cm; tiada badan menembusi tempat duduk, tangki atau pintu; urutan naik/turun tidak melompat lebih 10 cm antara bingkai.
+
+## D: model watak
+
+- Perkemas berkas, bahu, siku, lutut dan pergelangan supaya tidak penyok atau berkotak semasa bergerak (pemberat kulit yang lebih lembut).
+- Tangan dengan ibu jari dan jari yang dikumpulkan; wajah dengan mata, kening, hidung dan mulut yang jelas pada jarak kamera; rambut berlapis.
+- Pakaian: lipatan dan jahitan dari peta normal yang dijana kod; warna kulit dan kain dengan bahan yang berbeza (kekasaran, kilauan).
+- Kekalkan bajet segi tiga 054c (penerima ≤ 8000, saiz GLB ≤ 600 KB setiap satu).
+
+## E: model kenderaan dan dunia
+
+- Kenderaan: tepi berbevel, lengkung roda, profil tayar dan rim, cermin dan kaca yang jelas, lampu, plat, cermin sisi; kurangkan rupa "berkotak" yang dilapor sejak 055.
+- Dunia: semak semula rumah, kedai, surau, pokok dan perabot jalan pada jarak dekat; baiki yang paling nampak palsu menurut audit A.
+- Ikut bajet draw call; guna instans dan atlas sedia ada.
+
+## F: gate
+
+- Gate penuh seperti 057 (tsc, pelayan, Biome, unit ×2, knip garis dasar, Playwright desktop kemudian pixel-7 `--workers=1 --retries=0`, Pages, online tempatan).
+- Siri bingkai atau GIF **sebelum/selepas bersebelahan** bagi setiap item B, C, D dan E di `.playwright-mcp/codex/057b/`.
+- Laporan `plans/LAPORAN-057b.md`: apa yang dibaiki, angka ukuran (langkah, kadens, gelincir kaki, jarak IK), masa bingkai dan draw call, serta had yang masih ada dan cadangan seterusnya.
+- Jujur tentang had model yang dijana kod: nyatakan perkara yang hanya boleh dicapai dengan aset luar, supaya pemilik boleh memilih.
+
+## Keadaan semasa
+
+- (Codex kemas kini setiap komit.)
