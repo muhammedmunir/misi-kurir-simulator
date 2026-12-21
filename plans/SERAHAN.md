@@ -38,14 +38,20 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057c-kemasan - 057c Gate selesai dengan had pada kod 2abdf09. 1308 unit lulus dua kali, desktop 110, Pixel 95, Pages 2 dan online tempatan 11 lulus. Median desktop -0.31%, Pixel +3.79% berbanding df42a3c. Knip kod 1 kekal. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md) merangkumi batas ukuran serta semakan 14 GIF. Menunggu semakan pemilik.
+
 - codex/057c-kemasan - 057c Gate 2 hadkan bukaan pintu pada bawah bumbung - Rakaman pertukaran model mengesahkan panel van dan lori tidak lagi menutup pintu. Had ketinggian shader kini mengikut setiap bumbung. Pages 2/2, online tempatan 11/11. Ralat pelayar awal dalam SERAHAN. Ulang gate tanpa perubahan sumber.
+
+**057c | Ujian online selepas sambung**
+
+- tests/contract/e2e/main-bersama.spec.ts:105 tamat masa 90000 ms. Jejak terhenti pada page.goto di baris 28 sebelum tab kedua dibuka. Punca tidak dipastikan. Ulangan lulus kes ini tetapi baris 55 gagal apabila context.newPage di baris 27 terhenti dengan Test ended. WebSocket tempatan melaporkan ERR_NETWORK_IO_SUSPENDED. Kesemua 11 ujian kemudian lulus dalam satu sesi tanpa perubahan kontrak.
 
 **057c | Catatan gate pertama**
 
 - tests/contract/e2e/bandar-online-bajet.spec.ts:61, locator.click tamat masa 90000 ms ketika Keluar ke lobi. Halaman dimuat semula selepas pemformatan PlayerController semasa Vite hidup.
 - tests/contract/e2e/pejalan-kaki.spec.ts:106 membaca 22 pada waktu malam, had 8. tests/contract/e2e/simpanan-baru.spec.ts:118 dan :138 menerima nama serta wang undefined, :155 menerima 500 dan menjangka 623. Import terus ujian tidak mempunyai parameter masa. Vite menghantar gamestate.ts?t=1797824573163 kepada permainan selepas muat semula. Salinan stor berasingan disyaki. Bukti vite-hmr.txt dalam folder 057c.
 - tests/e2e/kenderaan.spec.ts:202, kapcai desktop kehabisan minyak mencapai -25.051 m dalam 15000 ms, syarat melebihi -25. tests/e2e/ekonomi-skuter.spec.ts:92, Pixel masih mounting selepas 5000 ms. Punca belum disahkan, kedua-duanya bergantung kepada kadar simulasi.
-- Tiada kontrak atau had masa disunting. Ulang dua profil penuh dengan pelayan bersih.
+- Tiada kontrak atau had masa disunting. Kedua-dua profil penuh lulus semula dengan pelayan bersih.
 
 
 - codex/057c-kemasan - 057c Gate 1 ikat bahan pintu kepada model aktif dan lengkapkan bukti online - Rakaman tukar kereta ke van dan lori menunjukkan panel lama menutupi ambang. Pasang semula PlayerCar mengikut ID. Masa bingkai sebelum pembetulan ini 381.93 dan 171.11 ms. Unit 1308 lulus dua kali selepas timeout RPC awal. Semakan pelayar sedang berjalan, ulang unit dan rakaman kabin selepasnya.
@@ -151,7 +157,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. SIAP. L1 ca68647, L2 da19eac, L3 d25e92e. Unit 1292 dua kali, desktop akhir 109/0/17, Pixel 94/0/32, Pages 2/2, online 11/11. Knip kekal 2/1/11/5/12. Rujuk audit dan keputusan 057a di bawah. Tiada merge atau push. |
 | 31 | 057 B0 pepijat rumah hilang/NPC rosak + mod ujian DEV, H1–H3 dunia hidup, K1–K4 kerjaya (Codex) | SIAP bb444dc. Disemak perancang 2026-12-21 (kontrak tidak berubah, tsc lulus, kontrak 668/668). Merge 11bb357. |
 | 32 | 057b realisme gerak, naik kenderaan dan model (Codex) | GATE SELESAI DENGAN HAD. Cabang codex/057b-realisme dari df42a3c. Lihat [laporan](LAPORAN-057b.md) dan [audit](AUDIT-057b.md). Menunggu semakan. |
-| 33 | 057c naik kenderaan berkoreografi, kilang, sisa chibi, inventori dunia (Codex) | DALAM KERJA. plans/057c-naik-kilang-chibi.md. Cabang codex/057c-kemasan dari codex/057b-realisme. Kontrak 031 dinaikkan kepada 2.2 s oleh perancang. |
+| 33 | 057c naik kenderaan berkoreografi, kilang, sisa chibi, inventori dunia (Codex) | GATE SELESAI DENGAN HAD. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md). Cabang codex/057c-kemasan dari codex/057b-realisme. Kontrak 031 dinaikkan kepada 2.2 s oleh perancang. |
 
 ### 055G - kemasan selepas semakan
 
