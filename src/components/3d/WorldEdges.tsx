@@ -41,8 +41,30 @@ function terrainGeometry() {
     paint(new BoxGeometry(w, h, d).translate(x, y, z), color);
 
   const { maxX, minZ, maxZ } = INDUSTRIAL_AREA;
+  // Sambung tanah di luar pagar timur, termasuk kawasan selepas hujung rumput bandar.
+  box(155, 0.04, 510, 327, -0.03, 0, "#778653");
+  for (const z of [minZ, maxZ])
+    for (let j = 0; j < 13; j++) {
+      paint(
+        new SphereGeometry(1, 10, 6).scale(12, 3 + (j % 4), 9).translate(180 + 10 * j, -1, z + (z === minZ ? -11 : 11)),
+        j % 2 ? "#627447" : "#758156",
+      );
+    }
   box(25, 0.04, minZ + 250, 188.5, 0.015, (minZ - 250) / 2, "#386978");
   box(25, 0.04, 250 - maxZ, 188.5, 0.015, (maxZ + 250) / 2, "#386978");
+  for (let i = 0; i < 240; i++) {
+    const z = -246 + i * 2.05;
+    if (z > minZ - 1 && z < maxZ + 1) continue;
+    const x = 188 + 10.3 * Math.sin(i * 7.31);
+    box(1.3 + 0.85 * Math.sin(i * 17), 0.01, 0.077, x, 0.042, z, "#58828c");
+    box(0.74, 0.01, 0.055, x + 0.55, 0.042, z + 0.25, "#679497");
+    if (i % 3 === 0)
+      for (const bank of [176, 201])
+        paint(
+          new SphereGeometry(1, 7, 4).scale(1.2 + 0.52 * Math.cos(i), 0.68, 4.8).translate(bank, -0.26, z),
+          i % 2 ? "#6a8047" : "#758d58",
+        );
+  }
   box(maxX - edge, 0.02, maxZ - minZ, (edge + maxX) / 2, -0.004, (minZ + maxZ) / 2, "#898a7e");
 
   function fence(x0: number, z0: number, x1: number, z1: number) {
@@ -64,10 +86,19 @@ function terrainGeometry() {
   for (let i = 0; i < 12; i++) {
     const z = -191 + i * 34;
     const x = -205 - Math.sin(i * 2) * 7;
-    paint(
-      new SphereGeometry(1, 10, 5).scale(27, 6 + (i % 3) * 4, 29).translate(x, -0.7, z),
-      i % 2 ? "#727c46" : "#667744",
-    );
+    const hill = new SphereGeometry(1, 24, 10).scale(29, 8 + (i % 3) * 4, 31);
+    const p = hill.attributes.position;
+    for (let k = 0; k < p.count; k++) {
+      const a = p.getX(k);
+      const b = p.getZ(k);
+      p.setY(
+        k,
+        p.getY(k) *
+          (0.88 + 0.16 * Math.sin(0.18 * a + i) + 0.11 * Math.cos(0.33 * b + i) + 0.04 * Math.sin(0.73 * (a + b))),
+      );
+    }
+    hill.computeVertexNormals();
+    paint(hill.translate(x, -1.3, z), i % 2 ? "#727c46" : "#667744");
   }
   for (const [x, z, kind] of neighbourhoods) {
     furnishLot(kind, (g, c) => paint(g.translate(x, 0, z), c));

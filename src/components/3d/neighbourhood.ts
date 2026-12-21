@@ -61,6 +61,7 @@ export function furnishLot(kind: (typeof neighbourhoods)[number][2], paint: (g: 
     for (const x of [-10, 10]) {
       for (const z of [-1.6, 1.6]) box(x, 1, z, 0.09, 2, 0.09, white);
       box(x, 2, 0, 0.09, 0.09, 3.29, white);
+      for (let j = 1; j < 7; j++) box(x + Math.sign(x) * (0.8 - j * 0.114), j * 0.28, 0, 0.021, 0.021, 3.2, cream);
       for (let i = -5; i <= 5; i++)
         box(x + Math.sign(x) * 0.4, 0.96, i * 0.29, 0.025, 2.13, 0.025, cream, Math.sign(x) * 0.4);
     }
@@ -74,7 +75,8 @@ export function furnishLot(kind: (typeof neighbourhoods)[number][2], paint: (g: 
   } else if (kind === "taman") {
     box(0, 0.04, 0, 15, 0.08, 10, "#c89a67");
     for (const x of [-5, -2]) {
-      for (const i of [-1, 1]) box(x, 1.41, i * 0.69, 0.11, 2.98, 0.11, green);
+      for (const i of [-1, 1])
+        paint(new CylinderGeometry(0.054, 0.06, 3.14, 8).rotateX(-i * 0.36).translate(x, 1.41, i * 0.69), green);
       box(x, 2.86, 0, 0.14, 0.14, 1.5, green);
     }
     box(-3.5, 2.86, 0, 3.2, 0.13, 0.13, green);
@@ -108,6 +110,9 @@ export function furnishLot(kind: (typeof neighbourhoods)[number][2], paint: (g: 
       box(s * w * 0.49, h / 2 + 0.05, 1.83, 0.18, h, 0.21, green);
     }
     box(0, h / 2, -2.91, w, h, 0.18, cream);
+    box(-w * 0.26, 1.21, -3.01, 1.03, 2.1, 0.06, wood);
+    box(-w * 0.26 + 0.37, 1.16, -3.07, 0.15, 0.04, 0.08, iron);
+    for (let i = 0; i < 5; i++) box(w * 0.22, 1.43 + 0.118 * i, -3.04, w * 0.32, 0.083, 0.13, iron);
     box(0, h, 0, w + 0.8, 0.18, 7.26, iron);
     for (const z of [-3.46, 3.46]) {
       paint(
@@ -152,9 +157,18 @@ export function furnishLot(kind: (typeof neighbourhoods)[number][2], paint: (g: 
         box(-0.66 + ((i - 2) * (w - 1.6)) / 5, 0.65, 2.068, (w - 1.6) / 5 - 0.055, 0.59, 0.025, "#b8784a");
       box(0.81, 1.16, 1.69, 0.44, 0.16, 0.34, iron);
       box(0.81, 1.32, 1.69, 0.36, 0.22, 0.084, green);
+      for (const side of [-1, 1]) box(side * (w / 2 - 0.34), 0.99, -2.36, 0.07, 1.8, 0.76, iron);
       for (let j = 0; j < 3; j++) {
         box(0, 0.59 + j * 0.63, -2.36, w - 0.6, 0.08, 0.8, iron);
-        for (let i = 0; i < 9; i++)
+        for (let i = 0; i < 9; i++) {
+          if ((i + j) % 3 === 1) {
+            const x = ((i - 4) * (w - 0.9)) / 9;
+            const y = 0.8 + j * 0.63;
+            paint(new CylinderGeometry(0.1, 0.146, 0.34, 9).translate(x, y, -2.2), green);
+            paint(new CylinderGeometry(0.05, 0.05, 0.093, 8).translate(x, y + 0.213, -2.2), wood);
+            paint(new CylinderGeometry(0.128, 0.14, 0.105, 9).translate(x, y - 0.035, -2.2), cream);
+            continue;
+          }
           box(
             ((i - 4) * (w - 0.9)) / 9,
             0.83 + j * 0.63,
@@ -164,6 +178,7 @@ export function furnishLot(kind: (typeof neighbourhoods)[number][2], paint: (g: 
             0.51,
             [wood, cream, green][(i + j) % 3],
           );
+        }
       }
       for (let i = 0; i < 8; i++)
         paint(new SphereGeometry(0.14, 6, 4).translate(-1.9 + i * 0.32, 1.22, 1.74), i % 2 ? "#ba5b30" : "#829744");

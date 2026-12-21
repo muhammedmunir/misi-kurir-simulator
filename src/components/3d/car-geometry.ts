@@ -402,6 +402,10 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
         parts.push(
           block([px, py + 0.07, pz], [0.96, 0.14, 1.05], "#956537"),
           block([px, py + 0.405, pz], [0.89, 0.53, 0.98], "#c7c9bc"),
+          ...[-0.29, 0.29].flatMap((dx) => [
+            block([px + dx, py + 0.405, pz], [0.035, 0.538, 0.99], "#426462"),
+            block([px + dx, py + 0.07, pz], [0.195, 0.085, 1.056], "#483724"),
+          ]),
         );
       }
     for (const s of [-1, 1]) {

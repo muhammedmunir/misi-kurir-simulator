@@ -291,6 +291,22 @@ export function facade(model: string): MergedModel {
     box(0, eaves + 0.48, 0, w, 0.14, d, iron);
     box(0, 0.081, front - 0.86, w, 0.162, 1.72, white);
   }
+  // Pintu dan tingkap servis menghadap lorong belakang pada aras tanah.
+  box(-wall * 0.48, 1.12, back, 1.18, 2.24, 0.15, iron);
+  box(-wall * 0.48, 1.08, back - 0.084, 1.02, 2.12, 0.054, timber);
+  box(-wall * 0.48 + 0.39, 1.04, back - 0.13, 0.052, 0.23, 0.05, white);
+  box(wall * 0.38, 1.59, back, wall * 0.74, 1.08, 0.13, pane, 4);
+  box(wall * 0.38, 1.59, back - 0.077, 0.054, 1.12, 0.064, white);
+  box(wall * 0.38, 2.21, back - 0.073, wall * 0.81, 0.088, 0.35, white);
+  if (!house) {
+    box(0, 1.15, face + 0.15, 1.62, 2.31, 0.12, iron);
+    for (const side of [-1, 1]) {
+      box(side * 0.39, 1.2, face + 0.22, 0.718, 2.03, 0.034, pane, 4);
+      box(side * 0.09, 1.11, face + 0.27, 0.037, 0.41, 0.062, white);
+      box(side * wall * 0.59, 1.04, face + 0.136, wall * 0.72, 0.09, 0.05, white);
+      box(side * wall * 0.59, 1.58, face + 0.14, wall * 0.72, 0.98, 0.046, pane, 4);
+    }
+  }
   const acX = wall * 0.69;
   const acY = house ? eaves - 0.52 : level + 0.43;
   const acZ = house ? face + 0.19 : front - 0.2;

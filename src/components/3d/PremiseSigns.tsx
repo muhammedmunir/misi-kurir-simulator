@@ -23,10 +23,11 @@ export function PremiseSigns({ addresses }: { addresses: readonly Address[] }) {
   const batch = useMemo(() => {
     const signs = addresses.filter((h) => h.sign !== null);
     const canvas = document.createElement("canvas");
-    canvas.width = 1024;
-    canvas.height = 512;
+    canvas.width = 512;
+    canvas.height = 256;
     const ctx = canvas.getContext("2d");
     if (!ctx) return null;
+    ctx.scale(0.5, 0.5);
     const parts = signs.map((h, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
@@ -40,8 +41,9 @@ export function PremiseSigns({ addresses }: { addresses: readonly Address[] }) {
       ctx.textBaseline = "middle";
       ctx.fillText(h.kind === "klinik" ? `✚  ${h.sign}` : (h.sign ?? ""), x + 256, y + 64, 460);
       const width = Math.min(h.w * 0.8, 6.1);
-      const plane = new PlaneGeometry(width, width / 4);
-      plane.translate(h.x, 3.45, h.z + h.d / 2 + 0.07);
+      const workshop = h.kind === "bengkel";
+      const plane = new PlaneGeometry(width, workshop ? 0.92 : width / 5);
+      plane.translate(h.x, workshop ? 3.57 : 3.45, h.z + h.d / 2 + (workshop ? 0.21 : 0.07));
       const uv = plane.attributes.uv;
       for (let j = 0; j < uv.count; j++) uv.setXY(j, (col + uv.getX(j)) / 2, (3 - row + uv.getY(j)) / 4);
       return plane;

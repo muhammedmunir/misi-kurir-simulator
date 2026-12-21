@@ -241,6 +241,17 @@ export function buildFuelStation() {
   // Penghawa dingin dan paip di dinding sisi (butiran kecil).
   b.box(0.75, 0.5, 0.3, 4.15, 2.35, sz - 0.8, metal);
   b.cylinder(0.04, 0.04, 2.8, 4.06, 1.4, sz - 0.8, metalDark, 6);
+  for (const side of [-1, 1]) {
+    b.box(0.05, 0.38, 0.09, side * 0.117, 1.14, front + 0.13, metal);
+    b.box(2.58, 0.09, 0.28, side * 2.54, 1.17, front + 0.09, concrete);
+    b.box(2.67, 0.102, 0.65, side * 2.54, 2.78, front + 0.23, trim, 0, 0.12);
+    b.box(0.14, 1.14, 1.97, side * 4, 1.92, sz, trim);
+    for (const dz of [-0.48, 0.48]) b.glassBox(0.06, 0.96, 0.85, side * 4.08, 1.92, sz + dz);
+    b.box(0.15, 3.29, 0.13, side * 3.78, 1.64, sz - 2.08, metal);
+  }
+  b.box(1.21, 2.19, 0.18, 0, 1.1, sz - 2, trim);
+  b.box(0.056, 0.31, 0.09, 0.46, 1.18, sz - 2.12, metal);
+  for (let j = 0; j < 5; j++) b.box(0.024, 0.04, 0.26, 4.31, 2.21 + j * 0.074, sz - 0.8, trim);
   b.shopEnd();
 
   // Lantai bercahaya di bawah kanopi (pudar bersama lampu malam).

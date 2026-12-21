@@ -331,6 +331,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       pelvis.z += 0.078 * arc;
       rig.spine.rotateX(0.44 * Math.sin(Math.PI * lead));
       rig.spine1.rotateZ(-0.22 * arc);
+      rig.spine.rotateY(-sign * 0.4 * grip * (1 - push));
     }
     const feet = endFeet.map((end, i) => {
       const side = i === 0 ? 1 : -1;
@@ -365,8 +366,15 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       if (!driver && first) {
         // Lintas hanya setelah kasut melepasi pelana.
         const foot = start.lerp(goal, MathUtils.smoothstep(step, 0.18, 0.82));
-        foot.y += (through ? 0.946 : 1.1) * swing ** 0.8;
-        foot.z += (through ? -0.005 : -0.181) * swing;
+        if (through) {
+          // Lintasi lantai rata di antara pangkal pelana dan perisai depan.
+          const clearance = MathUtils.smoothstep(swing, 0, 0.78);
+          foot.y += 0.617 * clearance;
+          foot.z = MathUtils.lerp(foot.z, 0.072, clearance);
+        } else {
+          foot.y += 1.1 * swing ** 0.8;
+          foot.z -= 0.181 * swing;
+        }
         return foot;
       }
       const foot = start.lerp(goal, step);
@@ -426,7 +434,12 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       pole.z += arm ? -0.55 : 0.62;
       pole.y += arm ? -0.33 : 0.12;
       pole.x += side * (arm ? (driver ? 0.11 : 0.42) : driver ? 0.11 : 0.54);
-      if (i === 0 && !driver) pole.x -= 2.15 * (1 - MathUtils.smoothstep(lead, 0.23, 0.61));
+      if (arm && !driver && side === sign) {
+        pole.x += sign * 0.54 * (1 - push);
+        pole.z += 1.05 * (1 - push);
+      }
+      if (i === 0 && through && !driver) pole.x += 0.58 * Math.sin(Math.PI * lead);
+      if (i === 0 && !driver && !through) pole.x -= 2.15 * (1 - MathUtils.smoothstep(lead, 0.23, 0.61));
       if (i === 0 && driver) pole.y += 0.7 * Math.sin(Math.PI * (up ? phase(0.46, 0.84) : phase(0.16, 0.54)));
       if (driver && i === 0) pole.z -= 0.28 * dip;
       if (driver && i === 2) pole.x -= 0.53 * (1 - push);

@@ -11,7 +11,7 @@ import { STARTER_VEHICLE_ID, isCarLike, modelOf } from "@/vehicles/catalog";
 import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
-import { BoxGeometry, Color, Float32BufferAttribute, type Group, type Object3D } from "three";
+import { BoxGeometry, Color, Float32BufferAttribute, type Group, type Object3D, SphereGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Bicycle } from "./Bicycle";
 import { CharacterGLB } from "./CharacterGLB";
@@ -39,14 +39,35 @@ import { getWorldState, parkActiveAtWarehouse, playerState, restoreWorld } from 
 function parcelGeometry() {
   const box = new BoxGeometry(0.42, 0.26, 0.32);
   const tape = new BoxGeometry(0.43, 0.005, 0.07).translate(0, 0.131, 0);
-  for (const part of [box, tape]) {
-    const color = new Color(part === box ? "#c49a5e" : "#d8c8a0");
+  const label = new BoxGeometry(0.152, 0.006, 0.081).translate(0.079, 0.131, 0.093);
+  const bars = Array.from({ length: 7 }, (_, i) =>
+    new BoxGeometry(0.003 + 0.003 * (i % 3), 0.002, 0.04).translate(0.035 + i * 0.012, 0.135, 0.094),
+  );
+  const parts = [box, tape, label, ...bars];
+  for (const part of parts) {
+    const color = new Color(
+      part === box ? "#c49a5e" : part === tape ? "#d8c8a0" : part === label ? "#efeee3" : "#443932",
+    );
     const count = part.getAttribute("position").count;
     const colors = new Float32BufferAttribute(new Float32Array(count * 3), 3);
     for (let i = 0; i < count; i++) colors.setXYZ(i, color.r, color.g, color.b);
     part.setAttribute("color", colors);
   }
-  return mergeGeometries([box, tape]);
+  return mergeGeometries(parts);
+}
+
+function sackGeometry() {
+  const sack = new SphereGeometry(0.5, 22, 12);
+  const pos = sack.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const fold = 1 + (0.04 + 0.13 * Math.max(y, 0)) * Math.sin(9 * Math.atan2(x, z) + 2 * y) - 0.55 * y;
+    pos.setXYZ(i, x * fold + 0.09 * y, Math.max(-0.41, y), z * fold);
+  }
+  sack.computeVertexNormals();
+  return sack;
 }
 
 // Permukaan yang digunakan stor, HUD, kamera, simpanan dan kawalan sentuh.
@@ -71,6 +92,7 @@ export function PlayerController() {
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
   const bulkRef = useRef<Group>(null);
+  const sack = useMemo(sackGeometry, []);
   const parcel = useMemo(parcelGeometry, []);
   useLayoutEffect(() => () => parcel.dispose(), [parcel]);
   const parcelRef = useRef<Group>(null);
@@ -168,8 +190,7 @@ export function PlayerController() {
               </mesh>
             </group>
             <group ref={sackRef} name="parcel-sack" visible={false}>
-              <mesh scale={[1.052, 0.88, 1]}>
-                <sphereGeometry args={[0.5, 10, 8]} />
+              <mesh scale={[1.052, 0.88, 1]} geometry={sack}>
                 <meshStandardMaterial color="#c9b98a" roughness={1} />
               </mesh>
               <mesh position={[0, 0.43, 0]}>

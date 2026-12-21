@@ -3,7 +3,9 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { Color, type InstancedMesh, Matrix4 } from "three";
 import { useOccludedInstances } from "./camera-occlusion";
+import { trafficModel } from "./car-geometry";
 import type { Placement } from "./city-blocks";
+import { vehicleFinish } from "./finishes";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
 import { useStaticVisibility } from "./static-visibility";
 import { breeze, redEast, streetscape } from "./streetscape";
@@ -39,7 +41,19 @@ export function PlacementModels({ data }: { data: ReturnType<typeof batchPlaceme
     () =>
       originals.map((model, i) => {
         const kind = urls[i].split("/").pop()?.replace(".glb", "") ?? "";
+        if (urls[i].includes("/car-kit/") && kind !== "box") {
+          const parked = trafficModel(`car-kit/${kind}`, 1);
+          parked.geometry.deleteAttribute("motion");
+          // Model trafik menggunakan atribut gerakan per instans, kereta parkir tidak.
+          parked.geometry.deleteAttribute("axle");
+          parked.material.onBeforeCompile = vehicleFinish;
+          return parked;
+        }
         return [
+          "box",
+          "construction-cone",
+          "detail-parasol-a",
+          "fence-low",
           "tree-large",
           "tree-small",
           "traffic-light",
