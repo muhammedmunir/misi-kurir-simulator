@@ -8,7 +8,7 @@ import {
   TorusGeometry,
 } from "three";
 import { trafficCarSize } from "./car-models";
-import { cabin } from "./driving";
+import { cabin, drivingTargets } from "./driving";
 import { bakeShade, vehicleFinish } from "./finishes";
 import {
   articulated,
@@ -397,6 +397,10 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
           .translate(s * 0.399, hip + 0.19, seatZ - 0.15),
         oval(tyre, 0.146, 0.098, 0.084).translate(s * 0.399, hip + 0.48, seatZ - 0.207),
       );
+    }
+    const pedals = drivingTargets(cabin(model), 0);
+    for (const ankle of [pedals.leftFoot, pedals.rightFoot]) {
+      parts.push(block([ankle.x, ankle.y - 0.108, ankle.z + 0.115], [0.094, 0.024, 0.146], tyre));
     }
     parts.push(
       block([0, y, front - 0.096], [w - 0.32, 0.105, 0.213], trim),

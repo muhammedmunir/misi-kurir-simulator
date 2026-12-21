@@ -10,9 +10,13 @@ export function cabin(model: string) {
   return { front, hip, seatZ: front - 0.88, x: -0.396, wheelY: hip + 0.445, wheelZ: front - 0.43 };
 }
 export type Cabin = ReturnType<typeof cabin>;
+export function steeringAngle(steer: number) {
+  return -Math.tanh(steer * 2.25) * 0.91;
+}
+
 export function drivingTargets(c: Cabin, steer: number) {
   // Tangan menggelongsor di atas rim semasa kunci penuh.
-  const angle = -Math.tanh(steer * 2.25) * 0.91;
+  const angle = steeringAngle(steer);
   const hand = (side: number) => {
     const a = (side === 1 ? 0.24 : Math.PI - 0.24) + angle;
     const rise = 0.167 * Math.sin(a);

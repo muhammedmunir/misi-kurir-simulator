@@ -14,7 +14,9 @@ import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { Vector3 } from "three";
+import { cabin } from "../driving";
 import { MOTOR_TRANSITION_S, motorTransitionProgress } from "../motor-transition";
+import { playerCarFit } from "../player-car-fit";
 import { PLAYER_RADIUS, angleDelta, resolveCircle } from "../world-collision";
 import { COLLIDERS } from "./colliders";
 import { GROUND_Y, MOTOR_Y } from "./constants";
@@ -41,9 +43,18 @@ function activeBody() {
 }
 
 /** Titik sisi untuk naik/terturun: kereta/van guna pintu kanan, motor guna sebelah kanan biasa. */
+function atDoor(point: { x: number; z: number }) {
+  const { heading } = playerMutable.motor;
+  const { model } = playerCarFit(useGameStateStore.getState().activeVehicleId);
+  const { seatZ } = cabin(model);
+  // Keep the exit within reach of the interaction sphere, including the lorry.
+  const offset = Math.min(seatZ, 1.95);
+  return { x: point.x + Math.sin(heading) * offset, z: point.z + Math.cos(heading) * offset };
+}
+
 function sidePoint(): { x: number; z: number } {
   const motor = playerMutable.motor;
-  return isCar() ? carExitPosition(motor, activeBody()) : dismountPosition(motor);
+  return isCar() ? atDoor(carExitPosition(motor, activeBody())) : dismountPosition(motor);
 }
 
 /** Naik atau turun kenderaan; tidak melakukan apa-apa apabila belum boleh. */
@@ -77,12 +88,12 @@ export function toggleMotor(): void {
   // Kereta: cuba pintu kanan, jika terhalang cuba kiri, jika kedua-dua terhalang tolak keluar.
   if (car) {
     const body = activeBody();
-    const right = carExitPosition(s.motor, body);
+    const right = atDoor(carExitPosition(s.motor, body));
     const rightSafe = resolveCircle(right, PLAYER_RADIUS, COLLIDERS);
     const rightBlocked = Math.hypot(rightSafe.x - right.x, rightSafe.z - right.z) > 1e-3;
     let exit = rightSafe;
     if (rightBlocked) {
-      const left = carExitPositionLeft(s.motor, body);
+      const left = atDoor(carExitPositionLeft(s.motor, body));
       const leftSafe = resolveCircle(left, PLAYER_RADIUS, COLLIDERS);
       const leftBlocked = Math.hypot(leftSafe.x - left.x, leftSafe.z - left.z) > 1e-3;
       if (leftBlocked) {
@@ -166,10 +177,10 @@ export function stepTransition(dt: number): TransitionFrame {
     const inside = mounting ? active.end : active.start;
     if (isCar()) {
       // Tunduk di luar sebelum melintas. Pintu terbuka penuh ketika badan melintasi ambang.
-      s.seatBlend = motorTransitionProgress(phase - 0.18, 0.29);
-      s.transitionPosition.lerpVectors(outside, inside, motorTransitionProgress(phase - 0.21, 0.49));
+      s.seatBlend = motorTransitionProgress(phase - 0.09, 0.79);
+      s.transitionPosition.lerpVectors(outside, inside, s.seatBlend);
     } else {
-      s.transitionPosition.lerpVectors(outside, inside, motorTransitionProgress(phase - 0.08, 0.78));
+      s.transitionPosition.lerpVectors(outside, inside, s.seatBlend);
     }
   }
   const turn = motorTransitionProgress(active.elapsed, approachTime || duration / 2);

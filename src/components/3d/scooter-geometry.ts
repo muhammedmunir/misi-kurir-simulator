@@ -2,7 +2,7 @@ import { Matrix4, TorusGeometry } from "three";
 import { bakeShade } from "./finishes";
 import { BOX_Y, BOX_Z } from "./player/constants";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
-import { SCOOTER_GRIP, SCOOTER_PEG, SCOOTER_SEAT, VEHICLE_ROOT_Y } from "./scooter-layout";
+import { RIDER_PEG, SCOOTER_GRIP, SCOOTER_PEG, SCOOTER_SEAT, VEHICLE_ROOT_Y } from "./scooter-layout";
 import {
   type Point,
   articulated,
@@ -83,7 +83,7 @@ function plate() {
 
 export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini = false) {
   const axleY = radius - VEHICLE_ROOT_Y + groundY;
-  const peg = mini ? SCOOTER_PEG : { x: 0.222, y: 0.269, z: 0.065 };
+  const peg = mini ? SCOOTER_PEG : RIDER_PEG;
   const grip = SCOOTER_GRIP;
   const gz = grip.z - RIDER_STEER_PIVOT_Z;
   const seat = SCOOTER_SEAT;
