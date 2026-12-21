@@ -424,7 +424,7 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
       blend.current.set(p.id, weight);
 
       const { idle, walk } = model.clips;
-      const walkPhase = wrap01(travelled / (WALKING_SPEED * walk.duration * (0.85 + 0.3 * (p.phase ?? 0.5))));
+      const walkPhase = wrap01(travelled / (WALKING_SPEED * walk.duration * (0.991 + 0.018 * (p.phase ?? 0.5))));
       const walkPos = walkPhase * walk.frames;
       const walkFrame = Math.floor(walkPos) % walk.frames;
       const walkMix = walkPos - Math.floor(walkPos);

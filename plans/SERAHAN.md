@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- codex/057b-realisme · 057b B kunci tumit dan jari serta pindah berat badan — 51 ujian lulus. Jalan 1.46 m/s, 115.26/min, lutut 59.51°, lari 3.8 m/s 170.79/min 111.87°. Gelincir maksimum dua kurier 0.64 cm. src/__contract__/026-gerakan.test.ts:45 mewajibkan Shift ≥4.5 m/s, di luar julat lari biasa. Seterusnya C.
+
 - codex/057b-realisme · 057b A audit gerak dan model — 559 bingkai tiga sudut dan 12 imej dunia, lihat AUDIT-057b.md. Seterusnya B.
 
 - codex/057-hidup-kerjaya · 057 Gate: laporan akhir dan bukti dunia hidup serta kerjaya — SIAP untuk semakan perancang. Kod 05bed18 dari master 6908d4b. [Laporan](LAPORAN-057.md) dan [82 imej perbandingan](../.playwright-mcp/codex/057/index.html). Tsc, pelayan, Biome, unit 1300/1300 dua kali. Knip kod 1 pada garis dasar 2/1/11/5/12. Desktop 109/0/17 dan Pixel 7 94/0/32 mengikut lulus/gagal/langkau. Pages dua profil dan online 11/11 lulus. Masa bingkai desktop −0.78%, Pixel +1.24%. Tiada suntingan kontrak, ujian telefon fizikal, merge atau push.

@@ -8,7 +8,7 @@ import { type CharacterSet, type Clip, DEFAULT_CHARACTER_SET } from "./character
 // padanan langkah kekal dalam julat kontrak 026/008); alat tools/measure-mini-ground-speed.mjs
 // merekodkan ukuran mentah.
 const SET_GROUND_SPEED = {
-  realistik: { walk: 1.46, run: 4.26, carryWalk: 1.46 },
+  realistik: { walk: 1.46, run: 3.8, carryWalk: 1.46 },
   mini: { walk: 1.46, run: 4.26, carryWalk: 1.46 },
   asal: { walk: 1.469819, run: 4.776801, carryWalk: 1.469819 },
   quaternius: { walk: 1.462727, run: 4.264873, carryWalk: 1.442195 },
@@ -17,10 +17,10 @@ const SET_GROUND_SPEED = {
 export const CLIP_GROUND_SPEED = SET_GROUND_SPEED[DEFAULT_CHARACTER_SET];
 
 const WALK_INPUT_MAX = 0.6;
-const WALK_MIN = SET_GROUND_SPEED.asal.walk * 0.7;
-const WALK_MAX = SET_GROUND_SPEED.asal.walk * 1.3;
-const RUN_MIN = SET_GROUND_SPEED.asal.run * 0.7;
-const SPRINT_MAX = 5.5;
+const WALK_MIN = 1.3;
+const WALK_MAX = 1.46;
+const RUN_MIN = 3.34;
+const SPRINT_MAX = 4.5;
 
 /** Ambang animasi di tengah jurang antara laju sasaran berjalan dan berlari. */
 export const SPRINT_FROM = (WALK_MAX + RUN_MIN) / 2;

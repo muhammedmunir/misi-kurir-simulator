@@ -10,10 +10,23 @@ export function walkingGesture() {
   let roll = 0;
   let gaze = 0;
   let still = 0;
+  let pivot = 0;
   let time = 0;
   let nodes: ReturnType<typeof joints> | undefined;
   function joints(root: Object3D) {
-    const parts = ["spine", "head", "shoulder-1", "elbow-1", "wrist-1"].map((name) => root.getObjectByName(name));
+    const parts = [
+      "spine",
+      "head",
+      "shoulder-1",
+      "elbow-1",
+      "wrist-1",
+      "hip1",
+      "knee1",
+      "ankle1",
+      "hip-1",
+      "knee-1",
+      "ankle-1",
+    ].map((name) => root.getObjectByName(name));
     return { root, parts, base: parts.map((p) => p?.quaternion.clone()) };
   }
   function reset() {
@@ -39,6 +52,19 @@ export function walkingGesture() {
     const glance = Math.sin(Math.PI * MathUtils.clamp(((still % 7.6) - 5) / 2, 0, 1)) ** 2;
     const turn = angleDelta(heading, yaw) / dt;
     const accel = (s.footSpeed - speed) / dt;
+    // Shorten the inside step on a turn and flex the knee when braking.
+    pivot = MathUtils.damp(pivot, MathUtils.clamp(turn * 0.19, -1, 1), 12, dt);
+    for (const i of [5, 8]) {
+      const thigh = parts[i];
+      const knee = parts[i + 1];
+      const ankle = parts[i + 2];
+      if (!thigh || !knee || !ankle) continue;
+      const inside = Math.max(0, i === 5 ? pivot : -pivot);
+      const flex = inside * (0.12 + 0.08 * Math.sin(time * 14)) + MathUtils.clamp(-accel * 0.004, 0, 0.06);
+      thigh.rotation.x -= flex;
+      knee.rotation.x += 2 * flex;
+      ankle.rotation.x -= flex;
+    }
     yaw = heading;
     speed = s.footSpeed;
     pitch = MathUtils.damp(pitch, MathUtils.clamp(accel * 0.01, -0.06, 0.13) + speed * 0.012, 8, dt);
