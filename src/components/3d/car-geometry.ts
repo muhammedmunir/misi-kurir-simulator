@@ -426,7 +426,9 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     }
     parts.push(
       block([0, y, front - 0.096], [w - 0.32, 0.105, 0.213], trim),
-      ...[-1, 1].map((s) => bevel([s * 0.399, hip - 0.122, seatZ + 0.089], [0.46, 0.112, 0.47], trim, 0.045)),
+      ...[-1, 1].map((s) =>
+        bevel([s * 0.399, hip - (hip > 0.6 ? 0.166 : 0.131), seatZ + 0.057], [0.46, 0.112, 0.39], trim, 0.045),
+      ),
       tube([-0.396, wheelY, wheelZ], [-0.396, y, front - 0.26], 0.039, trim),
     );
   }

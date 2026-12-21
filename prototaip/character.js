@@ -432,7 +432,7 @@ export function buildCharacter(id, withBike = false) {
         [0.51, 0.058, 0.063, 0.014, a],
         [0.55, 0.061, 0.066, 0.013, a],
         [0.7, 0.073 + size * 0.01, 0.09, 0.01, a],
-        [0.804, width * 0.475, depth * 0.89, -0.004, (s * width) / 2],
+        [0.826, width * 0.475, depth * 0.79, -0.004, (s * width) / 2],
         [0.85, width * 0.5, depth * 0.94, -0.008, (s * width) / 2],
         [0.894, width, depth, -0.009],
         [0.947, width, depth, -0.009],

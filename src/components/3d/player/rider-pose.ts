@@ -195,12 +195,17 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       const seatZ = driver ? driver.seatZ : bicycle ? bicycleSetFor(mini).seat.z : SCOOTER_SEAT.z;
       root.position.set(
         (driver?.x ?? support * (bicycle ? 0.065 : 0.125)) - hipPosition.x - riderOffset[0],
-        (driver?.hip ?? seatYFor(bicycle, mini) + 0.065 - support * (bicycle ? 0.13 : 0.094)) -
+        (driver?.hip ??
+          seatYFor(bicycle, mini) + 0.065 + 0.078 * Math.sin(Math.PI * support) - support * (bicycle ? 0.13 : 0.083)) -
           hipPosition.y -
           riderOffset[1],
-        seatZ + (bicycle ? support * 0.19 : 0) - hipPosition.z - riderOffset[2],
+        seatZ -
+          (realistic && !driver && !bicycle ? 0.035 * (1 - support) : 0) +
+          support * (bicycle ? 0.238 : 0.135) -
+          hipPosition.z -
+          riderOffset[2],
       );
-      if (playerMutable.transition) root.position.multiplyScalar(playerMutable.seatBlend);
+      if (!realistic && playerMutable.transition) root.position.multiplyScalar(playerMutable.seatBlend);
     }
     const motorSteer = playerMutable.motorSteer;
     const { leftHand, rightHand, leftFoot, rightFoot } = driver
@@ -282,6 +287,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     rig.rightLeg[2].getWorldPosition(endFeet[1]);
     seatedHipY = rig.hips.getWorldPosition(riderScratch.hipPosition).y;
   });
+  if (realistic) root.position.multiplyScalar(playerMutable.seatBlend);
   blendRiderPose(root);
   const footHip = (bicycle || realistic) && !mini && poseState.footRoot?.getObjectByName(rig.hips.name);
   if (footHip) {
@@ -293,12 +299,13 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       // Angkat kaki kiri merentasi pelana sebelum menurunkannya ke pemijak.
       const blend = playerMutable.seatBlend;
       const lift = Math.sin(Math.PI * MathUtils.smoothstep(blend, 0.25, 1));
-      rider.position.y += 0.115 * lift;
+      rider.position.y +=
+        0.115 * lift + (bicycle ? 0 : 0.048 * Math.sin(Math.PI * MathUtils.smoothstep(blend, 0.66, 1)));
     } else if (realistic && driver) {
       const duck = Math.sin(Math.PI * playerMutable.seatBlend);
       rig.spine.rotateX(0.34 * duck);
       rig.head?.rotateX(0.19 * duck);
-      rider.position.y -= (driver.hip < 0.6 ? 0.19 : 0.08) * duck;
+      rider.position.y -= (driver.hip < 0.6 ? 0.13 : -0.105) * duck;
     }
     rider.position.y += MathUtils.lerp(standingHipY, seatedHipY, playerMutable.seatBlend) - blendedHipY;
     if (realistic) {
@@ -317,13 +324,13 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
           const step = t + lead * Math.sin(Math.PI * t);
           target.lerpVectors(origin, target, step);
           target.y += Math.sin(Math.PI * step) * (driver.hip > 1 ? 0.28 : 0.24);
-          target.z -= Math.sin(Math.PI * step) * 0.12;
+          target.z += Math.sin(Math.PI * step) * 0.066;
         } else if (i === 0) {
           // The foot must clear both the saddle and the box behind it.
           const lift = Math.sin(Math.PI * t) ** 0.86;
           const across = MathUtils.smoothstep(t, 0.02, 0.79);
           target.lerpVectors(origin, target, across);
-          target.y += 1.04 * lift;
+          target.y += 1.085 * lift;
           target.z -= 0.09 * lift;
         } else {
           target.lerpVectors(origin, target, t);
@@ -331,7 +338,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
         }
         const pole = riderScratch.pole.copy(target);
         pole.z += 0.6;
-        pole.x += side * 0.16;
+        pole.x += side * (driver ? 0.05 : 0.45);
         solveTwoBoneIK(...leg, motorGroup.localToWorld(target), motorGroup.localToWorld(pole));
         leg[1].getWorldQuaternion(riderScratch.endRotation).invert();
         leg[2].quaternion.copy(riderScratch.endRotation).multiply(riderScratch.motorRotation);

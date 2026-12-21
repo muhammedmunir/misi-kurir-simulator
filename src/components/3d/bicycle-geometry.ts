@@ -9,7 +9,7 @@ export function buildBicycle(set: BicycleSet) {
   const { radius: r, rear, front, seat, grip, scale: s } = set;
   const axleY = r;
   const crank: Point = [0, set.crank.y, set.crank.z];
-  const saddle: Point = [0, seat.y - 0.045, seat.z];
+  const saddle: Point = [0, seat.y - (mini ? 0.045 : 0.117), seat.z];
   const head: Point = [0, grip.y - (mini ? 0.15 : 0.23), front - (mini ? 0.055 : 0.17)];
   const bar: Point = [0, grip.y, grip.z];
   const rack: Point = [0, 2 * r + 0.02, rear - 0.08];
@@ -27,7 +27,7 @@ export function buildBicycle(set: BicycleSet) {
       [0.026, 0.084, -0.114, 0.117, 0.036],
       [0.049, 0.069, -0.103, 0.107, 0.03],
     ])
-      .scale(s, 1, s)
+      .scale(mini ? s : 0.68, 1, mini ? s : 0.78)
       .translate(...saddle),
     block(rack, [width, 0.03, depth + 0.02], trim),
     block([0, rack[1] - 0.021, rack[2] - depth / 2], [0.105, 0.038, 0.023], tail),

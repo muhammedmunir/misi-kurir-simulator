@@ -47,8 +47,8 @@ function atDoor(point: { x: number; z: number }) {
   const { heading } = playerMutable.motor;
   const { model } = playerCarFit(useGameStateStore.getState().activeVehicleId);
   const { seatZ } = cabin(model);
-  // Keep the exit within reach of the interaction sphere, including the lorry.
-  const offset = Math.min(seatZ, 1.95);
+  // Tunggu di belakang sapuan pintu, dalam jarak interaksi termasuk bagi lori.
+  const offset = seatZ - 0.5;
   return { x: point.x + Math.sin(heading) * offset, z: point.z + Math.cos(heading) * offset };
 }
 
