@@ -175,9 +175,6 @@ export const useCharacterSet = create<{ id: CharacterSet }>(() => ({
   id: isCharacterSet(requested) ? requested : DEFAULT_CHARACTER_SET,
 }));
 
-/** Set yang asetnya benar-benar ada dalam binaan, ikut keutamaan. */
-const COMMITTED_SETS: CharacterSet[] = ["mini", "quaternius", "realistik"];
-
 async function setAvailable(set: CharacterSet): Promise<boolean> {
   const results = await Promise.all(
     Object.values(CHARACTER_SETS[set].urls).map(async (url) => {
@@ -194,15 +191,10 @@ async function setAvailable(set: CharacterSet): Promise<boolean> {
 }
 
 // Vite boleh memulangkan HTML dengan status 200 apabila aset tempatan tiada.
-// Peralihan jatuh ke set yang di-commit sahaja: Mixamo tidak ada dalam binaan awam.
 export async function resolveInitialCharacterSet(): Promise<void> {
   const id = useCharacterSet.getState().id;
   if (await setAvailable(id)) return;
-  for (const fallback of COMMITTED_SETS) {
-    if (fallback === id) continue;
-    if (await setAvailable(fallback)) {
-      useCharacterSet.setState({ id: fallback });
-      return;
-    }
-  }
+  if (id !== "realistik") useCharacterSet.setState({ id: DEFAULT_CHARACTER_SET });
+  // biome-ignore lint/suspicious/noConsole: Paparkan kegagalan aset tanpa menukar ke Mini.
+  console.warn(`Semakan aset ${id} gagal. Mencuba muatan GLB Realistik secara terus.`);
 }

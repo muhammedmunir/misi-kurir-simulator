@@ -15,7 +15,11 @@ async function load(url: string) {
   return new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
 }
 
-for (const url of [...Object.values(set.urls), "/models/realistik/courier-f.glb"]) {
+for (const url of [
+  ...Object.values(set.urls),
+  "/models/realistik/courier-f.glb",
+  "/models/realistik/dock-worker.glb",
+]) {
   it(`${url} mempunyai satu mesh, rangka dan lapan klip`, async () => {
     const { scene, animations } = await load(url);
     const meshes = scene.getObjectsByProperty("isMesh", true) as T.SkinnedMesh[];

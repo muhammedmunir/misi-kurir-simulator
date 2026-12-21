@@ -7,45 +7,76 @@ import { sampleTrack } from "@/online/remote-track";
 import { useFrame } from "@react-three/fiber";
 import { type RefObject, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CharacterGLB, type Clip } from "./CharacterGLB";
-import { useCharacterSet } from "./character-style";
+import { buildBicycle } from "./bicycle-geometry";
+import { bicyclePedal, bicycleSetFor } from "./bicycle-motion";
+import { trafficModel } from "./car-geometry";
+import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
+import { buildScooter } from "./scooter-geometry";
+import { type Point, glass, loft, merge, oval, trim, tube, tyre } from "./vehicle-parts";
+
 import { playerState } from "./player/world-state";
 
 function model(kind: RemoteKind) {
-  const parts: THREE.BufferGeometry[] = [];
-  const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
-    parts.push(new THREE.BoxGeometry(w, h, d).translate(x, y, z));
-  };
-  if (kind === "kaki") {
-    box(0.46, 0.64, 0.28, 0, 1.05, 0);
-    box(0.29, 0.3, 0.29, 0, 1.55, 0);
-    for (const side of [-1, 1]) {
-      box(0.16, 0.68, 0.19, side * 0.13, 0.34, 0);
-      box(0.13, 0.55, 0.16, side * 0.29, 1, 0);
-    }
-  } else if (kind === "basikal" || kind === "motor") {
-    for (const z of [-0.65, 0.65]) {
-      parts.push(new THREE.CylinderGeometry(0.31, 0.31, 0.12, 8).rotateZ(Math.PI / 2).translate(0, 0.31, z));
-    }
-    box(kind === "motor" ? 0.48 : 0.16, 0.29, 1.28, 0, 0.58, 0);
-    box(0.39, 0.53, 0.3, 0, 0.99, 0.07);
-    box(0.28, 0.29, 0.28, 0, 1.4, 0.07);
-    box(0.61, 0.1, 0.13, 0, 0.95, -0.5);
-  } else {
-    const w = kind === "lori" ? 2.3 : 1.8;
-    const d = kind === "kereta" ? 3.6 : kind === "van" ? 4.3 : 5.4;
-    box(w, 0.63, d, 0, 0.63, 0);
-    box(w * 0.86, kind === "kereta" ? 0.51 : 1.1, d * 0.46, 0, kind === "kereta" ? 1.13 : 1.48, -d * 0.15);
-    if (kind !== "kereta") box(w * 0.96, 1.3, d * 0.49, 0, 1.6, d * 0.24);
-    for (const x of [-w * 0.42, w * 0.42])
-      for (const z of [-d * 0.32, d * 0.32]) {
-        parts.push(new THREE.CylinderGeometry(0.34, 0.34, 0.26, 8).rotateZ(Math.PI / 2).translate(x, 0.34, z));
-      }
+  if (kind === "kaki") return new THREE.BufferGeometry();
+  if (kind !== "basikal" && kind !== "motor") {
+    const car = trafficModel(
+      kind === "lori" ? "car-kit/delivery-flat" : kind === "van" ? "car-kit/delivery" : "car-kit/sedan",
+      1,
+    );
+    car.material.dispose();
+    car.geometry.deleteAttribute("motion");
+    return car.geometry;
   }
-  const merged = mergeGeometries(parts);
-  for (const part of parts) part.dispose();
-  return merged;
+  // Pose jauh berhelmet dan kenderaan berkongsi kelompok. Rangkaian hanya memberi jenis, arah dan laju.
+  const cycle = kind === "basikal";
+  const set = bicycleSetFor(false);
+  const parts: THREE.BufferGeometry[] = [];
+  if (cycle) {
+    const bike = buildBicycle(set);
+    parts.push(
+      bike.frame,
+      bike.fork.translate(0, 0, set.front),
+      bike.pedals.translate(0, set.crank.y, set.crank.z),
+      bike.wheel.clone().translate(0, set.radius, set.front),
+      bike.wheel.translate(0, set.radius, set.rear),
+    );
+  } else {
+    const bike = buildScooter("#2d706a", false, 0.05, false, "gen-2-matic");
+    for (const g of [bike.chassis, bike.steering]) g.deleteAttribute("coating");
+    parts.push(bike.chassis, bike.steering.translate(0, 0, RIDER_STEER_PIVOT_Z));
+  }
+  const shirt = "#255788";
+  const z = cycle ? -0.23 : -0.13;
+  const lean = cycle ? 0.25 : 0.12;
+  parts.push(
+    loft(shirt, [
+      [0.86, 0.14, z - 0.11, z + 0.1],
+      [1.05, 0.15, z - 0.09, z + 0.16],
+      [1.31, 0.204, z + lean - 0.13, z + lean + 0.13],
+      [1.4, 0.11, z + lean - 0.09, z + lean + 0.09],
+    ]),
+    oval(trim, 0.16, 0.103, 0.136).translate(0, 0.91, z),
+    tube([0, 1.36, z + lean], [0, 1.54, z + lean + 0.04], 0.067, "#ab7052"),
+    oval(tyre, 0.124, 0.148, 0.139).translate(0, 1.56, z + lean + 0.06),
+    oval(glass, 0.121, 0.064, 0.078).translate(0, 1.58, z + lean + 0.143),
+  );
+  for (const side of [-1, 1]) {
+    const pedal = cycle ? bicyclePedal(side, 0, set) : { x: 0.222 * side, y: 0.29, z: 0.065 };
+    const knee: Point = [side * 0.218, 0.69, z + 0.338];
+    const ankle: Point = [pedal.x, pedal.y + 0.083, pedal.z - 0.055];
+    const elbow: Point = [side * 0.257, 1.1, z + lean + 0.066];
+    const hand: Point = [side * 0.28, 1.04, cycle ? 0.36 : 0.2];
+    parts.push(
+      tube([side * 0.16, 1.34, z + lean], elbow, 0.064, shirt),
+      tube(elbow, hand, 0.045, shirt),
+      oval(trim, 0.05, 0.055, 0.064).translate(...hand),
+      tube([side * 0.093, 0.92, z], knee, 0.087, trim),
+      tube(knee, ankle, 0.059, trim),
+      oval(tyre, 0.062, 0.062, 0.138).translate(pedal.x, pedal.y + 0.061, pedal.z),
+    );
+  }
+  return merge(parts);
 }
 
 const slots = Array.from({ length: MAX_FULL }, (_, i) => i);
@@ -115,7 +146,6 @@ export function RemotePlayers({
   labels: RefObject<(HTMLSpanElement | null)[]>;
   onNames: (names: RemoteLabel[]) => void;
 }) {
-  const supportsLook = useCharacterSet((s) => s.id === "mini" || s.id === "realistik");
   const [couriers, setCouriers] = useState<(Pick<VisibleRemote, "id" | "look"> | undefined)[]>([]);
   const groups = useRef<(THREE.Group | null)[]>([]);
   const motions = useRef<{ s: number; opacity: number }[]>([]);
@@ -199,8 +229,8 @@ export function RemotePlayers({
       const color = remoteColor(id);
       view.push({ id, name, x, z, vk, opacity, look, lod: full >= 0 ? "penuh" : "penanda", label: label >= 0 });
       const slot = assigned.get(pose.id);
-      let hasCourier = false;
-      if (supportsLook && slot !== undefined && vk === "kaki") {
+
+      if (slot !== undefined && vk === "kaki") {
         nextCouriers[slot] = { id, look };
         motions.current[slot] = { s: Math.abs(pose.s), opacity };
         const group = groups.current[slot];
@@ -208,16 +238,15 @@ export function RemotePlayers({
           group.position.set(x, 0, z);
           group.rotation.y = h;
           group.visible = true;
-          hasCourier = group.children.some((child) => child.visible);
         }
       }
       const body = slot !== undefined ? bodies.current[slot] : null;
       if (body && body.material instanceof THREE.MeshStandardMaterial) {
-        body.visible = !hasCourier;
+        body.visible = vk !== "kaki";
         body.geometry = assets.models.get(vk) ?? body.geometry;
         body.position.set(x, 0, z);
         body.rotation.y = h;
-        body.material.color.set(color);
+
         body.material.opacity = opacity;
         body.material.transparent = opacity < 1;
       } else if (mesh && markerCount < markerCapacity) {
@@ -265,7 +294,7 @@ export function RemotePlayers({
           visible={false}
           userData={{ noShadow: true }}
         >
-          <meshStandardMaterial roughness={0.88} />
+          <meshStandardMaterial vertexColors roughness={0.57} />
         </mesh>
       ))}
       {couriers.map(

@@ -15,7 +15,7 @@ function DockWorker({ zone }: { zone: DeliveryZone }) {
         position={[zone.position.x + 6, 0.04, zone.position.z + 2]}
         rotation-y={Math.PI}
       >
-        <CharacterGLB model="courier" characterSet="mini" />
+        <CharacterGLB model="courier" characterSet="realistik" dockWorker clip="idle" timeScale={0.63} />
       </group>
     </Suspense>
   );

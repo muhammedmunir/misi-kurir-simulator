@@ -41,10 +41,28 @@ test("tanpa parameter watak, permainan memuat kurier Realistik sahaja", async ({
   });
   await page.goto("/?touch=0");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await expect(page.getByLabel("Gaya watak")).toHaveCount(0);
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Lalai");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   expect((await courier).ok()).toBe(true);
   await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  for (const zone of ["zone-pickup-1", ...Array.from({ length: 9 }, (_, i) => `zone-delivery-${i + 1}`)]) {
+    await page.evaluate((id) => window.__mks?.goTo(id), zone);
+    await expect.poll(() => page.evaluate(() => window.__mks?.state().nearbyZoneId)).toBe(zone);
+  }
+  const worker = page.waitForResponse(
+    (r) => r.url().endsWith("/realistik/dock-worker.glb") && r.request().method() === "GET",
+  );
+  for (const id of ["zone-industri-1", "zone-industri-2", "zone-industri-3"]) {
+    await page.evaluate((zone) => window.__mks?.preparePallets(zone, 2), id);
+    expect((await worker).ok()).toBe(true);
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    const state = await page.evaluate(() => window.__mks?.state());
+    expect(state?.activeVehicleId).toBe("lori-kargo");
+    expect(state?.cargo.filter((p) => p.pallet)).toHaveLength(2);
+  }
   expect(otherSets, "set bukan lalai tidak boleh dimuat").toEqual([]);
 });
 
@@ -67,4 +85,18 @@ test("preload hanya memuat set yang dipilih", async ({ page }) => {
     requested.some((u) => u.startsWith("quaternius/")),
     "aset pilihan mesti dimuat",
   ).toBe(true);
+});
+
+test("kegagalan semakan HEAD tidak menukar set lalai", async ({ page }) => {
+  const other: string[] = [];
+  await page.route("**/models/realistik/*.glb", (route) =>
+    route.request().method() === "HEAD" ? route.fulfill({ status: 404 }) : route.continue(),
+  );
+  page.on("request", (r) => {
+    if (/\/models\/(mini-characters|quaternius)\//.test(r.url())) other.push(r.url());
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await expect(page.getByPlaceholder("Nama kurier...")).toBeVisible();
+  expect(other).toEqual([]);
 });

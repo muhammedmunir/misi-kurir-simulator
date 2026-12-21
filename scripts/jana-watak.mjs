@@ -67,6 +67,10 @@ function animate(rig, name, style) {
     const t = frame / samples;
     times.push(t * duration);
     pose(run ? "lari" : walk ? "jalan" : "rehat", t * duration);
+    if (name === "idle" && rig.actor.userData.dock) {
+      rig.head.rotation.y += 0.39 * Math.sin(2 * Math.PI * t);
+      chest.rotation.z += 0.029 * Math.cos(2 * Math.PI * t);
+    }
     if (walk || run) gait(rig, t, run, style);
     else hip.position.x = 0;
     const lift = name === "pickup" ? Math.sin(Math.PI * t) ** 2 : 0;
@@ -127,10 +131,11 @@ const dir = new URL("../public/models/realistik/", import.meta.url);
 await mkdir(dir, { recursive: true });
 await MeshoptSimplifier.ready;
 async function exportModel(name, id, lod = false) {
-  const rig = buildCharacter(id);
+  const rig = buildCharacter(id, false, name === "dock-worker");
   const { actor, bones, shirt } = rig;
   actor.name = "body-mesh";
   actor.userData.shirt = shirt;
+  if (name === "dock-worker") actor.userData.dock = true;
   if (lod) simplify(actor.geometry);
   actor.geometry.normalizeNormals();
   const rest = bones.map((b) => b.position.clone());
@@ -148,6 +153,7 @@ async function exportModel(name, id, lod = false) {
   await writeFile(new URL(`${name}.glb`, dir), new Uint8Array(data));
 }
 if (isMainThread) {
+  await exportModel("dock-worker", 0);
   await exportModel("courier", 0);
   await exportModel("courier-f", 3);
   await exportModel("receiver-f", 1);

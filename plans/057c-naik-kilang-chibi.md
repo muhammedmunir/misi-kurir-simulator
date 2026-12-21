@@ -67,6 +67,8 @@ Supaya tiada lagi benda yang tertinggal, senaraikan **setiap** objek yang boleh 
 
 ## Keadaan semasa
 
+- codex/057c-kemasan ? 057c C asingkan Mini dan jana pekerja dok realistik ? 31 unit, tsc, regresi rangkaian semua zon dan tiga kilang dengan 2 palet, online desktop dan Pixel serta simulasi HEAD 404 lulus. Aset gagal kini cuba GET Realistik, ralat GLB dipaparkan. Penunggang online jauh berpose tetap. D seterusnya.
+
 - codex/057c-kemasan ? 057c B bina kilang papan, gudang sejuk dan kilang tekstil ? 203 ujian, tsc dan Biome lulus. Satu mesh setiap kilang, atlas 512 ? 256. 24 gambar asal dan 24 selepas, semakan awal menemukan lampu malap. Tambah cahaya pada lampu dan papan nama serta pintu servis. C seterusnya.
 
 - codex/057c-kemasan ? 057c A koreografi kaki, pelvis, genggaman dan pintu ? Dari 3413411. 1302 ujian asal, 36 ujian khusus dan tsc lulus. 11 model, 30/60 Hz, maksimum 9.82 cm pelvis, 5.17 m/s buku lali, gelincir 1.78 cm. Ruang dalaman terpilih sahaja. Lihat metrics.txt. B seterusnya.

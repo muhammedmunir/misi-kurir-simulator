@@ -11,7 +11,7 @@ export const styles = [
   ["Sara", "berisi", "sanggul", 2, 0x544778, 0x302749, 0xd6b4ce, 0x634052],
 ];
 const v = (...p) => new T.Vector3(...p);
-export function buildCharacter(id, withBike = false) {
+export function buildCharacter(id, withBike = false, dock = false) {
   const batches = [[], [], [], []];
   const bones = [];
   let batch = 0;
@@ -143,7 +143,7 @@ export function buildCharacter(id, withBike = false) {
   const hem = Math.max(width, waist) + 0.006;
   const bust = 0.18 + size * 0.022 - (female ? 0.011 : 0);
   const body = form(
-    shirt,
+    dock ? 0xd9bc39 : shirt,
     [
       [0.972, hem, depth + 0.012, -0.004],
       [0.986, hem + 0.001, depth + 0.014, -0.004],
@@ -176,7 +176,10 @@ export function buildCharacter(id, withBike = false) {
     },
   );
   bands(body, 24, [0, 15, 16, 17], dark);
-  if (id === 0 || id === 2) {
+  if (dock) {
+    bands(body, 24, [2, 6], white);
+    bands(body, 24, [13, 14], dark);
+  } else if (id === 0 || id === 2) {
     bands(body, 24, [11, 12, 13, 14], dark);
     bands(body, 24, [9], trim);
   }
@@ -193,7 +196,7 @@ export function buildCharacter(id, withBike = false) {
     16,
   );
   // A narrow zip follows the centre vertices, with the same spine weights.
-  if (id === 2 || id === 5) {
+  if (dock || id === 2 || id === 5) {
     const { position } = body.attributes;
     const pts = [];
     const faces = [];
@@ -210,6 +213,17 @@ export function buildCharacter(id, withBike = false) {
     paint(zip, dark, -0.14);
   }
   const head = bone("head", [0, 1.52, 0.01], chest);
+  if (dock) {
+    form(gold, [
+      [1.665, 0.119, 0.153, 0.018],
+      [1.676, 0.12, 0.154, 0.018],
+      [1.68, 0.107, 0.128],
+      [1.734, 0.097, 0.113],
+      [1.77, 0.073, 0.093],
+      [1.788, 0.031, 0.047],
+    ], 24);
+    oval(gold, 0, 1.777, 0, 0.015, 0.021, 0.085, 10, 6);
+  }
   form(
     skin,
     [

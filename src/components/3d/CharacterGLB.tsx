@@ -119,12 +119,14 @@ export function CharacterGLB({
   beforeAnimate,
   afterAnimate,
   characterSet,
+  dockWorker,
   look,
   noShadow,
   getOpacity,
 }: {
   model: CharacterKey;
   characterSet?: CharacterSet;
+  dockWorker?: boolean;
   look?: string;
   noShadow?: boolean;
   getOpacity?: () => number;
@@ -147,6 +149,7 @@ export function CharacterGLB({
         beforeAnimate,
         afterAnimate,
         set,
+        dockWorker,
         look: courierLook,
         noShadow,
         getOpacity,
@@ -163,6 +166,7 @@ function CharacterInstance({
   beforeAnimate,
   afterAnimate,
   set,
+  dockWorker,
   look,
   noShadow,
   getOpacity,
@@ -171,11 +175,13 @@ function CharacterInstance({
   const miniCourier = set === "mini" && model === "courier";
   const realisticCourier = set === "realistik" && model === "courier";
   const url =
-    realisticCourier && appearance.model === "perempuan"
-      ? "/models/realistik/courier-f.glb"
-      : miniCourier
-        ? courierUrl(appearance)
-        : characterUrl(model, set);
+    dockWorker && realisticCourier
+      ? "/models/realistik/dock-worker.glb"
+      : realisticCourier && appearance.model === "perempuan"
+        ? "/models/realistik/courier-f.glb"
+        : miniCourier
+          ? courierUrl(appearance)
+          : characterUrl(model, set);
   const { scene, animations } = useGLTF(assetUrl(url));
   const clips = useMemo(() => retargetClips(animations, model === "courier", set), [animations, model, set]);
   const root = useRef<THREE.Group>(null);
