@@ -7,6 +7,7 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { playerMutable } from "../player/state";
 import { failOrang } from "./WatakKurier";
+import { seragam } from "./bahan";
 import type { NamaKlip } from "./gerak";
 import { Watak } from "./orang";
 import { useSediaShader } from "./sedia-shader";
@@ -117,6 +118,7 @@ export default function Pelanggan() {
       const duduk = t.jenis === "duduk" || t.jenis === "duduk-luar";
       o.w.kemas(delta, {
         mod: duduk ? "duduk" : "kaki",
+        tegak: duduk,
         aksi: kawan ? (giliran ? "cakap" : "dengar") : duduk ? o.aksi : null,
         bercakap: giliran,
         senyum: kawan ? 0.45 : pemain ? 0.4 : 0.1,
@@ -127,6 +129,9 @@ export default function Pelanggan() {
             : null,
         tanah: () => t.y,
       });
+      // Lampu kedai dilukis sebagai pancaran pada dinding, jadi orang di dalamnya menerima bahagiannya di sini.
+      const lampu = t.jenis === "duduk-luar" ? 0.12 : 0.34;
+      o.w.cahayaDalam.setRGB(1, 0.93, 0.8).multiplyScalar(seragam.lampu.value * lampu);
       o.w.siapkanTangan(false);
       o.w.kelegapan(o.pudar);
       o.w.bayang(camera.position.distanceTo(bola.center) < 22);

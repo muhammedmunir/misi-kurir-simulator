@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rawak } from "../bahan";
 import type { Bukaan, JenisTempat, Pembina, Warna } from "./pembina";
 
@@ -217,6 +217,59 @@ export function daun(
   }
 }
 
+/** Kerusi plastik kedai kopi: tempat duduk melendut menyambung ke sandaran melengkung, empat kaki mengangkang. */
+const kerusiPlastik = (() => {
+  // Profil sisi: z, y dan separuh lebar dari bibir hadapan ke puncak sandaran.
+  const profil = [
+    [0.222, 0.4, 0.17],
+    [0.212, 0.432, 0.2],
+    [0.15, 0.44, 0.212],
+    [0, 0.428, 0.212],
+    [-0.13, 0.424, 0.205],
+    [-0.19, 0.448, 0.2],
+    [-0.215, 0.52, 0.198],
+    [-0.235, 0.68, 0.196],
+    [-0.258, 0.81, 0.178],
+    [-0.268, 0.858, 0.13],
+  ];
+  const LEBAR = 6;
+  const TEBAL = 0.014;
+  const p: number[] = [];
+  const indeks: number[] = [];
+  const gelang = (LEBAR + 1) * 2;
+  profil.forEach(([z, y, w], k) => {
+    const [z0, y0] = profil[Math.max(0, k - 1)];
+    const [z1, y1] = profil[Math.min(profil.length - 1, k + 1)];
+    const n = Math.hypot(z1 - z0, y1 - y0);
+    const [nz, ny] = [(y1 - y0) / n, -(z1 - z0) / n];
+    for (let i = 0; i < gelang; i++) {
+      const atas = i <= LEBAR;
+      const u = ((atas ? i : gelang - 1 - i) / LEBAR) * 2 - 1;
+      // Tepi kiri dan kanan melengkung ke arah penduduk.
+      const d = 0.022 * u * u + (atas ? TEBAL : 0);
+      p.push(u * w, y + ny * d, z + nz * d);
+      if (k < profil.length - 1) {
+        const [q, r] = [k * gelang + i, k * gelang + ((i + 1) % gelang)];
+        indeks.push(q, r, r + gelang, q, r + gelang, q + gelang);
+      }
+    }
+  });
+  const badan = new THREE.BufferGeometry();
+  badan.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+  badan.setIndex(indeks);
+  badan.computeVertexNormals();
+  const kaki = [-1, 1].flatMap((i) =>
+    [-1, 1].map((j) =>
+      new THREE.CylinderGeometry(0.024, 0.017, 0.44, 7)
+        .deleteAttribute("uv")
+        .rotateX(j * -0.09)
+        .rotateZ(i * 0.07)
+        .translate(i * 0.185, 0.215, j * 0.175),
+    ),
+  );
+  return mergeGeometries([badan, ...kaki]);
+})();
+
 export function kerusi(
   b: Pembina,
   x: number,
@@ -228,11 +281,12 @@ export function kerusi(
 ) {
   b.orang(jenis, x, y, z, putar);
   b.dalam(x, y, z, putar, () => {
+    if (b.dekat) {
+      b.salin("cat", kerusiPlastik, new THREE.Matrix4(), cat);
+      return;
+    }
     b.kotak("cat", [0.42, 0.04, 0.42], [0, 0.42, 0], cat);
     b.kotak("cat", [0.42, 0.44, 0.04], [0, 0.44, -0.2], cat, { putarX: -0.12 });
-    if (b.dekat)
-      for (const i of [-1, 1])
-        for (const j of [-1, 1]) b.kotak("cat", [0.045, 0.43, 0.045], [i * 0.18, 0, j * 0.18], cat);
   });
 }
 

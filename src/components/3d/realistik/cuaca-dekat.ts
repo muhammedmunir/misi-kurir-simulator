@@ -5,7 +5,7 @@ import { seragam } from "./bahan";
 import { tinggiPermukaan } from "./peta-tanah";
 import type { Tapak } from "./pokok";
 
-const PERCIK = 220;
+const PERCIK = 420;
 const TITIS = 5;
 const JEJARI = 13;
 const HAYAT = 0.3;
@@ -46,8 +46,8 @@ function buatPercik() {
         pudar = t < 0.0 || t > 1.0 ? 0.0 : 1.0 - t * t;
         vec4 mv = viewMatrix * vec4(p, 1.0);
         // Titis tidak pernah lebih kecil daripada satu piksel, supaya ia tidak berkelip.
-        float saiz = max(0.006, -mv.z * 0.0011);
-        pudar *= 0.006 / saiz * smoothstep(${JEJARI.toFixed(1)}, ${(JEJARI - 4).toFixed(1)}, -mv.z);
+        float saiz = max(0.0085, -mv.z * 0.0014);
+        pudar *= 0.0085 / saiz * smoothstep(${JEJARI.toFixed(1)}, ${(JEJARI - 4).toFixed(1)}, -mv.z);
         titik = position.xy;
         mv.xy += position.xy * saiz * vec2(0.8, 1.25);
         gl_Position = pudar > 0.0 ? projectionMatrix * mv : vec4(0.0, 0.0, 2.0, 1.0);
@@ -55,7 +55,7 @@ function buatPercik() {
     fragmentShader: `uniform float lampu, hujan; varying float pudar; varying vec2 titik;
       void main() {
         float k = 1.0 - dot(titik, titik);
-        gl_FragColor = vec4(mix(vec3(0.62, 0.68, 0.72), vec3(0.3, 0.29, 0.27), lampu), max(k, 0.0) * pudar * hujan * 0.85);
+        gl_FragColor = vec4(mix(vec3(0.8, 0.86, 0.9), vec3(0.3, 0.29, 0.27), lampu), max(k, 0.0) * pudar * hujan * 0.85);
       }`,
   });
   const mesh = new THREE.Mesh(g, bahan);

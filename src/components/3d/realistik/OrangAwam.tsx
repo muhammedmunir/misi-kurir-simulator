@@ -231,6 +231,7 @@ export default function OrangAwam() {
           : null;
       t.w.kemas(dt, {
         mod: p.seated ? "duduk" : "kaki",
+        tegak: p.seated,
         aksi: t.payung > 0 && !p.talking ? null : pilihAksi(t, p, giliran),
         bercakap: giliran || t.aksi === "telefon",
         senyum: kawan ? 0.5 : dekatPemain ? 0.35 : 0,

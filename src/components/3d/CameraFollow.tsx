@@ -87,6 +87,7 @@ export function CameraFollow() {
     if (override) {
       state.camera.position.set(override.position.x, override.position.y, override.position.z);
       state.camera.lookAt(override.lookAt.x, override.lookAt.y, override.lookAt.z);
+      setCameraOcclusion();
       return;
     }
 

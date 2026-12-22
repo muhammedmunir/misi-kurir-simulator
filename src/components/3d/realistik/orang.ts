@@ -53,6 +53,8 @@ export function belahKlip(animasi: THREE.AnimationClip[], maklumat: Record<strin
 export interface Arahan {
   /** `kaki`: berdiri, berjalan dan berlari mengikut anjakan sebenar. `duduk`: di kenderaan atau bangku. */
   mod: "kaki" | "duduk";
+  /** Duduk tegak di kerusi: klip tangan dirakam sambil berdiri dan menyandarkan badan terlalu jauh. */
+  tegak?: boolean;
   /** Klip badan di atas gerak asas; badan bawah turut mengikut apabila berdiri. */
   aksi?: NamaKlip | null;
   bercakap?: boolean;
@@ -84,6 +86,7 @@ const lembut = THREE.MathUtils.smoothstep;
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
 const q1 = new THREE.Quaternion();
+const q2 = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const pecahan = (x: number) => x - Math.floor(x);
@@ -95,8 +98,13 @@ const PINCANG = "-0.7";
 const PUDAR = `if (opacity < 0.996 && opacity < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
 `;
 
+/** Cahaya siling kedai: lebih terang pada permukaan yang menghadap ke atas. Sifar di luar premis. */
+const CAHAYA_DALAM = `#include <emissivemap_fragment>
+  totalEmissiveRadiance += diffuseColor.rgb * cahayaDalam * (0.62 + 0.38 * inverseTransformDirection(normal, viewMatrix).y);`;
+const GELAP = new THREE.Color(0, 0, 0);
+
 /** Kulit, rambut dan pakaian kekal tajam dari sudut condong. Bahan dikongsi, jadi ia ditanda sekali sahaja. */
-function tajamkan(b: THREE.MeshStandardMaterial, pudar = false) {
+function tajamkan(b: THREE.MeshStandardMaterial, pudar = false, cahayaDalam = GELAP) {
   if (b.userData.tajam) return;
   b.userData.tajam = true;
   for (const t of [b.map, b.normalMap])
@@ -111,6 +119,9 @@ function tajamkan(b: THREE.MeshStandardMaterial, pudar = false) {
         diffuseColor *= texture2D(map, vMapUv, ${PINCANG});
       #endif`,
     );
+    if (!pudar) return;
+    p.uniforms.cahayaDalam = { value: cahayaDalam };
+    p.fragmentShader = `uniform vec3 cahayaDalam;\n${p.fragmentShader.replace("#include <emissivemap_fragment>", CAHAYA_DALAM)}`;
   };
   b.customProgramCacheKey = () => `watak-tajam-${pudar}`;
 }
@@ -217,6 +228,8 @@ export class Watak {
   private readonly kulit: THREE.SkinnedMesh[] = [];
   private readonly bahanSendiri: THREE.Material[] = [];
   private readonly lutsinar: boolean;
+  /** Cahaya lampu premis pada orang di dalamnya; hanya bagi watak `lutsinar`. */
+  readonly cahayaDalam = new THREE.Color(0, 0, 0);
   /** Lengan setiap sisi: pose akhir bingkai lepas, dan pose permulaan apabila pegangan bertukar. */
   private readonly lengan: {
     tulang: THREE.Object3D[];
@@ -267,7 +280,7 @@ export class Watak {
         // Klon tidak membawa `onBeforeCompile`.
         const klon = bahan.clone();
         klon.userData.tajam = false;
-        tajamkan(klon, true);
+        tajamkan(klon, true, this.cahayaDalam);
         m.material = klon;
       }
       if (m.material !== bahan) this.bahanSendiri.push(m.material as THREE.Material);
@@ -482,6 +495,22 @@ export class Watak {
     }
   }
 
+  /** Condong badan semasa duduk di kerusi dihadkan antara 3° ke belakang dan 11° ke hadapan. */
+  private tegakkan() {
+    const { pelvis, spine0, neck } = this.tulang;
+    this.akar.getWorldQuaternion(q1);
+    v1.setFromMatrixPosition(neck.matrixWorld);
+    v1.sub(v2.setFromMatrixPosition(pelvis.matrixWorld)).applyQuaternion(q2.copy(q1).invert());
+    const condong = Math.atan2(v1.z, v1.y);
+    const putar = (had(condong, -0.05, 0.19) - condong) * this.duduk;
+    if (Math.abs(putar) < 1e-3) return;
+    // Putaran mengelilingi paksi kanan badan, ditulis dalam ruang induk tulang.
+    (spine0.parent as THREE.Object3D).getWorldQuaternion(q2).invert();
+    v1.copy(X).applyQuaternion(q1).applyQuaternion(q2);
+    spine0.quaternion.premultiply(q2.setFromAxisAngle(v1, putar));
+    spine0.updateWorldMatrix(false, true);
+  }
+
   private pandangan(dt: number, sasar: THREE.Vector3 | null) {
     const { head, neck } = this.tulang;
     let yaw = had(this.belok * 0.09, -0.4, 0.4) * (1 - this.duduk);
@@ -554,6 +583,7 @@ export class Watak {
     if (this.duduk < 0.5 && !a.pentas) {
       this.kaki.kemas(dt, this.fasa, tempoh, a.tanah);
     } else this.kaki.lepas();
+    if (a.tegak && this.duduk > 0) this.tegakkan();
     this.pandangan(dt, a.pandang ?? this.pandang);
     this.wajah(dt, a);
     this.barang(a.aksi ?? null);
