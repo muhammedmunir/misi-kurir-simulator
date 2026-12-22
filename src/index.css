@@ -300,6 +300,11 @@ button svg {
   }
 }
 
+/* Butang yang diskrol ke pandangan meninggalkan ruang untuk gelang fokus. */
+.wh-panel button {
+  scroll-margin-block: 8px;
+}
+
 .wh-panel__head {
   display: flex;
   align-items: flex-start;
@@ -510,18 +515,16 @@ button svg {
   margin-top: 8px;
 }
 
-/* Meja sortir dan Bengkel berkongsi satu permukaan tatal. */
-.wh-panel[aria-label="Gudang: meja sortir"] {
+/* Meja isihan dan Bengkel berkongsi satu permukaan tatal; kepala melekat tidak menutup butang yang diskrol. */
+.wh-panel[aria-label="Gudang: meja isihan"] {
   scroll-padding-top: 84px;
-  padding-top: 0;
 }
 
-.wh-panel[aria-label="Gudang: meja sortir"] > .wh-panel__head {
+.wh-panel[aria-label="Gudang: meja isihan"] > .wh-panel__head {
   flex: 0 0 auto;
-  padding-top: 16px;
 }
 
-.wh-panel[aria-label="Gudang: meja sortir"] > .wh-list {
+.wh-panel[aria-label="Gudang: meja isihan"] > .wh-list {
   flex: 0 0 auto;
   overflow: visible;
 }

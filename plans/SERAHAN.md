@@ -38,6 +38,9 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+- `ui-moden` - Pakej UI siap, menunggu semakan pemilik, belum dipush. [Laporan](LAPORAN-UI.md). Dibina atas `r4-kenderaan` (R1 hingga R4 sudah diterima). Kerja dibuat oleh Claude.
+- `r5-bangunan` di worktree `C:\Project\mks-r5` - R5 sedang dibina, belum dipush. [Pelan](R5-bangunan.md) ada pada cabang itu. Cabang bermula dari `ad898d8`, jadi komit UI selepasnya perlu dibawa masuk sebelum gate R5.
+
 - codex/057c-kemasan - 057c Gate selesai dengan had pada kod 2abdf09. 1308 unit lulus dua kali, desktop 110, Pixel 95, Pages 2 dan online tempatan 11 lulus. Median desktop -0.31%, Pixel +3.79% berbanding df42a3c. Knip kod 1 kekal. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md) merangkumi batas ukuran serta semakan 14 GIF. Menunggu semakan pemilik.
 
 - codex/057c-kemasan - 057c Gate 2 hadkan bukaan pintu pada bawah bumbung - Rakaman pertukaran model mengesahkan panel van dan lori tidak lagi menutup pintu. Had ketinggian shader kini mengikut setiap bumbung. Pages 2/2, online tempatan 11/11. Ralat pelayar awal dalam SERAHAN. Ulang gate tanpa perubahan sumber.
