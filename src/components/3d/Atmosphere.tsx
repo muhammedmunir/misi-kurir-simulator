@@ -2,11 +2,12 @@ import { useGameStateStore } from "@/store/gamestate";
 import { mixAtmosphere } from "@/world/atmosphere-mix";
 import { dayPhase, isRaining } from "@/world/daytime";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
 import { setWindowNight } from "./merged-model";
+import { RUPA_BAHARU } from "./rupa";
 import { markShadows } from "./shadow-marks";
 import { gust } from "./streetscape";
 
@@ -59,11 +60,23 @@ function tintSky(geometry: THREE.BufferGeometry, horizon: THREE.Color, zenith: T
   colors.needsUpdate = true;
 }
 
+// Modul rupa baharu dan asetnya hanya dimuat apabila dipilih.
+const DuniaRealistik = lazy(() => import("./realistik/DuniaRealistik").then((m) => ({ default: m.DuniaRealistik })));
+
+export function Atmosphere() {
+  if (!RUPA_BAHARU) return <AtmosphereAsas />;
+  return (
+    <Suspense fallback={null}>
+      <DuniaRealistik />
+    </Suspense>
+  );
+}
+
 /**
  * Pencahayaan siang dan malam: langit, kabus, lampu hemisfera dan matahari yang
  * mengikut pemain (bayang-bayang tajam hanya di sekeliling pemain).
  */
-export function Atmosphere() {
+function AtmosphereAsas() {
   const preset = useGameStateStore((s) => s.settings.graphicsPreset);
   const bloom = useGameStateStore((s) => s.settings.bloom !== false && dayPhase(s.worldMinutes).lampsOn);
   const shadows = shadowsEnabled(preset, isCoarse());

@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as T from "three";
 import { neighbourhoods } from "./neighbourhood";
+import { RUPA_BAHARU } from "./rupa";
 import { breeze, gust } from "./streetscape";
 
 const stalls = neighbourhoods.filter((l) => l[2] === "gerai");
@@ -38,7 +39,7 @@ function fabric() {
           }
         }
     }
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < (RUPA_BAHARU ? 0 : 110); i++) {
       const tx = x + Math.sin(i * 77) * 11;
       const tz = z + 10 + Math.cos(i * 31) * 1.3;
       const c = new T.Color(i % 2 ? "#728b46" : "#576f37");

@@ -5,6 +5,7 @@ import { buildingObstacles } from "./camera-collision";
 import { blockPlacements, streetProps } from "./city-blocks";
 import { edgePlacements } from "./edge-placements";
 import { neighbourhoods } from "./neighbourhood";
+import { RUPA_BAHARU } from "./rupa";
 
 const placements = blockPlacements();
 // Objek tanpa indeks pelutsinaran di hujung senarai berkongsi instans pokok dan papan jalan.
@@ -12,6 +13,16 @@ export const cityBatches = batchPlacements(
   [...placements, ...streetProps(), ...edgePlacements()],
   buildingObstacles().length,
 );
+/** Pokok, laluan masuk dan tanah rupa baharu dilukis oleh modulnya sendiri; indeks pelutsinaran tidak berubah. */
+function withoutGround(data: typeof cityBatches): typeof cityBatches {
+  const keep = data.batches.map(([model]) => !/\/(tree-|driveway-)/.test(model));
+  return {
+    batches: data.batches.filter((_, i) => keep[i]),
+    urls: data.urls.filter((_, i) => keep[i]),
+    obstacles: data.obstacles.filter((_, i) => keep[i]),
+  };
+}
+const drawn = RUPA_BAHARU ? withoutGround(cityBatches) : cityBatches;
 const storefronts = neighbourhoods.flatMap(([x, z, kind]) =>
   kind === "gerai" || kind === "kedai"
     ? [{ x, z, d: 6.12, rotY: 0, sign: kind === "gerai" ? "Gerai Minuman" : "Kedai Runcit" }]
@@ -73,7 +84,7 @@ function ShopSigns({ text }: { text: keyof typeof signs }) {
 export function CityBlocks() {
   return (
     <>
-      <PlacementModels data={cityBatches} />
+      <PlacementModels data={drawn} />
       <ShopSigns text="Kedai Runcit" />
       <ShopSigns text="Gerai Minuman" />
     </>

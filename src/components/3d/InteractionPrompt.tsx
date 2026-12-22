@@ -40,7 +40,7 @@ export function InteractionPrompt() {
   });
 
   return (
-    <group ref={groupRef} visible={false}>
+    <group ref={groupRef} visible={false} userData={{ noCastShadow: true }}>
       {/* Glow sphere */}
       <mesh>
         <sphereGeometry args={[0.6, 16, 16]} />

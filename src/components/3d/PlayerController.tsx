@@ -34,6 +34,7 @@ import { playerMutable } from "./player/state";
 import { finishMotorTransition } from "./player/transition";
 import { flushVehicleDistance } from "./player/vehicle";
 import { getWorldState, parkActiveAtWarehouse, playerState, restoreWorld } from "./player/world-state";
+import { surfaceLift } from "./surface-lift";
 
 // Satu geometri berkongsi warna bucu untuk kadbod dan pita setiap parsel.
 function parcelGeometry() {
@@ -148,6 +149,11 @@ export function PlayerController() {
       mini: characterSet === "mini",
       riderOffset,
     });
+    // Kaki dan tayar berpijak pada permukaan yang dilukis; fizik kekal pada satah rata.
+    const s = playerMutable;
+    const walker = s.transition ? s.transitionPosition : s.pos;
+    if (groupRef.current) groupRef.current.position.y = walker.y + surfaceLift(walker.x, walker.z);
+    if (motorRef.current) motorRef.current.position.y = MOTOR_Y + surfaceLift(s.motor.x, s.motor.z, MOTOR_Y);
   }, PLAYER_FRAME_PRIORITY);
 
   return (

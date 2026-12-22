@@ -7,6 +7,7 @@ import { FactoryWorkers } from "./FactoryWorkers";
 import { FuelStationMeshes } from "./FuelStationMeshes";
 import { OutdoorMotion } from "./OutdoorMotion";
 import { WorldEdges } from "./WorldEdges";
+import { RUPA_BAHARU } from "./rupa";
 
 function lawnTexture() {
   const size = 256;
@@ -41,10 +42,12 @@ export function WorldEnvironment() {
   return (
     <group>
       {/* Ground plane */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[500, 500]} />
-        <meshStandardMaterial map={lawn} color="#779657" roughness={0.95} />
-      </mesh>
+      {!RUPA_BAHARU && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[500, 500]} />
+          <meshStandardMaterial map={lawn} color="#779657" roughness={0.95} />
+        </mesh>
+      )}
 
       {/* Jalan, simpang dan lampu jalan Kenney (Pelan 012b) */}
       <Suspense fallback={null}>

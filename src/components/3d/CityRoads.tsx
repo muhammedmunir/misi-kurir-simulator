@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { StreetLightPools } from "./StreetLightPools";
 import { fitMatrix, useMergedModels } from "./merged-model";
 import { type RoadTile, roadTiles } from "./road-tiles";
+import { RUPA_BAHARU } from "./rupa";
 import { useStaticVisibility } from "./static-visibility";
 import { streetscape } from "./streetscape";
 import { worldLamps } from "./world-lamps";
@@ -224,20 +225,24 @@ export function CityRoads() {
 
   return (
     <group>
-      <instancedMesh
-        ref={sRef}
-        userData={{ noCastShadow: true }}
-        args={[asphalt, straightSurface, straightTiles.length]}
-        receiveShadow
-      />
-      <instancedMesh
-        ref={cRef}
-        userData={{ noCastShadow: true }}
-        args={[cross.geometry, crossSurface, crossTiles.length]}
-        receiveShadow
-      />
+      {!RUPA_BAHARU && (
+        <>
+          <instancedMesh
+            ref={sRef}
+            userData={{ noCastShadow: true }}
+            args={[asphalt, straightSurface, straightTiles.length]}
+            receiveShadow
+          />
+          <instancedMesh
+            ref={cRef}
+            userData={{ noCastShadow: true }}
+            args={[cross.geometry, crossSurface, crossTiles.length]}
+            receiveShadow
+          />
+        </>
+      )}
       <instancedMesh ref={lRef} args={[lamp.geometry, lampSurface, lamps.length]} castShadow />
-      <StreetLightPools lamps={lamps} lampFade={lampFade} wetness={wetness} />
+      {!RUPA_BAHARU && <StreetLightPools lamps={lamps} lampFade={lampFade} wetness={wetness} />}
     </group>
   );
 }

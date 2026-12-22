@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { type Box3, Color, Fog, Frustum, type InstancedMesh, Matrix4 } from "three";
 import { SUN_OFFSET, sunlightView } from "./Atmosphere";
 import type { MergedModel } from "./merged-model";
+import { RUPA_BAHARU } from "./rupa";
 import { behindWall } from "./wall-visibility";
 
 // Sfera satu kelompok boleh meliputi seluruh bandar walaupun setiap lot di luar
@@ -130,7 +131,7 @@ export function useStaticVisibility(
         group.version = mesh.instanceMatrix.version;
       }
       if (!group || group.split) {
-        mesh.visible = boxes.some((box) => view.intersectsBox(box));
+        mesh.visible = boxes.some((box) => view.intersectsBox(box) || (RUPA_BAHARU && sunlightView.intersectsBox(box)));
         return;
       }
       let count = 0;
@@ -140,7 +141,8 @@ export function useStaticVisibility(
         for (let j = 0; j < boxes.length; j++) {
           if (shadows && sunlightView.intersectsBox(boxes[j]) !== (pass === 0)) continue;
           const target = pass === 0 ? boxes[j] : surfaces.current[i][j];
-          if (!view.intersectsBox(target)) continue;
+          // Matahari rupa baharu bergerak: bayang boleh datang dari lot di luar pandangan.
+          if (!(RUPA_BAHARU && pass === 0) && !view.intersectsBox(target)) continue;
           if (pass === 1 && nearby.some(({ box }) => behindWall(eye, target, box))) continue;
           if (group.slots[count] !== j) {
             group.slots[count] = j;
