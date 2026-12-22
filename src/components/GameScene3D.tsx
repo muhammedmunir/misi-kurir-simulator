@@ -16,7 +16,7 @@ import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
 import { WarehousePanel } from "@/warehouse/WarehousePanel";
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Atmosphere } from "./3d/Atmosphere";
 import { CameraFollow } from "./3d/CameraFollow";
 import { CityBlocks } from "./3d/CityBlocks";
@@ -34,7 +34,11 @@ import { StreetProps } from "./3d/StreetProps";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
 import { bindInteractKey } from "./3d/player/input";
+import { RUPA_BAHARU } from "./3d/rupa";
 import { TouchJoystick } from "./TouchJoystick";
+
+const OrangAwam = lazy(() => import("./3d/realistik/OrangAwam"));
+const Penerima = lazy(() => import("./3d/realistik/Penerima"));
 
 const remoteLabelSlots = Array.from({ length: MAX_LABELS }, (_, slot) => slot);
 
@@ -157,12 +161,18 @@ export function GameScene3D() {
             <NPCTraffic />
             {(characterSet === "mini" || characterSet === "realistik") && (
               <Suspense fallback={null}>
-                <Pedestrians key={characterSet} realistic={characterSet === "realistik"} />
+                {RUPA_BAHARU && characterSet === "realistik" ? (
+                  <OrangAwam />
+                ) : (
+                  <Pedestrians key={characterSet} realistic={characterSet === "realistik"} />
+                )}
               </Suspense>
             )}
 
             {/* Receiver figures at delivery zones */}
-            <Receiver />
+            <Suspense fallback={null}>
+              {RUPA_BAHARU && characterSet === "realistik" ? <Penerima /> : <Receiver />}
+            </Suspense>
 
             {/* Interaction prompt */}
             <InteractionPrompt />

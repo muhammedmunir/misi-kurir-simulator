@@ -19,7 +19,7 @@ import { receiverOutfit } from "./receiver-look";
 export const RECEIVER_SHOW_RADIUS = 45;
 const MODELS: CharacterKey[] = ["receiverF", "receiverM"];
 
-type Spot = { id: string; x: number; z: number; model: CharacterKey };
+export type Spot = { id: string; x: number; z: number; model: CharacterKey };
 
 /** Penerima yang patut dipaparkan untuk kedudukan pemain `p`. */
 export function visibleReceivers(spots: readonly Spot[], p: { x: number; z: number }): string[] {
@@ -62,7 +62,7 @@ export function visibleBulkWorkers(
 }
 
 /** Penerima menunggu di hadapan pintu dan menghulur tangan semasa serah terima. */
-type Reaction = { zone: string; kind: "lewat" | "cod" | "gembira" };
+export type Reaction = { zone: string; kind: "lewat" | "cod" | "gembira" };
 function Resident({
   spot,
   receive,
@@ -153,7 +153,8 @@ function Resident({
   );
 }
 
-export function Receiver() {
+/** Siapa yang perlu dilukis dan apa yang sedang berlaku pada mereka; kedua-dua rupa berkongsi keadaan ini. */
+export function useReceivers(reactionMs = 3100) {
   const [reaction, setReaction] = useState<Reaction>();
   useEffect(() => {
     let timeout: number;
@@ -173,13 +174,13 @@ export function Receiver() {
               : "gembira",
       });
       window.clearTimeout(timeout);
-      timeout = window.setTimeout(() => setReaction(undefined), 3100);
+      timeout = window.setTimeout(() => setReaction(undefined), reactionMs);
     });
     return () => {
       off();
       window.clearTimeout(timeout);
     };
-  }, []);
+  }, [reactionMs]);
   const spots = useMemo<Spot[]>(
     () =>
       DELIVERY_ZONES.filter((z) => z.type === "delivery" && z.receiverHome !== false).map((z, i) => ({
@@ -236,34 +237,39 @@ export function Receiver() {
         ]
       : spots;
 
+  const residents = previewSpots
+    .filter((s) => {
+      if (handoverZone && s.id !== handoverZone) return false;
+      if (s.id === handoverZone && activeHandover?.mood === "absent") return false;
+      return shown.includes(s.id) || reaction?.zone === s.id || preview?.zone.id === s.id || handoverZone === s.id;
+    })
+    .map((spot) => ({
+      spot,
+      active: handoverZone === spot.id,
+      receive: handoverZone === spot.id && canReceive,
+      cash: handoverZone === spot.id && showCash,
+      preview: !!preview,
+      reaction: spot.id === reaction?.zone ? reaction.kind : undefined,
+    }));
+  const workers = workerSpots.filter((s) => workersShown.includes(s.id) && preview?.zone.id !== s.id);
+  return { residents, workers };
+}
+
+export function Receiver() {
+  const { residents, workers } = useReceivers();
   return (
     <group>
-      {previewSpots
-        .filter((s) => {
-          if (handoverZone && s.id !== handoverZone) return false;
-          if (s.id === handoverZone && activeHandover?.mood === "absent") return false;
-          return shown.includes(s.id) || reaction?.zone === s.id || preview?.zone.id === s.id || handoverZone === s.id;
-        })
-        .map((s) => (
-          <Resident
-            key={s.id}
-            spot={s}
-            receive={handoverZone === s.id && canReceive}
-            cash={handoverZone === s.id && showCash}
-            preview={!!preview}
-            reaction={s.id === reaction?.zone ? reaction.kind : undefined}
-          />
-        ))}
-      {workerSpots
-        .filter((s) => workersShown.includes(s.id) && preview?.zone.id !== s.id)
-        .map((s) => (
-          <group key={`pekerja-${s.id}`} name={`penerima-${s.id}`} position={[s.x, 0, s.z]}>
-            <Suspense fallback={null}>
-              <CharacterGLB model="receiverM" clip="idle" />
-            </Suspense>
-            <ReceiverClothes outfit="baju-kerja" name="pakaian-baju-kerja" female={false} />
-          </group>
-        ))}
+      {residents.map(({ active: _, ...r }) => (
+        <Resident key={r.spot.id} {...r} />
+      ))}
+      {workers.map((s) => (
+        <group key={`pekerja-${s.id}`} name={`penerima-${s.id}`} position={[s.x, 0, s.z]}>
+          <Suspense fallback={null}>
+            <CharacterGLB model="receiverM" clip="idle" />
+          </Suspense>
+          <ReceiverClothes outfit="baju-kerja" name="pakaian-baju-kerja" female={false} />
+        </group>
+      ))}
     </group>
   );
 }

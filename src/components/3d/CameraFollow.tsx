@@ -1,6 +1,7 @@
 import { zoneById } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import type { DeliveryHandover } from "@/types/delivery";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { MOTOR_PHYS, speedFov } from "@/vehicles/motor-physics";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -14,6 +15,7 @@ import { bindCameraOrbit, cameraOrbit, orbitCamera, stepCameraOrbit } from "./ca
 import { getCameraOverride } from "./camera-override";
 import { useCharacterSet } from "./character-style";
 import { playerMutable } from "./player/state";
+import { RUPA_BAHARU } from "./rupa";
 
 /** Berjalan kaki: rendah dan dekat supaya watak dan jalan memenuhi skrin, bukan rumput (Pelan R2). */
 const CAMERA_HEIGHT_FOOT = 2.3;
@@ -70,6 +72,7 @@ export function CameraFollow() {
   // Sudut kamera serah terima dikunci bila serah terima bermula supaya kamera
   // tidak berpusing jika kurier bergerak (Pelan 054a C).
   const handoverLock = useRef<{ key: string; angle: number; midX: number; midZ: number } | null>(null);
+  const lastHandover = useRef<{ handover: DeliveryHandover; at: number } | null>(null);
   const canvas = useThree((s) => s.gl.domElement);
   useLayoutEffect(() => () => setCameraOcclusion(), []);
   useEffect(() => bindCameraOrbit(canvas), [canvas]);
@@ -152,7 +155,13 @@ export function CameraFollow() {
     // Serah terima: kamera sinematik dari sisi jalan membingkai kurier dan
     // penerima (rumah di belakang penerima tidak pernah menghalang).
     const { session, handoverPreview } = useDeliveryStore.getState();
-    const h = handoverPreview?.handover ?? session.handover;
+    // Rupa baharu: tunggu penerima mengambil kotak dan kurier melambai, melainkan pemain sudah bergerak.
+    const ended = lastHandover.current;
+    if (session.handover) lastHandover.current = { handover: session.handover, at: performance.now() };
+    else if (ended && (playerMutable.footSpeed > 0.1 || performance.now() - ended.at > 3200))
+      lastHandover.current = null;
+    const h =
+      handoverPreview?.handover ?? session.handover ?? (RUPA_BAHARU ? lastHandover.current?.handover : undefined);
     const door = h ? zoneById(h.zoneId)?.position : undefined;
     if (door) {
       setCameraOcclusion();

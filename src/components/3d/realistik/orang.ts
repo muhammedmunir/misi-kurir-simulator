@@ -117,6 +117,10 @@ export class Watak {
   readonly kaki: KunciKaki;
   /** Lengkung jari 0–1 bagi tangan kiri dan kanan; null mengikut klip. */
   readonly genggam: [number | null, number | null] = [null, null];
+  /** Tangan kanan dibebaskan daripada bungkusan (mengetuk atau melambai). */
+  kananBebas = false;
+  /** Masa (s) tangan kekal di tempatnya sebelum lengan turun; kurier menunggu penerima memegang kotak. */
+  tahan = 0;
   /** Ditetapkan oleh pose penunggang motor dan basikal. */
   topi = false;
   pandang: THREE.Vector3 | null = null;
@@ -132,12 +136,22 @@ export class Watak {
   private readonly kulit: THREE.SkinnedMesh[] = [];
   private readonly bahanSendiri: THREE.Material[] = [];
   private readonly lutsinar: boolean;
+  /** Lengan setiap sisi: pose akhir bingkai lepas, dan pose permulaan apabila pegangan bertukar. */
+  private readonly lengan: {
+    tulang: THREE.Object3D[];
+    akhir: THREE.Quaternion[];
+    dari: THREE.Quaternion[];
+    pegang: boolean;
+    t: number;
+  }[];
 
   private lama: THREE.Vector3 | null = null;
   private arahLama = 0;
   private masa = Math.random() * 60;
   private fasa = 0.55;
   private lajuLama = 0;
+  private lajuMula = 0;
+  private dt = 0;
   private pecut = 0;
   private belok = 0;
   private berat = new Map<NamaKlip, number>();
@@ -179,6 +193,16 @@ export class Watak {
     this.rangka = Object.values(this.tulang);
     this.bersih = new Float32Array(this.rangka.length * 4);
     this.kaki = new KunciKaki(this.tulang);
+    this.lengan = [1, -1].map((s) => {
+      const tulang = ["clavicle", "shoulder", "elbow", "wrist"].map((n) => this.tulang[`${n}${s}`]);
+      return {
+        tulang,
+        akhir: tulang.map((b) => b.quaternion.clone()),
+        dari: tulang.map((b) => b.quaternion.clone()),
+        pegang: false,
+        t: 1,
+      };
+    });
     this.set = belahKlip(gerak.animations, gerak.scene.userData.klip);
     this.pengadun = new THREE.AnimationMixer(this.akar);
     this.aksi = Object.fromEntries(
@@ -218,8 +242,9 @@ export class Watak {
   }
 
   /** Lompatan kedudukan (muncul semula, turun kenderaan): jangan kira sebagai langkah. */
-  letak() {
+  letak(laju = 0) {
     this.lama = null;
+    this.lajuMula = laju;
     this.kaki.lepas();
   }
 
@@ -233,7 +258,8 @@ export class Watak {
       this.lama.copy(kini);
       this.arahLama = arah;
       this.kaki.lepas();
-      this.lajuLama = this.laju = 0;
+      this.lajuLama = this.laju = this.lajuMula;
+      this.lajuMula = 0;
       return 0;
     }
     const gerak = v2.subVectors(kini, this.lama);
@@ -312,7 +338,8 @@ export class Watak {
       const sekali = n === "lambai" || n === "ketuk";
       const m = this.masaAksi.get(n) ?? 0;
       const atas = berat * skala;
-      const bawah = atas * berdiri * (1 - this.duduk);
+      // Klip mengetuk melangkah ke pintu; kurier sudah berdiri di tempatnya.
+      const bawah = n === "ketuk" ? 0 : atas * berdiri * (1 - this.duduk);
       letak(n, bawah, atas, sekali ? Math.min(m, t) : m % t);
       atasAksi += atas;
       bawahAksi += bawah;
@@ -424,6 +451,7 @@ export class Watak {
   kemas(delta: number, a: Arahan) {
     const dt = had(delta, 1e-3, 0.1);
     this.masa += dt;
+    this.dt = dt;
     this.pulih();
     const jarak = this.ukur(dt);
     const tempoh = this.campur(dt, a, jarak);
@@ -439,9 +467,22 @@ export class Watak {
   }
 
   /** Selepas permainan memegangkan tangan pada hendal atau bungkusan. */
-  siapkanTangan(agih: boolean) {
+  siapkanTangan(kiri: boolean, kanan = kiri) {
     for (const [i, s] of [1, -1].entries()) {
-      if (agih) agihPuntiran(this.tulang[`elbow${s}`], this.tulang[`wrist${s}`]);
+      const pegang = i === 0 ? kiri : kanan;
+      const l = this.lengan[i];
+      if (pegang !== l.pegang) {
+        l.pegang = pegang;
+        l.t = pegang ? 0 : -this.tahan / 0.32;
+        for (const [j, q] of l.akhir.entries()) l.dari[j].copy(q);
+      }
+      if (l.t < 1) {
+        l.t = Math.min(1, l.t + this.dt / 0.32);
+        const k = lembut(Math.max(0, l.t), 0, 1);
+        for (const [j, b] of l.tulang.entries()) b.quaternion.copy(q1.copy(l.dari[j]).slerp(b.quaternion, k));
+      }
+      for (const [j, b] of l.tulang.entries()) l.akhir[j].copy(b.quaternion);
+      if (pegang) agihPuntiran(this.tulang[`elbow${s}`], this.tulang[`wrist${s}`]);
       const g = this.genggam[i];
       if (g === null) continue;
       for (const j of [1, 2, 3, 4])
@@ -496,6 +537,10 @@ export class Watak {
         b.needsUpdate = true;
       }
     }
+  }
+
+  bayang(ada: boolean) {
+    for (const m of this.kulit) m.castShadow = ada;
   }
 
   buang() {

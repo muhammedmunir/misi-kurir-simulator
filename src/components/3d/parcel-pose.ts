@@ -41,7 +41,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
     .flatMap(([upper, lower]) => (lower ? [upper, lower] : [upper]))
     .map((bone) => ({ bone, rotation: bone.quaternion.clone() }));
   // Watak rupa baharu mempunyai jari: tapak menghadap sisi kotak dan jari melengkung di bawahnya.
-  const person = root.userData.watak as { genggam: [number | null, number | null] } | undefined;
+  const person = root.userData.watak as { genggam: [number | null, number | null]; kananBebas: boolean } | undefined;
   const palm = new Quaternion();
   let posed = false;
   return {
@@ -95,6 +95,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       }
       for (const [i, [upper, lower, hand]] of arms.entries()) {
         const side = i === 0 ? 1 : -1;
+        if (side === -1 && person?.kananBebas) continue;
         const palmZ = lower ? parcel.palmZ : 0;
         if (kind === "bulk") {
           parent.localToWorld(target.set((side * BULK_BOX_SIZE[0]) / 2, 0.16, -0.16).applyMatrix4(out));

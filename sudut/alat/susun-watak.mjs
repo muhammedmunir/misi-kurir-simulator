@@ -258,7 +258,7 @@ function ikKaki(o, s, sasar) {
   c.updateMatrixWorld(true);
 }
 
-// nama: [sumber, klip, pilihan]; `rentang` memanjangkan langkah, `had` memendekkan gelung panjang (s)
+// nama: [sumber, klip, pilihan]; `rentang` memanjangkan langkah, `mula` membuang permulaan (s), `had` memendekkan gelung panjang (s)
 const KLIP = (j) => ({
   diam: ["rb", "idle"],
   toleh: ["rb", "idle_look_around"],
@@ -271,7 +271,7 @@ const KLIP = (j) => ({
   telefon: ["rb", "phone_talk", { had: 12 }],
   mesej: ["rb", "phone_text", { had: 12 }],
   minum: ["rb", "drink", { had: 12 }],
-  ketuk: ["rb", "knock_door", { had: 3.2 }],
+  ketuk: ["rb", "knock_door", { mula: j === "l" ? 2.45 : 0, had: 3.4 }],
   lari: ["ual1", "Jog_Fwd_Loop", { rentang: 0.7, lambung: 0.55, tegak: 0.2 }],
   silang: ["ual2", "Idle_FoldArms_Loop"],
 });
@@ -376,6 +376,14 @@ function klip(j) {
       for (const [i, s] of [1, -1].entries()) hujung[i].push(o[`toe${s}`].getWorldPosition(new T.Vector3()));
       for (const b of nodIndeks.keys()) q[b].push(o[b].quaternion.clone());
       gerak[f] = o.pelvis.position.clone();
+    }
+    // Buang permulaan yang tidak bergerak supaya aksi berlaku sebaik klip dimainkan
+    if (pil.mula) {
+      const m = Math.round(pil.mula * 30);
+      for (const b of nodIndeks.keys()) q[b].splice(0, m);
+      gerak.splice(0, m);
+      n -= m;
+      tempoh = (n - 1) / 30;
     }
     // Potong gelung panjang: hujungnya dicampur kembali kepada permulaan dalam 0.8 s
     if (pil.had && tempoh > pil.had) {
