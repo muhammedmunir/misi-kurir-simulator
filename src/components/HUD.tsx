@@ -34,6 +34,9 @@ import { shouldShowTouchControls } from "./TouchJoystick";
 import { staminaHint } from "./stamina-hint";
 import "./hud.css";
 
+const dua = (n: number) => String(Math.floor(n)).padStart(2, "0");
+const jam = (minit: number) => `${dua(minit / 60)}:${dua(minit % 60)}`;
+
 function ExpressTimer({ deadline }: { deadline: number }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -67,18 +70,9 @@ function gesaan(): ButtonInfo | null {
   return b.enabled || PENTING.has(b.label) ? b : null;
 }
 
-function SoloHUD() {
-  const navigate = useSceneStore((s) => s.navigate);
-  const currentScene = useSceneStore((s) => s.currentScene);
-  const player = useGameStateStore((s) => s.player);
-  const missionNotice = useGameStateStore((s) => s.missionNotice);
-  const minutes = useGameStateStore((s) => Math.floor(s.worldMinutes));
-  const clock = `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+/** Gesaan tindakan, mod pergerakan dan tugasan semasa. Sama dalam permainan solo dan online. */
+function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const session = useDeliveryStore((s) => s.session);
-  const panelOpen = useDeliveryStore((s) => s.session.panelOpen);
-  const fuelOpen = useFuelStation((s) => s.station !== null);
-  const chargeOpen = useCharging((s) => s.station !== null);
-  const otherPanelOpen = panelOpen || fuelOpen || chargeOpen || !!session.handover;
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const energy = vehicle && modelOf(vehicle.id)?.energy;
   const kind = vehicle && modelOf(vehicle.id)?.kind;
@@ -106,8 +100,7 @@ function SoloHUD() {
   const targetZone = nextTargetZone(session);
   const receiver = nextPacket ? distinctReceiverName(targetZone?.name, nextPacket.receiverName) : null;
   const deadline = nextPacket ? expressDeadline(nextPacket) : null;
-  const interactionMessage = session.interactionMessage;
-  const completeMessage = session.completeMessage;
+  const { interactionMessage } = session;
 
   const [touch] = useState(shouldShowTouchControls);
   const [isOnFoot, setIsOnFoot] = useState(() => playerState.isOnFoot());
@@ -115,8 +108,6 @@ function SoloHUD() {
   const [stamina, setStamina] = useState(() => Math.ceil(playerState.getStamina().value));
   const [exhausted, setExhausted] = useState(() => playerState.getStamina().exhausted);
   const [prompt, setPrompt] = useState(gesaan);
-  const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; time: number } | null>(null);
-  const [showProfile, setShowProfile] = useState(false);
 
   // Poll game state at 10 Hz so the status card tracks mounting/dismounting and
   // live speed without subscribing to the render loop.
@@ -135,140 +126,11 @@ function SoloHUD() {
     return () => window.clearInterval(id);
   }, []);
 
-  // Detect level up via a reactive subscription (immediate, not interval-delayed).
-  // The first time a player appears (e.g. after a save load) only records the
-  // level; a level that arrives with a save must not trigger a notice.
-  useEffect(() => {
-    let lastLevel: number | null = null;
-    const unsub = useGameStateStore.subscribe((state) => {
-      const p = state.player;
-      if (!p) {
-        lastLevel = null;
-        return;
-      }
-      if (lastLevel === null) {
-        lastLevel = p.level;
-        return;
-      }
-      if (p.level > lastLevel) {
-        setLevelUpNotice((prev) => (prev ? prev : { level: p.level, time: Date.now() }));
-      }
-      lastLevel = p.level;
-    });
-    return unsub;
-  }, []);
-
-  // Auto-hide level up notice after ~3s
-  useEffect(() => {
-    if (!levelUpNotice) return;
-    const t = window.setTimeout(() => setLevelUpNotice(null), 3000);
-    return () => window.clearTimeout(t);
-  }, [levelUpNotice]);
-
-  useEffect(() => {
-    if (!missionNotice) return;
-    const id = window.setTimeout(() => useGameStateStore.setState({ missionNotice: null }), 5500);
-    return () => window.clearTimeout(id);
-  }, [missionNotice]);
-
-  // Profile panel: stop player movement while open
-  useEffect(() => {
-    setProfileOpen(showProfile);
-    return () => setProfileOpen(false);
-  }, [showProfile]);
-
-  if (!player || currentScene !== Scene.GAME) return null;
-
-  const handleSave = async () => {
-    await saveNow(saveBackends.current, Date.now());
-  };
-
-  const handleMenu = async () => {
-    // Tunggu simpanan selesai sebelum keluar ke menu. Jika gagal, permainan
-    // masih dalam memori: tetap keluar dan menu utama memaklumkan kegagalan.
-    await saveNow(saveBackends.current, Date.now());
-    navigate(Scene.MENU);
-  };
-
-  const stars = reputationStars(player.reputation);
-
   const nisbahLaju = Math.min(1, speed / speedKmh((vehicle && modelOf(vehicle.id)?.topSpeed) || 14));
 
   return (
-    <div className="hud">
-      <div className="hud-top">
-        <div className="hud-top__status">
-          <div className="hud-top__balance">
-            <span>{formatRinggit(player.money)}</span>
-            <time dateTime={clock} aria-label={`Waktu permainan: ${clock}`}>
-              {clock}
-            </time>
-          </div>
-          <div className="hud-top__level">
-            <span>Lv.{player.level}</span>
-            <div className="hud-top__xp" aria-label={`XP ${player.xp} daripada ${player.xpToNext}`}>
-              <div style={{ width: `${(player.xp / player.xpToNext) * 100}%` }} />
-            </div>
-            <div className="hud-top__reputation" aria-label={`Reputasi ${player.reputation} daripada 100`}>
-              {["star-0", "star-1", "star-2", "star-3", "star-4"].map((key, i) => (
-                <span key={key} data-isi={i < stars || undefined}>
-                  <Ikon nama="bintang" saiz={12} />
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="hud-top__actions">
-          <ButangPeta disabled={otherPanelOpen} />
-          <button type="button" onClick={handleSave} title="Simpan">
-            <Ikon nama="simpan" />
-            <span>Simpan</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowProfile(true)}
-            disabled={otherPanelOpen}
-            aria-label="Profil kurier"
-            title={otherPanelOpen ? "Tutup panel lain dahulu" : "Profil kurier"}
-          >
-            <Ikon nama="orang" />
-            <span>Profil</span>
-          </button>
-          <button type="button" onClick={() => void handleMenu()} title="Menu">
-            <Ikon nama="menu" />
-            <span>Menu</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="hud-notis">
-        {levelUpNotice && (
-          <output className="notis" data-jenis="naik">
-            Naik ke Lv.{levelUpNotice.level}
-          </output>
-        )}
-        {missionNotice?.text && (
-          <output className="notis" data-jenis="siap">
-            {missionNotice.text}
-          </output>
-        )}
-        {completeMessage && (
-          <output className="notis" data-jenis="siap">
-            <Ikon nama="siap" />
-            <span>{completeMessage}</span>
-          </output>
-        )}
-        {/* Panel gudang memaparkan mesejnya sendiri. */}
-        {interactionMessage &&
-          !session.panelOpen &&
-          (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
-            <output className="notis">{interactionMessage}</output>
-          )}
-      </div>
-      <Promotion />
-
-      {prompt && !touch && !otherPanelOpen && !showProfile && (
+    <>
+      {prompt && !touch && !panelTerbuka && (
         <p className="hud-gesaan" data-mati={!prompt.enabled || undefined}>
           {prompt.enabled && <kbd>E</kbd>}
           {ayat(prompt.label).replace("motor", vehicleLabel)}
@@ -368,6 +230,158 @@ function SoloHUD() {
           )}
         </div>
       </div>
+    </>
+  );
+}
+
+function SoloHUD() {
+  const navigate = useSceneStore((s) => s.navigate);
+  const currentScene = useSceneStore((s) => s.currentScene);
+  const player = useGameStateStore((s) => s.player);
+  const missionNotice = useGameStateStore((s) => s.missionNotice);
+  const clock = useGameStateStore((s) => jam(s.worldMinutes));
+  const session = useDeliveryStore((s) => s.session);
+  const panelOpen = useDeliveryStore((s) => s.session.panelOpen);
+  const fuelOpen = useFuelStation((s) => s.station !== null);
+  const chargeOpen = useCharging((s) => s.station !== null);
+  const otherPanelOpen = panelOpen || fuelOpen || chargeOpen || !!session.handover;
+  const interactionMessage = session.interactionMessage;
+  const completeMessage = session.completeMessage;
+
+  const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; time: number } | null>(null);
+  const [showProfile, setShowProfile] = useState(false);
+
+  // Detect level up via a reactive subscription (immediate, not interval-delayed).
+  // The first time a player appears (e.g. after a save load) only records the
+  // level; a level that arrives with a save must not trigger a notice.
+  useEffect(() => {
+    let lastLevel: number | null = null;
+    const unsub = useGameStateStore.subscribe((state) => {
+      const p = state.player;
+      if (!p) {
+        lastLevel = null;
+        return;
+      }
+      if (lastLevel === null) {
+        lastLevel = p.level;
+        return;
+      }
+      if (p.level > lastLevel) {
+        setLevelUpNotice((prev) => (prev ? prev : { level: p.level, time: Date.now() }));
+      }
+      lastLevel = p.level;
+    });
+    return unsub;
+  }, []);
+
+  // Auto-hide level up notice after ~3s
+  useEffect(() => {
+    if (!levelUpNotice) return;
+    const t = window.setTimeout(() => setLevelUpNotice(null), 3000);
+    return () => window.clearTimeout(t);
+  }, [levelUpNotice]);
+
+  useEffect(() => {
+    if (!missionNotice) return;
+    const id = window.setTimeout(() => useGameStateStore.setState({ missionNotice: null }), 5500);
+    return () => window.clearTimeout(id);
+  }, [missionNotice]);
+
+  // Profile panel: stop player movement while open
+  useEffect(() => {
+    setProfileOpen(showProfile);
+    return () => setProfileOpen(false);
+  }, [showProfile]);
+
+  if (!player || currentScene !== Scene.GAME) return null;
+
+  const handleSave = async () => {
+    await saveNow(saveBackends.current, Date.now());
+  };
+
+  const handleMenu = async () => {
+    // Tunggu simpanan selesai sebelum keluar ke menu. Jika gagal, permainan
+    // masih dalam memori: tetap keluar dan menu utama memaklumkan kegagalan.
+    await saveNow(saveBackends.current, Date.now());
+    navigate(Scene.MENU);
+  };
+
+  const stars = reputationStars(player.reputation);
+
+  return (
+    <div className="hud">
+      <div className="hud-top">
+        <div className="hud-top__status">
+          <div className="hud-top__balance">
+            <span>{formatRinggit(player.money)}</span>
+            <time dateTime={clock} aria-label={`Waktu permainan: ${clock}`}>
+              {clock}
+            </time>
+          </div>
+          <div className="hud-top__level">
+            <span>Lv.{player.level}</span>
+            <div className="hud-top__xp" aria-label={`XP ${player.xp} daripada ${player.xpToNext}`}>
+              <div style={{ width: `${(player.xp / player.xpToNext) * 100}%` }} />
+            </div>
+            <div className="hud-top__reputation" aria-label={`Reputasi ${player.reputation} daripada 100`}>
+              {["star-0", "star-1", "star-2", "star-3", "star-4"].map((key, i) => (
+                <span key={key} data-isi={i < stars || undefined}>
+                  <Ikon nama="bintang" saiz={12} />
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="hud-top__actions">
+          <ButangPeta disabled={otherPanelOpen} />
+          <button type="button" onClick={handleSave} title="Simpan">
+            <Ikon nama="simpan" />
+            <span>Simpan</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowProfile(true)}
+            disabled={otherPanelOpen}
+            aria-label="Profil kurier"
+            title={otherPanelOpen ? "Tutup panel lain dahulu" : "Profil kurier"}
+          >
+            <Ikon nama="orang" />
+            <span>Profil</span>
+          </button>
+          <button type="button" onClick={() => void handleMenu()} title="Menu">
+            <Ikon nama="menu" />
+            <span>Menu</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="hud-notis">
+        {levelUpNotice && (
+          <output className="notis" data-jenis="naik">
+            Naik ke Lv.{levelUpNotice.level}
+          </output>
+        )}
+        {missionNotice?.text && (
+          <output className="notis" data-jenis="siap">
+            {missionNotice.text}
+          </output>
+        )}
+        {completeMessage && (
+          <output className="notis" data-jenis="siap">
+            <Ikon nama="siap" />
+            <span>{completeMessage}</span>
+          </output>
+        )}
+        {/* Panel gudang memaparkan mesejnya sendiri. */}
+        {interactionMessage &&
+          !session.panelOpen &&
+          (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
+            <output className="notis">{interactionMessage}</output>
+          )}
+      </div>
+      <Promotion />
+      <HudBawah panelTerbuka={otherPanelOpen || showProfile} />
 
       <HandoverPanel />
       <ManifestSummaryPanel />
@@ -389,22 +403,42 @@ function OnlineHUD() {
   const [open, setOpen] = useState(false);
   const boardId = useId();
   const message = useDeliveryStore((state) => state.session.completeMessage ?? state.session.interactionMessage);
+  const serahan = useDeliveryStore((state) => !!state.session.handover);
+  const clock = useGameStateStore((s) => jam(s.worldMinutes));
   return (
     <>
       <section className="online-room-bar" aria-label="Bilik online">
-        <span>
-          Bilik {code} · {players.length} pemain
-          {board && wallet ? ` · ${formatRinggit(wallet.money)}` : ""}
-        </span>
-        <ButangPeta />
-        {board && (
-          <button type="button" aria-expanded={open} aria-controls={boardId} onClick={() => setOpen(!open)}>
-            Papan bilik
+        <div className="hud-top__status">
+          <div className="hud-top__balance">
+            <span>{board && wallet ? formatRinggit(wallet.money) : `Bilik ${code}`}</span>
+            <time dateTime={clock} aria-label={`Waktu permainan: ${clock}`}>
+              {clock}
+            </time>
+          </div>
+          <p className="online-room-kod">
+            {board && wallet ? `Bilik ${code} · ` : ""}
+            {players.length} pemain
+          </p>
+        </div>
+        <div className="hud-top__actions">
+          <ButangPeta disabled={serahan} />
+          {board && (
+            <button
+              type="button"
+              title="Papan bilik"
+              aria-expanded={open}
+              aria-controls={boardId}
+              onClick={() => setOpen(!open)}
+            >
+              <Ikon nama="ramai" />
+              <span>Papan bilik</span>
+            </button>
+          )}
+          <button type="button" title="Keluar ke lobi" onClick={returnToOnlineLobby}>
+            <Ikon nama="kembali" />
+            <span>Keluar ke lobi</span>
           </button>
-        )}
-        <button type="button" onClick={returnToOnlineLobby}>
-          Keluar ke lobi
-        </button>
+        </div>
         {board && (
           <ul id={boardId} className="online-room-board" aria-label="Papan bilik" hidden={!open}>
             {players.map(({ id, name }) => {
@@ -419,9 +453,14 @@ function OnlineHUD() {
             })}
           </ul>
         )}
-        {reconnecting && <output className="online-room-reconnect">Menyambung semula…</output>}
-        {message && <output className="online-room-message">{message}</output>}
+        <div className="hud-notis">
+          {reconnecting && <output className="notis">Menyambung semula…</output>}
+          {message && <output className="notis">{message}</output>}
+        </div>
       </section>
+      <div className="hud">
+        <HudBawah panelTerbuka={serahan} />
+      </div>
       <HandoverPanel />
       <ManifestSummaryPanel />
     </>
