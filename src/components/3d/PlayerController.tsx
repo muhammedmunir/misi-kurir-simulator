@@ -10,7 +10,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { STARTER_VEHICLE_ID, isCarLike, modelOf } from "@/vehicles/catalog";
 import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from "react";
 import { BoxGeometry, Color, Float32BufferAttribute, type Group, type Object3D, SphereGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Bicycle } from "./Bicycle";
@@ -34,7 +34,11 @@ import { playerMutable } from "./player/state";
 import { finishMotorTransition } from "./player/transition";
 import { flushVehicleDistance } from "./player/vehicle";
 import { getWorldState, parkActiveAtWarehouse, playerState, restoreWorld } from "./player/world-state";
+import { rideFit } from "./ride-fit";
+import { RUPA_BAHARU } from "./rupa";
 import { surfaceLift } from "./surface-lift";
+
+const KenderaanPemain = lazy(() => import("./realistik/KenderaanPemain"));
 
 // Satu geometri berkongsi warna bucu untuk kadbod dan pita setiap parsel.
 function parcelGeometry() {
@@ -154,6 +158,12 @@ export function PlayerController() {
     const walker = s.transition ? s.transitionPosition : s.pos;
     if (groupRef.current) groupRef.current.position.y = walker.y + surfaceLift(walker.x, walker.z);
     if (motorRef.current) motorRef.current.position.y = MOTOR_Y + surfaceLift(s.motor.x, s.motor.z, MOTOR_Y);
+    const fit = rideFit.current;
+    if (motorRef.current && fit) {
+      const { position, rotation } = motorRef.current;
+      position.y += fit.heave;
+      rotation.set(fit.pitch, rotation.y, rotation.z + fit.roll, "YXZ");
+    }
   }, PLAYER_FRAME_PRIORITY);
 
   return (
@@ -211,7 +221,11 @@ export function PlayerController() {
       {/* ── Kenderaan ── */}
       <group ref={motorRef} position={[MOTOR_START.x, MOTOR_Y, MOTOR_START.z]}>
         <group name="motor">
-          {car ? (
+          {RUPA_BAHARU && characterSet === "realistik" ? (
+            <Suspense fallback={null}>
+              <KenderaanPemain key={activeId} id={activeId ?? STARTER_VEHICLE_ID} />
+            </Suspense>
+          ) : car ? (
             <Suspense fallback={null}>
               {/* Bina semula bahan agar shader pintu merujuk engsel dan tempat duduk model aktif. */}
               <PlayerCar key={activeId} />

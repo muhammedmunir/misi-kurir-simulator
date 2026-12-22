@@ -16,6 +16,7 @@ import { useFuelStation } from "@/vehicles/fuel-stations";
 import type { Object3D } from "three";
 import { advanceBicycle, bicycleSetFor } from "../bicycle-motion";
 import { sackSize } from "../parcel-pose";
+import { rideFit } from "../ride-fit";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
@@ -73,6 +74,7 @@ export function riderOffsetFor(quaternius: boolean, bicycle: boolean, mini = fal
 
 /** Paras duduk semasa mengikut set watak: pelana (Mini: basikal kecil sudah berskala). */
 export function seatYFor(bicycle: boolean, mini = false): number {
+  if (rideFit.current?.seat) return rideFit.current.seat.y;
   if (!bicycle) return mini ? SEAT_TOP - MINI_SEAT_DROP : SEAT_TOP;
   return bicycleSetFor(mini).seat.y;
 }
@@ -222,7 +224,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
         s.bicycleWheel,
         s.bicycleCrank,
         Math.sign(s.motor.speed) * metres,
-        bicycleSetFor(ctx.mini),
+        rideFit.current?.bicycle ?? bicycleSetFor(ctx.mini),
       );
       s.bicycleWheel = wheel;
       s.bicycleCrank = crank;

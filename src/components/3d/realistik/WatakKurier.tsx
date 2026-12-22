@@ -8,6 +8,7 @@ import type { CharacterGLB } from "../CharacterGLB";
 import type { Clip } from "../character-style";
 import { playerMutable } from "../player/state";
 import { surfaceLift } from "../surface-lift";
+import { sediaTopi } from "./barang-watak";
 import { Watak } from "./orang";
 import { SERAH, serah } from "./serah";
 
@@ -33,6 +34,8 @@ export default function WatakKurier(p: Prop) {
   const { nama, jantina, warna } = pilihModel(p);
   const orang = useGLTF(assetUrl(failOrang(nama)));
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${jantina}`)));
+  const topi = useGLTF(assetUrl("/aset/jalan/topi.glb"));
+  sediaTopi(topi.scene);
   const { noShadow, getOpacity } = p;
   const root = useRef<THREE.Group>(null);
   const lutsinar = !!getOpacity;

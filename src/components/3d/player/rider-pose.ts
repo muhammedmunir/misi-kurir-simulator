@@ -14,6 +14,7 @@ import { courierClip } from "../courier-anim";
  */
 import { type Cabin, drivingTargets } from "../driving";
 import { boarding } from "../motor-transition";
+import { rideFit, steerPoint } from "../ride-fit";
 import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "../rider-ik";
 import { RIDER_PEG, SCOOTER_SEAT } from "../scooter-layout";
 import { GROUND_Y } from "./constants";
@@ -71,6 +72,37 @@ function reachPalm(target: Vector3, side: number, yaw: number, wheel: boolean): 
   target.x -= 0.084 * Math.sin(yaw) - (wheel ? side * 0.03 : 0);
   target.y += wheel ? 0.016 : 0.045;
   target.z -= 0.084 * Math.cos(yaw);
+}
+
+/** Hendal model baharu: titik genggam diputar pada paksi kemudi sebenar. */
+function gripFit(left: Vector3, right: Vector3, steer: number): void {
+  const fit = rideFit.current;
+  if (!fit?.grip || !fit.axis) return;
+  steerPoint(fit.axis, steer, left.set(fit.grip.x, fit.grip.y, fit.grip.z));
+  steerPoint(fit.axis, steer, right.set(-fit.grip.x, fit.grip.y, fit.grip.z));
+}
+
+const shoulder = new Vector3();
+const wrist = new Vector3();
+/** Condongkan badan setakat yang perlu supaya kedua-dua tangan sampai dengan siku masih bengkok. */
+function leanToGrip(rig: NonNullable<ReturnType<typeof findRiderRig>>, motor: Group, left: Vector3, right: Vector3) {
+  for (let i = 0; i < 12; i++) {
+    let short = 0;
+    for (const [arm, hand] of [
+      [rig.leftArm, left],
+      [rig.rightArm, right],
+    ] as const) {
+      const length = arm[1].position.length() + arm[2].position.length();
+      motor.localToWorld(wrist.copy(hand).add({ x: 0, y: 0.045, z: -0.084 }));
+      short = Math.max(short, arm[0].getWorldPosition(shoulder).distanceTo(wrist) - length * 0.955);
+    }
+    if (short < 0.002) return;
+    const step = Math.min(0.09, short * 1.1);
+    rig.spine.rotateX(step * 0.65);
+    rig.spine1.rotateX(step * 0.35);
+    rig.head?.rotateX(-step * 0.8);
+    rig.spine.updateWorldMatrix(false, true);
+  }
 }
 
 /** Tapak rig baharu menghadap paha semasa berdiri; hendal motor memerlukan tapak menghala ke bawah. */
@@ -187,7 +219,8 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
   for (const [bone, base] of rig.baseRotations) base.copy(bone.quaternion);
   rig.posed = true;
   const realistic = useCharacterSet.getState().id === "realistik";
-  const driver = ctx.driver;
+  const fit = rideFit.current;
+  const driver = ctx.driver && (fit?.cabin ?? ctx.driver);
   const person = personOf(root);
   if (person) {
     person.genggam.fill(driver ? 0.75 : 0.85);
@@ -202,7 +235,9 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
           ? bicycle
             ? 0.2
             : 0
-          : (quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) + (bicycle ? (realistic ? 0.2 : 0.11) : 0),
+          : (quaternius ? QUATERNIUS_FORWARD_LEAN : RIDER_FORWARD_LEAN) +
+            (bicycle ? (realistic ? 0.2 : 0.11) : 0) +
+            (fit?.lean ?? 0),
     );
     rig.spine1.rotateZ(playerMutable.motorLean * 0.18 + support * 0.115);
     if (realistic && rig.head) {
@@ -214,7 +249,13 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       rig.leftLeg[0].getWorldPosition(hipPosition);
       rig.rightLeg[0].getWorldPosition(otherHip);
       rider.worldToLocal(hipPosition.lerp(otherHip, 0.5));
-      const seatZ = driver ? driver.seatZ : bicycle ? bicycleSetFor(mini).seat.z : SCOOTER_SEAT.z;
+      const seatZ = driver
+        ? driver.seatZ
+        : fit?.seat
+          ? fit.seat.z
+          : bicycle
+            ? bicycleSetFor(mini).seat.z
+            : SCOOTER_SEAT.z;
       root.position.set(
         (driver?.x ?? support * (bicycle ? 0.065 : 0.125)) - hipPosition.x - riderOffset[0],
         (driver?.hip ??
@@ -233,20 +274,22 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     const { leftHand, rightHand, leftFoot, rightFoot } = driver
       ? drivingTargets(driver, motorSteer)
       : bicycle
-        ? bicycleTargets(playerMutable.transition ? 0 : motorSteer, crank, quaternius, mini, realistic)
+        ? bicycleTargets(playerMutable.transition ? 0 : motorSteer, crank, quaternius, mini, realistic, fit?.bicycle)
         : riderTargets(motorSteer, quaternius, mini || realistic);
+    if (!driver) gripFit(leftHand, rightHand, playerMutable.transition && bicycle ? 0 : motorSteer);
     if (realistic && !driver) {
       if (bicycle) {
         // 96 mm sole + 11 mm pedal surface, less the 50 mm in bicycleTargets.
         leftFoot.y += 0.057;
         rightFoot.y += 0.057;
       } else {
-        const peg = RIDER_PEG;
+        const peg = fit?.peg ?? RIDER_PEG;
         rightFoot.set(-peg.x, peg.y + 0.117, peg.z - 0.055);
         leftFoot.set(peg.x, peg.y + 0.117, peg.z - 0.055);
       }
       leftFoot.lerp(riderScratch.otherHip.set(bicycle ? 0.245 : 0.289, 0.046, -0.084), support);
     }
+    if (fit?.grip && !driver) leanToGrip(rig, motorGroup, leftHand, rightHand);
     motorGroup.getWorldQuaternion(riderScratch.motorRotation);
     for (const [chain, target, arm] of [
       [rig.leftArm, leftHand, true],
@@ -327,11 +370,14 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       return;
     }
     const t = playerMutable.transition;
-    const { up, phase, push, advance, lead, trail, grip, angle } = boarding(t, !!driver);
+    const { up, phase, push, advance, lead, trail, grip, angle: swing } = boarding(t, !!driver);
+    const angle = swing * (fit?.cabin?.swing ?? 1);
     const origin = motorGroup.worldToLocal((up && t.kind === "mounting" ? t.side : t.end).clone());
     const sign = Math.sign(origin.x);
     const truck = driver && driver.hip > 1;
-    const through = useGameStateStore.getState().activeVehicleId === "gen-2-matic";
+    const through = fit ? !!fit.stepThrough : useGameStateStore.getState().activeVehicleId === "gen-2-matic";
+    const hinge = fit?.cabin?.hinge ?? (driver ? driver.seatZ + 0.7 : 0);
+    const latchAt = fit?.cabin ? fit.cabin.door - 0.13 : 1.02;
     const seated = motorGroup.worldToLocal(endHip);
     const pelvis = origin.clone();
     pelvis.y += 0.92;
@@ -410,8 +456,9 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     const hands = driver
       ? drivingTargets(driver, 0)
       : bicycle
-        ? bicycleTargets(0, crank, false, false, true)
+        ? bicycleTargets(0, crank, false, false, true, fit?.bicycle)
         : riderTargets(0, false, true);
+    if (!driver) gripFit(hands.leftHand, hands.rightHand, 0);
     for (const [i, chain] of [rig.leftLeg, rig.rightLeg, rig.leftArm, rig.rightArm].entries()) {
       const arm = i >= 2;
       const side = i % 2 === 0 ? 1 : -1;
@@ -428,7 +475,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
             const door = new Vector3(
               sign * (driver.edge - 0.048 - 0.124 * Math.cos(angle) + length * Math.sin(angle)),
               driver.belt - (truck ? 0.01 : 0.085),
-              driver.seatZ + 0.7 - 0.124 * Math.sin(angle) - length * Math.cos(angle),
+              hinge - 0.124 * Math.sin(angle) - length * Math.cos(angle),
             );
             target.lerp(door, pull);
           }
@@ -441,9 +488,9 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
             target.lerp(rail, 1 - push);
             target.lerp(
               new Vector3(
-                sign * (driver.edge + 0.095 + 1.02 * Math.sin(angle)),
+                sign * (driver.edge + 0.095 + latchAt * Math.sin(angle)),
                 driver.belt - 0.117,
-                driver.seatZ + 0.7 - 1.02 * Math.cos(angle),
+                hinge - latchAt * Math.cos(angle),
               ),
               latch,
             );

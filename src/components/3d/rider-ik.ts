@@ -39,8 +39,15 @@ export function riderTargets(steer: number, quaternius = false, mini = false) {
  * dengan kayuhan penuh. Set lain kekal seperti dahulu (genggaman 0.03 m lebih
  * dalam, kaki di atas pedal).
  */
-export function bicycleTargets(steer: number, crank: number, quaternius: boolean, mini = false, realistic = false) {
-  const set: BicycleSet = bicycleSetFor(mini);
+export function bicycleTargets(
+  steer: number,
+  crank: number,
+  quaternius: boolean,
+  mini = false,
+  realistic = false,
+  fitted?: BicycleSet,
+) {
+  const set: BicycleSet = fitted ?? bicycleSetFor(mini);
   const angle = -MathUtils.clamp(steer, -1, 1) * RIDER_STEER_ANGLE;
   const hand = (side: number) => {
     const grip = new Vector3(side * set.grip.x, set.grip.y, set.grip.z - set.front - (mini || realistic ? 0 : 0.03));
