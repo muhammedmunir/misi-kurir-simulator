@@ -1,6 +1,6 @@
 # Pakej UI: skrin muat, menu, HUD, peta dan panel
 
-Diluluskan pemilik pada 2026-12-22, sebelum R5. Cabang `ui-moden`, dari `r4-kenderaan`.
+**Status: siap, menunggu semakan pemilik ([laporan](LAPORAN-UI.md)).** Diluluskan pemilik pada 2026-12-22, sebelum R5. Cabang `ui-moden`, dari `r4-kenderaan`.
 
 Aduan pemilik: "ui/ux dari loading masa buka game ini, menu mula2 dan lain dan intergrasi dari map hingga semua biar lagi nak moden dan tak nampak kaku".
 
