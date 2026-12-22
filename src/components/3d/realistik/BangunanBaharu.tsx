@@ -3,12 +3,15 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
 import { onCameraOcclusion } from "../camera-occlusion";
+import { tambahPelanggar } from "../player/colliders";
 import { playerState } from "../player/world-state";
+import { segmentIntersectsBox } from "../station-geometry";
 import { type Tahap, bahanBangunan, meshBangunan } from "./bangunan/bahan-bangunan";
 import { type Papan, binaBangunan } from "./bangunan/jenis";
-import { binaLapangan } from "./bangunan/lapangan";
+import { binaLapangan, perabotLapangan } from "./bangunan/lapangan";
 import { buatPapanNama } from "./bangunan/papan-nama";
 import { type Bangunan, susunBangunan } from "./bangunan/susun-bangunan";
+import { perabotIndustri, susunIndustri } from "./bangunan/susun-industri";
 import { lapangan } from "./peta-tanah";
 import { sasaranLukis, useSediaShader } from "./sedia-shader";
 import { susunShader } from "./susun-shader";
@@ -18,6 +21,9 @@ const DEKAT = 46;
 /** Geometri dekat dibina lebih awal supaya ia siap sebelum diperlukan. */
 const SEDIA = 80;
 const JAUH = 420;
+
+/** Sekali sahaja: perabot baharu yang pejal, supaya kurir tidak menembusi gol, batas dan kontena. */
+const PERABOT = [...perabotIndustri(), ...lapangan().flatMap(perabotLapangan)];
 
 type Isi = { b: Bangunan; matriks: THREE.Matrix4; kotak: THREE.Box3; dinding: THREE.Color; aksen: THREE.Color };
 type Kelompok = { isi: Isi[]; bayang: THREE.InstancedMesh; tahap: [Tahap, Tahap | null] };
@@ -36,7 +42,8 @@ function bina() {
   const akar = new THREE.Group();
   akar.name = "bangunan";
   const kumpulan = new Map<string, Bangunan[]>();
-  for (const b of susunBangunan()) kumpulan.set(b.kunci, [...(kumpulan.get(b.kunci) ?? []), b]);
+  for (const b of [...susunBangunan(), ...susunIndustri()])
+    kumpulan.set(b.kunci, [...(kumpulan.get(b.kunci) ?? []), b]);
   const papan: { bangunan: Bangunan; papan: readonly Papan[] }[] = [];
   const kelompok = [...kumpulan.values()].map((senarai): Kelompok => {
     const [{ resipi, saiz, benih }] = senarai;
@@ -71,6 +78,9 @@ function bina() {
     bahanPudar,
     sedia,
     pudar: new Set<number>() as ReadonlySet<number>,
+    /** Kedai dan kanopi stesen yang menghalang pandangan; dikira di sini kerana ia tiada kotak kamera. */
+    pudarSendiri: new Set<number>(),
+    berlegap: kelompok.flatMap((k) => k.isi.filter((i) => i.b.legap)),
     sorok: new Set<number>() as ReadonlySet<number>,
     tanda: "",
     buang() {
@@ -149,10 +159,39 @@ function sediaPadang(a: Set3D, p: { x: number; z: number }) {
   return true;
 }
 
+const mata = { x: 0, y: 0, z: 0 };
+const kepala = { x: 0, y: 0, z: 0 };
+function pudarkanSendiri(a: Set3D, kamera: THREE.Vector3) {
+  const p = playerState.getCameraPosition();
+  let berubah = false;
+  for (const { b } of a.berlegap) {
+    let kena = false;
+    if (b.legap && Math.hypot(b.x - kamera.x, b.z - kamera.z) < 40) {
+      const [c, s] = [Math.cos(b.rotY), Math.sin(b.rotY)];
+      for (const [t, q, naik] of [
+        [mata, kamera, 0],
+        [kepala, p, 1],
+      ] as const) {
+        const [x, z] = [q.x - b.x, q.z - b.z];
+        t.x = x * c - z * s;
+        t.y = q.y + naik;
+        t.z = x * s + z * c;
+      }
+      kena = segmentIntersectsBox(mata, kepala, b.legap);
+    }
+    if (kena === a.pudarSendiri.has(b.halangan)) continue;
+    berubah = true;
+    if (kena) a.pudarSendiri.add(b.halangan);
+    else a.pudarSendiri.delete(b.halangan);
+  }
+  if (berubah) a.nama.pudarkan(new Set([...a.pudar, ...a.sorok, ...a.pudarSendiri]));
+}
+
 /** Bangunan rupa baharu: tapak dan ketinggian sama dengan kotak pelanggaran, lukisan daripada kit kod. */
 export default function BangunanBaharu() {
   const a = useMemo(() => {
     const s = bina();
+    tambahPelanggar(PERABOT);
     const p = playerState.getPosition();
     while (sediaDekat(s, p, DEKAT));
     return s;
@@ -161,7 +200,7 @@ export default function BangunanBaharu() {
     const lepas = onCameraOcclusion((kena, sorok) => {
       a.pudar = kena;
       a.sorok = sorok;
-      a.nama.pudarkan(new Set([...kena, ...sorok]));
+      a.nama.pudarkan(new Set([...kena, ...sorok, ...a.pudarSendiri]));
     });
     return () => {
       lepas();
@@ -189,6 +228,7 @@ export default function BangunanBaharu() {
     }
     camera.updateMatrixWorld();
     alat.pandang.setFromProjectionMatrix(alat.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    pudarkanSendiri(a, camera.position);
     let tanda = "";
     for (const k of a.kelompok)
       for (const i of k.isi) {
@@ -199,7 +239,8 @@ export default function BangunanBaharu() {
           (alat.pandang.intersectsBox(i.kotak) || (d < 120 && sunlightView.intersectsBox(i.kotak)));
         tanda += !nampak
           ? "0"
-          : (d < DEKAT && k.tahap[1] ? 2 : 1) + (a.sedia.pudar && a.pudar.has(i.b.halangan) ? 2 : 0);
+          : (d < DEKAT && k.tahap[1] ? 2 : 1) +
+            (a.sedia.pudar && (a.pudar.has(i.b.halangan) || a.pudarSendiri.has(i.b.halangan)) ? 2 : 0);
       }
     if (tanda === a.tanda) return;
     a.tanda = tanda;
@@ -226,7 +267,7 @@ export default function BangunanBaharu() {
         if (s === t[1]) bayang.setMatrixAt(bayang.count++, i.matriks);
         mesh.geometry.attributes.catDinding.setXYZ(j, i.dinding.r, i.dinding.g, i.dinding.b);
         mesh.geometry.attributes.catAksen.setXYZ(j, i.aksen.r, i.aksen.g, i.aksen.b);
-        keadaan.setXY(j, kod > 2 ? 1 : 0, (i.b.halangan % 53) / 53);
+        keadaan.setXY(j, kod > 2 ? 1 : 0, (Math.abs(i.b.halangan) % 53) / 53);
       }
       bayang.visible = bayang.count > 0;
       if (bayang.visible) bayang.instanceMatrix.needsUpdate = true;

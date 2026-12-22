@@ -19,7 +19,10 @@ import {
   tayar,
   tingkap,
 } from "./bahagian";
+import { kilang, pagarKilang, pusatIndustri, timbunanKontena } from "./industri";
+import { type RupaLot, lotKejiranan } from "./kejiranan";
 import { type Bukaan, Pembina } from "./pembina";
+import { STESEN } from "./stesen";
 
 export type Saiz = { w: number; h: number; d: number };
 export type Guna = "runcit" | "kopi" | "klinik" | "tutup" | "buku" | "gunting" | "bengkel";
@@ -31,7 +34,13 @@ export type Resipi =
   | { jenis: "kedai"; guna: readonly Guna[]; tingkat: number; gaya: 0 | 1 | 2 }
   | { jenis: "flat" }
   | { jenis: "pejabat"; gaya: 0 | 1 | 2 | 3 }
-  | { jenis: "bengkel" };
+  | { jenis: "bengkel" }
+  | { jenis: "kilang"; gaya: 0 | 1 | 2 }
+  | { jenis: "pusat" }
+  | { jenis: "stesen"; bahagian: keyof typeof STESEN }
+  | { jenis: "lot"; rupa: RupaLot }
+  | { jenis: "pagar" }
+  | { jenis: "timbunan" };
 
 const PINTU = { w: 0.95, h: 2.15 };
 
@@ -695,6 +704,12 @@ export function binaBangunan(resipi: Resipi, saiz: Saiz, benih: number, dekat: b
   else if (resipi.jenis === "kedai") papan = kedai(b, saiz, resipi, benih);
   else if (resipi.jenis === "flat") papan = flat(b, saiz, benih);
   else if (resipi.jenis === "pejabat") papan = pejabat(b, saiz, resipi.gaya, benih);
-  else papan = bengkel(b, saiz, benih);
+  else if (resipi.jenis === "bengkel") papan = bengkel(b, saiz, benih);
+  else if (resipi.jenis === "kilang") papan = kilang(b, saiz, resipi.gaya);
+  else if (resipi.jenis === "pusat") papan = pusatIndustri(b, saiz, benih);
+  else if (resipi.jenis === "stesen") papan = STESEN[resipi.bahagian](b);
+  else if (resipi.jenis === "lot") papan = lotKejiranan(b, resipi.rupa, benih);
+  else if (resipi.jenis === "pagar") pagarKilang(b);
+  else timbunanKontena(b, benih);
   return { geometri: b.siap(), papan };
 }

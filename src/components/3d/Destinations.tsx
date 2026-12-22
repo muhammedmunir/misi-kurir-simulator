@@ -50,11 +50,6 @@ for (const instance of indexed) {
   if (houses) houses.push(instance);
   else housesByModel.set(url, [instance]);
 }
-/** Rupa baharu melukis alamat dengan kitnya sendiri, kecuali kilang. */
-const oldLook = <T extends { kind: string }>(list: T[]) =>
-  RUPA_BAHARU ? list.filter(({ kind }) => kind === "industri") : list;
-const drawnProcedural = oldLook(procedural);
-const drawnSigns = oldLook(bodies);
 const batches = Array.from(housesByModel);
 const obstacles = batches.map(([, houses]) => houses.map(({ obstacle }) => obstacle));
 const urls = batches.map(([url]) => url);
@@ -117,12 +112,14 @@ export function Destinations() {
   return (
     <group>
       {!RUPA_BAHARU && (
-        <Suspense fallback={null}>
-          <AddressHouses />
-        </Suspense>
+        <>
+          <Suspense fallback={null}>
+            <AddressHouses />
+          </Suspense>
+          <PremiseBuildings addresses={procedural} />
+          <PremiseSigns addresses={bodies} />
+        </>
       )}
-      <PremiseBuildings addresses={drawnProcedural} />
-      <PremiseSigns addresses={drawnSigns} />
       <group ref={markingRef}>
         <instancedMesh ref={lineRef} args={[undefined, undefined, lines.length]}>
           <planeGeometry args={[1, 1]} />

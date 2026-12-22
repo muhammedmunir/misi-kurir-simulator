@@ -59,8 +59,8 @@ export function WorldEnvironment() {
       <Buildings />
       <OutdoorMotion />
       <FactoryWorkers />
-      <FuelStationMeshes />
-      <ChargeStationMeshes />
+      {!RUPA_BAHARU && <FuelStationMeshes />}
+      {!RUPA_BAHARU && <ChargeStationMeshes />}
     </group>
   );
 }

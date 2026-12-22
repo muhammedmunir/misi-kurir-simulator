@@ -11,3 +11,10 @@ import type { Rect } from "../world-collision";
 import { indexColliders, worldColliders } from "../world-collision";
 
 export const COLLIDERS: Rect[] = indexColliders([...worldColliders("play"), ...stationColliders()]);
+
+/** Perabot halaman yang hanya wujud dalam rupa baharu. Dipanggil sekali apabila dunia itu dibina. */
+export function tambahPelanggar(kotak: readonly Rect[]) {
+  if (kotak.every((k) => COLLIDERS.includes(k))) return;
+  COLLIDERS.push(...kotak);
+  indexColliders(COLLIDERS);
+}

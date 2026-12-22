@@ -1,5 +1,5 @@
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
-import { buildingObstacles } from "../../camera-collision";
+import { type Aabb, buildingObstacles } from "../../camera-collision";
 import { blockPlacements } from "../../city-blocks";
 import { buildingLayout } from "../../city-layout";
 import { destinationHouses } from "../../kenney-building-model";
@@ -18,6 +18,8 @@ export type Bangunan = {
   nama: readonly string[];
   /** Indeks dalam `cameraObstacles()`; dipakai untuk memudarkan bangunan di hadapan pemain. */
   halangan: number;
+  /** Kotak setempat yang memudar apabila berada antara kamera dan pemain, bagi benda tanpa kotak kamera. */
+  legap?: Aabb;
 };
 
 const DINDING_RUMAH = ["#e6d9bd", "#d9b48f", "#b9c7b0", "#e9e4d8", "#c9d3d6", "#e3c98f", "#d7a792", "#a9bfc0"];
@@ -85,7 +87,7 @@ function satu(
   };
 }
 
-/** Kilang alamat 3 dan kawasan industri kekal dengan modelnya sendiri sehingga R6. */
+/** Kilang alamat 3 dan kawasan industri disusun dalam `susun-industri.ts`. */
 export const MODEL_BANGUNAN = /\/building-/;
 
 /** Semua bangunan kit, dalam tapak dan ketinggian yang sama dengan kotak pelanggaran. */

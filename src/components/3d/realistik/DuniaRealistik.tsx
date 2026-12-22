@@ -1,6 +1,9 @@
 import { useGameStateStore } from "@/store/gamestate";
 import { maju, mulaMuat, siapMuat } from "@/store/muat";
+import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
+import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { dayPhase } from "@/world/daytime";
+import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
@@ -35,13 +38,23 @@ const WAJIB = ["character-courier", "player-vehicle", "kereta-parkir", "trafik"]
 const HAD_TUNGGU = 8000;
 /** Dua lampu limpah di hadapan gudang, dalam kolam lampu jalan yang sama. */
 const LAMPU_GUDANG = [13.5, 26.5].map((x) => ({ x, z: 13, rotY: Math.PI, warna: "#ffe3bd", kuat: 0.62 }));
+/** Lampu kanopi stesen dan lampu limpah dok kilang. */
+const LAMPU_KERJA = [
+  ...FUEL_STATIONS.flatMap(({ position: p }) =>
+    [-3, 3].map((x) => ({ x: p.x + x, z: p.z, rotY: 0, warna: "#fff0d0" })),
+  ),
+  ...CHARGE_STATIONS.map(({ position: p }) => ({ x: p.x, z: p.z, rotY: 0, warna: "#e4f7ee", kuat: 0.8 })),
+  ...INDUSTRIAL_ZONES.flatMap(({ lot }) =>
+    lot ? [-6, 6].map((x) => ({ x: lot.x + x, z: lot.z - 8.5, rotY: Math.PI, warna: "#ffe3bd", kuat: 0.7 })) : [],
+  ),
+];
 
 function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const akar = new THREE.Group();
   akar.name = "dunia-realistik";
   const peta = buatPetaTanah();
   pasangPeta(peta);
-  const cahaya = new Cahaya(gl, scene, [...worldLamps(), ...LAMPU_GUDANG]);
+  const cahaya = new Cahaya(gl, scene, [...worldLamps(), ...LAMPU_GUDANG, ...LAMPU_KERJA]);
   const jalan: Jalan = buatJalan();
   const rumput = new Rumput();
   const jenis = semaiJenis(gl);

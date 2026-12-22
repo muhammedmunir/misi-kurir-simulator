@@ -46,7 +46,7 @@ const RUBBER = "#2a2f31";
 const LINE = "#e9e5d8";
 
 /** Putaran kumpulan supaya +z setempat menghadap jalan grid terdekat. */
-function facingRotation({ position }: ChargeStation): number {
+export function facingRotation({ position }: ChargeStation): number {
   const roadX = Math.round(position.x / 40) * 40;
   const roadZ = Math.round(position.z / 40) * 40;
   const gapX = Math.abs(position.x - roadX);

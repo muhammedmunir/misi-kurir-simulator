@@ -116,6 +116,7 @@ export function susunTumbuhan(peta: Uint8Array): Susunan {
   for (let i = 0; i < 60; i++) {
     const [x, z] = [176 + r() * 126, -148 + r() * 156];
     if (Math.abs(x - 240) < 11 || INDUSTRIAL_ACCESS_Z.some((l) => Math.abs(z - l) < 11)) continue;
+    if (Math.abs(x - 200) < 18 && Math.abs(z + 11) < 14) continue;
     if (INDUSTRIAL_ZONES.some(({ lot }) => lot && Math.abs(lot.x - x) < 19 && Math.abs(lot.z - z) < 21)) continue;
     const j = r();
     if (j < 0.6) letak("angsana", x, z, 5.5 + r() * 3);

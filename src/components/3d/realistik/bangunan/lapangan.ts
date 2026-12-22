@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Rect } from "../../world-collision";
 import { rawak } from "../bahan";
 import type { Lapangan } from "../lapangan";
 import { daun } from "./bahagian";
@@ -102,6 +103,27 @@ function taman(b: Pembina, { w, d }: Lapangan, benih: number) {
 }
 
 const BINA = { badminton, bola, kebun, taman };
+
+/** Bahagian pejal lapangan dalam koordinat dunia: tiang jaring, gol, batas dan bangku. */
+export function perabotLapangan(l: Lapangan): Rect[] {
+  const { w, d } = l;
+  const setempat: (readonly [number, number, number, number])[] =
+    l.jenis === "badminton"
+      ? [-1, 1].map((s) => [0, s * 3.05, 0.34, 0.34] as const)
+      : l.jenis === "bola"
+        ? [-1, 1].flatMap((s) => [-1.3, 1.3].map((z) => [s * (w / 2 - 0.3), z, 0.7, 0.12] as const))
+        : l.jenis === "kebun"
+          ? [0, 1, 2, 3].map((i) => [0, ((i + 0.5) / 4 - 0.5) * d, w - 0.5, 0.66] as const)
+          : [
+              ...[-1, 1].map((s) => [0, s * (d / 2 - 0.55), w - 0.6, 0.9] as const),
+              [0, -d / 2 + 1.42, 1.6, 0.4] as const,
+            ];
+  return setempat.map(([x, z, lebar, dalam]) => {
+    // Putaran 90° pada paksi y: (x, z) menjadi (z, −x).
+    const [px, pz, a, b] = l.putar ? [l.x + z, l.z - x, dalam, lebar] : [l.x + x, l.z + z, lebar, dalam];
+    return { minX: px - a / 2, maxX: px + a / 2, minZ: pz - b / 2, maxZ: pz + b / 2 };
+  });
+}
 
 /** Satu lapangan, berpusat pada asalan. */
 export function binaLapangan(l: Lapangan, benih: number) {

@@ -20,8 +20,6 @@ import { streetscape } from "./streetscape";
 
 const edge = WORLD_RING + ROAD_WIDTH / 2;
 const noShadow = { noShadow: true };
-/** Alas rata padang dan petak parkir dalam perabot lot. */
-const LOT_GROUND = new Set(["#73984f", "#727978", "#c89a67"]);
 
 function paintGeometry(geometry: BufferGeometry, hex: string) {
   const color = new Color(hex);
@@ -44,8 +42,7 @@ function terrainGeometry() {
     paint(new BoxGeometry(w, h, d).translate(x, y, z), color);
 
   const { maxX, minZ, maxZ } = INDUSTRIAL_AREA;
-  if (!RUPA_BAHARU) land();
-  /** Tanah, sungai dan bukit asal; rupa baharu melukisnya sendiri. */
+  land();
   function land() {
     // Sambung tanah di luar pagar timur, termasuk kawasan selepas hujung rumput bandar.
     box(155, 0.04, 510, 327, -0.03, 0, "#778653");
@@ -110,10 +107,7 @@ function terrainGeometry() {
   fence(maxX, minZ, maxX, maxZ);
 
   for (const [x, z, kind] of neighbourhoods) {
-    furnishLot(kind, (g, c) => {
-      if (RUPA_BAHARU && LOT_GROUND.has(c)) g.dispose();
-      else paint(g.translate(x, 0, z), c);
-    });
+    furnishLot(kind, (g, c) => paint(g.translate(x, 0, z), c));
   }
   return mergeParts(parts);
 }
@@ -176,16 +170,21 @@ function Palms() {
   );
 }
 
+/** Rupa baharu melukis pagar, lot dan kilang dalam `BangunanBaharu`. */
 export function WorldEdges() {
+  return RUPA_BAHARU ? null : <TepiAsal />;
+}
+
+function TepiAsal() {
   const terrain = useMemo(terrainGeometry, []);
   useEffect(() => () => terrain.dispose(), [terrain]);
   return (
     <>
-      <mesh geometry={terrain} userData={RUPA_BAHARU ? undefined : noShadow}>
+      <mesh geometry={terrain} userData={noShadow}>
         <meshStandardMaterial vertexColors roughness={0.87} />
       </mesh>
       <Factories />
-      {!RUPA_BAHARU && <Palms />}
+      <Palms />
     </>
   );
 }
