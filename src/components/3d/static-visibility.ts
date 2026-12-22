@@ -6,6 +6,15 @@ import type { MergedModel } from "./merged-model";
 import { RUPA_BAHARU } from "./rupa";
 import { behindWall } from "./wall-visibility";
 
+/** Tulis semula semua lot dalam susunan asal. */
+export function restoreInstances(mesh: InstancedMesh, matrices: readonly Matrix4[], colors: readonly Color[]) {
+  mesh.count = matrices.length;
+  for (const [j, matrix] of matrices.entries()) mesh.setMatrixAt(j, matrix);
+  for (const [j, color] of colors.entries()) mesh.setColorAt(j, color);
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
+
 // Sfera satu kelompok boleh meliputi seluruh bandar walaupun setiap lot di luar
 // pandangan. Simpan kotak asal sebelum useOccludedInstances menyusun semula lot.
 export function useStaticVisibility(
@@ -94,6 +103,12 @@ export function useStaticVisibility(
     });
     return () => {
       for (const reset of cleanup) reset();
+      // Suspense dan StrictMode memasang semula kesan ini. Pulangkan senarai penuh dahulu,
+      // jika tidak lot yang sedang di luar pandangan tidak dibaca lagi dan hilang selamanya.
+      for (const [i, group] of packed.current.entries()) {
+        const mesh = meshes.current[i];
+        if (group && mesh) restoreInstances(mesh, group.matrices, group.colors);
+      }
     };
   }, [models, meshes, enabled]);
   useFrame(({ camera, scene }) => {

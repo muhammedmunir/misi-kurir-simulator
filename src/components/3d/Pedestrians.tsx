@@ -1,43 +1,26 @@
 import { assetUrl } from "@/lib/asset-url";
-import { zoneById } from "@/lib/delivery-system";
-import { liveTraffic } from "@/lib/npc-traffic";
-import { useDeliveryStore } from "@/store/delivery";
-import { useGameStateStore } from "@/store/gamestate";
-import { isRaining } from "@/world/daytime";
-import {
-  LOOK_COUNT,
-  MAX_PEDESTRIANS,
-  type Pedestrian,
-  createPedestrians,
-  pedestrianCount,
-  stepPedestrians,
-} from "@/world/pedestrians";
+import { LOOK_COUNT, MAX_PEDESTRIANS } from "@/world/pedestrians";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { getWorldState, playerState } from "./PlayerController";
 import { CHARACTER_SETS } from "./character-style";
-import { streetProps } from "./city-blocks";
 import { CLIP_GROUND_SPEED } from "./courier-anim";
 import { dressCourier } from "./courier-look-mesh";
 import { type PedestrianBake, bakePedestrian } from "./pedestrian-bake";
+import { MAX_FRAME_DT, useCrowd } from "./pedestrian-crowd";
 import { groundHeight } from "./pedestrian-ground";
 import { SHIRT_BASE_CELL, pedestrianLook } from "./pedestrian-look";
 
-/** Senarai hidup yang dipaparkan; dibaca oleh trafik NPC dan `__mks.pedestrians()`. */
-export const livePeds: { current: Pedestrian[] } = { current: [] };
+export { livePeds } from "./pedestrian-crowd";
 
 const URLS = [CHARACTER_SETS.mini.urls.receiverF, CHARACTER_SETS.mini.urls.receiverM] as const;
 const REALISTIC_URLS = Array.from({ length: LOOK_COUNT }, (_, i) => `/models/realistik/ped-${i}.glb`);
 const TEXTURE_WIDTH = 1024;
-const MAX_FRAME_DT = 0.1;
-const AVOID_RADIUS = 8;
 const SHADOW_LIFT = 0.015;
 const BLEND_SECONDS = 0.2;
 const WALKING_SPEED = CLIP_GROUND_SPEED.walk;
-const benches = streetProps().filter((p) => p.model.endsWith("/road-sign-street"));
 const MODEL_KEYS = ["receiverF", "receiverM"] as const;
 
 type BuiltModel = {
@@ -312,22 +295,12 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
   const meshRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
   const groupRef = useRef<THREE.Group | null>(null);
   const blobRef = useRef<THREE.InstancedMesh | null>(null);
-  const list = useRef<Pedestrian[] | null>(null);
-  const lastPlayer = useRef({ x: 0, z: 0 });
+  const crowd = useCrowd();
   const paths = useRef(new Map<string, THREE.Vector3>());
   const stride = useRef(new Map<string, number>());
   const blend = useRef(new Map<string, number>());
   const clock = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-
-  // Hayat senarai ikut komponen, bukan penjanaan semula bahan atau tekstur.
-  // StrictMode boleh memasang semula kesan tanpa menjalankan useFrame dahulu.
-  useLayoutEffect(() => {
-    if (list.current) livePeds.current = list.current;
-    return () => {
-      if (livePeds.current === list.current) livePeds.current = [];
-    };
-  }, []);
 
   useEffect(
     () => () => {
@@ -349,58 +322,7 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const dt = Math.min(delta, MAX_FRAME_DT);
-    const position = playerState.getPosition();
-    const game = useGameStateStore.getState();
-    const count = pedestrianCount(game.worldMinutes, isRaining(game.settings.rainMode, game.worldMinutes));
-    if (!list.current) {
-      lastPlayer.current = { x: position.x, z: position.z };
-      list.current = createPedestrians(MAX_PEDESTRIANS, position, Math.random);
-    }
-    const step = Math.max(delta, 1e-3);
-    let vx = (position.x - lastPlayer.current.x) / step;
-    let vz = (position.z - lastPlayer.current.z) / step;
-    if (Math.abs(vx) > 40) vx = 0;
-    if (Math.abs(vz) > 40) vz = 0;
-    lastPlayer.current = { x: position.x, z: position.z };
-
-    const delivery = useDeliveryStore.getState();
-    const handover = delivery.handoverPreview?.handover ?? delivery.session.handover;
-    const zone = handover ? zoneById(handover.zoneId) : undefined;
-    // Serah terima ialah babak paling berat: kosongkan jalan supaya 3 draw call ini dilepaskan.
-    const target = handover ? 0 : count;
-    const avoid = zone ? { x: zone.position.x, z: zone.position.z, r: AVOID_RADIUS } : null;
-    const world = getWorldState();
-    const parked = world.onFoot ? [{ x: world.motor.x, z: world.motor.z, r: 1 }] : undefined;
-
-    const next = stepPedestrians(list.current, dt, {
-      player: { x: position.x, z: position.z, vx, vz, onFoot: playerState.isOnFoot() },
-      parked,
-      cars: liveTraffic(),
-      avoid,
-      count: target,
-      rng: Math.random,
-    });
-    if (realistic) {
-      // Isi bangku semasa kemunculan sahaja. Tiada orang berjalan dipindahkan di depan kamera.
-      for (const p of next.slice(-2)) {
-        if (p.seated || p.leaving || (p.fade > 0 && clock.current > 0)) continue;
-        const bench = benches.find((b) => {
-          const r = Math.hypot(position.x - b.x, position.z - b.z);
-          return r > 7 && r < 56 && !next.some((q) => q !== p && Math.hypot(q.x - b.x, q.z - b.z) < 1.6);
-        });
-        if (bench)
-          Object.assign(p, {
-            x: bench.x + 0.47 * Math.cos(bench.rotY),
-            z: bench.z - 0.47 * Math.sin(bench.rotY),
-            seated: true,
-            heading: bench.rotY,
-            speed: 0,
-            state: "berdiri",
-          });
-      }
-    }
-    list.current = next;
-    livePeds.current = next;
+    const next = crowd.step(delta, realistic);
     clock.current += dt;
     const elapsed = clock.current;
     const blendStep = BLEND_SECONDS > 0 ? dt / BLEND_SECONDS : 1;
