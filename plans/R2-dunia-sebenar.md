@@ -1,6 +1,6 @@
 # R2 hingga R8: bawa rupa R1 ke dunia sebenar
 
-**Status: R2 siap, menunggu semakan pemilik ([laporan](LAPORAN-R2.md)). R3 hingga R8 belum bermula** · Pelaksana: Claude (keputusan pemilik 2026-12-22, "sekarang anda buat semua") · Semakan: pemilik · Cabang: `r2-dunia-sebenar` dari `r1-sudut-jalan`
+**Status: R2 diterima pemilik ([laporan](LAPORAN-R2.md)). R3 siap, menunggu semakan pemilik ([laporan](LAPORAN-R3.md)). R4 hingga R8 belum bermula** · Pelaksana: Claude (keputusan pemilik 2026-12-22, "sekarang anda buat semua") · Semakan: pemilik · Cabang: `r2-dunia-sebenar` dari `r1-sudut-jalan`
 
 Pemilik (2026-12-22) selepas mencuba R1: "saya dah tengok inilah saya nak cuma masih banyak yang perlu dibaiki dan di update/upgrade dari animation, dunia dan lain lain biar menjadi power dan realistik dan memanjakan mata".
 

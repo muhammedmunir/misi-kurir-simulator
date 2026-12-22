@@ -236,14 +236,14 @@ export function rangka({ g }, jenis) {
   const P = (n) => asal.get(n).getWorldPosition(new T.Vector3());
   // Putaran tambahan daripada pose ikat kepada pose rehat
   const dq = new Map(TULANG.map(([n]) => [n, new T.Quaternion()]));
-  const lurus = (n, dari, ke, warisi) => {
+  const lurus = (dari, ke, warisi) => {
     const arah = P(ke).sub(P(dari)).normalize().applyQuaternion(warisi);
     return new T.Quaternion().setFromUnitVectors(arah, BAWAH).multiply(warisi);
   };
   for (const s of [1, -1]) {
-    const bahu = lurus("shoulder", `shoulder${s}`, `elbow${s}`, new T.Quaternion());
-    const siku = lurus("elbow", `elbow${s}`, `wrist${s}`, bahu);
-    let tangan = lurus("wrist", `wrist${s}`, `jari2a${s}`, siku);
+    const bahu = lurus(`shoulder${s}`, `elbow${s}`, new T.Quaternion());
+    const siku = lurus(`elbow${s}`, `wrist${s}`, bahu);
+    let tangan = lurus(`wrist${s}`, `jari2a${s}`, siku);
     // Tapak tangan menghala ke badan: jari telunjuk di hadapan, kelingking di belakang
     const lintang = P(`jari1a${s}`)
       .sub(P(`jari4a${s}`))
@@ -256,13 +256,12 @@ export function rangka({ g }, jenis) {
       for (const [k, huruf] of ["a", "b", "c"].entries()) {
         const n = `jari${i}${huruf}${s}`;
         if (!asal.has(n)) continue;
-        if (i > 0 && k < 2 && asal.has(`jari${i}${"abc"[k + 1]}${s}`))
-          w = lurus("jari", n, `jari${i}${"abc"[k + 1]}${s}`, w);
+        if (i > 0 && k < 2 && asal.has(`jari${i}${"abc"[k + 1]}${s}`)) w = lurus(n, `jari${i}${"abc"[k + 1]}${s}`, w);
         dq.set(n, w);
       }
     }
-    const paha = lurus("hip", `hip${s}`, `knee${s}`, new T.Quaternion());
-    dq.set(`hip${s}`, paha).set(`knee${s}`, lurus("knee", `knee${s}`, `ankle${s}`, paha));
+    const paha = lurus(`hip${s}`, `knee${s}`, new T.Quaternion());
+    dq.set(`hip${s}`, paha).set(`knee${s}`, lurus(`knee${s}`, `ankle${s}`, paha));
   }
   const rehat = new Map();
   for (const n of asal.keys()) rehat.set(n, dq.get(n).clone().multiply(W(n)));
