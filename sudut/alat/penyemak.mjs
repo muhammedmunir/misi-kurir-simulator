@@ -5,7 +5,8 @@ const GPU = [
   "--use-angle=d3d11",
   "--enable-gpu",
   "--ignore-gpu-blocklist",
-  "--force_high_performance_gpu",
+  // GPU=terbina menguji grafik terbina, seperti Chrome biasa pada komputer riba dua GPU.
+  ...(process.env.GPU === "terbina" ? [] : ["--force_high_performance_gpu"]),
   "--no-proxy-server",
 ];
 

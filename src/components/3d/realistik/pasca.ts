@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -48,9 +49,17 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
   const smaa = new SMAAPass(s.x, s.y);
   const gred = new ShaderPass(Gred);
   gred.uniforms.saiz.value.copy(s);
-  for (const p of [ao, bloom, new OutputPass(), smaa, gred]) komposer.addPass(p);
+  // Tanpa AO, dunia dilukis terus oleh hantaran biasa.
+  const terus = new RenderPass(scene, camera);
+  terus.enabled = false;
+  for (const p of [terus, ao, bloom, new OutputPass(), smaa, gred]) komposer.addPass(p);
   return {
     komposer,
+    mutu({ ao: adaAo, bloom: adaBloom }: { ao: boolean; bloom: boolean }) {
+      ao.enabled = adaAo;
+      terus.enabled = !adaAo;
+      bloom.enabled = adaBloom;
+    },
     lukis(masa: number, malam: number) {
       renderer.getDrawingBufferSize(s);
       if (s.x !== gred.uniforms.saiz.value.x || s.y !== gred.uniforms.saiz.value.y) {

@@ -5,7 +5,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { scooterLightingOn } from "@/world/daytime";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { steeringAngle } from "../driving";
 import { boarding } from "../motor-transition";
@@ -18,6 +18,7 @@ import { buatKapcai } from "./kapcai";
 import { DATA, MODEL, bahagian, bahanAsal, bahanKaca, bahanKenderaan, failJalan, seragamKenderaan } from "./kenderaan";
 import { buatEkor, buatEngkol, buatKotak, buatLampuLori, buatPalet, buatPlat } from "./kenderaan-bahagian";
 import { KABIN, ukuranTunggang } from "./kenderaan-ukuran";
+import { lampuDepan } from "./lampu-depan";
 import { buatRodaDua } from "./roda-dua";
 import { useSediaShader } from "./sedia-shader";
 
@@ -148,8 +149,6 @@ export default function KenderaanPemain({ id }: { id: string }) {
   const topi = useGLTF(assetUrl(failJalan("topi")));
   useSediaShader(k.akar, { tambahan: () => topi.scene });
   const gantungan = useMemo(() => new Gantungan(!!k.ukur.cabin), [k]);
-  const sorot = useRef<THREE.SpotLight>(null);
-  const sasar = useMemo(() => new THREE.Object3D(), []);
   useLayoutEffect(() => {
     rideFit.current = k.ukur;
     // Alat ukur sentuhan tangan dan kaki (dev).
@@ -160,6 +159,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
   }, [k]);
   useEffect(
     () => () => {
+      lampuDepan.intensity = 0;
       for (const b of k.buang) b.dispose();
     },
     [k],
@@ -176,7 +176,14 @@ export default function KenderaanPemain({ id }: { id: string }) {
     );
     s.malam.value = Number(memandu && malam);
     if (k.ekor) k.ekor.bahan.emissiveIntensity = s.malam.value * 0.7 + s.brek.value * 2.6;
-    if (sorot.current) sorot.current.intensity = s.malam.value * (ukur.cabin ? 150 : 90);
+    lampuDepan.intensity = s.malam.value * (ukur.cabin ? 150 : 90);
+    if (s.malam.value) {
+      const { y, z } = d.lampu.depan;
+      lampuDepan.angle = ukur.cabin ? 0.5 : 0.36;
+      k.akar.updateWorldMatrix(true, false);
+      k.akar.localToWorld(lampuDepan.position.set(0, y, z + 0.12));
+      k.akar.localToWorld(lampuDepan.target.position.set(0, 0, z + 9));
+    }
 
     gantungan.kemas(Math.min(dt, 0.05), motor.speed, memandu ? p.motorSteer : 0);
     ukur.pitch = gantungan.angguk;
@@ -231,28 +238,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
     }
   });
 
-  const { depan } = k.d.lampu;
-  return (
-    <>
-      <primitive object={k.akar} />
-      <primitive object={sasar} position={[0, 0, depan.z + 9]} />
-      {malam && (
-        <spotLight
-          ref={sorot}
-          name="vehicle-headlight"
-          position={[0, depan.y, depan.z + 0.12]}
-          target={sasar}
-          color="#ffe9c9"
-          intensity={0}
-          distance={42}
-          angle={k.ukur.cabin ? 0.5 : 0.36}
-          penumbra={0.8}
-          decay={1.7}
-          castShadow={false}
-        />
-      )}
-    </>
-  );
+  return <primitive object={k.akar} />;
 }
 
 useGLTF.preload(assetUrl(failJalan("kabin")));

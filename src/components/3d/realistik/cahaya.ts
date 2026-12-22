@@ -1,6 +1,8 @@
 import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
 import { pengurus, seragam } from "./bahan";
+import { lampuDepan } from "./lampu-depan";
+import type { Aras } from "./mutu";
 import { type NamaLangit, type Suasana, arahCahaya } from "./waktu";
 
 /**
@@ -93,6 +95,10 @@ export class Cahaya {
   private readonly adeganSekitar = new THREE.Scene();
   private readonly pmrem: THREE.PMREMGenerator;
   private sekitar: THREE.WebGLRenderTarget | null = null;
+  private readonly kiub = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+  private readonly kameraKiub = new THREE.CubeCamera(0.1, 20, this.kiub);
+  private bayangSetiap = 1;
+  private jauhSetiap = 4;
   private minitSekitar = Number.NaN;
   private mendungSekitar = 0;
   private bingkai = 0;
@@ -179,9 +185,9 @@ export class Cahaya {
     this.dekat.shadow.normalBias = 0.07;
     this.jauh.shadow.bias = -0.0004;
     this.jauh.shadow.normalBias = 0.35;
-    this.jauh.shadow.autoUpdate = false;
+    this.dekat.shadow.autoUpdate = this.jauh.shadow.autoUpdate = false;
     for (const l of this.lampu) this.kumpulan.add(l);
-    this.kumpulan.add(this.kubah, this.hemisfera);
+    this.kumpulan.add(this.kubah, this.hemisfera, lampuDepan, lampuDepan.target);
   }
 
   /** Letak kamera bayang di hadapan pandangan dan jajarkan pada grid texel supaya tepi bayang tidak bergetar. */
@@ -240,8 +246,9 @@ export class Cahaya {
     const ke = (jarak: number) =>
       new THREE.Vector3(pemain.x + (pandang.x / rata) * jarak, 0, pemain.z + (pandang.z / rata) * jarak);
     this.jajar(this.dekat, ke(15), arah);
-    // Peta jauh dikemas kini setiap empat bingkai; perbezaannya tidak kelihatan pada jarak itu.
-    if (this.bingkai++ % 4 === 0) {
+    if (this.bingkai % this.bayangSetiap === 0) this.dekat.shadow.needsUpdate = true;
+    // Peta jauh dikemas kini sekali-sekala; perbezaannya tidak kelihatan pada jarak itu.
+    if (this.bingkai++ % this.jauhSetiap === 0) {
       this.jajar(this.jauh, ke(70), arah);
       this.jauh.shadow.needsUpdate = true;
     }
@@ -268,14 +275,16 @@ export class Cahaya {
     const u = this.kubah.material.uniforms;
     u.cakera.value = 0;
     const [nada, bayang] = [this.gl.toneMapping, this.gl.shadowMap.enabled];
-    const baharu = this.pmrem.fromScene(this.adeganSekitar, 0, 0.1, 20);
+    this.gl.toneMapping = THREE.NoToneMapping;
+    this.gl.shadowMap.enabled = false;
+    this.kameraKiub.update(this.gl, this.adeganSekitar);
+    // Sasaran yang sama diguna semula: `fromScene` menyusun semula satu shader dan menyentakkan permainan.
+    this.sekitar = this.pmrem.fromCubemap(this.kiub.texture, this.sekitar);
     this.gl.toneMapping = nada;
     this.gl.shadowMap.enabled = bayang;
     u.cakera.value = 1;
-    this.scene.environment = baharu.texture;
+    this.scene.environment = this.sekitar.texture;
     this.scene.environmentIntensity = 0.95;
-    this.sekitar?.dispose();
-    this.sekitar = baharu;
   }
 
   /** Paksa kiraan semula apabila tekstur langit selesai dimuat. */
@@ -283,8 +292,19 @@ export class Cahaya {
     this.minitSekitar = Number.NaN;
   }
 
+  mutu({ bayang, bayangSetiap, jauhSetiap }: Aras) {
+    this.bayangSetiap = bayangSetiap;
+    this.jauhSetiap = jauhSetiap;
+    if (this.dekat.shadow.mapSize.x === bayang) return;
+    this.dekat.shadow.mapSize.set(bayang, bayang);
+    this.dekat.shadow.map?.dispose();
+    this.dekat.shadow.map = null;
+    this.dekat.shadow.needsUpdate = true;
+  }
+
   buang() {
     this.sekitar?.dispose();
+    this.kiub.dispose();
     this.pmrem.dispose();
     this.scene.environment = null;
     for (const t of Object.values(this.peta)) t.dispose();

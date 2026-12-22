@@ -1,0 +1,115 @@
+/** Kualiti automatik: rupa baharu turun setingkat apabila GPU tidak sempat, supaya permainan kekal lancar. */
+export interface Aras {
+  /** Nisbah resolusi lukisan dunia; HUD ialah DOM dan kekal tajam. */
+  skala: number;
+  bayang: number;
+  /** Peta bayang dekat dan jauh dikemas kini setiap n bingkai. */
+  bayangSetiap: number;
+  jauhSetiap: number;
+  cerminSetiap: number;
+  rumput: number;
+  pokok: number;
+  ao: boolean;
+  bloom: boolean;
+}
+
+export const ARAS: readonly Aras[] = [
+  {
+    skala: 1,
+    bayang: 4096,
+    bayangSetiap: 1,
+    jauhSetiap: 4,
+    cerminSetiap: 1,
+    rumput: 1,
+    pokok: 1,
+    ao: true,
+    bloom: true,
+  },
+  {
+    skala: 0.85,
+    bayang: 2048,
+    bayangSetiap: 1,
+    jauhSetiap: 6,
+    cerminSetiap: 2,
+    rumput: 0.75,
+    pokok: 0.85,
+    ao: true,
+    bloom: true,
+  },
+  {
+    skala: 0.72,
+    bayang: 2048,
+    bayangSetiap: 2,
+    jauhSetiap: 10,
+    cerminSetiap: 2,
+    rumput: 0.5,
+    pokok: 0.65,
+    ao: false,
+    bloom: true,
+  },
+  {
+    skala: 0.58,
+    bayang: 1024,
+    bayangSetiap: 2,
+    jauhSetiap: 16,
+    cerminSetiap: 3,
+    rumput: 0.3,
+    pokok: 0.45,
+    ao: false,
+    bloom: false,
+  },
+];
+
+/** Grafik terbina bermula rendah; menunggu ukuran bermakna beberapa saat pertama tersentak. */
+export function arasMula(pelukis: string): number {
+  if (/NVIDIA|GeForce|Radeon(?:\(TM\))? (?:RX|Pro)|Arc|Apple M/i.test(pelukis)) return 0;
+  return /AMD|Radeon|Intel|Adreno|Mali|PowerVR/i.test(pelukis) ? 2 : 0;
+}
+
+const TETINGKAP = 40;
+/** Median melebihi ini bermakna 50 FPS tidak dicapai. */
+const LAMBAT = 20;
+/** Skrin 60 Hz memberi 16.7 ms walaupun GPU lapang, jadi naik hanya dicuba sekali-sekala. */
+const LAPANG = 17.2;
+const SELANG_CUBA = 25_000;
+
+export class PengawalMutu {
+  private readonly sampel: number[] = [];
+  private lambat = 0;
+  private lapangSejak = Number.NaN;
+  private dinaikkan = Number.NEGATIVE_INFINITY;
+  /** Aras terbaik yang belum terbukti terlalu berat. */
+  private siling = 0;
+
+  constructor(public aras: number) {}
+
+  /** `ms` ialah masa bingkai sebenar; pulangkan true apabila aras berubah. */
+  kemas(ms: number, kini: number): boolean {
+    // Tab tersembunyi dan muatan sekali-sekala bukan ukuran GPU.
+    if (ms > 250) {
+      this.sampel.length = 0;
+      return false;
+    }
+    if (this.sampel.push(ms) < TETINGKAP) return false;
+    const median = this.sampel.sort((a, b) => a - b)[TETINGKAP >> 1];
+    this.sampel.length = 0;
+    if (median > LAMBAT) {
+      this.lapangSejak = Number.NaN;
+      if (++this.lambat < 2 || this.aras === ARAS.length - 1) return false;
+      this.lambat = 0;
+      if (kini - this.dinaikkan < 15_000) this.siling = this.aras + 1;
+      this.aras++;
+      return true;
+    }
+    this.lambat = 0;
+    if (median > LAPANG) this.lapangSejak = Number.NaN;
+    else if (Number.isNaN(this.lapangSejak)) this.lapangSejak = kini;
+    else if (this.aras > this.siling && kini - this.lapangSejak > SELANG_CUBA) {
+      this.lapangSejak = Number.NaN;
+      this.dinaikkan = kini;
+      this.aras--;
+      return true;
+    }
+    return false;
+  }
+}

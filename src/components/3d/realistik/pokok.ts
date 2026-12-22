@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { gabung, rawak, suntik, tembus } from "./bahan";
+import { gabung, rawak, seragam, suntik, tembus } from "./bahan";
 import { JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
 import { Tree, type TreeOptions } from "./vendor/ez-tree";
 
@@ -44,7 +44,7 @@ function bahanDaun(
         float kuat = ${ayun.toFixed(4)} * angin * smoothstep(${(tinggi * 0.1).toFixed(3)}, ${tinggi.toFixed(3)}, position.y);
         transformed.x += (sin(masa * 1.3 + f) + 0.5 * sin(masa * 3.1 + f * 3.0)) * kuat;
         transformed.y += sin(masa * 2.3 + f * 2.0) * kuat * 0.5;
-        vPudar = smoothstep(${(jarak - 9).toFixed(1)}, ${jarak.toFixed(1)}, distance(instanceMatrix[3].xz, cameraPosition.xz)); }`,
+        vPudar = smoothstep(${(jarak - 9).toFixed(1)}, ${jarak.toFixed(1)}, distance(instanceMatrix[3].xz, cameraPosition.xz) / dekatPokok); }`,
       atas: `${HERET} ${JALUR_GLSL}`,
       warna: `if (vPudar > dit(gl_FragCoord.xy) || length(vViewPosition) < 0.7 + dit(gl_FragCoord.yx) * 1.6) discard;
         float dv = fbm(vW.xz * 0.9 + vW.y); diffuseColor.rgb *= mix(vec3(0.62, 0.72, 0.55), vec3(1.25, 1.16, 0.85), dv);`,
@@ -59,7 +59,7 @@ function bahanDaun(
 function bahanBatang(map: THREE.Texture | null, normalMap: THREE.Texture | null, tinta: string, jarak: number) {
   return suntik(new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.95, color: tinta }), {
     bucuAtas: HERET,
-    bucu: `vPudar = smoothstep(${(jarak - 9).toFixed(1)}, ${jarak.toFixed(1)}, distance(instanceMatrix[3].xz, cameraPosition.xz));`,
+    bucu: `vPudar = smoothstep(${(jarak - 9).toFixed(1)}, ${jarak.toFixed(1)}, distance(instanceMatrix[3].xz, cameraPosition.xz) / dekatPokok);`,
     atas: `${HERET} ${JALUR_GLSL}`,
     warna: `if (vPudar > dit(gl_FragCoord.xy)) discard;
       diffuseColor.rgb *= mix(0.65, 1.25, fbm(vW.xz * 3.0 + vW.y * 2.0));
@@ -220,7 +220,7 @@ export class Jenis {
       bucuAtas: "varying float vPudar; varying vec2 vTeks; varying vec3 vKanan, vKe; varying float vAcak;",
       bucu: `{ vec3 c = instanceMatrix[3].xyz; vec2 d = normalize(cameraPosition.xz - c.xz + 0.0001);
         float sk = length(instanceMatrix[0].xyz), st = length(instanceMatrix[1].xyz);
-        vPudar = smoothstep(${(this.jarak - 9).toFixed(1)}, ${this.jarak.toFixed(1)}, distance(c.xz, cameraPosition.xz));
+        vPudar = smoothstep(${(this.jarak - 9).toFixed(1)}, ${this.jarak.toFixed(1)}, distance(c.xz, cameraPosition.xz) / dekatPokok);
         vAcak = fract(c.x * 0.731 + c.z * 0.417); float balik = vAcak > 0.5 ? -1.0 : 1.0;
         vKanan = vec3(d.y, 0.0, -d.x) * balik; vKe = vec3(d.x, 0.0, d.y); vTeks = uv;
         float hidup = step(0.001, vPudar);
@@ -259,16 +259,17 @@ export class Jenis {
       this.unjur.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse),
     );
     const { x, z } = kamera.position;
+    const dekat = seragam.dekatPokok.value;
     const nampak: Tapak[] = [];
     const luar: Tapak[] = [];
     for (const t of this.semua) {
       const [dx, dz] = [t.x - x, t.z - z];
       const d2 = dx * dx + dz * dz;
-      if (d2 > (this.jarak + 2) ** 2) continue;
+      if (d2 > (this.jarak * dekat + 2) ** 2) continue;
       this.bola.center.set(t.x, t.y + t.tinggi / 2, t.z);
       this.bola.radius = t.tinggi * 0.8;
       if (this.frustum.intersectsSphere(this.bola)) nampak.push(t);
-      else if (d2 < 38 * 38) luar.push(t);
+      else if (d2 < (38 * dekat) ** 2) luar.push(t);
     }
     this.tampak = Math.min(nampak.length, this.had);
     const pilih = nampak.concat(luar).slice(0, this.had);

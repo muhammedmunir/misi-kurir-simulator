@@ -56,6 +56,11 @@ function taburSel(g: THREE.InstancedBufferGeometry, bilangan: number, benih: num
       ],
       i * 4,
     );
+  // Susunan rawak: kepadatan dikurangkan dengan melukis sebahagian rumpun sahaja.
+  for (let i = n * n - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    for (let k = 0; k < 4; k++) [d[i * 4 + k], d[j * 4 + k]] = [d[j * 4 + k], d[i * 4 + k]];
+  }
   g.setAttribute("letak", new THREE.InstancedBufferAttribute(d, 4));
   g.instanceCount = n * n;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.3, 0), SEL * 0.78);
@@ -226,6 +231,10 @@ export class Rumput {
         }
       for (let k = guna; k < l.kolam.length; k++) l.kolam[k].visible = false;
     }
+  }
+
+  padat(nisbah: number) {
+    for (const { geometri: g } of this.lapis) g.instanceCount = Math.round(g.getAttribute("letak").count * nisbah);
   }
 
   buang() {

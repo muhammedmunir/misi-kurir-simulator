@@ -16,6 +16,7 @@ import { pengurus, seragam } from "./bahan";
 import { Cahaya, pasangShader } from "./cahaya";
 import { type Jalan, buatJalan } from "./jalan";
 import { buatBanjaran } from "./latar";
+import { ARAS, PengawalMutu, arasMula } from "./mutu";
 import { buatPasca } from "./pasca";
 import { buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
 import { semaiJenis } from "./pokok";
@@ -70,7 +71,31 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
   jalan.tanpaPantulan.push(rumput.kumpulan);
   scene.add(akar);
   const pasca = buatPasca(gl, scene, camera);
-  return { akar, cahaya, jalan, rumput, jenis, pasca };
+  const maklumat = gl.getContext().getExtension("WEBGL_debug_renderer_info");
+  const pelukis = maklumat ? String(gl.getContext().getParameter(maklumat.UNMASKED_RENDERER_WEBGL)) : "";
+  const mutu = new PengawalMutu(arasMula(pelukis));
+  const dunia = { akar, cahaya, jalan, rumput, jenis, pasca, mutu };
+  pakaiMutu(dunia);
+  return dunia;
+}
+
+function pakaiMutu({
+  cahaya,
+  rumput,
+  pasca,
+  mutu,
+}: { cahaya: Cahaya; rumput: Rumput; pasca: ReturnType<typeof buatPasca>; mutu: PengawalMutu }) {
+  const a = ARAS[mutu.aras];
+  cahaya.mutu(a);
+  rumput.padat(a.rumput);
+  pasca.mutu(a);
+  seragam.dekatPokok.value = a.pokok;
+}
+
+/** R3F menetapkan semula nisbah piksel apabila kanvas dipasang semula, jadi ia disemak setiap bingkai. */
+function skalaLukisan(gl: THREE.WebGLRenderer, skala: number) {
+  const nisbah = Math.min(1.5, Math.max(1, window.devicePixelRatio)) * skala;
+  if (Math.abs(gl.getPixelRatio() - nisbah) > 0.001) gl.setPixelRatio(nisbah);
 }
 type Dunia = ReturnType<typeof bina>;
 
@@ -88,6 +113,7 @@ export function DuniaRealistik() {
   const [keadaan] = useState(() => ({
     masa: 0,
     siap: false,
+    bingkai: 0,
     minit: Number.NaN,
     mendung: 0,
     basah: 0,
@@ -111,6 +137,7 @@ export function DuniaRealistik() {
     const d = bina(gl, scene, camera);
     setSurface(tinggiPermukaan);
     setDunia(d);
+    if (import.meta.env.DEV) Object.assign(window, { __dunia: { ...d, gl } });
     const susun = () => susunShader(gl, scene, camera, null, d.pasca.komposer.renderTarget1);
     // Rumput dan warna pokok baharu wujud selepas kemas kini pertama; shadernya bergantung pada kedua-duanya.
     const kemasTumbuhan = () => {
@@ -218,11 +245,14 @@ export function DuniaRealistik() {
     }
   });
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     if (!dunia || !keadaan.siap) return;
+    if (dunia.mutu.kemas(delta * 1000, performance.now())) pakaiMutu(dunia);
+    const aras = ARAS[dunia.mutu.aras];
+    skalaLukisan(gl, aras.skala);
     dunia.rumput.kemas(camera);
     for (const j of Object.values(dunia.jenis)) j.kemas(camera);
-    dunia.jalan.kemas(gl, scene, camera);
+    if (++keadaan.bingkai % aras.cerminSetiap === 0) dunia.jalan.kemas(gl, scene, camera);
     dunia.pasca.lukis(keadaan.masa, seragam.lampu.value);
   }, 1);
 
