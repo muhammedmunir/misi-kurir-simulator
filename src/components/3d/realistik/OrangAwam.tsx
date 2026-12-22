@@ -12,7 +12,7 @@ import { failOrang } from "./WatakKurier";
 import { seragam } from "./bahan";
 import { capai } from "./capai";
 import type { NamaKlip } from "./gerak";
-import { Watak } from "./orang";
+import { Watak, langkauTersembunyi } from "./orang";
 import { Payung } from "./payung";
 import { sasaranLukis, useSediaShader } from "./sedia-shader";
 
@@ -84,6 +84,7 @@ function SatuOrang({ nama, daftar }: { nama: string; daftar: (t: Tempat) => () =
   useSediaShader(w.akar);
   useEffect(() => {
     if (!kumpulan.current) return;
+    langkauTersembunyi(kumpulan.current);
     w.hidupkan();
     const keluar = daftar({
       w,

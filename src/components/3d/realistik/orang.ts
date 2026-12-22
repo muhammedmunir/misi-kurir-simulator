@@ -126,6 +126,13 @@ function tajamkan(b: THREE.MeshStandardMaterial, pudar = false, cahayaDalam = GE
   b.customProgramCacheKey = () => `watak-tajam-${pudar}`;
 }
 
+/** Kumpulan yang tersembunyi tidak mengira matriks: seorang ada kira-kira 60 tulang, dan three.js mengiranya juga. */
+export function langkauTersembunyi(g: THREE.Object3D) {
+  g.updateMatrixWorld = function (paksa) {
+    if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, paksa);
+  };
+}
+
 /** Bilangan mimik bagi setiap jenis bahan dalam `public/aset/orang`; setiap satu memerlukan shader sendiri. */
 export const VARIAN_WATAK = { badan: [0, 4], kepala: [0, 2, 8], rambut: [0, 1, 2, 3, 7] } as const;
 

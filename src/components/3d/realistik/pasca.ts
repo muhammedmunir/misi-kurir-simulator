@@ -111,6 +111,9 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
   });
   ao.configuration.color = new THREE.Color("#0b0f1c");
   ao.setQualityMode("Medium");
+  // Pengesanan automatik melukis seluruh dunia dua kali lagi setiap bingkai hanya kerana ada kaca dan titisan hujan.
+  ao.configuration.transparencyAware = false;
+  ao.autoDetectTransparency = false;
   const bloom = new UnrealBloomPass(new THREE.Vector2(s.x / 2, s.y / 2), 0.2, 0.75, 1.25);
   const smaa = new SMAAPass(s.x, s.y);
   const gred = new ShaderPass(Gred);

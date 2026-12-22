@@ -13,9 +13,11 @@ export class N8AOPass extends Pass {
     depthAwareUpsampling: boolean;
     screenSpaceRadius: boolean;
     depthMips?: boolean;
+    transparencyAware: boolean;
     depthBufferType: number;
   };
   depthMipsSupported: boolean;
+  autoDetectTransparency: boolean;
   configureAOPass(depthBufferType: number, ortho: boolean): void;
   setQualityMode(mode: "Performance" | "Low" | "Medium" | "High" | "Ultra"): void;
 }

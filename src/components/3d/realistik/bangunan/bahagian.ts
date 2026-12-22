@@ -197,7 +197,7 @@ export function daun(
 ) {
   const sayur = lebar > 1;
   for (let i = 0; i < n; i++) {
-    const g = new THREE.PlaneGeometry(0.09 * saiz, 0.5 * saiz, sayur ? 4 : 1, sayur ? 5 : 3);
+    const g = new THREE.PlaneGeometry(0.09 * saiz, 0.5 * saiz, sayur ? 2 : 1, sayur ? 2 : 3);
     const p = g.attributes.position;
     // Daun sayur: hujung bulat dan terkulai, tulang tengah melekuk, tepi beralun, saiz tidak sama.
     const besar = sayur ? 0.78 + ((i * 0.618 + putar) % 1) * 0.38 : 1;
@@ -205,7 +205,7 @@ export function daun(
       const t = Math.max(0, p.getY(j) / (0.5 * saiz) + 0.5);
       if (sayur) {
         const u = p.getX(j) / (0.045 * saiz);
-        const w = Math.sin(Math.PI * (0.07 + t * 0.87)) ** 0.75;
+        const w = Math.sin(Math.PI * (0.1 + t * 0.78)) ** 0.75;
         const tepi = u * u * w * (0.05 + 0.018 * Math.sin(t * 15 + i * 2.1 + u));
         p.setXYZ(
           j,

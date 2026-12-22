@@ -29,10 +29,19 @@ export interface Jasad {
 }
 
 const jarakKon = (k: Kon, x: number, y: number, z: number) => {
-  const [dx, dy, dz] = [k.b[0] - k.a[0], k.b[1] - k.a[1], k.b[2] - k.a[2]];
-  const [px, py, pz] = [x - k.a[0], y - k.a[1], z - k.a[2]];
+  const { a, b } = k;
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const dz = b[2] - a[2];
+  const px = x - a[0];
+  const py = y - a[1];
+  const pz = z - a[2];
   const t = Math.max(0, Math.min(1, (px * dx + py * dy + pz * dz) / Math.max(1e-9, dx * dx + dy * dy + dz * dz)));
-  return Math.hypot(px - dx * t, py - dy * t, pz - dz * t) - (k.ra + (k.rb - k.ra) * t);
+  const ex = px - dx * t;
+  const ey = py - dy * t;
+  const ez = pz - dz * t;
+  // `Math.hypot` jauh lebih perlahan, dan ini dipanggil bagi setiap titik medan.
+  return Math.sqrt(ex * ex + ey * ey + ez * ez) - (k.ra + (k.rb - k.ra) * t);
 };
 
 const cantumLembut = (a: number, b: number, k: number) => {
@@ -91,11 +100,17 @@ function permukaan(kon: readonly Kon[], petak: number, lembut: number) {
             for (let i = i0; i < Math.min(nx, i0 + B); i++)
               f[di(i, j, k)] = kosong ? tengah : medan(anggota, lembut, letak(i, 0), letak(j, 1), letak(k, 2));
       }
+  // Hampir semua petak tidak dilintasi permukaan; ia ditolak sebelum apa-apa dikira.
+  const langkah = [1, nx, nx * ny];
+  const penjuru = [1, nx, nx + 1, nx * ny, nx * ny + 1, nx * ny + nx, nx * ny + nx + 1];
   const bucu: number[] = [];
   const nombor = new Int32Array(f.length).fill(-1);
   for (let k = 0; k < nz - 1; k++)
     for (let j = 0; j < ny - 1; j++)
       for (let i = 0; i < nx - 1; i++) {
+        const o = di(i, j, k);
+        const tanda = f[o] < 0;
+        if (penjuru.every((c) => f[o + c] < 0 === tanda)) continue;
         let bil = 0;
         const s = [0, 0, 0];
         for (let e = 0; e < 12; e++) {
@@ -113,7 +128,7 @@ function permukaan(kon: readonly Kon[], petak: number, lembut: number) {
           bil++;
         }
         if (!bil) continue;
-        nombor[di(i, j, k)] = bucu.length / 3;
+        nombor[o] = bucu.length / 3;
         for (let c = 0; c < 3; c++) bucu.push(letak(s[c] / bil, c));
       }
   const indeks: number[] = [];
@@ -121,10 +136,9 @@ function permukaan(kon: readonly Kon[], petak: number, lembut: number) {
     for (let j = 1; j < ny - 1; j++)
       for (let i = 1; i < nx - 1; i++)
         for (let paksi = 0; paksi < 3; paksi++) {
-          const q = [i, j, k];
-          q[paksi]++;
-          const dalam = f[di(i, j, k)] < 0;
-          if (dalam === f[di(q[0], q[1], q[2])] < 0) continue;
+          const o = di(i, j, k);
+          const dalam = f[o] < 0;
+          if (dalam === f[o + langkah[paksi]] < 0) continue;
           const sudut = (u: number, w: number) => {
             const p = [i, j, k];
             p[(paksi + 1) % 3] -= u;
