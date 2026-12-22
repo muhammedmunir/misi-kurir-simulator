@@ -12,6 +12,8 @@ import { WebSocket, WebSocketServer } from "ws";
 // Pelayan dev sahaja: tiada storan pada cakera atau sekatan origin produksi.
 /** Tanpa `BILIK_KEKAL=1` pelayan ini berkelakuan seperti Worker sebelum O3: semua pemain ialah tetamu. */
 const KEKAL = process.env.BILIK_KEKAL === "1";
+/** Wang tambahan bagi rekod baharu, supaya ujian boleh membeli kenderaan. */
+const WANG_UJIAN = Number(process.env.BILIK_WANG_UJIAN ?? 0);
 const PORT = Number(process.env.BILIK_PORT ?? 8787);
 const pemain = new Map<string, PemainKekal>();
 const kodPemilik = new Map<string, string>();
@@ -22,7 +24,14 @@ const rekod = (id: string) => {
 };
 const stor: StorPemain | undefined = KEKAL
   ? {
-      buka: async (id, hash, look) => rekod(id).buka(hash, look),
+      async buka(id, hash, look) {
+        const r = rekod(id);
+        const baharu = !r.profil();
+        const profil = r.buka(hash, look);
+        if (!baharu || !WANG_UJIAN) return profil;
+        r.kredit({ resit: "ujian", money: WANG_UJIAN, xp: 0 });
+        return r.profil();
+      },
       kredit: async (id, serahan) => rekod(id).kredit(serahan),
       beli: async (id, kenderaan) => rekod(id).beli(kenderaan),
       async tetapkanKod(id, hash) {

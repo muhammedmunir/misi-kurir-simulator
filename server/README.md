@@ -30,6 +30,16 @@ Selepas merge, pemilik perlu deploy semula Worker sebelum menerbitkan binaan Pag
 
 `RoomHost` menambah `now` (masa pelayan) pada `welcome`. Klien mengira minit permainan dan hujan daripadanya. Medan ini pilihan: klien baharu dengan Worker lama kembali kepada jam tempatan, jadi jam hanya sama selepas Worker dideploy semula.
 
+## Kemajuan kekal (O3) dan bandar awam (O4)
+
+- `Pemain`: satu Durable Object bagi setiap pemain. Ia menyimpan wang, XP, kenderaan, watak, hash kunci peranti dan hash kod pemulihan. Tiada e-mel, kata laluan atau nama disimpan.
+- `hello` dengan `kekal: true` membuka rekod itu; bilik kemudian menghantar `profil`. Klien lama tidak menghantar medan ini dan kekal sebagai tetamu dengan semua kenderaan terbuka.
+- `POST /pemain/pulih` menukar kod pemulihan kepada identiti pemain dan menggantikan kunci peranti. Peranti lama tidak lagi boleh membuka rekod. Had: 10 cubaan sejam bagi setiap IP.
+- `Senarai`: satu Durable Object yang mencatat bilangan pemain dalam bilik awam. `POST /awam` memulangkan bilik yang paling ramai tetapi masih ada tempat, atau mencipta bilik baharu.
+- Migrasi `v2` dalam `wrangler.jsonc` mencipta kedua-dua kelas semasa deploy. Bilik sedia ada tidak terjejas.
+
+Ujian tempatan: `npm run test:online-kekal` (pelayan tiruan dengan `BILIK_KEKAL=1`). `kekal-worker.spec.ts` juga berjalan terhadap Worker sebenar di Actions.
+
 ## Deploy oleh pemilik
 
 1. Pastikan `ALLOWED_ORIGINS` dalam `server/wrangler.jsonc` sepadan dengan origin laman Pages (tanpa sublaluan).

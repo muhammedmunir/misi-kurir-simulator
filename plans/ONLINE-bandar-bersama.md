@@ -1,6 +1,6 @@
 # Pelan Online: satu bandar yang sama untuk semua pemain
 
-Status: O1 dan O2 (trafik) ditulis pada cabang `online-bandar`, belum diuji dalam pelayar. O3 hingga O5 menunggu keputusan pemilik.
+Status: O1 hingga O4 ditulis pada cabang `r7-dunia-hidup`; ujian pelayar bagi O3 dan O4 belum dijalankan. O5 menunggu keputusan pemilik kerana ia berbayar.
 
 ## Masalah sekarang
 
@@ -47,7 +47,9 @@ Setiap langkah berdiri sendiri, dengan kontrak dan gate sendiri.
 
 - Memerlukan pelan Cloudflare berbayar dan ujian beban. Tidak dimulakan tanpa keputusan pemilik.
 
-## Yang perlu diputuskan oleh pemilik
+## Keputusan
+
+Pemilik (2026-12-22) meminta semua pelan disiapkan. Claude memakai cadangan bagi perkara 1 dan 2; perkara 3 masih menunggu pemilik.
 
 1. Kod pemulihan (cadangan), atau log masuk Google. Log masuk Google lebih mudah bagi pemain, tetapi menyimpan data
    peribadi dan memerlukan akaun pembangun Google serta notis privasi.

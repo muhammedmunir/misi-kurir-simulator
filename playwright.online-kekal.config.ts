@@ -1,0 +1,31 @@
+import { defineConfig } from "@playwright/test";
+import mainConfig from "./playwright.config";
+
+// Pelayan tiruan dengan rekod pemain (O3) dan bandar awam (O4). Port berasingan daripada ujian tetamu.
+const roomUrl = "http://127.0.0.1:8788";
+process.env.MKS_KEKAL_URL ??= roomUrl;
+const appUrl = "http://127.0.0.1:5182";
+
+export default defineConfig({
+  ...mainConfig,
+  projects: mainConfig.projects?.filter(({ name }) => name === "desktop-chrome"),
+  testMatch: /(?:online-kekal|kekal-worker)\.spec\.ts$/,
+  testIgnore: [],
+  use: { ...mainConfig.use, baseURL: appUrl, trace: "retain-on-failure" },
+  webServer: [
+    {
+      name: "Bilik tiruan kekal",
+      command: "npx vite-node scripts/bilik-tiruan.ts",
+      url: `${roomUrl}/sihat`,
+      env: { BILIK_KEKAL: "1", BILIK_PORT: "8788", BILIK_WANG_UJIAN: "200" },
+      timeout: 60_000,
+    },
+    {
+      name: "Vite",
+      command: "npx vite --host 127.0.0.1 --port 5182 --strictPort",
+      url: appUrl,
+      env: { VITE_ONLINE_URL: roomUrl },
+      timeout: 60_000,
+    },
+  ],
+});

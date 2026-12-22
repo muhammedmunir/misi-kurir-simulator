@@ -1,6 +1,16 @@
 import { useDeliveryStore } from "@/store/delivery";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRoom, joinRoom, leaveRoom, sendOnlinePosition, useOnline } from "./online-client";
+import {
+  createRoom,
+  joinPublic,
+  joinRoom,
+  leaveRoom,
+  mintaKekal,
+  pulihKemajuan,
+  sendOnlinePosition,
+  useOnline,
+} from "./online-client";
+import { onlineIdentity } from "./online-identity";
 import { enterOnlineWorld } from "./online-world";
 
 class FakeSocket extends EventTarget {
@@ -141,5 +151,48 @@ describe("klien online", () => {
     joinRoom("ABCDEF", "Ali");
     FakeSocket.latest.close();
     expect(useOnline.getState().error).toBe("Tidak dapat menyambung ke pelayan online.");
+  });
+});
+
+describe("kemajuan kekal (O3)", () => {
+  it("meminta rekod kekal, menerima profil dan menghantar pembelian sahaja selepas ada profil", () => {
+    joinRoom("ABCDEF", "Ali");
+    const socket = openLatest();
+    expect(socket.sent[0]).toMatchObject({ t: "hello", kekal: true });
+    expect(mintaKekal({ t: "kekal", a: "kod" }), "pelayan lama").toBe(false);
+    socket.receive({ t: "profil", money: 700, xp: 0, vehicles: ["basikal"], look: "perempuan-biru" });
+    expect(useOnline.getState()).toMatchObject({ wallet: { money: 700, xp: 0 }, profil: { vehicles: ["basikal"] } });
+    expect(mintaKekal({ t: "kekal", a: "beli", id: "gen-2-matic" })).toBe(true);
+    expect(socket.sent.at(-1)).toEqual({ t: "kekal", a: "beli", id: "gen-2-matic" });
+    socket.receive({ t: "tolak", id: "gen-2-matic", e: "wang" });
+    expect(useOnline.getState()).toMatchObject({ status: "dalam-bilik", notis: "Wang online tidak mencukupi." });
+    socket.receive({ t: "profil", money: 50, xp: 0, vehicles: ["basikal", "gen-2-matic"] });
+    expect(useOnline.getState()).toMatchObject({
+      notis: null,
+      profil: { vehicles: ["basikal", "gen-2-matic"], look: "perempuan-biru" },
+    });
+    socket.receive({ t: "kod", kod: "ABCDEFGHJKMNPQRS" });
+    expect(useOnline.getState().kod).toBe("ABCDEFGHJKMNPQRS");
+    leaveRoom();
+    expect(useOnline.getState()).toMatchObject({ kod: null, profil: null });
+  });
+
+  it("memulihkan identiti hanya apabila pelayan menerima kod", async () => {
+    const asal = onlineIdentity();
+    const fetch = vi.fn(async () => new Response("{}", { status: 404 }));
+    vi.stubGlobal("fetch", fetch);
+    expect(await pulihKemajuan("salah")).toHaveProperty("ralat");
+    expect(onlineIdentity()).toEqual(asal);
+    const playerId = "00000000-0000-4000-8000-000000000009";
+    fetch.mockResolvedValueOnce(Response.json({ playerId, look: "perempuan-merah" }));
+    expect(await pulihKemajuan("ABCD-EFGH-JKMN-PQRS")).toEqual({ look: "perempuan-merah" });
+    expect(onlineIdentity().playerId).toBe(playerId);
+    expect(onlineIdentity().secret).not.toBe(asal.secret);
+  });
+
+  it("menerangkan bandar awam yang belum ada pada pelayan lama", async () => {
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    await joinPublic("Ali");
+    expect(useOnline.getState()).toMatchObject({ status: "luar", error: expect.stringContaining("Bandar awam") });
   });
 });
