@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { pemuatGltf } from "./barang.js";
 
 // Model penuh R1; permainan memakai versi ringan dalam public/aset/orang.
-const RUMAH = new URL("./aset/watak/", import.meta.url).href;
+const MODEL = import.meta.glob("./aset/watak/*.glb", { query: "?url", import: "default", eager: true });
 
 const klipSet = {};
 const V = () => new THREE.Vector3();
@@ -23,14 +23,17 @@ function setempat(klip) {
 
 async function klip(jantina) {
   klipSet[jantina] ??= pemuatGltf
-    .loadAsync(`${RUMAH}rocketbox-anims-${jantina}.glb`)
+    .loadAsync(MODEL[`./aset/watak/rocketbox-anims-${jantina}.glb`])
     .then((g) => Object.fromEntries(g.animations.map((c) => [c.name, setempat(c)])));
   return klipSet[jantina];
 }
 
 export class Watak {
   static async muat(nama, jantina, scene) {
-    const [g, klipKlip] = await Promise.all([pemuatGltf.loadAsync(`${RUMAH}${nama}.mid.glb`), klip(jantina)]);
+    const [g, klipKlip] = await Promise.all([
+      pemuatGltf.loadAsync(MODEL[`./aset/watak/${nama}.mid.glb`]),
+      klip(jantina),
+    ]);
     return new Watak(g.scene, klipKlip, scene);
   }
   constructor(akar, klipKlip, scene) {

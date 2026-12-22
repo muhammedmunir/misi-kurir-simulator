@@ -3,10 +3,10 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { kanvas } from "./bahan.js";
 import { pemuatGltf } from "./barang.js";
 
-const RUMAH = new URL("./aset/kenderaan/", import.meta.url).href;
+const MODEL = import.meta.glob("./aset/kenderaan/*.glb", { query: "?url", import: "default", eager: true });
 
 async function mint(nama) {
-  const g = await pemuatGltf.loadAsync(`${RUMAH}${nama}.glb`);
+  const g = await pemuatGltf.loadAsync(MODEL[`./aset/kenderaan/${nama}.glb`]);
   let m;
   g.scene.updateMatrixWorld(true);
   g.scene.traverse((o) => {

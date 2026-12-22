@@ -231,7 +231,7 @@ await Promise.all([
         const v = g.bufferViews[i];
         return { data: bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength), stride: v.byteStride };
       };
-      kira(f, await padat(g, view, (i) => view(g.images[i].bufferView).data, null, 1024, `${SASAR}kenderaan/${f}`));
+      kira(f, await padat(g, view, (i) => view(g.images[i].bufferView).data, null, 1024, `sudut/aset/kenderaan/${f}`));
     }),
   ...TEKSTUR.flatMap((t) =>
     ["Diffuse", "nor_gl", "arm"].map(async (j) => {
@@ -269,7 +269,7 @@ await Promise.all([
       keping.push(isi);
       ofset += isi.length;
     }
-    kira(w, tulisGlb(`${SASAR}watak/${w}.mid.glb`, g, keping));
+    kira(w, tulisGlb(`sudut/aset/watak/${w}.mid.glb`, g, keping));
   }),
 ]);
 
@@ -312,7 +312,7 @@ for (const [j, klip] of Object.entries(KLIP)) {
     }
   for (const s of g.skins ?? [])
     if (s.inverseBindMatrices !== undefined) s.inverseBindMatrices = petaA.get(s.inverseBindMatrices);
-  kira(f, tulisGlb(`${SASAR}watak/${f}`, g, keping));
+  kira(f, tulisGlb(`sudut/aset/watak/${f}`, g, keping));
 }
-copyFileSync(`${SUMBER}rocketbox/isi/LICENSE-ROCKETBOX.md`, `${SASAR}watak/LICENSE-ROCKETBOX.md`);
+copyFileSync(`${SUMBER}rocketbox/isi/LICENSE-ROCKETBOX.md`, `sudut/aset/watak/LICENSE-ROCKETBOX.md`);
 console.log("JUMLAH", (jumlah / 1048576).toFixed(1), "MB");
