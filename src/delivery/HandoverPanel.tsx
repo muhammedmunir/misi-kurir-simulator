@@ -3,6 +3,7 @@ import { isBulk } from "@/delivery/bulk";
 import { COD_WRONG_CHANGE, codChangeOptions, codNote } from "@/delivery/cod";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { distinctReceiverName } from "@/delivery/receiver-display";
+import { visitCod, visitPackets } from "@/delivery/visit";
 import { useOnline } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
@@ -39,7 +40,9 @@ export function HandoverPanel() {
   const receiver = distinctReceiverName(zone?.name, packet.receiverName);
   const canCollect = canCollectCustomerCod(mood);
   const hasProof = handover.proofTaken;
-  const isCod = packet.paymentMethod === "cod";
+  const packets = preview ? [packet] : visitPackets(session);
+  const amount = visitCod(packets);
+  const isCod = amount > 0;
   const codDone = !isCod || handover.codCollected === true;
 
   return (
@@ -63,13 +66,19 @@ export function HandoverPanel() {
       )}
 
       <div className="wh-panel__row">
-        <span className="wh-panel__label">Penjejakan:</span>
-        <span className="wh-panel__mono">{packet.trackingNumber}</span>
+        <span className="wh-panel__label">{packets.length > 1 ? `${packets.length} parsel:` : "Penjejakan:"}</span>
+        <span className="wh-panel__mono">
+          {packets.map((p) => (
+            <span key={p.id} className="serah__nombor">
+              {p.trackingNumber}
+            </span>
+          ))}
+        </span>
       </div>
 
       <div className="wh-panel__row wh-handover__payment">
         <span className="wh-panel__label">Bayaran:</span>
-        <span>{isCod ? `COD ${formatRinggit(packet.codAmount)}` : "Prabayar"}</span>
+        <span>{isCod ? `COD ${formatRinggit(amount)}` : "Prabayar"}</span>
       </div>
 
       {mood === "absent" && (
@@ -90,9 +99,9 @@ export function HandoverPanel() {
           )}
           {isCod && !codDone && (
             <>
-              <p className="wh-panel__note">Pelanggan bayar {formatRinggit(codNote(packet.codAmount))}. Berapa baki?</p>
+              <p className="wh-panel__note">Pelanggan bayar {formatRinggit(codNote(amount))}. Berapa baki?</p>
               <div className="wh-cod__options">
-                {codChangeOptions(packet.codAmount).map((v) => (
+                {codChangeOptions(amount).map((v) => (
                   <button
                     key={v}
                     type="button"
@@ -106,7 +115,7 @@ export function HandoverPanel() {
               </div>
             </>
           )}
-          {isCod && codDone && <p className="wh-panel__note">COD diterima: {formatRinggit(packet.codAmount)}</p>}
+          {isCod && codDone && <p className="wh-panel__note">COD diterima: {formatRinggit(amount)}</p>}
 
           <button
             type="button"

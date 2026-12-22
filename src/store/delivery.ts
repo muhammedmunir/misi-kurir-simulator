@@ -2,15 +2,23 @@ import { rank } from "@/career/ranks";
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
 import { bulkBatchFor } from "@/delivery/bulk";
 import { stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
-import { collectCod as collectCodPure } from "@/delivery/cod";
+import { codChange, collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
 import { expressOutcome } from "@/delivery/express";
 import { completeHandover, failHandover, takeProof as takeProofPure } from "@/delivery/handover";
 import { palletBatchFor } from "@/delivery/pallet";
+import { visitPackets } from "@/delivery/visit";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
-import { DELIVERY_ZONES, createSession, interact as interactPure, tickSession } from "@/lib/delivery-system";
+import {
+  DELIVERY_ZONES,
+  createSession,
+  interact as interactPure,
+  pendingCargo,
+  tickSession,
+} from "@/lib/delivery-system";
 import { sendOnlineAct } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
+import { formatRinggit } from "@/lib/utils";
 import { actErrorText } from "@/online/protocol";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
@@ -149,22 +157,22 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     }
   };
 
-  let selectedChange: number | undefined;
-
   const interactOnline = (before: DeliverySession, session: DeliverySession, result: DeliveryResult) => {
-    if (result.action === "open_handover") selectedChange = undefined;
     if (before.manifest?.status === "open" && session.manifest?.status === "closed")
       sendOnlineAct({ t: "act", a: "drop" });
     set({ session });
     return { result };
   };
 
+  /** Pelayan mengesahkan setiap parsel; parsel seterusnya bagi alamat yang sama dihantar sebaik yang ini diterima. */
   const confirmHandoverOnline = () => {
     const before = get().session;
     const handover = before.handover;
-    const packet = before.cargo.find((p) => p.id === handover?.packetId);
-    if (!handover?.proofTaken || !packet || (packet.paymentMethod === "cod" && !handover.codCollected)) return;
-    sendOnlineAct({ t: "act", a: "deliver", id: packet.id, change: selectedChange }, (result) => {
+    const [packet, ...rest] = visitPackets(before);
+    const cod = [packet, ...rest].some((p) => p?.paymentMethod === "cod");
+    if (!handover?.proofTaken || !packet || (cod && !handover.codCollected)) return;
+    const change = packet.paymentMethod === "cod" ? codChange(packet.codAmount) : undefined;
+    sendOnlineAct({ t: "act", a: "deliver", id: packet.id, change }, (result) => {
       if (!result.ok) {
         get().notify(actErrorText(result.e), Date.now());
         return;
@@ -175,7 +183,9 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         reward,
         xpReward,
       });
-      set({ session });
+      const next = rest[0];
+      set({ session: next ? { ...session, handover: { ...handover, packetId: next.id } } : session });
+      if (next) confirmHandoverOnline();
     });
   };
 
@@ -298,16 +308,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const before = get().session;
       const session = collectCodPure(before, change, now);
       const handover = session.handover;
-      if (useOnlineWorld.getState().active) {
-        if (!before.handover?.codCollected && handover?.codCollected) selectedChange = change;
-        set({ session });
-        return;
-      }
-      if (!before.handover?.codCollected && handover?.codCollected) {
-        const packet = session.cargo.find((p) => p.id === handover.packetId);
-        if (packet && !packet.codMissionCredited) {
-          useGameStateStore.getState().recordMissionEvents(["codCollected"]);
-          const cargo = session.cargo.map((p) => (p === packet ? { ...p, codMissionCredited: true } : p));
+      if (!useOnlineWorld.getState().active && !before.handover?.codCollected && handover?.codCollected) {
+        const paid = visitPackets(session).filter((p) => p.paymentMethod === "cod" && !p.codMissionCredited);
+        if (paid.length) {
+          useGameStateStore.getState().recordMissionEvents(paid.map(() => "codCollected" as const));
+          const cargo = session.cargo.map((p) => (paid.includes(p) ? { ...p, codMissionCredited: true } : p));
           set({ session: { ...session, cargo } });
           return;
         }
@@ -316,37 +321,49 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     },
     confirmHandover: (now) => {
       if (useOnlineWorld.getState().active) return confirmHandoverOnline();
-      const before = get().session;
-      const reputation = useGameStateStore.getState().player?.reputation;
-      const { result, session } = completeHandover(
-        before,
-        now,
-        get().deps,
-        reputation,
-        undefined,
-        rank(useGameStateStore.getState().player),
-      );
-      if (result.action === "deliver") {
-        const { delta, goals } = deliveryCredit(before, session, now);
+      const { handover } = get().session;
+      const packets = visitPackets(get().session);
+      const total = { count: 0, reward: 0, xp: 0, delta: 0 };
+      let session = get().session;
+      for (const packetId of handover ? [handover.packetId, ...packets.slice(1).map((p) => p.id)] : [""]) {
+        const before = handover ? { ...session, handover: { ...handover, packetId } } : session;
         const game = useGameStateStore.getState();
+        const out = completeHandover(before, now, get().deps, game.player?.reputation, undefined, rank(game.player));
+        session = out.session;
+        if (out.result.action !== "deliver") break;
+        const { delta, goals } = deliveryCredit(before, session, now);
         game.recordDeliveryOutcome({ success: true, reputation: delta });
-        game.addMoney(result.reward ?? 0);
-        game.addXP(result.xpReward ?? 0);
+        game.addMoney(out.result.reward ?? 0);
+        game.addXP(out.result.xpReward ?? 0);
         game.recordMissionEvents(["delivered", ...goals]);
-        set({ session: withReputationFeedback(session, delta) });
-        return;
+        total.count++;
+        total.reward += out.result.reward ?? 0;
+        total.xp += out.result.xpReward ?? 0;
+        total.delta += delta;
       }
-      set({ session });
+      if (total.count > 1) {
+        const left = pendingCargo(session).length;
+        session = {
+          ...session,
+          completeMessage: `${total.count} parsel diserahkan! ${formatRinggit(total.reward)} · +${total.xp} XP · ${left ? `${left} lagi` : "kembali ke gudang"}`,
+        };
+      }
+      set({ session: total.count ? withReputationFeedback(session, total.delta) : session });
     },
     reportAbsent: (now) => {
       if (useOnlineWorld.getState().active) return;
       const { session: before, handoverPreview } = get();
       const { handover } = before;
       if (!handover || handoverPreview || !before.cargo.some((packet) => packet.id === handover.packetId)) return;
+      // Satu lawatan ke rumah kosong: setiap parsel gagal, tetapi reputasi dikira sekali.
       const outcome = outcomeOf(handover);
       const delta = reputationDelta({ outcome, zoneId: handover.zoneId, parking: before.lastParking });
-      useGameStateStore.getState().recordDeliveryOutcome({ success: false, reputation: delta });
-      set({ session: withReputationFeedback(failHandover(before, now), delta) });
+      let session = before;
+      for (const [i, { id }] of visitPackets(before).entries()) {
+        useGameStateStore.getState().recordDeliveryOutcome({ success: false, reputation: i ? 0 : delta });
+        session = failHandover({ ...session, handover: { ...handover, packetId: id } }, now);
+      }
+      set({ session: withReputationFeedback(session, delta) });
     },
     cancelHandover: () => {
       if (get().handoverPreview) set({ handoverPreview: undefined });

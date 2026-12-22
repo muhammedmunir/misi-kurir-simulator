@@ -165,7 +165,7 @@ test("guni (≥ 4 parsel) lebih besar daripada tindanan 3 kotak, membesar ikut b
 test("teks lari jujur semasa membawa barang; butang Lari sentuh dimatikan", async ({ page, isMobile }) => {
   await newGame(page, isMobile);
   const idle = isMobile ? "Tahan Lari" : "Tahan Shift untuk lari";
-  const carrying = "Bawa barang — tidak boleh lari";
+  const carrying = "Membawa barang: tidak boleh lari";
   await holdCarry(page, 0);
   await expect(page.getByText(idle, { exact: true })).toBeVisible();
   if (isMobile) await expect(page.getByRole("button", { name: "Lari", exact: true })).toBeEnabled();

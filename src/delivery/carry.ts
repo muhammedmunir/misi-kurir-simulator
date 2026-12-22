@@ -5,7 +5,7 @@
  *  - "Bertolak" di gudang: kurier mengangkat semua parsel yang dimuat
  *    (1–3 kotak bertindan; ≥ 4 dalam guni) dan mesti meletakkannya dalam motor.
  *  - Tidak boleh menunggang sambil memegang barang.
- *  - Di alamat: ambil parsel untuk alamat berdekatan dari motor, bawa ke penerima.
+ *  - Di alamat: ambil semua parsel untuk alamat berdekatan dari motor, bawa ke penerima dalam satu trip.
  *  - Penerima tiada: parsel kekal di tangan dan mesti diletak semula dalam motor.
  */
 import { isBulk } from "@/delivery/bulk";
@@ -69,7 +69,7 @@ export function takeableFromMotor(s: DeliverySession, motor: { x: number; z: num
   return best;
 }
 
-/** Ambil parsel untuk alamat berdekatan dari motor. */
+/** Ambil semua parsel untuk alamat berdekatan dari motor; kotak pukal diambil satu demi satu. */
 export function takeFromMotor(s: DeliverySession, motor: { x: number; z: number }, now: number): DeliverySession {
   const p = takeableFromMotor(s, motor);
   if (!p) {
@@ -86,12 +86,28 @@ export function takeFromMotor(s: DeliverySession, motor: { x: number; z: number 
         : "Tiada parsel untuk alamat ini";
     return { ...s, interactionMessage: msg, interactionMessageTime: now };
   }
+  const held = inHand(s);
+  const zone = s.targets[p.id];
+  const taken = isBulk(p)
+    ? [p.id]
+    : s.cargo
+        .filter(
+          (c) =>
+            c.status === "out_for_delivery" &&
+            s.targets[c.id] === zone &&
+            !held.includes(c.id) &&
+            !isBulk(c) &&
+            !isPallet(c),
+        )
+        .map((c) => c.id);
   return {
     ...s,
-    carry: [...inHand(s), p.id],
+    carry: [...held, ...taken],
     interactionMessage: isBulk(p)
       ? `Kotak pukal untuk ${p.receiverName} diambil`
-      : `Parsel untuk ${p.receiverName} diambil`,
+      : taken.length > 1
+        ? `${taken.length} parsel untuk ${zoneById(zone)?.name ?? p.receiverName} diambil`
+        : `Parsel untuk ${p.receiverName} diambil`,
     interactionMessageTime: now,
   };
 }

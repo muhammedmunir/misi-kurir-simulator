@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { steeringAngle } from "../driving";
 import { boarding } from "../motor-transition";
 import { readInput } from "../player/input";
+import { muatan } from "../player/muatan";
 import { playerMutable } from "../player/state";
 import { rideFit } from "../ride-fit";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
@@ -129,7 +130,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D, p
   akar.traverse((o) => {
     if ((o as THREE.Mesh).isMesh && o.userData.noShadow !== true) o.castShadow = o.receiveShadow = true;
   });
-  return { akar, d, ukur, s, hendal, roda, engkol, pintu, kabin, ekor, buang };
+  return { akar, d, ukur, s, hendal, roda, engkol, pintu, kabin, ekor, buang, peti: kotak };
 }
 
 const paksi = new THREE.Vector3();
@@ -157,10 +158,12 @@ export default function KenderaanPemain({ id }: { id: string }) {
   const gantungan = useMemo(() => new Gantungan(!!k.ukur.cabin), [k]);
   useLayoutEffect(() => {
     rideFit.current = k.ukur;
+    muatan.peti = k.peti;
     // Alat ukur sentuhan tangan dan kaki (dev).
     if (import.meta.env.DEV) Object.assign(window, { __tunggang: rideFit });
     return () => {
       if (rideFit.current === k.ukur) rideFit.current = null;
+      if (muatan.peti === k.peti) muatan.peti = null;
     };
   }, [k]);
   useEffect(
@@ -176,6 +179,8 @@ export default function KenderaanPemain({ id }: { id: string }) {
     const { motor, transition: t } = p;
     const { ukur, s, d } = k;
     const memandu = !p.onFoot;
+    const tudung = k.peti?.getObjectByName("tudung-peti");
+    if (tudung) tudung.rotation.x = muatan.tudung * 1.8;
     const masuk = memandu ? readInput() : null;
     s.brek.value = Number(
       masuk !== null && !t && (masuk.brake || (Math.abs(masuk.forward) > 0.15 && masuk.forward * motor.speed < 0)),

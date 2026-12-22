@@ -1,4 +1,3 @@
-import { inHand } from "@/delivery/carry";
 import { useDeliveryStore } from "@/store/delivery";
 import { useCharacterSet } from "../character-style";
 /**
@@ -9,6 +8,7 @@ import { useCharacterSet } from "../character-style";
  * hanya membaca, tidak menulis keadaan pemain.
  */
 import { courierClip } from "../courier-anim";
+import { laluanMuatan, muatan, parselDiTangan } from "./muatan";
 import { playerMutable } from "./state";
 
 const MINI_PICKUP_MS = 480;
@@ -20,7 +20,7 @@ export function miniPickupPhase(): number {
 /** Klip animasi kurier berjalan kaki setiap frame. */
 export function pickCourierClip() {
   const set = useCharacterSet.getState().id;
-  const carrying = inHand(useDeliveryStore.getState().session).length > 0;
+  const carrying = parselDiTangan() > 0 && (!muatan.aktif || laluanMuatan().pegang);
   if (set === "realistik" && carrying && miniPickupPhase() < 1)
     return { clip: "pickup" as const, timeScale: 850 / MINI_PICKUP_MS };
   if (set === "mini" && carrying && miniPickupPhase() < 1) return { clip: "pickup" as const, timeScale: 0.7 };

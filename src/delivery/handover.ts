@@ -69,7 +69,7 @@ function deliverPacket(
     interactionMessage: null,
     interactionMessageTime: null,
   };
-  let message = `Diserahkan kepada ${receiver}! ${formatRinggit(reward)}${bonusText} | +${xpReward} XP`;
+  let message = `Diserahkan kepada ${receiver}! ${formatRinggit(reward)}${bonusText} · +${xpReward} XP`;
 
   if (left === 0) {
     next.phase = "returning";

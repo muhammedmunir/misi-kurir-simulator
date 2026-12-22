@@ -7,7 +7,7 @@ import { TULANG, bacaGlb, penulis, pohon, rangka, sampel } from "./rangka.mjs";
 
 const RB = "assets-src/r1/rocketbox/";
 const UAL = "assets-src/quaternius/";
-const SASAR = "public/aset/orang/";
+const SASAR = process.env.SASAR ?? "public/aset/orang/";
 const buat = (n) => !process.argv.slice(2).length || process.argv.includes(`--${n}`);
 const nyahsekata = (v) => v.map((x) => +x.toFixed(4));
 
@@ -223,8 +223,12 @@ async function orang(nama, [fail, jantina, kain]) {
   return bait;
 }
 
-/** IK kaki dalam rangka normal; `sasar` ialah pergelangan kaki dalam ruang dunia. */
-function ikKaki(o, s, sasar) {
+/**
+ * IK kaki dalam rangka normal; `sasar` ialah pergelangan kaki dalam ruang dunia.
+ * `lutut` [min, maks] ialah arah lutut ke luar dalam darjah. Kaki yang hampir lurus tidak mempunyai arah lutut yang
+ * bermakna, jadi tanpa had ini lutut terpusing ke sisi, dan larian merapatkan kedua-dua paha.
+ */
+function ikKaki(o, s, sasar, lutut) {
   const [a, b, c] = [`hip${s}`, `knee${s}`, `ankle${s}`].map((n) => o[n]);
   const dunia = (x) => x.getWorldPosition(new T.Vector3());
   const tapak = c.getWorldQuaternion(new T.Quaternion());
@@ -237,14 +241,13 @@ function ikKaki(o, s, sasar) {
   const h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
   const kutub = B.clone().sub(A);
   kutub.addScaledVector(arah, -kutub.dot(arah));
-  if (kutub.lengthSq() < 1e-6) kutub.set(0, 0, 1);
   // Lutut sentiasa ke hadapan walaupun kaki hampir lurus
-  kutub
-    .normalize()
-    .add(new T.Vector3(0, 0, 0.25))
-    .addScaledVector(arah, -kutub.dot(arah))
-    .normalize();
-  const lutut = A.clone().addScaledVector(arah, k).addScaledVector(kutub, h);
+  kutub.addScaledVector(new T.Vector3(0, 0, 1), 0.03);
+  const [min, maks] = lutut.map(T.MathUtils.degToRad);
+  const luar = T.MathUtils.clamp(Math.atan2(s * kutub.x, kutub.z), min, maks);
+  kutub.set(s * Math.sin(luar), 0, Math.cos(luar));
+  kutub.addScaledVector(arah, -kutub.dot(arah)).normalize();
+  const lututBaru = A.clone().addScaledVector(arah, k).addScaledVector(kutub, h);
   const hujung = A.clone().addScaledVector(arah, d);
   const putar = (x, dari, ke) => {
     const q = new T.Quaternion().setFromUnitVectors(dari.normalize(), ke.normalize());
@@ -252,7 +255,7 @@ function ikKaki(o, s, sasar) {
     x.quaternion.copy(x.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(w));
     x.updateMatrixWorld(true);
   };
-  putar(a, B.sub(A), lutut.clone().sub(A));
+  putar(a, B.sub(A), lututBaru.clone().sub(A));
   putar(b, dunia(c).sub(dunia(b)), hujung.sub(dunia(b)));
   c.quaternion.copy(b.getWorldQuaternion(new T.Quaternion()).invert().multiply(tapak));
   c.updateMatrixWorld(true);
@@ -295,6 +298,8 @@ function sikuKeDepan(o, s, dalam) {
 }
 
 // nama: [sumber, klip, pilihan]; `rentang` memanjangkan langkah, `mula` membuang permulaan (s), `had` memendekkan gelung panjang (s),
+// `lutut` had arah lutut ke luar (darjah), `angkat` menaikkan pinggul (m) supaya kaki tidak mencangkung,
+// `luas` merenggangkan tapak kaki (m),
 // `rapat` nisbah siku terbuka yang dikekalkan, `ayun` [gandaan, anjakan ke hadapan (rad)]
 const KLIP = (j) => ({
   diam: ["rb", "idle"],
@@ -309,7 +314,11 @@ const KLIP = (j) => ({
   mesej: ["rb", "phone_text", { had: 12 }],
   minum: ["rb", "drink", { had: 12 }],
   ketuk: ["rb", "knock_door", { mula: j === "l" ? 2.45 : 0, had: 3.4 }],
-  lari: ["ual1", "Jog_Fwd_Loop", { rentang: 0.7, lambung: 0.55, tegak: 0.3, rapat: 0.3 }],
+  lari: [
+    "ual1",
+    "Jog_Fwd_Loop",
+    { rentang: 0.7, lambung: 0.55, tegak: 0.3, rapat: 0.3, lutut: [6, 11], angkat: 0.035, luas: 0.014 },
+  ],
   silang: ["ual2", "Idle_FoldArms_Loop"],
 });
 
@@ -370,7 +379,7 @@ function klip(j) {
       kakiSasar.push(
         [1, -1].map((s) => {
           const t = sumberPohon[`ankle${s}`].getWorldPosition(new T.Vector3());
-          t.x *= nisbah;
+          t.x = t.x * nisbah + s * (pil.luas ?? 0);
           t.y = sasaran.get("ankle1").y + (t.y - r.kedudukan.get("ankle1").y) * nisbah;
           t.z *= nisbah * rentang;
           return t;
@@ -380,6 +389,7 @@ function klip(j) {
     // Lambungan badan dikurangkan sekitar purata; kaki kekal pada laluannya melalui IK
     const purataY = gerak.reduce((t, v) => t + v.y, 0) / n;
     if (pil.lambung) for (const v of gerak) v.y = purataY + (v.y - purataY) * pil.lambung;
+    if (pil.angkat) for (const v of gerak) v.y += pil.angkat;
     const tegak = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -(pil.tegak ?? 0) / 3);
     const pose = (f, turun) => {
       for (const [b, x] of Object.entries(o))
@@ -418,7 +428,8 @@ function klip(j) {
     const hujung = [[], []];
     for (let f = 0; f < n; f++) {
       pose(f, lebih);
-      if (bergerak || sum !== "rb") for (const [i, s] of [1, -1].entries()) ikKaki(o, s, kakiSasar[f][i]);
+      if (bergerak || sum !== "rb")
+        for (const [i, s] of [1, -1].entries()) ikKaki(o, s, kakiSasar[f][i], pil.lutut ?? [0, 8]);
       for (const [i, s] of [1, -1].entries()) {
         if (pil.rapat)
           betulLengan(o, s, ({ luar, ayun }) => ({ ayun: ayun * 0.8, luar: 0.12 + (luar - 0.12) * pil.rapat }));

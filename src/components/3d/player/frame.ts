@@ -23,6 +23,7 @@ import { angleDelta } from "../world-collision";
 import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
 import { stepFoot } from "./foot";
 import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
+import { parselDiTangan, pusingKe, stepMuatan } from "./muatan";
 import { playerMutable, stopped } from "./state";
 import { finishMotorTransition, stepTransition } from "./transition";
 import { stepVehicle } from "./vehicle";
@@ -180,17 +181,23 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
   if (s.onFoot) {
     const { session, handoverPreview } = useDeliveryStore.getState();
     const held = inHand(session).length;
+    const hadap = stepMuatan(dt);
     // Pelan 042: kotak pukal di tangan = berat, jalan perlahan tanpa lari.
     const heavy = session.cargo.some((p) => p.id === session.carry?.[0] && isBulk(p));
-    const paused = session.panelOpen || !!session.handover || !!handoverPreview || document.hidden;
+    const paused = hadap !== null || session.panelOpen || !!session.handover || !!handoverPreview || document.hidden;
     if (paused) clearSprintInput();
     const facing = facingOf(session.handover, handoverPreview);
+    const langkah = s.footSpeed;
     const { angle } = stepFoot(input.forward, input.right, input.sprint, held, paused, facing, dt, heavy);
 
     group.position.copy(s.pos);
 
-    // Face movement
-    if (angle !== null) {
+    if (hadap !== null) {
+      // Melangkah ke peti kenderaan: laju dan arah milik gerakan itu, bukan input pemain.
+      s.footSpeed = langkah;
+      group.rotation.y = pusingKe(group.rotation.y, hadap, dt);
+    } else if (angle !== null) {
+      // Face movement
       const curRot = group.rotation.y;
       group.rotation.y = curRot + angleDelta(angle, curRot) * (1 - Math.exp(-12 * dt));
     }
@@ -203,15 +210,16 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     }
 
     // Barang di tangan: 1–3 kotak bertindan, ≥ 4 dalam guni.
-    const kind = carryKind(held);
+    const shown = parselDiTangan();
+    const kind = carryKind(shown);
     refs.boxes.forEach((b, i) => {
-      if (b) b.visible = !heavy && (kind === "box" || kind === "stack") && i < held;
+      if (b) b.visible = !heavy && (kind === "box" || kind === "stack") && i < shown;
     });
     if (refs.bulk) refs.bulk.visible = heavy;
     if (refs.sack) {
       refs.sack.visible = kind === "sack" && !heavy;
       if (refs.sack.visible) {
-        const { width, height, depth } = sackSize(held);
+        const { width, height, depth } = sackSize(shown);
         refs.sack.scale.set(width, height, depth);
       }
     }

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const target = "zone-delivery-9";
 
-test("E menyerahkan paket yang dipegang apabila dua paket menuju Flat Sri Mawar", async ({ page, isMobile }) => {
+test("Dua parsel ke Flat Sri Mawar diambil sekali dan diserahkan dalam satu lawatan", async ({ page, isMobile }) => {
   test.skip(isMobile, "Regresi ini menguji kekunci E desktop.");
   test.setTimeout(120_000);
   // Semua paket prabayar ke alamat yang sama.
@@ -36,8 +36,7 @@ test("E menyerahkan paket yang dipegang apabila dua paket menuju Flat Sri Mawar"
   await page.evaluate((id) => window.__mks?.parkAt(id), target);
   await page.keyboard.press("KeyE");
   const held = (await state())?.carry ?? [];
-  expect(held).toHaveLength(1);
-  expect([first.id, second.id]).toContain(held[0]);
+  expect(held).toEqual([first.id, second.id]);
   await page.evaluate((id) => {
     window.__mks?.goTo(id);
     window.__mks?.setNextCustomer("home");
@@ -48,9 +47,9 @@ test("E menyerahkan paket yang dipegang apabila dua paket menuju Flat Sri Mawar"
   await page.getByRole("button", { name: "Ambil bukti" }).click();
   await page.getByRole("button", { name: "Serahkan parsel" }).click();
   await expect
-    .poll(async () => (await state())?.cargo.find((packet) => packet.id === held[0])?.status)
-    .toBe("delivered");
+    .poll(async () => (await state())?.cargo.map((packet) => packet.status))
+    .toEqual(["delivered", "delivered"]);
   const after = await state();
-  expect(after?.cargo.find((packet) => packet.id !== held[0])?.status).toBe("out_for_delivery");
+  expect(after?.carry).toEqual([]);
   expect(after?.money).toBeGreaterThan(before?.money ?? Number.POSITIVE_INFINITY);
 });

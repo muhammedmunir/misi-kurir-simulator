@@ -45,9 +45,9 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 
 | Fon | Lesen | Sumber |
 |-----|-------|--------|
-| Inter | SIL Open Font License 1.1 (OFL) | Dimuat dari `https://fonts.googleapis.com` dalam `index.html` |
+| Barlow, Barlow Semi Condensed | SIL Open Font License 1.1 (OFL) | Dimuat dari `https://fonts.googleapis.com` dalam `index.html` |
 
-**Nota privasi:** pelayar pemain menghubungi pelayan Google Fonts untuk memuat Inter.
+**Nota privasi:** pelayar pemain menghubungi pelayan Google Fonts untuk memuat Barlow.
 
 ## Aset media
 

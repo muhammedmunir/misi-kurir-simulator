@@ -47,3 +47,19 @@ Dua langkah saiz teks utama: 15 px badan dan 13 px kecil, dalam `rem` supaya tet
 ## Pindaan kontrak
 
 - 011: latar status HUD tidak lagi ditulis sebagai gaya dalam baris. Ujian kini menyemak token `--hud-bg` dan kontrasnya.
+- 049b: teks petunjuk tenaga tanpa sempang panjang ("Membawa barang: tidak boleh lari").
+- 006, 006b, 048: "Baki salah, kira semula" menggantikan mesej lama yang memakai sempang panjang.
+- 005 (9a): fon dalam `THIRD_PARTY_NOTICES.md` ialah Barlow, bukan Inter.
+- 008: bilangan parsel yang dilukis datang daripada `parselDiTangan()`, kerana parsel kekal di tangan sehingga dimasukkan ke dalam peti.
+- `delivery-system.test.ts`, `serahan-alamat-sama.spec.ts`: beberapa parsel ke alamat yang sama diambil sekali dan diserahkan dalam satu lawatan.
+- Kontrak baharu: `UI-satu-trip.test.ts` dan `UI-gerakan.test.ts`.
+
+## Tambahan daripada maklum balas pemilik (2026-12-22)
+
+| Maklum balas | Pembaikan |
+|---|---|
+| Lutut kadang-kadang pelik | Klip dibina semula dengan arah lutut dihadkan ke hadapan; IK semasa bermain memakai arah yang sama |
+| Paha rapat semasa berlari | Lutut dan tapak kaki direnggangkan, pinggul dinaikkan sedikit |
+| Angkat barang pelik | Parsel dipegang rapat ke badan dan tidak menutup dada |
+| Letak kotak ke basikal atau motor pelik | Kotak dahulu lebih besar daripada peti dan hilang serta-merta. Kini kotak muat, kurier melangkah ke peti, tudung terbuka, kotak dimasukkan atau dikeluarkan dengan tangan |
+| Satu alamat perlu dua kali angkut | Satu trip, satu bukti, satu jumlah COD, satu serahan |

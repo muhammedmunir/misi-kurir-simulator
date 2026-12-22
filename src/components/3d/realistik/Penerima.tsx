@@ -1,4 +1,5 @@
 import { type Reaction, type Spot, useReceivers } from "@/delivery/Receiver";
+import { carryKind } from "@/delivery/carry";
 import { receiverOutfit } from "@/delivery/receiver-look";
 import { assetUrl } from "@/lib/asset-url";
 import { type PremiseKind, premiseOf } from "@/world/premises";
@@ -6,6 +7,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { parselDiTangan, skalaParsel } from "../player/muatan";
 import { playerMutable } from "../player/state";
 import { solveTwoBoneIK } from "../rider-ik";
 import { surfaceLift } from "../surface-lift";
@@ -64,7 +66,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1][0]}`)));
   const scene = useThree((s) => s.scene);
   const kumpulan = useRef<THREE.Group>(null);
-  const kotak = useRef<THREE.Mesh>(null);
+  const kotak = useRef<THREE.Group>(null);
   const w = useMemo(() => new Watak(orang.scene, gerak, { lutsinar: true }), [orang, gerak]);
   useSediaShader(w.akar, { varian: [() => w.kelegapan(0.5), () => w.kelegapan(1)] });
   const wangRef = useMemo(() => {
@@ -81,6 +83,8 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
     arah: 0,
     mula: new THREE.Matrix4(),
     punya: false,
+    bil: 0,
+    skala: 1,
     terbalik: false,
   });
   useEffect(() => {
@@ -110,11 +114,22 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
     }
     if (reaction && !k.punya && k.babak !== "pegang" && k.babak !== "balik") {
       const sumber = scene.getObjectByName("parcel-grip");
-      const contoh = sumber?.getObjectByProperty("type", "Mesh") as THREE.Mesh | undefined;
-      if (sumber && contoh && kotak.current) {
+      if (sumber && kotak.current) {
         k.mula.copy(sumber.matrixWorld);
-        kotak.current.geometry = contoh.geometry;
-        kotak.current.material = contoh.material;
+        // Semua parsel lawatan ini bertukar tangan sekali; parsel alamat lain kekal pada kurier.
+        const bil = Math.max(1, k.bil - parselDiTangan());
+        const guni = carryKind(bil) === "sack" ? sumber.getObjectByName("parcel-sack") : undefined;
+        const isi = guni ? [guni] : sumber.children.slice(0, bil);
+        kotak.current.clear();
+        for (const o of isi) {
+          const salinan = o.clone();
+          salinan.visible = true;
+          salinan.traverse((x) => {
+            x.castShadow = true;
+          });
+          kotak.current.add(salinan);
+        }
+        k.skala = skalaParsel();
         k.punya = true;
         k.terbalik = Math.abs(q.setFromRotationMatrix(k.mula).dot(g.getWorldQuaternion(qi))) < 0.7;
       }
@@ -124,6 +139,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
       }
       tukar("pegang");
     }
+    if (active && !reaction) k.bil = parselDiTangan();
     if (!active && !reaction && (k.babak === "keluar" || k.babak === "tunggu")) tukar("balik");
     if (k.babak === "pegang" && k.t > SERAH.simpan) tukar("balik");
 
@@ -184,7 +200,8 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
       // Kotak bergerak dari tangan kurier ke dada; tangan penghuni mengikutinya sepanjang jalan.
       const f = THREE.MathUtils.smootherstep(k.t, 0.32, 0.95);
       const kk = kotak.current;
-      const dada = g.localToWorld(v.set(0, 1.04, 0.33));
+      const dada = g.localToWorld(v.set(0, 0.93 + 0.13 * k.skala, 0.19 + 0.16 * k.skala));
+      kk.scale.setScalar(k.skala);
       kk.position.setFromMatrixPosition(k.mula).lerp(dada, serahkan ? f : 1);
       q.setFromRotationMatrix(k.mula);
       // Kotak simetri: pilih arah terdekat supaya ia tidak berpusing di tangan.
@@ -195,7 +212,9 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
       kk.updateMatrixWorld(true);
       const arahKotak = g.worldToLocal(kk.position.clone());
       for (const sisi of [1, -1] as const) {
-        const titik = g.localToWorld(v.set(arahKotak.x + sisi * 0.238, arahKotak.y - 0.055, arahKotak.z - 0.05));
+        const titik = g.localToWorld(
+          v.set(arahKotak.x + sisi * (0.21 * k.skala + 0.028), arahKotak.y - 0.055 * k.skala, arahKotak.z - 0.05),
+        );
         capai(w, g, sisi, titik);
         w.genggam[sisi === 1 ? 0 : 1] = 0.3;
       }
@@ -215,7 +234,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
       <group ref={kumpulan} name={`penerima-${spot.id}`} position={[depan.x, depan.y, depan.z]} visible={false}>
         <primitive object={w.akar} />
       </group>
-      <mesh ref={kotak} visible={false} castShadow />
+      <group ref={kotak} visible={false} />
     </>
   );
 }

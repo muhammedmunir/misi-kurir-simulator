@@ -54,7 +54,10 @@ export function ikKaki(
   const k = (l1 * l1 - l2 * l2 + jarak * jarak) / (2 * jarak);
   const h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
   const kutub = e.subVectors(B, A);
-  kutub.addScaledVector(f.subVectors(C, A).normalize(), -kutub.dot(f)).applyAxisAngle(Y, pusing / 2);
+  kutub.addScaledVector(f.subVectors(C, A).normalize(), -kutub.dot(f));
+  // Kaki hampir lurus tidak mempunyai arah lutut yang jelas; condongkan ke hadapan pinggul supaya lutut tidak terpusing.
+  const induk = (paha.parent as THREE.Object3D).matrixWorld.elements;
+  kutub.addScaledVector(f.set(induk[8], induk[9], induk[10]).normalize(), 0.04).applyAxisAngle(Y, pusing / 2);
   kutub.addScaledVector(arah, -kutub.dot(arah)).normalize();
   const lututBaru = kutub.multiplyScalar(h).addScaledVector(arah, k);
   const hujung = arah.multiplyScalar(jarak).add(A);

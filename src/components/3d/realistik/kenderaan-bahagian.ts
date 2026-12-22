@@ -33,6 +33,21 @@ function kanvas(w: number, h: number, lukis: (c: CanvasRenderingContext2D) => vo
   return t;
 }
 
+const lapik = new THREE.MeshStandardMaterial({ color: "#26282a", roughness: 0.9, side: THREE.BackSide });
+
+/** Buang muka atas supaya peti berongga apabila tudungnya dibuka. */
+function tanpaAtas(asal: THREE.BufferGeometry) {
+  const g = asal.index ? asal.toNonIndexed() : asal;
+  const p = g.getAttribute("position");
+  const tinggi = Math.max(...Array.from({ length: p.count }, (_, i) => p.getY(i))) - 0.004;
+  const simpan = Array.from({ length: p.count }, (_, i) => i).filter((i) => {
+    const s = i - (i % 3);
+    return [s, s + 1, s + 2].some((j) => p.getY(j) < tinggi);
+  });
+  g.setIndex(simpan);
+  return g;
+}
+
 /** Tempat kotak pada basikal dan setiap motor: tinggi tapak dan pusat z. */
 const TEMPAT_KOTAK: Record<string, [y: number, z: number]> = {
   basikal: [0.745, -0.625],
@@ -51,10 +66,19 @@ export function buatKotak(nama: string): THREE.Object3D | null {
   const g = new THREE.Group();
   g.name = "kotak-kurier";
   const kuning = new THREE.MeshStandardMaterial({ color: "#d99a12", roughness: 0.55 });
-  const badan = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.38, 0.4, 4, 0.03).translate(0, 0.21, 0), kuning);
+  const badan = new THREE.Mesh(
+    tanpaAtas(new RoundedBoxGeometry(0.42, 0.38, 0.4, 4, 0.03).translate(0, 0.21, 0)),
+    kuning,
+  );
+  const dalam = new THREE.Mesh(tanpaAtas(new THREE.BoxGeometry(0.4, 0.36, 0.38).translate(0, 0.215, 0)), lapik);
+  dalam.userData.noShadow = true;
+  // Engsel di tepi hadapan: tudung terbuka ke arah tempat duduk.
+  const tudung = new THREE.Group();
+  tudung.name = "tudung-peti";
+  tudung.position.set(0, 0.385, 0.205);
+  tudung.add(new THREE.Mesh(new RoundedBoxGeometry(0.445, 0.07, 0.425, 3, 0.026).translate(0, 0.025, -0.205), hitam));
   const gelap = new THREE.Mesh(
     gabung([
-      new RoundedBoxGeometry(0.445, 0.07, 0.425, 3, 0.026).translate(0, 0.41, 0),
       kotak(0.3, 0.022, 0.38).translate(0, 0.009, 0),
       kotak(0.07, 0.075, 0.018, 0.006).translate(0, 0.37, -0.208),
       // Rak keluli di bawah kotak
@@ -103,7 +127,7 @@ export function buatKotak(nama: string): THREE.Object3D | null {
     pemantul,
   );
   jalur.userData.noShadow = true;
-  g.add(badan, gelap, jalur);
+  g.add(badan, dalam, tudung, gelap, jalur);
   g.position.set(0, tempat[0], tempat[1]);
   return g;
 }

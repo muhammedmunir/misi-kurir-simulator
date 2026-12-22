@@ -128,9 +128,9 @@ describe("package.json & manifest", () => {
   });
 
   // Pelan 012: aset media pihak ketiga kini digunakan; setiap pek mesti disenaraikan dengan lesennya.
-  it("THIRD_PARTY_NOTICES: enjin fizik transitif, font Inter (OFL, dimuat dari Google Fonts), aset media berlesen", () => {
+  it("THIRD_PARTY_NOTICES: enjin fizik transitif, fon Barlow (OFL, dimuat dari Google Fonts), aset media berlesen", () => {
     expect(notices).toMatch(/`@dimforge\/rapier3d-compat`.*Apache-2\.0/);
-    expect(notices).toMatch(/Inter/);
+    expect(notices).toMatch(/Barlow/);
     expect(notices).toMatch(/OFL/);
     expect(notices).toMatch(/fonts\.googleapis\.com/);
     expect(notices).toMatch(/Kenney[\s\S]*CC0/);

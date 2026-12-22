@@ -98,7 +98,9 @@ describe("PlayerController", () => {
     expect(playerSrc.match(/<CharacterGLB\s+model="courier"/g)?.length).toBe(2);
     expect(playerSrc).toMatch(/pickClip=\{pickRiderClip\}/);
     expect(playerSrc).toMatch(/<ScooterGLB \/>/);
-    expect(playerSrc).toMatch(/carryKind\(held\)/);
+    // Pakej UI (dipinda oleh perancang): bilangan yang dilukis datang daripada gerakan meletak dan mengambil.
+    expect(playerSrc).toMatch(/const shown = parselDiTangan\(\)/);
+    expect(playerSrc).toMatch(/carryKind\(shown\)/);
     expect(playerSrc).not.toMatch(/CourierModel/);
   });
 });

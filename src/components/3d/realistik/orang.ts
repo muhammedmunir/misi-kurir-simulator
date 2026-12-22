@@ -125,6 +125,9 @@ export class Watak {
   tahan = 0;
   /** Ditetapkan oleh pose penunggang motor dan basikal. */
   topi = false;
+  /** 0–1: badan membongkok ke peti kenderaan. Ditetapkan setiap bingkai oleh pose parsel. */
+  tunduk = 0;
+  private bongkok = 0;
   pandang: THREE.Vector3 | null = null;
   laju = 0;
 
@@ -379,7 +382,11 @@ export class Watak {
     const condong = (had(this.pecut * 0.022, -0.11, 0.13) + this.laju * 0.006) * kaki;
     const sisi = had(-this.belok * this.laju * 0.02, -0.17, 0.17) * kaki;
     t.pelvis.rotateOnAxis(X, condong * 0.5).rotateOnAxis(Z, sisi * 0.55);
-    t.spine0.rotateX(condong * 0.5 - this.bawa * 0.035);
+    this.bongkok = damp(this.bongkok, this.tunduk, 10, dt);
+    this.tunduk = 0;
+    t.spine0.rotateX(condong * 0.5 - this.bawa * 0.035 + this.bongkok * 0.24);
+    t.spine.rotateX(this.bongkok * 0.2);
+    t.neck.rotateX(this.bongkok * 0.1);
     t.spine.rotateZ(sisi * 0.45);
     t.spine2.rotateY(had(this.belok * 0.035, -0.14, 0.14) * kaki);
     if (this.angkat >= 0) {
