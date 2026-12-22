@@ -1,6 +1,6 @@
 # R1: satu sudut jalan yang cantik
 
-**Status: BELUM** · Pelaksana: Codex · Semakan: Claude, kemudian pemilik · Cabang: `codex/r1-sudut-jalan` dari `codex/057c-kemasan`
+**Status: SIAP DIBINA, menunggu penilaian pemilik** · Pelaksana: Claude · Semakan: pemilik · Cabang: `r1-sudut-jalan` dari `codex/057c-kemasan`
 
 Ini ujian hala tuju rupa, bukan pakej seluruh dunia. Jika pemilik tidak suka, kita berhenti di sini.
 
@@ -47,17 +47,22 @@ Selepas setiap langkah, tangkap tiga sudut tetap (kamera permainan, watak dekat,
 
 ## Aset
 
-Kelulusan muat turun daripada pemilik terpakai kepada tujuh set tekstur Poly Haven (CC0) ini sahaja, saiz 1k JPG, peta Diffuse, nor_gl dan arm, jumlah kira-kira 13.1 MB: `asphalt_02`, `pavement_02`, `aerial_grass_rock`, `painted_plaster_wall`, `roof_09`, `corrugated_iron`, `brick_wall_001`. Catat sumber dan lesen dalam `public/textures/LICENSE.txt`.
+Pemilik meluluskan senarai ini pada 2026-12-22 dan meminta Claude membina semuanya. Muat turun lain perlu kelulusan baharu.
 
-Latar jauh, awan, papan nama dan daun boleh dijana dengan alat gambar Codex jika ada; jika tiada, jana dengan kod. Model dijana dengan kod. Muat turun lain perlu kelulusan baharu.
+- Poly Haven (CC0): 11 set tekstur 1k, kira-kira 17 model, langit `evening_road_01_puresky`.
+- Mint (CC0, model AI): skuter, motosikal, basikal, hatchback, van, deret rumah kedai.
+- Microsoft Rocketbox (MIT): 10 watak "mid" dan klip animasi.
+- npm: EZ-Tree 1.1.0 (MIT) dan N8AO 2.1.2 (CC0), disalin ke `sudut/vendor/`.
+
+Yang benar-benar digunakan dan lesennya: `sudut/public/aset/LICENSE.txt`. Fail asal disimpan di `assets-src/r1/` (tidak di-commit). Bina semula aset dengan `node sudut/alat/susun-aset.mjs`; langit dengan `python sudut/alat/sedia-aset.py`.
 
 ## Selesai apabila
 
 - `npx tsc --noEmit`, Biome dan `npm test` lulus. Playwright penuh tidak perlu kerana permainan tidak disentuh; buktikan dengan `git diff --stat`.
 - `plans/LAPORAN-R1.md`: gambar tiga sudut bagi setiap pusingan, FPS dan GPU yang diukur, saiz halaman, dan senarai jujur apa yang masih kalah berbanding rujukan.
 - Video 30 saat: berjalan, naik motor, menunggang.
-- Gambar dalam `.playwright-mcp/codex/r1/`. Jangan merge atau push.
+- Gambar dalam `plans/gambar-r1/`. Jangan merge atau push tanpa izin pemilik.
 
 ## Keadaan semasa
 
-- (Codex kemas kini setiap komit.)
+- 2026-12-22: Claude siap membina dan menguji. Menunggu penilaian pemilik. Lihat `plans/LAPORAN-R1.md`.

@@ -1,0 +1,10 @@
+Aset halaman sudut jalan (R1)
+
+tex/, model/, langit/   Poly Haven (polyhaven.com), CC0 1.0. Saiz dan format diubah.
+kenderaan/              Mint, model dijana AI, CC0 1.0. Tekstur dan atribut dimampatkan.
+watak/                  Microsoft Rocketbox Avatar Library, lesen MIT, versi three.js "mid".
+                        Lihat watak/LICENSE-ROCKETBOX.md. Tulisan jenama pada hoodie Male_Adult_17 dibuang.
+../../vendor/ez-tree.js EZ-Tree 1.1.0, Daniel Greenheck, lesen MIT.
+../../vendor/n8ao.js    N8AO 2.1.2, N8python, CC0 1.0.
+
+Papan tanda, poster, bangunan, gerai, barang jualan dan pokok dibina dengan kod untuk projek ini.
