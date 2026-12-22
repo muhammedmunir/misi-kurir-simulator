@@ -19,28 +19,28 @@ const WARNA = {
 const ATAS = "attribute vec4 sendi; attribute vec3 pangkal; attribute vec4 gerak;";
 /** `gerak`: fasa, ayunan kaki (rad), tunduk 0–1, terbang 0–1. */
 const BUCU = `{
-  float jenisS = sendi.x; vec3 rp;
+  float jenisS = sendi.x; vec3 titikSendi;
   if (jenisS != 1.0 && gerak.z > 0.001) {
-    float ab = gerak.z * 0.62; rp = transformed - vec3(0.0, 0.16, 0.0);
-    transformed.yz = vec2(rp.y * cos(ab) - rp.z * sin(ab) + 0.16, rp.y * sin(ab) + rp.z * cos(ab));
+    float ab = gerak.z * 0.62; titikSendi = transformed - vec3(0.0, 0.16, 0.0);
+    transformed.yz = vec2(titikSendi.y * cos(ab) - titikSendi.z * sin(ab) + 0.16, titikSendi.y * sin(ab) + titikSendi.z * cos(ab));
   }
-  rp = transformed - pangkal;
+  titikSendi = transformed - pangkal;
   if (jenisS == 1.0) {
     float fs = gerak.x + sendi.y * 3.14159;
     float ak = (sin(fs) * gerak.y + gerak.w * 1.25) * sendi.z;
-    transformed.yz = pangkal.yz + vec2(rp.y * cos(ak) - rp.z * sin(ak), rp.y * sin(ak) + rp.z * cos(ak));
+    transformed.yz = pangkal.yz + vec2(titikSendi.y * cos(ak) - titikSendi.z * sin(ak), titikSendi.y * sin(ak) + titikSendi.z * cos(ak));
     transformed.y += max(0.0, -cos(fs)) * gerak.y * 0.045 * sendi.z;
   } else if (jenisS == 2.0) {
-    float ae = sin(masaH * 1.15 + instanceMatrix[3][0]) * 0.32 * sendi.z * length(rp) * 6.0;
+    float ae = sin(masaH * 1.15 + instanceMatrix[3][0]) * 0.32 * sendi.z * length(titikSendi) * 6.0;
     transformed.x += ae * 0.1;
   } else if (jenisS == 3.0) {
     float ah = gerak.z * 1.15 * sendi.z;
-    rp.z += sin(gerak.x * 2.0) * gerak.y * 0.018;
-    transformed.yz = transformed.yz - rp.yz + vec2(rp.y * cos(ah) - rp.z * sin(ah), rp.y * sin(ah) + rp.z * cos(ah));
+    titikSendi.z += sin(gerak.x * 2.0) * gerak.y * 0.018;
+    transformed.yz = transformed.yz - titikSendi.yz + vec2(titikSendi.y * cos(ah) - titikSendi.z * sin(ah), titikSendi.y * sin(ah) + titikSendi.z * cos(ah));
   } else if (jenisS == 4.0) {
     float aw = (sin(gerak.x) * 0.85 + 0.22) * (sendi.y > 0.5 ? 1.0 : -1.0);
-    rp.x *= gerak.w; rp.z *= 0.3 + 0.7 * gerak.w;
-    transformed = pangkal + vec3(rp.x * cos(aw) - rp.y * sin(aw), rp.x * sin(aw) + rp.y * cos(aw), rp.z);
+    titikSendi.x *= gerak.w; titikSendi.z *= 0.3 + 0.7 * gerak.w;
+    transformed = pangkal + vec3(titikSendi.x * cos(aw) - titikSendi.y * sin(aw), titikSendi.x * sin(aw) + titikSendi.y * cos(aw), titikSendi.z);
   }
 }`;
 
