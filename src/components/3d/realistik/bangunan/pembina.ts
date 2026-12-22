@@ -35,10 +35,22 @@ interface Bahagian {
   kod: readonly [number, number, number, number];
 }
 
+/** Tempat orang di dalam bangunan: kerusi, kerusi di luar bumbung, penjaga di belakang kaunter dan pembeli di hadapannya. */
+export type JenisTempat = "duduk" | "duduk-luar" | "penjaga" | "pembeli";
+export type TempatOrang = { jenis: JenisTempat; matriks: THREE.Matrix4 };
+
 /** Mengumpul geometri bangunan; hadapan ialah +z, tapak berpusat pada asalan, meter. */
 export class Pembina {
   private readonly bahagian: Bahagian[] = [];
   private readonly timbunan: THREE.Matrix4[] = [new THREE.Matrix4()];
+
+  readonly tempat: TempatOrang[] = [];
+
+  /** Tandakan tempat orang; lantai pada y, menghadap +z sebelum diputar. */
+  orang(jenis: JenisTempat, x: number, y: number, z: number, putarY = 0) {
+    const m = new THREE.Matrix4().makeRotationY(putarY).setPosition(x, y, z);
+    this.tempat.push({ jenis, matriks: m.premultiply(this.timbunan[this.timbunan.length - 1]) });
+  }
 
   /** Permukaan di dalam ruang berbumbung: diberi cahaya lampu siling sendiri. */
   private dalaman = false;

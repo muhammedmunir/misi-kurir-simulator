@@ -9,9 +9,9 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { parselDiTangan, skalaParsel } from "../player/muatan";
 import { playerMutable } from "../player/state";
-import { solveTwoBoneIK } from "../rider-ik";
 import { surfaceLift } from "../surface-lift";
 import { failOrang } from "./WatakKurier";
+import { capai } from "./capai";
 import type { NamaKlip } from "./gerak";
 import { Watak } from "./orang";
 import { useSediaShader } from "./sedia-shader";
@@ -28,25 +28,11 @@ const LAJU = 1.25;
 const JARAK_SERAH = 1.08;
 
 const v = new THREE.Vector3();
-const kutub = new THREE.Vector3();
 const q = new THREE.Quaternion();
 const qi = new THREE.Quaternion();
-const tapak = new THREE.Quaternion();
-const sudut = new THREE.Euler();
 const PUSING = new THREE.Quaternion(0, 1, 0, 0);
 const wang = new THREE.BoxGeometry(0.155, 0.003, 0.069).translate(0, -0.105, 0.03);
 const bahanWang = new THREE.MeshStandardMaterial({ color: 0x5b8f6a, roughness: 0.8 });
-
-/** Tangan ke titik dalam ruang badan; `rx` dan `rz` ialah arah tapak seperti pegangan bungkusan kurier. */
-function capai(w: Watak, akar: THREE.Object3D, sisi: 1 | -1, titik: THREE.Vector3, rx = -1.45, rz = sisi * 0.32) {
-  const t = w.tulang;
-  const siku = t[`elbow${sisi}`];
-  const tangan = t[`wrist${sisi}`];
-  akar.localToWorld(kutub.set(sisi * 0.62, 0.55, -0.35));
-  solveTwoBoneIK(t[`shoulder${sisi}`], siku, tangan, titik, kutub);
-  akar.getWorldQuaternion(q).multiply(tapak.setFromEuler(sudut.set(rx, 0, rz)));
-  tangan.quaternion.copy(siku.getWorldQuaternion(qi).invert().multiply(q));
-}
 
 interface Prop {
   spot: Spot;

@@ -13,18 +13,20 @@ import { neighbourhoods } from "../neighbourhood";
 import { playerState } from "../player/world-state";
 import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
-import { setSurface } from "../surface-lift";
+import { pasangRumput, setSurface } from "../surface-lift";
 import { worldLamps } from "../world-lamps";
 // Muat turun kereta bermula bersama dunia, bukan selepas Rapier siap.
 import "./armada";
 import { pengurus, seragam } from "./bahan";
 import { Cahaya, pasangShader } from "./cahaya";
+import { CuacaDekat } from "./cuaca-dekat";
+import { Haiwan } from "./haiwan";
 import { type Jalan, buatJalan } from "./jalan";
 import { buatBanjaran } from "./latar";
 import { ARAS, JULAT, PengawalMutu, arasMula } from "./mutu";
 import { contohWatak } from "./orang";
 import { buatPasca } from "./pasca";
-import { buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
+import { bacaPeta, buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
 import { semaiJenis } from "./pokok";
 import { Rumput } from "./rumput";
 import { hantarTekstur, sasaranLukis } from "./sedia-shader";
@@ -77,14 +79,19 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
   const tanah = buatTanah();
   // Permukaan rata hanya menerima bayang.
   for (const g of [tanah, jalan.kumpulan]) g.userData.noCastShadow = true;
-  akar.add(cahaya.kumpulan, jalan.kumpulan, tanah, rumput.kumpulan, buatBanjaran());
-  jalan.tanpaPantulan.push(rumput.kumpulan);
+  /** Bunyi tapak kaki: rumput atau tanah di bawah titik ini, bukan aspal, simen atau lantai. */
+  const rumputPada = (x: number, z: number) =>
+    tinggiPermukaan(x, z) < 0.025 && bacaPeta(peta, x, z, 0) < 0.4 && bacaPeta(peta, x, z, 3) < 0.4;
+  const cuaca = new CuacaDekat([...susunan.hujan, ...susunan.angsana]);
+  const haiwan = new Haiwan();
+  akar.add(cahaya.kumpulan, jalan.kumpulan, tanah, rumput.kumpulan, buatBanjaran(), cuaca.kumpulan, haiwan.kumpulan);
+  jalan.tanpaPantulan.push(rumput.kumpulan, cuaca.kumpulan, haiwan.kumpulan);
   scene.add(akar);
   const pasca = buatPasca(gl, scene, camera);
   const maklumat = gl.getContext().getExtension("WEBGL_debug_renderer_info");
   const pelukis = maklumat ? String(gl.getContext().getParameter(maklumat.UNMASKED_RENDERER_WEBGL)) : "";
   const mutu = new PengawalMutu(arasMula(pelukis));
-  const dunia = { akar, cahaya, jalan, rumput, jenis, pasca, mutu };
+  const dunia = { akar, cahaya, jalan, rumput, jenis, pasca, mutu, cuaca, haiwan, rumputPada };
   pakaiMutu(dunia);
   return dunia;
 }
@@ -150,6 +157,7 @@ export function DuniaRealistik() {
     // Log shader memaksa CPU menunggu GPU; ia hanya berguna semasa membangunkan.
     gl.debug.checkShaderErrors = import.meta.env.DEV;
     setSurface(tinggiPermukaan);
+    pasangRumput(d.rumputPada);
     setDunia(d);
     if (import.meta.env.DEV) Object.assign(window, { __dunia: { ...d, gl } });
     const susun = () => susunShader(gl, scene, camera, null, d.pasca.komposer.renderTarget1);
@@ -219,6 +227,9 @@ export function DuniaRealistik() {
       d.cahaya.buang();
       d.jalan.buang();
       d.rumput.buang();
+      d.cuaca.buang();
+      d.haiwan.buang();
+      pasangRumput(null);
       for (const j of Object.values(d.jenis)) j.buang();
       d.pasca.buang();
       scene.fog = null;
@@ -254,6 +265,8 @@ export function DuniaRealistik() {
     seragam.angin.value = THREE.MathUtils.damp(seragam.angin.value, hujan ? 2.1 : 1, 0.6, dt);
     seragam.pemain.value.set(p.x, p.y, p.z);
     gust.value = hujan ? 2.7 : 1;
+    dunia.cuaca.kemas(p, dt);
+    dunia.haiwan.kemas(dt);
 
     const suasana = suasanaPada(minit, k.mendung);
     dunia.cahaya.kemas(suasana, minit, camera, p, k.lampu, k.masa);

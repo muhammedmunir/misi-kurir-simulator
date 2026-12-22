@@ -38,6 +38,7 @@ import { RUPA_BAHARU } from "./3d/rupa";
 import { TouchJoystick } from "./TouchJoystick";
 
 const OrangAwam = lazy(() => import("./3d/realistik/OrangAwam"));
+const Pelanggan = lazy(() => import("./3d/realistik/Pelanggan"));
 const Penerima = lazy(() => import("./3d/realistik/Penerima"));
 
 const remoteLabelSlots = Array.from({ length: MAX_LABELS }, (_, slot) => slot);
@@ -156,6 +157,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             <Suspense fallback={null}>
               {RUPA_BAHARU && characterSet === "realistik" ? <Penerima /> : <Receiver />}
             </Suspense>
+            <Suspense fallback={null}>{RUPA_BAHARU && characterSet === "realistik" && <Pelanggan />}</Suspense>
 
             {/* Interaction prompt */}
             <InteractionPrompt />

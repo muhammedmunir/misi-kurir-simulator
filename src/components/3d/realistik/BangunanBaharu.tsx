@@ -15,6 +15,7 @@ import { perabotIndustri, susunIndustri } from "./bangunan/susun-industri";
 import { lapangan } from "./peta-tanah";
 import { sasaranLukis, useSediaShader } from "./sedia-shader";
 import { susunShader } from "./susun-shader";
+import { letakTempat, tempatOrang } from "./tempat-orang";
 
 /** Barang kecil di anjung dan kaki lima dilukis dalam jarak ini sahaja. */
 const DEKAT = 46;
@@ -45,6 +46,7 @@ function bina() {
   for (const b of [...susunBangunan(), ...susunIndustri()])
     kumpulan.set(b.kunci, [...(kumpulan.get(b.kunci) ?? []), b]);
   const papan: { bangunan: Bangunan; papan: readonly Papan[] }[] = [];
+  tempatOrang.length = 0;
   const kelompok = [...kumpulan.values()].map((senarai): Kelompok => {
     const [{ resipi, saiz, benih }] = senarai;
     const jauh = binaBangunan(resipi, saiz, benih, false);
@@ -52,6 +54,7 @@ function bina() {
     const isi = senarai.map((b) => {
       const matriks = new THREE.Matrix4().makeRotationY(b.rotY).setPosition(b.x, 0, b.z);
       papan.push({ bangunan: b, papan: jauh.papan });
+      for (const t of jauh.tempat) tempatOrang.push(letakTempat(t, matriks));
       return {
         b,
         matriks,

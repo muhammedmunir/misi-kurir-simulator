@@ -21,7 +21,7 @@ import {
 } from "./bahagian";
 import { kilang, pagarKilang, pusatIndustri, timbunanKontena } from "./industri";
 import { type RupaLot, lotKejiranan } from "./kejiranan";
-import { type Bukaan, Pembina } from "./pembina";
+import { type Bukaan, Pembina, type TempatOrang } from "./pembina";
 import { STESEN } from "./stesen";
 
 export type Saiz = { w: number; h: number; d: number };
@@ -347,6 +347,7 @@ function barangKedai(
           );
         }
     }
+    b.orang("penjaga", x + w * 0.2, 0.2, muka - 1.35);
     if (b.dekat) for (let i = 0; i < 5; i++) guniBeras(b, x - w / 2 + 0.72, 0.22 + i * 0.15, muka + 0.72, benih + i);
   } else if (guna === "kopi") {
     for (const s of [-1, 1]) {
@@ -361,6 +362,7 @@ function barangKedai(
     }
     b.kotak("kayu", [w * 0.55, 1, 0.5], [x + w * 0.12, 0.2, muka - 1.5], "#5f3d26");
     b.kotak("kemas", [w * 0.57, 0.05, 0.56], [x + w * 0.12, 1.2, muka - 1.5], "#d9d3c4");
+    b.orang("penjaga", x + w * 0.16, 0.2, muka - 1.98);
     b.kotak("cat", [w * 0.5, 0.7, 0.03], [x, 2, muka - 2.32], "#20352f");
     if (b.dekat) {
       for (let i = 0; i < 5; i++)
@@ -711,5 +713,5 @@ export function binaBangunan(resipi: Resipi, saiz: Saiz, benih: number, dekat: b
   else if (resipi.jenis === "lot") papan = lotKejiranan(b, resipi.rupa, benih);
   else if (resipi.jenis === "pagar") pagarKilang(b);
   else timbunanKontena(b, benih);
-  return { geometri: b.siap(), papan };
+  return { geometri: b.siap(), papan, tempat: b.tempat as readonly TempatOrang[] };
 }

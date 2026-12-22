@@ -61,6 +61,8 @@ function gerai(b: Pembina, benih: number): Papan[] {
   for (const z of [3.05, -2.95]) b.bentuk("kayu", tebar, z, 0.06, "#a1845f");
   for (const z of [-2.8, 0, 2.8]) b.kotak("kayu", [w, 0.12, 0.08], [0, h - 0.06, z], "#7d6244");
   b.kotak("cat", [w - 0.2, 0.42, 0.08], [0, h - 0.4, 3.02], "aksen");
+  b.orang("penjaga", -0.4, 0.14, 1.05);
+  b.orang("pembeli", 0.7, 0.14, 2.5, Math.PI + 0.15);
   b.berlampu(() => {
     b.kotak("jubin", [w - 1.4, 0.9, 0.62], [-0.5, 0.14, 1.72], "#dcd6c5");
     b.kotak("besi", [w - 1.3, 0.05, 0.72], [-0.5, 1.04, 1.72], "#b9bfbc");
@@ -346,7 +348,15 @@ export function lotKejiranan(b: Pembina, rupa: RupaLot, benih: number): Papan[] 
     ]) {
       meja(b, x, z, 0.02);
       for (let i = 0; i < 3; i++)
-        kerusi(b, x + Math.sin(i * 2.1) * 0.75, z + Math.cos(i * 2.1) * 0.75, 0.02, i * 2.1 + Math.PI, "#2f6d8a");
+        kerusi(
+          b,
+          x + Math.sin(i * 2.1) * 0.75,
+          z + Math.cos(i * 2.1) * 0.75,
+          0.02,
+          i * 2.1 + Math.PI,
+          "#2f6d8a",
+          "duduk-luar",
+        );
     }
   return BINA[rupa](b, benih);
 }

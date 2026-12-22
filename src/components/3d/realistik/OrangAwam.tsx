@@ -9,8 +9,11 @@ import { useCrowd } from "../pedestrian-crowd";
 import { playerMutable } from "../player/state";
 import { surfaceLift } from "../surface-lift";
 import { failOrang } from "./WatakKurier";
+import { seragam } from "./bahan";
+import { capai } from "./capai";
 import type { NamaKlip } from "./gerak";
 import { Watak } from "./orang";
+import { Payung } from "./payung";
 import { sasaranLukis, useSediaShader } from "./sedia-shader";
 
 /** Berselang lelaki dan perempuan supaya kumpulan kecil pun kelihatan bercampur. */
@@ -44,10 +47,34 @@ interface Tempat {
   baki: number;
   tersorok: boolean;
   arah: number;
+  /** 0–1: payung terbuka. */
+  payung: number;
 }
 
 const tanah = (x: number, z: number) => surfaceLift(x, z);
 const kepala = new THREE.Vector3();
+const tangan = new THREE.Vector3();
+const puncak = new THREE.Vector3();
+
+/** Angkat tangan kanan ke hadapan bahu, dan lukis payung dari genggaman ke atas kepala. */
+function pegangPayung(t: Tempat, payung: Payung, i: number) {
+  const { tulang, genggam } = t.w;
+  const g = t.kumpulan;
+  tangan.setFromMatrixPosition(tulang["shoulder-1"].matrixWorld);
+  g.worldToLocal(tangan);
+  tangan.x += 0.045;
+  tangan.y -= 0.2;
+  tangan.z += 0.25;
+  capai(t.w, g, -1, g.localToWorld(tangan), -Math.PI / 2, 0);
+  genggam[1] = 0.95;
+  t.w.siapkanTangan(false, true);
+  const pergelangan = tulang["wrist-1"];
+  pergelangan.updateWorldMatrix(true, false);
+  pergelangan.localToWorld(tangan.set(0.045, -0.085, 0.02));
+  g.worldToLocal(puncak.setFromMatrixPosition(tulang.head.matrixWorld));
+  puncak.set(puncak.x * 0.6, puncak.y + 0.5, puncak.z + 0.06);
+  payung.tambah(tangan, g.localToWorld(puncak), t.payung, i);
+}
 
 function SatuOrang({ nama, daftar }: { nama: string; daftar: (t: Tempat) => () => void }) {
   const orang = useGLTF(assetUrl(failOrang(nama)));
@@ -67,6 +94,7 @@ function SatuOrang({ nama, daftar }: { nama: string; daftar: (t: Tempat) => () =
       baki: 0,
       tersorok: true,
       arah: 0,
+      payung: 0,
     });
     return () => {
       keluar();
@@ -97,6 +125,9 @@ export default function OrangAwam() {
   const crowd = useCrowd();
   const tempat = useRef<Tempat[]>([]);
   const masa = useRef({ jumlah: 0, bingkai: 0 });
+  const payung = useMemo(() => new Payung(MAX_PEDESTRIANS), []);
+  useSediaShader(payung.akar);
+  useEffect(() => () => payung.buang(), [payung]);
   const daftar = useMemo(
     () => (t: Tempat) => {
       tempat.current.push(t);
@@ -145,6 +176,7 @@ export default function OrangAwam() {
       if (!kosong) break;
       Object.assign(kosong, { id: p.id, tersorok: true, keadaan: "", baki: 0 });
     }
+    payung.mula();
     for (const [i, t] of tempat.current.entries()) {
       const p = t.id ? ada.get(t.id) : undefined;
       if (!p) continue;
@@ -160,7 +192,10 @@ export default function OrangAwam() {
       t.baki += delta;
       // Orang jauh dikemas kini pada separuh atau satu pertiga kadar bingkai.
       const selang = jauh < 20 ? 1 : jauh < 42 ? 2 : 3;
-      if (!t.tersorok && (bingkai + i) % selang) continue;
+      // Seorang daripada lima tiada payung. Yang lain membukanya pada masa yang berlainan.
+      const basah = i % 5 !== 4 && seragam.hujan.value > 0.12 + (i % 4) * 0.14;
+      t.payung = THREE.MathUtils.clamp(t.payung + (basah ? delta : -delta) / 0.55, 0, 1);
+      if (!t.tersorok && t.payung === 0 && (bingkai + i) % selang) continue;
       const dt = t.baki;
       t.baki = 0;
       const g = t.kumpulan;
@@ -193,19 +228,25 @@ export default function OrangAwam() {
           : null;
       t.w.kemas(dt, {
         mod: p.seated ? "duduk" : "kaki",
-        aksi: pilihAksi(t, p, giliran),
+        aksi: t.payung > 0 && !p.talking ? null : pilihAksi(t, p, giliran),
         bercakap: giliran || t.aksi === "telefon",
         senyum: kawan ? 0.5 : dekatPemain ? 0.35 : 0,
         pandang,
         tanah,
       });
-      t.w.siapkanTangan(false);
+      if (t.payung > 0) pegangPayung(t, payung, i);
+      else {
+        t.w.genggam[1] = null;
+        t.w.siapkanTangan(false);
+      }
       t.w.kelegapan(p.fade);
       t.w.bayang(jauh < JARAK_BAYANG);
     }
+    payung.siap();
   });
   return (
     <group name="pejalan-kaki">
+      <primitive object={payung.akar} />
       {Array.from({ length: bilangan }, (_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: tempat tetap, tidak disusun semula.
         <Suspense key={i} fallback={null}>

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rawak } from "../bahan";
-import type { Bukaan, Pembina, Warna } from "./pembina";
+import type { Bukaan, JenisTempat, Pembina, Warna } from "./pembina";
 
 export const PUTIH = "#e9e4d6";
 const ALUMINIUM = "#b9bdbb";
@@ -217,7 +217,16 @@ export function daun(
   }
 }
 
-export function kerusi(b: Pembina, x: number, z: number, y: number, putar: number, cat: Warna) {
+export function kerusi(
+  b: Pembina,
+  x: number,
+  z: number,
+  y: number,
+  putar: number,
+  cat: Warna,
+  jenis: JenisTempat = "duduk",
+) {
+  b.orang(jenis, x, y, z, putar);
   b.dalam(x, y, z, putar, () => {
     b.kotak("cat", [0.42, 0.04, 0.42], [0, 0.42, 0], cat);
     b.kotak("cat", [0.42, 0.44, 0.04], [0, 0.44, -0.2], cat, { putarX: -0.12 });
