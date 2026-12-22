@@ -1,6 +1,6 @@
 # Pelan R6: kawasan industri, stesen dan pinggir bandar
 
-Status: dalam kerja, cawangan `r6-industri` di atas `r5-bangunan` (belum dipush).
+Status: siap, menunggu semakan pemilik ([laporan](LAPORAN-R6.md)). Cawangan `r6-industri` di atas `r5-bangunan`, sudah dipush.
 
 ## Matlamat
 

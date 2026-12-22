@@ -1,6 +1,6 @@
 # R5: bangunan pusat bandar dan gudang
 
-**Status: sedang dibina** · Cabang `r5-bangunan` dari `ui-moden` (`ad898d8`) · Pelaksana: Claude · Semakan: pemilik
+**Status: siap, menunggu semakan pemilik ([laporan](LAPORAN-R5.md))** · Cabang `r5-bangunan` dari `ui-moden` (`ad898d8`) · Pelaksana: Claude · Semakan: pemilik
 
 Skop asal dalam [R2-dunia-sebenar.md](R2-dunia-sebenar.md). Tiada muat turun baharu: semua bangunan dibina daripada kod dan tekstur Poly Haven (CC0) yang sudah ada.
 
