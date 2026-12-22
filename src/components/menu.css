@@ -350,7 +350,7 @@
 }
 
 /* Potret: dunia di atas, papan di bawah dalam jangkauan ibu jari. */
-@media (orientation: portrait) and (max-width: 700px) {
+@media (max-aspect-ratio: 9 / 10) {
   .layar {
     padding-inline: 16px;
   }
@@ -358,7 +358,7 @@
     background: linear-gradient(rgba(8, 20, 17, 0.72), transparent 34%, transparent 46%, rgba(8, 20, 17, 0.8));
   }
   .menu {
-    grid-template: "jenama" 1fr "ralat" auto "papan" auto "kaki" auto / minmax(0, 1fr);
+    grid-template: "jenama" 1fr "ralat" auto "papan" auto "kaki" auto / minmax(0, 520px);
     align-content: stretch;
     gap: 12px;
     min-height: 100%;

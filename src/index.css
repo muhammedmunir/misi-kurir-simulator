@@ -213,7 +213,6 @@ button svg {
 }
 
 .touch-btn:disabled {
-  cursor: default;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   color: var(--color-text-muted);
@@ -308,11 +307,11 @@ button svg {
   justify-content: space-between;
   gap: 12px;
   position: sticky;
-  top: -16px;
+  top: calc(-1 * var(--atas, 16px));
   z-index: 1;
   background: var(--color-surface);
-  padding: 16px 0 12px;
-  margin: -16px 0 0;
+  padding: var(--atas, 16px) 0 12px;
+  margin: calc(-1 * var(--atas, 16px)) 0 0;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -431,6 +430,7 @@ button svg {
     align-items: center;
     width: min(100%, 720px);
     max-height: calc(100dvh - 4px);
+    --atas: 8px;
     padding-block: 8px max(8px, env(safe-area-inset-bottom));
     gap: 8px 20px;
   }
@@ -438,7 +438,6 @@ button svg {
   .wh-station > .wh-panel__head {
     grid-column: 1 / -1;
     padding-bottom: 6px;
-    margin: 0;
   }
 
   .wh-station > .wh-btn {
@@ -969,11 +968,12 @@ body:has(.wh-panel) .hud-bottom__task {
     width: min(calc(100% - 16px), 760px);
     max-height: calc(100dvh - 4px);
     gap: 4px;
+    --atas: 6px;
     padding-block: 6px max(6px, env(safe-area-inset-bottom));
   }
 
   .wh-panel[aria-label="Gudang: meja isihan"] .wh-panel__head {
-    padding-block: 0;
+    padding-block: 6px 0;
   }
 
   .wh-panel[aria-label="Gudang: meja isihan"] .wh-isihan .wh-list {
@@ -1005,6 +1005,7 @@ body:has(.wh-panel) .hud-bottom__task {
           [aria-label="Gudang: meja isihan"],
           [aria-labelledby="fuel-title"],
           [aria-label="Panel Serah Terima"],
+          [aria-label="Profil Kurier"],
           [aria-label="Stesen cas"],
           [aria-label="Stesen tukar bateri"]
         )

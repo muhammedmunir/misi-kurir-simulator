@@ -842,3 +842,10 @@ body:has(.online-room-bar) .nav-hud {
     background: var(--color-bg);
   }
 }
+
+/* Telefon sempit: jam turun ke baris kedua, jadi papan arah turun sekali. */
+@media (max-width: 379px) and (orientation: portrait) {
+  .nav-hud {
+    top: calc(78px + env(safe-area-inset-top));
+  }
+}
