@@ -77,14 +77,19 @@ export function rendah(bx: number, bz: number, x: number, z: number): number {
   return r;
 }
 
+/** Dua jalan masuk kawasan industri dan jalan penghubungnya di x = 240. */
+export function diJalanKilang(x: number, z: number, lebih = 0): boolean {
+  const s = SEPARUH_JALAN_KILANG + lebih;
+  const [za, zb] = [Math.min(...INDUSTRIAL_ACCESS_Z), Math.max(...INDUSTRIAL_ACCESS_Z)];
+  if (x < TEPI_BANDAR) return false;
+  return INDUSTRIAL_ACCESS_Z.some((l) => Math.abs(z - l) < s) || (Math.abs(x - 240) < s && z > za && z < zb);
+}
+
 /** Ketinggian permukaan yang dilukis di bawah kaki dan tayar. */
 export function tinggiPermukaan(x: number, z: number): number {
   const { center, width, depth } = WAREHOUSE;
   if (Math.abs(x - center.x) < width / 2 && Math.abs(z - center.z) < depth / 2) return 0.06;
-  if (x > TEPI_BANDAR) {
-    const jalan = INDUSTRIAL_ACCESS_Z.some((l) => Math.abs(z - l) < SEPARUH_JALAN_KILANG);
-    return jalan || Math.abs(x - 240) < SEPARUH_JALAN_KILANG ? Y.aspal : Y.lot;
-  }
+  if (x > TEPI_BANDAR) return diJalanKilang(x, z) ? Y.aspal : Y.lot;
   const had = 7 * 20;
   const pusat = (v: number) => Math.max(-had, Math.min(had, Math.floor(v / 40) * 40 + 20));
   const [bx, bz] = [pusat(x), pusat(z)];
@@ -283,7 +288,7 @@ export function buatPetaTanah(): Uint8Array {
       if (Math.max(Math.abs(x), Math.abs(z)) < TEPI_BANDAR + 0.1) {
         const pusat = (v: number) => Math.max(-140, Math.min(140, Math.floor(v / 40) * 40 + 20));
         if (jarakBlok(x - pusat(x), z - pusat(z)) > -LEBAR_KAKI_LIMA - 0.1) continue;
-      } else if (x > 0 && INDUSTRIAL_ACCESS_Z.some((l) => Math.abs(z - l) < SEPARUH_JALAN_KILANG + 0.7)) continue;
+      } else if (diJalanKilang(x, z, 0.7)) continue;
       // Rumput pendek di laman, lebih panjang di tanah lapang dan di luar bandar.
       const luar = Math.max(Math.abs(x), Math.abs(z)) > TEPI_BANDAR;
       const b = 0.4 + 0.16 * Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.27) + (luar ? 0.28 : 0);

@@ -214,7 +214,9 @@ function surau(b: Pembina, benih: number): Papan[] {
   });
   for (const x of [-2.6, 2.6]) b.kotak("lampu", [0.34, 0.12, 0.34], [x, h - 0.3, 2.3], "#fff1d8");
   for (const s of [-1, 1]) pasu(b, s * 4.6, 3.3, 0.14, benih + s, 1.4);
-  return [{ x: 0, y: 2.74, z: depan + 0.16, w: 2.6, h: 0.4 }];
+  // Papan nama merentang dua tiang anjung supaya tidak terlindung.
+  b.kotak("kemas", [3.1, 0.56, 0.07], [0, 2.62, 3.05], "aksen");
+  return [{ x: 0, y: 2.7, z: 3.1, w: 2.8, h: 0.42 }];
 }
 
 /** Buaian dan gelongsor di atas tanah berpasir. */

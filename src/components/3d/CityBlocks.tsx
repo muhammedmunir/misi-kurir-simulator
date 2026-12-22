@@ -23,8 +23,9 @@ function withoutGround(data: typeof cityBatches): typeof cityBatches {
   };
 }
 const drawn = RUPA_BAHARU ? withoutGround(cityBatches) : cityBatches;
+// Lot pinggir bandar dalam rupa baharu membawa papan namanya sendiri.
 const storefronts = neighbourhoods.flatMap(([x, z, kind]) =>
-  kind === "gerai" || kind === "kedai"
+  !RUPA_BAHARU && (kind === "gerai" || kind === "kedai")
     ? [{ x, z, d: 6.12, rotY: 0, sign: kind === "gerai" ? "Gerai Minuman" : "Kedai Runcit" }]
     : [],
 );
@@ -85,7 +86,7 @@ export function CityBlocks() {
   return (
     <>
       <PlacementModels data={drawn} />
-      {(!RUPA_BAHARU || storefronts.some((s) => s.sign === "Kedai Runcit")) && <ShopSigns text="Kedai Runcit" />}
+      {!RUPA_BAHARU && <ShopSigns text="Kedai Runcit" />}
       <ShopSigns text="Gerai Minuman" />
     </>
   );

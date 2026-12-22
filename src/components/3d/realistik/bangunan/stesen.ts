@@ -43,9 +43,11 @@ function tong(b: Pembina, x: number, z: number, cat: string) {
 }
 
 function papanTiang(b: Pembina, x: number, z: number, bawah: number, w: number, h: number, cat: string, jalur: string) {
-  b.kotak("konkrit", [0.6, 0.3, 0.5], [x, 0, z], SIMEN);
-  for (const s of [-1, 1])
-    b.kotak("besi", [0.13, bawah + h - 0.1, 0.13], [x + s * (w / 2 - 0.2), 0.2, z - 0.06], GELAP);
+  for (const s of [-1, 1]) {
+    const tx = x + s * (w / 2 - 0.2);
+    b.kotak("konkrit", [0.46, 0.3, 0.46], [tx, 0, z - 0.06], SIMEN);
+    b.kotak("besi", [0.13, bawah + h - 0.1, 0.13], [tx, 0.2, z - 0.06], GELAP);
+  }
   b.kotak("cat", [w, h, 0.2], [x, bawah, z], cat);
   for (const y of [bawah - 0.07, bawah + h]) b.kotak("cat", [w + 0.1, 0.08, 0.28], [x, y, z], jalur);
 }
@@ -54,8 +56,8 @@ function papanTiang(b: Pembina, x: number, z: number, bawah: number, w: number, 
 function pam(b: Pembina): Papan[] {
   b.kotak("konkrit", [14, 0.08, 12], [0, 0, 0], SIMEN);
   if (b.dekat) {
-    for (const x of [-3.5, 0, 3.5]) b.kotak("cat", [0.025, 0.004, 12], [x, 0.08, 0], "#6d6b63");
-    for (const z of [-3, 0, 3]) b.kotak("cat", [14, 0.004, 0.025], [0, 0.08, z], "#6d6b63");
+    for (const x of [-3.5, 0, 3.5]) b.kotak("cat", [0.045, 0.004, 12], [x, 0.08, 0], "#8d8a80");
+    for (const z of [-3, 0, 3]) b.kotak("cat", [14, 0.004, 0.045], [0, 0.08, z], "#8d8a80");
     // Tompok minyak di laluan pam dan penutup tangki bawah tanah.
     for (const [x, z, r] of [
       [-3.2, 0.6, 0.42],

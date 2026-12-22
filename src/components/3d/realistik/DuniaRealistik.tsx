@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
 import { setWindowNight } from "../merged-model";
+import { neighbourhoods } from "../neighbourhood";
 import { playerState } from "../player/world-state";
 import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
@@ -48,6 +49,15 @@ const LAMPU_KERJA = [
   ...INDUSTRIAL_ZONES.flatMap(({ lot }) =>
     lot ? [-6, 6].map((x) => ({ x: lot.x + x, z: lot.z - 8.5, rotY: Math.PI, warna: "#ffe3bd", kuat: 0.7 })) : [],
   ),
+  // Gerai, kedai dan surau di pinggir bandar, serta depot kontena.
+  ...neighbourhoods
+    .filter(([, , jenis]) => jenis === "gerai" || jenis === "kedai" || jenis === "surau")
+    .map(([x, z]) => ({ x, z: z + 1.5, rotY: 0, warna: "#ffe3bd", kuat: 0.55 })),
+  ...[
+    [184, -10],
+    [200, -8],
+    [200, -26],
+  ].map(([x, z]) => ({ x, z, rotY: 0, warna: "#ffe3bd", kuat: 0.7 })),
 ];
 
 function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {

@@ -1,4 +1,5 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
+import { INDUSTRIAL_ACCESS_Z } from "@/world/industrial";
 import { describe, expect, it } from "vitest";
 import { PUSAT_BLOK } from "./jalan";
 import { TEPI_BANDAR, Y, bacaPeta, buatPetaTanah, pokokTepiJalan, tinggiBentuk, tinggiPermukaan } from "./peta-tanah";
@@ -12,6 +13,15 @@ describe("tanah realistik", () => {
         for (const sisi of [-5.6, -4, 0, 4, 5.6]) {
           expect(bacaPeta(peta, v + sisi, s, 2), `${v + sisi}, ${s}`).toBeLessThan(0.12);
         }
+  });
+
+  it("tiada rumput di jalan kilang dan jalan penghubungnya", () => {
+    const semak = (x: number, z: number) => expect(bacaPeta(peta, x, z, 2), `${x}, ${z}`).toBeLessThan(0.12);
+    for (const sisi of [-6, -3, 0, 3, 6]) {
+      for (const z of INDUSTRIAL_ACCESS_Z) for (let x = 178; x < 290; x += 1.7) semak(x, z + sisi);
+      for (let z = -120; z <= -40; z += 1.7) semak(240 + sisi, z);
+    }
+    expect(bacaPeta(peta, 240, -20, 2)).toBeGreaterThan(0.2);
   });
 
   it("jalan rendah, kaki lima tinggi dan lot hampir rata", () => {

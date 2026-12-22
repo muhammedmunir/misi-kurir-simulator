@@ -66,7 +66,15 @@ const WARNA_LANGIT = `
   uniform sampler2D petaA, petaB, petaMendung;
   uniform float putarA, putarB, campur, mendung, terang, siang, cakera, padatUfuk;
   uniform vec3 tinta, arah, sinar, kabus;
-  vec3 baca(sampler2D p, float u, float v){ vec3 s = pow(textureLod(p, vec2(u, v), 0.0).rgb, vec3(2.2)); return 2.0 * s / max(1.0 - s, vec3(0.02)); }
+  vec3 baca(sampler2D p, float u, float v){
+    // Kawasan licin dibaca daripada peta kabur dan dibintik: blok JPEG 8-bit tidak lagi menjadi jalur pada waktu malam.
+    vec3 tajam = textureLod(p, vec2(u, v), 0.0).rgb, kabur = textureLod(p, vec2(u, v), 4.0).rgb;
+    vec3 beza = abs(tajam - kabur);
+    float bintik = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
+    vec3 s = mix(kabur, tajam, smoothstep(0.012, 0.035, max(beza.r, max(beza.g, beza.b)))) + bintik * 0.004;
+    s = pow(max(s, 0.0), vec3(2.2));
+    return 2.0 * s / max(1.0 - s, vec3(0.02));
+  }
   vec3 langit(vec3 d){
     float u = atan(d.z, d.x);
     // Peta memegang 1084 daripada 2048 baris; tampal ke bawah ufuk.
@@ -124,8 +132,6 @@ export class Cahaya {
       const t = pemuat.load(assetUrl(`aset/langit/langit-${n}.jpg`));
       t.colorSpace = THREE.NoColorSpace;
       t.wrapS = THREE.RepeatWrapping;
-      t.generateMipmaps = false;
-      t.minFilter = THREE.LinearFilter;
       this.peta[n] = t;
     }
     const u = {
