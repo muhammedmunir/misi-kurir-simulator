@@ -27,6 +27,13 @@ describe("kualiti automatik", () => {
     expect(p.aras).toBe(2);
   });
 
+  it("mengesan bingkai terlepas pada skrin 60 Hz walaupun mediannya 16.7 ms", () => {
+    const p = new PengawalMutu(2);
+    let n = 0;
+    main(p, 10, (a) => (a === 2 && ++n % 5 < 2 ? 33.3 : 16.7));
+    expect(p.aras).toBe(3);
+  });
+
   it("tidak turun kerana satu sentakan atau tab yang tersembunyi", () => {
     const p = new PengawalMutu(0);
     let n = 0;

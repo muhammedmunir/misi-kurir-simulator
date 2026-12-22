@@ -349,7 +349,7 @@ export function buatJalan(): Jalan {
         riak += normalize(dl + 0.001) * sin((gel - umur * 0.5) * 60.0) * smoothstep(0.08, 0.0, abs(gel - umur * 0.5)) * (1.0 - umur) * 0.03 * hujan;
       }
       normal = normalize(mix(normal, nd, topengLopak * 0.97));`,
-    pancar: `if (basah > 0.0) {
+    pancar: `if (max(topengLopak, topengLembap) > 0.004) {
       vec4 q = matriksPantul * vec4(vW, 1.0); vec2 uvP = q.xy / q.w;
       float kos = clamp(dot(normalize(vViewPosition), nd), 0.0, 1.0);
       float fres = 0.025 + 0.975 * pow(1.0 - kos, 5.0);

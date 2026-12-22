@@ -12,6 +12,10 @@ export class N8AOPass extends Pass {
     halfRes: boolean;
     depthAwareUpsampling: boolean;
     screenSpaceRadius: boolean;
+    depthMips?: boolean;
+    depthBufferType: number;
   };
+  depthMipsSupported: boolean;
+  configureAOPass(depthBufferType: number, ortho: boolean): void;
   setQualityMode(mode: "Performance" | "Low" | "Medium" | "High" | "Ultra"): void;
 }

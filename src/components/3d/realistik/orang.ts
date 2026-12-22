@@ -88,8 +88,78 @@ const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
 const pecahan = (x: number) => x - Math.floor(x);
 
+/** Dunia dilukis lebih kecil daripada skrin lalu GPU memilih mip yang terlalu kabur; pincang ini memulangkannya. */
+const PINCANG = "-0.7";
+
+/** Pudar bertitik: tiada shader lut sinar yang perlu dipautkan semula setiap kali orang muncul atau pergi. */
+const PUDAR = `if (opacity < 0.996 && opacity < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+`;
+
+/** Kulit, rambut dan pakaian kekal tajam dari sudut condong. Bahan dikongsi, jadi ia ditanda sekali sahaja. */
+function tajamkan(b: THREE.MeshStandardMaterial, pudar = false) {
+  if (b.userData.tajam) return;
+  b.userData.tajam = true;
+  for (const t of [b.map, b.normalMap])
+    if (t && t.anisotropy < 8) {
+      t.anisotropy = 8;
+      t.needsUpdate = true;
+    }
+  b.onBeforeCompile = (p) => {
+    p.fragmentShader = p.fragmentShader.replace(
+      "#include <map_fragment>",
+      `${pudar ? PUDAR : ""}#ifdef USE_MAP
+        diffuseColor *= texture2D(map, vMapUv, ${PINCANG});
+      #endif`,
+    );
+  };
+  b.customProgramCacheKey = () => `watak-tajam-${pudar}`;
+}
+
+/** Bilangan mimik bagi setiap jenis bahan dalam `public/aset/orang`; setiap satu memerlukan shader sendiri. */
+export const VARIAN_WATAK = { badan: [0, 4], kepala: [0, 2, 8], rambut: [0, 1, 2, 3, 7] } as const;
+
+/**
+ * Tidak pernah dilukis: shader orang yang modelnya tiba selepas tirai dibuka disusun awal melalui contoh ini.
+ * Memautkan satu shader semasa bermain menyekat GPU kira-kira 200 ms.
+ */
+export function contohWatak(): THREE.Object3D {
+  const kumpulan = new THREE.Group();
+  const peta = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
+  const warna = peta.clone();
+  warna.colorSpace = THREE.SRGBColorSpace;
+  for (const [jenis, senarai] of Object.entries(VARIAN_WATAK)) {
+    const rambut = jenis === "rambut";
+    const bahan = new THREE.MeshStandardMaterial({
+      map: warna,
+      ...(rambut
+        ? { alphaTest: 0.4, side: THREE.DoubleSide }
+        : { normalMap: peta, roughnessMap: peta, metalnessMap: peta }),
+    });
+    tajamkan(bahan, true);
+    for (const mimik of senarai) {
+      const g = new THREE.BufferGeometry();
+      const tambah = (n: string, saiz: number) =>
+        g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(saiz * 3), saiz));
+      tambah("position", 3);
+      tambah("normal", 3);
+      tambah("uv", 2);
+      tambah("skinIndex", 4);
+      tambah("skinWeight", 4);
+      if (mimik)
+        g.morphAttributes.position = Array.from(
+          { length: mimik },
+          () => new THREE.BufferAttribute(new Float32Array(9), 3),
+        );
+      const m = new THREE.SkinnedMesh(g, bahan);
+      m.castShadow = m.receiveShadow = true;
+      kumpulan.add(m);
+    }
+  }
+  return kumpulan;
+}
+
 /** Warna kain mengikut topeng dalam alfa tekstur (1 = asal, 0.25 = kain seragam). */
-function bahanSeragam(asal: THREE.MeshStandardMaterial, warna: WarnaSeragam) {
+function bahanSeragam(asal: THREE.MeshStandardMaterial, warna: WarnaSeragam, pudar: boolean) {
   const b = asal.clone();
   // Sedikit kelabu supaya kain kelihatan seperti dicelup, bukan plastik.
   const kain = { value: new THREE.Color(SERAGAM[warna]).lerp(new THREE.Color(0x39414a), 0.22) };
@@ -100,13 +170,19 @@ function bahanSeragam(asal: THREE.MeshStandardMaterial, warna: WarnaSeragam) {
       .replace("#include <common>", "#include <common>\nuniform vec3 warnaKain;")
       .replace(
         "#include <map_fragment>",
-        `vec4 kain = texture2D(map, vMapUv);
+        `${pudar ? PUDAR : ""}vec4 kain = texture2D(map, vMapUv, ${PINCANG});
       float topeng = clamp((1.0 - kain.a) / 0.749, 0.0, 1.0);
       float cahayaKain = dot(kain.rgb, vec3(0.2126, 0.7152, 0.0722)) / ${terang};
+      // Tenunan kain: hilang sendiri apabila benang lebih kecil daripada piksel.
+      vec2 benang = vMapUv * vec2(620.0, 620.0);
+      vec2 lebar = fwidth(benang);
+      float nampak = topeng * (1.0 - smoothstep(0.25, 0.7, max(lebar.x, lebar.y)));
+      vec2 tenun = sin(benang * 6.2831853);
+      cahayaKain *= 1.0 + 0.09 * nampak * tenun.x * tenun.y;
       diffuseColor.rgb *= mix(kain.rgb, warnaKain * cahayaKain, topeng);`,
       );
   };
-  b.customProgramCacheKey = () => `seragam-${terang}`;
+  b.customProgramCacheKey = () => `seragam-${terang}-${pudar}`;
   return b;
 }
 
@@ -185,10 +261,15 @@ export class Watak {
       this.kulit.push(m);
       m.boundingSphere = kotak;
       const bahan = m.material as THREE.MeshStandardMaterial;
-      if (bahan.userData.kain && pilihan.warna) m.material = bahanSeragam(bahan, pilihan.warna);
-      else if (pilihan.lutsinar) m.material = bahan.clone();
-      // Rambut dua muka yang memudar: tanpa ini three menyusun semula bahan dua kali setiap bingkai.
-      (m.material as THREE.Material).forceSinglePass = true;
+      tajamkan(bahan);
+      if (bahan.userData.kain && pilihan.warna) m.material = bahanSeragam(bahan, pilihan.warna, this.lutsinar);
+      else if (pilihan.lutsinar) {
+        // Klon tidak membawa `onBeforeCompile`.
+        const klon = bahan.clone();
+        klon.userData.tajam = false;
+        tajamkan(klon, true);
+        m.material = klon;
+      }
       if (m.material !== bahan) this.bahanSendiri.push(m.material as THREE.Material);
       if (m.morphTargetInfluences && m.morphTargetDictionary)
         this.muka.push({ influences: m.morphTargetInfluences, dict: m.morphTargetDictionary });
@@ -541,14 +622,7 @@ export class Watak {
 
   kelegapan(nilai: number) {
     if (!this.lutsinar) return;
-    for (const m of this.kulit) {
-      const b = m.material as THREE.Material;
-      b.opacity = nilai;
-      if (b.transparent !== nilai < 1) {
-        b.transparent = nilai < 1;
-        b.needsUpdate = true;
-      }
-    }
+    for (const m of this.kulit) (m.material as THREE.Material).opacity = nilai;
   }
 
   bayang(ada: boolean) {

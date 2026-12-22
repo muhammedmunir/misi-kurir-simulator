@@ -215,7 +215,14 @@ export class Jenis {
     this.semua = tapak;
     const { warna, normal, lebar, tinggi } = this.gambar;
     const g = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
-    const bahan = suntik(new THREE.MeshStandardMaterial({ map: warna.texture, alphaTest: 0.4, roughness: 1 }), {
+    // Dua muka: separuh gambar dicerminkan dalam shader, dan cermin itu membalikkan arah segi tiganya.
+    const asas = new THREE.MeshStandardMaterial({
+      map: warna.texture,
+      alphaTest: 0.4,
+      roughness: 1,
+      side: THREE.DoubleSide,
+    });
+    const bahan = suntik(asas, {
       seragam: { petaNormal: { value: normal.texture } },
       bucuAtas: "varying float vPudar; varying vec2 vTeks; varying vec3 vKanan, vKe; varying float vAcak;",
       bucu: `{ vec3 c = instanceMatrix[3].xyz; vec2 d = normalize(cameraPosition.xz - c.xz + 0.0001);

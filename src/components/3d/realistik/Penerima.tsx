@@ -68,7 +68,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
   const kumpulan = useRef<THREE.Group>(null);
   const kotak = useRef<THREE.Group>(null);
   const w = useMemo(() => new Watak(orang.scene, gerak, { lutsinar: true }), [orang, gerak]);
-  useSediaShader(w.akar, { varian: [() => w.kelegapan(0.5), () => w.kelegapan(1)] });
+  useSediaShader(w.akar);
   const wangRef = useMemo(() => {
     const m = new THREE.Mesh(wang, bahanWang);
     m.visible = false;

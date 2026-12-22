@@ -48,7 +48,7 @@ export const ARAS: readonly Aras[] = [
     bloom: true,
   },
   {
-    skala: 0.58,
+    skala: 0.62,
     bayang: 1024,
     bayangSetiap: 2,
     jauhSetiap: 16,
@@ -70,10 +70,15 @@ export function arasMula(pelukis: string): number {
 export const JULAT = { low: [2, 3], medium: [0, 3], high: [0, 1] } as const;
 
 const TETINGKAP = 40;
-/** Median melebihi ini bermakna 50 FPS tidak dicapai. */
-const LAMBAT = 20;
+/**
+ * Purata, bukan median: pada skrin 60 Hz GPU yang mengambil 20 ms memberi bingkai 16.7 dan 33.3 ms berselang-seli,
+ * dan mediannya kekal 16.7 walaupun gerakan jelas tersentak.
+ */
+const LAMBAT = 18.2;
 /** Skrin 60 Hz memberi 16.7 ms walaupun GPU lapang, jadi naik hanya dicuba sekali-sekala. */
 const LAPANG = 17.2;
+/** Bingkai terlambat yang diabaikan dalam setiap tetingkap: muatan sekali-sekala, bukan GPU yang sesak. */
+const ABAI = 3;
 const SELANG_CUBA = 25_000;
 
 export class PengawalMutu {
@@ -107,9 +112,10 @@ export class PengawalMutu {
       return false;
     }
     if (this.sampel.push(ms) < TETINGKAP) return false;
-    const median = this.sampel.sort((a, b) => a - b)[TETINGKAP >> 1];
+    const biasa = this.sampel.sort((a, b) => a - b).slice(0, -ABAI);
+    const purata = biasa.reduce((a, b) => a + b) / biasa.length;
     this.sampel.length = 0;
-    if (median > LAMBAT) {
+    if (purata > LAMBAT) {
       this.lapangSejak = Number.NaN;
       if (++this.lambat < 2 || this.aras >= this.julat[1]) return false;
       this.lambat = 0;
@@ -118,7 +124,7 @@ export class PengawalMutu {
       return true;
     }
     this.lambat = 0;
-    if (median > LAPANG) this.lapangSejak = Number.NaN;
+    if (purata > LAPANG) this.lapangSejak = Number.NaN;
     else if (Number.isNaN(this.lapangSejak)) this.lapangSejak = kini;
     else if (this.aras > this.siling && kini - this.lapangSejak > SELANG_CUBA) {
       this.lapangSejak = Number.NaN;

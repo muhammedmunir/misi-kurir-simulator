@@ -44,7 +44,7 @@ export default function WatakKurier(p: Prop) {
     () => new Watak(orang.scene, gerak, { warna, lutsinar, tanpaBayang: noShadow }),
     [orang, gerak, warna, lutsinar, noShadow],
   );
-  useSediaShader(w.akar, lutsinar ? { varian: [() => w.kelegapan(0.5), () => w.kelegapan(1)] } : {});
+  useSediaShader(w.akar);
   const klip = useRef<Clip>("idle");
   const selesai = useRef(Number.NEGATIVE_INFINITY);
   useEffect(() => {

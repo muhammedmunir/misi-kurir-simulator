@@ -7,18 +7,84 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { N8AOPass } from "./vendor/n8ao";
 
+/**
+ * Pembesaran peka tepi: AMD FidelityFX Super Resolution 1.0 (EASU), lesen MIT, hak cipta 2021 Advanced Micro Devices.
+ * Dua belas sampel ditimbang sepanjang arah tepi, jadi garis muka, rambut dan bumbung kekal tajam pada skala rendah.
+ */
+const BESAR = `
+  void arahTepi(inout vec2 dir, inout float len, float w, float a, float b, float c, float d, float e){
+    float dx = d - b, dy = e - a;
+    float lx = clamp(abs(dx) / max(max(abs(d - c), abs(c - b)), 1e-5), 0.0, 1.0);
+    float ly = clamp(abs(dy) / max(max(abs(e - c), abs(c - a)), 1e-5), 0.0, 1.0);
+    dir += vec2(dx, dy) * w; len += (lx * lx + ly * ly) * w;
+  }
+  void sentuh(inout vec4 jumlah, vec2 o, vec2 dir, vec2 len, float lob, float clp, vec3 c){
+    vec2 v = vec2(dot(o, dir), dot(o, vec2(-dir.y, dir.x))) * len;
+    float d = min(dot(v, v), clp);
+    float wb = 0.4 * d - 1.0, wa = lob * d - 1.0;
+    float w = (1.5625 * wb * wb - 0.5625) * wa * wa;
+    jumlah += vec4(c * w, w);
+  }
+  float terang(vec3 c){ return c.b * 0.5 + c.r * 0.5 + c.g; }
+  vec3 ambil(ivec2 p, ivec2 had){ return texelFetch(tDiffuse, clamp(p, ivec2(0), had), 0).rgb; }
+  vec3 besarkan(vec2 uv){
+    ivec2 had = ivec2(asal) - 1;
+    vec2 pp = uv * asal - 0.5; ivec2 q = ivec2(floor(pp)); pp -= floor(pp);
+    vec3 b = ambil(q + ivec2(0, -1), had), c = ambil(q + ivec2(1, -1), had);
+    vec3 e = ambil(q + ivec2(-1, 0), had), f = ambil(q, had), g = ambil(q + ivec2(1, 0), had), h = ambil(q + ivec2(2, 0), had);
+    vec3 i = ambil(q + ivec2(-1, 1), had), j = ambil(q + ivec2(0, 1), had), k = ambil(q + ivec2(1, 1), had), l = ambil(q + ivec2(2, 1), had);
+    vec3 n = ambil(q + ivec2(0, 2), had), o = ambil(q + ivec2(1, 2), had);
+    float bL = terang(b), cL = terang(c), eL = terang(e), fL = terang(f), gL = terang(g), hL = terang(h);
+    float iL = terang(i), jL = terang(j), kL = terang(k), lL = terang(l), nL = terang(n), oL = terang(o);
+    vec2 dir = vec2(0.0); float len = 0.0;
+    arahTepi(dir, len, (1.0 - pp.x) * (1.0 - pp.y), bL, eL, fL, gL, jL);
+    arahTepi(dir, len, pp.x * (1.0 - pp.y), cL, fL, gL, hL, kL);
+    arahTepi(dir, len, (1.0 - pp.x) * pp.y, fL, iL, jL, kL, nL);
+    arahTepi(dir, len, pp.x * pp.y, gL, jL, kL, lL, oL);
+    float r = dot(dir, dir);
+    dir = r < 3.0517578e-5 ? vec2(1.0, 0.0) : dir / sqrt(r);
+    len *= 0.5; len *= len;
+    float regang = 1.0 / max(abs(dir.x), abs(dir.y));
+    vec2 len2 = vec2(1.0 + (regang - 1.0) * len, 1.0 - 0.5 * len);
+    float lob = 0.5 - 0.29 * len, clp = 1.0 / lob;
+    vec4 t = vec4(0.0);
+    sentuh(t, vec2(0.0, -1.0) - pp, dir, len2, lob, clp, b); sentuh(t, vec2(1.0, -1.0) - pp, dir, len2, lob, clp, c);
+    sentuh(t, vec2(-1.0, 1.0) - pp, dir, len2, lob, clp, i); sentuh(t, vec2(0.0, 1.0) - pp, dir, len2, lob, clp, j);
+    sentuh(t, vec2(0.0, 0.0) - pp, dir, len2, lob, clp, f); sentuh(t, vec2(-1.0, 0.0) - pp, dir, len2, lob, clp, e);
+    sentuh(t, vec2(1.0, 1.0) - pp, dir, len2, lob, clp, k); sentuh(t, vec2(2.0, 1.0) - pp, dir, len2, lob, clp, l);
+    sentuh(t, vec2(2.0, 0.0) - pp, dir, len2, lob, clp, h); sentuh(t, vec2(1.0, 0.0) - pp, dir, len2, lob, clp, g);
+    sentuh(t, vec2(1.0, 2.0) - pp, dir, len2, lob, clp, o); sentuh(t, vec2(0.0, 2.0) - pp, dir, len2, lob, clp, n);
+    vec3 rendah = min(min(f, g), min(j, k)), tinggi = max(max(f, g), max(j, k));
+    vec3 hasil = clamp(t.rgb / t.w, rendah, tinggi);
+    // Penajaman dihadkan pada julat jiran supaya tepi tidak bercahaya.
+    vec3 purata = (mix(mix(f, g, pp.x), mix(j, k, pp.x), pp.y) * 2.0 + (b + c + e + h + i + l + n + o) * 0.25) * 0.25;
+    vec3 lebih = (tinggi - rendah) * 0.12;
+    return clamp(hasil + (hasil - purata) * tajam, rendah - lebih, tinggi + lebih);
+  }`;
+
 /** Gred warna akhir: bayang sedikit biru, sorotan hangat, vignet dan butiran halus. */
 const Gred = {
-  uniforms: { tDiffuse: { value: null }, masa: { value: 0 }, saiz: { value: new THREE.Vector2(1, 1) } },
+  uniforms: {
+    tDiffuse: { value: null },
+    masa: { value: 0 },
+    saiz: { value: new THREE.Vector2(1, 1) },
+    asal: { value: new THREE.Vector2(1, 1) },
+    tajam: { value: 0.55 },
+  },
   vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float masa; uniform vec2 saiz; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float masa; uniform vec2 saiz; uniform vec2 asal; uniform float tajam; varying vec2 vUv;
+    ${BESAR}
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
-      vec2 px = 1.0 / saiz;
-      vec3 k = (texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb
-        + texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb) * 0.25;
-      c += (c - k) * 0.18;
+      vec3 c;
+      if (asal.x < saiz.x - 0.5) c = besarkan(vUv);
+      else {
+        c = texture2D(tDiffuse, vUv).rgb;
+        vec2 px = 1.0 / saiz;
+        vec3 k = (texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb
+          + texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb) * 0.25;
+        c += (c - k) * 0.18;
+      }
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, 1.14);
       c += mix(vec3(-0.006, 0.002, 0.016), vec3(0.02, 0.006, -0.014), smoothstep(0.1, 0.75, l));
@@ -49,27 +115,42 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
   const smaa = new SMAAPass(s.x, s.y);
   const gred = new ShaderPass(Gred);
   gred.uniforms.saiz.value.copy(s);
+  gred.uniforms.asal.value.copy(s);
+  let skala = 1;
   // Tanpa AO, dunia dilukis terus oleh hantaran biasa.
   const terus = new RenderPass(scene, camera);
   terus.enabled = false;
   for (const p of [terus, ao, bloom, new OutputPass(), smaa, gred]) komposer.addPass(p);
   return {
     komposer,
-    mutu({ ao: adaAo, bloom: adaBloom }: { ao: boolean; bloom: boolean }) {
+    mutu({ ao: adaAo, bloom: adaBloom, skala: baharu }: { ao: boolean; bloom: boolean; skala: number }) {
+      skala = baharu;
       ao.enabled = adaAo;
       terus.enabled = !adaAo;
       bloom.enabled = adaBloom;
     },
     lukis(masa: number, malam: number) {
       renderer.getDrawingBufferSize(s);
-      if (s.x !== gred.uniforms.saiz.value.x || s.y !== gred.uniforms.saiz.value.y) {
+      gred.uniforms.saiz.value.copy(s);
+      s.multiplyScalar(skala).round();
+      const { asal } = gred.uniforms;
+      if (!s.equals(asal.value)) {
         komposer.setSize(s.x, s.y);
-        gred.uniforms.saiz.value.copy(s);
+        asal.value.copy(s);
       }
       bloom.strength = 0.2 + 0.22 * malam;
       bloom.threshold = 1.25 - 0.55 * malam;
       gred.uniforms.masa.value = masa % 10;
       komposer.render();
+    },
+    /** Mesh skrin penuh AO, untuk menyusun shadernya sebelum kualiti dinaikkan. */
+    meshAo(): THREE.Object3D {
+      // Hantaran pertama menukar shader ini apabila GPU menyokong mip kedalaman; tetapkan sekarang.
+      ao.depthMipsSupported = Boolean(ao.configuration.depthMips) && renderer.extensions.has("EXT_color_buffer_float");
+      ao.configureAOPass(ao.configuration.depthBufferType, false);
+      const o = new THREE.Object3D();
+      for (const q of Object.values(ao) as { _mesh?: THREE.Mesh }[]) if (q?._mesh) o.add(q._mesh.clone());
+      return o;
     },
     /** Lukis semua hantaran tanpa dunia, supaya shadernya siap sebelum bingkai pertama. */
     panaskan() {

@@ -9,18 +9,8 @@ export const sasaranLukis: { current: THREE.WebGLRenderTarget | null } = { curre
 
 const bingkai = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
-/** `varian` menukar keadaan bahan (contohnya lut sinar) yang memerlukan shader tersendiri. */
-async function sediakan(
-  gl: THREE.WebGLRenderer,
-  scene: THREE.Scene,
-  camera: THREE.Camera,
-  objek: THREE.Object3D,
-  varian: readonly (() => void)[],
-) {
-  for (const ubah of varian.length ? varian : [() => {}]) {
-    ubah();
-    await susunShader(gl, objek, camera, scene, sasaranLukis.current);
-  }
+async function sediakan(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objek: THREE.Object3D) {
+  await susunShader(gl, objek, camera, scene, sasaranLukis.current);
   for (const t of teksturDalam(objek)) {
     gl.initTexture(t);
     await bingkai();
@@ -51,10 +41,7 @@ export async function hantarTekstur(gl: THREE.WebGLRenderer, objek: THREE.Object
 }
 
 /** Sorokkan `objek` sehingga shadernya siap. Semasa tirai masih ditutup, penyusunan tirai sudah meliputinya. */
-export function useSediaShader(
-  objek: THREE.Object3D,
-  { varian = [], tambahan }: { varian?: readonly (() => void)[]; tambahan?: () => THREE.Object3D } = {},
-) {
+export function useSediaShader(objek: THREE.Object3D, { tambahan }: { tambahan?: () => THREE.Object3D } = {}) {
   const { gl, scene } = useThree();
   const camera = useThree((s) => s.camera);
   // biome-ignore lint/correctness/useExhaustiveDependencies: hanya model baharu memerlukan penyediaan baharu.
@@ -65,8 +52,8 @@ export function useSediaShader(
     const siap = () => {
       if (hidup) objek.visible = true;
     };
-    const semua = [sediakan(gl, scene as THREE.Scene, camera, objek, varian)];
-    if (tambahan) semua.push(sediakan(gl, scene as THREE.Scene, camera, tambahan(), []));
+    const semua = [sediakan(gl, scene as THREE.Scene, camera, objek)];
+    if (tambahan) semua.push(sediakan(gl, scene as THREE.Scene, camera, tambahan()));
     Promise.all(semua).then(siap, siap);
     return () => {
       hidup = false;

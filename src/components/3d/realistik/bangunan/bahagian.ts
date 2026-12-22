@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rawak } from "../bahan";
 import type { Bukaan, Pembina, Warna } from "./pembina";
 
@@ -239,6 +240,9 @@ export function meja(b: Pembina, x: number, z: number, y: number) {
     b.tiang("cat", 0.04, 0.1, [x + dx, y + 0.755, z + dz], c, 10);
 }
 
+/** Bola kecil berindeks: 42 bucu, bukan 240 seperti `IcosahedronGeometry`. */
+const buah = mergeVertices(new THREE.IcosahedronGeometry(1, 1).deleteAttribute("uv"));
+
 /** Peti buah atau sayur yang condong ke arah pembeli. */
 export function petiBuah(b: Pembina, x: number, z: number, y: number, cat: string, benih: number) {
   const r = rawak(benih);
@@ -256,13 +260,12 @@ export function petiBuah(b: Pembina, x: number, z: number, y: number, cat: strin
     for (let j = 0; j < 3; j++) {
       const jejari = 0.064 + r() * 0.012;
       const dz = (j - 1) * 0.13;
-      b.tambah(
+      b.salin(
         "cat",
-        new THREE.IcosahedronGeometry(jejari, 1).translate(
-          x + (i - 2) * 0.115 + r() * 0.02,
-          y + 0.1 - dz * 0.22 + r() * 0.03,
-          z + dz,
-        ),
+        buah,
+        new THREE.Matrix4()
+          .makeScale(jejari, jejari, jejari)
+          .setPosition(x + (i - 2) * 0.115 + r() * 0.02, y + 0.1 - dz * 0.22 + r() * 0.03, z + dz),
         `#${c
           .clone()
           .multiplyScalar(0.8 + r() * 0.4)

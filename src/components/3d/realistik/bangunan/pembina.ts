@@ -68,6 +68,13 @@ export class Pembina {
     return this;
   }
 
+  /** Seperti `tambah`, untuk geometri yang dikongsi: ia tidak dibuang dan alihannya diberi berasingan. */
+  salin(lapis: Lapis, { attributes: { position, normal }, index }: THREE.BufferGeometry, m: THREE.Matrix4, cat: Warna) {
+    const indeks = (index as THREE.BufferAttribute).array;
+    this.simpan(lapis, position.array as Float32Array, normal.array as Float32Array, indeks, cat, m);
+    return this;
+  }
+
   /** Salin bucu ke ruang bangunan. `setempat` ialah alihan tambahan sebelum timbunan semasa. */
   private simpan(
     lapis: Lapis,

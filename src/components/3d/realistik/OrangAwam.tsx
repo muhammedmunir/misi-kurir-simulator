@@ -54,7 +54,7 @@ function SatuOrang({ nama, daftar }: { nama: string; daftar: (t: Tempat) => () =
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1][0]}`)));
   const kumpulan = useRef<THREE.Group>(null);
   const w = useMemo(() => new Watak(orang.scene, gerak, { lutsinar: true }), [orang, gerak]);
-  useSediaShader(w.akar, { varian: [() => w.kelegapan(0.5), () => w.kelegapan(1)] });
+  useSediaShader(w.akar);
   useEffect(() => {
     if (!kumpulan.current) return;
     w.hidupkan();

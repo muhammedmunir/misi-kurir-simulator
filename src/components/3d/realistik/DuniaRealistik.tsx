@@ -21,6 +21,7 @@ import { Cahaya, pasangShader } from "./cahaya";
 import { type Jalan, buatJalan } from "./jalan";
 import { buatBanjaran } from "./latar";
 import { ARAS, JULAT, PengawalMutu, arasMula } from "./mutu";
+import { contohWatak } from "./orang";
 import { buatPasca } from "./pasca";
 import { buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
 import { semaiJenis } from "./pokok";
@@ -91,9 +92,10 @@ function pakaiMutu({
   seragam.dekatPokok.value = a.pokok;
 }
 
-/** R3F menetapkan semula nisbah piksel apabila kanvas dipasang semula, jadi ia disemak setiap bingkai. */
-function skalaLukisan(gl: THREE.WebGLRenderer, skala: number) {
-  const nisbah = Math.min(1.5, Math.max(1, window.devicePixelRatio)) * skala;
+/** Kanvas kekal pada resolusi skrin; hanya dunia dilukis lebih kecil, kemudian dibesarkan oleh pasca-proses. */
+function saizKanvas(gl: THREE.WebGLRenderer) {
+  // R3F menetapkan semula nisbah piksel apabila kanvas dipasang semula, jadi ia disemak setiap bingkai.
+  const nisbah = Math.min(1.5, Math.max(1, window.devicePixelRatio));
   if (Math.abs(gl.getPixelRatio() - nisbah) > 0.001) gl.setPixelRatio(nisbah);
 }
 type Dunia = ReturnType<typeof bina>;
@@ -135,6 +137,8 @@ export function DuniaRealistik() {
     camera.updateProjectionMatrix();
     pengurus.onProgress = (_url, siap, semua) => maju((0.7 * siap) / Math.max(1, semua));
     const d = bina(gl, scene, camera);
+    // Log shader memaksa CPU menunggu GPU; ia hanya berguna semasa membangunkan.
+    gl.debug.checkShaderErrors = import.meta.env.DEV;
     setSurface(tinggiPermukaan);
     setDunia(d);
     if (import.meta.env.DEV) Object.assign(window, { __dunia: { ...d, gl } });
@@ -150,6 +154,9 @@ export function DuniaRealistik() {
       kemasTumbuhan();
       // Pasca-proses dahulu: selepas shader dunia beratur, ia menunggu di belakang semuanya dan menyekat dua saat.
       d.pasca.panaskan();
+      const sasaran = d.pasca.komposer.renderTarget1;
+      susunShader(gl, contohWatak(), camera, scene, sasaran);
+      if (!ARAS[d.mutu.aras].ao) susunShader(gl, d.pasca.meshAo(), new THREE.Camera(), new THREE.Scene(), sasaran);
       return susun();
     });
     // Model GLB tidak dijejak oleh `pengurus`: tunggu yang wajib ada. Orang yang masuk kemudian menyediakan shader sendiri.
@@ -256,7 +263,7 @@ export function DuniaRealistik() {
     keadaan.pendar = bloom;
     if (dunia.mutu.kemas(delta * 1000, performance.now()) || dipilih) pakaiMutu(dunia);
     const aras = ARAS[dunia.mutu.aras];
-    skalaLukisan(gl, aras.skala);
+    saizKanvas(gl);
     dunia.rumput.kemas(camera);
     for (const j of Object.values(dunia.jenis)) j.kemas(camera);
     if (++keadaan.bingkai % aras.cerminSetiap === 0) dunia.jalan.kemas(gl, scene, camera);
