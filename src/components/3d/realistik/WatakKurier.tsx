@@ -76,6 +76,7 @@ export default function WatakKurier(p: Prop) {
       bercakap: memanggil || (clip === "take" && sejak % 6.4 > 3.6) || melambai,
       senyum: clip === "take" || melambai ? 0.6 : 0.12,
       tanah: permukaan,
+      pentas: !p.pickClip && !!noShadow,
     });
     if (getOpacity) w.kelegapan(getOpacity());
     w.kananBebas = memanggil;

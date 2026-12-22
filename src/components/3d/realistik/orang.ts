@@ -62,6 +62,8 @@ export interface Arahan {
   /** Titik dunia yang dipandang. */
   pandang?: THREE.Vector3 | null;
   tanah?: (x: number, z: number) => number;
+  /** Pentas menu berpusing di bawah kaki: jangan kunci tapak pada dunia. */
+  pentas?: boolean;
 }
 
 export interface Gerak {
@@ -458,7 +460,7 @@ export class Watak {
     this.simpan();
     this.badan(dt, a);
     this.akar.updateMatrixWorld(true);
-    if (this.duduk < 0.5) {
+    if (this.duduk < 0.5 && !a.pentas) {
       this.kaki.kemas(dt, this.fasa, tempoh, a.tanah);
     } else this.kaki.lepas();
     this.pandangan(dt, a.pandang ?? this.pandang);

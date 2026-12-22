@@ -1,9 +1,12 @@
-Aset rupa realistik (halaman R1 dan permainan R2)
+Aset rupa realistik (halaman R1 dan permainan R2, R3)
 
 tex/, model/, langit/   Poly Haven (polyhaven.com), CC0 1.0. Saiz dan format diubah.
 kenderaan/              Mint, model dijana AI, CC0 1.0. Tekstur dan atribut dimampatkan.
 watak/                  Microsoft Rocketbox Avatar Library, lesen MIT, versi three.js "mid".
                         Lihat watak/LICENSE-ROCKETBOX.md. Tulisan jenama pada hoodie Male_Adult_17 dibuang.
+orang/                  Watak dan gerakan daripada Microsoft Rocketbox Avatar Library, lesen MIT. Rangka dinormalkan
+                        dan tekstur dikecilkan oleh sudut/alat/susun-watak.mjs. Klip lari dan berpeluk tubuh:
+                        Quaternius Universal Animation Library 1 dan 2, CC0 1.0, disasarkan semula.
 pokok/                  Tekstur kulit dan daun daripada EZ-Tree 1.1.0, Daniel Greenheck, lesen MIT.
 src/components/3d/realistik/vendor/ez-tree.js EZ-Tree 1.1.0, Daniel Greenheck, lesen MIT.
 src/components/3d/realistik/vendor/n8ao.js    N8AO 2.1.2, N8python, CC0 1.0.
