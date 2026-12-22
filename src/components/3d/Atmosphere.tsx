@@ -61,7 +61,7 @@ function tintSky(geometry: THREE.BufferGeometry, horizon: THREE.Color, zenith: T
 }
 
 // Modul rupa baharu dan asetnya hanya dimuat apabila dipilih.
-const DuniaRealistik = lazy(() => import("./realistik/DuniaRealistik").then((m) => ({ default: m.DuniaRealistik })));
+const DuniaRealistik = lazy(() => import("./realistik/DuniaRealistik").then((m) => m.muatDunia()));
 
 export function Atmosphere() {
   if (!RUPA_BAHARU) return <AtmosphereAsas />;

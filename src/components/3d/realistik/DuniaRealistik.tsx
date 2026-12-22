@@ -20,6 +20,7 @@ import { semaiJenis } from "./pokok";
 import { Rumput } from "./rumput";
 import { susunTumbuhan } from "./susun-tumbuhan";
 import { buatTanah, pasangPeta } from "./tanah";
+import { sedia } from "./vendor/ez-tree";
 import { basahPada, mendungPada, suasanaPada } from "./waktu";
 
 pasangShader();
@@ -65,6 +66,12 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
   return { akar, cahaya, jalan, rumput, jenis, pasca };
 }
 type Dunia = ReturnType<typeof bina>;
+
+/** Gambar pokok jauh dirakam semasa membina, jadi tekstur pokok mesti dimuat dahulu. */
+export async function muatDunia() {
+  await sedia;
+  return { default: DuniaRealistik };
+}
 
 /** Rupa baharu: langit, cahaya, tanah, jalan, tumbuhan dan pasca-proses. Mengambil alih lukisan daripada R3F. */
 export function DuniaRealistik() {

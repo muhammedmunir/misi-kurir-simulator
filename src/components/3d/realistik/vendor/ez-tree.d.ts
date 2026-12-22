@@ -13,6 +13,8 @@ export interface TreeOptions {
   };
   leaves: { type: string; size: number; count: number; sizeVariance: number; start: number; angle: number };
 }
+/** Selesai apabila tekstur kulit dan daun dimuat (atau gagal). */
+export const sedia: Promise<unknown>;
 export class Tree extends Group {
   options: TreeOptions;
   branchesMesh: Mesh<BufferGeometry, MeshPhongMaterial>;
