@@ -43,10 +43,21 @@ export function simpanPilihanRupa(rupa: Rupa | null): void {
   }
 }
 
+type Konteks = WebGLRenderingContext | WebGL2RenderingContext;
+
+function namaPelukis(gl: Konteks): string {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  return String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
+}
+
+/** CPU melukis bagi pihak GPU: setiap bacaan tekstur mahal. */
+export function pelukisPerisian(gl: Konteks): boolean {
+  return PERISIAN.test(namaPelukis(gl));
+}
+
 function bacaPeranti(): Peranti {
   const gl = document.createElement("canvas").getContext("webgl2");
-  const info = gl?.getExtension("WEBGL_debug_renderer_info");
-  const pelukis = gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "") : "";
+  const pelukis = gl ? namaPelukis(gl) : "";
   gl?.getExtension("WEBGL_lose_context")?.loseContext();
   return { pelukis, sentuh: window.matchMedia?.("(pointer: coarse)").matches ?? false, pilihan: bacaPilihanRupa() };
 }

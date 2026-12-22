@@ -9,7 +9,7 @@
  * Teleport (`__mks.goTo`) hanya menggantikan pemanduan masa nyata. Setiap tindakan
  * permainan dibuat melalui UI sebenar: butang sentuh (mudah alih) atau kekunci E (desktop).
  */
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 
 type MksState = {
   scene: string;
@@ -93,10 +93,16 @@ test("vertical slice: gudang → hantar → muat semula → gagal → pulang →
   // ── Gudang: imbas & muat 2 paket, berangkat ──
   await goTo(page, DESK);
   await action(page, isMobile, "BUKA GUDANG");
-  for (let i = 0; i < 2; i++) {
-    await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
+  // Alamat dijana rawak dan parsel sealamat diserah dalam satu lawatan (COD dijumlahkan), jadi paket kedua mesti ke alamat lain.
+  const rows = page.locator(".wh-row");
+  const load = async (row: Locator) => {
+    await row.getByRole("button", { name: "Imbas", exact: true }).click();
     await page.getByRole("button", { name: "Muat", exact: true }).first().click();
-  }
+  };
+  const imbas = rows.filter({ has: page.getByRole("button", { name: "Imbas", exact: true }) });
+  const firstName = ((await imbas.first().locator(".wh-row__dest").textContent()) ?? "").split(" · ")[0].trim();
+  await load(imbas.first());
+  await load(imbas.filter({ hasNotText: firstName }).first());
   await page.getByRole("button", { name: "Bertolak (2 parsel)" }).click();
   await expect.poll(async () => (await state(page)).phase).toBe("delivering");
   const [first, second] = (await state(page)).cargo;

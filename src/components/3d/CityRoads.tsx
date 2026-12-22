@@ -2,13 +2,13 @@ import { assetUrl } from "@/lib/asset-url";
 import { useGameStateStore } from "@/store/gamestate";
 import { dayPhase, isRaining } from "@/world/daytime";
 import { industrialRoadTiles } from "@/world/industrial";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { StreetLightPools } from "./StreetLightPools";
 import { fitMatrix, useMergedModels } from "./merged-model";
 import { type RoadTile, roadTiles } from "./road-tiles";
-import { RUPA_BAHARU } from "./rupa";
+import { RUPA_BAHARU, pelukisPerisian } from "./rupa";
 import { useStaticVisibility } from "./static-visibility";
 import { streetscape } from "./streetscape";
 import { worldLamps } from "./world-lamps";
@@ -195,13 +195,15 @@ export function CityRoads() {
     g.setAttribute("uv1", uv);
     return g;
   }, [straight]);
+  const gl = useThree((s) => s.gl);
   useEffect(() => {
     if (RUPA_BAHARU) return;
     let dibuang = false;
     new THREE.TextureLoader().load(assetUrl("aset/tex/jalan_ringan.webp"), (t) => {
       if (dibuang) return t.dispose();
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = 4;
+      // Diukur pada SwiftShader: 4 memperlahankan seluruh bingkai 10%, 1 hampir percuma.
+      t.anisotropy = pelukisPerisian(gl.getContext()) ? 1 : 4;
       petaJalan.value = t;
     });
     return () => {
@@ -209,7 +211,7 @@ export function CityRoads() {
       if (petaJalan.value !== KELABU) petaJalan.value.dispose();
       petaJalan.value = KELABU;
     };
-  }, []);
+  }, [gl]);
   useLayoutEffect(() => {
     straightSurface.onBeforeCompile = paintRoad;
     crossSurface.onBeforeCompile = paintJunction;
