@@ -67,10 +67,12 @@ export default function GudangBaharu() {
     const cam = alat.cam.copy(camera.position).sub(a.akar.position);
     const mata = alat.mata.set(p.x - center.x, p.y + 1, p.z - center.z);
     const diDalam = Math.abs(cam.x) < width / 2 && Math.abs(cam.z) < depth / 2 && cam.y < TINGGI_DINDING + NAIK_BUMBUNG;
+    // Kamera di dalam sedangkan pemain di belakang gudang: rak dan papan pesanan akan menutup pemain.
+    const pemainLuar = Math.abs(mata.x) > width / 2 || Math.abs(mata.z) > depth / 2;
     const jauh = Math.hypot(cam.x, cam.z) > JAUH_ISI;
     for (const { nama, mesh, keadaan, kotak } of a.bahagian) {
       if (nama === "isi") {
-        mesh.visible = !jauh;
+        mesh.visible = !jauh && !(diDalam && pemainLuar);
         continue;
       }
       const bumbung = nama === "bumbung";
