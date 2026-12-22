@@ -1,6 +1,6 @@
 # R7: dunia hidup, malam dan cuaca
 
-Status: sedang dibina · Pelaksana: Claude · Cabang: `r7-dunia-hidup` dari `r6-industri` · Semakan: pemilik
+Status: siap, menunggu semakan pemilik ([laporan](LAPORAN-R7.md)) · Pelaksana: Claude · Cabang: `r7-dunia-hidup` dari `r6-industri` · Semakan: pemilik
 
 Asal: `R2-dunia-sebenar.md` bahagian R7, dan kata pemilik "watak, dunia, npc masih kaku".
 

@@ -1,6 +1,6 @@
 # Pelan Online: satu bandar yang sama untuk semua pemain
 
-Status: O1 hingga O4 ditulis pada cabang `r7-dunia-hidup`; ujian pelayar bagi O3 dan O4 belum dijalankan. O5 menunggu keputusan pemilik kerana ia berbayar.
+Status: O1 hingga O4 siap dan diuji pada cabang `r7-dunia-hidup` ([laporan](LAPORAN-ONLINE.md)); pelayan sebenar menunggu deploy oleh pemilik. O5 menunggu keputusan pemilik kerana ia berbayar.
 
 ## Masalah sekarang
 
