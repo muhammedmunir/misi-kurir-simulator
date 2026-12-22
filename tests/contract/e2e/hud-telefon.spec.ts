@@ -133,9 +133,10 @@ async function phone(browser: Browser, viewport: { width: number; height: number
   return page;
 }
 
+/** Naik kenderaan mengambil 8 hingga 15 s dalam pelukis perisian apabila komputer perlahan. */
 async function tapAction(page: Page, label?: string) {
   if (label)
-    await expect.poll(async () => (await api(page, (a) => a.state())).actionLabel, { timeout: 10_000 }).toBe(label);
+    await expect.poll(async () => (await api(page, (a) => a.state())).actionLabel, { timeout: 25_000 }).toBe(label);
   const current = label ?? (await api(page, (a) => a.state())).actionLabel;
   await page.getByRole("button", { name: current, exact: true }).first().tap();
 }

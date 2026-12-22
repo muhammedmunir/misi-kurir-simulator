@@ -71,6 +71,7 @@ Kegagalan dalam larian penuh dan tindakannya. Larian penuh tidak diulang selepas
 | Kapcai dan Bengkel (telefon) | **Pepijat pakej ini.** Butang pengedar tersembunyi di bawah kepala panel gudang apabila telefon dipusing | Dibaiki |
 | Misi COD dan Mini Characters (desktop) | Ujian menjangka dua serahan bagi satu alamat | Ujian ditulis semula untuk satu lawatan. Jumlah wang yang dijangka sama |
 | Ekonomi skuter (telefon) | Naik motor mengambil 8 hingga 9 saat dalam pelukis perisian. Kod R4 gagal dengan cara yang sama hari ini | Masa menunggu ditambah dari 5 s ke 20 s. Nilai yang dijangka sama |
+| HUD landskap (telefon) | Lulus dalam larian penuh, kemudian gagal dalam ulangan ujian panel: naik basikal melebihi had 10 s. Kod R4 juga gagal dua kali daripada dua pada masa itu | Masa menunggu ditambah ke 25 s. Ukuran HUD yang dijangka sama |
 | Kapcai (desktop) | Permainan berjalan lebih perlahan daripada masa sebenar. **Punca tidak terbukti** | Lulus bersendirian. Kod sekarang tidak lebih perlahan daripada R4 dalam ujian berselang-seli (2.3 hingga 2.6 lawan 2.2 FPS) |
 | Watak pemain lain (telefon) | Tiada bacaan diterima, semasa saya merakam gambar R5 pada komputer yang sama | Lulus bersendirian: 28 lukisan, had 80 |
 
