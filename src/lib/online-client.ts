@@ -21,6 +21,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { create } from "zustand";
 import { onlineIdentity } from "./online-identity";
+import { padamJam, terimaJam } from "./online-jam";
 import { receiveSnapshot, remoteTracks } from "./online-remotes";
 import { returnToOnlineLobby, useOnlineWorld } from "./online-world";
 
@@ -125,6 +126,7 @@ export function leaveRoom() {
   action = undefined;
   remoteTracks.clear();
   if (useOnlineWorld.getState().active) returnToOnlineLobby();
+  padamJam();
   previous?.close(1000);
   useOnline.setState(initial);
 }
@@ -255,6 +257,7 @@ function connect(active: AbortController, code: string, name: string, look?: str
           if (message.v !== PROTOCOL_VERSION) return fail(active, errorText("versi"));
           clearTimeout(timer);
           retry = 0;
+          terimaJam(message.now);
           const present = new Set(message.players.map((p) => p.id));
           for (const id of remoteTracks.keys()) if (!present.has(id)) remoteTracks.delete(id);
           useOnline.setState({

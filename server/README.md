@@ -26,6 +26,10 @@ Worker mengesahkan `act` dan menyiarkan `result`, `pool` serta `board`. Snapshot
 
 Selepas merge, pemilik perlu deploy semula Worker sebelum menerbitkan binaan Pages yang menggunakan penghantaran bersama.
 
+## Jam bersama (O1)
+
+`RoomHost` menambah `now` (masa pelayan) pada `welcome`. Klien mengira minit permainan dan hujan daripadanya. Medan ini pilihan: klien baharu dengan Worker lama kembali kepada jam tempatan, jadi jam hanya sama selepas Worker dideploy semula.
+
 ## Deploy oleh pemilik
 
 1. Pastikan `ALLOWED_ORIGINS` dalam `server/wrangler.jsonc` sepadan dengan origin laman Pages (tanpa sublaluan).

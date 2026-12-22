@@ -3,6 +3,7 @@ import { Receiver } from "@/delivery/Receiver";
 import { FpsOverlay, shouldShowFps } from "@/dev/fps";
 import { RenderInfoProbe } from "@/dev/render-info";
 import { startOnlinePresence } from "@/lib/online-client";
+import { langkahJam } from "@/lib/online-jam";
 import { useOnlineWorld } from "@/lib/online-world";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
@@ -73,10 +74,11 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
       const now = performance.now();
       const seconds = (now - last) / 1000;
       last = now;
-      useGameStateStore.getState().advanceWorldClock(seconds);
+      const { advanceWorldClock, worldMinutes } = useGameStateStore.getState();
+      advanceWorldClock(online ? langkahJam(worldMinutes, seconds) : seconds);
     }, 500);
     return () => window.clearInterval(timer);
-  }, [contextLost, bermain]);
+  }, [contextLost, bermain, online]);
 
   useEffect(() => {
     const canvas = document.querySelector("canvas");
