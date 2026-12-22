@@ -2,23 +2,16 @@ import { type Mission, badges, isMissionComplete, missionLabels } from "@/career
 import { grades, nextStep, rank } from "@/career/ranks";
 import { reputationStars } from "@/career/reputation";
 import { Ikon } from "@/components/Ikon";
+import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
-import { useEffect } from "react";
 
 export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const player = useGameStateStore((s) => s.player);
   const career = useGameStateStore((s) => s.career);
 
-  // Escape to close
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEsc(onClose);
 
   if (!player) return null;
 

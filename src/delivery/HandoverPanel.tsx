@@ -6,6 +6,7 @@ import { distinctReceiverName } from "@/delivery/receiver-display";
 import { visitCod, visitPackets } from "@/delivery/visit";
 import { useOnline } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
+import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import type { DeliverySession } from "@/types/delivery";
@@ -32,6 +33,8 @@ export function HandoverPanel() {
   const preview = useDeliveryStore((s) => s.handoverPreview);
   const handover = preview?.handover ?? session.handover;
   const packet = preview?.packet ?? getHandoverPacket(session);
+  const bolehBatal = !!handover && !!packet && !pending && (!!preview || handover.mood !== "refuse" || isBulk(packet));
+  useEsc(bolehBatal ? cancelHandover : null);
   if (!handover || !packet) return null;
 
   const zone = preview?.zone ?? session.nearbyZone;

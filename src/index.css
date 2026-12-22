@@ -209,7 +209,6 @@ button svg {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  cursor: pointer;
 }
 
 .touch-btn:disabled {
@@ -760,7 +759,7 @@ button svg {
   position: sticky;
   bottom: 0;
   margin-top: 12px;
-  box-shadow: 0 0 0 12px var(--color-surface);
+  box-shadow: 0 8px 0 12px var(--color-surface);
 }
 
 .muatan {

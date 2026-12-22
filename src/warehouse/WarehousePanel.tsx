@@ -4,6 +4,7 @@ import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { useOnline } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
+import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -201,6 +202,7 @@ function WarehouseContents() {
   const money = useGameStateStore((s) => s.player?.money ?? 0);
   const zones = useDeliveryStore((s) => s.zones);
   const { scan, load, dispatch, closePanel } = useDeliveryStore.getState();
+  useEsc(closePanel);
 
   const zoneName = (p: Packet) => zones.find((z) => z.id === session.targets[p.id])?.name ?? "Alamat tidak diketahui";
   const usage = cargoUsage(session, cargoLimitsOf(vehicle));
