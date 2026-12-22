@@ -106,6 +106,12 @@ export class RoomCore {
     return { ok: true, out, close: previous ? [previous] : [] };
   }
 
+  /** Pemain ini telah dikenal pasti di luar bilik; terima kunci peranti baharunya. */
+  protected tukarKunci(id: string, hash: string): void {
+    const known = this.known.get(id);
+    if (known) this.known.set(id, { ...known, hash });
+  }
+
   hasSocket(socket: string): boolean {
     return this.sockets.has(socket);
   }
