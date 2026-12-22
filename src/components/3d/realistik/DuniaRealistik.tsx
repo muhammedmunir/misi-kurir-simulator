@@ -256,7 +256,8 @@ export function DuniaRealistik() {
     const sasarBasah = basahPada(rainMode, minit);
     if (lompat) k.basah = sasarBasah;
     k.basah += THREE.MathUtils.clamp(sasarBasah - k.basah, -dt / 20, dt / 8);
-    const lampu = dayPhase(minit).lampsOn ? 1 : 0;
+    // Lampu jalan dan kedai menyala seawal senja, sebelum tanah menjadi gelap.
+    const lampu = dayPhase(minit).lampsOn || minit >= 1120 ? 1 : 0;
     k.lampu = lompat ? lampu : THREE.MathUtils.damp(k.lampu, lampu, 1.6, dt);
     if (k.lampu < 0.004) k.lampu = 0;
 
@@ -270,7 +271,7 @@ export function DuniaRealistik() {
     seragam.pemain.value.set(p.x, p.y, p.z);
     gust.value = hujan ? 2.7 : 1;
     dunia.cuaca.kemas(p, dt);
-    dunia.haiwan.kemas(dt);
+    dunia.haiwan.kemas(dt, k.siap);
 
     const suasana = suasanaPada(minit, k.mendung);
     dunia.cahaya.kemas(suasana, minit, camera, p, k.lampu, k.masa);
@@ -302,8 +303,12 @@ export function DuniaRealistik() {
     saizKanvas(gl);
     dunia.rumput.kemas(camera);
     for (const j of Object.values(dunia.jenis)) j.kemas(camera);
+    // Setiap laluan lukisan akan mengira semula matriks 2,600 objek; sekali sebingkai sudah cukup.
+    scene.updateMatrixWorld();
+    scene.matrixWorldAutoUpdate = false;
     if (++keadaan.bingkai % aras.cerminSetiap === 0) dunia.jalan.kemas(gl, scene, camera);
     dunia.pasca.lukis(keadaan.masa, seragam.lampu.value);
+    scene.matrixWorldAutoUpdate = true;
   }, 1);
 
   return null;

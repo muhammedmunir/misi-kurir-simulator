@@ -21,9 +21,9 @@ function lawnTexture() {
       const shade =
         188 + 13 * Math.sin(u + 2 * v) + 9 * Math.sin(3 * u - v) + 6 * Math.cos(9 * u + 4 * v) + (seed >>> 27);
       const offset = (y * size + x) * 4;
-      pixels[offset] = shade * (0.87 + 0.11 * Math.sin(u + v));
+      pixels[offset] = shade * (0.96 + 0.07 * Math.sin(u + v));
       pixels[offset + 1] = shade;
-      pixels[offset + 2] = shade * (0.89 + 0.11 * Math.cos(4 * u - v));
+      pixels[offset + 2] = shade * (0.84 + 0.06 * Math.cos(4 * u - v));
       pixels[offset + 3] = 255;
     }
   const map = new DataTexture(pixels, size, size);
@@ -45,7 +45,7 @@ export function WorldEnvironment() {
       {!RUPA_BAHARU && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[500, 500]} />
-          <meshStandardMaterial map={lawn} color="#779657" roughness={0.95} />
+          <meshStandardMaterial map={lawn} color="#7f8b56" roughness={0.95} />
         </mesh>
       )}
 

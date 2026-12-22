@@ -116,13 +116,13 @@ const KUNCI: readonly Kunci[] = [
   {
     minit: 1140,
     langit: "petang",
-    terang: 0.13,
+    terang: 0.17,
     tinta: [1.05, 0.78, 0.98],
     matahari: [1, 0.24, 0.07],
     kuat: 0,
     kabus: [0.1, 0.075, 0.105],
     padat: 0.0055,
-    dedah: 1.1,
+    dedah: 1.38,
   },
   {
     minit: 1175,

@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import { useGameStateStore } from "@/store/gamestate";
 import { dayPhase, isRaining } from "@/world/daytime";
 import { industrialRoadTiles } from "@/world/industrial";
@@ -67,6 +68,42 @@ function roadGrain() {
   return map;
 }
 
+/**
+ * Butir aspal (R) dan turapan kaki lima (G) dalam satu gambar 91 KB, dibaca mengikut kedudukan dunia supaya
+ * ulangannya merentas jubin. Kelabu 1x1 sehingga gambar dimuat, dan kekal begitu jika rangkaian gagal.
+ */
+const KELABU = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+KELABU.needsUpdate = true;
+const petaJalan = { value: KELABU as THREE.Texture };
+
+const BUCU_DUNIA =
+  "\n vDunia=(modelMatrix*instanceMatrix*vec4(position,1.)).xz;vNaik=normal.y>.5?step(.015,position.y):-1.;";
+const PENGISYTIHARAN = "varying vec2 vDunia;varying float vNaik;\n";
+/** Dipasang terakhir supaya berada sebelum cat putih, longkang dan lurang. vNaik: 1 turapan, 0 aspal, -1 sisi bebendul. */
+const permukaanJalan = (garisTengah: boolean) => `
+ {
+  float turapan=max(vNaik,0.);
+  vec2 dekat=texture2D(petaJalan,vDunia*.31).rg;
+  vec2 jauh=texture2D(petaJalan,vDunia*.043).rg;
+  float butir=mix(dekat.r,dekat.g,turapan)-.5;
+  float tompok=jauh.r-.5;
+  float terang=dot(diffuseColor.rgb,vec3(.33));
+  float cat=step(.24,terang)*${garisTengah ? "(1.-turapan)" : "step(vNaik,-.5)"};
+  vec3 asas=mix(vec3(.118,.118,.12),vec3(.36,.345,.32),turapan);
+  asas*=1.+butir*mix(1.15,.8,turapan)+tompok*.5;
+  diffuseColor.rgb=mix(asas*diffuse,vec3(1.,.97,.9)*terang*(1.5+butir),cat);
+ }`;
+
+function permukaan(shader: Parameters<THREE.Material["onBeforeCompile"]>[0], garisTengah: boolean) {
+  shader.uniforms.petaJalan = petaJalan;
+  shader.vertexShader =
+    PENGISYTIHARAN + shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>${BUCU_DUNIA}`);
+  shader.fragmentShader = `uniform sampler2D petaJalan;${PENGISYTIHARAN}${shader.fragmentShader.replace(
+    "#include <map_fragment>",
+    `#include <map_fragment>${permukaanJalan(garisTengah)}`,
+  )}`;
+}
+
 // Koordinat setempat jubin Kenney (-0.5 hingga 0.5). Cat berkongsi
 // permukaan basah dan bayang asfalt, tanpa satah bertindan di atas jalan.
 function paintJunction(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]) {
@@ -88,6 +125,8 @@ function paintJunction(shader: Parameters<THREE.Material["onBeforeCompile"]>[0])
     float paint = 1.0 - smoothstep(-aa*0.5, aa*0.5, min(zebra, min(north,east)));
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * vec3(0.92,0.90,0.81), paint*(1.0-smoothstep(0.25,0.8,aa)));`,
   );
+  // Garis tengah berhenti sebelum lintasan pejalan kaki.
+  permukaan(shader, false);
 }
 
 /** Jubin, kepala lampu dan kolam cahaya dikumpulkan mengikut geometri. */
@@ -115,6 +154,7 @@ function paintRoad(shader: Parameters<THREE.Material["onBeforeCompile"]>[0]) {
  if(curb>4.8)diffuseColor.rgb*=mix(.52,1.,smoothstep(4.8,4.89,curb));
  `,
   )}`;
+  permukaan(shader, true);
 }
 export function CityRoads() {
   const [straight, cross] = useMergedModels(URLS);
@@ -155,6 +195,21 @@ export function CityRoads() {
     g.setAttribute("uv1", uv);
     return g;
   }, [straight]);
+  useEffect(() => {
+    if (RUPA_BAHARU) return;
+    let dibuang = false;
+    new THREE.TextureLoader().load(assetUrl("aset/tex/jalan_ringan.webp"), (t) => {
+      if (dibuang) return t.dispose();
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = 4;
+      petaJalan.value = t;
+    });
+    return () => {
+      dibuang = true;
+      if (petaJalan.value !== KELABU) petaJalan.value.dispose();
+      petaJalan.value = KELABU;
+    };
+  }, []);
   useLayoutEffect(() => {
     straightSurface.onBeforeCompile = paintRoad;
     crossSurface.onBeforeCompile = paintJunction;

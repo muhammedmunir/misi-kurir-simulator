@@ -2,8 +2,8 @@ import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
 
 /**
- * Awan rupa ringan: satu gambar langit 225 KB dibaca pada kubah langit yang sudah dilukis, jadi tiada draw call
- * tambahan. Hanya bentuk awan diambil; warnanya mengikut waktu dan cuaca.
+ * Awan rupa ringan: satu topeng awan (R tutupan, G kecerahan) dibaca pada kubah langit yang sudah dilukis, jadi tiada draw call
+ * tambahan. Warnanya mengikut waktu dan cuaca.
  */
 export function pasangAwan(bahan: THREE.MeshBasicMaterial) {
   const kosong = new THREE.DataTexture(new Uint8Array([0, 0, 255, 255]), 1, 1);
@@ -27,11 +27,9 @@ export function pasangAwan(bahan: THREE.MeshBasicMaterial) {
   if (arahLangit.y > 0.0 && tebalAwan > 0.0) {
     // Peta memegang 1084 daripada 2048 baris panorama.
     float v = 1.0 - (0.5 - asin(min(arahLangit.y, 1.0)) / 3.14159265) * 2048.0 / 1084.0;
-    vec3 gambar = texture2D(petaAwan, vec2(atan(arahLangit.z, arahLangit.x) / 6.2831853 + 0.5, v)).rgb;
-    // Awan hampir kelabu; langit biru jauh lebih biru daripada merah.
-    float awan = smoothstep(0.5, 0.92, gambar.r / max(gambar.b, 0.01));
+    vec2 gambar = texture2D(petaAwan, vec2(atan(arahLangit.z, arahLangit.x) / 6.2831853 + 0.5, v)).rg;
     float ufuk = smoothstep(0.02, 0.14, arahLangit.y);
-    diffuseColor.rgb = mix(diffuseColor.rgb, warnaAwan * (0.72 + 0.34 * gambar.r), awan * ufuk * tebalAwan);
+    diffuseColor.rgb = mix(diffuseColor.rgb, warnaAwan * (0.72 + 0.34 * gambar.g), gambar.r * ufuk * tebalAwan);
   }`,
       );
   };
@@ -40,7 +38,7 @@ export function pasangAwan(bahan: THREE.MeshBasicMaterial) {
   let dibuang = false;
   let tekstur: THREE.Texture | undefined;
   // Tanpa gambar (rangkaian gagal) langit kekal seperti biasa.
-  new THREE.TextureLoader().load(assetUrl("aset/langit/langit-siang.jpg"), (t) => {
+  new THREE.TextureLoader().load(assetUrl("aset/langit/awan-ringan.webp"), (t) => {
     if (dibuang) return t.dispose();
     t.wrapS = THREE.RepeatWrapping;
     // Tanpa mipmap: sempadan u = 0/1 tidak menjadi garisan.

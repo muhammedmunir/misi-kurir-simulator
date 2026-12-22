@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { rawak } from "../bahan";
 import type { Bukaan, JenisTempat, Pembina, Warna } from "./pembina";
 
@@ -183,6 +183,8 @@ export function pasu(b: Pembina, x: number, z: number, y: number, benih: number,
   daun(b, [x, y + 0.26 * saiz, z], b.dekat ? 16 : 5, saiz, null, r());
 }
 
+const v = new THREE.Vector3();
+
 /** Rumpun daun melengkung dari satu titik; `cat` null memberi tiga rona hijau. */
 export function daun(
   b: Pembina,
@@ -193,12 +195,26 @@ export function daun(
   putar: number,
   lebar = 1,
 ) {
+  const sayur = lebar > 1;
   for (let i = 0; i < n; i++) {
-    const g = new THREE.PlaneGeometry(0.09 * saiz, 0.5 * saiz, 1, lebar > 1 ? 2 : 3);
+    const g = new THREE.PlaneGeometry(0.09 * saiz, 0.5 * saiz, sayur ? 2 : 1, sayur ? 2 : 3);
     const p = g.attributes.position;
+    // Daun sayur: hujung bulat dan terkulai, tulang tengah melekuk, tepi beralun, saiz tidak sama.
+    const besar = sayur ? 0.78 + ((i * 0.618 + putar) % 1) * 0.38 : 1;
     for (let j = 0; j < p.count; j++) {
-      const t = p.getY(j) / (0.5 * saiz) + 0.5;
-      p.setXYZ(j, p.getX(j) * lebar * Math.sin(Math.PI * (0.18 + t * 0.8)), t * 0.46 * saiz, t * t * 0.27 * saiz);
+      const t = Math.max(0, p.getY(j) / (0.5 * saiz) + 0.5);
+      if (sayur) {
+        const u = p.getX(j) / (0.045 * saiz);
+        const w = Math.sin(Math.PI * (0.1 + t * 0.78)) ** 0.75;
+        const tepi = u * u * w * (0.05 + 0.018 * Math.sin(t * 15 + i * 2.1 + u));
+        p.setXYZ(
+          j,
+          p.getX(j) * lebar * w * besar,
+          (0.44 * t - 0.17 * t ** 3 + tepi) * saiz * besar,
+          (0.34 * t ** 1.35 - tepi * 0.5) * saiz * besar,
+        );
+      } else
+        p.setXYZ(j, p.getX(j) * lebar * Math.sin(Math.PI * (0.18 + t * 0.8)), t * 0.46 * saiz, t * t * 0.27 * saiz);
     }
     const depan = g.rotateY((i / n) * Math.PI * 2 + putar + ((i * 0.618) % 1) * 0.5).translate(x, y, z);
     const belakang = depan.clone();
@@ -211,11 +227,74 @@ export function daun(
       }
     depan.computeVertexNormals();
     belakang.computeVertexNormals();
-    const hijau = cat ?? ["#3f6a2c", "#4f7d35", "#335a2b"][i % 3];
+    let hijau = cat ?? ["#3f6a2c", "#4f7d35", "#335a2b"][i % 3];
+    if (sayur) {
+      // Cahaya menembusi daun nipis: kedua-dua muka condong ke langit, dan rona berbeza sedikit setiap helai.
+      for (const { attributes } of [depan, belakang])
+        for (let j = 0; j < attributes.normal.count; j++) {
+          v.fromBufferAttribute(attributes.normal, j);
+          v.y += 0.75;
+          attributes.normal.setXYZ(j, ...v.normalize().toArray());
+        }
+      hijau = `#${new THREE.Color(hijau).offsetHSL(((i * 0.37) % 1) * 0.03 - 0.015, -0.08, ((i * 0.618) % 1) * 0.07 - 0.035).getHexString()}`;
+    }
     b.tambah("cat", depan, hijau);
     b.tambah("cat", belakang, hijau);
   }
 }
+
+/** Kerusi plastik kedai kopi: tempat duduk melendut menyambung ke sandaran melengkung, empat kaki mengangkang. */
+const kerusiPlastik = (() => {
+  // Profil sisi: z, y dan separuh lebar dari bibir hadapan ke puncak sandaran.
+  const profil = [
+    [0.222, 0.4, 0.17],
+    [0.212, 0.432, 0.2],
+    [0.15, 0.44, 0.212],
+    [0, 0.428, 0.212],
+    [-0.13, 0.424, 0.205],
+    [-0.19, 0.448, 0.2],
+    [-0.215, 0.52, 0.198],
+    [-0.235, 0.68, 0.196],
+    [-0.258, 0.81, 0.178],
+    [-0.268, 0.858, 0.13],
+  ];
+  const LEBAR = 6;
+  const TEBAL = 0.014;
+  const p: number[] = [];
+  const indeks: number[] = [];
+  const gelang = (LEBAR + 1) * 2;
+  profil.forEach(([z, y, w], k) => {
+    const [z0, y0] = profil[Math.max(0, k - 1)];
+    const [z1, y1] = profil[Math.min(profil.length - 1, k + 1)];
+    const n = Math.hypot(z1 - z0, y1 - y0);
+    const [nz, ny] = [(y1 - y0) / n, -(z1 - z0) / n];
+    for (let i = 0; i < gelang; i++) {
+      const atas = i <= LEBAR;
+      const u = ((atas ? i : gelang - 1 - i) / LEBAR) * 2 - 1;
+      // Tepi kiri dan kanan melengkung ke arah penduduk.
+      const d = 0.022 * u * u + (atas ? TEBAL : 0);
+      p.push(u * w, y + ny * d, z + nz * d);
+      if (k < profil.length - 1) {
+        const [q, r] = [k * gelang + i, k * gelang + ((i + 1) % gelang)];
+        indeks.push(q, r, r + gelang, q, r + gelang, q + gelang);
+      }
+    }
+  });
+  const badan = new THREE.BufferGeometry();
+  badan.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+  badan.setIndex(indeks);
+  badan.computeVertexNormals();
+  const kaki = [-1, 1].flatMap((i) =>
+    [-1, 1].map((j) =>
+      new THREE.CylinderGeometry(0.024, 0.017, 0.44, 7)
+        .deleteAttribute("uv")
+        .rotateX(j * -0.09)
+        .rotateZ(i * 0.07)
+        .translate(i * 0.185, 0.215, j * 0.175),
+    ),
+  );
+  return mergeGeometries([badan, ...kaki]);
+})();
 
 export function kerusi(
   b: Pembina,
@@ -228,11 +307,12 @@ export function kerusi(
 ) {
   b.orang(jenis, x, y, z, putar);
   b.dalam(x, y, z, putar, () => {
+    if (b.dekat) {
+      b.salin("cat", kerusiPlastik, new THREE.Matrix4(), cat);
+      return;
+    }
     b.kotak("cat", [0.42, 0.04, 0.42], [0, 0.42, 0], cat);
     b.kotak("cat", [0.42, 0.44, 0.04], [0, 0.44, -0.2], cat, { putarX: -0.12 });
-    if (b.dekat)
-      for (const i of [-1, 1])
-        for (const j of [-1, 1]) b.kotak("cat", [0.045, 0.43, 0.045], [i * 0.18, 0, j * 0.18], cat);
   });
 }
 

@@ -155,6 +155,8 @@ function kedai(b: Pembina, benih: number): Papan[] {
     petiBuah(b, 0.5 + i * 0.72, 2.42, 0.62, ["#c1532f", "#8a9a3d", "#d6a033", "#a33327"][i], benih + i);
   for (let i = 0; i < 2; i++) b.kotak("kayu", [1.4, 0.5, 0.4], [0.86 + i * 1.44, 0.12, 2.42], "#8c7152");
   kerusi(b, -4.1, 2.75, 0.14, 0.3, "#a33327");
+  b.orang("penjaga", -2.4, 0.14, 0.6);
+  b.orang("pembeli", 1.9, 0.14, 1.5, -0.4);
   return [{ x: 0, y: h - 0.58, z: 2.18, w: 5.2, h: 0.54 }];
 }
 

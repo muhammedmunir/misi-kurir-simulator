@@ -10,6 +10,8 @@ import { tempatOrang } from "./tempat-orang";
 
 const HAD = 24;
 const HIDUP = 48;
+/** Bingkai antara dua jasad yang dibina. */
+const JEDA = 6;
 const WARNA = {
   kucing: ["#c98142", "#8b8276", "#4a4540", "#cdb795"],
   ayam: ["#ffffff", "#d8c0a8", "#8f7f78"],
@@ -44,7 +46,22 @@ const BUCU = `{
   }
 }`;
 
-function rupa(g: THREE.BufferGeometry, jenis: keyof typeof WARNA) {
+/** Satu segi tiga tanpa luas dengan atribut yang sama, supaya shader boleh disusun sebelum jasad dibina. */
+function jasadKosong() {
+  const g = new THREE.BufferGeometry().setIndex([0, 1, 2]);
+  for (const [nama, saiz] of [
+    ["position", 3],
+    ["normal", 3],
+    ["color", 3],
+    ["sendi", 4],
+    ["pangkal", 3],
+  ] as const)
+    g.setAttribute(nama, new THREE.BufferAttribute(new Float32Array(saiz * 3), saiz));
+  return g;
+}
+
+function rupa(jenis: keyof typeof WARNA) {
+  const g = jasadKosong();
   g.setAttribute("gerak", new THREE.InstancedBufferAttribute(new Float32Array(HAD * 4), 4));
   const kepala = `uniform float masaH; ${ATAS}`;
   const bahan = suntik(
@@ -111,18 +128,37 @@ export class Haiwan {
   readonly kumpulan = new THREE.Group();
   senarai: Seekor[] | null = null;
   private readonly mesh = {
-    kucing: rupa(kucing(), "kucing"),
-    duduk: rupa(kucingDuduk(), "kucing"),
-    ayam: rupa(ayam(), "ayam"),
-    merpati: rupa(merpati(), "merpati"),
+    kucing: rupa("kucing"),
+    duduk: rupa("kucing"),
+    ayam: rupa("ayam"),
+    merpati: rupa("merpati"),
   };
+  /** Jasad mengambil 0.2 saat untuk dibina, jadi ia menunggu di belakang menu dan tidak melambatkan skrin muat. */
+  private readonly tunda = [
+    ["kucing", kucing],
+    ["duduk", kucingDuduk],
+    ["ayam", ayam],
+    ["merpati", merpati],
+  ] as const satisfies readonly (readonly [keyof Haiwan["mesh"], () => THREE.BufferGeometry])[];
+  private bingkai = 0;
 
   constructor() {
     this.kumpulan.name = "haiwan";
     this.kumpulan.add(...Object.values(this.mesh));
   }
 
-  kemas(dt: number) {
+  private binaSatu() {
+    const [nama, bina] = this.tunda[this.bingkai / JEDA - 1];
+    const mesh = this.mesh[nama];
+    const g = bina();
+    g.setAttribute("gerak", mesh.geometry.attributes.gerak);
+    mesh.geometry.dispose();
+    mesh.geometry = g;
+  }
+
+  /** `siap`: tirai sudah dibuka. */
+  kemas(dt: number, siap: boolean) {
+    if (siap && this.bingkai < this.tunda.length * JEDA && ++this.bingkai % JEDA === 0) this.binaSatu();
     // Tempat orang diisi apabila bangunan siap dibina.
     if (!this.senarai && tempatOrang.length) this.senarai = semaiHaiwan();
     if (!this.senarai) return;

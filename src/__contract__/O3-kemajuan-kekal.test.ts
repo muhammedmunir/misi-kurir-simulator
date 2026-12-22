@@ -191,6 +191,29 @@ describe("kod pemulihan", () => {
     expect((await masuk(lain, stor, "baru", hello(1, { secret: baharu })))?.ok).toBe(true);
   });
 
+  it("peranti yang memulihkan kemajuan boleh kembali ke bilik yang sama; peranti lama tidak", async () => {
+    const { stor } = storan();
+    const room = new RoomHost("AAAAAA", 0);
+    await masuk(room, stor, "s", hello(1));
+    const kod = jumpa((await urusAct(room, stor, "s", { t: "kekal", a: "kod" }, 1000))?.out, "kod")?.kod as string;
+    room.leave("s", 2000, false);
+    const baharu = "7".repeat(32);
+    await pulihkan(stor, JSON.stringify({ kod, secret: baharu }));
+    const semula = await masuk(room, stor, "baru", hello(1, { secret: baharu }));
+    expect(semula?.ok).toBe(true);
+    expect(jumpa(semula?.out, "profil")).toBeDefined();
+    expect(await masuk(room, stor, "lama", hello(1))).toBeNull();
+  });
+
+  it("tempat tetamu tidak boleh diambil dengan membuka rekod baharu atas nombor pemainnya", async () => {
+    const { stor } = storan();
+    const room = new RoomHost("AAAAAA", 0);
+    await masuk(room, stor, "tetamu", hello(1, { kekal: undefined }));
+    const cuba = await masuk(room, stor, "lain", hello(1, { secret: "9".repeat(32) }));
+    expect(cuba?.ok).toBe(false);
+    expect(room.playerOf("tetamu")).toBe(hello(1).playerId);
+  });
+
   it("badan yang rosak ditolak dan setiap simbol boleh muncul", async () => {
     const { stor } = storan();
     for (const b of ["", "{", "null", "[]", JSON.stringify({ kod: "A".repeat(16), secret: "x" }), "x".repeat(600)])

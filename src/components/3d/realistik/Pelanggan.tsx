@@ -7,8 +7,9 @@ import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { playerMutable } from "../player/state";
 import { failOrang } from "./WatakKurier";
+import { seragam } from "./bahan";
 import type { NamaKlip } from "./gerak";
-import { Watak } from "./orang";
+import { Watak, langkauTersembunyi } from "./orang";
 import { useSediaShader } from "./sedia-shader";
 import { berpenghuni, tempatOrang } from "./tempat-orang";
 
@@ -26,6 +27,8 @@ interface Orang {
   tempat: number;
   pudar: number;
   aksi: NamaKlip | null;
+  /** Masa yang belum dimainkan oleh orang jauh. */
+  baki: number;
 }
 
 function Satu({ nama, penjaga, daftar }: { nama: string; penjaga: boolean; daftar: (o: Orang) => () => void }) {
@@ -36,8 +39,9 @@ function Satu({ nama, penjaga, daftar }: { nama: string; penjaga: boolean; dafta
   useSediaShader(w.akar);
   useEffect(() => {
     if (!g.current) return;
+    langkauTersembunyi(g.current);
     w.hidupkan();
-    const keluar = daftar({ w, g: g.current, penjaga, tempat: -1, pudar: 0, aksi: null });
+    const keluar = daftar({ w, g: g.current, penjaga, tempat: -1, pudar: 0, aksi: null, baki: 0 });
     return () => {
       keluar();
       w.buang();
@@ -61,7 +65,7 @@ const kepala = new THREE.Vector3();
 /** Pelanggan di kerusi kedai dan gerai, serta penjaga di kaunter. Hiasan sahaja: tiada pelanggar dan tidak dikongsi online. */
 export default function Pelanggan() {
   const senarai = useRef<Orang[]>([]);
-  const jam = useRef({ t: 0, tunggu: 0 });
+  const jam = useRef({ t: 0, tunggu: 0, bingkai: 0 });
   const daftar = useMemo(
     () => (o: Orang) => {
       senarai.current.push(o);
@@ -75,6 +79,7 @@ export default function Pelanggan() {
     const j = jam.current;
     j.t += delta;
     j.tunggu -= delta;
+    j.bingkai++;
     const p = playerMutable.pos;
     const jarak = (i: number) => Math.hypot(tempatOrang[i].x - p.x, tempatOrang[i].z - p.z);
     if (j.tunggu <= 0) {
@@ -104,6 +109,11 @@ export default function Pelanggan() {
       bola.center.copy(o.g.position).y += 0.8;
       o.g.visible = o.pudar > 0 && pandangan.intersectsSphere(bola);
       if (!o.g.visible) continue;
+      o.baki += delta;
+      // Orang jauh dikemas kini pada separuh atau satu pertiga kadar bingkai.
+      const jauh = camera.position.distanceTo(bola.center);
+      const selang = o.pudar < 1 || jauh < 12 ? 1 : jauh < 24 ? 2 : 3;
+      if ((j.bingkai + n) % selang) continue;
       const t = tempatOrang[o.tempat >= 0 ? o.tempat : lepaskan(o.tempat)];
       if (!t) continue;
       // Dua orang di meja yang sama berbual bergilir-gilir.
@@ -115,8 +125,9 @@ export default function Pelanggan() {
       const giliran = !!kawan && Math.floor(j.t / 3.4) % 2 === (n < senarai.current.indexOf(kawan) ? 0 : 1);
       const pemain = playerMutable.onFoot && Math.hypot(p.x - t.x, p.z - t.z) < 5;
       const duduk = t.jenis === "duduk" || t.jenis === "duduk-luar";
-      o.w.kemas(delta, {
+      o.w.kemas(o.baki, {
         mod: duduk ? "duduk" : "kaki",
+        tegak: duduk,
         aksi: kawan ? (giliran ? "cakap" : "dengar") : duduk ? o.aksi : null,
         bercakap: giliran,
         senyum: kawan ? 0.45 : pemain ? 0.4 : 0.1,
@@ -127,9 +138,13 @@ export default function Pelanggan() {
             : null,
         tanah: () => t.y,
       });
+      // Lampu kedai dilukis sebagai pancaran pada dinding, jadi orang di dalamnya menerima bahagiannya di sini.
+      const lampu = t.jenis === "duduk-luar" ? 0.12 : 0.34;
+      o.w.cahayaDalam.setRGB(1, 0.93, 0.8).multiplyScalar(seragam.lampu.value * lampu);
       o.w.siapkanTangan(false);
       o.w.kelegapan(o.pudar);
-      o.w.bayang(camera.position.distanceTo(bola.center) < 22);
+      o.w.bayang(jauh < 18);
+      o.baki = 0;
     }
   });
   return (

@@ -71,6 +71,9 @@ export class RoomHost extends RoomCore {
   override hello(socket: string, msg: HelloMessage, hash: string, now: number, profil?: Profil) {
     const previous = this.socketIds().find((id) => this.playerOf(id) === msg.playerId);
     const previousPos = previous === undefined ? undefined : this.posOf(previous);
+    // Kod pemulihan menukar kunci peranti dalam rekod kekal, dan bilik mengikutnya. Tetamu tiada rekod: tempatnya tidak
+    // boleh diambil oleh orang yang membuka rekod baharu dengan nombor pemainnya.
+    if (profil && this.profil.has(msg.playerId)) this.tukarKunci(msg.playerId, hash);
     const result = super.hello(socket, profil?.look ? { ...msg, look: profil.look } : msg, hash, now);
     if (!result.ok) return result;
     const welcome = result.out[0].msg;

@@ -4,6 +4,7 @@ import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader.js";
 /** Matahari petang dari kanan hadapan: menerangi muka kedai di kiri dan memberi garis cahaya pada watak. */
 export const ARAH_MATAHARI = new THREE.Vector3(0.86, 0.35, -0.37).normalize();
 const U_MATAHARI = 0.6074;
+const LANGIT = new URL("./aset/langit/", import.meta.url).href;
 
 const KABUS_JAUH = new THREE.Color("#93a5b2");
 const KABUS_MATAHARI = new THREE.Color("#ffd9a0");
@@ -33,7 +34,7 @@ export async function pasangCahaya(scene, renderer) {
   const sudutMatahari = Math.atan2(ARAH_MATAHARI.z, ARAH_MATAHARI.x);
   const putaran = sudutLangit - sudutMatahari;
 
-  const hdr = await new RGBELoader().loadAsync("aset/langit/cahaya.hdr");
+  const hdr = await new RGBELoader().loadAsync(`${LANGIT}cahaya.hdr`);
   hdr.mapping = THREE.EquirectangularReflectionMapping;
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromEquirectangular(hdr).texture;
@@ -42,7 +43,7 @@ export async function pasangCahaya(scene, renderer) {
   hdr.dispose();
   pmrem.dispose();
 
-  const peta = await new THREE.TextureLoader().loadAsync("aset/langit/langit.jpg");
+  const peta = await new THREE.TextureLoader().loadAsync(`${LANGIT}langit.jpg`);
   peta.colorSpace = THREE.NoColorSpace;
   peta.wrapS = THREE.RepeatWrapping;
   peta.generateMipmaps = false;

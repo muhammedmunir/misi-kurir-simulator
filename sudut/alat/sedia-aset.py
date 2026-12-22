@@ -9,7 +9,7 @@ import shutil
 import sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 SASAR = "public/aset/langit/"
 R1 = "assets-src/r1/polyhaven/hdri/evening_road_01_puresky_"
@@ -82,13 +82,38 @@ def sedia(waktu):
     return waktu, round(float(tinggi), 1), round(float(u), 3), os.path.getsize(f"{SASAR}langit-{waktu}.jpg") // 1024
 
 
+
+def ringan():
+    """Rupa ringan: awan-ringan.webp (R = tutupan awan, G = kecerahan) dan jalan_ringan.webp (R = aspal, G = turapan)."""
+    y, cb, cr = Image.open(f"{SASAR}langit-siang.jpg").convert("YCbCr").split()
+    # Warna JPEG berpetak 8 piksel; kaburkan warna sahaja supaya tepi awan kekal tajam.
+    licin = Image.merge("YCbCr", (y.filter(ImageFilter.GaussianBlur(1.2)), *(c.filter(ImageFilter.GaussianBlur(7)) for c in (cb, cr))))
+    rgb = np.asarray(licin.convert("RGB")).astype(float) / 255
+    t = np.clip((rgb[..., 0] / np.maximum(rgb[..., 2], 0.01) - 0.6) / 0.32, 0, 1)
+    tutup = t * t * (3 - 2 * t)
+    awan = np.dstack([tutup, rgb[..., 0], rgb[..., 0]]) * 255
+    Image.fromarray(awan.astype("uint8")).resize((2048, 542), Image.LANCZOS).save(f"{SASAR}awan-ringan.webp", quality=80)
+
+    def butir(nama):
+        a = np.asarray(Image.open(f"public/aset/tex/{nama}_Diffuse.webp").convert("L").resize((512, 512), Image.LANCZOS)).astype(float)
+        tiga = Image.fromarray(np.tile(a, (3, 3)).astype("uint8")).filter(ImageFilter.GaussianBlur(40))
+        d = a - np.asarray(tiga).astype(float)[512:1024, 512:1024]
+        return np.clip(128 + d * (34 / d.std()), 0, 255).astype("uint8")
+
+    aspal, turapan = butir("asphalt_02"), butir("concrete_pavement")
+    Image.fromarray(np.dstack([aspal, turapan, np.full_like(aspal, 128)])).save("public/aset/tex/jalan_ringan.webp", quality=70)
+
+
 if __name__ == "__main__":
-    pilih = sys.argv[1:] or [*LANGIT, "r1"]
+    pilih = sys.argv[1:] or [*LANGIT, "r1", "ringan"]
+    if "ringan" in pilih:
+        pilih.remove("ringan")
+        ringan()
     if "r1" in pilih:
         pilih.remove("r1")
         im = rgbe(R1 + "4k.hdr")
-        Image.fromarray(mampat(im[: im.shape[0] // 2 + 60])).save(SASAR + "langit.jpg", quality=93, subsampling=0)
-        shutil.copy(R1 + "1k.hdr", SASAR + "cahaya.hdr")
+        Image.fromarray(mampat(im[: im.shape[0] // 2 + 60])).save("sudut/aset/langit/langit.jpg", quality=93, subsampling=0)
+        shutil.copy(R1 + "1k.hdr", "sudut/aset/langit/cahaya.hdr")
     with ProcessPoolExecutor(5) as p:
         for r in p.map(sedia, pilih):
             print(*r, "KB")
