@@ -77,6 +77,8 @@ export function susunShader(
   const tamat = performance.now() + HAD_MS;
   return new Promise((selesai) => {
     const semak = () => {
+      // Skrin sudah ditinggalkan: kanvas dibuang bersama konteksnya, jadi tiada program untuk dibaca.
+      if (gl.getContext().isContextLost()) return selesai();
       const baru = ((gl.info.programs ?? []) as unknown as Program[]).filter((p) => !dibaca.has(p));
       if (baru.some((p) => !p.isReady()) && performance.now() < tamat) {
         setTimeout(semak, 10);

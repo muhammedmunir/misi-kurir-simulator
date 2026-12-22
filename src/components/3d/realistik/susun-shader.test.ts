@@ -6,8 +6,14 @@ function program(siap: () => boolean) {
   return { isReady: siap, getUniforms: () => {}, getAttributes: () => {} };
 }
 
-function gl(programs: unknown[], compile: (o: THREE.Object3D) => void = () => {}, bayang = false) {
+function gl(
+  programs: unknown[],
+  compile: (o: THREE.Object3D) => void = () => {},
+  bayang = false,
+  hilang = () => false,
+) {
   return {
+    getContext: () => ({ isContextLost: hilang }),
     getRenderTarget: () => null,
     setRenderTarget: () => {},
     compile,
@@ -28,6 +34,22 @@ describe("susunShader", () => {
     }, 30);
     await expect(janji).resolves.toBeUndefined();
     expect(siap).toBe(true);
+  });
+
+  it("tidak membaca program apabila kanvas dibuang semasa menunggu", async () => {
+    let hilang = false;
+    const dibaca = { ...program(() => hilang), getUniforms: () => expect.unreachable("konteks sudah hilang") };
+    const janji = susunShader(
+      gl([dibaca], undefined, false, () => hilang),
+      new THREE.Object3D(),
+      new THREE.Camera(),
+      null,
+      null,
+    );
+    setTimeout(() => {
+      hilang = true;
+    }, 30);
+    await expect(janji).resolves.toBeUndefined();
   });
 
   it("menyusun shader bayang tanpa mengubah model atau kabus", async () => {
