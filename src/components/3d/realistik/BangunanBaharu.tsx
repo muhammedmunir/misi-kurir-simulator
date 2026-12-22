@@ -10,7 +10,8 @@ import { binaLapangan } from "./bangunan/lapangan";
 import { buatPapanNama } from "./bangunan/papan-nama";
 import { type Bangunan, susunBangunan } from "./bangunan/susun-bangunan";
 import { lapangan } from "./peta-tanah";
-import { useSediaShader } from "./sedia-shader";
+import { sasaranLukis, useSediaShader } from "./sedia-shader";
+import { susunShader } from "./susun-shader";
 
 /** Barang kecil di anjung dan kaki lima dilukis dalam jarak ini sahaja. */
 const DEKAT = 46;
@@ -19,7 +20,7 @@ const SEDIA = 80;
 const JAUH = 420;
 
 type Isi = { b: Bangunan; matriks: THREE.Matrix4; kotak: THREE.Box3; dinding: THREE.Color; aksen: THREE.Color };
-type Kelompok = { isi: Isi[]; tahap: [Tahap, Tahap | null] };
+type Kelompok = { isi: Isi[]; bayang: THREE.InstancedMesh; tahap: [Tahap, Tahap | null] };
 
 function tahap(geometri: THREE.BufferGeometry, bahan: THREE.Material, n: number): Tahap {
   const t = meshBangunan(geometri, bahan, n);
@@ -31,7 +32,7 @@ function tahap(geometri: THREE.BufferGeometry, bahan: THREE.Material, n: number)
 }
 
 function bina() {
-  const { bahan, pudar: bahanPudar, buang } = bahanBangunan();
+  const { bahan, pudar: bahanPudar, sedia, buang } = bahanBangunan();
   const akar = new THREE.Group();
   akar.name = "bangunan";
   const kumpulan = new Map<string, Bangunan[]>();
@@ -54,7 +55,9 @@ function bina() {
     });
     const t = tahap(jauh.geometri, bahan, isi.length);
     akar.add(t.mesh);
-    return { isi, tahap: [t, null] };
+    const bayang = meshBayang(jauh.geometri, isi.length);
+    akar.add(bayang);
+    return { isi, tahap: [t, null], bayang };
   });
   const padang: (THREE.InstancedMesh | null)[] = lapangan().map(() => null);
   const nama = buatPapanNama(papan);
@@ -66,6 +69,7 @@ function bina() {
     padang,
     bahan,
     bahanPudar,
+    sedia,
     pudar: new Set<number>() as ReadonlySet<number>,
     sorok: new Set<number>() as ReadonlySet<number>,
     tanda: "",
@@ -77,7 +81,27 @@ function bina() {
     },
   };
 }
-/** Tidak pernah dilukis; hanya supaya shader pudar disusun bersama yang lain di belakang tirai. */
+const bahanBayang = new THREE.MeshBasicMaterial();
+/** Bayang bangunan dekat daripada geometri ringan. Dilukis dalam peta bayang sahaja, bukan pada skrin. */
+function meshBayang(geometri: THREE.BufferGeometry, n: number) {
+  const mesh = new THREE.InstancedMesh(geometri, bahanBayang, n);
+  mesh.name = "bayang-bangunan";
+  mesh.count = 0;
+  mesh.visible = false;
+  mesh.castShadow = true;
+  mesh.frustumCulled = false;
+  let simpan = 0;
+  mesh.onBeforeRender = () => {
+    simpan = mesh.count;
+    mesh.count = 0;
+  };
+  mesh.onAfterRender = () => {
+    mesh.count = simpan;
+  };
+  return mesh;
+}
+
+/** Tidak pernah dilukis; hanya untuk menyusun shader pudar selepas tirai dibuka. */
 function contohPudar(bahan: THREE.Material) {
   const { mesh } = meshBangunan(new THREE.BoxGeometry(), bahan, 1);
   mesh.count = 0;
@@ -105,6 +129,7 @@ function sediaDekat(a: Set3D, p: { x: number; z: number }, had: number) {
   if (!pilihan) return false;
   const { resipi, saiz, benih } = pilihan.isi[0].b;
   const t = tahap(binaBangunan(resipi, saiz, benih, true).geometri, a.bahan, pilihan.isi.length);
+  t.mesh.castShadow = false;
   pilihan.tahap[1] = t;
   a.akar.add(t.mesh);
   return true;
@@ -145,9 +170,15 @@ export default function BangunanBaharu() {
   }, [a]);
   const contoh = useMemo(() => contohPudar(a.bahanPudar), [a]);
   useEffect(() => () => void contoh.geometry.dispose(), [contoh]);
-  useSediaShader(a.akar, { tambahan: () => contoh });
-  const alat = useMemo(() => ({ pandang: new THREE.Frustum(), m: new THREE.Matrix4(), bingkai: 0 }), []);
-  useFrame(({ camera }) => {
+  useSediaShader(a.akar);
+  const alat = useMemo(() => ({ pandang: new THREE.Frustum(), m: new THREE.Matrix4(), bingkai: 0, susun: false }), []);
+  useFrame(({ camera, gl, scene }) => {
+    if (!alat.susun && sasaranLukis.current) {
+      alat.susun = true;
+      susunShader(gl, contoh, camera, scene as THREE.Scene, sasaranLukis.current).then(() => {
+        a.sedia.pudar = true;
+      });
+    }
     if (++alat.bingkai % 12 === 0) {
       const p = playerState.getPosition();
       if (!sediaDekat(a, p, SEDIA)) sediaPadang(a, p);
@@ -166,15 +197,19 @@ export default function BangunanBaharu() {
           !a.sorok.has(i.b.halangan) &&
           d < JAUH &&
           (alat.pandang.intersectsBox(i.kotak) || (d < 120 && sunlightView.intersectsBox(i.kotak)));
-        tanda += !nampak ? "0" : (d < DEKAT && k.tahap[1] ? 2 : 1) + (a.pudar.has(i.b.halangan) ? 2 : 0);
+        tanda += !nampak
+          ? "0"
+          : (d < DEKAT && k.tahap[1] ? 2 : 1) + (a.sedia.pudar && a.pudar.has(i.b.halangan) ? 2 : 0);
       }
     if (tanda === a.tanda) return;
     a.tanda = tanda;
     let n = 0;
-    for (const { isi, tahap: t } of a.kelompok) {
+    for (const { isi, tahap: t, bayang } of a.kelompok) {
+      bayang.count = 0;
       for (const s of t) {
         if (!s) continue;
         s.mesh.count = 0;
+        s.mesh.renderOrder = 0;
         s.mesh.material = a.bahan;
       }
       for (const i of isi) {
@@ -184,12 +219,17 @@ export default function BangunanBaharu() {
         if (!s) continue;
         const { mesh, keadaan } = s;
         const j = mesh.count++;
+        // Yang paling dekat dilukis dahulu, sebelum tanah dan rumput, supaya piksel di belakangnya dilangkau.
+        mesh.renderOrder = Math.min(mesh.renderOrder, Math.round(jarak(i, camera.position)) - JAUH);
         if (kod > 2) mesh.material = a.bahanPudar;
         mesh.setMatrixAt(j, i.matriks);
+        if (s === t[1]) bayang.setMatrixAt(bayang.count++, i.matriks);
         mesh.geometry.attributes.catDinding.setXYZ(j, i.dinding.r, i.dinding.g, i.dinding.b);
         mesh.geometry.attributes.catAksen.setXYZ(j, i.aksen.r, i.aksen.g, i.aksen.b);
         keadaan.setXY(j, kod > 2 ? 1 : 0, (i.b.halangan % 53) / 53);
       }
+      bayang.visible = bayang.count > 0;
+      if (bayang.visible) bayang.instanceMatrix.needsUpdate = true;
       for (const s of t) {
         if (!s) continue;
         s.mesh.visible = s.mesh.count > 0;
@@ -200,10 +240,5 @@ export default function BangunanBaharu() {
       }
     }
   });
-  return (
-    <>
-      <primitive object={a.akar} />
-      <primitive object={contoh} />
-    </>
-  );
+  return <primitive object={a.akar} />;
 }

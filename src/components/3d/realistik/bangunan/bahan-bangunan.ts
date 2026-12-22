@@ -192,6 +192,8 @@ function buatBahan() {
   return {
     bahan,
     pudar,
+    /** Benar selepas shader pudar siap disusun; sebelum itu bahan biasa dipakai supaya tiada sentakan. */
+    sedia: { pudar: false },
     buang() {
       fotoWarna.dispose();
       fotoNormal.dispose();
@@ -212,6 +214,7 @@ export function bahanBangunan() {
     bahan: milik.bahan,
     /** Untuk mesh yang sedang memudar sahaja. */
     pudar: milik.pudar,
+    sedia: milik.sedia,
     buang() {
       if (--milik.pengguna > 0) return;
       milik.buang();

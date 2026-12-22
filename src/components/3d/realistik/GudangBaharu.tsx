@@ -15,7 +15,7 @@ const JAUH_ISI = 70;
 /** Gudang rupa baharu: dinding di antara kamera dan pemain memudar satu demi satu, seperti rupa asas. */
 export default function GudangBaharu() {
   const a = useMemo(() => {
-    const { bahan, pudar, buang } = bahanBangunan();
+    const { bahan, pudar, sedia, buang } = bahanBangunan();
     const akar = new THREE.Group();
     akar.name = "gudang";
     akar.position.set(center.x, 0, center.z);
@@ -51,6 +51,7 @@ export default function GudangBaharu() {
       bahagian,
       bahan,
       pudar,
+      sedia,
       buang() {
         papan.buang();
         for (const b of bahagian) b.mesh.geometry.dispose();
@@ -74,7 +75,7 @@ export default function GudangBaharu() {
       }
       const bumbung = nama === "bumbung";
       mesh.visible = bumbung ? !diDalam : containing(cam, [kotak]).length === 0;
-      const pudar = occluders(mata, cam, [kotak]).length ? 1 : 0;
+      const pudar = a.sedia.pudar && occluders(mata, cam, [kotak]).length ? 1 : 0;
       if (keadaan.getX(0) === pudar) continue;
       keadaan.setX(0, pudar);
       mesh.material = pudar ? a.pudar : a.bahan;

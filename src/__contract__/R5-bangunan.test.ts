@@ -67,7 +67,7 @@ describe("geometri setiap susunan", () => {
       const { geometri } = binaBangunan(resipi, saiz, benih, dekat);
       const p = geometri.attributes.position;
       expect((p.array as Float32Array).every(Number.isFinite)).toBe(true);
-      expect(p.count / 3).toBeLessThan(dekat ? 45000 : 14000);
+      expect((geometri.index?.count ?? p.count) / 3).toBeLessThan(dekat ? 45000 : 14000);
       const rendah = julat(geometri, 0, 2.4);
       expect(rendah.x, "terkeluar di sisi").toBeLessThanOrEqual(saiz.w / 2 + 0.6);
       expect(rendah.z, "terkeluar di hadapan atau belakang").toBeLessThanOrEqual(saiz.d / 2 + 0.6);
@@ -126,7 +126,7 @@ describe("lapangan di tanah kosong", () => {
 
   it("setiap lapangan ringan", () => {
     for (const [i, l] of lapangan().entries())
-      expect(binaLapangan(l, i * 71 + 9).attributes.position.count / 3, l.jenis).toBeLessThan(5000);
+      expect((binaLapangan(l, i * 71 + 9).index?.count ?? Number.NaN) / 3, l.jenis).toBeLessThan(5000);
   });
 });
 
