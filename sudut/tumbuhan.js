@@ -1,7 +1,7 @@
 import * as THREE from "three";
+import { Tree } from "../src/components/3d/realistik/vendor/ez-tree.js";
 import { rawak, suntik } from "./bahan.js";
 import { ARAH_MATAHARI } from "./cahaya.js";
-import { Tree } from "./vendor/ez-tree.js";
 
 export const angin = { masa: { value: 0 }, kuat: { value: 1 } };
 const M = ARAH_MATAHARI;

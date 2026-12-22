@@ -1,4 +1,5 @@
 {
+  "files": { "ignore": ["src/components/3d/realistik/vendor/**"] },
   "linter": {
     "enabled": true,
     "rules": {

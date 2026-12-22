@@ -4,7 +4,7 @@ import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { N8AOPass } from "./vendor/n8ao.js";
+import { N8AOPass } from "../src/components/3d/realistik/vendor/n8ao.js";
 
 /** Gred warna akhir: bayang sedikit biru, sorotan hangat, vignet dan butiran halus. */
 const Gred = {

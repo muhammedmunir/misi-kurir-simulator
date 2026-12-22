@@ -54,7 +54,7 @@ Pemilik meluluskan senarai ini pada 2026-12-22 dan meminta Claude membina semuan
 - Microsoft Rocketbox (MIT): 10 watak "mid" dan klip animasi.
 - npm: EZ-Tree 1.1.0 (MIT) dan N8AO 2.1.2 (CC0), disalin ke `sudut/vendor/`.
 
-Yang benar-benar digunakan dan lesennya: `sudut/public/aset/LICENSE.txt`. Fail asal disimpan di `assets-src/r1/` (tidak di-commit). Bina semula aset dengan `node sudut/alat/susun-aset.mjs`; langit dengan `python sudut/alat/sedia-aset.py`.
+Yang benar-benar digunakan dan lesennya: `public/aset/LICENSE.txt`. Fail asal disimpan di `assets-src/r1/` (tidak di-commit). Bina semula aset dengan `node sudut/alat/susun-aset.mjs`; langit dengan `python sudut/alat/sedia-aset.py`.
 
 ## Selesai apabila
 
