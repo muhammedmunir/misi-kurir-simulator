@@ -156,7 +156,8 @@ export default function OrangAwam() {
     [],
   );
   useFrame(({ camera }, delta) => {
-    const senarai = crowd.step(delta, true);
+    // Langkah menjadi lebih cepat apabila hujan; rentak kaki mengikut jarak sebenar yang dilalui.
+    const senarai = crowd.step(delta, true, 1 + 0.3 * seragam.hujan.value);
     const { pandangan, m, bola } = alat;
     camera.updateMatrixWorld();
     pandangan.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));

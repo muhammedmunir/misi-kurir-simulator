@@ -26,8 +26,8 @@ function createCrowd() {
   let list: Pedestrian[] | null = null;
   let lastPlayer = { x: 0, z: 0 };
   let started = false;
-  function step(delta: number, seating: boolean): Pedestrian[] {
-    const dt = Math.min(delta, MAX_FRAME_DT);
+  function step(delta: number, seating: boolean, laju = 1): Pedestrian[] {
+    const dt = Math.min(delta * laju, MAX_FRAME_DT);
     const position = playerState.getPosition();
     const game = useGameStateStore.getState();
     const count = pedestrianCount(game.worldMinutes, isRaining(game.settings.rainMode, game.worldMinutes));
