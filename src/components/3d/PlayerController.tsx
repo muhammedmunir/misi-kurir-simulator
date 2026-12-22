@@ -37,6 +37,7 @@ import { flushVehicleDistance } from "./player/vehicle";
 import { getWorldState, parkActiveAtWarehouse, playerState, restoreWorld } from "./player/world-state";
 import { rideFit } from "./ride-fit";
 import { RUPA_BAHARU } from "./rupa";
+import { Segera } from "./segera";
 import { surfaceLift } from "./surface-lift";
 
 const KenderaanPemain = lazy(() => import("./realistik/KenderaanPemain"));
@@ -173,7 +174,7 @@ export function PlayerController() {
       <group ref={groupRef}>
         {/* ── Kurier berjalan kaki ── */}
         <group name="player">
-          <Suspense fallback={null}>
+          <Segera>
             <CharacterGLB
               model="courier"
               look={look}
@@ -181,7 +182,7 @@ export function PlayerController() {
               beforeAnimate={resetParcelFor}
               afterAnimate={poseParcelFor}
             />
-          </Suspense>
+          </Segera>
           <group name="parcel-grip" ref={parcelRef} matrixAutoUpdate={false} visible={false}>
             {[0, 1, 2].map((i) => (
               <group
@@ -224,9 +225,9 @@ export function PlayerController() {
       <group ref={motorRef} position={[MOTOR_START.x, MOTOR_Y, MOTOR_START.z]}>
         <group name="motor">
           {RUPA_BAHARU && characterSet === "realistik" ? (
-            <Suspense fallback={null}>
+            <Segera>
               <KenderaanPemain key={activeId} id={activeId ?? STARTER_VEHICLE_ID} />
-            </Suspense>
+            </Segera>
           ) : car ? (
             <Suspense fallback={null}>
               {/* Bina semula bahan agar shader pintu merujuk engsel dan tempat duduk model aktif. */}

@@ -1,6 +1,6 @@
 import { redSignal } from "@/lib/npc-traffic";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from "react";
+import { lazy, useLayoutEffect, useMemo, useRef } from "react";
 import { Color, type InstancedMesh, Matrix4 } from "three";
 import { useOccludedInstances } from "./camera-occlusion";
 import { trafficModel } from "./car-geometry";
@@ -8,6 +8,7 @@ import type { Placement } from "./city-blocks";
 import { vehicleFinish } from "./finishes";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
 import { RUPA_BAHARU } from "./rupa";
+import { Segera } from "./segera";
 import { useStaticVisibility } from "./static-visibility";
 import { breeze, redEast, streetscape } from "./streetscape";
 
@@ -53,9 +54,9 @@ export function PlacementModels({ data }: { data: Batches }) {
     <>
       <StaticModels data={rest} />
       {cars.length > 0 && (
-        <Suspense fallback={null}>
+        <Segera>
           <KeretaParkir cars={cars} />
-        </Suspense>
+        </Segera>
       )}
     </>
   );

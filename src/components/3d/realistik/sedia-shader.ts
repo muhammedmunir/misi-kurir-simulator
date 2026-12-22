@@ -21,15 +21,32 @@ async function sediakan(
     ubah();
     await susunShader(gl, objek, camera, scene, sasaranLukis.current);
   }
+  for (const t of teksturDalam(objek)) {
+    gl.initTexture(t);
+    await bingkai();
+  }
+}
+
+function teksturDalam(objek: THREE.Object3D): Set<THREE.Texture> {
   const tekstur = new Set<THREE.Texture>();
   objek.traverse((o) => {
     const b = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
     for (const m of b ? [b].flat() : [])
       for (const t of Object.values(m)) if (t instanceof THREE.Texture && !t.isRenderTargetTexture) tekstur.add(t);
   });
-  for (const t of tekstur) {
+  return tekstur;
+}
+
+/** Hantar tekstur yang sudah dimuat turun ke GPU sedikit demi sedikit. */
+export async function hantarTekstur(gl: THREE.WebGLRenderer, objek: THREE.Object3D): Promise<void> {
+  let mula = performance.now();
+  for (const t of teksturDalam(objek)) {
+    if (!t.image) continue;
     gl.initTexture(t);
-    await bingkai();
+    if (performance.now() - mula > 30) {
+      await new Promise((r) => setTimeout(r, 0));
+      mula = performance.now();
+    }
   }
 }
 

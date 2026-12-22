@@ -2,12 +2,13 @@ import { useGameStateStore } from "@/store/gamestate";
 import { mixAtmosphere } from "@/world/atmosphere-mix";
 import { dayPhase, isRaining } from "@/world/daytime";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
+import { lazy, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
 import { setWindowNight } from "./merged-model";
 import { RUPA_BAHARU } from "./rupa";
+import { Segera } from "./segera";
 import { markShadows } from "./shadow-marks";
 import { gust } from "./streetscape";
 
@@ -66,9 +67,9 @@ const DuniaRealistik = lazy(() => import("./realistik/DuniaRealistik").then((m) 
 export function Atmosphere() {
   if (!RUPA_BAHARU) return <AtmosphereAsas />;
   return (
-    <Suspense fallback={null}>
+    <Segera>
       <DuniaRealistik />
-    </Suspense>
+    </Segera>
   );
 }
 

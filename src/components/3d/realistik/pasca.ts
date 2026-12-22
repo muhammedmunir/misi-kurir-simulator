@@ -71,6 +71,16 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
       gred.uniforms.masa.value = masa % 10;
       komposer.render();
     },
+    /** Lukis semua hantaran tanpa dunia, supaya shadernya siap sebelum bingkai pertama. */
+    panaskan() {
+      const { mask } = camera.layers;
+      const kemasBayang = renderer.shadowMap.autoUpdate;
+      camera.layers.disableAll();
+      renderer.shadowMap.autoUpdate = false;
+      komposer.render(0);
+      renderer.shadowMap.autoUpdate = kemasBayang;
+      camera.layers.mask = mask;
+    },
     buang() {
       for (const p of komposer.passes) p.dispose();
       komposer.dispose();

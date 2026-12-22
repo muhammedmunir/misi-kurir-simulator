@@ -17,6 +17,7 @@ import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-mod
 import { fitMatrix, useMergedModels } from "./merged-model";
 import { RUPA_BAHARU } from "./rupa";
 import { VEHICLE_ROOT_Y } from "./scooter-layout";
+import { Segera } from "./segera";
 
 const TrafikBaharu = lazy(() => import("./realistik/TrafikBaharu"));
 const NPC_COUNT = 8;
@@ -183,5 +184,15 @@ function TrafficModels() {
 }
 
 export function NPCTraffic() {
-  return <Suspense fallback={null}>{RUPA_BAHARU ? <TrafikBaharu count={NPC_COUNT} /> : <TrafficModels />}</Suspense>;
+  if (RUPA_BAHARU)
+    return (
+      <Segera>
+        <TrafikBaharu count={NPC_COUNT} />
+      </Segera>
+    );
+  return (
+    <Suspense fallback={null}>
+      <TrafficModels />
+    </Suspense>
+  );
 }

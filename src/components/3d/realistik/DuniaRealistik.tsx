@@ -22,7 +22,7 @@ import { buatPasca } from "./pasca";
 import { buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
 import { semaiJenis } from "./pokok";
 import { Rumput } from "./rumput";
-import { sasaranLukis } from "./sedia-shader";
+import { hantarTekstur, sasaranLukis } from "./sedia-shader";
 import { susunShader } from "./susun-shader";
 import { susunTumbuhan } from "./susun-tumbuhan";
 import { buatTanah, pasangPeta } from "./tanah";
@@ -133,6 +133,8 @@ export function DuniaRealistik() {
     const awal = new Promise((r) => window.setTimeout(r, 100)).then(() => {
       if (!hidup) return;
       kemasTumbuhan();
+      // Pasca-proses dahulu: selepas shader dunia beratur, ia menunggu di belakang semuanya dan menyekat dua saat.
+      d.pasca.panaskan();
       return susun();
     });
     // Model GLB tidak dijejak oleh `pengurus`: tunggu yang wajib ada. Orang yang masuk kemudian menyediakan shader sendiri.
@@ -161,12 +163,13 @@ export function DuniaRealistik() {
       bermula = true;
       d.cahaya.segarkan();
       maju(0.75, "Menghantar kenderaan ke jalan");
-      await Promise.all([awal, lengkap()]);
+      await lengkap();
       if (!hidup) return;
       sasaranLukis.current = d.pasca.komposer.renderTarget1;
       kemasTumbuhan();
       maju(0.88, "Menyusun cahaya");
-      await susun();
+      // Tekstur dihantar sementara menunggu shader, bukan sekali gus dalam bingkai pertama.
+      await Promise.all([awal, susun(), hantarTekstur(gl, scene)]);
       if (!hidup) return;
       // Bingkai percubaan di sebalik skrin muat: tekstur, bayang dan pasca-proses dihantar ke GPU.
       d.jalan.kemas(gl, scene, camera);

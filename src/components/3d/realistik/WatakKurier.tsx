@@ -97,5 +97,3 @@ export default function WatakKurier(p: Prop) {
     </group>
   );
 }
-
-for (const n of ["kurier-l", "gerak-l"]) useGLTF.preload(assetUrl(failOrang(n)));
