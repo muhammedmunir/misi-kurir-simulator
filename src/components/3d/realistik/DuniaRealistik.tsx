@@ -252,7 +252,8 @@ export function DuniaRealistik() {
     const sasarBasah = basahPada(rainMode, minit);
     if (lompat) k.basah = sasarBasah;
     k.basah += THREE.MathUtils.clamp(sasarBasah - k.basah, -dt / 20, dt / 8);
-    const lampu = dayPhase(minit).lampsOn ? 1 : 0;
+    // Lampu jalan dan kedai menyala seawal senja, sebelum tanah menjadi gelap.
+    const lampu = dayPhase(minit).lampsOn || minit >= 1120 ? 1 : 0;
     k.lampu = lompat ? lampu : THREE.MathUtils.damp(k.lampu, lampu, 1.6, dt);
     if (k.lampu < 0.004) k.lampu = 0;
 

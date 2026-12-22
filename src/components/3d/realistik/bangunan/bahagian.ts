@@ -183,6 +183,8 @@ export function pasu(b: Pembina, x: number, z: number, y: number, benih: number,
   daun(b, [x, y + 0.26 * saiz, z], b.dekat ? 16 : 5, saiz, null, r());
 }
 
+const v = new THREE.Vector3();
+
 /** Rumpun daun melengkung dari satu titik; `cat` null memberi tiga rona hijau. */
 export function daun(
   b: Pembina,
@@ -193,12 +195,26 @@ export function daun(
   putar: number,
   lebar = 1,
 ) {
+  const sayur = lebar > 1;
   for (let i = 0; i < n; i++) {
-    const g = new THREE.PlaneGeometry(0.09 * saiz, 0.5 * saiz, 1, lebar > 1 ? 2 : 3);
+    const g = new THREE.PlaneGeometry(0.09 * saiz, 0.5 * saiz, sayur ? 4 : 1, sayur ? 5 : 3);
     const p = g.attributes.position;
+    // Daun sayur: hujung bulat dan terkulai, tulang tengah melekuk, tepi beralun, saiz tidak sama.
+    const besar = sayur ? 0.78 + ((i * 0.618 + putar) % 1) * 0.38 : 1;
     for (let j = 0; j < p.count; j++) {
-      const t = p.getY(j) / (0.5 * saiz) + 0.5;
-      p.setXYZ(j, p.getX(j) * lebar * Math.sin(Math.PI * (0.18 + t * 0.8)), t * 0.46 * saiz, t * t * 0.27 * saiz);
+      const t = Math.max(0, p.getY(j) / (0.5 * saiz) + 0.5);
+      if (sayur) {
+        const u = p.getX(j) / (0.045 * saiz);
+        const w = Math.sin(Math.PI * (0.07 + t * 0.87)) ** 0.75;
+        const tepi = u * u * w * (0.05 + 0.018 * Math.sin(t * 15 + i * 2.1 + u));
+        p.setXYZ(
+          j,
+          p.getX(j) * lebar * w * besar,
+          (0.44 * t - 0.17 * t ** 3 + tepi) * saiz * besar,
+          (0.34 * t ** 1.35 - tepi * 0.5) * saiz * besar,
+        );
+      } else
+        p.setXYZ(j, p.getX(j) * lebar * Math.sin(Math.PI * (0.18 + t * 0.8)), t * 0.46 * saiz, t * t * 0.27 * saiz);
     }
     const depan = g.rotateY((i / n) * Math.PI * 2 + putar + ((i * 0.618) % 1) * 0.5).translate(x, y, z);
     const belakang = depan.clone();
@@ -211,7 +227,17 @@ export function daun(
       }
     depan.computeVertexNormals();
     belakang.computeVertexNormals();
-    const hijau = cat ?? ["#3f6a2c", "#4f7d35", "#335a2b"][i % 3];
+    let hijau = cat ?? ["#3f6a2c", "#4f7d35", "#335a2b"][i % 3];
+    if (sayur) {
+      // Cahaya menembusi daun nipis: kedua-dua muka condong ke langit, dan rona berbeza sedikit setiap helai.
+      for (const { attributes } of [depan, belakang])
+        for (let j = 0; j < attributes.normal.count; j++) {
+          v.fromBufferAttribute(attributes.normal, j);
+          v.y += 0.75;
+          attributes.normal.setXYZ(j, ...v.normalize().toArray());
+        }
+      hijau = `#${new THREE.Color(hijau).offsetHSL(((i * 0.37) % 1) * 0.03 - 0.015, -0.08, ((i * 0.618) % 1) * 0.07 - 0.035).getHexString()}`;
+    }
     b.tambah("cat", depan, hijau);
     b.tambah("cat", belakang, hijau);
   }
