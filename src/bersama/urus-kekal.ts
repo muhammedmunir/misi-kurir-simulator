@@ -1,0 +1,60 @@
+/** Mesej bilik yang memerlukan storan pemain; aliran yang sama dalam Worker dan pelayan tiruan. */
+import { type ActMessage, type HelloMessage, type KekalMessage, hashSecret, isSecret } from "@/online/protocol";
+import type { Outbound } from "@/online/room-core";
+import { type Serahan, type StorPemain, buatKod, kemasKod } from "./pemain-kekal";
+import type { RoomHost } from "./room-host";
+
+export type HasilAct = { out: Outbound[]; changed: boolean };
+
+const rawak = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+
+/** Buka profil sebelum `room.hello`. `undefined` = tetamu; `null` = kunci salah. */
+export function bukaProfil(stor: StorPemain | undefined, msg: HelloMessage, hash: string) {
+  return stor && msg.kekal ? stor.buka(msg.playerId, hash, msg.look) : Promise.resolve(undefined);
+}
+
+async function kreditkan(stor: StorPemain, id: string, serahan: Serahan) {
+  for (let cuba = 1; ; cuba++) {
+    try {
+      return await stor.kredit(id, serahan);
+    } catch (ralat) {
+      if (cuba >= 3) return console.error("Kredit gagal", serahan.resit, ralat);
+    }
+  }
+}
+
+export async function urusAct(
+  room: RoomHost,
+  stor: StorPemain | undefined,
+  socket: string,
+  msg: ActMessage | KekalMessage,
+  now: number,
+): Promise<HasilAct | undefined> {
+  const id = room.playerOf(socket);
+  if (!id) return undefined;
+  if (msg.t === "act") {
+    const hasil = room.act(socket, msg, now);
+    if (hasil?.serahan && stor) await kreditkan(stor, id, hasil.serahan);
+    return hasil;
+  }
+  if (!stor || !room.profilOf(id)) return { out: [{ to: [socket], msg: { t: "tolak", e: "tetamu" } }], changed: false };
+  if (msg.a === "beli") return room.selepasBeli(socket, msg.id, await stor.beli(id, msg.id));
+  const kod = buatKod(rawak);
+  await stor.tetapkanKod(id, await hashSecret(kod));
+  return { out: [{ to: [socket], msg: { t: "kod", kod } }], changed: false };
+}
+
+/** `POST /pemain/pulih` dengan badan `{ kod, secret }`: peranti ini mengambil alih rekod pemilik kod. */
+export async function pulihkan(stor: StorPemain, badan: string) {
+  if (badan.length > 512) return null;
+  let isi: unknown;
+  try {
+    isi = JSON.parse(badan);
+  } catch {
+    return null;
+  }
+  const { kod, secret } = (isi ?? {}) as Record<string, unknown>;
+  const kemas = kemasKod(kod);
+  if (!kemas || !isSecret(secret)) return null;
+  return stor.pulih(await hashSecret(kemas), await hashSecret(secret));
+}

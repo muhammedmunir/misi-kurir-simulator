@@ -1,9 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 import type { RoomDeliverySnapshot } from "@/bersama/room-delivery";
 import { type AwayEntry, RoomHost } from "@/bersama/room-host";
+import { bukaProfil, urusAct } from "@/bersama/urus-kekal";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
 import { type Outbound, ROOM_TTL_MS, type RoomSnapshot, type StoredPos } from "@/online/room-core";
 
+import type { StorPemain } from "@/bersama/pemain-kekal";
+import { type Pemain, storPemain } from "./pemain";
+import { type Senarai, senaraiAwam } from "./senarai";
+
+export type EnvKekal = { PEMAIN: DurableObjectNamespace<Pemain>; SENARAI: DurableObjectNamespace<Senarai> };
 type SocketAttachment = { socket: string; pos?: StoredPos };
 type StoredRoom = {
   code: string;
@@ -11,19 +17,25 @@ type StoredRoom = {
   snapshot: RoomSnapshot;
   delivery?: RoomDeliverySnapshot;
   away?: AwayEntry[];
+  profil?: [string, string[]][];
+  awam?: boolean;
 };
 const ROOM = "room";
 
-export class Bilik extends DurableObject<unknown> {
+export class Bilik extends DurableObject<EnvKekal | undefined> {
   private room?: RoomHost;
   private createdAt = 0;
+  private awam = false;
+  private readonly stor: StorPemain | undefined;
 
-  constructor(ctx: DurableObjectState, env: unknown) {
+  constructor(ctx: DurableObjectState, env?: EnvKekal) {
     super(ctx, env);
+    this.stor = env?.PEMAIN && storPemain(env.PEMAIN);
     const saved = ctx.storage.kv.get<StoredRoom>(ROOM);
     if (saved) {
       this.createdAt = saved.createdAt;
-      this.room = new RoomHost(saved.code, saved.createdAt, saved.snapshot, saved.delivery, saved.away);
+      this.awam = saved.awam ?? false;
+      this.room = new RoomHost(saved.code, saved.createdAt, saved.snapshot, saved.delivery, saved.away, saved.profil);
       for (const ws of ctx.getWebSockets()) {
         const { socket, pos } = ws.deserializeAttachment() as SocketAttachment;
         if (pos) this.room.restorePos(socket, pos);
@@ -40,15 +52,29 @@ export class Bilik extends DurableObject<unknown> {
       snapshot,
       delivery: room.deliverySnapshot(),
       away,
+      profil: room.profilSnapshot(),
+      awam: this.awam,
     });
     if (!membershipChanged) return;
+    this.lapor(room);
     const expiry = snapshot.emptySince === null ? Number.POSITIVE_INFINITY : snapshot.emptySince + ROOM_TTL_MS;
     const next = away.reduce((earliest, [, until]) => Math.min(earliest, until), expiry);
     return Number.isFinite(next) ? this.ctx.storage.setAlarm(next) : this.ctx.storage.deleteAlarm();
   }
 
-  async init(code: string): Promise<boolean> {
+  /** Beritahu direktori bilangan pemain; kegagalan tidak menjejaskan bilik. */
+  private lapor(room: RoomHost) {
+    if (this.awam && this.env)
+      this.ctx.waitUntil(
+        senaraiAwam(this.env)
+          .lapor(room.code, room.socketIds().length)
+          .catch(() => {}),
+      );
+  }
+
+  async init(code: string, awam = false): Promise<boolean> {
     if (this.room) return false;
+    this.awam = awam;
     this.createdAt = Date.now();
     this.room = new RoomHost(code, this.createdAt);
     await this.persist(this.room);
@@ -106,18 +132,20 @@ export class Bilik extends DurableObject<unknown> {
       if (out.length) this.dispatch(out);
       return;
     }
-    if (msg.t === "act") {
-      const result = room.act(socket, msg, now);
+    if (msg.t === "act" || msg.t === "kekal") {
+      const result = await urusAct(room, this.stor, socket, msg, now);
       if (!result) return this.reject(ws, "mesej");
-      if (msg.a === "lobi") ws.serializeAttachment({ socket } satisfies SocketAttachment);
+      if (msg.t === "act" && msg.a === "lobi") ws.serializeAttachment({ socket } satisfies SocketAttachment);
       if (result.changed) this.persist(room, false);
       this.dispatch(result.out);
       return;
     }
     const hash = await hashSecret(msg.secret);
+    const profil = await bukaProfil(this.stor, msg, hash);
     if (ws.readyState !== WebSocket.OPEN) return;
+    if (profil === null) return this.reject(ws, "kunci-salah");
     if (room !== this.room || room.expired(Date.now())) return this.reject(ws, "bilik-tiada");
-    const result = room.hello(socket, msg, hash, Date.now());
+    const result = room.hello(socket, msg, hash, Date.now(), profil);
     const pos = result.ok ? room.posOf(socket) : undefined;
     if (pos) ws.serializeAttachment({ socket, pos } satisfies SocketAttachment);
     const saved = result.ok ? this.persist(room) : undefined;
@@ -150,6 +178,10 @@ export class Bilik extends DurableObject<unknown> {
     const now = Date.now();
     if (room.expired(now)) {
       this.room = undefined;
+      if (this.awam && this.env)
+        await senaraiAwam(this.env)
+          .buang(room.code)
+          .catch(() => {});
       await this.ctx.storage.deleteAll();
       return;
     }

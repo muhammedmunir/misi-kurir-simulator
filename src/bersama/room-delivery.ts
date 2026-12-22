@@ -92,6 +92,11 @@ export class RoomDelivery {
     return this.wallets.get(id) ?? { money: STARTING_MONEY, xp: 0, delivered: 0 };
   }
 
+  /** Dompet daripada rekod kekal pemain; menggantikan kiraan bilik. */
+  setWallet(id: string, { money, xp, delivered }: Wallet) {
+    this.wallets.set(id, { money, xp, delivered });
+  }
+
   board(ids: readonly string[]): BoardEntry[] {
     return ids.map((id) => {
       const { delivered, money } = this.wallet(id);
@@ -99,7 +104,7 @@ export class RoomDelivery {
     });
   }
 
-  act(playerId: string, spot: Spot | undefined, msg: ActMessage, now: number): Outcome {
+  act(playerId: string, spot: Spot | undefined, msg: ActMessage, now: number, owned?: readonly string[]): Outcome {
     const base = { t: "result", a: msg.a, ...("id" in msg ? { id: msg.id } : {}) } as const;
     const { money, xp, delivered } = this.wallet(playerId);
     const fail = (e: ActError): Outcome => ({ reply: { ...base, ok: false, e }, pool: false, board: false });
@@ -110,6 +115,7 @@ export class RoomDelivery {
     if (msg.a === "load") {
       const model = modelOf(msg.vm);
       if (!model) return fail("kenderaan");
+      if (owned && !owned.includes(msg.vm)) return fail("belum-beli");
       if (!near(spot, ONLINE_DESK, now)) return fail("jauh");
       const parcel = this.parcels.find((p) => p.id === msg.id);
       if (!parcel) return fail("diambil");

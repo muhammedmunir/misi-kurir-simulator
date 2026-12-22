@@ -1,13 +1,49 @@
 import { randomUUID } from "node:crypto";
 import { type ServerResponse, createServer } from "node:http";
+import { PemainKekal, type StorPemain } from "@/bersama/pemain-kekal";
 import { RoomHost } from "@/bersama/room-host";
+import { SenaraiAwam } from "@/bersama/senarai-awam";
+import { bukaProfil, pulihkan, urusAct } from "@/bersama/urus-kekal";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Outbound } from "@/online/room-core";
 import { WebSocket, WebSocketServer } from "ws";
 
-// Pelayan dev sahaja: tiada storan kekal atau sekatan origin produksi.
-type Room = { core: RoomHost; sockets: Map<string, WebSocket>; sweepTimer?: ReturnType<typeof setTimeout> };
+// Pelayan dev sahaja: tiada storan pada cakera atau sekatan origin produksi.
+/** Tanpa `BILIK_KEKAL=1` pelayan ini berkelakuan seperti Worker sebelum O3: semua pemain ialah tetamu. */
+const KEKAL = process.env.BILIK_KEKAL === "1";
+const PORT = Number(process.env.BILIK_PORT ?? 8787);
+const pemain = new Map<string, PemainKekal>();
+const kodPemilik = new Map<string, string>();
+const rekod = (id: string) => {
+  const sedia = pemain.get(id) ?? new PemainKekal(undefined, () => {});
+  pemain.set(id, sedia);
+  return sedia;
+};
+const stor: StorPemain | undefined = KEKAL
+  ? {
+      buka: async (id, hash, look) => rekod(id).buka(hash, look),
+      kredit: async (id, serahan) => rekod(id).kredit(serahan),
+      beli: async (id, kenderaan) => rekod(id).beli(kenderaan),
+      async tetapkanKod(id, hash) {
+        kodPemilik.set(hash, id);
+        const lama = rekod(id).tetapkanKod(hash);
+        if (lama) kodPemilik.delete(lama);
+      },
+      async pulih(kodHash, hash) {
+        const playerId = kodPemilik.get(kodHash);
+        const profil = playerId && rekod(playerId).pindah(hash);
+        return playerId && profil ? { playerId, ...(profil.look ? { look: profil.look } : {}) } : null;
+      },
+    }
+  : undefined;
+const awam = new SenaraiAwam();
+type Room = {
+  core: RoomHost;
+  awam: boolean;
+  sockets: Map<string, WebSocket>;
+  sweepTimer?: ReturnType<typeof setTimeout>;
+};
 const rooms = new Map<string, Room>();
 const websocket = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 
@@ -15,7 +51,20 @@ function json(response: ServerResponse, status: number, body: object) {
   response.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
 }
 
-const server = createServer((request, response) => {
+function ciptaBilik(now: number, umum = false): string | null {
+  for (const [code, room] of rooms) {
+    if (room.core.expired(now)) rooms.delete(code);
+  }
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = makeRoomCode(Math.random);
+    if (rooms.has(code)) continue;
+    rooms.set(code, { core: new RoomHost(code, now), awam: umum, sockets: new Map() });
+    return code;
+  }
+  return null;
+}
+
+const server = createServer(async (request, response) => {
   const path = request.url?.split("?", 1)[0];
   response.setHeader("Access-Control-Allow-Origin", "*");
   if (request.method === "OPTIONS") {
@@ -28,18 +77,21 @@ const server = createServer((request, response) => {
   } else if (request.method === "GET" && path === "/sihat") {
     json(response, 200, { ok: true });
   } else if (request.method === "POST" && path === "/bilik") {
+    const code = ciptaBilik(Date.now());
+    if (code) json(response, 201, { code });
+    else response.writeHead(503).end();
+  } else if (KEKAL && request.method === "POST" && path === "/awam") {
     const now = Date.now();
-    for (const [code, room] of rooms) {
-      if (room.core.expired(now)) rooms.delete(code);
-    }
-    for (let attempt = 0; attempt < 5; attempt++) {
-      const code = makeRoomCode(Math.random);
-      if (rooms.has(code)) continue;
-      rooms.set(code, { core: new RoomHost(code, now), sockets: new Map() });
-      json(response, 201, { code });
-      return;
-    }
-    response.writeHead(503).end();
+    const sedia = awam.pilih(now);
+    const code = sedia ?? ciptaBilik(now, true);
+    if (code && !sedia) awam.tambah(code, now);
+    if (code) json(response, sedia ? 200 : 201, { code });
+    else response.writeHead(503).end();
+  } else if (stor && request.method === "POST" && path === "/pemain/pulih") {
+    let badan = "";
+    for await (const bahagian of request) if (badan.length <= 512) badan += bahagian;
+    const hasil = await pulihkan(stor, badan);
+    json(response, hasil ? 200 : 404, hasil ?? { code: "kod-salah" });
   } else {
     response.writeHead(404).end();
   }
@@ -64,6 +116,10 @@ function connect(ws: WebSocket, room: Room) {
       }
     }
     for (const peerId of close) sockets.get(peerId)?.close(1008);
+  }
+
+  function lapor() {
+    if (room.awam) awam.lapor(core.code, core.socketIds().length, Date.now());
   }
 
   function scheduleSweep() {
@@ -94,19 +150,24 @@ function connect(ws: WebSocket, room: Room) {
       dispatch(core.pos(id, msg, now));
       return;
     }
-    if (msg.t === "act") {
-      const result = core.act(id, msg, now);
+    if (msg.t === "act" || msg.t === "kekal") {
+      const result = await urusAct(core, stor, id, msg, now);
       if (!result) return reject(ws, "mesej");
       dispatch(result.out);
       return;
     }
     try {
       const hash = await hashSecret(msg.secret);
+      const profil = await bukaProfil(stor, msg, hash);
       if (ws.readyState !== WebSocket.OPEN) return;
+      if (profil === null) return reject(ws, "kunci-salah");
       if (core.expired(Date.now())) return reject(ws, "bilik-tiada");
-      const result = core.hello(id, msg, hash, Date.now());
+      const result = core.hello(id, msg, hash, Date.now(), profil);
       dispatch(result.out, result.close);
-      if (result.ok) scheduleSweep();
+      if (result.ok) {
+        lapor();
+        scheduleSweep();
+      }
     } catch {
       ws.close(1011, "mesej");
     }
@@ -114,6 +175,7 @@ function connect(ws: WebSocket, room: Room) {
   ws.on("close", (code) => {
     sockets.delete(id);
     dispatch(core.leave(id, Date.now(), code !== 1000));
+    lapor();
     scheduleSweep();
   });
   ws.on("error", () => ws.terminate());
@@ -141,4 +203,4 @@ server.on("upgrade", (request, socket, head) => {
   });
 });
 
-server.listen(8787, "127.0.0.1");
+server.listen(PORT, "127.0.0.1");

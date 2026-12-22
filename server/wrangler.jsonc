@@ -3,12 +3,27 @@
   "name": "mks-online",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-12",
-  "durable_objects": { "bindings": [{ "name": "BILIK", "class_name": "Bilik" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Bilik"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "BILIK", "class_name": "Bilik" },
+      { "name": "PEMAIN", "class_name": "Pemain" },
+      { "name": "SENARAI", "class_name": "Senarai" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Bilik"] },
+    { "tag": "v2", "new_sqlite_classes": ["Pemain", "Senarai"] }
+  ],
   "vars": { "ALLOWED_ORIGINS": "https://muhammedmunir.github.io" },
   "env": {
     "dev": {
-      "durable_objects": { "bindings": [{ "name": "BILIK", "class_name": "Bilik" }] },
+      "durable_objects": {
+        "bindings": [
+          { "name": "BILIK", "class_name": "Bilik" },
+          { "name": "PEMAIN", "class_name": "Pemain" },
+          { "name": "SENARAI", "class_name": "Senarai" }
+        ]
+      },
       "vars": { "ALLOWED_ORIGINS": "https://muhammedmunir.github.io", "DEV_ORIGINS": "1", "IP_LIMITS": "0" }
     }
   }
