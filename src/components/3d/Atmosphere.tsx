@@ -2,10 +2,11 @@ import { useGameStateStore } from "@/store/gamestate";
 import { mixAtmosphere } from "@/world/atmosphere-mix";
 import { dayPhase, isRaining } from "@/world/daytime";
 import { useFrame, useThree } from "@react-three/fiber";
-import { lazy, useEffect, useMemo, useRef } from "react";
+import { lazy, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
+import { pasangAwan } from "./awan";
 import { setWindowNight } from "./merged-model";
 import { RUPA_BAHARU } from "./rupa";
 import { Segera } from "./segera";
@@ -90,10 +91,30 @@ function AtmosphereAsas() {
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemisphere = useRef<THREE.HemisphereLight>(null);
   const skyGeometry = useMemo(makeSkyGeometry, []);
+  const skyMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        side: THREE.BackSide,
+        fog: false,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  );
+  const awan = useRef<ReturnType<typeof pasangAwan>>(null);
   const lastTint = useRef(Number.NEGATIVE_INFINITY);
   const marked = useRef(new WeakSet<THREE.Object3D>());
 
   useEffect(() => () => skyGeometry.dispose(), [skyGeometry]);
+  useLayoutEffect(() => {
+    const a = pasangAwan(skyMaterial);
+    awan.current = a;
+    return () => {
+      a.buang();
+      skyMaterial.dispose();
+    };
+  }, [skyMaterial]);
 
   useEffect(() => {
     scene.fog = new THREE.Fog(HORIZON, 90, 320);
@@ -146,6 +167,7 @@ function AtmosphereAsas() {
     const horizon = new THREE.Color(phase.horizon);
     const zenith = new THREE.Color(phase.sky);
     tintSky(skyGeometry, horizon, zenith);
+    awan.current?.kemas(horizon, phase.sun, isRaining(settings.rainMode, worldMinutes));
     if (scene.background instanceof THREE.Color) scene.background.copy(horizon);
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(horizon);
@@ -164,9 +186,7 @@ function AtmosphereAsas() {
   return (
     <>
       {bloom && !isCoarse() && preset !== "low" && <NightBloom />}
-      <mesh geometry={skyGeometry} userData={{ noShadow: true }} renderOrder={-1}>
-        <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} depthWrite={false} toneMapped={false} />
-      </mesh>
+      <mesh geometry={skyGeometry} material={skyMaterial} userData={{ noShadow: true }} renderOrder={-1} />
       <hemisphereLight ref={hemisphere} color="#d7e9ff" groundColor="#93826b" />
       <directionalLight
         key={shadowSize}
