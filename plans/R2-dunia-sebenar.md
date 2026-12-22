@@ -1,6 +1,6 @@
 # R2 hingga R8: bawa rupa R1 ke dunia sebenar
 
-**Status: R2 diterima pemilik ([laporan](LAPORAN-R2.md)). R3 diterima pemilik ([laporan](LAPORAN-R3.md)). R4 diterima pemilik ([laporan](LAPORAN-R4.md)). R5 ([laporan](LAPORAN-R5.md)), R6 ([laporan](LAPORAN-R6.md)) dan R7 ([laporan](LAPORAN-R7.md)) siap, menunggu semakan pemilik. R8 sedang diuji pada cabang `r8-mutu-peranti`** · Pelaksana: Claude (keputusan pemilik 2026-12-22, "sekarang anda buat semua") · Semakan: pemilik · Cabang: `r2-dunia-sebenar` dari `r1-sudut-jalan`
+**Status: R2 diterima pemilik ([laporan](LAPORAN-R2.md)). R3 diterima pemilik ([laporan](LAPORAN-R3.md)). R4 diterima pemilik ([laporan](LAPORAN-R4.md)). R5 ([laporan](LAPORAN-R5.md)), R6 ([laporan](LAPORAN-R6.md)), R7 ([laporan](LAPORAN-R7.md)) dan R8 ([laporan](LAPORAN-R8.md)) siap, menunggu semakan pemilik. Semuanya ada pada cabang `r8-mutu-peranti`** · Pelaksana: Claude (keputusan pemilik 2026-12-22, "sekarang anda buat semua") · Semakan: pemilik · Cabang: `r2-dunia-sebenar` dari `r1-sudut-jalan`
 
 Pemilik (2026-12-22) selepas mencuba R1: "saya dah tengok inilah saya nak cuma masih banyak yang perlu dibaiki dan di update/upgrade dari animation, dunia dan lain lain biar menjadi power dan realistik dan memanjakan mata".
 
