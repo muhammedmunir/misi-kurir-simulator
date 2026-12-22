@@ -1,6 +1,6 @@
 Aset rupa realistik. Aset halaman R1 sahaja berada dalam sudut/aset/ (Mint CC0 1.0, Poly Haven CC0 1.0, Rocketbox MIT).
 
-tex/, model/, langit/   Poly Haven (polyhaven.com), CC0 1.0. Saiz dan format diubah.
+tex/, langit/           Poly Haven (polyhaven.com), CC0 1.0. Saiz dan format diubah.
 kenderaan/kad/          Gambar kenderaan daripada model permainan ini sendiri.
 orang/                  Watak dan gerakan daripada Microsoft Rocketbox Avatar Library, lesen MIT. Rangka dinormalkan
                         dan tekstur dikecilkan oleh sudut/alat/susun-watak.mjs. Klip lari dan berpeluk tubuh:

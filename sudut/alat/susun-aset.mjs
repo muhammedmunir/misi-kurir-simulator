@@ -219,7 +219,7 @@ await Promise.all([
         (i) => readFileSync(join(dirname(l), decodeURIComponent(g.images[i].uri))),
         nod,
         512,
-        `${SASAR}model/${nama}.glb`,
+        `sudut/aset/model/${nama}.glb`,
       ),
     );
   }),

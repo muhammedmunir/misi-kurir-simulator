@@ -5,10 +5,11 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { Pembina, kanvas, rawak, suntik } from "./bahan.js";
 
 export const pemuatGltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const MODEL = import.meta.glob("./aset/model/*.glb", { query: "?url", import: "default", eager: true });
 
 /** Salinan berbilang bagi satu nod model; setiap letak = [x, y, z, putaranY, skala]. */
 async function salin(scene, nama, nod, letak, ubah) {
-  const g = await pemuatGltf.loadAsync(`aset/model/${nama}.glb`);
+  const g = await pemuatGltf.loadAsync(MODEL[`./aset/model/${nama}.glb`]);
   g.scene.updateMatrixWorld(true);
   const o = new THREE.Object3D();
   for (const n of [nod].flat()) {

@@ -2,6 +2,7 @@
  * Kontrak R8: komputer dengan GPU mendapat rupa realistik sendiri; telefon dan pemapar perisian tidak pernah.
  * Pilihan pemain mengatasi pilihan automatik, dan alamat mengatasi kedua-duanya. Ditulis oleh perancang.
  */
+import { readdirSync } from "node:fs";
 import { bacaPilihanRupa, pilihRupa, simpanPilihanRupa } from "@/components/3d/rupa";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -55,5 +56,22 @@ describe("pilihan yang disimpan", () => {
     expect(bacaPilihanRupa()).toBeNull();
     storan.set("mks.rupa.v1", "tinggi");
     expect(bacaPilihanRupa()).toBeNull();
+  });
+});
+
+describe("aset yang diterbitkan", () => {
+  const sumber = Object.values(
+    import.meta.glob("/src/**/*.{ts,tsx,js}", { query: "?raw", import: "default", eager: true }) as Record<
+      string,
+      string
+    >,
+  ).join("\n");
+
+  it("setiap folder aset dipakai oleh permainan; bahan halaman sudut tidak diterbitkan", () => {
+    const fail = readdirSync("public/aset", { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
+    const folder = new Set(fail.map((f) => f.parentPath.replaceAll("\\", "/").replace(/^public\//, "")));
+    folder.delete("aset");
+    expect(folder.size).toBeGreaterThan(5);
+    for (const f of folder) expect(sumber, f).toContain(`${f}/`);
   });
 });
