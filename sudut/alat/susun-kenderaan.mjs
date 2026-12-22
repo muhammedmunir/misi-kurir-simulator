@@ -402,7 +402,9 @@ const DUA = {
     // Engkol asal menghala ke bawah di kedua-dua sisi; permainan melukis engkol dan pedal yang berpusing.
     buang: (x, y, z) =>
       (Math.abs(x) > 0.088 && Math.hypot(z + 0.065, y + 0.285) < 0.3 && y < -0.13) ||
-      (Math.abs(x) > 0.1 && y > -0.13 && y < -0.06),
+      (Math.abs(x) > 0.1 && y > -0.13 && y < -0.06) ||
+      // Bakul rotan: basikal membawa kotak kurier yang sama seperti motor.
+      (y > 0.155 && z < -0.435),
     engkol: [-0.065, -0.285, 0.19],
     lampu: { depan: [0.3, 0.42, 0, 0.08, 0.42], belakang: [-0.06, 0.02, 0, 0.08, 0.86] },
     cat: "hijau",

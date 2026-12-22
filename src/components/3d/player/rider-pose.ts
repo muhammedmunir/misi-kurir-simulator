@@ -517,7 +517,8 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
         pole.x += sign * 0.54 * (1 - push);
         pole.z += 1.05 * (1 - push);
       }
-      if (i === 0 && through && !driver) pole.x += 0.58 * Math.sin(Math.PI * lead);
+      if (through && !driver && (fit ? !arm && side !== sign : i === 0))
+        pole.x += (fit ? side : 1) * 0.58 * Math.sin(Math.PI * lead);
       if (i === 0 && !driver && !through) pole.x -= 2.15 * (1 - MathUtils.smoothstep(lead, 0.23, 0.61));
       if (i === 0 && driver) pole.y += 0.7 * Math.sin(Math.PI * (up ? phase(0.46, 0.84) : phase(0.16, 0.54)));
       if (driver && i === 0) pole.z -= 0.28 * dip;

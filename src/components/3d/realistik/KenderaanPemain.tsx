@@ -139,6 +139,12 @@ const m1 = new THREE.Matrix4();
 const m2 = new THREE.Matrix4();
 const e1 = new THREE.Euler(0, 0, 0, "YXZ");
 
+const ENGKOL_SEDIA = 2.35;
+function keSedia(sudut: number, dt: number) {
+  const beza = THREE.MathUtils.euclideanModulo(ENGKOL_SEDIA - sudut + Math.PI, Math.PI * 2) - Math.PI;
+  return sudut + beza * (1 - Math.exp(-5 * dt));
+}
+
 /** Kenderaan pemain dalam rupa baharu; fizik, bateri dan muatan kekal milik modul permainan. */
 export default function KenderaanPemain({ id }: { id: string }) {
   const model = useGLTF(assetUrl(failJalan(MODEL[id])));
@@ -213,6 +219,8 @@ export default function KenderaanPemain({ id }: { id: string }) {
       if (r.depan && ukur.axis) m1.premultiply(belok);
       r.k.matrix.copy(songsang).multiply(m1);
     }
+    // Berhenti: pedal kanan dikayuh balik ke depan atas, sedia ditekan, sementara kaki kiri di tanah.
+    if (k.engkol && Math.abs(motor.speed) < 0.05) p.bicycleCrank = keSedia(p.bicycleCrank, dt);
     k.engkol?.putar(p.bicycleCrank);
     if (k.kabin) k.kabin.roda.rotation.z = steeringAngle(steer);
 

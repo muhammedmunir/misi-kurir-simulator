@@ -44,6 +44,11 @@ describe("model kenderaan rupa baharu", () => {
     }
   });
 
+  it("bilangan lampu dunia tetap: lampu yang dipasang mengikut cuaca menyusun semula semua shader", () => {
+    for (const [fail, teks] of Object.entries(sumber))
+      if (/\/realistik\/.*\.tsx$/.test(fail)) expect(teks, fail).not.toMatch(/<(spot|point|directional)Light/);
+  });
+
   it("fizik, pelanggar dan kedudukan turun tidak membaca ukuran rupa baharu", () => {
     for (const [fail, teks] of Object.entries(sumber)) {
       if (/\.test\./.test(fail)) continue;

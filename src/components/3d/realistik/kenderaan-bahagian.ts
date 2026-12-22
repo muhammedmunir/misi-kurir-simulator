@@ -33,8 +33,9 @@ function kanvas(w: number, h: number, lukis: (c: CanvasRenderingContext2D) => vo
   return t;
 }
 
-/** Tempat kotak pada setiap motor: tinggi tapak dan pusat z. */
+/** Tempat kotak pada basikal dan setiap motor: tinggi tapak dan pusat z. */
 const TEMPAT_KOTAK: Record<string, [y: number, z: number]> = {
+  basikal: [0.745, -0.625],
   "gen-2-matic": [0.87, -0.7],
   "e-moto-pantas": [0.9, -0.72],
   "e-moto-prestasi": [0.96, -0.66],

@@ -17,10 +17,10 @@ const DUA: Record<string, { lean: number; stepThrough?: boolean }> = {
   "gen-2-matic": { lean: -0.1, stepThrough: true },
   "e-moto-pantas": { lean: -0.1, stepThrough: true },
   "e-moto-prestasi": { lean: 0.22 },
-  "kapcai-110": { lean: -0.04 },
+  "kapcai-110": { lean: -0.04, stepThrough: true },
   "motor-150": { lean: 0.1 },
   "sport-250": { lean: 0.3 },
-  basikal: { lean: -0.08 },
+  basikal: { lean: -0.08, stepThrough: true },
 };
 
 export function ukuranTunggang(id: string): RideFit {
