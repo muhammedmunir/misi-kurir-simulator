@@ -42,8 +42,8 @@ Semua cabang di bawah dibuat oleh Claude dan sudah dipush. Tiada yang di-merge k
 
 - `ui-moden` - Pakej UI siap. [Laporan](LAPORAN-UI.md).
 - `r5-bangunan` dan `r6-industri` - R5 dan R6 siap, gate lulus. [Laporan R5](LAPORAN-R5.md), [laporan R6](LAPORAN-R6.md). `r6-industri` mengandungi R5 dan pakej UI.
-- `r7-dunia-hidup` di `C:\Project\mks-r5` - R7 bersama O1 hingga O4, sedang diperiksa.
-- `r8-mutu-peranti` di atas R7 - sedang dibina.
+- `r7-dunia-hidup` di `C:\Project\mks-r5` - R7 bersama O1 hingga O4 siap. [Laporan R7](LAPORAN-R7.md), [laporan online](LAPORAN-ONLINE.md).
+- `r8-mutu-peranti` di `C:\Project\mks-r8`, di atas R7 - siap dibina, sedang diuji.
 
 - codex/057c-kemasan - 057c Gate selesai dengan had pada kod 2abdf09. 1308 unit lulus dua kali, desktop 110, Pixel 95, Pages 2 dan online tempatan 11 lulus. Median desktop -0.31%, Pixel +3.79% berbanding df42a3c. Knip kod 1 kekal. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md) merangkumi batas ukuran serta semakan 14 GIF. Menunggu semakan pemilik.
 
