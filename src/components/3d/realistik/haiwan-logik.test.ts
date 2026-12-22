@@ -15,12 +15,13 @@ const jalankan = (jenis: JenisHaiwan, saat: number, pemain: { x: number; z: numb
 };
 
 it("haiwan yang tidak diganggu kekal di kawasannya dan di tanah", () => {
-  for (const jenis of ["kucing", "ayam", "merpati"] as const)
-    for (const h of jalankan(jenis, 90, { x: 60, z: 0, laju: 0 })) {
-      expect(Math.hypot(h.x, h.z)).toBeLessThan(5);
-      expect(h.y).toBe(0);
-      expect(h.laju).toBeLessThanOrEqual(SIFAT[jenis].jalan + 0.01);
-    }
+  for (const jenis of ["kucing", "ayam", "merpati"] as const) {
+    const jejak = jalankan(jenis, 90, { x: 60, z: 0, laju: 0 });
+    const maks = (f: (h: (typeof jejak)[number]) => number) => jejak.reduce((m, h) => Math.max(m, f(h)), 0);
+    expect(maks((h) => Math.hypot(h.x, h.z))).toBeLessThan(5);
+    expect(maks((h) => Math.abs(h.y))).toBe(0);
+    expect(maks((h) => h.laju)).toBeLessThanOrEqual(SIFAT[jenis].jalan + 0.01);
+  }
 });
 
 it("ayam dan kucing lari, merpati terbang apabila pemain datang", () => {
