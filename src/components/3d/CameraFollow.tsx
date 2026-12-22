@@ -3,29 +3,32 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { MOTOR_PHYS, speedFov } from "@/vehicles/motor-physics";
-import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./PlayerController";
 import { cameraObstacles, containing, lotCamera, occluders } from "./camera-collision";
 import { followFraming, handoverAim, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
+import { bindCameraOrbit, cameraOrbit, orbitCamera, stepCameraOrbit } from "./camera-orbit";
 import { getCameraOverride } from "./camera-override";
 import { useCharacterSet } from "./character-style";
 import { playerMutable } from "./player/state";
 
-const CAMERA_HEIGHT_FOOT = 3;
+/** Berjalan kaki: rendah dan dekat supaya watak dan jalan memenuhi skrin, bukan rumput (Pelan R2). */
+const CAMERA_HEIGHT_FOOT = 2.3;
+const CAMERA_DISTANCE_FOOT = 4.7;
 const OBSTACLES = cameraObstacles();
 const LOTS = cameraObstacles("lots");
-const CAMERA_HEIGHT_MOTOR = 5;
+const CAMERA_HEIGHT_MOTOR = 3.7;
 const CAMERA_DISTANCE = 8;
 const CAMERA_LERP = 6;
-/** Kamera dalam kereta lebih jauh dan tinggi (Pelan 041): jarak 10 m, tinggi 5.5 m. */
-const CAR_CAMERA_HEIGHT = 5.5;
+/** Kamera dalam kereta lebih jauh dan tinggi (Pelan 041), direndahkan supaya ufuk kelihatan (Pelan R2). */
+const CAR_CAMERA_HEIGHT = 4.2;
 const CAR_CAMERA_DISTANCE = 10;
 /** Van lebih tinggi (bumbung ~1.95 m): kamera naik 1 m supaya jalan di hadapan kekal nampak (Pelan 042 E.4). */
-const VAN_CAMERA_HEIGHT = 6.5;
-const LORI_CAMERA_HEIGHT = 8;
+const VAN_CAMERA_HEIGHT = 5.2;
+const LORI_CAMERA_HEIGHT = 6.6;
 const LORI_CAMERA_DISTANCE = 13;
 /**
  * Kadar susulan tambahan mengikut halaju (Pelan 041c). Pada mesin perlahan
@@ -62,12 +65,14 @@ export function handoverShot(door: { x: number; z: number }, aspect = 1) {
 /** Third-person follow. Moves R3F's default (rendering) camera. */
 export function CameraFollow() {
   const orbit = useRef(0);
-  const camPos = useRef(new Vector3(0, CAMERA_HEIGHT_FOOT, -CAMERA_DISTANCE));
+  const camPos = useRef(new Vector3(0, CAMERA_HEIGHT_FOOT, -CAMERA_DISTANCE_FOOT));
   const lookAt = useRef(new Vector3());
   // Sudut kamera serah terima dikunci bila serah terima bermula supaya kamera
   // tidak berpusing jika kurier bergerak (Pelan 054a C).
   const handoverLock = useRef<{ key: string; angle: number; midX: number; midZ: number } | null>(null);
+  const canvas = useThree((s) => s.gl.domElement);
   useLayoutEffect(() => () => setCameraOcclusion(), []);
+  useEffect(() => bindCameraOrbit(canvas), [canvas]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -81,7 +86,22 @@ export function CameraFollow() {
       return;
     }
 
+    const handingOver = useDeliveryStore.getState();
+    const locked = !!playerMutable.transition || !!handingOver.session.handover || !!handingOver.handoverPreview;
+    const pan = stepCameraOrbit(
+      dt,
+      locked ? "kunci" : playerState.isOnFoot() ? "kaki" : "pandu",
+      playerState.getSpeed(),
+    );
     const target = playerState.getCameraPosition();
+    if (pan) {
+      // Arah berjalan dan kamera berpusing bersama supaya seretan terasa serta-merta.
+      playerMutable.viewYaw += pan;
+      const { x, z } = camPos.current.sub(target);
+      camPos.current.x = target.x + x * Math.cos(pan) + z * Math.sin(pan);
+      camPos.current.y += target.y;
+      camPos.current.z = target.z + z * Math.cos(pan) - x * Math.sin(pan);
+    }
     const transition = playerMutable.transition;
     const blend = playerState.getCameraSeatBlend();
     const side = transition?.kind === "mounting" ? transition.side : transition?.end;
@@ -109,7 +129,7 @@ export function CameraFollow() {
       : CAMERA_HEIGHT_MOTOR;
     const trackRate = CAMERA_LERP + CAMERA_SPEED_TRACK * speed;
     const { distance, lead } = vehicleFollow(
-      transition ? CAMERA_DISTANCE + (baseDistance - CAMERA_DISTANCE) * blend - 2.6 * Math.abs(turn) : baseDistance,
+      CAMERA_DISTANCE_FOOT + (baseDistance - CAMERA_DISTANCE_FOOT) * blend - 1.4 * Math.abs(turn),
       speed,
       MOTOR_PHYS.maxSpeed,
       trackRate,
@@ -197,7 +217,7 @@ export function CameraFollow() {
     camPos.current.y += (targetHeight - camPos.current.y) * (1 - Math.exp(-CAMERA_LERP * 0.5 * dt));
     camPos.current.z += (camTargetZ - camPos.current.z) * trackFactor;
 
-    const desired = camPos.current;
+    const desired = orbitCamera(eye, camPos.current);
     const dx = desired.x - eye.x;
     const dz = desired.z - eye.z;
     const angle = orbit.current * Math.exp(-dt * 7);
@@ -217,9 +237,12 @@ export function CameraFollow() {
     const amplitude = isOnFoot ? Math.max(0, playerMutable.footSpeed - 2.6) * 0.011 : Math.max(0, speed - 10) * 0.0017;
     cam.y += amplitude * Math.sin(state.clock.elapsedTime * (isOnFoot ? 17 : 24));
     setCameraOcclusion(occluders(eye, cam, OBSTACLES), containing(cam, OBSTACLES));
-    lookAt.current.set(eye.x, eye.y - 0.5 * seat, eye.z);
+    lookAt.current.set(eye.x, eye.y + 0.35 - 0.45 * seat, eye.z);
     const horizontal = Math.hypot(cam.x - eye.x, cam.z - eye.z);
-    lookAt.current.y = Math.max(lookAt.current.y, cam.y - horizontal * Math.tan((32 * Math.PI) / 180));
+    lookAt.current.y = Math.max(
+      lookAt.current.y,
+      cam.y - horizontal * Math.tan((32 * Math.PI) / 180 + Math.max(0, cameraOrbit.pitch)),
+    );
     state.camera.position.set(cam.x, cam.y, cam.z);
     state.camera.lookAt(lookAt.current);
 

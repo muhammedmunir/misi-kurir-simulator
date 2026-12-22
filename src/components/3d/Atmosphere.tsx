@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
 import { setWindowNight } from "./merged-model";
+import { markShadows } from "./shadow-marks";
 import { gust } from "./streetscape";
 
 /** Warna ufuk: latar, kabus dan bahagian bawah langit mesti sama supaya tiada jahitan. */
@@ -30,12 +31,6 @@ export function shadowsEnabled(preset: "low" | "medium" | "high", coarsePointer:
   if (preset === "low") return false;
   if (preset === "high") return true;
   return !coarsePointer;
-}
-
-/** Kereta NPC dan penanda tidak membuang bayang (jimat satu pas render setiap satu). */
-function noCastAncestor(o: THREE.Object3D): boolean {
-  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.noCastShadow) return true;
-  return false;
 }
 
 function isCoarse(): boolean {
@@ -82,6 +77,7 @@ export function Atmosphere() {
   const hemisphere = useRef<THREE.HemisphereLight>(null);
   const skyGeometry = useMemo(makeSkyGeometry, []);
   const lastTint = useRef(Number.NEGATIVE_INFINITY);
+  const marked = useRef(new WeakSet<THREE.Object3D>());
 
   useEffect(() => () => skyGeometry.dispose(), [skyGeometry]);
 
@@ -98,22 +94,11 @@ export function Atmosphere() {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
     gl.shadowMap.enabled = shadows;
     gl.shadowMap.type = THREE.PCFSoftShadowMap;
-    // Tandakan pembuang bayang selepas adegan dipasang. Satah rata (jalan, tanah,
-    // garisan) hanya menerima; objek berjilid membuang dan menerima.
-    const id = window.setTimeout(() => {
-      scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh || m.userData.noShadow) return;
-        const flat = m.geometry instanceof THREE.PlaneGeometry || m.geometry instanceof THREE.RingGeometry;
-        m.receiveShadow = shadows;
-        m.castShadow = shadows && !flat && !noCastAncestor(m);
-      });
-      scene.traverse((o) => {
-        const mat = (o as THREE.Mesh).material as THREE.Material | undefined;
-        if (mat) mat.needsUpdate = true;
-      });
-    }, 300);
-    return () => window.clearTimeout(id);
+    marked.current = new WeakSet();
+    scene.traverse((o) => {
+      const mat = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (mat) mat.needsUpdate = true;
+    });
   }, [gl, scene, shadows]);
 
   useFrame(({ clock }) => {
@@ -137,6 +122,8 @@ export function Atmosphere() {
 
     if (clock.elapsedTime - lastTint.current < 0.5) return;
     lastTint.current = clock.elapsedTime;
+    // Model yang siap dimuat kemudian turut membuang bayang.
+    markShadows(scene, shadows, marked.current);
     const { worldMinutes, settings } = useGameStateStore.getState();
     const phase = mixAtmosphere(worldMinutes, isRaining(settings.rainMode, worldMinutes));
     gl.toneMappingExposure = 1.39 - 0.28 * phase.sun;
