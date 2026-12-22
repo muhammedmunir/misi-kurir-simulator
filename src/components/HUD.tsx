@@ -259,7 +259,9 @@ function SoloHUD() {
             <span>{completeMessage}</span>
           </output>
         )}
+        {/* Panel gudang memaparkan mesejnya sendiri. */}
         {interactionMessage &&
+          !session.panelOpen &&
           (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
             <output className="notis">{interactionMessage}</output>
           )}

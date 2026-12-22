@@ -12,7 +12,8 @@ import { useGameStateStore } from "@/store/gamestate";
 import { bacaPaparan } from "@/store/settings";
 import { migrateVehicles } from "@/vehicles/garage";
 
-export async function saveNow(backend: SaveBackend, now: number): Promise<boolean> {
+/** `senyap`: simpanan automatik hanya bersuara apabila gagal, supaya mesej permainan tidak tertimpa. */
+export async function saveNow(backend: SaveBackend, now: number, senyap = false): Promise<boolean> {
   if (useOnlineWorld.getState().active) return false;
   const gameState = useGameStateStore.getState();
 
@@ -24,7 +25,7 @@ export async function saveNow(backend: SaveBackend, now: number): Promise<boolea
     flushVehicleDistance();
     const save = buildSave(now);
     await backend.write(save);
-    useDeliveryStore.getState().notify("Tersimpan", now);
+    if (!senyap) useDeliveryStore.getState().notify("Tersimpan", now);
     return true;
   } catch {
     useDeliveryStore.getState().notify("Gagal menyimpan", now);

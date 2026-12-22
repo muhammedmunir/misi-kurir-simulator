@@ -24,7 +24,7 @@ export function startAutosave(backend: SaveBackend): () => void {
       (state.session.phase === "delivering" || state.session.phase === "complete")
     ) {
       pending = true;
-      void saveNow(backend, Date.now());
+      void saveNow(backend, Date.now(), true);
       pending = false;
       return;
     }
@@ -36,7 +36,7 @@ export function startAutosave(backend: SaveBackend): () => void {
       state.session.cargo !== prev.session.cargo
     ) {
       pending = true;
-      void saveNow(backend, Date.now());
+      void saveNow(backend, Date.now(), true);
       pending = false;
       return;
     }
@@ -54,7 +54,7 @@ export function startAutosave(backend: SaveBackend): () => void {
 
     if (prevKeys !== nextKeys && nextKeys.length > 0) {
       pending = true;
-      void saveNow(backend, Date.now());
+      void saveNow(backend, Date.now(), true);
       pending = false;
     }
   });
@@ -65,7 +65,7 @@ export function startAutosave(backend: SaveBackend): () => void {
   // autosave titik selamat terus menulis, jadi simpanan pertama masih berlaku.
   const saveBeforeLeaving = () => {
     if (stopped || leaveWritesPaused) return;
-    void saveNow(backend, Date.now());
+    void saveNow(backend, Date.now(), true);
   };
   const unsubVehicle = useGameStateStore.subscribe((state, prev) => {
     if (state.vehicleSaveRevision !== prev.vehicleSaveRevision) saveBeforeLeaving();

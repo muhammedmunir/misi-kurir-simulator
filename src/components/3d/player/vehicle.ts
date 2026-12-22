@@ -38,7 +38,7 @@ export function flushVehicleDistance(): void {
       .getState()
       .notify(
         model?.energy === "petrol"
-          ? "Minyak hampir habis — isi di stesen"
+          ? "Minyak hampir habis. Isi di stesen."
           : "Bateri lemah. Cas di stesen cas atau tukar bateri",
         Date.now(),
       );

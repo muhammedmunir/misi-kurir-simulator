@@ -5,6 +5,7 @@ import { ONLINE_SPAWN } from "@/online/presence";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
+import { turunPentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
 import { newGameVehicles } from "@/vehicles/garage";
 import { create } from "zustand";
@@ -28,6 +29,8 @@ let solo:
 export function enterOnlineWorld(vehicleId: string, name = "Pemain online", look?: string): boolean {
   const vehicle = newGameVehicles().vehicles.find(({ id }) => id === vehicleId);
   if (!vehicle || solo || useOnline.getState().reconnecting) return false;
+  // Kedudukan solo dipulangkan dari pentas menu dahulu; jika tidak, ia akan menindih tempat mula online.
+  turunPentas();
   solo = { game: useGameStateStore.getState(), delivery: useDeliveryStore.getState(), world: getWorldState() };
   useOnlineWorld.setState({ active: true, vehicleId });
   solo.game.createNewGame(name, look);

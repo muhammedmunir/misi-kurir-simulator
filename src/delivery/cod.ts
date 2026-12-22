@@ -4,7 +4,7 @@ import type { DeliverySession } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 
 /** Mesej bila pemain memilih baki yang salah. */
-export const COD_WRONG_CHANGE = "Baki salah — kira semula";
+export const COD_WRONG_CHANGE = "Baki salah, kira semula";
 
 /** Bundar ke sen (RM). */
 const sen = (n: number) => Math.round(n * 100) / 100;

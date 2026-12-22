@@ -1,5 +1,6 @@
 import { isMissionComplete } from "@/career/missions";
 import { reputationStars } from "@/career/reputation";
+import { Ikon } from "@/components/Ikon";
 import { formatDuration, formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -17,7 +18,11 @@ export function ManifestSummaryPanel() {
 
   return (
     <dialog open className="wh-panel wh-summary" style={{ pointerEvents: "auto" }}>
-      <div className="wh-panel__title">Ringkasan Manifest</div>
+      <h2 className="wh-panel__title">Ringkasan Manifest</h2>
+      <p className="wh-summary__upah">
+        <span>Pendapatan</span>
+        <strong>{formatRinggit(earned)}</strong>
+      </p>
       <dl className="wh-summary__grid">
         <div className="wh-summary__row">
           <dt>Dihantar</dt>
@@ -30,10 +35,6 @@ export function ManifestSummaryPanel() {
         <div className="wh-summary__row">
           <dt>Ditolak pelanggan</dt>
           <dd>{summary.refused ?? 0}</dd>
-        </div>
-        <div className="wh-summary__row">
-          <dt>Pendapatan</dt>
-          <dd className="wh-summary__value--earned">{formatRinggit(earned)}</dd>
         </div>
         <div className="wh-summary__row">
           <dt>COD disetor</dt>
@@ -56,20 +57,15 @@ export function ManifestSummaryPanel() {
         {player && (
           <div className="wh-summary__row">
             <dt>Reputasi</dt>
-            <dd style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <span style={{ display: "flex", gap: "1px", fontSize: "13px", lineHeight: 1 }}>
+            <dd>
+              <span className="bintang" aria-hidden="true">
                 {["star-0", "star-1", "star-2", "star-3", "star-4"].map((key, i) => (
-                  <span
-                    key={key}
-                    style={{
-                      color: i < stars ? "#f59e0b" : "rgba(255,255,255,0.25)",
-                    }}
-                  >
-                    ★
+                  <span key={key} data-isi={i < stars || undefined}>
+                    <Ikon nama="bintang" saiz={13} />
                   </span>
                 ))}
-              </span>
-              <span style={{ color: "#e8e8f0", fontSize: "13px" }}>{player.reputation}/100</span>
+              </span>{" "}
+              {player.reputation}/100
             </dd>
           </div>
         )}

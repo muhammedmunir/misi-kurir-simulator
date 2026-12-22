@@ -1,4 +1,5 @@
 import { courierLookOf, isLookCode, lookCode } from "@/data/courier-look";
+import { assetUrl } from "@/lib/asset-url";
 import { createRoom, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
@@ -9,6 +10,7 @@ import { Scene } from "@/types/scene";
 import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
+import { RUPA_BAHARU } from "./3d/rupa";
 import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
 import "./online-lobby.css";
 
@@ -146,18 +148,29 @@ export function OnlineLobby() {
             </ul>
             <fieldset className="online-lobby__vehicles" role="radiogroup" aria-labelledby="online-vehicle-label">
               <legend id="online-vehicle-label">Kenderaan</legend>
-              {VEHICLE_CATALOG.map(({ id, name }) => (
-                <label key={id}>
-                  <input
-                    type="radio"
-                    name="online-vehicle"
-                    value={id}
-                    checked={vehicleId === id}
-                    onChange={() => setVehicleId(id)}
-                  />
-                  <span>{name}</span>
-                </label>
-              ))}
+              <div>
+                {VEHICLE_CATALOG.map(({ id, name }) => (
+                  <label key={id}>
+                    <input
+                      type="radio"
+                      name="online-vehicle"
+                      value={id}
+                      checked={vehicleId === id}
+                      onChange={() => setVehicleId(id)}
+                    />
+                    {RUPA_BAHARU && (
+                      <img
+                        src={assetUrl(`aset/kenderaan/kad/${id}.webp`)}
+                        width={320}
+                        height={200}
+                        loading="lazy"
+                        alt=""
+                      />
+                    )}
+                    <span>{name}</span>
+                  </label>
+                ))}
+              </div>
             </fieldset>
             {reconnecting && <output>Menyambung semula…</output>}
             <button

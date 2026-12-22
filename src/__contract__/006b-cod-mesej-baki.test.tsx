@@ -25,7 +25,7 @@ function withCod(s: DeliverySession, amount: number): DeliverySession {
 
 describe("COD_WRONG_CHANGE", () => {
   it("dieksport dan digunakan oleh collectCod bagi baki salah", () => {
-    expect(COD_WRONG_CHANGE).toBe("Baki salah — kira semula");
+    expect(COD_WRONG_CHANGE).toBe("Baki salah, kira semula");
     useDeliveryStore.getState().reset();
     useDeliveryStore.setState({
       deps: testDeps(),

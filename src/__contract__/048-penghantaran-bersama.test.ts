@@ -89,7 +89,7 @@ describe("A — protokol act", () => {
     const texts = codes.map(actErrorText);
     for (const text of texts) expect(text).toMatch(/\S{3}/);
     expect(new Set(texts).size).toBe(codes.length);
-    expect(actErrorText("baki")).toBe("Baki salah — kira semula");
+    expect(actErrorText("baki")).toBe("Baki salah, kira semula");
   });
 });
 

@@ -1,3 +1,4 @@
+import { Ikon } from "@/components/Ikon";
 import { isBulk } from "@/delivery/bulk";
 import { COD_WRONG_CHANGE, codChangeOptions, codNote } from "@/delivery/cod";
 import { canCollectCustomerCod } from "@/delivery/customer";
@@ -44,12 +45,15 @@ export function HandoverPanel() {
   return (
     <dialog
       data-cod={isCod || undefined}
-      className="wh-panel"
+      className="wh-panel serah"
       open
       aria-label="Panel Serah Terima"
       style={{ pointerEvents: "auto" }}
     >
-      <h3>Serah Terima</h3>
+      <header className="serah__papan">
+        <h3>Serah Terima</h3>
+        <p>{zone?.name ?? "Alamat tidak diketahui"}</p>
+      </header>
 
       {receiver && (
         <div className="wh-panel__row">
@@ -59,17 +63,12 @@ export function HandoverPanel() {
       )}
 
       <div className="wh-panel__row">
-        <span className="wh-panel__label">Alamat:</span>
-        <span>{zone?.name ?? "Tidak diketahui"}</span>
-      </div>
-
-      <div className="wh-panel__row">
         <span className="wh-panel__label">Penjejakan:</span>
         <span className="wh-panel__mono">{packet.trackingNumber}</span>
       </div>
 
       <div className="wh-panel__row wh-handover__payment">
-        <span className="wh-panel__label">Status:</span>
+        <span className="wh-panel__label">Bayaran:</span>
         <span>{isCod ? `COD ${formatRinggit(packet.codAmount)}` : "Prabayar"}</span>
       </div>
 
@@ -77,12 +76,7 @@ export function HandoverPanel() {
         <>
           <p className="wh-panel__note">Tiada orang di rumah</p>
           {handover.neighbourAvailable && (
-            <button
-              type="button"
-              className="wh-btn wh-btn--primary"
-              style={{ minHeight: 48, marginBottom: 8 }}
-              onClick={() => confirmHandover(now)}
-            >
+            <button type="button" className="wh-btn wh-btn--primary" onClick={() => confirmHandover(now)}>
               Tinggal pada jiran
             </button>
           )}
@@ -103,7 +97,6 @@ export function HandoverPanel() {
                     key={v}
                     type="button"
                     className="wh-btn"
-                    style={{ minHeight: 48 }}
                     aria-label={`Baki ${v.toFixed(2)}`}
                     onClick={() => collectCod(v, now)}
                   >
@@ -117,20 +110,24 @@ export function HandoverPanel() {
 
           <button
             type="button"
-            className="wh-btn wh-btn--primary"
-            style={{ minHeight: 48, marginBottom: hasProof ? 0 : 8 }}
+            className={`wh-btn ${codDone ? "wh-btn--primary" : ""}`}
             onClick={() => {
               takeProof();
             }}
             disabled={!!preview || hasProof}
           >
-            {hasProof ? "Bukti: foto diambil" : "Ambil bukti"}
+            {hasProof ? (
+              <>
+                <Ikon nama="siap" saiz={18} /> Bukti: foto diambil
+              </>
+            ) : (
+              "Ambil bukti"
+            )}
           </button>
 
           <button
             type="button"
             className="wh-btn wh-btn--primary"
-            style={{ minHeight: 48, marginBottom: 8 }}
             onClick={() => {
               confirmHandover(now);
             }}
@@ -142,18 +139,12 @@ export function HandoverPanel() {
       )}
 
       {!online && !bulk && mood !== "neighbour" && (
-        <button
-          type="button"
-          className="wh-btn"
-          style={{ minHeight: 48, marginBottom: 8 }}
-          disabled={!!preview}
-          onClick={() => reportAbsent(now)}
-        >
+        <button type="button" className="wh-btn" disabled={!!preview} onClick={() => reportAbsent(now)}>
           {mood === "refuse" ? "Pelanggan menolak" : "Penerima tiada"}
         </button>
       )}
       {(preview || mood !== "refuse") && (
-        <button type="button" className="wh-btn" style={{ minHeight: 48 }} disabled={pending} onClick={cancelHandover}>
+        <button type="button" className="wh-btn" disabled={pending} onClick={cancelHandover}>
           Batal
         </button>
       )}

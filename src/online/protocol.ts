@@ -26,7 +26,7 @@ const actErrors = {
   jauh: "Dekati tempat muat atau serah parsel dahulu.",
   penuh: "Ruang muatan kenderaan tidak mencukupi.",
   turun: "Turun dari kenderaan untuk menyerahkan parsel.",
-  baki: "Baki salah — kira semula",
+  baki: "Baki salah, kira semula",
   "bukan-milik": "Parsel ini tiada dalam muatan anda.",
   kenderaan: "Model kenderaan tidak dikenali.",
 };
