@@ -229,7 +229,7 @@ export class Cahaya {
     this.dekat.color.setRGB(...s.matahari);
     this.dekat.intensity = s.kuat;
     seragam.warnaMatahari.value.copy(this.dekat.color).multiplyScalar(s.kuat);
-    this.hemisfera.intensity = 0.06 + 0.26 * s.siang;
+    this.hemisfera.intensity = 0.15 + 0.17 * s.siang;
     const kabus = this.scene.fog as THREE.FogExp2;
     kabus.color.setRGB(...s.kabus);
     kabus.density = s.padat;

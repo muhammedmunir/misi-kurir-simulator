@@ -4,8 +4,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
-import { playerState } from "../PlayerController";
 import { setWindowNight } from "../merged-model";
+import { playerState } from "../player/world-state";
 import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
 import { setSurface } from "../surface-lift";
@@ -97,22 +97,26 @@ export function DuniaRealistik() {
     const d = bina(gl, scene, camera);
     setSurface(tinggiPermukaan);
     setDunia(d);
-    const mula = () => {
+    const susun = async () => {
+      gl.setRenderTarget(d.pasca.komposer.renderTarget1);
+      const siap = gl.compileAsync(scene, camera);
+      gl.setRenderTarget(null);
+      await siap;
+    };
+    // Shader disusun serentak dengan muat turun tekstur, selepas bingkai pertama menetapkan cahaya sekitar.
+    const awal = new Promise((r) => window.setTimeout(r, 100)).then(() => (hidup ? susun() : undefined));
+    const mula = async () => {
       d.cahaya.segarkan();
-      // Beri masa model permainan masuk ke adegan, kemudian susun semua shader secara selari.
-      window.setTimeout(async () => {
-        gl.setRenderTarget(d.pasca.komposer.renderTarget1);
-        const susun = gl.compileAsync(scene, camera);
-        gl.setRenderTarget(null);
-        await susun;
-        if (!hidup) return;
-        // Bingkai percubaan di sebalik tirai: tekstur, bayang dan pasca-proses dihantar ke GPU.
-        d.jalan.kemas(gl, scene, camera);
-        d.pasca.lukis(0, 0);
-        gl.getContext().finish();
-        keadaan.siap = true;
-        layar.buka();
-      }, 250);
+      await awal;
+      if (!hidup) return;
+      // Model permainan yang masuk semasa menunggu.
+      await susun();
+      if (!hidup) return;
+      // Bingkai percubaan di sebalik tirai: tekstur, bayang dan pasca-proses dihantar ke GPU.
+      d.jalan.kemas(gl, scene, camera);
+      d.pasca.lukis(0, 0);
+      keadaan.siap = true;
+      layar.buka();
     };
     pengurus.onLoad = mula;
     return () => {
