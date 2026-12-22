@@ -23,7 +23,7 @@ function pagar(b: Pembina) {
   }
 }
 
-function ruang(b: Pembina, w: number, h: number) {
+function ruang(b: Pembina, w: number, h: number, tiang = BESI) {
   b.kotak("konkrit", [w + 1.2, 0.14, 7.6], [0, 0, 0], SIMEN);
   b.dalam(0, 0, -3, Math.PI, () => {
     const q = [{ x: w * 0.27, y: 0.14, w: 0.95, h: 2.05 }];
@@ -31,7 +31,7 @@ function ruang(b: Pembina, w: number, h: number) {
     pintu(b, q[0], 0);
   });
   for (const s of [-1, 1]) {
-    b.kotak("besi", [0.12, h, 0.12], [s * (w / 2 - 0.14), 0.1, 2.93], BESI);
+    b.kotak("kemas", [0.13, h, 0.13], [s * (w / 2 - 0.14), 0.1, 2.93], tiang);
     b.kotak("konkrit", [0.3, 0.24, 0.3], [s * (w / 2 - 0.14), 0.1, 2.93], SIMEN);
   }
 }
@@ -51,6 +51,14 @@ function gerai(b: Pembina, benih: number): Papan[] {
     });
   }
   b.kotak("besi", [0.16, 0.08, 7.5], [0, h + 0.78, 0], "#7c8784");
+  const tebar = [
+    [-w / 2, h],
+    [w / 2, h],
+    [w / 2, h + 0.14],
+    [0, h + 0.68],
+    [-w / 2, h + 0.14],
+  ] as const;
+  for (const z of [3.05, -2.95]) b.bentuk("kayu", tebar, z, 0.06, "#a1845f");
   for (const z of [-2.8, 0, 2.8]) b.kotak("kayu", [w, 0.12, 0.08], [0, h - 0.06, z], "#7d6244");
   b.kotak("cat", [w - 0.2, 0.42, 0.08], [0, h - 0.4, 3.02], "aksen");
   b.berlampu(() => {
@@ -119,6 +127,7 @@ function kedai(b: Pembina, benih: number): Papan[] {
   bumbungPelana(b, w, [-3.4, 3.5], h, 1.05, 0.45);
   b.berlampu(() => {
     b.kotak("jubin", [w - 0.3, 0.03, 5], [0, 0.13, -0.45], "#cfc9b8");
+    b.kotak("kayu", [9.2, 2.6, 0.04], [0, 0.16, -2.82], "#8f744f");
     b.kotak("kayu", [2.2, 0.95, 0.7], [-2.4, 0.14, 1.3], "#8c6a42");
     b.kotak("cat", [2.3, 0.05, 0.8], [-2.4, 1.09, 1.3], "#e3ddcc");
     b.kotak("cat", [0.4, 0.28, 0.34], [-2.9, 1.14, 1.25], "#2b3032");
@@ -150,7 +159,7 @@ function kedai(b: Pembina, benih: number): Papan[] {
 /** Surau kampung: dinding putih, tingkap bidai, anjung dan kubah kecil. */
 function surau(b: Pembina, benih: number): Papan[] {
   const [w, h] = [10, 3.25];
-  ruang(b, w, h);
+  ruang(b, w, h, PUTIH);
   const depan = 1.81;
   const q = [-3.3, -1.75, 1.75, 3.3].map((x) => ({ x, y: 0.95, w: 1, h: 1.55 }));
   const pintuB = { x: 0, y: 0.14, w: 1.7, h: 2.35 };

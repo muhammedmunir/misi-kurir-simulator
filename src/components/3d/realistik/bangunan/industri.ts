@@ -370,13 +370,15 @@ function kilangTekstil(b: Pembina, s: Saiz): Papan[] {
     if (n === 2) q.push({ x: 8, y: 0.05, w: 1.1, h: 2.05 });
     b.dinding([-lebar / 2, lebar / 2], [0, h], 0, 0.3, q);
     b.kotak("konkrit", [lebar + 0.1, 0.8, 0.12], [0, 0, 0.03], "#8b887d");
-    for (let i = 0; i <= petak; i++)
-      b.kotak(
-        "plaster",
-        [0.5, h, 0.24],
-        [Math.min(lebar / 2 - 0.25, Math.max(-lebar / 2 + 0.25, i * 4 - lebar / 2)), 0, 0.08],
-        "dinding",
-      );
+    for (let i = 0; i <= petak; i++) {
+      const x = Math.min(lebar / 2 - 0.25, Math.max(-lebar / 2 + 0.25, i * 4 - lebar / 2));
+      if (n || Math.abs(x) > 3) b.kotak("plaster", [0.5, h, 0.24], [x, 0, 0.08], "dinding");
+    }
+    // Rasuk dan tiang konkrit di sekeliling pintu dok.
+    if (n === 0) {
+      b.kotak("konkrit", [6.4, 0.42, 0.24], [0, 4.62, 0.06], "#b5b1a4");
+      for (const e of [-1, 1]) b.kotak("konkrit", [0.42, 4.62, 0.24], [e * 2.98, 0, 0.06], "#b5b1a4");
+    }
     b.kotak("kemas", [lebar + 0.3, 0.2, 0.44], [0, h - 0.24, 0.06], PUTIH);
     q.forEach((o, i) => {
       if (o.h < 2.5) return pintu(b, o, 0);
@@ -391,7 +393,7 @@ function kilangTekstil(b: Pembina, s: Saiz): Papan[] {
   for (const z of [-1, 1]) {
     b.kotak("kaca", [w - 4, 0.75, 0.05], [0, h + 1.85, z * 1.15], "#ffffff");
     b.kotak("kayu", [w - 3.8, 0.1, 0.12], [0, h + 1.8, z * 1.17], PUTIH);
-    b.kotak("genting", [w - 3.2, 0.08, 1.75], [0, h + 2.72, z * 0.72], "#a3533a", { putarX: z * 0.38 });
+    b.kotak("genting", [w - 3.2, 0.08, 1.75], [0, h + 2.72, z * 0.72], "aksen", { putarX: z * 0.38 });
     if (b.dekat)
       for (let i = 0; i <= 12; i++)
         b.kotak("kayu", [0.08, 0.8, 0.09], [(i / 12 - 0.5) * (w - 4), h + 1.85, z * 1.17], PUTIH);
@@ -444,7 +446,10 @@ export function pusatIndustri(b: Pembina, s: Saiz, benih: number): Papan[] {
     s,
     (l, n) =>
       n === 0
-        ? pusat.map((x) => ({ x, y: 0.12, w: lebar, h: tinggi }))
+        ? pusat.flatMap((x) => [
+            { x, y: 0.12, w: lebar, h: tinggi },
+            { x, y: tinggi + 0.95, w: lebar - 0.4, h: 0.7 },
+          ])
         : [
             ...(n === 2 ? [{ x: -2, y: 0.05, w: 1.1, h: 2.15 }] : []),
             ...[-0.3, 0.3].map((f) => ({ x: f * l, y: Math.max(2.4, h - 2.2), w: 2.2, h: 0.9 })),
@@ -512,10 +517,20 @@ export function pagarKilang(b: Pembina) {
   b.kotak("konkrit", [6, 0.22, 0.12], [0, 0, 0], "#96938a");
   for (const y of [0.3, 1.1, 1.95]) b.kotak("besi", [6, 0.025, 0.025], [0, y, 0], "#8f9896");
   for (const i of [0.12, 0.25, 0.38]) b.kotak("besi", [6, 0.014, 0.014], [0, 2.04 + i, 0.02 + i * 0.62], "#7d8583");
-  const n = b.dekat ? 26 : 6;
-  for (let i = 0; i < n; i++)
-    for (const e of b.dekat ? [-1, 1] : [1])
-      b.kotak("besi", [0.012, 2.35, 0.012], [((i + 0.5) / n - 0.5) * 6, -0.05, 0], "#939c9a", { putarZ: e * 0.785 });
+  // Dawai bersilang, dipotong tepat pada kedua-dua tiang hujung.
+  const [bawah, atas] = [0.22, 1.95];
+  const jarak = b.dekat ? 0.23 : 1;
+  for (const e of b.dekat ? [-1, 1] : [1])
+    for (let x = -3 - (atas - bawah); x < 3 + (atas - bawah); x += jarak) {
+      // Garis condong 45°: x + e·t pada ketinggian bawah + t.
+      const [a, c] = e > 0 ? [-3 - x, 3 - x] : [x - 3, x + 3];
+      const [t0, t1] = [Math.max(0, a), Math.min(atas - bawah, c)];
+      if (t1 - t0 < 0.05) continue;
+      const [panjang, t] = [(t1 - t0) * Math.SQRT2, (t0 + t1) / 2];
+      b.kotak("besi", [0.012, panjang, 0.012], [x + e * t, bawah + t - panjang / 2, 0], "#939c9a", {
+        putarZ: -e * (Math.PI / 4),
+      });
+    }
 }
 
 /** Timbunan kontena di luar pagar; hanya hiasan jauh yang tidak boleh didekati. */
