@@ -184,6 +184,8 @@ export class Watak {
       const bahan = m.material as THREE.MeshStandardMaterial;
       if (bahan.userData.kain && pilihan.warna) m.material = bahanSeragam(bahan, pilihan.warna);
       else if (pilihan.lutsinar) m.material = bahan.clone();
+      // Rambut dua muka yang memudar: tanpa ini three menyusun semula bahan dua kali setiap bingkai.
+      (m.material as THREE.Material).forceSinglePass = true;
       if (m.material !== bahan) this.bahanSendiri.push(m.material as THREE.Material);
       if (m.morphTargetInfluences && m.morphTargetDictionary)
         this.muka.push({ influences: m.morphTargetInfluences, dict: m.morphTargetDictionary });

@@ -76,8 +76,8 @@ export function buatKotak(nama: string): THREE.Object3D | null {
     map: kanvas(256, 224, (c) => {
       c.fillStyle = "#1b1c1e";
       c.textAlign = "center";
-      c.font = "italic 900 56px Verdana, sans-serif";
-      c.fillText("KURIR", 128, 92);
+      c.font = "italic 900 35px Verdana, sans-serif";
+      c.fillText("MISI KURIR", 128, 90);
       c.font = "700 21px Verdana, sans-serif";
       c.fillText("SAMPAI SELAMAT", 128, 126);
     }),

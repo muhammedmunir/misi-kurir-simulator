@@ -5,6 +5,7 @@ import { sunlightView } from "../Atmosphere";
 import type { Placement } from "../city-blocks";
 import { PENGGANTI, gabungKereta, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
 import { type NamaModel, seragamKenderaan } from "./kenderaan";
+import { useSediaShader } from "./sedia-shader";
 
 /** Kereta parkir yang lebih dekat daripada jarak ini memakai geometri penuh. */
 const DEKAT = 24;
@@ -63,6 +64,7 @@ export default function KeretaParkir({ cars }: { cars: readonly Placement[] }) {
     },
     [a],
   );
+  useSediaShader(a.akar);
   const alat = useMemo(() => ({ pandang: new THREE.Frustum(), m: new THREE.Matrix4() }), []);
   useFrame(({ camera }) => {
     camera.updateMatrixWorld();

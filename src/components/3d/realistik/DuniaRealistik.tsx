@@ -10,6 +10,8 @@ import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
 import { setSurface } from "../surface-lift";
 import { worldLamps } from "../world-lamps";
+// Muat turun kereta bermula bersama dunia, bukan selepas Rapier siap.
+import "./armada";
 import { pengurus, seragam } from "./bahan";
 import { Cahaya, pasangShader } from "./cahaya";
 import { type Jalan, buatJalan } from "./jalan";
@@ -18,12 +20,17 @@ import { buatPasca } from "./pasca";
 import { buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
 import { semaiJenis } from "./pokok";
 import { Rumput } from "./rumput";
+import { sasaranLukis } from "./sedia-shader";
+import { susunShader } from "./susun-shader";
 import { susunTumbuhan } from "./susun-tumbuhan";
 import { buatTanah, pasangPeta } from "./tanah";
 import { sedia } from "./vendor/ez-tree";
 import { basahPada, mendungPada, suasanaPada } from "./waktu";
 
 pasangShader();
+
+const WAJIB = ["character-courier", "player-vehicle", "kereta-parkir", "trafik"];
+const HAD_TUNGGU = 8000;
 
 function tirai() {
   const t = document.createElement("output");
@@ -104,19 +111,47 @@ export function DuniaRealistik() {
     const d = bina(gl, scene, camera);
     setSurface(tinggiPermukaan);
     setDunia(d);
-    const susun = async () => {
-      gl.setRenderTarget(d.pasca.komposer.renderTarget1);
-      const siap = gl.compileAsync(scene, camera);
-      gl.setRenderTarget(null);
-      await siap;
+    const susun = () => susunShader(gl, scene, camera, null, d.pasca.komposer.renderTarget1);
+    // Rumput dan warna pokok baharu wujud selepas kemas kini pertama; shadernya bergantung pada kedua-duanya.
+    const kemasTumbuhan = () => {
+      d.rumput.kemas(camera);
+      for (const j of Object.values(d.jenis)) j.kemas(camera);
     };
     // Shader disusun serentak dengan muat turun tekstur, selepas bingkai pertama menetapkan cahaya sekitar.
-    const awal = new Promise((r) => window.setTimeout(r, 100)).then(() => (hidup ? susun() : undefined));
-    const mula = async () => {
-      d.cahaya.segarkan();
-      await awal;
+    const awal = new Promise((r) => window.setTimeout(r, 100)).then(() => {
       if (!hidup) return;
-      // Model permainan yang masuk semasa menunggu.
+      kemasTumbuhan();
+      return susun();
+    });
+    // Model GLB tidak dijejak oleh `pengurus`: tunggu yang wajib ada. Orang yang masuk kemudian menyediakan shader sendiri.
+    const lengkap = async () => {
+      const tamat = performance.now() + HAD_TUNGGU;
+      let lama = 0;
+      for (let i = 1; hidup && performance.now() < tamat; i++) {
+        let n = 0;
+        const belum = new Set(WAJIB);
+        scene.traverse((o) => {
+          n++;
+          belum.delete(o.name);
+        });
+        if (belum.size === 0) break;
+        // Susun model yang baru tiba sementara yang lain masih dimuat turun.
+        if (n !== lama && i % 6 === 0) {
+          lama = n;
+          susun();
+        }
+        await new Promise((r) => window.setTimeout(r, 25));
+      }
+    };
+    let bermula = false;
+    const mula = async () => {
+      if (bermula) return;
+      bermula = true;
+      d.cahaya.segarkan();
+      await Promise.all([awal, lengkap()]);
+      if (!hidup) return;
+      sasaranLukis.current = d.pasca.komposer.renderTarget1;
+      kemasTumbuhan();
       await susun();
       if (!hidup) return;
       // Bingkai percubaan di sebalik tirai: tekstur, bayang dan pasca-proses dihantar ke GPU.
@@ -128,6 +163,7 @@ export function DuniaRealistik() {
     pengurus.onLoad = mula;
     return () => {
       hidup = false;
+      sasaranLukis.current = null;
       setSurface(null);
       pengurus.onLoad = () => {};
       layar.buang();

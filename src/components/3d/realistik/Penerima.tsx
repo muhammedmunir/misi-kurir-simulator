@@ -12,6 +12,7 @@ import { surfaceLift } from "../surface-lift";
 import { failOrang } from "./WatakKurier";
 import type { NamaKlip } from "./gerak";
 import { Watak } from "./orang";
+import { useSediaShader } from "./sedia-shader";
 import { SERAH, pintu, serah } from "./serah";
 
 const PAKAIAN = {
@@ -65,6 +66,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
   const kumpulan = useRef<THREE.Group>(null);
   const kotak = useRef<THREE.Mesh>(null);
   const w = useMemo(() => new Watak(orang.scene, gerak, { lutsinar: true }), [orang, gerak]);
+  useSediaShader(w.akar, { varian: [() => w.kelegapan(0.5), () => w.kelegapan(1)] });
   const wangRef = useMemo(() => {
     const m = new THREE.Mesh(wang, bahanWang);
     m.visible = false;

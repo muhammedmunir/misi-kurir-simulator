@@ -14,6 +14,7 @@ import { ukuranTunggang } from "./kenderaan-ukuran";
 import type { Watak } from "./orang";
 import { poseJauh } from "./pose-jauh";
 import { buatRodaDua } from "./roda-dua";
+import { useSediaShader } from "./sedia-shader";
 
 const ID: Record<Exclude<RemoteKind, "kaki">, string> = {
   basikal: "basikal",
@@ -73,6 +74,7 @@ export default function KenderaanJauh({
 }) {
   const model = useGLTF(assetUrl(failJalan(MODEL[ID[kind]]))).scene;
   const k = useMemo(() => bina(ID[kind], model), [kind, model]);
+  useSediaShader(k.akar);
   const motor = useRef<THREE.Group>(null);
   const gerak = useRef({ jarak: 0, engkol: 0, steer: 0, arah: Number.NaN });
   const kurier = useRef<THREE.Object3D | null>(null);

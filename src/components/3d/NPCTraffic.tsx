@@ -1,16 +1,94 @@
+import { worldAudio } from "@/audio/sound";
+import {
+  applyLaneClear,
+  drainTrafficMoves,
+  generateNPCTraffic,
+  parkedTrafficIds,
+  setLiveTraffic,
+  updateNPCTraffic,
+} from "@/lib/npc-traffic";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box3, Frustum, type InstancedMesh, Matrix4, type MeshStandardMaterial, Sphere } from "three";
+import { livePeds } from "./Pedestrians";
+import { playerState } from "./PlayerController";
 import { trafficModel } from "./car-geometry";
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-models";
 import { fitMatrix, useMergedModels } from "./merged-model";
 import { RUPA_BAHARU } from "./rupa";
 import { VEHICLE_ROOT_Y } from "./scooter-layout";
-import { useTrafficStep } from "./traffic-step";
 
 const TrafikBaharu = lazy(() => import("./realistik/TrafikBaharu"));
 const NPC_COUNT = 8;
 const sizes = CAR_MODELS.map((url) => trafficCarSize(carModelPath(url)));
+
+/** Simulasi trafik satu bingkai, sama bagi kedua-dua rupa. Paparan hanya membaca hasilnya. */
+export function useTrafficStep(count: number) {
+  const [initial] = useState(() => generateNPCTraffic(count));
+  const dataRef = useRef(initial);
+  const nextHorn = useRef(0);
+  const step = useCallback((elapsed: number, delta: number) => {
+    let list = applyLaneClear(dataRef.current);
+    // Arahan pindah dari dev API (clearLane / spawnTraffic, Pelan 041c):
+    // senarai kenderaan dimiliki komponen ini, jadi arahan dibaca di sini.
+    const moves = drainTrafficMoves();
+    if (moves.length) {
+      const byId = new Map(list.map((v) => [v.id, v]));
+      for (const m of moves) {
+        const existing = byId.get(m.id);
+        if (existing) {
+          // Kereta sedia ada: pindah kedudukan dan reset halaju/jalan.
+          byId.set(m.id, {
+            ...existing,
+            position: { ...m.position },
+            heading: m.heading,
+            roadAxis: m.roadAxis,
+            roadValue: m.roadValue,
+            speed: m.speed,
+            cruise: m.speed,
+            waitLeft: 0,
+            lastStop: null,
+            turn: undefined,
+            direction: m.direction,
+          });
+        } else if (m.spawn) {
+          // Kereta ujian baharu (dev `spawnTraffic`): id mesti unik `npc-ujian-`.
+          byId.set(m.id, {
+            id: m.id,
+            position: { ...m.position },
+            heading: m.heading,
+            speed: m.speed,
+            color: "#c0392b",
+            roadAxis: m.roadAxis,
+            roadValue: m.roadValue,
+            direction: m.direction,
+          });
+        }
+      }
+      list = [...byId.values()];
+      dataRef.current = list;
+    }
+    // Kereta parkir (dev `clearLane()`, Pelan 041c) tidak bergerak dan tidak
+    // menghalang; senarai hidup tetap mengandungi semuanya supaya paparan kekal.
+    const updated = updateNPCTraffic(list, Math.min(delta, 0.05), {
+      player: playerState.getPosition(),
+      parked: parkedTrafficIds(),
+      pedestrians: livePeds.current,
+      signalTime: elapsed,
+    });
+    dataRef.current = updated;
+    setLiveTraffic(updated);
+    for (const npc of updated) {
+      if ((npc.blocked ?? 0) > 2.2 && elapsed > nextHorn.current) {
+        nextHorn.current = elapsed + 12 + Math.random() * 10;
+        worldAudio()?.note(392, 0.21, 0.056);
+        worldAudio()?.note(493, 0.19, 0.045, 0.018);
+      }
+    }
+    return { before: list, now: updated };
+  }, []);
+  return { initial, step };
+}
 
 function TrafficModels() {
   const originals = useMergedModels(CAR_MODELS);

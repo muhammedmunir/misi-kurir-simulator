@@ -4,10 +4,11 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
+import { useTrafficStep } from "../NPCTraffic";
 import { CAR_MODELS, carModelFor, carModelPath } from "../car-models";
-import { useTrafficStep } from "../traffic-step";
 import { PENGGANTI, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
 import { DATA, type NamaModel, bahagian, bahanAsal, bahanKenderaan, seragamKenderaan } from "./kenderaan";
+import { useSediaShader } from "./sedia-shader";
 
 const { clamp, damp } = THREE.MathUtils;
 const NAMA = CAR_MODELS.map((url) => PENGGANTI[carModelPath(url)]);
@@ -122,6 +123,7 @@ export default function TrafikBaharu({ count }: { count: number }) {
     },
     [t],
   );
+  useSediaShader(t.akar);
   const alat = useMemo(
     () => ({
       pandang: new THREE.Frustum(),

@@ -19,6 +19,7 @@ import { DATA, MODEL, bahagian, bahanAsal, bahanKaca, bahanKenderaan, failJalan,
 import { buatEkor, buatEngkol, buatKotak, buatLampuLori, buatPalet, buatPlat } from "./kenderaan-bahagian";
 import { KABIN, ukuranTunggang } from "./kenderaan-ukuran";
 import { buatRodaDua } from "./roda-dua";
+import { useSediaShader } from "./sedia-shader";
 
 const kapKelas = (g: THREE.BufferGeometry, m: THREE.Material, bayang = true) => {
   const x = new THREE.Mesh(g, m);
@@ -144,6 +145,8 @@ export default function KenderaanPemain({ id }: { id: string }) {
   const palet = useDeliveryStore((s) => s.session.cargo.filter((p) => isPallet(p) && p.status !== "delivered").length);
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
   const k = useMemo(() => bina(id, model.scene, kabin.scene, palet), [id, model, kabin, palet]);
+  const topi = useGLTF(assetUrl(failJalan("topi")));
+  useSediaShader(k.akar, { tambahan: () => topi.scene });
   const gantungan = useMemo(() => new Gantungan(!!k.ukur.cabin), [k]);
   const sorot = useRef<THREE.SpotLight>(null);
   const sasar = useMemo(() => new THREE.Object3D(), []);

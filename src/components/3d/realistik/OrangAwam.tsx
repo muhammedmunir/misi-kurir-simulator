@@ -11,6 +11,7 @@ import { surfaceLift } from "../surface-lift";
 import { failOrang } from "./WatakKurier";
 import type { NamaKlip } from "./gerak";
 import { Watak } from "./orang";
+import { sasaranLukis, useSediaShader } from "./sedia-shader";
 
 /** Berselang lelaki dan perempuan supaya kumpulan kecil pun kelihatan bercampur. */
 const RUPA = [
@@ -53,6 +54,7 @@ function SatuOrang({ nama, daftar }: { nama: string; daftar: (t: Tempat) => () =
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1][0]}`)));
   const kumpulan = useRef<THREE.Group>(null);
   const w = useMemo(() => new Watak(orang.scene, gerak, { lutsinar: true }), [orang, gerak]);
+  useSediaShader(w.akar, { varian: [() => w.kelegapan(0.5), () => w.kelegapan(1)] });
   useEffect(() => {
     if (!kumpulan.current) return;
     w.hidupkan();
@@ -104,11 +106,14 @@ export default function OrangAwam() {
     },
     [],
   );
-  // Seorang demi seorang, supaya pemasangan model tidak menyentakkan satu bingkai.
+  // Seorang demi seorang, supaya pemasangan model tidak menyentakkan satu bingkai. Yang lain menunggu tirai
+  // dibuka: selagi ada yang baru menggantung, React menangguhkan pemasangan kurier dan kenderaan.
   useEffect(() => {
     if (bilangan >= MAX_PEDESTRIANS) return;
-    const id = window.setTimeout(() => setBilangan((n) => n + 1), 160);
-    return () => window.clearTimeout(id);
+    const id = window.setInterval(() => {
+      if (sasaranLukis.current) setBilangan((n) => Math.min(n + 1, MAX_PEDESTRIANS));
+    }, 160);
+    return () => window.clearInterval(id);
   }, [bilangan]);
 
   const alat = useMemo(
