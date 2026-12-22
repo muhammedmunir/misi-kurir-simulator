@@ -1,4 +1,4 @@
-import { audioPreferences, rememberAudio } from "@/audio/preferences";
+import { rememberAudio } from "@/audio/preferences";
 import {
   type Career,
   type MissionEvent,
@@ -17,6 +17,7 @@ import { inHand } from "@/delivery/carry";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit, generateId } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
+import { createSettings, ingatPaparan } from "@/store/settings";
 import type { Delivery, GameSettings, Manifest, Player, Vehicle } from "@/types/game";
 import { PETROL_PRICE_PER_L, SCOOTER_ID, modelOf } from "@/vehicles/catalog";
 import { chargeTick, swapCost } from "@/vehicles/charging";
@@ -25,6 +26,8 @@ import { activeVehicleOf, buyVehicle, canSwitchVehicle, newGameVehicles } from "
 import { SCOOTER_BASE_ACCEL, type ScooterUpgradeKind, applyScooterUpgrade } from "@/vehicles/scooter-economy";
 import { MINUTES_PER_DAY, START_MINUTES, advanceTime } from "@/world/daytime";
 import { create } from "zustand";
+
+export { createSettings };
 
 // ─── Default / factory ────────────────────────────────────────────
 
@@ -46,28 +49,6 @@ export function createPlayer(name = "Pelanggan"): Player {
     unlockedAreas: ["bandar", "perumahan"],
     createdAt: now,
     updatedAt: now,
-  };
-}
-
-export function createSettings(): GameSettings {
-  return {
-    rainMode: "auto",
-    soundEnabled: true,
-    masterVolume: 0.8,
-    musicVolume: 0.7,
-    sfxVolume: 0.8,
-    ambientVolume: 0.5,
-    ...audioPreferences(),
-    graphicsPreset: "medium",
-    shadowQuality: "medium",
-    textureQuality: "medium",
-    drawDistance: 200,
-    trafficDensity: 0.5,
-    fontScale: 1,
-    colorblindMode: false,
-    highContrast: false,
-    reducedMotion: false,
-    telemetryEnabled: true,
   };
 }
 
@@ -542,6 +523,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   updateSetting: (key, value) => {
     set((state) => ({ settings: { ...state.settings, [key]: value } }));
     if (key === "soundEnabled" || key.endsWith("Volume")) rememberAudio(useGameStateStore.getState().settings);
+    ingatPaparan(key, value);
   },
 
   setRainMode: (mode) => {

@@ -9,6 +9,7 @@ import { migrate } from "@/save/migrate";
 import { buildSave, validateSave } from "@/save/save-schema";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { bacaPaparan } from "@/store/settings";
 import { migrateVehicles } from "@/vehicles/garage";
 
 export async function saveNow(backend: SaveBackend, now: number): Promise<boolean> {
@@ -51,6 +52,15 @@ export async function inspectSave(backend: SaveBackend): Promise<SaveInspection>
   return { kind: "ok", name: validated.save.player.name };
 }
 
+/** Ringkasan simpanan untuk butang Teruskan; null apabila simpanan tidak boleh dibaca. */
+export function saveSummary(raw: unknown) {
+  const migrated = migrate(raw);
+  const validated = migrated.ok ? validateSave(migrated.data) : migrated;
+  if (!validated.ok) return null;
+  const { player, worldMinutes, activeVehicleId, career } = validated.save;
+  return { player, worldMinutes, activeVehicleId, day: career?.day ?? 0 };
+}
+
 export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { ok: false; error: string }> {
   let raw: unknown;
   try {
@@ -91,7 +101,7 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
   useGameStateStore.setState((state) => ({
     player,
     ...garage,
-    settings: { ...save.settings, ...audioPreferences(), rainMode: state.rainModeOverride ?? "auto" },
+    settings: { ...save.settings, ...audioPreferences(), ...bacaPaparan(), rainMode: state.rainModeOverride ?? "auto" },
     worldMinutes: save.worldMinutes,
     career: restoreCareer(save.career, save.worldMinutes, player.successfulDeliveries),
     missionNotice: null,

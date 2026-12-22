@@ -1,4 +1,5 @@
 import { useGameStateStore } from "@/store/gamestate";
+import { maju, mulaMuat, siapMuat } from "@/store/muat";
 import { dayPhase } from "@/world/daytime";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
@@ -16,7 +17,7 @@ import { pengurus, seragam } from "./bahan";
 import { Cahaya, pasangShader } from "./cahaya";
 import { type Jalan, buatJalan } from "./jalan";
 import { buatBanjaran } from "./latar";
-import { ARAS, PengawalMutu, arasMula } from "./mutu";
+import { ARAS, JULAT, PengawalMutu, arasMula } from "./mutu";
 import { buatPasca } from "./pasca";
 import { buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
 import { semaiJenis } from "./pokok";
@@ -32,23 +33,6 @@ pasangShader();
 
 const WAJIB = ["character-courier", "player-vehicle", "kereta-parkir", "trafik"];
 const HAD_TUNGGU = 8000;
-
-function tirai() {
-  const t = document.createElement("output");
-  t.className = "tirai-dunia";
-  t.textContent = "Menyediakan dunia…";
-  document.body.append(t);
-  return {
-    maju: (siap: number, semua: number) => {
-      t.textContent = `Menyediakan dunia… ${Math.round((siap / Math.max(1, semua)) * 100)}%`;
-    },
-    buka: () => {
-      t.classList.add("terbuka");
-      window.setTimeout(() => t.remove(), 700);
-    },
-    buang: () => t.remove(),
-  };
-}
 
 function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const akar = new THREE.Group();
@@ -88,7 +72,7 @@ function pakaiMutu({
   const a = ARAS[mutu.aras];
   cahaya.mutu(a);
   rumput.padat(a.rumput);
-  pasca.mutu(a);
+  pasca.mutu({ ...a, bloom: a.bloom && useGameStateStore.getState().settings.bloom !== false });
   seragam.dekatPokok.value = a.pokok;
 }
 
@@ -118,12 +102,13 @@ export function DuniaRealistik() {
     mendung: 0,
     basah: 0,
     lampu: 0,
+    pendar: undefined as boolean | undefined,
     tanda: Number.NEGATIVE_INFINITY,
     dilihat: new WeakSet<THREE.Object3D>(),
   }));
 
   useEffect(() => {
-    const layar = tirai();
+    mulaMuat();
     let hidup = true;
     scene.fog = new THREE.FogExp2("#93a5b2", 0.004);
     scene.background = null;
@@ -133,7 +118,7 @@ export function DuniaRealistik() {
     camera.near = 0.15;
     camera.far = 1600;
     camera.updateProjectionMatrix();
-    pengurus.onProgress = (_url, siap, semua) => layar.maju(siap, semua);
+    pengurus.onProgress = (_url, siap, semua) => maju((0.7 * siap) / Math.max(1, semua));
     const d = bina(gl, scene, camera);
     setSurface(tinggiPermukaan);
     setDunia(d);
@@ -175,17 +160,19 @@ export function DuniaRealistik() {
       if (bermula) return;
       bermula = true;
       d.cahaya.segarkan();
+      maju(0.75, "Menghantar kenderaan ke jalan");
       await Promise.all([awal, lengkap()]);
       if (!hidup) return;
       sasaranLukis.current = d.pasca.komposer.renderTarget1;
       kemasTumbuhan();
+      maju(0.88, "Menyusun cahaya");
       await susun();
       if (!hidup) return;
-      // Bingkai percubaan di sebalik tirai: tekstur, bayang dan pasca-proses dihantar ke GPU.
+      // Bingkai percubaan di sebalik skrin muat: tekstur, bayang dan pasca-proses dihantar ke GPU.
       d.jalan.kemas(gl, scene, camera);
       d.pasca.lukis(0, 0);
       keadaan.siap = true;
-      layar.buka();
+      siapMuat();
     };
     pengurus.onLoad = mula;
     return () => {
@@ -193,7 +180,6 @@ export function DuniaRealistik() {
       sasaranLukis.current = null;
       setSurface(null);
       pengurus.onLoad = () => {};
-      layar.buang();
       scene.remove(d.akar);
       d.cahaya.buang();
       d.jalan.buang();
@@ -247,7 +233,10 @@ export function DuniaRealistik() {
 
   useFrame((_, delta) => {
     if (!dunia || !keadaan.siap) return;
-    if (dunia.mutu.kemas(delta * 1000, performance.now())) pakaiMutu(dunia);
+    const { graphicsPreset, bloom } = useGameStateStore.getState().settings;
+    const dipilih = dunia.mutu.hadkan(JULAT[graphicsPreset]) || bloom !== keadaan.pendar;
+    keadaan.pendar = bloom;
+    if (dunia.mutu.kemas(delta * 1000, performance.now()) || dipilih) pakaiMutu(dunia);
     const aras = ARAS[dunia.mutu.aras];
     skalaLukisan(gl, aras.skala);
     dunia.rumput.kemas(camera);

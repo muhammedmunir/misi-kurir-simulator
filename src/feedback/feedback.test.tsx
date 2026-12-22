@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 /**
  * Ujian unit Pelan 040 — borang maklum balas.
  * Ditulis SEBELUM kod (TDD): fail ini mesti gagal sehingga src/feedback/ wujud.
@@ -311,11 +312,10 @@ describe("E — keselamatan", () => {
 // F — komponen borang (jsdom). Ditulis selepas semakan visual pada 320×568
 // menunjukkan butang penilaian terlalu sempit. jsdom tidak mengira susun atur
 // sebenar, jadi yang diuji di sini ialah kontrak DOM yang membolehkan CSS
-// mengasing lajur pada skrin sempit: setiap butang penilaian mesti ada
-// `flexBasis` supaya `flex-wrap` boleh memuat turun ke lajur penuh.
+// menyusun setiap butang penilaian selebar borang: satu grid tanpa lajur tambahan.
 // ---------------------------------------------------------------------------
 describe("F — borang: sasaran sentuh pada skrin sempit", () => {
-  it("setiap butang penilaian mempunyai flexBasis supaya boleh turun ke satu lajur", async () => {
+  it("setiap butang penilaian mengambil satu baris penuh", async () => {
     const { act } = await import("react");
     const { createRoot } = await import("react-dom/client");
     const { FeedbackForm } = await import("@/feedback/FeedbackForm");
@@ -332,11 +332,11 @@ describe("F — borang: sasaran sentuh pada skrin sempit", () => {
       /^1 - sangat mengelirukan$/.test(b.textContent ?? ""),
     );
     expect(buttons).toHaveLength(1);
-    const basis = (buttons[0] as HTMLElement).style.flexBasis;
-    // flex: "1 1 88px" pada 320px menghasilkan 2 lajur (2×88 + 8 gap = 184 < 280).
-    // flexBasis mesti sekurang-kurangnya separuh lebar badan borang supaya
-    // hanya satu butang muat dalam satu baris pada skrin telefon.
-    expect(basis).toMatch(/^(50%|100%|calc\(.+\))$/);
+    expect(buttons[0].parentElement?.className).toBe("maklum__nilai");
+    const css = readFileSync("src/components/menu.css", "utf8");
+    const rule = css.slice(css.indexOf(".maklum__nilai,"), css.indexOf("}", css.indexOf(".maklum__nilai,")));
+    expect(rule).toContain("display: grid");
+    expect(rule).not.toContain("grid-template-columns");
 
     act(() => root.unmount());
     container.remove();

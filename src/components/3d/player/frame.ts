@@ -167,6 +167,11 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     s.lastThrottle = 0;
     group.position.copy(s.pos);
     group.visible = s.onFoot;
+    // Pentas menu memindahkan kurier dan kenderaan sementara simulasi beku.
+    if (motorGroup) {
+      motorGroup.position.set(s.motor.x, MOTOR_Y, s.motor.z);
+      motorGroup.rotation.set(0, s.motor.heading, 0);
+    }
     if (riderGroup) riderGroup.visible = !s.onFoot;
     return false;
   }

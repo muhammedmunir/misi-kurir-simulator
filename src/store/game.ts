@@ -1,7 +1,7 @@
 import type { GameSettings, Player } from "@/types/game";
 import { Scene } from "@/types/scene";
 import { create } from "zustand";
-import { createSettings } from "./gamestate";
+import { createSettings } from "./settings";
 
 interface SceneManagerState {
   currentScene: Scene;

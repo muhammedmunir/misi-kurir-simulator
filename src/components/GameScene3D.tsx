@@ -47,13 +47,17 @@ function SoloAutosave() {
   return null;
 }
 
-export function GameScene3D() {
+/** `bermain` palsu: dunia hidup sebagai latar menu, tanpa HUD, input, jam atau autosave. */
+export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const online = useOnlineWorld((state) => state.active);
   const characterSet = useCharacterSet((state) => state.id);
-  useEffect(() => (online ? startOnlinePresence() : undefined), [online]);
+  useEffect(() => (online && bermain ? startOnlinePresence() : undefined), [online, bermain]);
   const [contextLost, setContextLost] = useState(false);
   // Seperti butang sentuh, kekunci interaksi tersedia bersama HUD semasa Rapier dimuat.
-  useLayoutEffect(() => (contextLost ? undefined : bindInteractKey(performInteract)), [contextLost]);
+  useLayoutEffect(
+    () => (contextLost || !bermain ? undefined : bindInteractKey(performInteract)),
+    [contextLost, bermain],
+  );
   const [remoteNames, setRemoteNames] = useState<RemoteLabel[]>([]);
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
 
@@ -63,7 +67,7 @@ export function GameScene3D() {
   }, []);
 
   useEffect(() => {
-    if (contextLost) return;
+    if (contextLost || !bermain) return;
     let last = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -72,7 +76,7 @@ export function GameScene3D() {
       useGameStateStore.getState().advanceWorldClock(seconds);
     }, 500);
     return () => window.clearInterval(timer);
-  }, [contextLost]);
+  }, [contextLost, bermain]);
 
   useEffect(() => {
     const canvas = document.querySelector("canvas");
@@ -83,35 +87,14 @@ export function GameScene3D() {
 
   if (contextLost) {
     return (
-      <div
-        style={{
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#0a0a0f",
-          gap: "16px",
-          padding: "24px",
-        }}
-      >
-        <h3 style={{ color: "#ef4444" }}>Masalah WebGL</h3>
-        <p style={{ color: "#8888a0", textAlign: "center" }}>
-          Pelayar anda tidak menyokong WebGL 2 atau sumber terhad.
+      <div className="ralat-penuh" role="alert">
+        <h2>Paparan 3D terhenti</h2>
+        <p>
+          Pelayar kehabisan memori grafik atau tidak menyokong WebGL 2. Kemajuan anda disimpan pada penghantaran
+          terakhir.
         </p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          style={{
-            padding: "12px 24px",
-            background: "#f59e0b",
-            borderRadius: "8px",
-            color: "#000",
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
-        >
-          Muat Semula
+        <button type="button" className="wh-btn wh-btn--primary" onClick={() => window.location.reload()}>
+          Muat semula permainan
         </button>
       </div>
     );
@@ -207,14 +190,17 @@ export function GameScene3D() {
             ),
         )}
 
-      {/* Touch controls overlay */}
-      <TouchJoystick />
-      {!online && <SoloAutosave />}
-      <WarehousePanel />
-      {!online && <FuelPanel />}
-      {!online && <ChargePanel />}
-      <NavArrow />
-      <Minimap />
+      {bermain && (
+        <>
+          <TouchJoystick />
+          {!online && <SoloAutosave />}
+          <WarehousePanel />
+          {!online && <FuelPanel />}
+          {!online && <ChargePanel />}
+          <NavArrow />
+          <Minimap />
+        </>
+      )}
       {shouldShowFps(import.meta.env.DEV, window.location.search) && <FpsOverlay />}
     </div>
   );

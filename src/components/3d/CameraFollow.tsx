@@ -14,6 +14,7 @@ import { setCameraOcclusion } from "./camera-occlusion";
 import { bindCameraOrbit, cameraOrbit, orbitCamera, stepCameraOrbit } from "./camera-orbit";
 import { getCameraOverride } from "./camera-override";
 import { useCharacterSet } from "./character-style";
+import { campurPentas, kameraPentas } from "./kamera-pentas";
 import { playerMutable } from "./player/state";
 import { RUPA_BAHARU } from "./rupa";
 
@@ -86,6 +87,12 @@ export function CameraFollow() {
     if (override) {
       state.camera.position.set(override.position.x, override.position.y, override.position.z);
       state.camera.lookAt(override.lookAt.x, override.lookAt.y, override.lookAt.z);
+      return;
+    }
+
+    const lens = state.camera as PerspectiveCamera;
+    if (kameraPentas(lens, state.clock.elapsedTime, dt)) {
+      setCameraOcclusion();
       return;
     }
 
@@ -263,6 +270,7 @@ export function CameraFollow() {
         state.camera.updateProjectionMatrix();
       }
     }
+    campurPentas(lens, eye, lookAt.current, delta);
   });
 
   return null;

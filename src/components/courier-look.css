@@ -36,7 +36,7 @@
   min-width: 44px;
   min-height: 44px;
   padding: 4px 8px;
-  border: 1px solid #67677a;
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
@@ -59,7 +59,7 @@
   background: var(--color-surface-elevated);
 }
 .look-choice:active {
-  background: #333344;
+  background: var(--color-brand);
 }
 .look-choice:has(input:focus-visible),
 .new-courier button:focus-visible,
@@ -86,36 +86,6 @@
   background: #bb4545;
 }
 
-.new-courier {
-  height: 100%;
-  overflow-y: auto;
-  padding: clamp(12px, 4vw, 24px);
-  background: var(--color-bg);
-}
-
-.new-courier__header,
-.new-courier__form {
-  width: min(100%, 680px);
-  margin-inline: auto;
-}
-
-.new-courier__header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.new-courier__back {
-  min-height: 44px;
-  padding: 0 12px;
-  background: var(--color-surface-elevated);
-  border-radius: var(--radius-sm);
-}
-
-.new-courier__header h2 {
-  font-size: clamp(1.125rem, 4vw, 1.5rem);
-}
 .new-courier__form {
   display: grid;
   gap: 12px;
@@ -129,57 +99,23 @@
 .new-courier__name {
   display: grid;
   gap: 4px;
-  font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 .new-courier__name input {
   width: 100%;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid #67677a;
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-text);
   font-size: 1rem;
 }
-
 .new-courier__name input::placeholder {
-  color: #a7a7bb;
+  color: var(--color-text-muted);
 }
 .new-courier__error {
-  color: #ff8d8d;
+  color: var(--color-error);
   font-size: 0.875rem;
-}
-.new-courier__start {
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: var(--color-bg);
-  font-size: 1rem;
-  font-weight: 750;
-}
-
-.new-courier__start:hover {
-  background: #ffb83b;
-}
-.new-courier__start:active {
-  background: var(--color-primary-strong);
-}
-.new-courier__back:hover {
-  background: #333344;
-}
-.new-courier__back:active {
-  background: #414157;
-}
-.new-courier button:disabled {
-  cursor: not-allowed;
-  opacity: 0.75;
 }
 .look-kekal {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .courier-preview {
@@ -220,7 +156,7 @@
 }
 
 .replace-confirm::backdrop {
-  background: rgba(4, 4, 10, 0.72);
+  background: rgba(6, 17, 14, 0.74);
 }
 
 .replace-confirm h2 {
@@ -242,43 +178,10 @@
   gap: 10px;
 }
 
-.replace-confirm button {
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: var(--radius-sm);
-  font-weight: 650;
+/* Rupa lama: pratonton di sebelah kawalan apabila helaian cukup lebar. */
+.new-courier:has(.courier-preview) {
+  width: min(100%, 720px);
 }
-
-.replace-confirm button:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-}
-
-.replace-confirm__cancel {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-
-.replace-confirm__cancel:hover {
-  background: #333344;
-}
-
-.replace-confirm__replace {
-  border: 1px solid var(--color-primary-strong);
-  background: var(--color-primary);
-  color: var(--color-bg);
-  font-weight: 750;
-}
-
-.replace-confirm__replace:hover {
-  background: #ffb83b;
-}
-
-.replace-confirm__replace:active {
-  background: var(--color-primary-strong);
-}
-
 @media (min-width: 680px), (orientation: landscape) and (min-width: 560px) {
   .new-courier__form:has(.courier-preview) {
     grid-template-columns: minmax(120px, 0.85fr) minmax(0, 1.15fr);
@@ -289,13 +192,7 @@
 }
 
 @media (orientation: landscape) and (max-height: 400px) {
-  .new-courier {
-    padding-block: 4px;
-  }
-  .new-courier__header {
-    margin-bottom: 2px;
-  }
-  /* Nama dan "Mula Misi" berkongsi satu barso: jimat 44 px supaya butang muat tanpa skrol.
+  /* Nama dan "Mula Misi" berkongsi satu baris: jimat 44 px supaya butang muat tanpa skrol.
      Kawasan sentuh kekal >= 44 px dan pratonton >= 120 px. */
   .new-courier__controls {
     gap: 4px;

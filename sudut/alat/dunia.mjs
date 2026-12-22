@@ -33,7 +33,7 @@ await page.getByPlaceholder("Nama kurier...").fill("Audit");
 await page.getByRole("button", { name: "Mula Misi" }).click();
 await page.waitForFunction(() => (window.__mks?.renderInfo()?.calls ?? 0) > 0, null, { timeout: 40000 });
 await page
-  .waitForFunction(() => document.querySelector(".tirai-dunia.terbuka"), null, { timeout: 60000 })
+  .waitForFunction(() => document.documentElement.dataset.dunia === "siap", null, { timeout: 60000 })
   .catch(() => log.push("TIRAI TIDAK DIBUKA"));
 console.log("sedia", ((Date.now() - t0) / 1000).toFixed(1), "s");
 if (pilihan.nilai) console.log(await page.evaluate(pilihan.nilai));

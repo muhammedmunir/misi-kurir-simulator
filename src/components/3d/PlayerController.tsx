@@ -7,6 +7,7 @@
  * kamera dan simpanan.
  */
 import { useGameStateStore } from "@/store/gamestate";
+import { usePentas } from "@/store/pentas";
 import { STARTER_VEHICLE_ID, isCarLike, modelOf } from "@/vehicles/catalog";
 import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
@@ -88,7 +89,8 @@ export function PlayerController() {
   const riderRef = useRef<Group>(null);
   const characterSet = useCharacterSet((s) => s.id);
   const quaternius = characterSet === "quaternius";
-  const look = useGameStateStore((s) => s.player?.look);
+  const saved = useGameStateStore((s) => s.player?.look);
+  const look = usePentas((s) => s.look) ?? saved;
   const activeId = useGameStateStore((s) => s.activeVehicleId);
   const bicycle = activeId === STARTER_VEHICLE_ID;
   const car = isCarLike(modelOf(activeId)?.kind);

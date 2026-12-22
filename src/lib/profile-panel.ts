@@ -1,11 +1,16 @@
-// Shared flag so the R3F frame loop can stop player movement while the
-// profile panel is open (the panel is a React DOM overlay, outside the canvas).
+// Panel DOM (profil, peta) dan menu utama membekukan kawalan pemain; bingkai R3F membaca bendera ini terus.
 let open = false;
+let staged = false;
 
 export function setProfileOpen(value: boolean): void {
   open = value;
 }
 
+/** Menu utama di hadapan dunia hidup: kawalan, peta mini dan papan arah berhenti. */
+export function setStaged(value: boolean): void {
+  staged = value;
+}
+
 export function isProfileOpen(): boolean {
-  return open;
+  return open || staged;
 }

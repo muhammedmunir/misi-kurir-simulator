@@ -66,6 +66,9 @@ export function arasMula(pelukis: string): number {
   return /AMD|Radeon|Intel|Adreno|Mali|PowerVR/i.test(pelukis) ? 2 : 0;
 }
 
+/** Julat aras bagi pilihan "Kualiti grafik"; "medium" ialah Automatik. */
+export const JULAT = { low: [2, 3], medium: [0, 3], high: [0, 1] } as const;
+
 const TETINGKAP = 40;
 /** Median melebihi ini bermakna 50 FPS tidak dicapai. */
 const LAMBAT = 20;
@@ -81,7 +84,20 @@ export class PengawalMutu {
   /** Aras terbaik yang belum terbukti terlalu berat. */
   private siling = 0;
 
+  private julat: readonly [number, number] = JULAT.medium;
+
   constructor(public aras: number) {}
+
+  /** Pilihan pemain mengehadkan julat; pulangkan true apabila aras berubah. */
+  hadkan(julat: readonly [number, number]): boolean {
+    if (julat === this.julat) return false;
+    this.julat = julat;
+    this.siling = julat[0];
+    const aras = Math.min(julat[1], Math.max(julat[0], this.aras));
+    const berubah = aras !== this.aras;
+    this.aras = aras;
+    return berubah;
+  }
 
   /** `ms` ialah masa bingkai sebenar; pulangkan true apabila aras berubah. */
   kemas(ms: number, kini: number): boolean {
@@ -95,7 +111,7 @@ export class PengawalMutu {
     this.sampel.length = 0;
     if (median > LAMBAT) {
       this.lapangSejak = Number.NaN;
-      if (++this.lambat < 2 || this.aras === ARAS.length - 1) return false;
+      if (++this.lambat < 2 || this.aras >= this.julat[1]) return false;
       this.lambat = 0;
       if (kini - this.dinaikkan < 15_000) this.siling = this.aras + 1;
       this.aras++;

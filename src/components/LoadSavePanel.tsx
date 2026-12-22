@@ -1,14 +1,17 @@
-import { courierLookOf } from "@/data/courier-look";
+import { courierLookOf, lookCode } from "@/data/courier-look";
 import { saveBackends } from "@/save/backend";
 import { inspectSave } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
+import { lupakanAsal, usePentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
 import { Component, type ReactNode, Suspense, lazy, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useCharacterSet } from "./3d/character-style";
 import { SOLO_START } from "./3d/player/new-game-start";
+import { RUPA_BAHARU } from "./3d/rupa";
 import { CourierLookPicker } from "./CourierLookPicker";
+import { Helaian } from "./Helaian";
 
 const CourierPreview = lazy(() => import("./CourierPreview"));
 
@@ -78,8 +81,17 @@ export function LoadSavePanel() {
     }
   }, [confirm]);
 
+  // Rupa baharu: kurier di dunia sebenar memakai pilihan ini terus.
+  const code = lookCode(appearance);
+  useEffect(() => {
+    if (!RUPA_BAHARU) return;
+    usePentas.setState({ look: code });
+  }, [code]);
+  useEffect(() => () => usePentas.setState({ look: undefined }), []);
+
   async function beginGame(name: string) {
     const { restoreWorld } = await import("./3d/player/world-state");
+    lupakanAsal();
     restoreWorld(SOLO_START);
     createNewGame(name, supportsLook ? look : undefined);
     navigate(Scene.GAME);
@@ -131,13 +143,7 @@ export function LoadSavePanel() {
   }
 
   return (
-    <div className="panel new-courier">
-      <header className="new-courier__header">
-        <button type="button" className="new-courier__back" disabled={starting} onClick={() => navigate(Scene.MENU)}>
-          Kembali
-        </button>
-        <h2>Permainan Baru</h2>
-      </header>
+    <Helaian tajuk="Permainan Baru" kelas="new-courier" mati={starting} onKembali={() => navigate(Scene.MENU)}>
       <form
         className="new-courier__form"
         onSubmit={(e) => {
@@ -145,7 +151,7 @@ export function LoadSavePanel() {
           void handleNewGame();
         }}
       >
-        {supportsLook && !starting && (
+        {supportsLook && !starting && !RUPA_BAHARU && (
           <div
             className="courier-preview"
             role="img"
@@ -165,11 +171,13 @@ export function LoadSavePanel() {
               <p className="look-kekal">Watak dan warna seragam kekal sepanjang permainan ini.</p>
             </>
           )}
-          <label className="new-courier__name">
+          <label className="medan new-courier__name">
             Nama kurier
             <input
               type="text"
               placeholder="Nama kurier..."
+              autoComplete="off"
+              maxLength={24}
               value={playerName}
               disabled={starting}
               aria-invalid={nameError ? true : undefined}
@@ -185,7 +193,12 @@ export function LoadSavePanel() {
               {nameError}
             </p>
           )}
-          <button ref={startRef} type="submit" className="new-courier__start" disabled={starting}>
+          <button
+            ref={startRef}
+            type="submit"
+            className="wh-btn wh-btn--primary new-courier__start"
+            disabled={starting}
+          >
             {starting ? "Memulakan misi…" : "Mula Misi"}
           </button>
         </div>
@@ -211,21 +224,16 @@ export function LoadSavePanel() {
                 : "Permainan lama akan diganti. Wang, kenderaan dan kemajuannya akan hilang."}
             </p>
             <div className="replace-confirm__actions">
-              <button
-                ref={cancelRef}
-                type="button"
-                className="replace-confirm__cancel"
-                onClick={() => setConfirm(null)}
-              >
+              <button ref={cancelRef} type="button" className="wh-btn" onClick={() => setConfirm(null)}>
                 Batal
               </button>
-              <button type="button" className="replace-confirm__replace" onClick={() => void handleReplace()}>
+              <button type="button" className="wh-btn wh-btn--primary" onClick={() => void handleReplace()}>
                 Ganti dan mula
               </button>
             </div>
           </dialog>,
           document.body,
         )}
-    </div>
+    </Helaian>
   );
 }
