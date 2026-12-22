@@ -28,7 +28,7 @@ Tanpa `?rupa=baharu`, watak kekal seperti sebelum ini.
 | Playwright Pixel 7, rupa lama | 95 lulus, selebihnya dilangkau, 0 gagal |
 | Online tempatan | 11 lulus |
 
-Playwright menguji rupa lama sahaja, kerana SwiftShader tidak mampu melukis rupa baharu. Rupa baharu diuji dengan bermain pada GPU sebenar: berjalan, berlari, membawa kotak, basikal, kapcai, hatchback, lori, dan serah terima di rumah, klinik, bengkel dan kedai (COD, pelanggan menolak, pelanggan tiada).
+Playwright menguji rupa lama sahaja, kerana SwiftShader tidak mampu melukis rupa baharu. Rupa baharu diuji dengan bermain pada GPU sebenar: berjalan, berlari, membawa kotak, basikal, kapcai, hatchback, lori, dan serah terima di rumah, klinik, bengkel dan kedai (COD, pelanggan menolak, pelanggan tiada), serta pekerja yang menunggu kotak pukal.
 
 Knip masih tidak dapat dijalankan (Smart App Control menyekat komponennya).
 
@@ -53,6 +53,7 @@ Knip masih tidak dapat dijalankan (Smart App Control menyekat komponennya).
 - Kurier mengetuk di tempat ia berdiri. Jika pemain jauh dari pintu, ia kelihatan seperti memberi salam dari jauh.
 - Penunggang pemain lain dalam mod online masih model lama kerana ia bercantum dengan kenderaan (R4). Pemain online yang berjalan sudah baharu.
 - Klip lari lelaki dan perempuan berasal daripada sumber yang sama, jadi gayanya serupa.
+- Pada kotak pukal, jari kurier belum rapat sepenuhnya pada permukaan kotak.
 - Kereta, bangunan dan guni bungkusan masih bentuk lama (R4 hingga R6).
 
 Gambar dalam `gambar-r3/`: `jalan`, `langkah-kurier`, `orang-awam`, `serah-terima`, `naik-kenderaan`, `menunggang`, `bawa-kotak`.
