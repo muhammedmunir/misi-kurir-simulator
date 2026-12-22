@@ -1,5 +1,6 @@
 import { type Reaction, type Spot, useReceivers } from "@/delivery/Receiver";
 import { receiverOutfit } from "@/delivery/receiver-look";
+import { assetUrl } from "@/lib/asset-url";
 import { type PremiseKind, premiseOf } from "@/world/premises";
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -58,7 +59,8 @@ type Babak = "dalam" | "keluar" | "tunggu" | "pegang" | "balik";
 
 /** Penghuni: di dalam sehingga dipanggil, keluar, bercakap, mengambil kotak, kemudian masuk semula. */
 function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) {
-  const [orang, gerak] = useGLTF([failOrang(nama), failOrang(`gerak-${nama.split("-")[1][0]}`)]);
+  const orang = useGLTF(assetUrl(failOrang(nama)));
+  const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1][0]}`)));
   const scene = useThree((s) => s.scene);
   const kumpulan = useRef<THREE.Group>(null);
   const kotak = useRef<THREE.Mesh>(null);
@@ -197,7 +199,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
       }
       kanan = true;
     } else if (cash && jumpa) {
-      capai(w, g, -1, g.localToWorld(v.set(-0.13, 1.12, 0.46)), -1.75, 0);
+      capai(w, g, -1, g.localToWorld(v.set(-0.31, 1.2, 0.42)), -1.75, 0);
       w.genggam[1] = 0.55;
       kanan = true;
     }
@@ -218,7 +220,8 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
 
 /** Pekerja di alamat industri menunggu kotak pukal di hadapan pintu. */
 function Pekerja({ id, x, z, nama }: { id: string; x: number; z: number; nama: string }) {
-  const [orang, gerak] = useGLTF([failOrang(nama), failOrang(`gerak-${nama.split("-")[1][0]}`)]);
+  const orang = useGLTF(assetUrl(failOrang(nama)));
+  const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1][0]}`)));
   const w = useMemo(() => new Watak(orang.scene, gerak), [orang, gerak]);
   useEffect(() => {
     w.hidupkan();

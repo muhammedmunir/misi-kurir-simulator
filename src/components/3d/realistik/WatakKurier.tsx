@@ -11,7 +11,8 @@ import { surfaceLift } from "../surface-lift";
 import { Watak } from "./orang";
 import { SERAH, serah } from "./serah";
 
-export const failOrang = (nama: string) => assetUrl(`/aset/orang/${nama}.glb`);
+/** Muatkan setiap fail dengan `useGLTF` berasingan: tatasusunan dicache sebagai satu, jadi klip akan dimuat turun berulang. */
+export const failOrang = (nama: string) => `/aset/orang/${nama}.glb`;
 
 type Prop = Parameters<typeof CharacterGLB>[0];
 
@@ -30,7 +31,8 @@ function pilihModel({ model, look, dockWorker }: Prop) {
 /** Pengganti `CharacterGLB` dalam rupa baharu, dengan prop dan urutan bingkai yang sama. */
 export default function WatakKurier(p: Prop) {
   const { nama, jantina, warna } = pilihModel(p);
-  const [orang, gerak] = useGLTF([failOrang(nama), failOrang(`gerak-${jantina}`)]);
+  const orang = useGLTF(assetUrl(failOrang(nama)));
+  const gerak = useGLTF(assetUrl(failOrang(`gerak-${jantina}`)));
   const { noShadow, getOpacity } = p;
   const root = useRef<THREE.Group>(null);
   const lutsinar = !!getOpacity;
@@ -91,4 +93,4 @@ export default function WatakKurier(p: Prop) {
   );
 }
 
-for (const n of ["kurier-l", "gerak-l"]) useGLTF.preload(failOrang(n));
+for (const n of ["kurier-l", "gerak-l"]) useGLTF.preload(assetUrl(failOrang(n)));

@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/asset-url";
 import type { Pedestrian } from "@/world/pedestrians";
 import { MAX_PEDESTRIANS } from "@/world/pedestrians";
 import { useGLTF } from "@react-three/drei";
@@ -48,7 +49,8 @@ const tanah = (x: number, z: number) => surfaceLift(x, z);
 const kepala = new THREE.Vector3();
 
 function SatuOrang({ nama, daftar }: { nama: string; daftar: (t: Tempat) => () => void }) {
-  const [orang, gerak] = useGLTF([failOrang(nama), failOrang(`gerak-${nama.split("-")[1][0]}`)]);
+  const orang = useGLTF(assetUrl(failOrang(nama)));
+  const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1][0]}`)));
   const kumpulan = useRef<THREE.Group>(null);
   const w = useMemo(() => new Watak(orang.scene, gerak, { lutsinar: true }), [orang, gerak]);
   useEffect(() => {
