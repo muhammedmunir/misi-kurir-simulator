@@ -1,6 +1,6 @@
 # Laporan R1: satu sudut jalan
 
-2026-12-22 · Cabang `r1-sudut-jalan` · Menunggu penilaian pemilik
+2026-12-22 · Cabang `r1-sudut-jalan` · Diterima pemilik 2026-12-22
 
 Buka: `npx vite --config sudut/vite.config.mjs`, kemudian http://localhost:5190/
 

@@ -158,7 +158,8 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 31 | 057 B0 pepijat rumah hilang/NPC rosak + mod ujian DEV, H1–H3 dunia hidup, K1–K4 kerjaya (Codex) | SIAP bb444dc. Disemak perancang 2026-12-21 (kontrak tidak berubah, tsc lulus, kontrak 668/668). Merge 11bb357. |
 | 32 | 057b realisme gerak, naik kenderaan dan model (Codex) | GATE SELESAI DENGAN HAD. Cabang codex/057b-realisme dari df42a3c. Lihat [laporan](LAPORAN-057b.md) dan [audit](AUDIT-057b.md). Menunggu semakan. |
 | 33 | 057c naik kenderaan berkoreografi, kilang, sisa chibi, inventori dunia (Codex) | GATE SELESAI DENGAN HAD. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md). Cabang codex/057c-kemasan dari codex/057b-realisme. Kontrak 031 dinaikkan kepada 2.2 s oleh perancang. |
-| 34 | R1 satu sudut jalan, ujian hala tuju rupa (Claude) | SIAP DIBINA, menunggu penilaian pemilik. plans/LAPORAN-R1.md. Cabang r1-sudut-jalan dari codex/057c-kemasan. Tiada kerja rupa lain sehingga pemilik menilai R1. |
+| 34 | R1 satu sudut jalan, ujian hala tuju rupa (Claude) | SIAP. Diterima pemilik 2026-12-22 sebagai ukuran rupa. plans/LAPORAN-R1.md. Cabang r1-sudut-jalan (dari codex/057c-kemasan) dipush, belum merge ke master. |
+| 35 | R2 hingga R8 bawa rupa R1 ke dunia sebenar (Claude) | BELUM. [Pelan](R2-dunia-sebenar.md). Cabang r2-dunia-sebenar dari r1-sudut-jalan. R2 menunggu kelulusan muat turun empat langit. |
 
 ### 055G - kemasan selepas semakan
 

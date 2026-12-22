@@ -1,6 +1,6 @@
 # R1: satu sudut jalan yang cantik
 
-**Status: SIAP DIBINA, menunggu penilaian pemilik** · Pelaksana: Claude · Semakan: pemilik · Cabang: `r1-sudut-jalan` dari `codex/057c-kemasan`
+**Status: SIAP, diterima pemilik 2026-12-22** · Pelaksana: Claude · Semakan: pemilik · Cabang: `r1-sudut-jalan` dari `codex/057c-kemasan`
 
 Ini ujian hala tuju rupa, bukan pakej seluruh dunia. Jika pemilik tidak suka, kita berhenti di sini.
 
@@ -65,4 +65,5 @@ Yang benar-benar digunakan dan lesennya: `sudut/public/aset/LICENSE.txt`. Fail a
 
 ## Keadaan semasa
 
-- 2026-12-22: Claude siap membina dan menguji. Menunggu penilaian pemilik. Lihat `plans/LAPORAN-R1.md`.
+- 2026-12-22: Claude siap membina dan menguji. Lihat `plans/LAPORAN-R1.md`.
+- 2026-12-22: Pemilik: "inilah saya nak". Sambungan ke dunia sebenar: `plans/R2-dunia-sebenar.md`.
