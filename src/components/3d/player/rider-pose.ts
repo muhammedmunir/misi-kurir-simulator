@@ -62,6 +62,21 @@ function findRiderRig(root: Object3D) {
   return { hips, head, leftArm, rightArm, leftLeg, rightLeg, spine, spine1, baseRotations, posed: false };
 }
 
+/** Watak rupa baharu: tapak tangan sebenar, jari dan topi keledar. */
+type Person = { genggam: [number | null, number | null]; topi: boolean };
+const personOf = (root: Object3D) => root.userData.watak as Person | undefined;
+
+/** Pergelangan diletakkan supaya hendal berada di pangkal jari, bukan di dalam tulang tangan. */
+function reachPalm(target: Vector3, side: number, yaw: number, wheel: boolean): void {
+  target.x -= 0.084 * Math.sin(yaw) - (wheel ? side * 0.03 : 0);
+  target.y += wheel ? 0.016 : 0.045;
+  target.z -= 0.084 * Math.cos(yaw);
+}
+
+/** Tapak rig baharu menghadap paha semasa berdiri; hendal motor memerlukan tapak menghala ke bawah. */
+const palmTwist = new Quaternion();
+const turnPalm = (side: number) => palmTwist.setFromAxisAngle(new Vector3(0, 1, 0), (-side * Math.PI) / 2);
+
 /** Objekscrik IK: digunakan semula setiap frame supaya tiada alokasi baharu. */
 const riderScratch = {
   pole: new Vector3(),
@@ -173,6 +188,11 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
   rig.posed = true;
   const realistic = useCharacterSet.getState().id === "realistik";
   const driver = ctx.driver;
+  const person = personOf(root);
+  if (person) {
+    person.genggam.fill(driver ? 0.75 : 0.85);
+    person.topi = !driver;
+  }
   const support = realistic && !driver ? 1 - MathUtils.smoothstep(Math.abs(playerMutable.motor.speed), 0.05, 1.25) : 0;
   const solvePose = () => {
     rig.spine.rotateX(
@@ -250,9 +270,12 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
         if (arm) {
           // Local palm centre, rotated by the same wrist pitch and yaw as the mesh.
           const yaw = -motorSteer * RIDER_STEER_ANGLE;
-          target.x -= 0.055 * Math.sin(yaw);
-          target.y += 0.0095;
-          target.z -= 0.055 * Math.cos(yaw);
+          if (person) reachPalm(target, side, yaw, !!driver);
+          else {
+            target.x -= 0.055 * Math.sin(yaw);
+            target.y += 0.0095;
+            target.z -= 0.055 * Math.cos(yaw);
+          }
         }
       }
       motorGroup.localToWorld(target);
@@ -275,6 +298,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
         .setFromEuler(riderScratch.endEuler)
         .premultiply(riderScratch.motorRotation)
         .premultiply(riderScratch.endRotation);
+      if (person && arm && !driver) chain[2].quaternion.multiply(turnPalm(side));
     }
   };
   if (!playerMutable.transition) {
@@ -426,8 +450,11 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
             weight = up ? phase(0, 0.145) : 1 - phase(0.86, 1);
           } else weight = up ? phase(0.34, 0.62) : 1 - phase(0.37, 0.65);
         }
-        target.y += 0.0095;
-        target.z -= 0.055;
+        if (person) reachPalm(target, side, 0, !!driver);
+        else {
+          target.y += 0.0095;
+          target.z -= 0.055;
+        }
         target.lerp(motorGroup.worldToLocal(chain[2].getWorldPosition(new Vector3())), 1 - weight);
       }
       const pole = riderScratch.pole.copy(target);
@@ -448,6 +475,8 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       chain[1].getWorldQuaternion(riderScratch.endRotation).invert();
       const rotation = riderScratch.endRotation.multiply(riderScratch.motorRotation);
       if (arm) rotation.multiply(new Quaternion().setFromEuler(riderScratch.endEuler.set(-1.4, 0, 0)));
+      if (person && arm && !driver) rotation.multiply(turnPalm(side));
+      if (person && arm) person.genggam[i - 2] = 0.8 * weight;
       chain[2].quaternion.slerp(rotation, weight);
     }
   }

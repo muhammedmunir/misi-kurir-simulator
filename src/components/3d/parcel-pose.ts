@@ -1,4 +1,4 @@
-import { type Matrix4, type Object3D, Quaternion, Vector3 } from "three";
+import { Euler, type Matrix4, type Object3D, Quaternion, Vector3 } from "three";
 import { CHARACTER_SETS, type CharacterSet } from "./character-style";
 import { solveTwoBoneIK } from "./rider-ik";
 
@@ -40,9 +40,13 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
   const base = arms
     .flatMap(([upper, lower]) => (lower ? [upper, lower] : [upper]))
     .map((bone) => ({ bone, rotation: bone.quaternion.clone() }));
+  // Watak rupa baharu mempunyai jari: tapak menghadap sisi kotak dan jari melengkung di bawahnya.
+  const person = root.userData.watak as { genggam: [number | null, number | null] } | undefined;
+  const palm = new Quaternion();
   let posed = false;
   return {
     reset() {
+      if (person) person.genggam.fill(null);
       if (!posed) return;
       for (const { bone, rotation } of base) bone.quaternion.copy(rotation);
       posed = false;
@@ -106,7 +110,19 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
           parent.localToWorld(pole.set(side * 0.55, -0.25, -0.2).applyMatrix4(out));
         }
         if (lower && hand) {
+          if (person) {
+            parent.worldToLocal(target);
+            target.x += side * 0.028;
+            target.y -= kind === "sack" ? 0 : 0.055;
+            target.z -= 0.03;
+            parent.localToWorld(target);
+          }
           solveTwoBoneIK(upper, lower, hand, target, pole);
+          if (person) {
+            parent.getWorldQuaternion(turn).multiply(palm.setFromEuler(new Euler(-1.45, 0, side * 0.32, "XYZ")));
+            hand.quaternion.copy(lower.getWorldQuaternion(inverse).invert().multiply(turn));
+            person.genggam[i] = 0.3;
+          }
         } else if (upper.parent) {
           upper.localToWorld(from.set(side * parcel.palmX, 0, parcel.palmZ));
           upper.getWorldPosition(joint);

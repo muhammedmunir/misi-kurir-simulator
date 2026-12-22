@@ -1,5 +1,5 @@
 import { useDeliveryStore } from "@/store/delivery";
-import { MathUtils, type Object3D } from "three";
+import { MathUtils, type Object3D, Vector3 } from "three";
 import { angleDelta } from "../world-collision";
 import { playerMutable as s } from "./state";
 
@@ -12,6 +12,7 @@ export function walkingGesture() {
   let still = 0;
   let pivot = 0;
   let time = 0;
+  const look = new Vector3();
   let nodes: ReturnType<typeof joints> | undefined;
   function joints(root: Object3D) {
     const parts = [
@@ -37,7 +38,19 @@ export function walkingGesture() {
       if (q) p?.quaternion.copy(q);
     }
   }
+  function watched() {
+    const zone = useDeliveryStore.getState().session.nearbyZone;
+    return zone ? { x: zone.position.x, z: zone.position.z + (zone.type === "pickup" ? 1 : -1.5) } : s.motor;
+  }
   function pose(root: Object3D, heading: number, delta: number) {
+    const person = root.userData.watak as { pandang: Vector3 | null } | undefined;
+    if (person) {
+      // Rupa baharu menggerakkan badannya sendiri; di sini hanya titik yang dipandang.
+      const { x, z } = watched();
+      const near = Math.hypot(x - s.pos.x, z - s.pos.z);
+      person.pandang = near > 0.7 && near < 5 ? look.set(x, 1.35, z) : null;
+      return;
+    }
     if (root !== nodes?.root) nodes = joints(root);
     const { parts, base } = nodes;
     const [chest, head, arm, elbow, hand] = parts;
@@ -46,7 +59,6 @@ export function walkingGesture() {
     const dt = MathUtils.clamp(delta, 0.001, 0.15);
     const moving = s.footSpeed > 0.08;
     const session = useDeliveryStore.getState().session;
-    const zone = session.nearbyZone;
     still = moving || session.carry?.length || session.handover || s.transition ? 0 : still + dt;
     time += dt;
     const glance = Math.sin(Math.PI * MathUtils.clamp(((still % 7.6) - 5) / 2, 0, 1)) ** 2;
@@ -69,7 +81,7 @@ export function walkingGesture() {
     speed = s.footSpeed;
     pitch = MathUtils.damp(pitch, MathUtils.clamp(accel * 0.01, -0.06, 0.13) + speed * 0.012, 8, dt);
     roll = MathUtils.damp(roll, MathUtils.clamp(-turn * speed * 0.018, -0.14, 0.14), 7, dt);
-    const target = zone ? { x: zone.position.x, z: zone.position.z + (zone.type === "pickup" ? 1 : -1.5) } : s.motor;
+    const target = watched();
     const dx = target.x - s.pos.x;
     const dz = target.z - s.pos.z;
     const angle = angleDelta(Math.atan2(dx, dz), heading);
