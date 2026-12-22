@@ -1,12 +1,12 @@
 /**
  * E2E Pelan 052 — pilih watak kurier dan warna seragam. Ditulis oleh perancang. C9 TIDAK boleh menyunting fail ini.
  *
- * UI yang dituntut (Permainan Baru, dan Tetapan apabila permainan sudah dimuat):
+ * UI yang dituntut (Permainan Baru sahaja; pemilik 2026-12-22: watak kekal selepas permainan bermula):
  * - `radiogroup` "Watak": `radio` "Lelaki" (lalai) dan "Perempuan";
  * - `radiogroup` "Warna seragam": `radio` "Biru" (lalai), "Hijau", "Merah";
  * - Permainan Baru: `img` bernama "Pratonton watak: perempuan, seragam merah" (ikut pilihan). Kanvas pratonton
  *   tidak boleh membawa atribut `data-engine`: ujian lain mengenali dunia permainan melalui atribut itu.
- * - Pilihan di Tetapan berkuat kuasa serta-merta dan terus disimpan.
+ * - Tetapan tidak menawarkan watak, warna seragam atau cuaca.
  *
  * API dev: `onlineDemo(others, vk?)` — `vk` memaksa jenis semua pemain palsu; watak bergilir supaya Demo 1–3 berbeza.
  * `onlineWorld().remotes[].look` = kod watak. Dalam babak, pemain penuh yang berjalan kaki ialah kumpulan
@@ -170,7 +170,10 @@ test("Permainan Baru: lalai lelaki biru, pilihan berlabel dan boleh disentuh, pr
   expect(errors).toEqual([]);
 });
 
-test("pilihan sampai ke dunia, kekal selepas muat semula, dan boleh ditukar di Tetapan", async ({ page, isMobile }) => {
+test("pilihan sampai ke dunia, kekal selepas muat semula, dan tidak boleh ditukar di Tetapan", async ({
+  page,
+  isMobile,
+}) => {
   await page.goto(`/?watak=mini&touch=${isMobile ? 1 : 0}`);
   await newGame(page, "Perempuan", "Merah");
   await page.getByRole("button", { name: "Mula Misi" }).click();
@@ -181,16 +184,16 @@ test("pilihan sampai ke dunia, kekal selepas muat semula, dan boleh ditukar di T
 
   await page.getByRole("button", { name: /Menu/ }).first().click();
   await page.getByRole("button", { name: /Tetapan/ }).click();
-  await expect(radio(page, "Watak", "Perempuan")).toBeChecked();
-  await expect(radio(page, "Warna seragam", "Merah")).toBeChecked();
-  await pick(page, "Warna seragam", "Hijau");
+  await expect(page.getByRole("heading", { name: "Tetapan" })).toBeVisible();
+  await expect(page.getByRole("radiogroup")).toHaveCount(0);
+  await expect(page.getByLabel("Hujan")).toHaveCount(0);
   await page.waitForTimeout(1000); // tulisan simpanan
   await page.reload();
   await page.getByRole("button", { name: /Teruskan/ }).click();
   await inWorld(page);
   await expect
     .poll(() => walking(page), { timeout: 15_000 })
-    .toMatchObject({ glb: "character-female-a", shirt: SHIRT.hijau });
+    .toMatchObject({ glb: "character-female-a", shirt: SHIRT.merah });
 });
 
 test("kurier perempuan: kaki di pedal, kasut tidak menunduk, tangan memegang parsel", async ({ page, isMobile }) => {

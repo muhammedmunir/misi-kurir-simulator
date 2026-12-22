@@ -1,11 +1,6 @@
-import { useOnlineWorld } from "@/lib/online-world";
-import { saveBackends } from "@/save/backend";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
-import { useState } from "react";
-import { useCharacterSet } from "./3d/character-style";
-import { CourierLookPicker } from "./CourierLookPicker";
 
 function SettingToggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -103,21 +98,6 @@ export function SettingsPanel() {
   const navigate = useSceneStore((s) => s.navigate);
   const settings = useGameStateStore((s) => s.settings);
   const updateSetting = useGameStateStore((s) => s.updateSetting);
-  const setRainMode = useGameStateStore((s) => s.setRainMode);
-  const player = useGameStateStore((s) => s.player);
-  const supportsLook = useCharacterSet((s) => s.id === "mini" || s.id === "realistik");
-  const online = useOnlineWorld((s) => s.active);
-  const [saveFailed, setSaveFailed] = useState(false);
-
-  async function changeLook(look: string) {
-    useGameStateStore.getState().updatePlayer(() => ({ look }));
-    try {
-      const { saveNow } = await import("@/save/save-game");
-      setSaveFailed(!(await saveNow(saveBackends.current, Date.now())));
-    } catch {
-      setSaveFailed(true);
-    }
-  }
 
   return (
     <div
@@ -187,13 +167,6 @@ export function SettingsPanel() {
             </label>
           );
         })}
-        {supportsLook && player && !online && (
-          <section className="courier-settings" aria-labelledby="courier-settings-heading">
-            <h3 id="courier-settings-heading">Watak kurier</h3>
-            <CourierLookPicker value={player.look} onChange={(look) => void changeLook(look)} />
-            {saveFailed && <p role="alert">Rupa belum dapat disimpan.</p>}
-          </section>
-        )}
 
         <h3
           style={{
@@ -225,28 +198,6 @@ export function SettingsPanel() {
             onChange={(v) => updateSetting("bloom", v)}
           />
         )}
-        <section className="weather-settings" aria-labelledby="weather-title">
-          <div>
-            <h3 id="weather-title">Cuaca</h3>
-            <p>
-              {settings.rainMode === "auto"
-                ? "Hujan mengikut waktu permainan."
-                : settings.rainMode === "on"
-                  ? "Jalan sentiasa basah."
-                  : "Jalan kekal kering."}
-            </p>
-          </div>
-          <SettingSelect
-            label="Hujan"
-            value={settings.rainMode}
-            options={[
-              { value: "auto", label: "Auto" },
-              { value: "on", label: "Sentiasa hujan" },
-              { value: "off", label: "Tiada hujan" },
-            ]}
-            onChange={setRainMode}
-          />
-        </section>
         <SettingSelect
           label="Saiz Font"
           value={String(settings.fontScale)}

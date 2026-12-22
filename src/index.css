@@ -1409,36 +1409,6 @@ body:has(.wh-dealer) .hud-bottom__task {
   text-overflow: ellipsis;
 }
 
-.weather-settings {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px 18px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  margin-block: 10px;
-  padding: 10px 14px;
-}
-
-.weather-settings h3 {
-  color: var(--color-primary);
-  font-size: 16px;
-}
-
-.weather-settings p {
-  color: var(--color-text);
-  margin-top: 4px;
-  font-size: 13px;
-}
-
-.weather-settings label {
-  flex: 1 0 216px;
-  max-width: 280px;
-  border: 0 !important;
-}
-
 dialog.wh-panel[data-cod] .wh-panel__row {
   justify-content: space-between;
   align-items: baseline;

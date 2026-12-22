@@ -139,7 +139,15 @@ it("memulihkan save lama tanpa jam atau pilihan hujan", async () => {
   expect(useGameStateStore.getState()).toMatchObject({ worldMinutes: 480, settings: { rainMode: "auto" } });
 });
 
-it("mengekalkan pilihan Hujan dari menu apabila memulakan permainan atau memuat simpanan", async () => {
+it("simpanan lama dengan hujan dipaksa kembali mengikut jam permainan", async () => {
+  const oldSave = buildSave(123);
+  const raw = { ...oldSave, settings: { ...oldSave.settings, rainMode: "off" } };
+  useGameStateStore.setState({ rainModeOverride: null });
+  expect(await loadSaved(memorySave(raw))).toEqual({ ok: true });
+  expect(useGameStateStore.getState().settings.rainMode).toBe("auto");
+});
+
+it("mengekalkan hujan mod ujian apabila memulakan permainan atau memuat simpanan", async () => {
   const previous = memorySave(buildSave(123));
   useGameStateStore.getState().setRainMode("on");
   useGameStateStore.getState().createNewGame("Kurir Kedua");

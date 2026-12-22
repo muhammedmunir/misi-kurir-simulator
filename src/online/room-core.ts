@@ -82,7 +82,8 @@ export class RoomCore {
     if (known && known.hash !== hash) return reject("kunci-salah");
     const previous = [...this.sockets].find(([, playerId]) => playerId === id)?.[0];
     if (!previous && this.sockets.size >= MAX_ROOM_PLAYERS) return reject("bilik-penuh");
-    const { look } = msg;
+    // Watak dipilih sekali bagi setiap bilik; nilai yang dihantar semula tidak menggantikannya.
+    const look = known?.look ?? msg.look;
     const player = { id, name, ...(look ? { look } : {}) };
     this.known.set(id, { ...player, hash });
     this.emptySince = null;

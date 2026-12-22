@@ -87,11 +87,11 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
     typeof save.activeVehicleId === "string" ? save.activeVehicleId : undefined,
   );
 
-  // 1. Restore player, vehicles, settings
+  // 1. Restore player, vehicles, settings. Cuaca mengikut jam permainan; pilihan hujan dalam simpanan lama diabaikan.
   useGameStateStore.setState((state) => ({
     player,
     ...garage,
-    settings: { ...save.settings, ...audioPreferences(), rainMode: state.rainModeOverride ?? save.settings.rainMode },
+    settings: { ...save.settings, ...audioPreferences(), rainMode: state.rainModeOverride ?? "auto" },
     worldMinutes: save.worldMinutes,
     career: restoreCareer(save.career, save.worldMinutes, player.successfulDeliveries),
     missionNotice: null,

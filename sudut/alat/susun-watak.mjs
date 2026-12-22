@@ -258,11 +258,48 @@ function ikKaki(o, s, sasar) {
   c.updateMatrixWorld(true);
 }
 
-// nama: [sumber, klip, pilihan]; `rentang` memanjangkan langkah, `mula` membuang permulaan (s), `had` memendekkan gelung panjang (s)
+/** Sudut lengan atas dalam rangka dada: `luar` menjauhi badan, `ayun` ke hadapan. */
+function lenganAtas(o, s) {
+  const ke = (n) => o[n].getWorldPosition(new T.Vector3());
+  const u = ke(`elbow${s}`)
+    .sub(ke(`shoulder${s}`))
+    .normalize();
+  return { u, luar: Math.atan2(s * u.x, -u.y), ayun: Math.atan2(u.z, -u.y) };
+}
+
+/** Ubah sudut lengan atas tanpa mengubah siku; `ubah` menerima dan memulangkan {luar, ayun} dalam radian. */
+function betulLengan(o, s, ubah) {
+  const { u, luar, ayun } = lenganAtas(o, s);
+  const b = ubah({ luar, ayun });
+  const ke = new T.Vector3(s * Math.tan(b.luar), -1, Math.tan(b.ayun)).normalize();
+  const x = o[`shoulder${s}`];
+  const w = x.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromUnitVectors(u, ke));
+  x.quaternion.copy(x.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(w));
+  x.updateMatrixWorld(true);
+}
+
+/** Pusing lengan pada paksinya supaya siku membengkok ke hadapan dan sedikit ke dalam, bukan ke sisi. */
+function sikuKeDepan(o, s, dalam) {
+  const ke = (n) => o[n].getWorldPosition(new T.Vector3());
+  const E = ke(`elbow${s}`);
+  const u = E.clone()
+    .sub(ke(`shoulder${s}`))
+    .normalize();
+  const rata = (v) => v.addScaledVector(u, -v.dot(u)).normalize();
+  const kini = rata(ke(`wrist${s}`).sub(E));
+  const mahu = rata(new T.Vector3(-s * dalam, 0, 1));
+  const x = o[`shoulder${s}`];
+  const w = x.getWorldQuaternion(new T.Quaternion()).premultiply(new T.Quaternion().setFromUnitVectors(kini, mahu));
+  x.quaternion.copy(x.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(w));
+  x.updateMatrixWorld(true);
+}
+
+// nama: [sumber, klip, pilihan]; `rentang` memanjangkan langkah, `mula` membuang permulaan (s), `had` memendekkan gelung panjang (s),
+// `rapat` nisbah siku terbuka yang dikekalkan, `ayun` [gandaan, anjakan ke hadapan (rad)]
 const KLIP = (j) => ({
   diam: ["rb", "idle"],
   toleh: ["rb", "idle_look_around"],
-  jalan: ["rb", "walk", { rentang: j === "l" ? 1.2 : 1.05 }],
+  jalan: ["rb", "walk", { rentang: j === "l" ? 1.2 : 1.05, ayun: j === "l" ? [1.2, 0.12] : [1, 0.04] }],
   santai: ["rb", "stroll"],
   duduk: ["rb", "sit_chair_idle", { had: 12 }],
   cakap: ["rb", "talk", { had: 14 }],
@@ -272,7 +309,7 @@ const KLIP = (j) => ({
   mesej: ["rb", "phone_text", { had: 12 }],
   minum: ["rb", "drink", { had: 12 }],
   ketuk: ["rb", "knock_door", { mula: j === "l" ? 2.45 : 0, had: 3.4 }],
-  lari: ["ual1", "Jog_Fwd_Loop", { rentang: 0.7, lambung: 0.55, tegak: 0.2 }],
+  lari: ["ual1", "Jog_Fwd_Loop", { rentang: 0.7, lambung: 0.55, tegak: 0.3, rapat: 0.3 }],
   silang: ["ual2", "Idle_FoldArms_Loop"],
 });
 
@@ -368,11 +405,30 @@ function klip(j) {
       }
       lebih = Math.min(lebih, 0.05);
     }
+    const purataAyun = [1, -1].map((s) => {
+      let t = 0;
+      if (pil.ayun)
+        for (let f = 0; f < n; f++) {
+          pose(f, 0);
+          t += lenganAtas(o, s).ayun / n;
+        }
+      return t;
+    });
     const q = Object.fromEntries([...nodIndeks.keys()].map((b) => [b, []]));
     const hujung = [[], []];
     for (let f = 0; f < n; f++) {
       pose(f, lebih);
       if (bergerak || sum !== "rb") for (const [i, s] of [1, -1].entries()) ikKaki(o, s, kakiSasar[f][i]);
+      for (const [i, s] of [1, -1].entries()) {
+        if (pil.rapat)
+          betulLengan(o, s, ({ luar, ayun }) => ({ ayun: ayun * 0.8, luar: 0.12 + (luar - 0.12) * pil.rapat }));
+        if (pil.rapat) sikuKeDepan(o, s, 0.18);
+        if (pil.ayun)
+          betulLengan(o, s, ({ luar, ayun }) => ({
+            luar,
+            ayun: purataAyun[i] + (ayun - purataAyun[i]) * pil.ayun[0] + pil.ayun[1],
+          }));
+      }
       for (const [i, s] of [1, -1].entries()) hujung[i].push(o[`toe${s}`].getWorldPosition(new T.Vector3()));
       for (const b of nodIndeks.keys()) q[b].push(o[b].quaternion.clone());
       gerak[f] = o.pelvis.position.clone();

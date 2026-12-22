@@ -1,4 +1,4 @@
-import { isLookCode } from "@/data/courier-look";
+import { courierLookOf, isLookCode, lookCode } from "@/data/courier-look";
 import { createRoom, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
@@ -9,11 +9,13 @@ import { Scene } from "@/types/scene";
 import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
-import { CourierLookPicker } from "./CourierLookPicker";
+import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
 import "./online-lobby.css";
 
 const nameKey = "mks-online-nama";
 const lookKey = "mks-online-look";
+/** Ditulis sebaik pemain masuk bilik pertama; selepas itu watak tidak boleh ditukar pada peranti ini. */
+const lockKey = "mks-online-look-kekal";
 
 export function OnlineLobby() {
   const navigate = useSceneStore((state) => state.navigate);
@@ -32,6 +34,13 @@ export function OnlineLobby() {
       return isLookCode(stored) ? stored : undefined;
     } catch {
       return undefined;
+    }
+  });
+  const [locked, setLocked] = useState(() => {
+    try {
+      return localStorage.getItem(lockKey) === "1" && isLookCode(localStorage.getItem(lookKey));
+    } catch {
+      return false;
     }
   });
   const [vehicleId, setVehicleId] = useState(SCOOTER_ID);
@@ -57,6 +66,17 @@ export function OnlineLobby() {
       }
     }
   }, [inside, name]);
+
+  useEffect(() => {
+    if (!inside || !supportsLook) return;
+    setLocked(true);
+    try {
+      localStorage.setItem(lookKey, lookCode(courierLookOf(look)));
+      localStorage.setItem(lockKey, "1");
+    } catch {
+      // Tanpa storan, pilihan kekal untuk sesi ini sahaja.
+    }
+  }, [inside, supportsLook, look]);
 
   function submit(join: boolean) {
     if (connecting) return;
@@ -179,7 +199,10 @@ export function OnlineLobby() {
                   setValidation(undefined);
                 }}
               />
-              {supportsLook && (
+              {supportsLook && locked && (
+                <p className="online-lobby__look look-kekal">Watak anda: {lookLabel(look)}. Pilihan ini kekal.</p>
+              )}
+              {supportsLook && !locked && (
                 <fieldset className="online-lobby__look" disabled={connecting}>
                   <CourierLookPicker
                     value={look}
@@ -192,6 +215,7 @@ export function OnlineLobby() {
                       }
                     }}
                   />
+                  <p className="look-kekal">Watak tidak boleh ditukar selepas anda masuk bilik pertama.</p>
                 </fieldset>
               )}
               <button

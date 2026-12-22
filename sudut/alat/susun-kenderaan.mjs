@@ -682,7 +682,8 @@ async function susun(id, k, dua) {
     .toBuffer();
   const purata = [0, 0, 0, 0];
   for (let o = 0; o < N * N; o++) {
-    if (topeng[o * 4] || topeng[o * 4 + 2] || padaRoda[o]) continue;
+    // Kanta lampu depan memantulkan cat biru; tanpa ini tampung biru tinggal pada kereta yang ditukar warna.
+    if (topeng[o * 4] || (topeng[o * 4 + 2] && k.cat !== "biru") || padaRoda[o]) continue;
     const w = CAT[k.cat](...hsv(kecil[o * 3], kecil[o * 3 + 1], kecil[o * 3 + 2]));
     topeng[o * 4 + 3] = Math.round(255 * w);
     if (w > 0.9 && ada[o]) {

@@ -457,7 +457,8 @@ export class Watak {
     this.masa += dt;
     this.dt = dt;
     this.pulih();
-    const jarak = this.ukur(dt);
+    // Bingkai tersekat: anjakannya dibahagi masa sebenar, bukan masa yang dihadkan, supaya langkah tidak melonjak.
+    const jarak = this.ukur(had(delta, 1e-3, 0.5));
     const tempoh = this.campur(dt, a, jarak);
     this.simpan();
     this.badan(dt, a);

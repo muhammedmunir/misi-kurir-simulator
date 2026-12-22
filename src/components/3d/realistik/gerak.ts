@@ -74,6 +74,8 @@ interface Tapak {
   kunci: THREE.Vector3;
   arah: number;
   pegang: boolean;
+  /** Dilepaskan awal dalam pijakan ini; tidak dikunci semula sehingga kaki terangkat. */
+  lepas: boolean;
   alih: THREE.Vector3;
   pusing: number;
   /** Masa langkah pembetulan, −1 apabila tiada. */
@@ -84,6 +86,9 @@ interface Tapak {
 
 const MASA_LANGKAH = 0.3;
 const HAD_ALIH = 0.09;
+/** Tapak yang tertinggal lebih jauh daripada ini semasa bergerak dilepaskan; badan tidak ditarik turun mengejarnya. */
+const HAD_TINGGAL = 0.13;
+const HAD_TURUN = { berdiri: 0.1, bergerak: 0.035 };
 const HAD_PUSING = 0.45;
 
 const dalam = (fasa: number, [mula, akhir]: readonly [number, number]) => {
@@ -101,6 +106,7 @@ export class KunciKaki {
     kunci: new THREE.Vector3(),
     arah: 0,
     pegang: false,
+    lepas: false,
     alih: new THREE.Vector3(),
     pusing: 0,
     langkah: -1,
@@ -127,7 +133,7 @@ export class KunciKaki {
   lepas() {
     this.turun = 0;
     for (const t of this.tapak) {
-      t.pegang = false;
+      t.pegang = t.lepas = false;
       t.langkah = -1;
       t.pusing = 0;
       t.alih.set(0, 0, 0);
@@ -152,7 +158,8 @@ export class KunciKaki {
       const buku = new THREE.Vector3().setFromMatrixPosition(k.buku.matrixWorld);
       const arah = Math.atan2(jari.x - buku.x, jari.z - buku.z);
       const pijak = !tempoh || dalam(fasa, tempoh[i]);
-      if (pijak && !t.pegang) {
+      if (!pijak || !tempoh) t.lepas = false;
+      if (pijak && !t.pegang && !t.lepas) {
         t.pegang = true;
         t.kunci.copy(jari).add(t.alih);
         t.arah = arah + t.pusing;
@@ -191,7 +198,10 @@ export class KunciKaki {
         // Pusingan tajam semasa bergerak: tapak berpusing pada bebola kaki, bukan diseret.
         const lebih = Math.abs(t.pusing) - 0.7;
         if (lebih > 0) t.arah -= Math.sign(t.pusing) * lebih;
-        if (t.alih.length() > 0.34) t.pegang = false;
+        if (t.alih.length() > HAD_TINGGAL) {
+          t.pegang = false;
+          t.lepas = true;
+        }
       }
     }
     if (!tempoh && this.tapak.every((t) => t.langkah < 0)) {
@@ -221,7 +231,7 @@ export class KunciKaki {
         perluTurun = Math.max(perluTurun, h.y - s.y - Math.sqrt(Math.max(0.09, this.panjang ** 2 - datar ** 2)));
       return s;
     });
-    const sasarTurun = Math.min(perluTurun, 0.1);
+    const sasarTurun = Math.min(perluTurun, tempoh ? HAD_TURUN.bergerak : HAD_TURUN.berdiri);
     this.turun = THREE.MathUtils.damp(this.turun, sasarTurun, sasarTurun > this.turun ? 45 : 14, dt);
     this.pinggul.position.y -= this.turun;
     this.pinggul.updateWorldMatrix(false, true);

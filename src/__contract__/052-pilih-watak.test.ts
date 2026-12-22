@@ -203,7 +203,7 @@ describe("D — online", () => {
     }
   });
 
-  it("bilik memberitahu watak semua pemain, menghantar perubahan, dan mengingatinya selepas tidur", () => {
+  it("bilik memberitahu watak semua pemain, mengekalkannya apabila pemain menyambung semula, dan mengingatinya selepas tidur", () => {
     const room = new RoomCore("ABCDEF", 0);
     room.hello("s1", hello(1), "h1", 1);
     const second = room.hello("s2", hello(2, "perempuan-hijau"), "h2", 2);
@@ -213,7 +213,10 @@ describe("D — online", () => {
     expect(sent(second.out, "s2")[0]).toMatchObject({ players: [{ id: id(1), name: "Pemain 1" }, siti] });
     expect(new RoomCore("ABCDEF", 0, room.snapshot()).players()).toContainEqual(siti);
 
-    const again = room.hello("s3", hello(2, "perempuan-merah"), "h2", 3);
-    expect(sent(again.out, "s1")).toEqual([{ t: "join", player: { ...siti, look: "perempuan-merah" } }]);
+    // Pemilik 2026-12-22: watak yang sudah dipilih tidak boleh ditukar.
+    const again = room.hello("s3", hello(2, "lelaki-merah"), "h2", 3);
+    expect(again.ok).toBe(true);
+    expect(sent(again.out, "s1")).toEqual([]);
+    expect(room.players()).toContainEqual(siti);
   });
 });

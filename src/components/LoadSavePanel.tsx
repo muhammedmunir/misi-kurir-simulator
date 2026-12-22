@@ -159,7 +159,12 @@ export function LoadSavePanel() {
           </div>
         )}
         <div className="new-courier__controls">
-          {supportsLook && <CourierLookPicker value={look} onChange={setLook} />}
+          {supportsLook && (
+            <>
+              <CourierLookPicker value={look} onChange={setLook} />
+              <p className="look-kekal">Watak dan warna seragam kekal sepanjang permainan ini.</p>
+            </>
+          )}
           <label className="new-courier__name">
             Nama kurier
             <input

@@ -4,6 +4,11 @@ import "./courier-look.css";
 
 const LABEL = { lelaki: "Lelaki", perempuan: "Perempuan", biru: "Biru", hijau: "Hijau", merah: "Merah" };
 
+export function lookLabel(value?: string): string {
+  const { model, color } = courierLookOf(value);
+  return `${LABEL[model]}, seragam ${LABEL[color].toLowerCase()}`;
+}
+
 export function CourierLookPicker({ value, onChange }: { value?: string; onChange: (code: string) => void }) {
   const id = useId();
   const look = courierLookOf(value);
