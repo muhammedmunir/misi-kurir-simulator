@@ -69,7 +69,7 @@ describe("aset yang diterbitkan", () => {
 
   it("setiap folder aset dipakai oleh permainan; bahan halaman sudut tidak diterbitkan", () => {
     const fail = readdirSync("public/aset", { recursive: true, withFileTypes: true }).filter((f) => f.isFile());
-    const folder = new Set(fail.map((f) => f.parentPath.replaceAll("\\", "/").replace(/^public\//, "")));
+    const folder = new Set(fail.map((f) => f.parentPath.replace(/\\/g, "/").replace(/^public\//, "")));
     folder.delete("aset");
     expect(folder.size).toBeGreaterThan(5);
     for (const f of folder) expect(sumber, f).toContain(`${f}/`);

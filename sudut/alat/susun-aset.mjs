@@ -314,5 +314,5 @@ for (const [j, klip] of Object.entries(KLIP)) {
     if (s.inverseBindMatrices !== undefined) s.inverseBindMatrices = petaA.get(s.inverseBindMatrices);
   kira(f, tulisGlb(`sudut/aset/watak/${f}`, g, keping));
 }
-copyFileSync(`${SUMBER}rocketbox/isi/LICENSE-ROCKETBOX.md`, `sudut/aset/watak/LICENSE-ROCKETBOX.md`);
+copyFileSync(`${SUMBER}rocketbox/isi/LICENSE-ROCKETBOX.md`, "sudut/aset/watak/LICENSE-ROCKETBOX.md");
 console.log("JUMLAH", (jumlah / 1048576).toFixed(1), "MB");
