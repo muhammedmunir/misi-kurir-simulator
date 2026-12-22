@@ -1,9 +1,19 @@
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { type Box3, Color, Frustum, type InstancedMesh, Matrix4 } from "three";
+import { type Box3, Color, Fog, Frustum, type InstancedMesh, Matrix4 } from "three";
 import { SUN_OFFSET, sunlightView } from "./Atmosphere";
 import type { MergedModel } from "./merged-model";
+import { RUPA_BAHARU } from "./rupa";
 import { behindWall } from "./wall-visibility";
+
+/** Tulis semula semua lot dalam susunan asal. */
+export function restoreInstances(mesh: InstancedMesh, matrices: readonly Matrix4[], colors: readonly Color[]) {
+  mesh.count = matrices.length;
+  for (const [j, matrix] of matrices.entries()) mesh.setMatrixAt(j, matrix);
+  for (const [j, color] of colors.entries()) mesh.setColorAt(j, color);
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
 
 // Sfera satu kelompok boleh meliputi seluruh bandar walaupun setiap lot di luar
 // pandangan. Simpan kotak asal sebelum useOccludedInstances menyusun semula lot.
@@ -93,13 +103,25 @@ export function useStaticVisibility(
     });
     return () => {
       for (const reset of cleanup) reset();
+      // Suspense dan StrictMode memasang semula kesan ini. Pulangkan senarai penuh dahulu,
+      // jika tidak lot yang sedang di luar pandangan tidak dibaca lagi dan hilang selamanya.
+      for (const [i, group] of packed.current.entries()) {
+        const mesh = meshes.current[i];
+        if (group && mesh) restoreInstances(mesh, group.matrices, group.colors);
+      }
     };
   }, [models, meshes, enabled]);
-  useFrame(({ camera }) => {
+  useFrame(({ camera, scene }) => {
     if (!enabled) return;
     camera.updateMatrixWorld();
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const eye = camera.position;
+    // Four side planes, then far and near. Beyond linear fog the surface is
+    // entirely horizon colour. Leave the actual camera and sky dome alone.
+    if (scene.fog instanceof Fog) {
+      const far = view.planes[4];
+      far.constant -= Math.max(0, far.distanceToPoint(eye) - scene.fog.far);
+    }
     const nearby = walls.current.filter(({ batch, box }) => {
       const group = packed.current[batch];
       const mesh = meshes.current[batch];
@@ -124,7 +146,7 @@ export function useStaticVisibility(
         group.version = mesh.instanceMatrix.version;
       }
       if (!group || group.split) {
-        mesh.visible = boxes.some((box) => view.intersectsBox(box));
+        mesh.visible = boxes.some((box) => view.intersectsBox(box) || (RUPA_BAHARU && sunlightView.intersectsBox(box)));
         return;
       }
       let count = 0;
@@ -134,7 +156,8 @@ export function useStaticVisibility(
         for (let j = 0; j < boxes.length; j++) {
           if (shadows && sunlightView.intersectsBox(boxes[j]) !== (pass === 0)) continue;
           const target = pass === 0 ? boxes[j] : surfaces.current[i][j];
-          if (!view.intersectsBox(target)) continue;
+          // Matahari rupa baharu bergerak: bayang boleh datang dari lot di luar pandangan.
+          if (!(RUPA_BAHARU && pass === 0) && !view.intersectsBox(target)) continue;
           if (pass === 1 && nearby.some(({ box }) => behindWall(eye, target, box))) continue;
           if (group.slots[count] !== j) {
             group.slots[count] = j;

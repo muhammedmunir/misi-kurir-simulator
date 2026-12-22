@@ -11,8 +11,20 @@ vi.mock("@/lib/delivery-system", async (load) => ({
 }));
 
 vi.mock("./CharacterGLB", () => ({
-  CharacterGLB: ({ model, characterSet, look }: { model: string; characterSet: string; look?: string }) => (
-    <span data-model={model} data-set={characterSet} data-look={lookCode(courierLookOf(look))} />
+  CharacterGLB: ({
+    model,
+    characterSet,
+    look,
+    dockWorker,
+    clip,
+  }: { dockWorker: boolean; clip: string; model: string; characterSet: string; look?: string }) => (
+    <span
+      data-model={model}
+      data-set={characterSet}
+      data-worker={dockWorker}
+      data-clip={clip}
+      data-look={lookCode(courierLookOf(look))}
+    />
   ),
 }));
 
@@ -22,10 +34,12 @@ it("pekerja kilang kekal memakai seragam biru apabila kurier pemain memilih mera
     previous.createNewGame("Solo", "perempuan-merah");
     const host = document.createElement("div");
     host.innerHTML = renderToStaticMarkup(<FactoryWorkers />);
-    const workers = [...host.querySelectorAll('[data-model="courier"]')];
-    expect(workers.length).toBeGreaterThan(0);
+    const workers = [...host.querySelectorAll<HTMLElement>('[data-model="courier"]')];
+    expect(workers).toHaveLength(3);
     for (const worker of workers) {
-      expect(worker.getAttribute("data-set")).toBe("mini");
+      expect(worker.getAttribute("data-set")).toBe("realistik");
+      expect(worker.dataset.worker).toBe("true");
+      expect(worker.dataset.clip).toBe("idle");
       expect(worker.getAttribute("data-look")).toBe("lelaki-biru");
     }
   } finally {

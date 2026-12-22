@@ -78,10 +78,11 @@ function mix(ctx: AudioContext) {
     throttle: number,
     night: boolean,
     wet: boolean,
+    { grass = false, sheltered = false } = {},
   ) {
     const t = ctx.currentTime;
     engine.update(mode === "car" || mode === "electric" || mode === "motor", ratio, throttle, mode);
-    rain.update(wet);
+    rain.update(wet, sheltered);
     traffic.frequency.setTargetAtTime(night ? 180 : 470, t, 0.35);
     street.gain.setTargetAtTime(night ? 0.09 : 0.16, t, 0.3);
     if (t > nextBird) {
@@ -108,8 +109,15 @@ function mix(ctx: AudioContext) {
         note(1860, 0.035, 0.018);
         nextStep = t + Math.max(0.05, 0.44 / speed);
       } else if (mode === "foot") {
-        rustle(620, 0.24, 0.116);
-        note(132, 0.1, 0.084, 0, effects, 62);
+        if (grass) {
+          rustle(1500, 0.13, 0.17);
+          note(96, 0.09, 0.035, 0, effects, 55);
+        } else {
+          rustle(620, 0.24, 0.116);
+          note(132, 0.1, 0.084, 0, effects, 62);
+        }
+        // Tapak basah: bunyi air yang pendek selepas setiap langkah.
+        if (wet && !sheltered) rustle(3300, 0.1, 0.13);
         nextStep = t + Math.max(0.19, 0.81 / speed);
       }
     }

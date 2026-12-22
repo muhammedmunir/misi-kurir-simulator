@@ -2,7 +2,7 @@ import { Matrix4, TorusGeometry } from "three";
 import { bakeShade } from "./finishes";
 import { BOX_Y, BOX_Z } from "./player/constants";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
-import { SCOOTER_GRIP, SCOOTER_PEG, SCOOTER_SEAT, VEHICLE_ROOT_Y } from "./scooter-layout";
+import { RIDER_PEG, SCOOTER_GRIP, SCOOTER_PEG, SCOOTER_SEAT, VEHICLE_ROOT_Y } from "./scooter-layout";
 import {
   type Point,
   articulated,
@@ -11,6 +11,7 @@ import {
   cargo,
   chrome,
   colored,
+  glass,
   lens,
   loft,
   merge,
@@ -81,35 +82,36 @@ function plate() {
   return parts;
 }
 
-export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini = false) {
+export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini = false, model = "") {
   const axleY = radius - VEHICLE_ROOT_Y + groundY;
-  const peg = mini ? SCOOTER_PEG : { x: 0.222, y: 0.269, z: 0.065 };
+  const peg = mini ? SCOOTER_PEG : RIDER_PEG;
   const grip = SCOOTER_GRIP;
   const gz = grip.z - RIDER_STEER_PIVOT_Z;
   const seat = SCOOTER_SEAT;
+  const stepThrough = model === "gen-2-matic";
   const chassis = [
     mudguard(rear, trim, axleY),
     loft(trim, [
       [0.22, 0.1, -0.31, 0.11],
       [0.31, 0.151, -0.33, 0.15],
-      [0.49, 0.142, -0.28, 0.1],
+      [0.49, 0.142, -0.28, stepThrough ? -0.025 : 0.1],
     ]),
     loft(paint, [
       [0.38, 0.111, -0.26, 0.06],
-      [0.54, 0.155, -0.36, 0.14],
-      [0.69, 0.154, -0.68, 0.055],
+      [0.54, 0.155, -0.36, stepThrough ? -0.026 : 0.14],
+      [0.69, 0.154, -0.68, stepThrough ? -0.026 : 0.055],
       [0.775, 0.139, -0.79, 0.062],
       [0.82, 0.119, -0.73, 0.035],
     ]),
     loft(tyre, [
-      [seat.y - 0.088, 0.136, -0.66, 0.068],
-      [seat.y - 0.027, 0.161, -0.65, 0.084],
-      [seat.y, 0.135, -0.614, 0.06],
+      [seat.y - 0.098, 0.123, -0.66, -0.061],
+      [seat.y - 0.08, 0.121, -0.65, -0.077],
+      [seat.y - (mini ? 0 : 0.059), 0.108, -0.614, -0.088],
     ]),
     loft(paint, [
       [0.31, 0.106, -0.04, 0.24],
-      [0.45, 0.142, 0.04, 0.36],
-      [0.68, 0.194, 0.23, 0.47],
+      [0.45, 0.142, stepThrough ? 0.315 : 0.04, 0.36],
+      [0.68, stepThrough ? 0.112 : 0.194, stepThrough ? 0.355 : 0.23, 0.47],
       [0.805, 0.184, 0.31, 0.48],
       [0.87, 0.116, 0.33, 0.44],
     ]),
@@ -119,6 +121,7 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini =
     tube([0, 0.73, -0.712], [0, 0.578, -0.905], 0.019, trim),
     ...plate(),
   ];
+  if (stepThrough) chassis.push(block([0, 0.32, 0.12], [0.39, 0.037, 0.31], tyre));
   const steering = [
     mudguard(front, paint, axleY),
     tube([0, 0.624, 0.052], [0, grip.y, 0], 0.034, trim),
@@ -153,6 +156,40 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini =
         .rotateZ(side * 0.28)
         .translate(side * 0.317, 1.244, -0.103),
     );
+  }
+  const sport = model === "sport-250" || model === "motor-150";
+  if (sport) {
+    chassis.push(
+      loft(
+        paint,
+        [
+          [0.51, 0.141, 0.015, 0.285],
+          [0.68, 0.156, 0.084, 0.342],
+          [0.76, 0.123, 0.123, 0.36],
+        ],
+        0.45,
+        12,
+      ),
+    );
+    steering.push(
+      loft(
+        glass,
+        [
+          [1.054, 0.132, -0.014, 0.099],
+          [1.192, 0.091, -0.073, -0.037],
+        ],
+        0.48,
+        10,
+      ),
+    );
+  }
+  for (const side of [-1, 1]) {
+    steering.push(tube([side * 0.203, grip.y, gz], [side * 0.327, grip.y - 0.03, gz + 0.059], 0.008, chrome, 5));
+    if (!petrol) {
+      chassis.push(bevel([side * 0.128, 0.409, -0.117], [0.045, 0.205, 0.335], trim, 0.012));
+      for (let j = 0; j < 3; j++)
+        chassis.push(block([side * 0.153, 0.37 + j * 0.04, -0.125], [0.009, 0.012, 0.2], chrome));
+    }
   }
   if (petrol)
     chassis.push(

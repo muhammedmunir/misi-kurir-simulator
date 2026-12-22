@@ -7,9 +7,9 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { type InstancedMesh, type Mesh, type MeshStandardMaterial, Object3D } from "three";
 import { buildCar } from "./car-geometry";
-import { cabin } from "./driving";
+import { cabin, steeringAngle } from "./driving";
 import { vehicleFinish } from "./finishes";
-import { MOTOR_TRANSITION_S, motorTransitionProgress } from "./motor-transition";
+import { boarding } from "./motor-transition";
 import { carFitModelUrl, playerCarFit } from "./player-car-fit";
 import { playerMutable } from "./player/state";
 import { playerState } from "./player/world-state";
@@ -39,11 +39,12 @@ export function PlayerCar() {
   function openDoor(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0], body = false) {
     shader.uniforms.doorSide = door.side;
     shader.uniforms.seatZ = door.z;
+    shader.uniforms.doorTop = { value: car.roofY - 0.016 };
     shader.vertexShader = `${body ? "attribute float doorPanel;" : ""} varying vec3 panelPoint;\n${shader.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>\npanelPoint=position;${body ? "if(doorPanel>.5)panelPoint=vec3(0.);" : ""}`)}`;
-    shader.fragmentShader = `varying vec3 panelPoint; uniform float doorSide,seatZ;\n${shader.fragmentShader.replace(
+    shader.fragmentShader = `varying vec3 panelPoint; uniform float doorSide,seatZ,doorTop;\n${shader.fragmentShader.replace(
       "#include <clipping_planes_fragment>",
       `#include <clipping_planes_fragment>
-   if(panelPoint.x*doorSide>.62 && panelPoint.y>.26 && abs(panelPoint.z-seatZ-.09)<.61)discard;`,
+   if(panelPoint.x*doorSide>.62 && panelPoint.y>.26 && panelPoint.y<doorTop && abs(panelPoint.z-seatZ-.09)<.61)discard;`,
     )}`;
   }
   function compile(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
@@ -65,11 +66,7 @@ export function PlayerCar() {
     const t = playerMutable.transition;
     const motor = playerMutable.motor;
     const point = t?.kind === "mounting" ? t.side : t?.end;
-    const u = t
-      ? (t.elapsed - (t.kind === "mounting" ? t.approachTime : 0)) /
-        (t.kind === "mounting" ? MOTOR_TRANSITION_S.mount : MOTOR_TRANSITION_S.dismount)
-      : 0;
-    const angle = 1.74 * motorTransitionProgress(Math.min(u, 1 - u), 0.26);
+    const angle = t ? boarding(t, true).angle : 0;
     door.side.value =
       point && angle > 0
         ? Math.sign((point.x - motor.x) * Math.cos(motor.heading) - (point.z - motor.z) * Math.sin(motor.heading))
@@ -77,7 +74,7 @@ export function PlayerCar() {
     car.swing(door.side.value, angle);
     const steer = playerState.isOnFoot() ? 0 : -playerState.getSteer();
     spin.current = (spin.current + (playerState.getSpeed() * Math.min(dt, 0.25)) / car.r) % (2 * Math.PI);
-    car.steer(steer * 2.25);
+    car.steer(steeringAngle(-steer));
     for (let i = 0; i < 4; i++) {
       const front = i < 2;
       pivot.position.set(i % 2 ? car.track : -car.track, car.r, car.axles[front ? 1 : 0]);
@@ -98,13 +95,13 @@ export function PlayerCar() {
           vertexColors
           onBeforeCompile={(shader) => openDoor(shader)}
           transparent
-          opacity={0.53}
+          opacity={0.39}
           depthWrite={false}
           roughness={0.14}
         />
       </mesh>
       <instancedMesh name="car-wheels" ref={wheels} args={[car.wheel, undefined, 4]} castShadow>
-        <meshStandardMaterial vertexColors roughness={0.84} />
+        <meshStandardMaterial vertexColors roughness={0.9} onBeforeCompile={vehicleFinish} />
       </instancedMesh>
     </group>
   );

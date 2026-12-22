@@ -1,0 +1,276 @@
+import * as THREE from "three";
+import { suntik } from "./bahan";
+import data from "./kenderaan-data.json";
+
+interface Roda {
+  z: number;
+  y: number;
+  r: number;
+  x: number;
+  /** Separuh lebar tayar motor. */
+  l?: number;
+}
+interface Titik {
+  x: number;
+  y: number;
+  z: number;
+}
+/** Ukuran yang ditulis oleh `sudut/alat/susun-kenderaan.mjs`, dalam meter. */
+export interface DataKenderaan {
+  kotak: number[];
+  plat: (null | { y: number; z: number })[];
+  lantai?: number;
+  ekor?: { y: number; z: number };
+  cat: number[];
+  roda: Roda[];
+  lampu: { depan: Titik; belakang: Titik };
+  pintu?: { z: number; belakang: number };
+  paksi?: { z: number; y: number; za: number; ya: number };
+  genggam?: Titik;
+  pelana?: { y: number; z: number };
+  tapak?: Titik;
+  engkol?: { z: number; y: number; lengan: number };
+}
+export type NamaModel = keyof typeof data;
+export const DATA = data as unknown as Record<NamaModel, DataKenderaan>;
+
+/** Id katalog kepada fail model. */
+export const MODEL: Record<string, NamaModel> = {
+  basikal: "basikal",
+  "gen-2-matic": "gen-2-matic",
+  "e-moto-pantas": "e-moto-pantas",
+  "e-moto-prestasi": "e-moto-prestasi",
+  "kapcai-110": "kapcai-110",
+  "motor-150": "motor-150",
+  "sport-250": "sport-250",
+  "hatchback-13": "hatchback",
+  "sedan-16": "sedan",
+  "van-kargo": "van",
+  "lori-kargo": "lori",
+};
+export const failJalan = (nama: string) => `/aset/jalan/${nama}.glb`;
+
+/** GLB menyimpan bucu sebagai integer dengan skala pada nod; permainan memerlukan geometri dalam meter. */
+const dibaca = new WeakMap<THREE.Object3D, Record<string, THREE.BufferGeometry>>();
+export function bahagian(adegan: THREE.Object3D): Record<string, THREE.BufferGeometry> {
+  const sudah = dibaca.get(adegan);
+  if (sudah) return sudah;
+  const hasil: Record<string, THREE.BufferGeometry> = {};
+  adegan.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const g = m.geometry.clone();
+    const p = g.attributes.position;
+    const f = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++)
+      f.set([p.getX(i) * m.scale.x, p.getY(i) * m.scale.y, p.getZ(i) * m.scale.z], i * 3);
+    g.setAttribute("position", new THREE.BufferAttribute(f, 3));
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    hasil[m.name] = g;
+  });
+  dibaca.set(adegan, hasil);
+  return hasil;
+}
+
+export const bahanAsal = (adegan: THREE.Object3D) => {
+  let b: THREE.MeshStandardMaterial | undefined;
+  adegan.traverse((o) => {
+    b ??= (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+  });
+  if (!b) throw new Error("Model kenderaan tanpa bahan");
+  return b;
+};
+
+export interface SeragamKenderaan {
+  brek: { value: number };
+  malam: { value: number };
+  /** Sisi pintu yang sedang terbuka: -1, 0 atau 1. */
+  sisi: { value: number };
+}
+export const seragamKenderaan = (): SeragamKenderaan => ({
+  brek: { value: 0 },
+  malam: { value: 0 },
+  sisi: { value: 0 },
+});
+
+/**
+ * badan   cat, dengan lubang di tempat kaca dan pintu terbuka
+ * pintu   hanya panel pintu di sisi yang terbuka
+ * pejal   seluruh badan dengan kaca gelap; untuk trafik dan kereta parkir
+ */
+type Mod = "badan" | "pintu" | "pejal";
+
+const ATAS = `
+  uniform sampler2D topeng; uniform float brek, malam, sisi; uniform vec3 catAsal;
+  varying vec3 vP; varying vec3 vCat; varying vec2 vIsyarat;
+  vec4 tp; float kCat, kKaca, kLampu;`;
+const BUCU_ATAS = `
+  varying vec3 vP; varying vec3 vCat; varying vec2 vIsyarat;
+  uniform vec3 cat; uniform float brek, malam;
+  #ifdef PER_INSTANS
+    attribute vec3 warnaCat; attribute vec2 isyarat;
+  #endif`;
+
+export function bahanKenderaan(
+  asal: THREE.MeshStandardMaterial,
+  mod: Mod,
+  s: SeragamKenderaan,
+  { catAsal, cat, instans = false }: { catAsal: number[]; cat?: THREE.Color; instans?: boolean },
+): THREE.MeshPhysicalMaterial {
+  const licin = mod !== "pejal";
+  const tukar = instans || !!cat;
+  const b = new THREE.MeshPhysicalMaterial({
+    map: asal.map,
+    normalMap: asal.normalMap,
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    roughnessMap: asal.roughnessMap,
+    metalnessMap: asal.metalnessMap,
+    roughness: 1,
+    metalness: 1,
+    side: THREE.DoubleSide,
+    clearcoat: licin ? 1 : 0,
+    clearcoatRoughness: 0.06,
+  });
+  if (b.map) b.map.anisotropy = 8;
+  if (instans) b.defines = { ...b.defines, PER_INSTANS: "" };
+  suntik(b, {
+    seragam: {
+      topeng: { value: asal.emissiveMap },
+      brek: s.brek,
+      malam: s.malam,
+      sisi: s.sisi,
+      catAsal: { value: new THREE.Vector3(...catAsal) },
+      cat: { value: cat ?? new THREE.Color(...(catAsal as [number, number, number])) },
+    },
+    bucuAtas: BUCU_ATAS,
+    bucu: `vP = position;
+      #ifdef PER_INSTANS
+        vCat = warnaCat; vIsyarat = isyarat;
+      #else
+        vCat = cat; vIsyarat = vec2(brek, malam);
+      #endif`,
+    atas: ATAS,
+    warna: `
+      tp = texture2D(topeng, vMapUv);
+      kKaca = smoothstep(0.35, 0.65, tp.r); kLampu = smoothstep(0.35, 0.65, tp.b); kCat = clamp((tp.a - 0.25) / 0.75, 0.0, 1.0);
+      ${mod === "badan" ? "if (kKaca > 0.5 || (tp.g > 0.5 && vP.x * sisi > 0.0)) discard;" : ""}
+      ${mod === "pintu" ? "if (kKaca > 0.5 || tp.g < 0.5 || vP.x * sisi <= 0.0) discard;" : ""}
+      ${
+        // Cat baharu hanya mengambil terang-gelap cat asal, supaya rona lama tidak tertinggal sebagai tompok.
+        tukar
+          ? `const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+      float nisbah = dot(diffuseColor.rgb, LUMA) / max(dot(catAsal, LUMA), 0.012);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vCat * pow(clamp(nisbah, 0.0, 2.2), 0.45), kCat);`
+          : ""
+      }
+      ${mod === "pejal" ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.016, 0.018), kKaca);" : ""}
+      float kotor = smoothstep(0.62, 0.1, vP.y) * (0.18 + 0.75 * smoothstep(0.42, 0.7, fbm(vP.zy * 9.0 + vP.x * 5.0))) * (1.0 - 0.6 * basah);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.145, 0.115), kotor * 0.42);
+      if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.022, 0.021, 0.02);`,
+    kasar: `
+      roughnessFactor = mix(roughnessFactor, ${licin ? "0.42" : "0.24"}, kCat * 0.85);
+      metalnessFactor = mix(metalnessFactor, 0.0, kCat);
+      ${mod === "pejal" ? "roughnessFactor = mix(roughnessFactor, 0.05, kKaca); metalnessFactor *= 1.0 - kKaca;" : ""}
+      roughnessFactor = mix(roughnessFactor, 0.85, kotor * 0.7) * (1.0 - 0.35 * basah);
+      if (!gl_FrontFacing) { roughnessFactor = 0.95; metalnessFactor = 0.0; }`,
+    pancar: `
+      if (kLampu > 0.01 && gl_FrontFacing) {
+        vec3 asas = texture2D(map, vMapUv).rgb;
+        if (vP.z > 0.0) {
+          float kanta = smoothstep(0.03, 0.4, dot(asas, vec3(0.333)));
+          totalEmissiveRadiance += vec3(3.1, 2.75, 2.2) * kanta * kLampu * vIsyarat.y;
+        } else {
+          float merah = clamp((asas.r - max(asas.g, asas.b) * 0.8) * 4.0, 0.0, 1.0);
+          totalEmissiveRadiance += vec3(2.6, 0.06, 0.03) * merah * kLampu * (vIsyarat.y * 0.35 + vIsyarat.x * 0.85);
+        }
+      }`,
+  });
+  // Lapisan jernih hanya pada cat dan kanta lampu, bukan pada tayar atau plastik.
+  const asalKompil = b.onBeforeCompile;
+  b.onBeforeCompile = (p, r) => {
+    asalKompil.call(b, p, r);
+    p.fragmentShader = p.fragmentShader.replace(
+      "#include <lights_physical_fragment>",
+      `#include <lights_physical_fragment>
+      #ifdef USE_CLEARCOAT
+        material.clearcoat *= gl_FrontFacing ? max(kCat, kLampu) * (1.0 - 0.75 * kotor) : 0.0;
+      #endif`,
+    );
+  };
+  const kunci = `${b.customProgramCacheKey()}|${mod}|${instans}|${tukar}`;
+  b.customProgramCacheKey = () => kunci;
+  return b;
+}
+
+/** Kaca sebenar: hampir hitam dari tepi, jernih ke dalam, dan pantulan langit kekal penuh. */
+export function bahanKaca(asal: THREE.MeshStandardMaterial, s: SeragamKenderaan, pintu: boolean) {
+  const b = new THREE.MeshPhysicalMaterial({
+    map: asal.map,
+    color: "#ffffff",
+    roughness: 0.03,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+    ior: 1.52,
+    envMapIntensity: 1.25,
+  });
+  suntik(b, {
+    seragam: { topeng: { value: asal.emissiveMap }, sisi: s.sisi },
+    bucuAtas: "varying vec3 vP;",
+    bucu: "vP = position;",
+    atas: "uniform sampler2D topeng; uniform float sisi; varying vec3 vP;",
+    warna: `
+      vec4 tp = texture2D(topeng, vMapUv);
+      bool diPintu = tp.g > 0.5 && vP.x * sisi > 0.0;
+      if (tp.r < 0.5 || ${pintu ? "!diPintu" : "diPintu"}) discard;
+      diffuseColor.rgb = vec3(0.006, 0.011, 0.011);`,
+  });
+  const asalKompil = b.onBeforeCompile;
+  b.onBeforeCompile = (p, r) => {
+    asalKompil.call(b, p, r);
+    p.fragmentShader = p.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `#include <opaque_fragment>
+      { float kilau = dot(outgoingLight, vec3(0.333));
+        float a = clamp(gl_FragColor.a + kilau, 0.0, 1.0);
+        gl_FragColor.a = a; }`,
+    );
+  };
+  const kunci = `${b.customProgramCacheKey()}|kaca|${pintu}`;
+  b.customProgramCacheKey = () => kunci;
+  return b;
+}
+
+const platSiap = new Map<string, THREE.Texture>();
+/** Plat nombor rekaan: aksara putih pada plat hitam dengan bingkai timbul. */
+export function teksturPlat(tulisan: string, duaBaris: boolean) {
+  const kunci = `${tulisan}|${duaBaris}`;
+  const sudah = platSiap.get(kunci);
+  if (sudah) return sudah;
+  const c = document.createElement("canvas");
+  [c.width, c.height] = duaBaris ? [256, 176] : [512, 112];
+  const g = c.getContext("2d");
+  if (g) {
+    g.fillStyle = "#0c0d0e";
+    g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = "#5b5e60";
+    g.lineWidth = 4;
+    g.strokeRect(5, 5, c.width - 10, c.height - 10);
+    g.fillStyle = "#eceae2";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = `700 ${duaBaris ? 80 : 88}px "Arial Narrow", Arial, sans-serif`;
+    const [huruf, nombor] = tulisan.split(" ");
+    if (duaBaris) {
+      g.fillText(huruf, c.width / 2, 52);
+      g.fillText(nombor, c.width / 2, 128);
+    } else g.fillText(tulisan, c.width / 2, 60);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  platSiap.set(kunci, t);
+  return t;
+}

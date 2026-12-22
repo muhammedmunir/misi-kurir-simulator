@@ -2,9 +2,11 @@ import { PlacementModels, batchPlacements } from "@/components/3d/PlacementModel
 import { playerState } from "@/components/3d/PlayerController";
 import { containing, occluders } from "@/components/3d/camera-collision";
 import { useNearVisibility } from "@/components/3d/near-visibility";
+import { RUPA_BAHARU } from "@/components/3d/rupa";
+import { Segera } from "@/components/3d/segera";
 import { WAREHOUSE_WALL_T } from "@/components/3d/world-collision";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
   CanvasTexture,
@@ -84,14 +86,29 @@ function paintedTexture(kind: "wall" | "shutter" | "sign" | "floor" | "parcel") 
   return texture;
 }
 
-type BoxInstance = readonly [x: number, y: number, z: number, w: number, h: number, d: number, tint?: string];
+type BoxInstance = readonly [
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  tint?: string,
+  rotation?: number,
+];
 
 function useWarehouseOcclusion(boxes: readonly BoxInstance[], enabled: boolean) {
   const ref = useRef<InstancedMesh>(null);
   const glass = useRef<InstancedMesh>(null);
   const previous = useRef<{ matrices: Matrix4[]; key: string } | null>(null);
   const matrices = useMemo(
-    () => boxes.map(([x, y, z, w, h, d]) => new Matrix4().makeScale(w, h, d).setPosition(x, y, z)),
+    () =>
+      boxes.map(([x, y, z, w, h, d, , rotation = 0]) =>
+        new Matrix4()
+          .makeRotationZ(rotation)
+          .scale(new Vector3(w, h, d))
+          .setPosition(x, y, z),
+      ),
     [boxes],
   );
   const aabbs = useMemo(
@@ -272,7 +289,25 @@ function WarehouseRoof({ map }: { map: CanvasTexture }) {
   );
 }
 
+const GudangBaharu = lazy(() => import("@/components/3d/realistik/GudangBaharu"));
+
 export function WarehouseBuilding() {
+  if (!RUPA_BAHARU) return <WarehouseAsas />;
+  return (
+    <>
+      <Segera>
+        <GudangBaharu />
+      </Segera>
+      <group position={[WAREHOUSE.center.x, 0, WAREHOUSE.center.z]}>
+        <Suspense fallback={null}>
+          <PlacementModels data={yard} />
+        </Suspense>
+      </group>
+    </>
+  );
+}
+
+function WarehouseAsas() {
   const { center, width, depth, doorWidth } = WAREHOUSE;
   const halfW = width / 2;
   const halfD = depth / 2;
@@ -352,10 +387,9 @@ export function WarehouseBuilding() {
     for (const side of [-1, 1]) {
       shelves.push([2.45, 0.68, 2.52 + side * 0.34, 0.052, 0.81, 0.052, "#728683"]);
       for (const x of [2.55, 3.45]) {
-        shelves.push(
-          [x, 0.155, 2.52 + side * 0.29, 0.175, 0.18, 0.082, "#252c2e"],
-          [x, 0.186, 2.52 + side * 0.34, 0.074, 0.116, 0.021, "#96a29e"],
-        );
+        for (let j = 0; j < 6; j++)
+          shelves.push([x, 0.155, 2.52 + side * 0.29, 0.184, 0.054, 0.082, "#252c2e", (j * Math.PI) / 6]);
+        shelves.push([x, 0.186, 2.52 + side * 0.34, 0.074, 0.116, 0.021, "#96a29e"]);
       }
     }
     parcels.push([3.16, 0.51, 2.54, 0.58, 0.4, 0.53], [3.11, 0.82, 2.51, 0.49, 0.22, 0.4]);

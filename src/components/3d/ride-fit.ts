@@ -1,0 +1,46 @@
+/**
+ * Ukuran tunggangan bagi model kenderaan yang sedang dilukis.
+ *
+ * `null` bermaksud model asas, jadi pose menggunakan pemalar asal. Kedudukan turun, pelanggar dan
+ * kelajuan tidak pernah membaca nilai ini.
+ */
+import { Quaternion, Vector3 } from "three";
+import type { BicycleSet } from "./bicycle-motion";
+import type { Cabin } from "./driving";
+import { RIDER_STEER_ANGLE } from "./rider-ik";
+
+export interface RideFit {
+  seat?: { y: number; z: number };
+  grip?: { x: number; y: number; z: number };
+  /** Paksi kemudi condong: titik bawah dan titik atas. */
+  axis?: { y: number; z: number; ya: number; za: number };
+  peg?: { x: number; y: number; z: number };
+  /** Condongan badan tambahan ke hadapan (rad). */
+  lean?: number;
+  /** Lantai rata: kaki melintas di antara pelana dan perisai. */
+  stepThrough?: boolean;
+  bicycle?: BicycleSet;
+  /** `swing` ialah nisbah bukaan pintu berbanding pintu asas. */
+  cabin?: Cabin & { hinge: number; door: number; swing: number };
+  /** Gantungan: badan sahaja bergerak, roda kekal di tanah. */
+  pitch: number;
+  roll: number;
+  heave: number;
+}
+
+export const rideFit: { current: RideFit | null } = { current: null };
+
+const steerAxis = new Vector3();
+const turn = new Quaternion();
+
+/** Putar satu titik bersama hendal mengikut paksi kemudi yang condong. */
+export function steerPoint(axis: NonNullable<RideFit["axis"]>, steer: number, point: Vector3): Vector3 {
+  const angle = -Math.max(-1, Math.min(1, steer)) * RIDER_STEER_ANGLE;
+  turn.setFromAxisAngle(steerAxis.set(0, axis.ya - axis.y, axis.za - axis.z).normalize(), angle);
+  point.y -= axis.y;
+  point.z -= axis.z;
+  point.applyQuaternion(turn);
+  point.y += axis.y;
+  point.z += axis.z;
+  return point;
+}

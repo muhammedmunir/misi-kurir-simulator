@@ -12,6 +12,8 @@ export type HelloMessage = {
   secret: string;
   name: string;
   look?: string;
+  /** Simpan kemajuan pada pelayan (O3). Tanpa medan ini pemain ialah tetamu seperti sebelum O3. */
+  kekal?: true;
 };
 export type Parcel = { id: string; tn: string; zone: string; name: string; w: number; v: number; cod: number };
 export type BoardEntry = [id: string, delivered: number, money: number];
@@ -20,16 +22,28 @@ export type ActMessage =
   | { t: "act"; a: "deliver"; id: string; change?: number }
   | { t: "act"; a: "drop" }
   | { t: "act"; a: "lobi" };
+/** Permintaan yang diselesaikan oleh storan pemain, bukan oleh bilik (O3). */
+export type KekalMessage = { t: "kekal"; a: "beli"; id: string } | { t: "kekal"; a: "kod" };
 
 const actErrors = {
   diambil: "Parsel sudah diambil pemain lain.",
   jauh: "Dekati tempat muat atau serah parsel dahulu.",
   penuh: "Ruang muatan kenderaan tidak mencukupi.",
   turun: "Turun dari kenderaan untuk menyerahkan parsel.",
-  baki: "Baki salah — kira semula",
+  baki: "Baki salah, kira semula",
   "bukan-milik": "Parsel ini tiada dalam muatan anda.",
   kenderaan: "Model kenderaan tidak dikenali.",
+  "belum-beli": "Kenderaan ini belum dimiliki. Beli di lobi dahulu.",
 };
+const ralatKekal = {
+  kenderaan: "Model kenderaan tidak dikenali.",
+  "sudah-ada": "Kenderaan ini sudah dimiliki.",
+  tahap: "Tahap anda belum mencukupi untuk kenderaan ini.",
+  wang: "Wang online tidak mencukupi.",
+  tetamu: "Pelayan ini belum menyimpan kemajuan.",
+};
+export type RalatKekal = keyof typeof ralatKekal;
+export const teksRalatKekal = (e: RalatKekal): string => ralatKekal[e];
 export type ActError = keyof typeof actErrors;
 export type ResultMessage = { t: "result"; a: ActMessage["a"]; id?: string } & (
   | { ok: true; money: number; xp: number; reward?: number; xpReward?: number }
@@ -40,7 +54,7 @@ export function actErrorText(code: ActError): string {
   return actErrors[code];
 }
 
-export type ClientMessage = HelloMessage | PosMessage | ActMessage;
+export type ClientMessage = HelloMessage | PosMessage | ActMessage | KekalMessage;
 export type SnapEntry = [id: string, x: number, z: number, h: number, vk: RemoteKind, s: number];
 export type RoomPlayer = { id: string; name: string; look?: string };
 
@@ -57,7 +71,7 @@ const errors = {
 };
 export type ErrorCode = keyof typeof errors;
 export type ServerMessage =
-  | { t: "welcome"; v: number; you: string; code: string; players: RoomPlayer[] }
+  | { t: "welcome"; v: number; you: string; code: string; players: RoomPlayer[]; now?: number }
   | { t: "join"; player: RoomPlayer }
   | { t: "leave"; id: string }
   | { t: "snap"; p: SnapEntry[] }
@@ -65,6 +79,9 @@ export type ServerMessage =
   | { t: "held"; p: Parcel[] }
   | { t: "pool"; p: Parcel[] }
   | { t: "board"; p: BoardEntry[]; xp?: number[] }
+  | { t: "profil"; money: number; xp: number; vehicles: string[]; look?: string }
+  | { t: "kod"; kod: string }
+  | { t: "tolak"; id?: string; e: RalatKekal }
   | ResultMessage
   | { t: "err"; code: ErrorCode };
 
@@ -98,6 +115,10 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
     const { t, v, playerId, secret, name, x, z, h, vk, s, seq, a, id, vm, change } = value as Record<string, unknown>;
+    if (t === "kekal") {
+      if (a === "kod") return { t, a };
+      return a === "beli" && isActId(id) ? { t, a, id } : null;
+    }
     if (t === "act") {
       if (a === "drop" || a === "lobi") return { t, a };
       if (!isActId(id)) return null;
@@ -142,8 +163,16 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
       name.length > 64
     )
       return null;
-    const { look } = value as Record<string, unknown>;
-    return { t, v, playerId, secret, name, ...(isLookCode(look) ? { look } : {}) };
+    const { look, kekal } = value as Record<string, unknown>;
+    return {
+      t,
+      v,
+      playerId,
+      secret,
+      name,
+      ...(isLookCode(look) ? { look } : {}),
+      ...(kekal === true ? { kekal } : {}),
+    };
   } catch {
     return null;
   }

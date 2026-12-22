@@ -1,3 +1,5 @@
+import { RUPA_BAHARU } from "@/components/3d/rupa";
+import { assetUrl } from "@/lib/asset-url";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
 import type { VehicleModel } from "@/vehicles/catalog";
@@ -49,10 +51,19 @@ export function Dealer() {
                 const cost = m.perKm * (m.energy === "petrol" ? PETROL_PRICE_PER_L : 1);
                 const batch = inboundBatchFor(m);
                 return (
-                  <li className="wh-row" key={m.id}>
+                  <li className="wh-row" key={m.id} data-aktif={active === m.id || undefined}>
+                    {RUPA_BAHARU && (
+                      <img
+                        src={assetUrl(`aset/kenderaan/kad/${m.id}.webp`)}
+                        width={320}
+                        height={200}
+                        loading="lazy"
+                        alt=""
+                      />
+                    )}
                     <div className="wh-row__info">
                       <strong>
-                        {m.name} · <span className="wh-dealer__price">{formatRinggit(m.price)}</span>
+                        {m.name} <span className="wh-dealer__price">{formatRinggit(m.price)}</span>
                       </strong>
                       <span className="wh-row__meta">
                         {Math.round(m.topSpeed * 3.6)} km/j ·{" "}
@@ -75,11 +86,11 @@ export function Dealer() {
                       )}
                     </div>
                     {active === m.id ? (
-                      <span className="wh-row__tag">Sedang digunakan</span>
+                      <span className="wh-row__tag wh-row__tag--siap">Sedang digunakan</span>
                     ) : (
                       <button
                         type="button"
-                        className="wh-btn"
+                        className={owned ? "wh-btn" : "wh-btn wh-btn--terang"}
                         disabled={required !== null || (!owned && shortfall > 0)}
                         aria-label={`${required ?? (owned ? "Guna" : "Beli")} ${m.name}`}
                         onClick={() => {

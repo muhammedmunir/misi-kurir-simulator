@@ -3,6 +3,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group } from "three";
+import { RUPA_BAHARU } from "./rupa";
 
 export function InteractionPrompt() {
   const groupRef = useRef<Group>(null);
@@ -39,8 +40,10 @@ export function InteractionPrompt() {
     groupRef.current.position.y = 6 + Math.sin(t) * 0.3;
   });
 
+  // Rupa baharu: pin destinasi dan gesaan HUD sudah menunjukkan tempat ini; hanya zon terdekat dikira.
+  if (RUPA_BAHARU) return <group ref={groupRef} visible={false} />;
   return (
-    <group ref={groupRef} visible={false}>
+    <group ref={groupRef} visible={false} userData={{ noCastShadow: true }}>
       {/* Glow sphere */}
       <mesh>
         <sphereGeometry args={[0.6, 16, 16]} />

@@ -25,7 +25,7 @@ describe("055 A geometri kenderaan", () => {
     expect(total).toBeLessThanOrEqual(mini ? 3500 : 6000);
   });
   it.each([true, false])("kedua-dua roda motor berputar tanpa mengubah casis (petrol %s)", (petrol) => {
-    const model = buildScooter("#17816d", petrol);
+    const model = buildScooter("#17816d", petrol, 0, false, petrol ? "sport-250" : "e-moto-prestasi");
     const parts = [model.chassis, model.steering];
     const before = parts.map((g) => g.attributes.position.array.slice());
     model.spin(Math.PI / 2);

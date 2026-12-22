@@ -15,7 +15,11 @@ async function load(url: string) {
   return new GLTFLoader().parseAsync(Uint8Array.from(data).buffer, "");
 }
 
-for (const url of [...Object.values(set.urls), "/models/realistik/courier-f.glb"]) {
+for (const url of [
+  ...Object.values(set.urls),
+  "/models/realistik/courier-f.glb",
+  "/models/realistik/dock-worker.glb",
+]) {
   it(`${url} mempunyai satu mesh, rangka dan lapan klip`, async () => {
     const { scene, animations } = await load(url);
     const meshes = scene.getObjectsByProperty("isMesh", true) as T.SkinnedMesh[];
@@ -89,6 +93,40 @@ for (let i = 0; i < LOOK_COUNT; i++) {
       expect(Math.abs(ground)).toBeLessThan(0.09);
     }
     expect(swing).toBeGreaterThan(0.2);
+  });
+}
+
+for (const model of ["courier", "courier-f"]) {
+  it(`tapak ${model} bergerak paling jauh 2 cm semasa sokongan`, async () => {
+    const { scene, animations } = await load(`/models/realistik/${model}.glb`);
+    const mixer = new T.AnimationMixer(scene);
+    mixer.clipAction(animations[0]).play();
+    mixer.update(0);
+    const box = new T.Box3().setFromObject(scene, true);
+    scene.scale.multiplyScalar(1.75 / (box.max.y - box.min.y));
+    for (const clip of animations.filter((c) => ["walk", "carryWalk", "run"].includes(c.name))) {
+      mixer.stopAllAction();
+      mixer.clipAction(clip).play();
+      const run = clip.name === "run";
+      for (const side of [1, -1]) {
+        const ankle = scene.getObjectByName(`ankle${side}`);
+        if (!ankle) throw Error("Tiada buku lali");
+        for (const [start, end, z] of [
+          [0, 0.65, -0.076],
+          [0.22, 1, 0.198],
+        ]) {
+          const bounds = new T.Box3();
+          for (let i = 0; i <= 80; i++) {
+            const t = (start + ((end - start) * i) / 80) * (run ? 0.32 : 0.56) * clip.duration;
+            mixer.setTime(t + (side === 1 ? 0 : clip.duration / 2));
+            const point = ankle.localToWorld(new T.Vector3(0, -0.096, z));
+            point.z += t * (run ? 3.8 : 1.46);
+            bounds.expandByPoint(point);
+          }
+          expect(bounds.getSize(new T.Vector3()).length(), clip.name).toBeLessThanOrEqual(0.02);
+        }
+      }
+    }
   });
 }
 

@@ -1,6 +1,6 @@
 # Pelan 057b: realisme gerak, naik kenderaan dan model
 
-**Status: BELUM** · Urutan: A → B → C → D → E → F · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057b-realisme` dari `master` (selepas merge 057)
+**Status: GATE SELESAI DENGAN HAD** · Urutan: A → B → C → D → E → F · Pelaksana: Codex · Semakan: Claude · Cabang: `codex/057b-realisme` dari `master` (selepas merge 057)
 
 Pemilik (2026-12-21) selepas 057:
 
@@ -69,4 +69,18 @@ Rujukan gerak manusia dewasa (gunakan sebagai sasaran yang diukur):
 
 ## Keadaan semasa
 
-- (Codex kemas kini setiap komit.)
+- codex/057b-realisme · 057b F laporan akhir dan bukti gerak — Gate 7d25790 selesai dengan had. Unit 1302 dua kali, desktop 109, Pixel 94, Pages 2, online 11 lulus. Knip kod 1 pada garis dasar. Masa bingkai −0.99% dan −9.97%. Lihat LAPORAN-057b.md dan 590 pasangan setempat. src/__contract__/031-motor-peralihan.test.ts:18–22 mengehadkan fasa naik/turun kepada 0.9 s. Anjakan buku lali 9.393 cm pada 60 Hz tetapi 18.742 cm melebihi had 10 cm pada 30 Hz. Memanjangkan fasa melanggar kontrak. Jumlah termasuk hampiri boleh melebihi 1.5 s. src/__contract__/026-gerakan.test.ts:45 menetapkan Shift ≥4.5 m/s, menghasilkan 202.25 langkah/min. Kontrak dikekalkan. Tiada merge atau push.
+
+- codex/057b-realisme · 057b F hadkan lukisan lot terlindung dan saiz peta bayang — Pages desktop tests/e2e/produksi.spec.ts:91,113 berbaki 4.08 dan 3.49 m selepas 40 s. Peta bayang sahaja 2.31 m. Selepas penapisan kabus, kedua-dua profil lulus tanpa melonggarkan ujian. Ulang gate akhir.
+
+- codex/057b-realisme · 057b F betulkan ruang pintu dan pelana hasil ukuran bucu — Ujian awal 1302 dua kali dan 44 ujian khusus lulus. Hentikan desktop awal selepas ujian 14 untuk membetulkan pertindihan. Ulang gate lengkap dan tangkapan pada kod ini.
+
+- codex/057b-realisme · 057b E bentuk tayar, perincian kenderaan dan lot kejiranan — 44 ujian lulus. Maksimum 5884 segi tiga kereta, 5596 motor sport, 3976 basikal. Seterusnya F.
+
+- codex/057b-realisme · 057b D perhalus sendi, wajah, genggaman dan tekstur pakaian — 14 ujian watak, tsc dan Biome lulus. Peta normal dan kekasaran 256 px dikongsi. GLB terbesar 513860 bait. Seterusnya E.
+
+- codex/057b-realisme · 057b C sejajarkan pintu kabin, stereng, pedal dan langkah naik — 52 ujian lulus. Fasa 0.9 s, pelvis ≤6.27 cm, buku lali ≤9.53 cm pada 60 Hz, tapak kiri 0.03 cm di atas tanah. Had kadar bingkai rendah dan semakan penembusan dalam laporan F. Seterusnya D.
+
+- codex/057b-realisme · 057b B kunci tumit dan jari serta pindah berat badan — 51 ujian lulus. Jalan 1.46 m/s, 115.26/min, lutut 59.51°, lari 3.8 m/s 170.79/min 111.87°. Gelincir maksimum dua kurier 0.64 cm. src/__contract__/026-gerakan.test.ts:45 mewajibkan Shift ≥4.5 m/s, di luar julat lari biasa. Seterusnya C.
+
+- codex/057b-realisme · 057b A audit gerak dan model — 559 bingkai tiga sudut dan 12 imej dunia, lihat AUDIT-057b.md. Seterusnya B.

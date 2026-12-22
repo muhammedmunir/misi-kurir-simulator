@@ -7,7 +7,8 @@ const appUrl = "http://127.0.0.1:5181";
 export default defineConfig({
   ...mainConfig,
   projects: mainConfig.projects?.filter(({ name }) => name === "desktop-chrome"),
-  testMatch: /(?:main-bersama(?:-bandar|-hantar|-sambung)?|geganti-worker|penghantaran-worker|sambung-worker)\.spec\.ts$/,
+  testMatch:
+    /(?:main-bersama(?:-bandar|-hantar|-sambung)?|geganti-worker|penghantaran-worker|sambung-worker)\.spec\.ts$/,
   testIgnore: [],
   use: { ...mainConfig.use, baseURL: appUrl, trace: "retain-on-failure" },
   webServer: [

@@ -1,9 +1,12 @@
+import { Ikon } from "@/components/Ikon";
 import { isBulk } from "@/delivery/bulk";
 import { COD_WRONG_CHANGE, codChangeOptions, codNote } from "@/delivery/cod";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { distinctReceiverName } from "@/delivery/receiver-display";
+import { visitCod, visitPackets } from "@/delivery/visit";
 import { useOnline } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
+import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import type { DeliverySession } from "@/types/delivery";
@@ -30,6 +33,8 @@ export function HandoverPanel() {
   const preview = useDeliveryStore((s) => s.handoverPreview);
   const handover = preview?.handover ?? session.handover;
   const packet = preview?.packet ?? getHandoverPacket(session);
+  const bolehBatal = !!handover && !!packet && !pending && (!!preview || handover.mood !== "refuse" || isBulk(packet));
+  useEsc(bolehBatal ? cancelHandover : null);
   if (!handover || !packet) return null;
 
   const zone = preview?.zone ?? session.nearbyZone;
@@ -38,18 +43,23 @@ export function HandoverPanel() {
   const receiver = distinctReceiverName(zone?.name, packet.receiverName);
   const canCollect = canCollectCustomerCod(mood);
   const hasProof = handover.proofTaken;
-  const isCod = packet.paymentMethod === "cod";
+  const packets = preview ? [packet] : visitPackets(session);
+  const amount = visitCod(packets);
+  const isCod = amount > 0;
   const codDone = !isCod || handover.codCollected === true;
 
   return (
     <dialog
       data-cod={isCod || undefined}
-      className="wh-panel"
+      className="wh-panel serah"
       open
       aria-label="Panel Serah Terima"
       style={{ pointerEvents: "auto" }}
     >
-      <h3>Serah Terima</h3>
+      <header className="serah__papan">
+        <h3>Serah Terima</h3>
+        <p>{zone?.name ?? "Alamat tidak diketahui"}</p>
+      </header>
 
       {receiver && (
         <div className="wh-panel__row">
@@ -59,30 +69,26 @@ export function HandoverPanel() {
       )}
 
       <div className="wh-panel__row">
-        <span className="wh-panel__label">Alamat:</span>
-        <span>{zone?.name ?? "Tidak diketahui"}</span>
-      </div>
-
-      <div className="wh-panel__row">
-        <span className="wh-panel__label">Penjejakan:</span>
-        <span className="wh-panel__mono">{packet.trackingNumber}</span>
+        <span className="wh-panel__label">{packets.length > 1 ? `${packets.length} parsel:` : "Penjejakan:"}</span>
+        <span className="wh-panel__mono">
+          {packets.map((p) => (
+            <span key={p.id} className="serah__nombor">
+              {p.trackingNumber}
+            </span>
+          ))}
+        </span>
       </div>
 
       <div className="wh-panel__row wh-handover__payment">
-        <span className="wh-panel__label">Status:</span>
-        <span>{isCod ? `COD ${formatRinggit(packet.codAmount)}` : "Prabayar"}</span>
+        <span className="wh-panel__label">Bayaran:</span>
+        <span>{isCod ? `COD ${formatRinggit(amount)}` : "Prabayar"}</span>
       </div>
 
       {mood === "absent" && (
         <>
           <p className="wh-panel__note">Tiada orang di rumah</p>
           {handover.neighbourAvailable && (
-            <button
-              type="button"
-              className="wh-btn wh-btn--primary"
-              style={{ minHeight: 48, marginBottom: 8 }}
-              onClick={() => confirmHandover(now)}
-            >
+            <button type="button" className="wh-btn wh-btn--primary" onClick={() => confirmHandover(now)}>
               Tinggal pada jiran
             </button>
           )}
@@ -96,14 +102,13 @@ export function HandoverPanel() {
           )}
           {isCod && !codDone && (
             <>
-              <p className="wh-panel__note">Pelanggan bayar {formatRinggit(codNote(packet.codAmount))}. Berapa baki?</p>
+              <p className="wh-panel__note">Pelanggan bayar {formatRinggit(codNote(amount))}. Berapa baki?</p>
               <div className="wh-cod__options">
-                {codChangeOptions(packet.codAmount).map((v) => (
+                {codChangeOptions(amount).map((v) => (
                   <button
                     key={v}
                     type="button"
                     className="wh-btn"
-                    style={{ minHeight: 48 }}
                     aria-label={`Baki ${v.toFixed(2)}`}
                     onClick={() => collectCod(v, now)}
                   >
@@ -113,24 +118,28 @@ export function HandoverPanel() {
               </div>
             </>
           )}
-          {isCod && codDone && <p className="wh-panel__note">COD diterima: {formatRinggit(packet.codAmount)}</p>}
+          {isCod && codDone && <p className="wh-panel__note">COD diterima: {formatRinggit(amount)}</p>}
 
           <button
             type="button"
-            className="wh-btn wh-btn--primary"
-            style={{ minHeight: 48, marginBottom: hasProof ? 0 : 8 }}
+            className={`wh-btn ${codDone ? "wh-btn--primary" : ""}`}
             onClick={() => {
               takeProof();
             }}
             disabled={!!preview || hasProof}
           >
-            {hasProof ? "Bukti: foto diambil" : "Ambil bukti"}
+            {hasProof ? (
+              <>
+                <Ikon nama="siap" saiz={18} /> Bukti: foto diambil
+              </>
+            ) : (
+              "Ambil bukti"
+            )}
           </button>
 
           <button
             type="button"
             className="wh-btn wh-btn--primary"
-            style={{ minHeight: 48, marginBottom: 8 }}
             onClick={() => {
               confirmHandover(now);
             }}
@@ -142,18 +151,12 @@ export function HandoverPanel() {
       )}
 
       {!online && !bulk && mood !== "neighbour" && (
-        <button
-          type="button"
-          className="wh-btn"
-          style={{ minHeight: 48, marginBottom: 8 }}
-          disabled={!!preview}
-          onClick={() => reportAbsent(now)}
-        >
+        <button type="button" className="wh-btn" disabled={!!preview} onClick={() => reportAbsent(now)}>
           {mood === "refuse" ? "Pelanggan menolak" : "Penerima tiada"}
         </button>
       )}
       {(preview || mood !== "refuse") && (
-        <button type="button" className="wh-btn" style={{ minHeight: 48 }} disabled={pending} onClick={cancelHandover}>
+        <button type="button" className="wh-btn" disabled={pending} onClick={cancelHandover}>
           Batal
         </button>
       )}

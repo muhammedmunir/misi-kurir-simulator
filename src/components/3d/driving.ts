@@ -3,16 +3,29 @@ import { trafficCarSize } from "./car-models";
 
 // Paksi +Z menghala ke hadapan, sebelah kanan pemandu ialah -X.
 export function cabin(model: string) {
-  const { d, h } = trafficCarSize(model);
+  const { d, h, w } = trafficCarSize(model);
   const truck = model === "car-kit/delivery-flat";
   const front = d / 2 - (truck ? 0.27 : model === "car-kit/delivery" ? 0.565 : 1.03);
   const hip = truck ? 1.12 : h > 1.6 ? 0.78 : 0.448;
-  return { front, hip, seatZ: front - 0.88, x: -0.396, wheelY: hip + 0.445, wheelZ: front - 0.43 };
+  return {
+    front,
+    hip,
+    edge: w / 2,
+    belt: truck ? 1.29 : h > 1.6 ? 0.95 : 0.834,
+    seatZ: front - 0.88,
+    x: -0.396,
+    wheelY: hip + 0.445,
+    wheelZ: front - 0.43,
+  };
 }
 export type Cabin = ReturnType<typeof cabin>;
+export function steeringAngle(steer: number) {
+  return -Math.tanh(steer * 2.25) * 0.91;
+}
+
 export function drivingTargets(c: Cabin, steer: number) {
   // Tangan menggelongsor di atas rim semasa kunci penuh.
-  const angle = -Math.tanh(steer * 2.25) * 0.91;
+  const angle = steeringAngle(steer);
   const hand = (side: number) => {
     const a = (side === 1 ? 0.24 : Math.PI - 0.24) + angle;
     const rise = 0.167 * Math.sin(a);

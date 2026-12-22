@@ -1,4 +1,4 @@
-import { type Matrix4, type Object3D, Quaternion, Vector3 } from "three";
+import { Euler, MathUtils, type Matrix4, type Object3D, Quaternion, Vector3 } from "three";
 import { CHARACTER_SETS, type CharacterSet } from "./character-style";
 import { solveTwoBoneIK } from "./rider-ik";
 
@@ -8,6 +8,19 @@ export function sackSize(count: number) {
   const growth = Math.min(1.26, Math.cbrt(Math.max(4, count) / 4));
   return { width: 0.58 * growth, height: 0.58 * growth, depth: 0.5 * growth };
 }
+
+/** Rupa baharu: saiz parsel, dan perjalanan parsel antara badan dan peti kenderaan. */
+export interface Letak {
+  skala: number;
+  peti: Object3D | null;
+  /** 0 di badan, 1 di dalam peti. */
+  p: number;
+  pegang: boolean;
+}
+/** Bukaan peti di atas tapaknya, dan jarak antara parsel bertindan (m). */
+const BIBIR_PETI = 0.4;
+const TINDAN = 0.27;
+const lembut = (x: number, a: number, b: number) => MathUtils.smootherstep(x, a, b);
 
 export function chestParcelPose(chest: Vector3, offset: Vector3, scale: Vector3, out: Matrix4): void {
   out.makeScale(scale.x, scale.y, scale.z);
@@ -40,9 +53,17 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
   const base = arms
     .flatMap(([upper, lower]) => (lower ? [upper, lower] : [upper]))
     .map((bone) => ({ bone, rotation: bone.quaternion.clone() }));
+  // Watak rupa baharu mempunyai jari: tapak menghadap sisi kotak dan jari melengkung di bawahnya.
+  const person = root.userData.watak as
+    | { genggam: [number | null, number | null]; kananBebas: boolean; tunduk: number }
+    | undefined;
+  const peti = new Vector3();
+  let rata = 0;
+  const palm = new Quaternion();
   let posed = false;
   return {
     reset() {
+      if (person) person.genggam.fill(null);
       if (!posed) return;
       for (const { bone, rotation } of base) bone.quaternion.copy(rotation);
       posed = false;
@@ -55,6 +76,8 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       liftPhase = 1,
       count = 4,
       extension = pose === "take" ? 1 : 0,
+      dt = 0,
+      letak: Letak = { skala: 1, peti: null, p: 0, pegang: true },
     ) {
       for (const { bone, rotation } of base) rotation.copy(bone.quaternion);
       posed = true;
@@ -63,7 +86,11 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       if (set === "quaternius") center.lerp(carryAnchor, kind === "sack" ? 0.55 : 0.7);
       if (set === "realistik") {
         const lift = Math.sin(Math.PI * liftPhase) ** 2;
-        center.set(0, 1.06 - 0.22 * lift, 0.37 + 0.14 * extension + 0.11 * lift);
+        // Beban mengikut sebahagian hayunan badan; tapak parsel separas pinggang, rapat ke perut.
+        rata = rata ? MathUtils.damp(rata, center.y, 2, dt) : center.y;
+        const goyang = MathUtils.clamp((center.y - rata) * 0.6, -0.02, 0.02);
+        const k = kind === "bulk" ? 1 : letak.skala;
+        center.set(0, 0.93 + 0.13 * k + goyang - 0.22 * lift, 0.19 + 0.16 * k + 0.17 * extension + 0.11 * lift);
       }
       if (set === "mini") {
         const lift = Math.sin(Math.PI * liftPhase) ** 2;
@@ -89,8 +116,27 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
       } else {
         chestParcelPose(center, offset, scale, out);
       }
+      if (person && kind !== "bulk") {
+        const k = letak.skala;
+        if (letak.peti) {
+          const separuh = (sack ? sack.height * 0.41 : 0.13) * k;
+          const tindan = kind === "stack" ? (count - 1) * TINDAN * k : 0;
+          parent.worldToLocal(letak.peti.getWorldPosition(peti));
+          const bibir = peti.y + BIBIR_PETI;
+          // Naik melepasi bibir dahulu, kemudian ke tengah peti, kemudian turun ke dalamnya.
+          const u = lembut(letak.p, 0.1, 0.55);
+          const turun = lembut(letak.p, 0.52, 1);
+          center.x += (peti.x - center.x) * u;
+          center.z += (peti.z - center.z) * u;
+          center.y += (bibir + separuh + 0.04 - center.y) * lembut(letak.p, 0, 0.36);
+          center.y += (bibir - 0.03 - tindan - separuh - center.y) * turun;
+          person.tunduk = u;
+        }
+        out.makeScale(k, k, k).setPosition(center);
+      }
       for (const [i, [upper, lower, hand]] of arms.entries()) {
         const side = i === 0 ? 1 : -1;
+        if ((side === -1 && person?.kananBebas) || (person && !letak.pegang)) continue;
         const palmZ = lower ? parcel.palmZ : 0;
         if (kind === "bulk") {
           parent.localToWorld(target.set((side * BULK_BOX_SIZE[0]) / 2, 0.16, -0.16).applyMatrix4(out));
@@ -106,7 +152,21 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
           parent.localToWorld(pole.set(side * 0.55, -0.25, -0.2).applyMatrix4(out));
         }
         if (lower && hand) {
+          if (person) {
+            parent.worldToLocal(target);
+            target.x += side * 0.028;
+            target.y -= kind === "sack" ? 0 : 0.055 * (kind === "bulk" ? 1 : letak.skala);
+            target.z -= 0.03;
+            // Tangan berhenti di bibir peti; ia tidak menembusi dinding untuk mengikut parsel ke bawah.
+            if (letak.peti && letak.p > 0.5) target.y = Math.max(target.y, peti.y + BIBIR_PETI + 0.03);
+            parent.localToWorld(target);
+          }
           solveTwoBoneIK(upper, lower, hand, target, pole);
+          if (person) {
+            parent.getWorldQuaternion(turn).multiply(palm.setFromEuler(new Euler(-1.45, 0, side * 0.32, "XYZ")));
+            hand.quaternion.copy(lower.getWorldQuaternion(inverse).invert().multiply(turn));
+            person.genggam[i] = 0.3;
+          }
         } else if (upper.parent) {
           upper.localToWorld(from.set(side * parcel.palmX, 0, parcel.palmZ));
           upper.getWorldPosition(joint);

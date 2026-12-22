@@ -2,13 +2,15 @@ import {
   BufferGeometry,
   Float32BufferAttribute,
   InstancedBufferAttribute,
+  LatheGeometry,
   Matrix4,
   MeshStandardMaterial,
   type Texture,
   TorusGeometry,
+  Vector2,
 } from "three";
 import { trafficCarSize } from "./car-models";
-import { cabin } from "./driving";
+import { cabin, drivingTargets } from "./driving";
 import { bakeShade, vehicleFinish } from "./finishes";
 import {
   articulated,
@@ -42,7 +44,25 @@ const paints: Record<string, string> = {
 function roadWheel(r: number, detail: boolean) {
   const n = detail ? 20 : 14;
   const parts = [
-    tube([-0.094, 0, 0], [0.094, 0, 0], r, tyre, n),
+    detail
+      ? colored(
+          new LatheGeometry(
+            [
+              [0.63, -0.102],
+              [0.79, -0.113],
+              [0.93, -0.104],
+              [0.995, -0.074],
+              [1, 0],
+              [0.995, 0.074],
+              [0.93, 0.104],
+              [0.79, 0.113],
+              [0.63, 0.102],
+            ].map(([radius, offset]) => new Vector2(radius * r, offset)),
+            n,
+          ).rotateZ(Math.PI / 2),
+          tyre,
+        )
+      : tube([-0.094, 0, 0], [0.094, 0, 0], r, tyre, n),
     tube([-0.105, 0, 0], [0.105, 0, 0], r * 0.66, chrome, detail ? 16 : 8),
   ];
   if (!detail) {
@@ -68,12 +88,7 @@ function roadWheel(r: number, detail: boolean) {
     const a = i * Math.PI * 0.4;
     parts.push(block([0, r * 0.38, 0], [0.225, r * 0.56, r * 0.122], chrome).rotateX(a));
   }
-  for (const side of [-1, 1]) {
-    parts.push(
-      colored(new TorusGeometry(r - 0.041, 0.041, 4, 18).rotateY(Math.PI / 2).translate(side * 0.078, 0, 0), tyre),
-    );
-  }
-  return merge(parts);
+  return bakeShade(merge(parts), true);
 }
 
 // Tepi bawah panel mengikut lengkung ruang tayar. Satu jalur menyambungkan
@@ -345,6 +360,13 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
       }
     }
     parts.push(block([0, 0.404, side * (z + 0.026)], [0.41, 0.108, 0.02], tyre));
+    if (player) {
+      // Raised plate strokes and the amber outer edge of each lens.
+      for (const x of [-0.14, -0.096, -0.051, 0.025, 0.069, 0.114, 0.158])
+        parts.push(block([x, 0.404, side * (z + 0.038)], [0.02, 0.061, 0.003], "#e1dfce"));
+      for (const s of [-1, 1])
+        parts.push(block([s * (w / 2 - 0.177), centerY, side * (z + 0.009)], [0.056, 0.064, 0.023], "#e99837"));
+    }
     if (frontEnd) {
       parts.push(
         loft(
@@ -380,6 +402,10 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
         parts.push(
           block([px, py + 0.07, pz], [0.96, 0.14, 1.05], "#956537"),
           block([px, py + 0.405, pz], [0.89, 0.53, 0.98], "#c7c9bc"),
+          ...[-0.29, 0.29].flatMap((dx) => [
+            block([px + dx, py + 0.405, pz], [0.035, 0.538, 0.99], "#426462"),
+            block([px + dx, py + 0.07, pz], [0.195, 0.085, 1.056], "#483724"),
+          ]),
         );
       }
     for (const s of [-1, 1]) {
@@ -398,9 +424,28 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
         oval(tyre, 0.146, 0.098, 0.084).translate(s * 0.399, hip + 0.48, seatZ - 0.207),
       );
     }
+    if (truck)
+      for (const side of [-1, 1]) {
+        parts.push(
+          block([side * (x - 0.14), 0.4725, seatZ + 0.28], [0.33, 0.055, 0.48], tyre),
+          tube([side * x, 1.15, seatZ + 0.54], [side * x, 1.82, seatZ + 0.54], 0.024, chrome, 6),
+        );
+      }
+    if (!truck)
+      for (const s of [-1, 1]) parts.push(block([s * (x - 0.17), 0.25, seatZ + 0.33], [0.31, 0.028, 0.41], trim));
+    for (const side of [-1, 1])
+      parts.push(
+        block([side * (x - 0.24), Math.max(0.285, hip - 0.35) - 0.11, seatZ + 0.44], [0.22, 0.028, 0.33], trim),
+      );
+    const pedals = drivingTargets(cabin(model), 0);
+    for (const ankle of [pedals.leftFoot, pedals.rightFoot]) {
+      parts.push(block([ankle.x, ankle.y - 0.108, ankle.z + 0.115], [0.094, 0.024, 0.146], tyre));
+    }
     parts.push(
       block([0, y, front - 0.096], [w - 0.32, 0.105, 0.213], trim),
-      ...[-1, 1].map((s) => bevel([s * 0.399, hip - 0.122, seatZ + 0.089], [0.46, 0.112, 0.47], trim, 0.045)),
+      ...[-1, 1].map((s) =>
+        bevel([s * 0.399, hip - (hip > 0.6 ? 0.166 : 0.131), seatZ + 0.057], [0.46, 0.112, 0.39], trim, 0.045),
+      ),
       tube([-0.396, wheelY, wheelZ], [-0.396, y, front - 0.26], 0.039, trim),
     );
   }
@@ -409,7 +454,8 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     ? merge([
         block([0, (y + 0.26) / 2, -0.61], [0.075, y - 0.26, 1.22], paint),
         block([0, y, -0.61], [0.085, 0.045, 1.22], trim),
-        block([0, y - 0.117, -1.02], [0.118, 0.034, 0.17], chrome),
+        block([0, y - (truck ? 0.01 : 0.085), -0.36], [0.26, 0.04, 0.19], trim),
+        block([0, y - 0.117, -1.02], [0.224, 0.034, 0.17], chrome),
         block([0, (roofY + y) / 2, -1.19], [0.048, roofY - y, 0.055], trim),
         block([0, roofY, -0.77], [0.048, 0.05, 0.89], trim),
         tube([0, roofY, -0.34], [0, y, -0.02], 0.029, trim, 6),
@@ -441,6 +487,7 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
   }
   steer(0);
   return {
+    roofY,
     body: steering ? bakeShade(steering.geometry, true) : merge(parts),
     windows,
     wheel: roadWheel(r, player),

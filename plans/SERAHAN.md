@@ -38,6 +38,55 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+Semua cabang di bawah dibuat oleh Claude dan sudah dipush. Tiada yang di-merge ke `master` tanpa izin pemilik.
+
+- `ui-moden` - Pakej UI siap. [Laporan](LAPORAN-UI.md).
+- `r5-bangunan` dan `r6-industri` - R5 dan R6 siap, gate lulus. [Laporan R5](LAPORAN-R5.md), [laporan R6](LAPORAN-R6.md). `r6-industri` mengandungi R5 dan pakej UI.
+- `r7-dunia-hidup` di `C:\Project\mks-r5` - R7 bersama O1 hingga O4 siap. [Laporan R7](LAPORAN-R7.md), [laporan online](LAPORAN-ONLINE.md).
+- `r8-mutu-peranti` di `C:\Project\mks-r8`, di atas R7 - R8 siap, gate lulus. Mengandungi semua kerja di atas. [Laporan R8](LAPORAN-R8.md). Merge ke `master` (terbit ke Pages) dan deploy Worker menunggu pemilik.
+
+- codex/057c-kemasan - 057c Gate selesai dengan had pada kod 2abdf09. 1308 unit lulus dua kali, desktop 110, Pixel 95, Pages 2 dan online tempatan 11 lulus. Median desktop -0.31%, Pixel +3.79% berbanding df42a3c. Knip kod 1 kekal. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md) merangkumi batas ukuran serta semakan 14 GIF. Menunggu semakan pemilik.
+
+- codex/057c-kemasan - 057c Gate 2 hadkan bukaan pintu pada bawah bumbung - Rakaman pertukaran model mengesahkan panel van dan lori tidak lagi menutup pintu. Had ketinggian shader kini mengikut setiap bumbung. Pages 2/2, online tempatan 11/11. Ralat pelayar awal dalam SERAHAN. Ulang gate tanpa perubahan sumber.
+
+**057c | Ujian online selepas sambung**
+
+- tests/contract/e2e/main-bersama.spec.ts:105 tamat masa 90000 ms. Jejak terhenti pada page.goto di baris 28 sebelum tab kedua dibuka. Punca tidak dipastikan. Ulangan lulus kes ini tetapi baris 55 gagal apabila context.newPage di baris 27 terhenti dengan Test ended. WebSocket tempatan melaporkan ERR_NETWORK_IO_SUSPENDED. Kesemua 11 ujian kemudian lulus dalam satu sesi tanpa perubahan kontrak.
+
+**057c | Catatan gate pertama**
+
+- tests/contract/e2e/bandar-online-bajet.spec.ts:61, locator.click tamat masa 90000 ms ketika Keluar ke lobi. Halaman dimuat semula selepas pemformatan PlayerController semasa Vite hidup.
+- tests/contract/e2e/pejalan-kaki.spec.ts:106 membaca 22 pada waktu malam, had 8. tests/contract/e2e/simpanan-baru.spec.ts:118 dan :138 menerima nama serta wang undefined, :155 menerima 500 dan menjangka 623. Import terus ujian tidak mempunyai parameter masa. Vite menghantar gamestate.ts?t=1797824573163 kepada permainan selepas muat semula. Salinan stor berasingan disyaki. Bukti vite-hmr.txt dalam folder 057c.
+- tests/e2e/kenderaan.spec.ts:202, kapcai desktop kehabisan minyak mencapai -25.051 m dalam 15000 ms, syarat melebihi -25. tests/e2e/ekonomi-skuter.spec.ts:92, Pixel masih mounting selepas 5000 ms. Punca belum disahkan, kedua-duanya bergantung kepada kadar simulasi.
+- Tiada kontrak atau had masa disunting. Kedua-dua profil penuh lulus semula dengan pelayan bersih.
+
+
+- codex/057c-kemasan - 057c Gate 1 ikat bahan pintu kepada model aktif dan lengkapkan bukti online - Rakaman tukar kereta ke van dan lori menunjukkan panel lama menutupi ambang. Pasang semula PlayerCar mengikut ID. Masa bingkai sebelum pembetulan ini 381.93 dan 171.11 ms. Unit 1308 lulus dua kali selepas timeout RPC awal. Semakan pelayar sedang berjalan, ulang unit dan rakaman kabin selepasnya.
+
+- codex/057c-kemasan - 057c D audit dunia dan kemaskan bangunan, kenderaan serta muatan - AUDIT-057c.md menyenaraikan 1535 penempatan dan objek komponen. 308 ujian terpilih lulus sebelum sentuhan akhir. Semakan visual mendedahkan lengan terlindung dan langkah skuter tinggi. Baiki arah siku dan ruang lantai, ulang ukuran 30 dan 60 Hz. Gate penuh menyusul.
+
+- codex/057c-kemasan - 057c C asingkan Mini dan jana pekerja dok realistik - 31 unit, tsc, regresi rangkaian semua zon dan tiga kilang dengan 2 palet, online desktop dan Pixel serta simulasi HEAD 404 lulus. Aset gagal kini cuba GET Realistik, ralat GLB dipaparkan. Penunggang online jauh berpose tetap. D seterusnya.
+
+- codex/057c-kemasan - 057c B bina kilang papan, gudang sejuk dan kilang tekstil - 203 ujian, tsc dan Biome lulus. Satu mesh setiap kilang, atlas 512 x 256. 24 gambar asal dan 24 selepas, semakan awal menemukan lampu malap. Tambah cahaya pada lampu dan papan nama serta pintu servis. C seterusnya.
+
+- codex/057c-kemasan - 057c A koreografi kaki, pelvis, genggaman dan pintu - Dari 3413411. 1302 ujian asal, 36 ujian khusus dan tsc lulus. 11 model, 30/60 Hz, maksimum 9.82 cm pelvis, 5.17 m/s buku lali, gelincir 1.78 cm. Ruang dalaman terpilih sahaja. Lihat metrics.txt. B seterusnya.
+
+- codex/057b-realisme · 057b F laporan akhir dan bukti gerak — Gate 7d25790 selesai dengan had. Unit 1302 dua kali, desktop 109, Pixel 94, Pages 2, online 11 lulus. Knip kod 1 pada garis dasar. Masa bingkai −0.99% dan −9.97%. Lihat LAPORAN-057b.md dan 590 pasangan setempat. src/__contract__/031-motor-peralihan.test.ts:18–22 mengehadkan fasa naik/turun kepada 0.9 s. Anjakan buku lali 9.393 cm pada 60 Hz tetapi 18.742 cm melebihi had 10 cm pada 30 Hz. Memanjangkan fasa melanggar kontrak. Jumlah termasuk hampiri boleh melebihi 1.5 s. src/__contract__/026-gerakan.test.ts:45 menetapkan Shift ≥4.5 m/s, menghasilkan 202.25 langkah/min. Kontrak dikekalkan. Tiada merge atau push.
+
+- codex/057b-realisme · 057b F hadkan lukisan lot terlindung dan saiz peta bayang — Pages desktop tests/e2e/produksi.spec.ts:91,113 berbaki 4.08 dan 3.49 m selepas 40 s. Peta bayang sahaja 2.31 m. Selepas penapisan kabus, kedua-dua profil lulus tanpa melonggarkan ujian. Ulang gate akhir.
+
+- codex/057b-realisme · 057b F betulkan ruang pintu dan pelana hasil ukuran bucu — Ujian awal 1302 dua kali dan 44 ujian khusus lulus. Hentikan desktop awal selepas ujian 14 untuk membetulkan pertindihan. Ulang gate lengkap dan tangkapan pada kod ini.
+
+- codex/057b-realisme · 057b E bentuk tayar, perincian kenderaan dan lot kejiranan — 44 ujian lulus. Maksimum 5884 segi tiga kereta, 5596 motor sport, 3976 basikal. Seterusnya F.
+
+- codex/057b-realisme · 057b D perhalus sendi, wajah, genggaman dan tekstur pakaian — 14 ujian watak, tsc dan Biome lulus. Peta normal dan kekasaran 256 px dikongsi. GLB terbesar 513860 bait. Seterusnya E.
+
+- codex/057b-realisme · 057b C sejajarkan pintu kabin, stereng, pedal dan langkah naik — 52 ujian lulus. Fasa 0.9 s, pelvis ≤6.27 cm, buku lali ≤9.53 cm pada 60 Hz, tapak kiri 0.03 cm di atas tanah. Had kadar bingkai rendah dan semakan penembusan dalam laporan F. Seterusnya D.
+
+- codex/057b-realisme · 057b B kunci tumit dan jari serta pindah berat badan — 51 ujian lulus. Jalan 1.46 m/s, 115.26/min, lutut 59.51°, lari 3.8 m/s 170.79/min 111.87°. Gelincir maksimum dua kurier 0.64 cm. src/__contract__/026-gerakan.test.ts:45 mewajibkan Shift ≥4.5 m/s, di luar julat lari biasa. Seterusnya C.
+
+- codex/057b-realisme · 057b A audit gerak dan model — 559 bingkai tiga sudut dan 12 imej dunia, lihat AUDIT-057b.md. Seterusnya B.
+
 - codex/057-hidup-kerjaya · 057 Gate: laporan akhir dan bukti dunia hidup serta kerjaya — SIAP untuk semakan perancang. Kod 05bed18 dari master 6908d4b. [Laporan](LAPORAN-057.md) dan [82 imej perbandingan](../.playwright-mcp/codex/057/index.html). Tsc, pelayan, Biome, unit 1300/1300 dua kali. Knip kod 1 pada garis dasar 2/1/11/5/12. Desktop 109/0/17 dan Pixel 7 94/0/32 mengikut lulus/gagal/langkau. Pages dua profil dan online 11/11 lulus. Masa bingkai desktop −0.78%, Pixel +1.24%. Tiada suntingan kontrak, ujian telefon fizikal, merge atau push.
 
 - codex/057-hidup-kerjaya · 057 Gate H2: kekalkan senarai hidup semasa pemasangan semula — tests/contract/e2e/pejalan-kaki.spec.ts:80 bacaan 0 rupa selepas 20 orang pada ulangan pertama. Asingkan kesan pendaftaran daripada pembersihan grafik. Ujian desktop itu kembali lulus. Tsc, pelayan, Biome dan 1300 unit dua kali lulus. Laluan 864/864 di kedua-dua versi, galeri 82 imej sah. Gate penuh masih berjalan.
@@ -114,7 +163,10 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 29 | Pakej penamat P1–P5 (Codex) | SIAP. Rujuk plans/PENAMAT-CODEX.md. Pemilik 2026-12-20: tiada ujian Redmi 9 fizikal; Codex siapkan semua terus di cabang codex/055g-polish, perancang semak dan merge sekali di hujung. P1 baki 055, P2 054b isi kawasan kosong, P3 menu/gudang/panel, P4 056 bunyi, P5 kestabilan + gate. |
 | 30 | 057a pelanggar lot baharu (Codex) | codex/057a-pelanggar dari master c4b5ee3. SIAP. L1 ca68647, L2 da19eac, L3 d25e92e. Unit 1292 dua kali, desktop akhir 109/0/17, Pixel 94/0/32, Pages 2/2, online 11/11. Knip kekal 2/1/11/5/12. Rujuk audit dan keputusan 057a di bawah. Tiada merge atau push. |
 | 31 | 057 B0 pepijat rumah hilang/NPC rosak + mod ujian DEV, H1–H3 dunia hidup, K1–K4 kerjaya (Codex) | SIAP bb444dc. Disemak perancang 2026-12-21 (kontrak tidak berubah, tsc lulus, kontrak 668/668). Merge 11bb357. |
-| 32 | 057b realisme gerak, naik kenderaan dan model (Codex) | BELUM. plans/057b-realisme-gerak.md. Cabang codex/057b-realisme dari master. Audit A dahulu, kemudian jalan terus hingga gate F. |
+| 32 | 057b realisme gerak, naik kenderaan dan model (Codex) | GATE SELESAI DENGAN HAD. Cabang codex/057b-realisme dari df42a3c. Lihat [laporan](LAPORAN-057b.md) dan [audit](AUDIT-057b.md). Menunggu semakan. |
+| 33 | 057c naik kenderaan berkoreografi, kilang, sisa chibi, inventori dunia (Codex) | GATE SELESAI DENGAN HAD. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md). Cabang codex/057c-kemasan dari codex/057b-realisme. Kontrak 031 dinaikkan kepada 2.2 s oleh perancang. |
+| 34 | R1 satu sudut jalan, ujian hala tuju rupa (Claude) | SIAP. Diterima pemilik 2026-12-22 sebagai ukuran rupa. plans/LAPORAN-R1.md. Cabang r1-sudut-jalan (dari codex/057c-kemasan) dipush, belum merge ke master. |
+| 35 | R2 hingga R8 bawa rupa R1 ke dunia sebenar (Claude) | R2 diterima dan dipush (cabang r2-dunia-sebenar). R3 diterima dan dipush (r3-watak-animasi). R4 SIAP, menunggu semakan pemilik: cabang r4-kenderaan, belum dipush. [Pelan](R2-dunia-sebenar.md), laporan [R2](LAPORAN-R2.md), [R3](LAPORAN-R3.md) dan [R4](LAPORAN-R4.md). Buka dengan ?rupa=baharu. Pakej UI dan Online dicadangkan dalam laporan R4, menunggu keputusan pemilik. |
 
 ### 055G - kemasan selepas semakan
 

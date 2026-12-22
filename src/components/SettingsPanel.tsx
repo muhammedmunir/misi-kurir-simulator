@@ -1,94 +1,46 @@
-import { useOnlineWorld } from "@/lib/online-world";
+import { SOLO_START } from "@/components/3d/player/new-game-start";
+import { restoreWorld } from "@/components/3d/player/world-state";
+import { RUPA_BAHARU, type Rupa, bacaPilihanRupa, simpanPilihanRupa } from "@/components/3d/rupa";
 import { saveBackends } from "@/save/backend";
+import { saveNow } from "@/save/save-game";
+import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
+import { lupakanAsal, turunPentas, usePentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
-import { useState } from "react";
-import { useCharacterSet } from "./3d/character-style";
-import { CourierLookPicker } from "./CourierLookPicker";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { Helaian } from "./Helaian";
 
-function SettingToggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+function Suis({
+  label,
+  nota,
+  value,
+  onChange,
+}: { label: string; nota?: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        padding: "12px 0",
-        borderBottom: "1px solid rgba(255,255,255,0.08)",
-      }}
-    >
-      <span style={{ fontSize: "15px", color: "var(--color-text)" }}>{label}</span>
-      <button
-        type="button"
-        aria-label={label}
-        aria-pressed={value}
-        onClick={() => onChange(!value)}
-        style={{
-          width: "48px",
-          height: "44px",
-          borderRadius: "var(--radius-sm)",
-          background: value ? "var(--color-primary)" : "rgba(255,255,255,0.15)",
-          border: "none",
-          cursor: "pointer",
-          position: "relative",
-          transition: "background 0.2s",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            top: "11px",
-            left: value ? "23px" : "3px",
-            width: "22px",
-            height: "22px",
-            borderRadius: "50%",
-            background: "#fff",
-            transition: "left 0.2s",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.3)",
-          }}
-        />
+    <div className="tetap">
+      <span>
+        {label}
+        {nota && <small>{nota}</small>}
+      </span>
+      <button type="button" className="suis" aria-label={label} aria-pressed={value} onClick={() => onChange(!value)}>
+        <span aria-hidden="true">{value ? "Buka" : "Tutup"}</span>
       </button>
     </div>
   );
 }
 
-function SettingSelect<K extends string | number>({
+function Pilih<K extends string>({
   label,
   value,
   options,
   onChange,
-}: {
-  label: string;
-  value: K;
-  options: { value: K; label: string }[];
-  onChange: (v: K) => void;
-}) {
+}: { label: string; value: K; options: { value: K; label: string }[]; onChange: (v: K) => void }) {
   return (
-    <label
-      style={{
-        padding: "4px 0",
-        borderBottom: "1px solid rgba(255,255,255,0.08)",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-      }}
-    >
-      <span style={{ fontSize: "15px", color: "var(--color-text)" }}>{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as K)}
-        style={{
-          minHeight: "44px",
-          padding: "6px 12px",
-          colorScheme: "dark",
-          background: "var(--color-surface-elevated)",
-          border: "1px solid rgba(255,255,255,0.2)",
-          borderRadius: "8px",
-          color: "var(--color-text)",
-          fontSize: "14px",
-        }}
-      >
+    <label className="tetap">
+      <span>{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as K)}>
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
@@ -99,71 +51,155 @@ function SettingSelect<K extends string | number>({
   );
 }
 
+const Bahagian = ({ tajuk, children }: { tajuk: string; children: ReactNode }) => (
+  <section className="tetap__bahagian">
+    <h3>{tajuk}</h3>
+    {children}
+  </section>
+);
+
+/** Padam simpanan dan permainan dalam memori. Tetapan audio dan paparan milik peranti kekal. */
+async function padamPermainan() {
+  await saveBackends.current.clear();
+  lupakanAsal();
+  useGameStateStore.getState().resetGame();
+  useDeliveryStore.getState().reset();
+  if (!usePentas.getState().aktif) restoreWorld(SOLO_START);
+}
+
+/** Rupa dunia hanya berubah semasa halaman dimuat, jadi permainan disimpan dahulu. */
+function PilihRupa() {
+  const [pilihan, setPilihan] = useState(bacaPilihanRupa);
+  const [asal] = useState(pilihan);
+  const [ralat, setRalat] = useState(false);
+  async function muatSemula() {
+    // Kedudukan sebenar pemain dipulangkan daripada pentas menu sebelum disimpan.
+    turunPentas();
+    if (useGameStateStore.getState().player && !(await saveNow(saveBackends.current, Date.now(), true)))
+      return setRalat(true);
+    const alamat = new URL(window.location.href);
+    alamat.searchParams.delete("rupa");
+    window.location.replace(alamat);
+  }
+  return (
+    <>
+      <Pilih<Rupa | "auto">
+        label="Rupa dunia"
+        value={pilihan ?? "auto"}
+        options={[
+          { value: "auto", label: "Automatik" },
+          { value: "baharu", label: "Realistik" },
+          { value: "asas", label: "Ringan" },
+        ]}
+        onChange={(v) => {
+          const baharu = v === "auto" ? null : v;
+          setPilihan(baharu);
+          simpanPilihanRupa(baharu);
+        }}
+      />
+      {pilihan !== asal && (
+        <div className="tetap">
+          <span>
+            Muat semula untuk menukar rupa
+            <small>
+              {ralat
+                ? "Permainan tidak dapat disimpan, jadi halaman belum dimuat semula."
+                : pilihan === "baharu"
+                  ? "Permainan disimpan dahulu. Realistik memerlukan kad grafik yang baik."
+                  : "Permainan disimpan dahulu."}
+            </small>
+          </span>
+          <button type="button" className="wh-btn" onClick={muatSemula}>
+            Muat semula
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function PadamData() {
+  const adaMemori = useGameStateStore((s) => s.player !== null);
+  const [ada, setAda] = useState(adaMemori);
+  const [tanya, setTanya] = useState(false);
+  const [mesej, setMesej] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const batal = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    let hidup = true;
+    saveBackends.current.read().then(
+      (d) => hidup && setAda((a) => a || d != null),
+      () => {},
+    );
+    return () => {
+      hidup = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!tanya || !dialog.current || dialog.current.open) return;
+    dialog.current.showModal();
+    batal.current?.focus();
+  }, [tanya]);
+  return (
+    <>
+      <p className="nota">
+        {ada
+          ? "Memadam kurier, wang, kenderaan dan kemajuan pada peranti ini."
+          : "Tiada permainan disimpan pada peranti ini."}
+      </p>
+      <button type="button" className="wh-btn wh-btn--bahaya" disabled={!ada} onClick={() => setTanya(true)}>
+        Padam data permainan
+      </button>
+      {mesej && <output className="wh-panel__msg">{mesej}</output>}
+      {tanya &&
+        createPortal(
+          <dialog
+            ref={dialog}
+            className="replace-confirm"
+            role="alertdialog"
+            aria-labelledby="padam-tajuk"
+            aria-describedby="padam-isi"
+            onClose={() => setTanya(false)}
+          >
+            <h2 id="padam-tajuk">Padam permainan ini?</h2>
+            <p id="padam-isi">Kurier, wang, kenderaan dan kemajuan akan hilang. Ini tidak boleh dibatalkan.</p>
+            <div className="replace-confirm__actions">
+              <button ref={batal} type="button" className="wh-btn" onClick={() => setTanya(false)}>
+                Batal
+              </button>
+              <button
+                type="button"
+                className="wh-btn wh-btn--bahaya"
+                onClick={() => {
+                  setTanya(false);
+                  padamPermainan().then(
+                    () => {
+                      setAda(false);
+                      setMesej("Data permainan dipadam.");
+                    },
+                    () => setMesej("Data tidak dapat dipadam. Tutup tab permainan lain dan cuba lagi."),
+                  );
+                }}
+              >
+                Padam
+              </button>
+            </div>
+          </dialog>,
+          document.body,
+        )}
+    </>
+  );
+}
+
 export function SettingsPanel() {
   const navigate = useSceneStore((s) => s.navigate);
   const settings = useGameStateStore((s) => s.settings);
   const updateSetting = useGameStateStore((s) => s.updateSetting);
-  const setRainMode = useGameStateStore((s) => s.setRainMode);
-  const player = useGameStateStore((s) => s.player);
-  const supportsLook = useCharacterSet((s) => s.id === "mini" || s.id === "realistik");
-  const online = useOnlineWorld((s) => s.active);
-  const [saveFailed, setSaveFailed] = useState(false);
-
-  async function changeLook(look: string) {
-    useGameStateStore.getState().updatePlayer(() => ({ look }));
-    try {
-      const { saveNow } = await import("@/save/save-game");
-      setSaveFailed(!(await saveNow(saveBackends.current, Date.now())));
-    } catch {
-      setSaveFailed(true);
-    }
-  }
 
   return (
-    <div
-      className="panel"
-      style={{
-        height: "100%",
-        display: "flex",
-        flexDirection: "column",
-        background: "var(--color-bg)",
-        padding: "24px",
-      }}
-    >
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", marginBottom: "24px" }}>
-        <button
-          type="button"
-          onClick={() => navigate(Scene.MENU)}
-          style={{
-            padding: "8px 12px",
-            background: "rgba(255,255,255,0.1)",
-            borderRadius: "8px",
-            marginRight: "12px",
-            color: "var(--color-text)",
-          }}
-        >
-          ← Kembali
-        </button>
-        <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 700 }}>Tetapan</h2>
-      </div>
-
-      {/* Settings list */}
-      <div style={{ flex: 1, overflowY: "auto" }}>
-        <h3
-          style={{
-            fontSize: "14px",
-            fontWeight: 600,
-            color: "var(--color-text-muted)",
-            marginBottom: "16px",
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-          }}
-        >
-          Audio
-        </h3>
-        <SettingToggle label="Bunyi" value={settings.soundEnabled} onChange={(v) => updateSetting("soundEnabled", v)} />
-
+    <Helaian tajuk="Tetapan" onKembali={() => navigate(Scene.MENU)}>
+      <Bahagian tajuk="Audio">
+        <Suis label="Bunyi" value={settings.soundEnabled} onChange={(v) => updateSetting("soundEnabled", v)} />
         {(
           [
             ["masterVolume", "Isipadu utama"],
@@ -181,166 +217,83 @@ export function SettingsPanel() {
                 min={0}
                 max={100}
                 value={value}
+                disabled={!settings.soundEnabled}
                 onChange={(e) => updateSetting(key, Number(e.target.value) / 100)}
               />
               <span>{value}%</span>
             </label>
           );
         })}
-        {supportsLook && player && !online && (
-          <section className="courier-settings" aria-labelledby="courier-settings-heading">
-            <h3 id="courier-settings-heading">Watak kurier</h3>
-            <CourierLookPicker value={player.look} onChange={(look) => void changeLook(look)} />
-            {saveFailed && <p role="alert">Rupa belum dapat disimpan.</p>}
-          </section>
-        )}
+      </Bahagian>
 
-        <h3
-          style={{
-            fontSize: "14px",
-            fontWeight: 600,
-            color: "var(--color-text-muted)",
-            marginTop: "24px",
-            marginBottom: "16px",
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-          }}
-        >
-          Grafik
-        </h3>
-        <SettingSelect
-          label="Kualiti Grafik"
+      <Bahagian tajuk="Paparan">
+        <PilihRupa />
+        <Pilih
+          label="Kualiti grafik"
           value={settings.graphicsPreset}
           options={[
             { value: "low", label: "Rendah" },
-            { value: "medium", label: "Sederhana" },
+            { value: "medium", label: RUPA_BAHARU ? "Automatik" : "Sederhana" },
             { value: "high", label: "Tinggi" },
           ]}
           onChange={(v) => updateSetting("graphicsPreset", v)}
         />
         {!window.matchMedia?.("(pointer: coarse)").matches && (
-          <SettingToggle
+          <Suis
             label="Pendar lampu malam"
             value={settings.bloom !== false}
             onChange={(v) => updateSetting("bloom", v)}
           />
         )}
-        <section className="weather-settings" aria-labelledby="weather-title">
-          <div>
-            <h3 id="weather-title">Cuaca</h3>
-            <p>
-              {settings.rainMode === "auto"
-                ? "Hujan mengikut waktu permainan."
-                : settings.rainMode === "on"
-                  ? "Jalan sentiasa basah."
-                  : "Jalan kekal kering."}
-            </p>
-          </div>
-          <SettingSelect
-            label="Hujan"
-            value={settings.rainMode}
-            options={[
-              { value: "auto", label: "Auto" },
-              { value: "on", label: "Sentiasa hujan" },
-              { value: "off", label: "Tiada hujan" },
-            ]}
-            onChange={setRainMode}
-          />
-        </section>
-        <SettingSelect
-          label="Saiz Font"
+        <Pilih
+          label="Saiz teks"
           value={String(settings.fontScale)}
           options={[
-            { value: "1", label: "Kecil" },
-            { value: "1.25", label: "Sederhana" },
-            { value: "1.5", label: "Besar" },
+            { value: "1", label: "Biasa" },
+            { value: "1.25", label: "Besar" },
+            { value: "1.5", label: "Sangat besar" },
           ]}
           onChange={(v) => updateSetting("fontScale", Number(v) as 1 | 1.25 | 1.5)}
         />
+      </Bahagian>
 
-        <h3
-          style={{
-            fontSize: "14px",
-            fontWeight: 600,
-            color: "var(--color-text-muted)",
-            marginTop: "24px",
-            marginBottom: "16px",
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-          }}
-        >
-          Aksesibiliti
-        </h3>
-        <SettingToggle
-          label="Mod Buta Warna"
+      <Bahagian tajuk="Kebolehcapaian">
+        <Suis
+          label="Warna mesra buta warna"
+          nota="Hijau dan merah pada peta dan status menjadi biru dan jingga."
           value={settings.colorblindMode}
           onChange={(v) => updateSetting("colorblindMode", v)}
         />
-        <SettingToggle
-          label="Kontras Tinggi"
+        <Suis
+          label="Kontras tinggi"
+          nota="Panel legap, teks putih dan garis tepi lebih jelas."
           value={settings.highContrast}
           onChange={(v) => updateSetting("highContrast", v)}
         />
-        <SettingToggle
-          label="Kurangkan Pergerakan"
+        <Suis
+          label="Kurangkan pergerakan"
+          nota="Mematikan ayunan kamera, animasi panel dan titisan hujan."
           value={settings.reducedMotion}
           onChange={(v) => updateSetting("reducedMotion", v)}
         />
+      </Bahagian>
 
-        <h3
-          style={{
-            fontSize: "14px",
-            fontWeight: 600,
-            color: "var(--color-text-muted)",
-            marginTop: "24px",
-            marginBottom: "16px",
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-          }}
-        >
-          Data
-        </h3>
-        <button
-          type="button"
-          style={{
-            width: "100%",
-            padding: "12px",
-            background: "rgba(239, 68, 68, 0.15)",
-            border: "1px solid rgba(239, 68, 68, 0.3)",
-            borderRadius: "10px",
-            color: "#ef4444",
-            fontSize: "14px",
-            fontWeight: 600,
-            cursor: "pointer",
-          }}
-        >
-          Reset Data Permainan
-        </button>
+      <Bahagian tajuk="Data">
+        <PadamData />
+      </Bahagian>
 
-        <h3
-          style={{
-            fontSize: "14px",
-            fontWeight: 600,
-            color: "var(--color-text-muted)",
-            marginTop: "24px",
-            marginBottom: "12px",
-            textTransform: "uppercase",
-            letterSpacing: "0.08em",
-          }}
-        >
-          Kredit
-        </h3>
+      <Bahagian tajuk="Kredit">
         {/* Atribusi wajib CC-BY-4.0 (skuter) dan pengakuan aset lain; lihat THIRD_PARTY_NOTICES.md */}
-        <ul style={{ margin: 0, paddingLeft: "18px", color: "#b9bccb", fontSize: "13px", lineHeight: 1.6 }}>
+        <ul className="kredit">
           <li>
-            Skuter: "Low Poly Delivery Electric Scooter" oleh ramdom_sp (spartanmelon), berdasarkan karya Neakster —
+            Skuter: "Low Poly Delivery Electric Scooter" oleh ramdom_sp (spartanmelon), berdasarkan karya Neakster,
             Sketchfab, CC BY 4.0
           </li>
           <li>Watak lalai dan animasi: Kenney Mini Characters (CC0)</li>
           <li>Pilihan watak lain: Quaternius (CC0) dan Adobe Mixamo (aset tempatan)</li>
           <li>Jalan dan bandar: Kenney (kenney.nl), CC0</li>
         </ul>
-      </div>
-    </div>
+      </Bahagian>
+    </Helaian>
   );
 }

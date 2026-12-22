@@ -55,6 +55,8 @@ Dikemas kini: 2026-12-15, dipersetujui pemilik. Dokumen ini menetapkan **urutan*
 | 046 | Bundle/wasm Rapier: asingkan wasm sebagai aset + pecah chunk three/react/rapier (diukur sebelum/selepas) — Siap (`master` ea719ad) |
 | 047+ | Bilik persendirian berkod → pemain saling kelihatan → penghantaran bersama → ekonomi bersama |
 
+**Kemas kini 2026-12-22:** pemilik menerima rupa R1. Kerja rupa kini mengikut `plans/R2-dunia-sebenar.md` (R2 hingga R8), dilaksanakan oleh Claude, sebelum 059 hingga 064.
+
 ## Urutan semasa (dipersetujui pemilik 2026-12-16)
 
 **C9 (DeepSeek) melaksanakan semua kerja: logik, UI/UX dan model. Codex Astra mengaudit semua rupa dan membaiki yang belum separa realistik atau belum cantik. Claude merancang, menulis kontrak dan menyemak paling akhir.** Satu pelaksana pada satu masa. Rupa mengikut `plans/PANDUAN-GAYA.md`.

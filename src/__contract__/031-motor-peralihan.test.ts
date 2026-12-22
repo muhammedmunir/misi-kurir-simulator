@@ -15,10 +15,11 @@ import { SHOP, deliveringTo, testDeps } from "@/test/delivery-fixtures";
 import { describe, expect, it } from "vitest";
 
 describe("tempoh dan lengkung peralihan", () => {
-  it("naik dan turun masing-masing 0.6–0.9 s", () => {
+  it("naik dan turun masing-masing 0.6–2.2 s", () => {
+    // Pelan 057c: had lama 0.9 s memaksa langkah naik terlalu laju untuk nampak semula jadi.
     for (const d of [MOTOR_TRANSITION_S.mount, MOTOR_TRANSITION_S.dismount]) {
       expect(d).toBeGreaterThanOrEqual(0.6);
-      expect(d).toBeLessThanOrEqual(0.9);
+      expect(d).toBeLessThanOrEqual(2.2);
     }
   });
 

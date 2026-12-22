@@ -1,10 +1,14 @@
 import { playerMutable } from "@/components/3d/player/state";
+import { onGrass } from "@/components/3d/surface-lift";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
+import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { dayPhase, isRaining } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect } from "react";
 import { worldAudio } from "./sound";
+
+const { center, width, depth } = WAREHOUSE;
 
 export function EngineAudio() {
   useEffect(() => () => worldAudio()?.stopWorld(), []);
@@ -32,6 +36,10 @@ export function EngineAudio() {
       s.lastThrottle,
       dayPhase(worldMinutes).lampsOn,
       isRaining(settings.rainMode, worldMinutes),
+      {
+        grass: mode === "foot" && onGrass(s.pos.x, s.pos.z),
+        sheltered: Math.abs(s.pos.x - center.x) < width / 2 && Math.abs(s.pos.z - center.z) < depth / 2,
+      },
     );
   });
   return null;

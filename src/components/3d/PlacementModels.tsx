@@ -1,10 +1,15 @@
 import { redSignal } from "@/lib/npc-traffic";
+import { saatBersama } from "@/lib/online-jam";
 import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { lazy, useLayoutEffect, useMemo, useRef } from "react";
 import { Color, type InstancedMesh, Matrix4 } from "three";
 import { useOccludedInstances } from "./camera-occlusion";
+import { trafficModel } from "./car-geometry";
 import type { Placement } from "./city-blocks";
+import { vehicleFinish } from "./finishes";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
+import { RUPA_BAHARU } from "./rupa";
+import { Segera } from "./segera";
 import { useStaticVisibility } from "./static-visibility";
 import { breeze, redEast, streetscape } from "./streetscape";
 
@@ -28,18 +33,60 @@ export function batchPlacements(placements: readonly Placement[], firstObstacle?
   };
 }
 
-export function PlacementModels({ data }: { data: ReturnType<typeof batchPlacements> }) {
+type Batches = ReturnType<typeof batchPlacements>;
+const KeretaParkir = lazy(() => import("./realistik/KeretaParkir"));
+
+/** Rupa baharu melukis kereta parkir dengan armadanya sendiri; pelanggar dan indeks lain tidak berubah. */
+function withoutCars({ batches, urls, obstacles }: Batches) {
+  const car = batches.map(([model]) => /^car-kit\/(?!box$)/.test(model));
+  return {
+    rest: {
+      batches: batches.filter((_, i) => !car[i]),
+      urls: urls.filter((_, i) => !car[i]),
+      obstacles: obstacles.filter((_, i) => !car[i]),
+    },
+    cars: batches.flatMap(([, batch], i) => (car[i] ? batch.placements : [])),
+  };
+}
+
+export function PlacementModels({ data }: { data: Batches }) {
+  const { rest, cars } = useMemo(() => (RUPA_BAHARU ? withoutCars(data) : { rest: data, cars: [] }), [data]);
+  return (
+    <>
+      <StaticModels data={rest} />
+      {cars.length > 0 && (
+        <Segera>
+          <KeretaParkir cars={cars} />
+        </Segera>
+      )}
+    </>
+  );
+}
+
+function StaticModels({ data }: { data: Batches }) {
   const { batches, urls, obstacles } = data;
   const originals = useMergedModels(urls);
   useFrame(({ clock }) => {
     breeze.value = clock.elapsedTime * 1.64;
-    redEast.value = Number(redSignal("x", clock.elapsedTime));
+    redEast.value = Number(redSignal("x", saatBersama() ?? clock.elapsedTime));
   });
   const models = useMemo(
     () =>
       originals.map((model, i) => {
         const kind = urls[i].split("/").pop()?.replace(".glb", "") ?? "";
+        if (urls[i].includes("/car-kit/") && kind !== "box") {
+          const parked = trafficModel(`car-kit/${kind}`, 1);
+          parked.geometry.deleteAttribute("motion");
+          // Model trafik menggunakan atribut gerakan per instans, kereta parkir tidak.
+          parked.geometry.deleteAttribute("axle");
+          parked.material.onBeforeCompile = vehicleFinish;
+          return parked;
+        }
         return [
+          "box",
+          "construction-cone",
+          "detail-parasol-a",
+          "fence-low",
           "tree-large",
           "tree-small",
           "traffic-light",

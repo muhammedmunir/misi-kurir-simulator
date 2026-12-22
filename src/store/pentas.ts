@@ -1,0 +1,47 @@
+/** Pentas menu (Pakej UI): kurier dan kenderaan aktif berdiri di hadapan gudang sementara menu dibuka. */
+import { type WorldState, getWorldState, restoreWorld } from "@/components/3d/player/world-state";
+import { setStaged } from "@/lib/profile-panel";
+import { useGameStateStore } from "@/store/gamestate";
+import { create } from "zustand";
+
+export type Sudut = "menu" | "watak" | "sisi";
+
+/** Kurier menghadap kamera di pelataran gudang; jalan utama dan trafik di belakangnya. */
+export const TEMPAT_PENTAS = {
+  pos: { x: 19, z: 10 },
+  onFoot: true,
+  motor: { x: 21, z: 10, heading: 0 },
+} satisfies WorldState;
+
+interface Pentas {
+  aktif: boolean;
+  sudut: Sudut;
+  /** Watak yang sedang dicuba dalam Permainan Baru. */
+  look?: string;
+}
+
+export const usePentas = create<Pentas>(() => ({ aktif: false, sudut: "menu" }));
+
+/** Kedudukan sebenar pemain, dipulangkan apabila permainan disambung. */
+let asal: WorldState | null = null;
+
+export function naikPentas(): void {
+  if (usePentas.getState().aktif) return;
+  asal = useGameStateStore.getState().player ? getWorldState() : null;
+  restoreWorld(TEMPAT_PENTAS);
+  setStaged(true);
+  usePentas.setState({ aktif: true });
+}
+
+export function turunPentas(): void {
+  if (!usePentas.getState().aktif) return;
+  setStaged(false);
+  usePentas.setState({ aktif: false, look: undefined });
+  if (asal) restoreWorld(asal);
+  asal = null;
+}
+
+/** Permainan baharu bermula di pentas itu sendiri, jadi kedudukan lama tidak dipulangkan. */
+export function lupakanAsal(): void {
+  asal = null;
+}

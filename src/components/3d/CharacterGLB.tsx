@@ -2,7 +2,7 @@ import { courierLookOf } from "@/data/courier-look";
 import { assetUrl } from "@/lib/asset-url";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { lazy, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import {
@@ -15,11 +15,15 @@ import {
   characterUrl,
   useCharacterSet,
 } from "./character-style";
+import { clothMaps } from "./cloth-maps";
 
 export { CHARACTER_URL, type CharacterKey, type Clip };
 
 import { courierUrl, dressCourier, removeCrutches } from "./courier-look-mesh";
 import { buildMiniCourierRig } from "./mini-courier-rig";
+import { RUPA_BAHARU } from "./rupa";
+
+const WatakBaharu = lazy(() => import("./realistik/WatakKurier"));
 
 const UPPER_BY_SET = {
   asal: /^mixamorig\d*:?(?:Spine|Neck|Head|(?:Left|Right)(?:Shoulder|Arm|ForeArm|Hand))/,
@@ -106,24 +110,10 @@ export function normalizeIdleHeight(
   instance.position.y = (instance.position.y - box.min.y) * factor;
 }
 
-/**
- * Satu watak beranimasi. `clip` boleh berubah setiap render, atau `pickClip`
- * dipanggil setiap frame (tanpa render semula React) untuk memilih klip.
- */
-export function CharacterGLB({
-  model,
-  clip = "idle",
-  pickClip,
-  timeScale,
-  beforeAnimate,
-  afterAnimate,
-  characterSet,
-  look,
-  noShadow,
-  getOpacity,
-}: {
+type CharacterProps = {
   model: CharacterKey;
   characterSet?: CharacterSet;
+  dockWorker?: boolean;
   look?: string;
   noShadow?: boolean;
   getOpacity?: () => number;
@@ -132,7 +122,30 @@ export function CharacterGLB({
   timeScale?: number;
   beforeAnimate?: () => void;
   afterAnimate?: (root: THREE.Object3D, dt: number) => void;
-}) {
+};
+
+/**
+ * Satu watak beranimasi. `clip` boleh berubah setiap render, atau `pickClip`
+ * dipanggil setiap frame (tanpa render semula React) untuk memilih klip.
+ */
+export function CharacterGLB(props: CharacterProps) {
+  const realistic = useCharacterSet((s) => s.id === "realistik");
+  return RUPA_BAHARU && realistic ? <WatakBaharu {...props} /> : <CharacterAsas {...props} />;
+}
+
+function CharacterAsas({
+  model,
+  clip = "idle",
+  pickClip,
+  timeScale,
+  beforeAnimate,
+  afterAnimate,
+  characterSet,
+  dockWorker,
+  look,
+  noShadow,
+  getOpacity,
+}: CharacterProps) {
   const set = useCharacterSet((s) => characterSet ?? s.id);
   const courierLook = (set === "mini" || set === "realistik") && model === "courier" ? look : undefined;
   return (
@@ -146,6 +159,7 @@ export function CharacterGLB({
         beforeAnimate,
         afterAnimate,
         set,
+        dockWorker,
         look: courierLook,
         noShadow,
         getOpacity,
@@ -162,6 +176,7 @@ function CharacterInstance({
   beforeAnimate,
   afterAnimate,
   set,
+  dockWorker,
   look,
   noShadow,
   getOpacity,
@@ -170,11 +185,13 @@ function CharacterInstance({
   const miniCourier = set === "mini" && model === "courier";
   const realisticCourier = set === "realistik" && model === "courier";
   const url =
-    realisticCourier && appearance.model === "perempuan"
-      ? "/models/realistik/courier-f.glb"
-      : miniCourier
-        ? courierUrl(appearance)
-        : characterUrl(model, set);
+    dockWorker && realisticCourier
+      ? "/models/realistik/dock-worker.glb"
+      : realisticCourier && appearance.model === "perempuan"
+        ? "/models/realistik/courier-f.glb"
+        : miniCourier
+          ? courierUrl(appearance)
+          : characterUrl(model, set);
   const { scene, animations } = useGLTF(assetUrl(url));
   const clips = useMemo(() => retargetClips(animations, model === "courier", set), [animations, model, set]);
   const root = useRef<THREE.Group>(null);
@@ -230,6 +247,13 @@ function CharacterInstance({
       }
       if (getOpacity)
         m.material = Array.isArray(m.material) ? m.material.map((mat) => mat.clone()) : m.material.clone();
+      if (set === "realistik" && m.material instanceof THREE.MeshStandardMaterial) {
+        const maps = clothMaps();
+        m.material.normalMap = maps.normal;
+        m.material.roughnessMap = maps.roughness;
+        m.material.roughness = 1;
+        m.material.metalness = 0;
+      }
     });
     return c;
   }, [scene, clips, model, set, miniCourier, realisticCourier, appearance, noShadow, getOpacity]);
@@ -335,5 +359,5 @@ function CharacterInstance({
 // Preload ikut set yang betul-betul akan dipaparkan. DEFAULT_CHARACTER_SET sahaja tidak cukup:
 // dengan ?watak=quaternius, preload Mini menarik 3 GLB yang tidak pernah dirender.
 const preloadedSet = useCharacterSet.getState().id;
-for (const model of Object.keys(CHARACTER_URL) as CharacterKey[])
+for (const model of RUPA_BAHARU ? [] : (Object.keys(CHARACTER_URL) as CharacterKey[]))
   useGLTF.preload(assetUrl(characterUrl(model, preloadedSet)));

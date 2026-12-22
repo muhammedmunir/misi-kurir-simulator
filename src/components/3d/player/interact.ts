@@ -19,6 +19,7 @@ import { pumpFor, useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { canMount } from "@/vehicles/motor-state";
 import { useCharacterSet } from "../character-style";
+import { muatan, mulaMuatan } from "./muatan";
 import { playerMutable } from "./state";
 import { toggleMotor } from "./transition";
 import { flushVehicleDistance } from "./vehicle";
@@ -36,6 +37,7 @@ function interactPaused(): boolean {
   const { session, handoverPreview } = useDeliveryStore.getState();
   return !!(
     playerMutable.transition ||
+    muatan.aktif ||
     isProfileOpen() ||
     useFuelStation.getState().station ||
     useCharging.getState().station ||
@@ -109,13 +111,15 @@ export function performInteract(): void {
   if (playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor)) {
     // Di sebelah motor: letak barang dahulu, kemudian ambil parsel, barulah naik.
     if (inHand(store.session).length > 0) {
+      mulaMuatan("masuk", inHand(store.session).length);
       store.stowCarry(now);
       return;
     }
     if (takeableFromMotor(store.session, playerMutable.motor)) {
-      if (["mini", "realistik"].includes(useCharacterSet.getState().id))
-        playerMutable.miniPickupStarted = performance.now();
       store.takeFromMotor({ x: playerMutable.motor.x, z: playerMutable.motor.z }, now);
+      const taken = inHand(useDeliveryStore.getState().session).length;
+      if (!mulaMuatan("keluar", taken) && ["mini", "realistik"].includes(useCharacterSet.getState().id))
+        playerMutable.miniPickupStarted = performance.now();
       return;
     }
   }

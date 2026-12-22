@@ -1,16 +1,33 @@
 import { playerState } from "@/components/3d/PlayerController";
+import { Ikon, type NamaIkon } from "@/components/Ikon";
 import { isProfileOpen } from "@/lib/profile-panel";
-import { currentNavTarget, formatDistance, navTo } from "@/navigation/nav";
+import { formatDistance, navTo } from "@/navigation/nav";
 import { useDeliveryStore } from "@/store/delivery";
-import { useGameStateStore } from "@/store/gamestate";
-import { modelOf } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
-import { energyStationFor } from "@/vehicles/charge-stations";
-import { STATION_GUIDANCE_FRACTION, useFuelStation } from "@/vehicles/fuel-stations";
-import { activeVehicleOf } from "@/vehicles/garage";
-import { useEffect, useRef, useState } from "react";
+import { useFuelStation } from "@/vehicles/fuel-stations";
+import { useEffect, useState } from "react";
+import { belokanSeterusnya, panjang } from "./laluan";
+import { laluanSemasa, sasaranNav } from "./laluan-semasa";
 
-function read(): { name: string; dist: number; turn: number } | null {
+const ARAHAN = {
+  kiri: ["kiri", "Belok kiri"],
+  kanan: ["kanan", "Belok kanan"],
+  pusing: ["pusing", "Pusing balik"],
+  lurus: ["lurus", "Terus"],
+} as const satisfies Record<string, readonly [NamaIkon, string]>;
+
+interface Papan {
+  name: string;
+  dist: string;
+  turn: number;
+  ikon: NamaIkon;
+  arahan?: string;
+}
+
+/** Jarak arahan dibundarkan ke 10 m supaya papan tidak berkelip setiap langkah. */
+const dekat = (m: number) => (m < 15 ? "sekarang" : formatDistance(Math.round(m / 10) * 10));
+
+function read(): Papan | null {
   const { session, handoverPreview } = useDeliveryStore.getState();
   if (
     session.panelOpen ||
@@ -21,87 +38,56 @@ function read(): { name: string; dist: number; turn: number } | null {
     useCharging.getState().station
   )
     return null;
-
-  const { vehicles, activeVehicleId } = useGameStateStore.getState();
-  const vehicle = activeVehicleOf(vehicles, activeVehicleId);
-  const low = vehicle && vehicle.fuel < vehicle.specs.fuelCapacity * STATION_GUIDANCE_FRACTION;
-  const pos = playerState.getPosition();
-  const target =
-    low && (session.phase === "idle" || session.phase === "complete")
-      ? energyStationFor(modelOf(activeVehicleId), pos)
-      : currentNavTarget(session);
+  const target = sasaranNav();
   if (!target) return null;
+  const pos = playerState.getPosition();
   const heading = playerState.getHeading();
   const { distance, turn } = navTo({ x: pos.x, z: pos.z }, heading, target.position);
-
-  return { name: target.name, dist: Math.round(distance), turn };
+  const laluan = playerState.isOnFoot() ? [] : laluanSemasa(target);
+  if (laluan.length < 2) return { name: target.name, dist: formatDistance(distance), turn, ikon: "lurus" };
+  // Memandu: arahan ikut jalan; anak panah terus akan menunjuk ke arah bangunan.
+  const { jenis, jarak } = belokanSeterusnya(laluan, heading);
+  const [ikon, teks] = ARAHAN[jenis];
+  return {
+    name: target.name,
+    dist: formatDistance(panjang(laluan)),
+    turn: 0,
+    ikon,
+    arahan: jenis === "pusing" ? teks : `${teks} ${jenis === "lurus" ? "" : dekat(jarak)}`.trim(),
+  };
 }
 
 export function NavArrow() {
-  const subRef = useRef<(() => void) | null>(null);
-  const dispRef = useRef<{ name: string; dist: number; turn: number } | null>(null);
-
-  const [disp, setDisp] = useState(() => {
-    const r = read();
-    dispRef.current = r;
-    return {
-      name: r?.name ?? "",
-      dist: r?.dist ?? -1,
-      turn: r?.turn ?? 0,
-    };
-  });
-
+  const [papan, setPapan] = useState(read);
   useEffect(() => {
-    // Langgan sesi supaya perubahan panelOpen serta-merta menyebabkan re-render.
-    subRef.current = useDeliveryStore.subscribe(() => {
-      setDisp((prev) => prev);
-    });
-
-    // Interval sentiasa dipasang, sekali sahaja semasa mount.
     const id = setInterval(() => {
-      const next = read();
-      if (next === null) {
-        setDisp({ name: "", dist: -1, turn: 0 });
-        return;
-      }
-
-      const rDist = next.dist;
-      const rTurn = next.turn;
-      const rName = next.name;
-
-      // Baca nilai terkini dari ref supaya tidak perlu dalam deps.
-      const cur = dispRef.current;
-      if (!cur || rDist !== cur.dist || rName !== cur.name || Math.abs(rTurn - cur.turn) > 0.05) {
-        const newVal = { name: rName, dist: rDist, turn: rTurn };
-        dispRef.current = newVal;
-        setDisp(newVal);
-      }
+      const kini = read();
+      setPapan((lama) =>
+        kini &&
+        lama &&
+        kini.name === lama.name &&
+        kini.dist === lama.dist &&
+        kini.ikon === lama.ikon &&
+        kini.arahan === lama.arahan &&
+        Math.abs(kini.turn - lama.turn) <= 0.05
+          ? lama
+          : kini,
+      );
     }, 100);
-
-    return () => {
-      clearInterval(id);
-      if (subRef.current) subRef.current();
-    };
+    return () => clearInterval(id);
   }, []);
 
-  // Kemas kini ref setiap kali state berubah supaya interval sentiasa baca nilai terkini.
-  useEffect(() => {
-    dispRef.current = disp;
-  }, [disp]);
-
-  if (disp.name === "") return null;
-
+  if (!papan) return null;
   return (
     <div className="nav-hud">
-      <div className="nav-hud__content">
-        <span className="nav-hud__target">{disp.name}</span>
-        <span className="nav-hud__dist">{formatDistance(disp.dist >= 0 ? disp.dist : 0)}</span>
-        <div className="nav-hud__arrow" style={{ transform: `rotate(${disp.turn}rad)` }} data-nav-arrow>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <polygon points="12,2 22,20 16,20 16,24 8,24 8,20 2,20" fill="var(--color-primary)" />
-          </svg>
-        </div>
+      <div className="nav-hud__arrow" style={{ transform: `rotate(${papan.turn}rad)` }} data-nav-arrow>
+        <Ikon nama={papan.ikon} saiz={30} />
       </div>
+      <div className="nav-hud__teks">
+        {papan.arahan && <span className="nav-hud__arahan">{papan.arahan}</span>}
+        <span className="nav-hud__target">{papan.name}</span>
+      </div>
+      <span className="nav-hud__dist">{papan.dist}</span>
     </div>
   );
 }

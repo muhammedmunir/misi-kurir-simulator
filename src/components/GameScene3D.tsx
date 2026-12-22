@@ -3,6 +3,7 @@ import { Receiver } from "@/delivery/Receiver";
 import { FpsOverlay, shouldShowFps } from "@/dev/fps";
 import { RenderInfoProbe } from "@/dev/render-info";
 import { startOnlinePresence } from "@/lib/online-client";
+import { langkahJam } from "@/lib/online-jam";
 import { useOnlineWorld } from "@/lib/online-world";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
@@ -16,7 +17,7 @@ import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
 import { WarehousePanel } from "@/warehouse/WarehousePanel";
 import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
-import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Atmosphere } from "./3d/Atmosphere";
 import { CameraFollow } from "./3d/CameraFollow";
 import { CityBlocks } from "./3d/CityBlocks";
@@ -34,7 +35,12 @@ import { StreetProps } from "./3d/StreetProps";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
 import { bindInteractKey } from "./3d/player/input";
+import { RUPA_BAHARU } from "./3d/rupa";
 import { TouchJoystick } from "./TouchJoystick";
+
+const OrangAwam = lazy(() => import("./3d/realistik/OrangAwam"));
+const Pelanggan = lazy(() => import("./3d/realistik/Pelanggan"));
+const Penerima = lazy(() => import("./3d/realistik/Penerima"));
 
 const remoteLabelSlots = Array.from({ length: MAX_LABELS }, (_, slot) => slot);
 
@@ -43,13 +49,17 @@ function SoloAutosave() {
   return null;
 }
 
-export function GameScene3D() {
+/** `bermain` palsu: dunia hidup sebagai latar menu, tanpa HUD, input, jam atau autosave. */
+export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const online = useOnlineWorld((state) => state.active);
   const characterSet = useCharacterSet((state) => state.id);
-  useEffect(() => (online ? startOnlinePresence() : undefined), [online]);
+  useEffect(() => (online && bermain ? startOnlinePresence() : undefined), [online, bermain]);
   const [contextLost, setContextLost] = useState(false);
   // Seperti butang sentuh, kekunci interaksi tersedia bersama HUD semasa Rapier dimuat.
-  useLayoutEffect(() => (contextLost ? undefined : bindInteractKey(performInteract)), [contextLost]);
+  useLayoutEffect(
+    () => (contextLost || !bermain ? undefined : bindInteractKey(performInteract)),
+    [contextLost, bermain],
+  );
   const [remoteNames, setRemoteNames] = useState<RemoteLabel[]>([]);
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
 
@@ -59,16 +69,17 @@ export function GameScene3D() {
   }, []);
 
   useEffect(() => {
-    if (contextLost) return;
+    if (contextLost || !bermain) return;
     let last = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
       const seconds = (now - last) / 1000;
       last = now;
-      useGameStateStore.getState().advanceWorldClock(seconds);
+      const { advanceWorldClock, worldMinutes } = useGameStateStore.getState();
+      advanceWorldClock(online ? langkahJam(worldMinutes, seconds) : seconds);
     }, 500);
     return () => window.clearInterval(timer);
-  }, [contextLost]);
+  }, [contextLost, bermain, online]);
 
   useEffect(() => {
     const canvas = document.querySelector("canvas");
@@ -79,35 +90,14 @@ export function GameScene3D() {
 
   if (contextLost) {
     return (
-      <div
-        style={{
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "#0a0a0f",
-          gap: "16px",
-          padding: "24px",
-        }}
-      >
-        <h3 style={{ color: "#ef4444" }}>Masalah WebGL</h3>
-        <p style={{ color: "#8888a0", textAlign: "center" }}>
-          Pelayar anda tidak menyokong WebGL 2 atau sumber terhad.
+      <div className="ralat-penuh" role="alert">
+        <h2>Paparan 3D terhenti</h2>
+        <p>
+          Pelayar kehabisan memori grafik atau tidak menyokong WebGL 2. Kemajuan anda disimpan pada penghantaran
+          terakhir.
         </p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          style={{
-            padding: "12px 24px",
-            background: "#f59e0b",
-            borderRadius: "8px",
-            color: "#000",
-            fontWeight: 700,
-            cursor: "pointer",
-          }}
-        >
-          Muat Semula
+        <button type="button" className="wh-btn wh-btn--primary" onClick={() => window.location.reload()}>
+          Muat semula permainan
         </button>
       </div>
     );
@@ -157,12 +147,19 @@ export function GameScene3D() {
             <NPCTraffic />
             {(characterSet === "mini" || characterSet === "realistik") && (
               <Suspense fallback={null}>
-                <Pedestrians key={characterSet} realistic={characterSet === "realistik"} />
+                {RUPA_BAHARU && characterSet === "realistik" ? (
+                  <OrangAwam />
+                ) : (
+                  <Pedestrians key={characterSet} realistic={characterSet === "realistik"} />
+                )}
               </Suspense>
             )}
 
             {/* Receiver figures at delivery zones */}
-            <Receiver />
+            <Suspense fallback={null}>
+              {RUPA_BAHARU && characterSet === "realistik" ? <Penerima /> : <Receiver />}
+            </Suspense>
+            <Suspense fallback={null}>{RUPA_BAHARU && characterSet === "realistik" && <Pelanggan />}</Suspense>
 
             {/* Interaction prompt */}
             <InteractionPrompt />
@@ -197,14 +194,17 @@ export function GameScene3D() {
             ),
         )}
 
-      {/* Touch controls overlay */}
-      <TouchJoystick />
-      {!online && <SoloAutosave />}
-      <WarehousePanel />
-      {!online && <FuelPanel />}
-      {!online && <ChargePanel />}
-      <NavArrow />
-      <Minimap />
+      {bermain && (
+        <>
+          <TouchJoystick />
+          {!online && <SoloAutosave />}
+          <WarehousePanel />
+          {!online && <FuelPanel />}
+          {!online && <ChargePanel />}
+          <NavArrow />
+          <Minimap />
+        </>
+      )}
       {shouldShowFps(import.meta.env.DEV, window.location.search) && <FpsOverlay />}
     </div>
   );

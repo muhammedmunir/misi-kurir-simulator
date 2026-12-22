@@ -1,4 +1,4 @@
-﻿import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { Worker, isMainThread, workerData } from "node:worker_threads";
 import { MeshoptSimplifier } from "meshoptimizer";
 import * as T from "three";
@@ -13,18 +13,66 @@ globalThis.FileReader = class {
   }
 };
 
-function animate(rig, name) {
+// Space the two footfalls by half a period. During support the contact
+// point moves backwards by exactly the distance travelled by the root.
+function gait(rig, t, run, style) {
+  const { hip, chest, head, limbs } = rig;
+  const phase = t * Math.PI * 2;
+  const stride = (run ? 2.67 : 1.52) * (1 + style * 0.025);
+  const stance = run ? 0.32 : 0.56;
+  const swing = Math.cos(phase - 0.1);
+  hip.position.set((run ? 0.007 : 0.016) * Math.sin(phase), run
+    ? 0.797 + 0.04 * Math.cos(2 * (phase - 2 * Math.PI * 0.41))
+    : 0.87 - 0.019 * Math.cos(2 * phase - 0.32), 0);
+  hip.rotation.set(0, -(run ? 0.153 : 0.101) * swing, 0.035 * Math.sin(phase));
+  chest.rotation.set((run ? 0.16 : 0.047) + style * 0.018, (run ? 0.36 : 0.24) * swing, -hip.rotation.z * 0.85);
+  head.rotation.set(-chest.rotation.x * 0.85, -(hip.rotation.y + chest.rotation.y) * 0.9, -hip.rotation.z * 0.15);
+  hip.updateMatrixWorld(true);
+  for (const { s, arm, elbow, thigh, knee, ankle } of limbs) {
+    arm.rotation.x = (run ? 0.38 : 0.06) + (run ? 0.62 : 0.43 + style * 0.035) * swing * s;
+    elbow.rotation.x = (run ? -1.56 : -0.36) + 0.14 * Math.cos(phase - 0.6) * s;
+    const u = (t + (s < 0 ? 0.5 : 0)) % 1;
+    const a = T.MathUtils.clamp((u - stance) / (1 - stance), 0, 1);
+    const roll = (run ? 0.67 : 0.34) * T.MathUtils.smoothstep(u / stance, 0.65, 1);
+    const pitch = roll - 0.19 * (1 - T.MathUtils.smoothstep(u / stance, 0, 0.22))
+      + 0.055 * Math.sin(Math.PI * a) - ((run ? 0.67 : 0.34) + 0.19) * T.MathUtils.smoothstep(a, 0.20, 0.86);
+    const pivot = pitch < 0 ? -0.076 : 0.198;
+    const flight = (run ? 0.149 : 0.051) * Math.sin(Math.PI * a) ** 2;
+    const y = 0.096 * Math.cos(pitch) + pivot * Math.sin(pitch) + flight;
+    const z = stride * (stance * 0.46 - u + T.MathUtils.smoothstep(a, 0, 1))
+      + pivot * (1 - Math.cos(pitch)) + 0.096 * Math.sin(pitch);
+    // Solve the bend in the sagittal plane, then swing that plane laterally.
+    const delta = new T.Vector3(thigh.position.x, y, z).sub(thigh.getWorldPosition(new T.Vector3()));
+    const l = knee.position.length(), r = ankle.position.length();
+    const bend = Math.max(0.106, Math.acos(T.MathUtils.clamp((delta.lengthSq() - l*l - r*r)/(2*l*r), -1, 1)));
+    const tilt = Math.atan2(delta.x, -delta.y);
+    const angle = Math.atan2(-delta.z, Math.hypot(delta.x, delta.y)) - Math.atan2(r*Math.sin(bend), l+r*Math.cos(bend));
+    const upper = new T.Quaternion().setFromEuler(new T.Euler(angle + Math.atan2(knee.position.z,-knee.position.y),0,tilt,"ZXY"));
+    thigh.quaternion.copy(hip.quaternion).invert().multiply(upper);
+    knee.rotation.x = bend + Math.atan2(ankle.position.z,-ankle.position.y) - Math.atan2(knee.position.z,-knee.position.y);
+    ankle.quaternion.copy(upper).multiply(knee.quaternion).invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(pitch,0,0)));
+  }
+}
+
+function animate(rig, name, style) {
   const { pose, bones, hip, chest, limbs } = rig;
   const run = name === "run";
   const walk = name === "walk" || name === "carryWalk";
-  const duration = run ? 1 / 1.46 : walk ? 1 / 0.94 : name === "pickup" ? 0.85 : (Math.PI * 2) / 3;
+  const duration = run ? 2.67 / 3.8 : walk ? (1.52 * (1 + style * 0.025)) / 1.46 : name === "pickup" ? 0.85 : (Math.PI * 2) / 3;
   const times = [];
   const positions = [];
   const rotations = bones.map(() => []);
-  for (let frame = 0; frame <= 24; frame++) {
-    const t = frame / 24;
+  const samples = walk || run ? 60 : 24;
+  for (let frame = 0; frame <= samples; frame++) {
+    const t = frame / samples;
     times.push(t * duration);
     pose(run ? "lari" : walk ? "jalan" : "rehat", t * duration);
+    if (name === "idle" && rig.actor.userData.dock) {
+      rig.head.rotation.y += 0.39 * Math.sin(2 * Math.PI * t);
+      chest.rotation.z += 0.029 * Math.cos(2 * Math.PI * t);
+    }
+    if (walk || run) gait(rig, t, run, style);
+    else hip.position.x = 0;
     const lift = name === "pickup" ? Math.sin(Math.PI * t) ** 2 : 0;
     chest.rotation.x += lift * 0.55;
     hip.position.y -= lift * 0.12;
@@ -34,6 +82,10 @@ function animate(rig, name) {
         elbow.rotation.x = name === "take" ? -0.68 : -1.13;
       }
       if (name === "drive") {
+        const fingers = bones.find(b=>b.name === "fingers"+s);
+        const tips = bones.find(b=>b.name === "tips"+s);
+        fingers.rotation.z = -s * 1.15;
+        tips.rotation.z = -s * 1.24;
         thigh.rotation.x = -1.46;
         knee.rotation.x = 1.12;
         ankle.rotation.x = 0.34;
@@ -79,15 +131,16 @@ const dir = new URL("../public/models/realistik/", import.meta.url);
 await mkdir(dir, { recursive: true });
 await MeshoptSimplifier.ready;
 async function exportModel(name, id, lod = false) {
-  const rig = buildCharacter(id);
+  const rig = buildCharacter(id, false, name === "dock-worker");
   const { actor, bones, shirt } = rig;
   actor.name = "body-mesh";
   actor.userData.shirt = shirt;
+  if (name === "dock-worker") actor.userData.dock = true;
   if (lod) simplify(actor.geometry);
   actor.geometry.normalizeNormals();
   const rest = bones.map((b) => b.position.clone());
   const names = lod ? ["idle", "walk"] : ["idle", "walk", "run", "carry", "carryWalk", "pickup", "take", "drive"];
-  const animations = names.map((n) => animate(rig, n));
+  const animations = names.map((n) => animate(rig, n, lod ? (id - 2.5) / 2.5 : 0));
   bones.forEach((b, i) => {
     b.position.copy(rest[i]);
     b.quaternion.identity();
@@ -100,6 +153,7 @@ async function exportModel(name, id, lod = false) {
   await writeFile(new URL(`${name}.glb`, dir), new Uint8Array(data));
 }
 if (isMainThread) {
+  await exportModel("dock-worker", 0);
   await exportModel("courier", 0);
   await exportModel("courier-f", 3);
   await exportModel("receiver-f", 1);

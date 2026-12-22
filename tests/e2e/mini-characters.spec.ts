@@ -50,8 +50,8 @@ test("Mini Characters: gudang, ambil parsel, serah dan kredit ganjaran", async (
   await expect.poll(async () => (await state())?.carry).toEqual([]);
   await page.evaluate((id) => window.__mks?.parkAt(id), target);
   await act("AMBIL PARSEL");
-  await expect.poll(async () => (await state())?.carry.length).toBe(1);
-  const held = (await state())?.carry[0];
+  // Pakej UI: dua parsel ke alamat yang sama diambil dan diserahkan dalam satu lawatan.
+  await expect.poll(async () => (await state())?.carry.length).toBe(2);
   await page.evaluate((id) => {
     window.__mks?.goTo(id);
     window.__mks?.setNextCustomer("home");
@@ -65,8 +65,8 @@ test("Mini Characters: gudang, ambil parsel, serah dan kredit ganjaran", async (
   await expect(page.getByRole("dialog", { name: "Panel Serah Terima" })).toBeVisible();
   await page.getByRole("button", { name: "Ambil bukti" }).click();
   await page.getByRole("button", { name: "Serahkan parsel" }).click();
-  await expect.poll(async () => (await state())?.cargo.find((p) => p.id === held)?.status).toBe("delivered");
-  await expect.poll(async () => ((await state())?.money ?? 0) - Number(money)).toBe(8);
+  await expect.poll(async () => (await state())?.cargo.map((p) => p.status)).toEqual(["delivered", "delivered"]);
+  await expect.poll(async () => ((await state())?.money ?? 0) - Number(money)).toBe(16);
   console.log(`Ganjaran Mini Characters: RM${Number((await state())?.money) - Number(money)}`);
   expect(errors).toEqual([]);
 });

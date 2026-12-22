@@ -69,7 +69,7 @@ describe("loadOntoVehicle", () => {
     const heavy = s.inbound[0].id;
     expect(loadOntoVehicle(s, heavy, limits, testDeps().createId, 6)).toEqual({
       ok: false,
-      error: "Melebihi had berat motor",
+      error: "Melebihi had berat kenderaan",
     });
     expect(s.inbound.map((p) => p.id)).toContain(heavy);
   });

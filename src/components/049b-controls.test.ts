@@ -23,7 +23,7 @@ describe("pembawaan dan kamera kurier", () => {
   it("mengutamakan keletihan berbanding petunjuk bawa barang pada kedua-dua kawalan", () => {
     for (const touch of [false, true]) {
       expect(staminaHint({ touch, carrying: true, exhausted: true })).toBe("");
-      expect(staminaHint({ touch, carrying: true, exhausted: false })).toBe("Bawa barang — tidak boleh lari");
+      expect(staminaHint({ touch, carrying: true, exhausted: false })).toBe("Membawa barang: tidak boleh lari");
     }
   });
 });

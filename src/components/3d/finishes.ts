@@ -8,13 +8,39 @@ import {
   type MeshStandardMaterial,
   RepeatWrapping,
 } from "three";
+import { RUPA_BAHARU } from "./rupa";
+
+/** Lepaan rawak berulang; corak sinus lama menjadi belang di bawah cahaya realistik. */
+function roughcast(size: number) {
+  const at = (x: number, y: number, cells: number) => {
+    const n = Math.sin((x % cells) * 127.1 + (y % cells) * 311.7 + cells) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  return (px: number, py: number) => {
+    let total = 0;
+    for (const [cells, weight] of [
+      [8, 0.7],
+      [16, 0.55],
+      [32, 0.35],
+    ]) {
+      const [x, y] = [(((px + size) % size) / size) * cells, (((py + size) % size) / size) * cells];
+      const [i, j] = [Math.floor(x), Math.floor(y)];
+      const [u, v] = [x - i, y - j].map((t) => t * t * (3 - 2 * t));
+      const row = (k: number) => at(i, k, cells) * (1 - u) + at(i + 1, k, cells) * u;
+      total += weight * (row(j) * (1 - v) + row(j + 1) * v);
+    }
+    return total;
+  };
+}
 
 // Peta normal berulang daripada kecerunan medan tinggi berkala.
 function plasterMap() {
   const size = 64;
   const bytes = new Uint8Array(size * size * 4);
-  const height = (x: number, y: number) =>
-    Math.sin((x * Math.PI) / 4 + (y * Math.PI) / 2) + 0.6 * Math.cos((y * Math.PI) / 8 - (x * Math.PI * 5) / 8);
+  const height = RUPA_BAHARU
+    ? roughcast(size)
+    : (x: number, y: number) =>
+        Math.sin((x * Math.PI) / 4 + (y * Math.PI) / 2) + 0.6 * Math.cos((y * Math.PI) / 8 - (x * Math.PI * 5) / 8);
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const u = (height(x - 1, y) - height(x + 1, y)) * 0.085;
@@ -43,8 +69,8 @@ export function bakeShade(g: BufferGeometry, vehicle = false) {
       const metal = hex === 0xc4cdd1;
       const rubber = hex === 0x242629 || hex === 0x30363d;
       const glass = hex === 0x41617a;
-      coating[2 * i] = metal ? 0.245 : rubber ? 0.83 : glass ? 0.14 : 0.335;
-      coating[2 * i + 1] = metal ? 0.79 : rubber || glass ? 0 : 0.21;
+      coating[2 * i] = metal ? 0.34 : rubber ? 0.9 : glass ? 0.14 : 0.4;
+      coating[2 * i + 1] = metal ? 0.79 : rubber || glass ? 0 : 0.08;
     }
     const height = Math.max(0, position.getY(i));
     const under = Math.max(0, -normal.getY(i));

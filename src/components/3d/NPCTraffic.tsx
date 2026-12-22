@@ -1,5 +1,6 @@
 import { worldAudio } from "@/audio/sound";
 import {
+  type NPCTrafficVehicle,
   applyLaneClear,
   drainTrafficMoves,
   generateNPCTraffic,
@@ -7,25 +8,112 @@ import {
   setLiveTraffic,
   updateNPCTraffic,
 } from "@/lib/npc-traffic";
+import { saatBersama } from "@/lib/online-jam";
+import { trafikBersama } from "@/lib/trafik-bersama";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box3, Frustum, type InstancedMesh, Matrix4, type MeshStandardMaterial, Sphere } from "three";
 import { livePeds } from "./Pedestrians";
 import { playerState } from "./PlayerController";
 import { trafficModel } from "./car-geometry";
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-models";
 import { fitMatrix, useMergedModels } from "./merged-model";
+import { RUPA_BAHARU } from "./rupa";
 import { VEHICLE_ROOT_Y } from "./scooter-layout";
+import { Segera } from "./segera";
 
+const TrafikBaharu = lazy(() => import("./realistik/TrafikBaharu"));
 const NPC_COUNT = 8;
 const sizes = CAR_MODELS.map((url) => trafficCarSize(carModelPath(url)));
 
+/** Simulasi trafik satu bingkai, sama bagi kedua-dua rupa. Paparan hanya membaca hasilnya. */
+export function useTrafficStep(count: number) {
+  const [initial] = useState(() => generateNPCTraffic(count));
+  const dataRef = useRef(initial);
+  const nextHorn = useRef(0);
+  const bersama = useRef<ReturnType<typeof trafikBersama> | null>(null);
+  const step = useCallback(
+    (elapsed: number, delta: number) => {
+      let list = applyLaneClear(dataRef.current);
+      // Arahan pindah dari dev API (clearLane / spawnTraffic, Pelan 041c):
+      // senarai kenderaan dimiliki komponen ini, jadi arahan dibaca di sini.
+      const moves = drainTrafficMoves();
+      if (moves.length) {
+        const byId = new Map(list.map((v) => [v.id, v]));
+        for (const m of moves) {
+          const existing = byId.get(m.id);
+          if (existing) {
+            // Kereta sedia ada: pindah kedudukan dan reset halaju/jalan.
+            byId.set(m.id, {
+              ...existing,
+              position: { ...m.position },
+              heading: m.heading,
+              roadAxis: m.roadAxis,
+              roadValue: m.roadValue,
+              speed: m.speed,
+              cruise: m.speed,
+              waitLeft: 0,
+              lastStop: null,
+              turn: undefined,
+              direction: m.direction,
+            });
+          } else if (m.spawn) {
+            // Kereta ujian baharu (dev `spawnTraffic`): id mesti unik `npc-ujian-`.
+            byId.set(m.id, {
+              id: m.id,
+              position: { ...m.position },
+              heading: m.heading,
+              speed: m.speed,
+              color: "#c0392b",
+              roadAxis: m.roadAxis,
+              roadValue: m.roadValue,
+              direction: m.direction,
+            });
+          }
+        }
+        list = [...byId.values()];
+        dataRef.current = list;
+      }
+      // Kereta parkir (dev `clearLane()`, Pelan 041c) tidak bergerak dan tidak
+      // menghalang; senarai hidup tetap mengandungi semuanya supaya paparan kekal.
+      // Dalam bilik online semua pemain melihat kereta yang sama; jalan yang dikosongkan ujian kekal tempatan.
+      const saat = saatBersama();
+      const parked = parkedTrafficIds();
+      let updated: NPCTrafficVehicle[];
+      if (saat !== null && !parked.size && list.length === count) {
+        bersama.current ??= trafikBersama(count);
+        updated = bersama.current(saat, { player: playerState.getPosition(), pedestrians: livePeds.current });
+      } else {
+        // Kereta berjadual tidak membawa laju jelajah; selepas keluar bilik, trafik solo bermula semula.
+        if (bersama.current && !parked.size) list = initial;
+        bersama.current = null;
+        updated = updateNPCTraffic(list, Math.min(delta, 0.05), {
+          player: playerState.getPosition(),
+          parked,
+          pedestrians: livePeds.current,
+          signalTime: saat ?? elapsed,
+        });
+      }
+      dataRef.current = updated;
+      setLiveTraffic(updated);
+      for (const npc of updated) {
+        if ((npc.blocked ?? 0) > 2.2 && elapsed > nextHorn.current) {
+          nextHorn.current = elapsed + 12 + Math.random() * 10;
+          worldAudio()?.note(392, 0.21, 0.056);
+          worldAudio()?.note(493, 0.19, 0.045, 0.018);
+        }
+      }
+      return { before: list, now: updated };
+    },
+    [count, initial],
+  );
+  return { initial, step };
+}
+
 function TrafficModels() {
   const originals = useMergedModels(CAR_MODELS);
-  const nextHorn = useRef(0);
   const angles = useRef<number[]>([]);
-  const [initial] = useState(() => generateNPCTraffic(NPC_COUNT));
-  const dataRef = useRef(initial);
+  const { initial, step } = useTrafficStep(NPC_COUNT);
   const meshRefs = useRef<(InstancedMesh | null)[]>([]);
   const matrix = useMemo(() => new Matrix4(), []);
   const bounds = useMemo(() => CAR_MODELS.map(() => new Box3()), []);
@@ -58,56 +146,7 @@ function TrafficModels() {
 
   const view = useMemo(() => new Frustum(), []);
   useFrame(({ camera, clock }, delta) => {
-    let list = applyLaneClear(dataRef.current);
-    // Arahan pindah dari dev API (clearLane / spawnTraffic, Pelan 041c):
-    // senarai kenderaan dimiliki komponen ini, jadi arahan dibaca di sini.
-    const moves = drainTrafficMoves();
-    if (moves.length) {
-      const byId = new Map(list.map((v) => [v.id, v]));
-      for (const m of moves) {
-        const existing = byId.get(m.id);
-        if (existing) {
-          // Kereta sedia ada: pindah kedudukan dan reset halaju/jalan.
-          byId.set(m.id, {
-            ...existing,
-            position: { ...m.position },
-            heading: m.heading,
-            roadAxis: m.roadAxis,
-            roadValue: m.roadValue,
-            speed: m.speed,
-            cruise: m.speed,
-            waitLeft: 0,
-            lastStop: null,
-            turn: undefined,
-            direction: m.direction,
-          });
-        } else if (m.spawn) {
-          // Kereta ujian baharu (dev `spawnTraffic`): id mesti unik `npc-ujian-`.
-          byId.set(m.id, {
-            id: m.id,
-            position: { ...m.position },
-            heading: m.heading,
-            speed: m.speed,
-            color: "#c0392b",
-            roadAxis: m.roadAxis,
-            roadValue: m.roadValue,
-            direction: m.direction,
-          });
-        }
-      }
-      list = [...byId.values()];
-      dataRef.current = list;
-    }
-    // Kereta parkir (dev `clearLane()`, Pelan 041c) tidak bergerak dan tidak
-    // menghalang; senarai hidup tetap mengandungi semuanya supaya paparan kekal.
-    const updated = updateNPCTraffic(list, Math.min(delta, 0.05), {
-      player: playerState.getPosition(),
-      parked: parkedTrafficIds(),
-      pedestrians: livePeds.current,
-      signalTime: clock.elapsedTime,
-    });
-    dataRef.current = updated;
-    setLiveTraffic(updated);
+    const { before: list, now: updated } = step(clock.elapsedTime, delta);
 
     // Kereta trafik tidak membuang bayang. Muat hanya instans yang terlihat,
     // supaya slot simpanan tidak melukis kereta tambahan di asalan.
@@ -116,11 +155,6 @@ function TrafficModels() {
     for (const box of bounds) box.makeEmpty();
     for (const mesh of meshRefs.current) if (mesh) mesh.count = 0;
     updated.forEach((npc, i) => {
-      if ((npc.blocked ?? 0) > 2.2 && clock.elapsedTime > nextHorn.current) {
-        nextHorn.current = clock.elapsedTime + 12 + Math.random() * 10;
-        worldAudio()?.note(392, 0.21, 0.056);
-        worldAudio()?.note(493, 0.19, 0.045, 0.018);
-      }
       const modelIndex = carModelFor(i);
       const mesh = meshRefs.current[modelIndex];
       if (!mesh) return;
@@ -169,6 +203,12 @@ function TrafficModels() {
 }
 
 export function NPCTraffic() {
+  if (RUPA_BAHARU)
+    return (
+      <Segera>
+        <TrafikBaharu count={NPC_COUNT} />
+      </Segera>
+    );
   return (
     <Suspense fallback={null}>
       <TrafficModels />

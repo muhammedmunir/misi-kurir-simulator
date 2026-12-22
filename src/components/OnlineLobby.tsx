@@ -1,5 +1,5 @@
-import { isLookCode } from "@/data/courier-look";
-import { createRoom, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
+import { courierLookOf, isLookCode, lookCode } from "@/data/courier-look";
+import { createRoom, joinPublic, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { MAX_ROOM_PLAYERS, cleanName, errorText } from "@/online/protocol";
@@ -9,15 +9,18 @@ import { Scene } from "@/types/scene";
 import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
-import { CourierLookPicker } from "./CourierLookPicker";
+import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
+import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan";
 import "./online-lobby.css";
 
 const nameKey = "mks-online-nama";
 const lookKey = "mks-online-look";
+/** Ditulis sebaik pemain masuk bilik pertama; selepas itu watak tidak boleh ditukar pada peranti ini. */
+const lockKey = "mks-online-look-kekal";
 
 export function OnlineLobby() {
   const navigate = useSceneStore((state) => state.navigate);
-  const { status, code, players, you, error, board, reconnecting } = useOnline();
+  const { status, code, players, you, error, board, reconnecting, profil } = useOnline();
   const [name, setName] = useState(() => {
     try {
       return localStorage.getItem(nameKey) ?? "";
@@ -34,7 +37,18 @@ export function OnlineLobby() {
       return undefined;
     }
   });
-  const [vehicleId, setVehicleId] = useState(SCOOTER_ID);
+  const [locked, setLocked] = useState(() => {
+    try {
+      return localStorage.getItem(lockKey) === "1" && isLookCode(localStorage.getItem(lookKey));
+    } catch {
+      return false;
+    }
+  });
+  const [pilihan, setVehicleId] = useState(SCOOTER_ID);
+  const milik = profil ? VEHICLE_CATALOG.filter(({ id }) => profil.vehicles.includes(id)) : VEHICLE_CATALOG;
+  // Pilihan yang belum dimiliki digantikan dengan kenderaan terbaik pemain.
+  const vehicleId = milik.some(({ id }) => id === pilihan) ? pilihan : (milik[milik.length - 1]?.id ?? SCOOTER_ID);
+  const watakTetap = profil?.look;
   const [roomCode, setRoomCode] = useState("");
   const [validation, setValidation] = useState<{ field: "name" | "code"; text: string }>();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -58,7 +72,24 @@ export function OnlineLobby() {
     }
   }, [inside, name]);
 
-  function submit(join: boolean) {
+  useEffect(() => {
+    if (!inside || !supportsLook) return;
+    setLocked(true);
+    try {
+      localStorage.setItem(lookKey, lookCode(courierLookOf(look)));
+      localStorage.setItem(lockKey, "1");
+    } catch {
+      // Tanpa storan, pilihan kekal untuk sesi ini sahaja.
+    }
+  }, [inside, supportsLook, look]);
+
+  // Pelayan menyimpan watak yang pertama; peranti yang dipulihkan mengikutnya.
+  useEffect(() => {
+    if (watakTetap) setLook(watakTetap);
+  }, [watakTetap]);
+
+  function submit(cara: "cipta" | "sertai" | "awam") {
+    const join = cara === "sertai";
     if (connecting) return;
     useOnline.setState({ error: null });
     const cleaned = cleanName(name);
@@ -75,7 +106,7 @@ export function OnlineLobby() {
     }
     setValidation(undefined);
     if (join && normalized) joinRoom(normalized, cleaned, supportsLook ? look : undefined);
-    else void createRoom(cleaned, supportsLook ? look : undefined);
+    else void (cara === "awam" ? joinPublic : createRoom)(cleaned, supportsLook ? look : undefined);
   }
 
   async function copyCode() {
@@ -126,18 +157,21 @@ export function OnlineLobby() {
             </ul>
             <fieldset className="online-lobby__vehicles" role="radiogroup" aria-labelledby="online-vehicle-label">
               <legend id="online-vehicle-label">Kenderaan</legend>
-              {VEHICLE_CATALOG.map(({ id, name }) => (
-                <label key={id}>
-                  <input
-                    type="radio"
-                    name="online-vehicle"
-                    value={id}
-                    checked={vehicleId === id}
-                    onChange={() => setVehicleId(id)}
-                  />
-                  <span>{name}</span>
-                </label>
-              ))}
+              <div>
+                {milik.map(({ id, name }) => (
+                  <label key={id}>
+                    <input
+                      type="radio"
+                      name="online-vehicle"
+                      value={id}
+                      checked={vehicleId === id}
+                      onChange={() => setVehicleId(id)}
+                    />
+                    <GambarKenderaan id={id} />
+                    <span>{name}</span>
+                  </label>
+                ))}
+              </div>
             </fieldset>
             {reconnecting && <output>Menyambung semula…</output>}
             <button
@@ -154,6 +188,7 @@ export function OnlineLobby() {
             <button type="button" onClick={leaveRoom}>
               Keluar bilik
             </button>
+            <KemajuanOnline onBeli={setVehicleId} />
           </>
         ) : (
           <>
@@ -161,7 +196,7 @@ export function OnlineLobby() {
               method="post"
               onSubmit={(event) => {
                 event.preventDefault();
-                submit(true);
+                submit("sertai");
               }}
             >
               <label htmlFor="online-name">Nama samaran</label>
@@ -179,7 +214,10 @@ export function OnlineLobby() {
                   setValidation(undefined);
                 }}
               />
-              {supportsLook && (
+              {supportsLook && locked && (
+                <p className="online-lobby__look look-kekal">Watak anda: {lookLabel(look)}. Pilihan ini kekal.</p>
+              )}
+              {supportsLook && !locked && (
                 <fieldset className="online-lobby__look" disabled={connecting}>
                   <CourierLookPicker
                     value={look}
@@ -192,14 +230,19 @@ export function OnlineLobby() {
                       }
                     }}
                   />
+                  <p className="look-kekal">Watak tidak boleh ditukar selepas anda masuk bilik pertama.</p>
                 </fieldset>
               )}
               <button
                 type="button"
                 className="online-lobby__primary"
                 disabled={connecting}
-                onClick={() => submit(false)}
+                onClick={() => submit("awam")}
               >
+                Masuk bandar awam
+              </button>
+              <h2 className="online-lobby__kawan">Main dengan kawan</h2>
+              <button type="button" disabled={connecting} onClick={() => submit("cipta")}>
                 Cipta bilik
               </button>
               <div className="online-lobby__join">
@@ -229,6 +272,20 @@ export function OnlineLobby() {
               </div>
             </form>
             {connecting && <output>Menyambung ke pelayan online…</output>}
+            <PulihKemajuan
+              tidakAktif={connecting}
+              onPulih={(pulihan) => {
+                if (!pulihan) return;
+                setLook(pulihan);
+                setLocked(true);
+                try {
+                  localStorage.setItem(lookKey, pulihan);
+                  localStorage.setItem(lockKey, "1");
+                } catch {
+                  // Pelayan masih menetapkan watak yang sama semasa masuk bilik.
+                }
+              }}
+            />
             <button
               type="button"
               onClick={() => {

@@ -82,7 +82,8 @@ export class RoomCore {
     if (known && known.hash !== hash) return reject("kunci-salah");
     const previous = [...this.sockets].find(([, playerId]) => playerId === id)?.[0];
     if (!previous && this.sockets.size >= MAX_ROOM_PLAYERS) return reject("bilik-penuh");
-    const { look } = msg;
+    // Watak dipilih sekali bagi setiap bilik; nilai yang dihantar semula tidak menggantikannya.
+    const look = known?.look ?? msg.look;
     const player = { id, name, ...(look ? { look } : {}) };
     this.known.set(id, { ...player, hash });
     this.emptySince = null;
@@ -103,6 +104,12 @@ export class RoomCore {
       out.push({ to: others, msg: { t: "join", player } });
     }
     return { ok: true, out, close: previous ? [previous] : [] };
+  }
+
+  /** Pemain ini telah dikenal pasti di luar bilik; terima kunci peranti baharunya. */
+  protected tukarKunci(id: string, hash: string): void {
+    const known = this.known.get(id);
+    if (known) this.known.set(id, { ...known, hash });
   }
 
   hasSocket(socket: string): boolean {

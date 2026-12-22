@@ -95,7 +95,7 @@ describe("ProfilePanel", () => {
   it("displays dash for success rate when totalDeliveries === 0", () => {
     renderPanel(mockPlayerZero);
 
-    expect(container.textContent).toContain("—"); // Kadar kejayaan dash
+    expect(container.textContent).toContain("Belum ada"); // Kadar kejayaan tanpa penghantaran
     expect(container.textContent).toContain("0"); // Jumlah penghantaran
   });
 

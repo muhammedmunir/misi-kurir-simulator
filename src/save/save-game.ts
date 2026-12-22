@@ -9,9 +9,11 @@ import { migrate } from "@/save/migrate";
 import { buildSave, validateSave } from "@/save/save-schema";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { bacaPaparan } from "@/store/settings";
 import { migrateVehicles } from "@/vehicles/garage";
 
-export async function saveNow(backend: SaveBackend, now: number): Promise<boolean> {
+/** `senyap`: simpanan automatik hanya bersuara apabila gagal, supaya mesej permainan tidak tertimpa. */
+export async function saveNow(backend: SaveBackend, now: number, senyap = false): Promise<boolean> {
   if (useOnlineWorld.getState().active) return false;
   const gameState = useGameStateStore.getState();
 
@@ -23,7 +25,7 @@ export async function saveNow(backend: SaveBackend, now: number): Promise<boolea
     flushVehicleDistance();
     const save = buildSave(now);
     await backend.write(save);
-    useDeliveryStore.getState().notify("Tersimpan", now);
+    if (!senyap) useDeliveryStore.getState().notify("Tersimpan", now);
     return true;
   } catch {
     useDeliveryStore.getState().notify("Gagal menyimpan", now);
@@ -49,6 +51,15 @@ export async function inspectSave(backend: SaveBackend): Promise<SaveInspection>
   const validated = validateSave(migrated.data);
   if (!validated.ok) return { kind: "rosak" };
   return { kind: "ok", name: validated.save.player.name };
+}
+
+/** Ringkasan simpanan untuk butang Teruskan; null apabila simpanan tidak boleh dibaca. */
+export function saveSummary(raw: unknown) {
+  const migrated = migrate(raw);
+  const validated = migrated.ok ? validateSave(migrated.data) : migrated;
+  if (!validated.ok) return null;
+  const { player, worldMinutes, activeVehicleId, career } = validated.save;
+  return { player, worldMinutes, activeVehicleId, day: career?.day ?? 0 };
 }
 
 export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { ok: false; error: string }> {
@@ -87,11 +98,11 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
     typeof save.activeVehicleId === "string" ? save.activeVehicleId : undefined,
   );
 
-  // 1. Restore player, vehicles, settings
+  // 1. Restore player, vehicles, settings. Cuaca mengikut jam permainan; pilihan hujan dalam simpanan lama diabaikan.
   useGameStateStore.setState((state) => ({
     player,
     ...garage,
-    settings: { ...save.settings, ...audioPreferences(), rainMode: state.rainModeOverride ?? save.settings.rainMode },
+    settings: { ...save.settings, ...audioPreferences(), ...bacaPaparan(), rainMode: state.rainModeOverride ?? "auto" },
     worldMinutes: save.worldMinutes,
     career: restoreCareer(save.career, save.worldMinutes, player.successfulDeliveries),
     missionNotice: null,

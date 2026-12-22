@@ -1,23 +1,17 @@
 import { type Mission, badges, isMissionComplete, missionLabels } from "@/career/missions";
 import { grades, nextStep, rank } from "@/career/ranks";
 import { reputationStars } from "@/career/reputation";
+import { Ikon } from "@/components/Ikon";
+import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
-import { useEffect } from "react";
 
 export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const player = useGameStateStore((s) => s.player);
   const career = useGameStateStore((s) => s.career);
 
-  // Escape to close
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  useEsc(onClose);
 
   if (!player) return null;
 
@@ -33,13 +27,13 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
     ["Jumlah penghantaran", totalDeliveries],
     ["Berjaya", player.successfulDeliveries],
     ["Gagal", player.failedDeliveries],
-    ["Kadar kejayaan", successRate === null ? "—" : `${successRate}%`],
+    ["Kadar kejayaan", successRate === null ? "Belum ada" : `${successRate}%`],
     [
       "Ekspres tepat masa",
-      career.expressTotal ? `${Math.round((100 * (career.expressTimely ?? 0)) / career.expressTotal)}%` : "—",
+      career.expressTotal ? `${Math.round((100 * (career.expressTimely ?? 0)) / career.expressTotal)}%` : "Belum ada",
     ],
     ["Jarak perjalanan", `${(metres / 1000).toFixed(2)} km`],
-    ["Kenderaan kegemaran", favourite ? modelOf(favourite[0])?.name : "—"],
+    ["Kenderaan kegemaran", favourite ? modelOf(favourite[0])?.name : "Belum ada"],
     ["Jumlah pendapatan", formatRinggit(player.totalEarnings)],
     ["Wang semasa", formatRinggit(player.money)],
   ] as const;
@@ -50,7 +44,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           <p className="wh-panel__usage">Profil Kurier · {player.name}</p>
           <h2>Kerjaya</h2>
         </div>
-        <button type="button" className="wh-btn" onClick={onClose}>
+        <button type="button" className="wh-btn wh-btn--ghost" onClick={onClose}>
           Tutup
         </button>
       </header>
@@ -104,7 +98,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           <ul className="career-awards">
             {badges.map((b) => (
               <li key={b} data-earned={career.badges?.includes(b)}>
-                {career.badges?.includes(b) ? "✓" : "○"} {b}
+                {career.badges?.includes(b) && <Ikon nama="siap" saiz={16} />} {b}
               </li>
             ))}
           </ul>
@@ -119,7 +113,7 @@ function Goals({ missions }: { missions: Mission[] }) {
       {missions.map((m) => (
         <li key={m.kind}>
           <div>
-            {missionLabels[m.kind]}
+            <span className="career-goals__nama">{missionLabels[m.kind]}</span>
             <small>
               {formatRinggit(m.rewardMoney)} · {m.rewardXp} XP
             </small>
@@ -128,6 +122,11 @@ function Goals({ missions }: { missions: Mission[] }) {
             {isMissionComplete(m) ? "Siap · " : ""}
             {m.progress}/{m.target}
           </span>
+          <progress
+            aria-label={`Kemajuan: ${missionLabels[m.kind]}`}
+            value={Math.min(m.progress, m.target)}
+            max={m.target}
+          />
         </li>
       ))}
     </ul>

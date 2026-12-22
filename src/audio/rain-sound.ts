@@ -16,11 +16,15 @@ export function createRainSound(ctx: AudioContext, destination: AudioNode) {
   noise.start();
 
   let wasAudible = false;
+  let wasSheltered = false;
   return {
-    update(audible: boolean) {
-      if (audible === wasAudible) return;
+    /** Di bawah bumbung, hujan berbunyi lebih dalam dan lebih kuat seperti di atas zink. */
+    update(audible: boolean, sheltered = false) {
+      if (audible === wasAudible && sheltered === wasSheltered) return;
       wasAudible = audible;
-      out.gain.setTargetAtTime(audible ? 0.19 : 0, ctx.currentTime, 0.28);
+      wasSheltered = sheltered;
+      out.gain.setTargetAtTime(audible ? (sheltered ? 0.3 : 0.19) : 0, ctx.currentTime, 0.28);
+      filter.frequency.setTargetAtTime(sheltered ? 620 : 1350, ctx.currentTime, 0.2);
     },
     dispose() {
       noise.stop();

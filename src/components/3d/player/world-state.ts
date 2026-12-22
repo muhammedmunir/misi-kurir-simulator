@@ -99,7 +99,7 @@ export const playerState = {
     const t = playerMutable.transition;
     if (!t) return null;
     const approachTime = "approachTime" in t ? t.approachTime : 0;
-    const duration = t.kind === "mounting" ? MOTOR_TRANSITION_S.mount : MOTOR_TRANSITION_S.dismount;
+    const duration = t.duration ?? MOTOR_TRANSITION_S[t.kind === "mounting" ? "mount" : "dismount"];
     return { elapsed: t.elapsed, approachTime, duration };
   },
   getCameraPosition: () => (playerMutable.transition ? playerMutable.transitionPosition : playerMutable.pos),

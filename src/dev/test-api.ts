@@ -120,7 +120,7 @@ export interface MksTestApi {
   finishMotorTransition(): void;
   setCharacterSet(id: CharacterSet): void;
   setNextCustomer(mood: CustomerMood): void;
-  /** Papar notis serahan (✅) tanpa notis interaksi, untuk menguji pertindihan dengan notis simpanan. */
+  /** Papar notis serahan tanpa notis interaksi, untuk menguji pertindihan dengan notis simpanan. */
   showCompleteMessage(message: string): void;
   previewHandover(zoneId: string): void;
   goTo(zoneId: string): void;
@@ -261,6 +261,8 @@ export function createTestApi(): MksTestApi {
     finishMotorTransition,
     setCharacterSet(id) {
       if (!isCharacterSet(id)) throw new Error(`Set watak tidak sah: ${id}`);
+      if (id === "mini" && new URLSearchParams(window.location.search).get("watak") !== "mini")
+        throw Error("Mini memerlukan ?watak=mini");
       useCharacterSet.setState({ id });
     },
     setNextCustomer(mood) {
@@ -633,7 +635,6 @@ export function createTestApi(): MksTestApi {
       const zone = zones.find((z) => z.id === "zone-delivery-3");
       const warehouse = zones.find((z) => z.id === "zone-pickup-1");
       if (!zone || !warehouse) throw new Error("Zon ujian pukal tidak wujud");
-      api.setCharacterSet("mini");
       restoreWorld({ pos: warehouse.position, onFoot: true, motor: { ...warehouse.position, heading: 0 } });
       useDeliveryStore.getState().setNearbyZone(warehouse);
       if (!useGameStateStore.getState().vehicles.some((v) => v.id === "van-kargo" && v.owned)) {

@@ -1,0 +1,15 @@
+Aset rupa realistik. Aset halaman R1 sahaja berada dalam sudut/aset/ (Mint CC0 1.0, Poly Haven CC0 1.0, Rocketbox MIT).
+
+tex/, langit/           Poly Haven (polyhaven.com), CC0 1.0. Saiz dan format diubah.
+kenderaan/kad/          Gambar kenderaan daripada model permainan ini sendiri.
+orang/                  Watak dan gerakan daripada Microsoft Rocketbox Avatar Library, lesen MIT. Rangka dinormalkan
+                        dan tekstur dikecilkan oleh sudut/alat/susun-watak.mjs. Klip lari dan berpeluk tubuh:
+                        Quaternius Universal Animation Library 1 dan 2, CC0 1.0, disasarkan semula.
+jalan/                  Mint, model dijana AI, CC0 1.0. Dipecah kepada badan, roda, pintu, kaca dan lampu oleh
+                        sudut/alat/susun-kenderaan.mjs. Roda motor, badan kapcai, kotak dan plat nombor rekaan
+                        dibina dengan kod untuk projek ini.
+pokok/                  Tekstur kulit dan daun daripada EZ-Tree 1.1.0, Daniel Greenheck, lesen MIT.
+src/components/3d/realistik/vendor/ez-tree.js EZ-Tree 1.1.0, Daniel Greenheck, lesen MIT.
+src/components/3d/realistik/vendor/n8ao.js    N8AO 2.1.2, N8python, CC0 1.0.
+
+Papan tanda, poster, bangunan, gerai, barang jualan dan pokok dibina dengan kod untuk projek ini.

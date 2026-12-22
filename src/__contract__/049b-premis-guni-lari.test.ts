@@ -135,8 +135,8 @@ describe("D. teks lari: jujur semasa membawa barang (peraturan tiada lari 026/04
   it("staminaHint", () => {
     expect(staminaHint({ touch: false, exhausted: false, carrying: false })).toBe("Tahan Shift untuk lari");
     expect(staminaHint({ touch: true, exhausted: false, carrying: false })).toBe("Tahan Lari");
-    expect(staminaHint({ touch: false, exhausted: false, carrying: true })).toBe("Bawa barang — tidak boleh lari");
-    expect(staminaHint({ touch: true, exhausted: false, carrying: true })).toBe("Bawa barang — tidak boleh lari");
+    expect(staminaHint({ touch: false, exhausted: false, carrying: true })).toBe("Membawa barang: tidak boleh lari");
+    expect(staminaHint({ touch: true, exhausted: false, carrying: true })).toBe("Membawa barang: tidak boleh lari");
     expect(staminaHint({ touch: false, exhausted: true, carrying: false })).toBe("");
     expect(staminaHint({ touch: true, exhausted: true, carrying: true })).toBe("");
   });

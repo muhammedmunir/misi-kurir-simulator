@@ -1,5 +1,7 @@
 # Panduan gaya realistik
 
+> 2026-12-22: panduan ini kini untuk pratetap Rendah dan Sederhana. Pratetap Tinggi mengikut rupa R1 dan bajet dalam `plans/R2-dunia-sebenar.md`.
+
 Keputusan pemilik pada 2026-12-18 terpakai kepada semua kerja visual. C9 membina mengikut panduan ini, Codex mengaudit dan Claude menyemak hasil akhir.
 
 **Tiada chibi.** Watak kurier, penerima dan pejalan kaki perlu kelihatan realistik seperti The Sims. Gunakan kadar badan dewasa dengan tinggi keseluruhan kira-kira tujuh kali tinggi kepala. Semak panjang anggota, kedudukan tangan ketika memegang parsel dan kedudukan kaki ketika menunggang.

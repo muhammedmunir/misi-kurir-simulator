@@ -2,11 +2,15 @@ import { useGameStateStore } from "@/store/gamestate";
 import { mixAtmosphere } from "@/world/atmosphere-mix";
 import { dayPhase, isRaining } from "@/world/daytime";
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { lazy, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
+import { pasangAwan } from "./awan";
 import { setWindowNight } from "./merged-model";
+import { RUPA_BAHARU } from "./rupa";
+import { Segera } from "./segera";
+import { markShadows } from "./shadow-marks";
 import { gust } from "./streetscape";
 
 /** Warna ufuk: latar, kabus dan bahagian bawah langit mesti sama supaya tiada jahitan. */
@@ -30,12 +34,6 @@ export function shadowsEnabled(preset: "low" | "medium" | "high", coarsePointer:
   if (preset === "low") return false;
   if (preset === "high") return true;
   return !coarsePointer;
-}
-
-/** Kereta NPC dan penanda tidak membuang bayang (jimat satu pas render setiap satu). */
-function noCastAncestor(o: THREE.Object3D): boolean {
-  for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.noCastShadow) return true;
-  return false;
 }
 
 function isCoarse(): boolean {
@@ -64,21 +62,59 @@ function tintSky(geometry: THREE.BufferGeometry, horizon: THREE.Color, zenith: T
   colors.needsUpdate = true;
 }
 
+// Modul rupa baharu dan asetnya hanya dimuat apabila dipilih.
+const DuniaRealistik = lazy(() => import("./realistik/DuniaRealistik").then((m) => m.muatDunia()));
+
+export function Atmosphere() {
+  if (!RUPA_BAHARU) return <AtmosphereAsas />;
+  return (
+    <Segera>
+      <DuniaRealistik />
+    </Segera>
+  );
+}
+
 /**
  * Pencahayaan siang dan malam: langit, kabus, lampu hemisfera dan matahari yang
  * mengikut pemain (bayang-bayang tajam hanya di sekeliling pemain).
  */
-export function Atmosphere() {
+function AtmosphereAsas() {
   const preset = useGameStateStore((s) => s.settings.graphicsPreset);
   const bloom = useGameStateStore((s) => s.settings.bloom !== false && dayPhase(s.worldMinutes).lampsOn);
   const shadows = shadowsEnabled(preset, isCoarse());
-  const { gl, scene } = useThree();
+  const { gl, scene, size } = useThree();
+  // Kekalkan 16 texel/m pada pratetap sederhana. Paparan rendah cukup
+  // dengan peta 512 px di sekitar pemain dan tidak meraster lot jauh dua kali.
+  const compact = preset === "medium" && shadows && size.height <= 512;
+  const shadowHalf = compact ? SHADOW_HALF / 2 : SHADOW_HALF;
+  const shadowSize = preset === "high" ? 2048 : compact ? 512 : 1024;
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemisphere = useRef<THREE.HemisphereLight>(null);
   const skyGeometry = useMemo(makeSkyGeometry, []);
+  const skyMaterial = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        side: THREE.BackSide,
+        fog: false,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  );
+  const awan = useRef<ReturnType<typeof pasangAwan>>(null);
   const lastTint = useRef(Number.NEGATIVE_INFINITY);
+  const marked = useRef(new WeakSet<THREE.Object3D>());
 
   useEffect(() => () => skyGeometry.dispose(), [skyGeometry]);
+  useLayoutEffect(() => {
+    const a = pasangAwan(skyMaterial);
+    awan.current = a;
+    return () => {
+      a.buang();
+      skyMaterial.dispose();
+    };
+  }, [skyMaterial]);
 
   useEffect(() => {
     scene.fog = new THREE.Fog(HORIZON, 90, 320);
@@ -93,22 +129,11 @@ export function Atmosphere() {
     gl.toneMapping = THREE.ACESFilmicToneMapping;
     gl.shadowMap.enabled = shadows;
     gl.shadowMap.type = THREE.PCFSoftShadowMap;
-    // Tandakan pembuang bayang selepas adegan dipasang. Satah rata (jalan, tanah,
-    // garisan) hanya menerima; objek berjilid membuang dan menerima.
-    const id = window.setTimeout(() => {
-      scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh || m.userData.noShadow) return;
-        const flat = m.geometry instanceof THREE.PlaneGeometry || m.geometry instanceof THREE.RingGeometry;
-        m.receiveShadow = shadows;
-        m.castShadow = shadows && !flat && !noCastAncestor(m);
-      });
-      scene.traverse((o) => {
-        const mat = (o as THREE.Mesh).material as THREE.Material | undefined;
-        if (mat) mat.needsUpdate = true;
-      });
-    }, 300);
-    return () => window.clearTimeout(id);
+    marked.current = new WeakSet();
+    scene.traverse((o) => {
+      const mat = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (mat) mat.needsUpdate = true;
+    });
   }, [gl, scene, shadows]);
 
   useFrame(({ clock }) => {
@@ -117,7 +142,7 @@ export function Atmosphere() {
     const p = playerState.getPosition();
     // Jajarkan pusat ortografik pada grid texel dalam ruang cahaya.
     const target = light.target.position.set(p.x, 0, p.z);
-    const step = (SHADOW_HALF * 2) / light.shadow.mapSize.width;
+    const step = (shadowHalf * 2) / light.shadow.mapSize.width;
     const u = target.dot(lateral);
     const v = target.dot(vertical);
     target.addScaledVector(lateral, Math.round(u / step) * step - u);
@@ -132,6 +157,8 @@ export function Atmosphere() {
 
     if (clock.elapsedTime - lastTint.current < 0.5) return;
     lastTint.current = clock.elapsedTime;
+    // Model yang siap dimuat kemudian turut membuang bayang.
+    markShadows(scene, shadows, marked.current);
     const { worldMinutes, settings } = useGameStateStore.getState();
     const phase = mixAtmosphere(worldMinutes, isRaining(settings.rainMode, worldMinutes));
     gl.toneMappingExposure = 1.39 - 0.28 * phase.sun;
@@ -140,11 +167,12 @@ export function Atmosphere() {
     const horizon = new THREE.Color(phase.horizon);
     const zenith = new THREE.Color(phase.sky);
     tintSky(skyGeometry, horizon, zenith);
+    awan.current?.kemas(horizon, phase.sun, isRaining(settings.rainMode, worldMinutes));
     if (scene.background instanceof THREE.Color) scene.background.copy(horizon);
     if (scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(horizon);
-      scene.fog.near = phase.fogNear;
-      scene.fog.far = phase.fogFar;
+      scene.fog.near = compact ? Math.min(phase.fogNear, 56) : phase.fogNear;
+      scene.fog.far = compact ? Math.min(phase.fogFar, 120) : phase.fogFar;
     }
     light.color.set(phase.sunColor);
     light.intensity = phase.sunIntensity;
@@ -158,21 +186,20 @@ export function Atmosphere() {
   return (
     <>
       {bloom && !isCoarse() && preset !== "low" && <NightBloom />}
-      <mesh geometry={skyGeometry} userData={{ noShadow: true }} renderOrder={-1}>
-        <meshBasicMaterial vertexColors side={THREE.BackSide} fog={false} depthWrite={false} toneMapped={false} />
-      </mesh>
+      <mesh geometry={skyGeometry} material={skyMaterial} userData={{ noShadow: true }} renderOrder={-1} />
       <hemisphereLight ref={hemisphere} color="#d7e9ff" groundColor="#93826b" />
       <directionalLight
+        key={shadowSize}
         ref={sun}
         color={SUN_COLOR}
         intensity={2.4}
         castShadow={shadows}
-        shadow-mapSize-width={preset === "high" ? 2048 : 1024}
-        shadow-mapSize-height={preset === "high" ? 2048 : 1024}
-        shadow-camera-left={-SHADOW_HALF}
-        shadow-camera-right={SHADOW_HALF}
-        shadow-camera-top={SHADOW_HALF}
-        shadow-camera-bottom={-SHADOW_HALF}
+        shadow-mapSize-width={shadowSize}
+        shadow-mapSize-height={shadowSize}
+        shadow-camera-left={-shadowHalf}
+        shadow-camera-right={shadowHalf}
+        shadow-camera-top={shadowHalf}
+        shadow-camera-bottom={-shadowHalf}
         shadow-camera-near={10}
         shadow-camera-far={200}
         shadow-bias={-0.0004}

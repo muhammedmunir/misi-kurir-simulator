@@ -137,6 +137,16 @@ describe("lobi online", () => {
     click("Sertai");
     act(() => socket?.dispatchEvent(new Event("open")));
     expect(JSON.parse(send.mock.calls[0][0])).toMatchObject({ t: "hello", look: "perempuan-hijau" });
+    act(() =>
+      socket?.dispatchEvent(
+        new MessageEvent("message", {
+          data: JSON.stringify({ t: "welcome", v: 1, code: "ABCDEF", you: "a", players: [{ id: "a", name: "Ali" }] }),
+        }),
+      ),
+    );
+    click("Keluar bilik");
+    expect(radio("perempuan"), "watak terkunci selepas bilik pertama").toBeNull();
+    expect(host.textContent).toContain("Watak anda: Perempuan, seragam hijau");
   });
 
   it("mengekalkan bilik dan soket selepas kembali dari dunia di bawah StrictMode", () => {

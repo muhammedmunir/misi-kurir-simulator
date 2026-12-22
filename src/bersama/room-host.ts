@@ -1,5 +1,6 @@
 import type { ActMessage, HelloMessage } from "@/online/protocol";
 import { type Outbound, RoomCore, type RoomSnapshot, type StoredPos } from "@/online/room-core";
+import type { HasilBeli, Profil, Serahan } from "./pemain-kekal";
 import { RoomDelivery, type RoomDeliverySnapshot } from "./room-delivery";
 
 export const HOLD_MS = 60_000;
@@ -8,21 +9,33 @@ export type AwayEntry = [playerId: string, until: number, pos: StoredPos | null]
 export class RoomHost extends RoomCore {
   private readonly delivery: RoomDelivery;
   private readonly away = new Map<string, AwayEntry>();
+  /** Kenderaan pemain berekod kekal. Pemain tanpa entri ialah tetamu: semua kenderaan terbuka, kemajuan sementara. */
+  private readonly profil: Map<string, string[]>;
 
   constructor(
     code: string,
-    createdAt: number,
+    private readonly createdAt: number,
     snapshot?: RoomSnapshot,
     delivery?: RoomDeliverySnapshot,
     away?: AwayEntry[],
+    profil?: [string, string[]][],
   ) {
     super(code, createdAt, snapshot);
     this.delivery = new RoomDelivery(delivery?.rng ?? crypto.getRandomValues(new Uint32Array(1))[0], delivery);
+    this.profil = new Map(profil);
     for (const entry of away ?? []) this.away.set(entry[0], entry);
   }
 
   deliverySnapshot(): RoomDeliverySnapshot {
     return this.delivery.snapshot();
+  }
+
+  profilSnapshot(): [string, string[]][] {
+    return [...this.profil];
+  }
+
+  profilOf(id: string): readonly string[] | undefined {
+    return this.profil.get(id);
   }
 
   awaySnapshot(): AwayEntry[] {
@@ -49,29 +62,72 @@ export class RoomHost extends RoomCore {
     return { to: this.socketIds(), msg: { t: "board", p, xp: p.map(([id]) => this.delivery.wallet(id).xp) } };
   }
 
-  override hello(socket: string, msg: HelloMessage, hash: string, now: number) {
+  private kirimProfil(socket: string, id: string, look?: string): Outbound {
+    const { money, xp } = this.delivery.wallet(id);
+    const vehicles = this.profil.get(id) ?? [];
+    return { to: [socket], msg: { t: "profil", money, xp, vehicles, ...(look ? { look } : {}) } };
+  }
+
+  override hello(socket: string, msg: HelloMessage, hash: string, now: number, profil?: Profil) {
     const previous = this.socketIds().find((id) => this.playerOf(id) === msg.playerId);
     const previousPos = previous === undefined ? undefined : this.posOf(previous);
-    const result = super.hello(socket, msg, hash, now);
+    // Kod pemulihan menukar kunci peranti dalam rekod kekal, dan bilik mengikutnya. Tetamu tiada rekod: tempatnya tidak
+    // boleh diambil oleh orang yang membuka rekod baharu dengan nombor pemainnya.
+    if (profil && this.profil.has(msg.playerId)) this.tukarKunci(msg.playerId, hash);
+    const result = super.hello(socket, profil?.look ? { ...msg, look: profil.look } : msg, hash, now);
     if (!result.ok) return result;
+    const welcome = result.out[0].msg;
+    if (welcome.t === "welcome") welcome.now = now;
+    if (profil) {
+      this.profil.set(msg.playerId, [...profil.vehicles]);
+      this.delivery.setWallet(msg.playerId, profil);
+    } else this.profil.delete(msg.playerId);
     const swept = this.sweep(now);
     const pos = previousPos ?? this.away.get(msg.playerId)?.[2];
     if (pos) this.restorePos(socket, pos);
     this.away.delete(msg.playerId);
     result.out.splice(1, 0, { to: [socket], msg: { t: "held", p: this.delivery.held(msg.playerId) } });
     result.out.push(...(swept.length ? swept : [this.pool([socket])]), this.board());
+    if (profil) result.out.push(this.kirimProfil(socket, msg.playerId, profil.look));
     return result;
   }
 
-  act(socket: string, msg: ActMessage, now: number): { out: Outbound[]; changed: boolean } | undefined {
+  /** Kemas kini bilik selepas storan memutuskan pembelian. */
+  selepasBeli(socket: string, id: string, hasil: HasilBeli): { out: Outbound[]; changed: boolean } {
+    const player = this.playerOf(socket);
+    if (!player) return { out: [], changed: false };
+    if (!hasil.ok) return { out: [{ to: [socket], msg: { t: "tolak", id, e: hasil.e } }], changed: false };
+    this.profil.set(player, [...hasil.profil.vehicles]);
+    this.delivery.setWallet(player, hasil.profil);
+    return { out: [this.kirimProfil(socket, player), this.board()], changed: true };
+  }
+
+  act(
+    socket: string,
+    msg: ActMessage,
+    now: number,
+  ): { out: Outbound[]; changed: boolean; serahan?: Serahan } | undefined {
     const player = this.playerOf(socket);
     if (!player) return undefined;
-    const { reply, pool, board } = this.delivery.act(player, this.posOf(socket), msg, now);
+    const { reply, pool, board } = this.delivery.act(player, this.posOf(socket), msg, now, this.profil.get(player));
     if (msg.a === "lobi") this.clearPosition(socket);
     const out: Outbound[] = [{ to: [socket], msg: reply }];
     if (pool) out.push(this.pool());
     if (board) out.push(this.board());
-    return { out, changed: pool || board };
+    const dibayar = reply.ok && reply.reward !== undefined && this.profil.has(player);
+    return {
+      out,
+      changed: pool || board,
+      ...(dibayar
+        ? {
+            serahan: {
+              resit: `${this.code}:${this.createdAt}:${reply.id}`,
+              money: reply.reward ?? 0,
+              xp: reply.xpReward ?? 0,
+            },
+          }
+        : {}),
+    };
   }
 
   override leave(socket: string, now: number, keep = false): Outbound[] {

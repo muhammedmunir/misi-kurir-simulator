@@ -127,10 +127,10 @@ describe("generateInbound — paket COD", () => {
 describe("collectCod & completeHandover", () => {
   const cod = () => openAt(withCod(deliveringTo([SHOP]), { 0: 37.5 }), SHOP, 2000);
 
-  it("baki salah → belum dikutip, mesej 'Baki salah — kira semula'", () => {
+  it("baki salah → belum dikutip, mesej 'Baki salah, kira semula'", () => {
     const s = collectCod(cod(), 11.5, 2100);
     expect(s.handover?.codCollected).toBeFalsy();
-    expect(s.interactionMessage).toBe("Baki salah — kira semula");
+    expect(s.interactionMessage).toBe("Baki salah, kira semula");
   });
 
   it("baki betul → dikutip, mesej 'COD diterima: RM…'", () => {
@@ -257,7 +257,7 @@ describe("UI", () => {
 
     act(() => button("Baki 13.50")?.click());
     expect(byText("Serahkan parsel")?.disabled).toBe(true);
-    expect(useDeliveryStore.getState().session.interactionMessage).toBe("Baki salah — kira semula");
+    expect(useDeliveryStore.getState().session.interactionMessage).toBe("Baki salah, kira semula");
 
     act(() => button("Baki 12.50")?.click());
     expect(button("Baki 12.50")).toBeNull();

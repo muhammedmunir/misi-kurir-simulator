@@ -5,6 +5,8 @@ import { useMemo, useRef } from "react";
 import type { Group } from "three";
 import { useShallow } from "zustand/react/shallow";
 import { useNearVisibility } from "./near-visibility";
+import { PinDestinasi } from "./pin-destinasi";
+import { RUPA_BAHARU } from "./rupa";
 
 function pendingTargetIds(s: DeliverySession): string[] {
   return pendingCargo(s).map((p) => s.targets[p.id]);
@@ -47,7 +49,8 @@ export function DeliveryZones() {
               </mesh>
 
               {/* Beacon for active zone */}
-              {isActive && (
+              {isActive && RUPA_BAHARU && <PinDestinasi utama={zone.id === activeIds[0]} />}
+              {isActive && !RUPA_BAHARU && (
                 <mesh position={[0, 4.5, 0]}>
                   <octahedronGeometry args={[0.18]} />
                   <meshStandardMaterial

@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as T from "three";
 import { neighbourhoods } from "./neighbourhood";
+import { RUPA_BAHARU } from "./rupa";
 import { breeze, gust } from "./streetscape";
 
 const stalls = neighbourhoods.filter((l) => l[2] === "gerai");
@@ -38,7 +39,7 @@ function fabric() {
           }
         }
     }
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < (RUPA_BAHARU ? 0 : 110); i++) {
       const tx = x + Math.sin(i * 77) * 11;
       const tz = z + 10 + Math.cos(i * 31) * 1.3;
       const c = new T.Color(i % 2 ? "#728b46" : "#576f37");
@@ -54,6 +55,19 @@ function fabric() {
   g.computeVertexNormals();
   return g;
 }
+/** Asap lembut: pinggir setiap kepul pudar, dan warnanya malap bersama hari. */
+function soften(s: Parameters<T.Material["onBeforeCompile"]>[0]) {
+  s.vertexShader = `varying float facing;\n${s.vertexShader}`.replace(
+    "#include <project_vertex>",
+    `#include <project_vertex>
+ facing=abs(dot(normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*position),normalize(mvPosition.xyz)));`,
+  );
+  s.fragmentShader = `varying float facing;\n${s.fragmentShader}`.replace(
+    "#include <color_fragment>",
+    "#include <color_fragment>\n diffuseColor.a*=facing*facing*facing;",
+  );
+}
+const PUFF = new T.Color("#d5d3c9");
 function wind(s: Parameters<T.Material["onBeforeCompile"]>[0]) {
   s.uniforms.breeze = breeze;
   s.uniforms.gust = gust;
@@ -105,6 +119,10 @@ export function OutdoorMotion() {
           plume.setMatrixAt(plume.count++, dummy.matrix);
         }
       }
+      if (RUPA_BAHARU) {
+        const day = T.MathUtils.smoothstep(m, 390, 480) * (1 - T.MathUtils.smoothstep(m, 1110, 1170));
+        (plume.material as T.MeshBasicMaterial).color.copy(PUFF).multiplyScalar(0.12 + 0.88 * day);
+      }
       plume.visible = plume.count > 0;
       plume.instanceMatrix.needsUpdate = true;
     }
@@ -126,8 +144,14 @@ export function OutdoorMotion() {
         frustumCulled={false}
         userData={{ noShadow: true }}
       >
-        <icosahedronGeometry args={[1, 0]} />
-        <meshBasicMaterial transparent opacity={0.105} color="#d5d3c9" depthWrite={false} />
+        <icosahedronGeometry args={[1, RUPA_BAHARU ? 3 : 0]} />
+        <meshBasicMaterial
+          transparent
+          opacity={RUPA_BAHARU ? 0.16 : 0.105}
+          color="#d5d3c9"
+          depthWrite={false}
+          {...(RUPA_BAHARU ? { onBeforeCompile: soften } : {})}
+        />
       </instancedMesh>
     </group>
   );

@@ -1,23 +1,66 @@
 import { listenForSound } from "@/audio/sound";
 import { fullMode } from "@/dev/full-mode";
+import { useOnlineWorld } from "@/lib/online-world";
+import { saveBackends } from "@/save/backend";
+import { loadSaved } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
+import { useGameStateStore } from "@/store/gamestate";
+import { useMuat } from "@/store/muat";
+import { type Sudut, naikPentas, turunPentas, usePentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
-import { Suspense, lazy, useEffect } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
+import { RUPA_BAHARU } from "./components/3d/rupa";
 import { HUD } from "./components/HUD";
+import { Latar, SkrinMuat } from "./components/Latar";
 import { LoadSavePanel } from "./components/LoadSavePanel";
 import { MainMenu } from "./components/MainMenu";
 import { OnlineLobby } from "./components/OnlineLobby";
 import { SettingsPanel } from "./components/SettingsPanel";
+import { useTetapanPaparan } from "./components/tetapan-paparan";
+import "./components/menu.css";
 import { FeedbackForm } from "./feedback/FeedbackForm";
 
 // Pelan 046 langkah 5: chunk rapier/three hanya dimuat apabila Scene.GAME —
-// menu utama tidak perlu memuat kod fizik.
+// menu utama tidak perlu memuat kod fizik. Rupa baharu memuatkannya di belakang menu (Pakej UI).
 const GameScene3D = lazy(() => import("./components/GameScene3D").then((m) => ({ default: m.GameScene3D })));
 
 const TestPanel = import.meta.env.DEV && fullMode ? lazy(() => import("./dev/FullPanel")) : null;
+
+const SUDUT: Partial<Record<Scene, Sudut>> = { [Scene.MENU]: "menu", [Scene.LOAD_SAVE]: "watak" };
+
+/** Rupa baharu: simpanan dibaca dan dunia dimuat sementara pemain melihat menu. Benar apabila dunia boleh dipasang. */
+function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
+  const [sedia, setSedia] = useState(false);
+  useEffect(() => {
+    if (!RUPA_BAHARU) return;
+    let hidup = true;
+    const pasang = () => hidup && setSedia(true);
+    // Simpanan rosak dilaporkan apabila pemain menekan Teruskan, bukan di sini.
+    if (useGameStateStore.getState().player) pasang();
+    else loadSaved(saveBackends.current).then(pasang, pasang);
+    return () => {
+      hidup = false;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (!RUPA_BAHARU || !sedia) return;
+    if (bermain) turunPentas();
+    else naikPentas();
+  }, [bermain, sedia]);
+  useEffect(() => {
+    if (!bermain) usePentas.setState({ sudut: SUDUT[scene] ?? "sisi" });
+  }, [bermain, scene]);
+  return bermain || sedia;
+}
+
 export function App() {
   useEffect(listenForSound, []);
+  useTetapanPaparan();
   const { currentScene, nextScene, confirmScene } = useSceneStore();
+  const online = useOnlineWorld((s) => s.active);
+  const siap = useMuat((s) => s.siap);
+  const bermain = currentScene === Scene.GAME;
+  const pasang = useDuniaMenu(bermain, currentScene);
 
   // Complete a requested transition after a brief delay
   useEffect(() => {
@@ -27,18 +70,20 @@ export function App() {
   }, [nextScene, confirmScene]);
 
   return (
-    <div className="app-root" style={{ height: "100dvh", width: "100vw", overflow: "hidden", background: "#0a0a0f" }}>
+    <div className="app-root" data-bermain={bermain || undefined}>
+      {pasang && (
+        <Suspense fallback={bermain && !RUPA_BAHARU ? <SkrinMuat /> : null}>
+          <GameScene3D key={online ? "online" : "solo"} bermain={bermain} />
+        </Suspense>
+      )}
+      {!bermain && <Latar />}
       {currentScene === Scene.MENU && <MainMenu />}
       {currentScene === Scene.LOAD_SAVE && <LoadSavePanel />}
       {currentScene === Scene.ONLINE && <OnlineLobby />}
-      {currentScene === Scene.GAME && (
-        <Suspense fallback={null}>
-          <GameScene3D />
-        </Suspense>
-      )}
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
+      {bermain && RUPA_BAHARU && <SkrinMuat siap={siap} />}
       {TestPanel && (
         <Suspense fallback={null}>
           <TestPanel />

@@ -69,16 +69,16 @@ function deliverPacket(
     interactionMessage: null,
     interactionMessageTime: null,
   };
-  let message = `Diserahkan kepada ${receiver}! ${formatRinggit(reward)}${bonusText} | +${xpReward} XP`;
+  let message = `Diserahkan kepada ${receiver}! ${formatRinggit(reward)}${bonusText} · +${xpReward} XP`;
 
   if (left === 0) {
     next.phase = "returning";
     next.completedAt = now;
-    next.completeMessage = "Semua parsel dihantar — kembali ke gudang";
+    next.completeMessage = "Semua parsel dihantar. Kembali ke gudang.";
     next.completeMessageTime = now;
   }
 
-  message += left === 0 ? " — kembali ke gudang" : ` — ${left} lagi`;
+  message += left === 0 ? " · kembali ke gudang" : ` · ${left} lagi`;
   next = { ...next, completeMessage: message, completeMessageTime: now };
   return {
     session: next,

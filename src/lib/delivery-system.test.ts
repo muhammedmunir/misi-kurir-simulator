@@ -1,6 +1,7 @@
 import { rollDeliveryReward } from "@/data/economy";
 import { codChange } from "@/delivery/cod";
 import { completeHandover } from "@/delivery/handover";
+import { visitCod, visitPackets } from "@/delivery/visit";
 import {
   INBOUND_BATCH,
   acknowledgeSummary,
@@ -274,6 +275,8 @@ describe("useDeliveryStore — gelung penuh dengan wang pemain", () => {
     // After dispatch, cargo packets are marked "out_for_delivery".
     // Ensure manifest stays open (not closed) so we can deliver more.
     for (const id of ids) {
+      // Parsel untuk alamat yang sama selesai dalam lawatan sebelumnya.
+      if (store().session.cargo.find((p) => p.id === id)?.status !== "out_for_delivery") continue;
       const zone = store().zones.find((z) => z.id === store().session.targets[id]);
       if (!zone) throw new Error("zon sasaran mesti wujud");
       store().setNearbyZone(null);
@@ -284,8 +287,8 @@ describe("useDeliveryStore — gelung penuh dengan wang pemain", () => {
       store().takeProof();
       expect(store().session.handover?.proofTaken).toBe(true);
       // Pelan 006: paket COD mesti dikutip (baki betul) sebelum diserahkan.
-      const pkt = store().session.cargo.find((p) => p.id === store().session.handover?.packetId);
-      if (pkt?.paymentMethod === "cod") store().collectCod(codChange(pkt.codAmount), t);
+      const tunai = visitCod(visitPackets(store().session));
+      if (tunai) store().collectCod(codChange(tunai), t);
       store().confirmHandover(t);
       // INDUSTRI zones (receiverHome=false) block handover; fail the packet
       // directly so the manifest can close after all packets are resolved.

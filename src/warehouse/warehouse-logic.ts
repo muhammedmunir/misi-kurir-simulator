@@ -101,7 +101,7 @@ export function scanPacket(s: DeliverySession, packetId: string, now: number): O
 
 const LOAD_ERRORS: Record<string, string> = {
   not_ready: "Imbas parsel dahulu",
-  over_weight: "Melebihi had berat motor",
+  over_weight: "Melebihi had berat kenderaan",
   over_volume: "Tiada ruang dalam kotak motor",
   already_loaded: "Parsel sudah dimuat",
   manifest_closed: "Manifest sudah ditutup",

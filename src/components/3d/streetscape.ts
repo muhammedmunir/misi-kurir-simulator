@@ -149,8 +149,8 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
         const steps = distantPalm ? 3 : 5;
         for (let j = 0; j <= steps; j++) {
           const t = j / steps;
-          const width = (0.035 + 0.256 * Math.sin(t * Math.PI)) * (j === steps ? 0.06 : 1);
-          const y = top + t * (2.33 + (i % 3) * 0.49) - (kind === "tree-coconut" ? 3.14 : 2.41) * t * t;
+          const width = (0.035 + 0.291 * Math.sin(t * Math.PI)) * (j === steps ? 0.06 : 1);
+          const y = top + t * (1.85 + (i % 4) * 0.54) - (kind === "tree-coconut" ? 3.14 : 2.41) * t * t;
           if (distantPalm) {
             p.push(t * 2.24, y, -width, t * 2.24, y, width);
             const k = j * 2;
@@ -213,6 +213,8 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
     box([0, 6.774, -2.22], [0.379, 0.048, 0.748], "#fff6d3");
   } else if (kind === "traffic-light") {
     beam([0, 0, 0], [0, 4, 0], 0.105, 0.086, metal);
+    beam([0, 0, 0], [0, 0.41, 0], 0.21, 0.153, "#78847f", 8);
+    for (const y of [0.43, 2.72]) beam([0, y, 0], [0, y + 0.056, 0], 0.124, 0.124, "#9baca7", 8);
     box([0, 3.48, 0], [0.55, 1.44, 0.38], "#242e30");
     for (const face of [-1, 1])
       for (let i = 0; i < 3; i++) {
@@ -224,6 +226,44 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
         );
         box([0, y + 0.19, face * 0.27], [0.41, 0.043, 0.26], metal);
       }
+  } else if (kind === "construction-cone") {
+    box([0, 0.047, 0], [0.55, 0.094, 0.55], "#393b38");
+    for (const [y, r, t, c] of [
+      [0.09, 0.225, 0.16, "#c65b28"],
+      [0.31, 0.16, 0.095, "#e7e4d6"],
+      [0.53, 0.095, 0.03, "#c65b28"],
+    ] as const)
+      beam([0, y, 0], [0, y + 0.22, 0], r, t, c, 12);
+    paint(new CylinderGeometry(0.036, 0.036, 0.022, 12).translate(0, 0.75, 0), metal);
+  } else if (kind === "fence-low") {
+    for (let i = -8; i <= 8; i++) {
+      const x = i * 0.34;
+      box([x, 0.47, 0], [0.17, 0.94, 0.077], wood);
+      box([x, 0.978, 0], [0.18, 0.076, 0.093], "#a57e59");
+    }
+    for (const y of [0.24, 0.79]) box([0, y, -0.059], [5.8, 0.085, 0.067], metal);
+  } else if (kind === "box") {
+    for (const x of [-0.39, 0, 0.39]) box([x, 0.056, 0], [0.16, 0.11, 0.89], wood);
+    box([0, 0.142, 0], [1, 0.07, 0.92], "#ae885e");
+    box([0, 0.52, 0], [0.94, 0.68, 0.86], "#bd8c54");
+    for (const x of [-0.29, 0.29]) box([x, 0.52, 0], [0.042, 0.687, 0.87], metal);
+    box([0, 0.865, 0], [0.95, 0.018, 0.081], "#dec895");
+    box([0, 0.61, 0.436], [0.28, 0.18, 0.011], "#ebe4d1");
+    for (let j = 0; j < 5; j++) box([0, 0.56 + 0.021 * j, 0.444], [0.21, 0.008, 0.008], metal);
+  } else if (kind === "detail-parasol-a") {
+    beam([0, 0, 0], [0, 2.5, 0], 0.055, 0.032, metal);
+    paint(new CylinderGeometry(0.095, 1.15, 0.53, 12).translate(0, 2.23, 0), "#86543a");
+    paint(new CylinderGeometry(1.15, 1.15, 0.095, 12).translate(0, 1.952, 0), "#d5c8a1");
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      beam([0, 2.54, 0], [1.15 * Math.sin(a), 1.99, 1.15 * Math.cos(a)], 0.019, 0.012, metal);
+    }
+    box([0, 0.88, 0.31], [1.67, 0.095, 0.66], wood);
+    for (const x of [-0.72, 0.72]) for (const z of [0.08, 0.55]) beam([x, 0, z], [x, 0.85, z], 0.044, 0.04, metal);
+    for (const x of [-0.51, -0.21, 0.09]) {
+      paint(new CylinderGeometry(0.112, 0.128, 0.33, 8).translate(x, 1.09, 0.41), "#e3d5ac");
+      paint(new CylinderGeometry(0.128, 0.121, 0.052, 8).translate(x, 1.27, 0.41), metal);
+    }
   } else if (kind === "dumpster") {
     box([0, 0.51, 0], [1.68, 0.78, 1.02], "#387567");
     for (const x of [-0.74, 0.74])

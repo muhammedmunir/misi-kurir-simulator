@@ -1,0 +1,65 @@
+/** Ukuran tunggangan setiap kenderaan rupa baharu, dikira daripada titik yang diukur pada model. */
+import type { RideFit } from "../ride-fit";
+import { DATA, MODEL } from "./kenderaan";
+
+/** Kabin: pinggul, tempat duduk dan stereng diukur di dalam cengkerang model, bukan pada model asas. */
+export const KABIN: Record<
+  string,
+  { hip: number; seatZ: number; belt: number; edge: number; wheelY: number; wheelZ: number; kaca: number }
+> = {
+  hatchback: { hip: 0.46, seatZ: 0.09, belt: 0.92, edge: 0.8, wheelY: 0.88, wheelZ: 0.52, kaca: 1.0 },
+  sedan: { hip: 0.45, seatZ: 0.24, belt: 0.94, edge: 0.82, wheelY: 0.87, wheelZ: 0.67, kaca: 1.24 },
+  van: { hip: 0.8, seatZ: 0.8, belt: 1.12, edge: 0.88, wheelY: 1.2, wheelZ: 1.24, kaca: 1.6 },
+  lori: { hip: 1.12, seatZ: 2.15, belt: 1.55, edge: 0.98, wheelY: 1.55, wheelZ: 2.58, kaca: 2.88 },
+};
+
+const DUA: Record<string, { lean: number; stepThrough?: boolean }> = {
+  "gen-2-matic": { lean: -0.1, stepThrough: true },
+  "e-moto-pantas": { lean: -0.1, stepThrough: true },
+  "e-moto-prestasi": { lean: 0.22 },
+  "kapcai-110": { lean: -0.04, stepThrough: true },
+  "motor-150": { lean: 0.1 },
+  "sport-250": { lean: 0.3 },
+  basikal: { lean: -0.08, stepThrough: true },
+};
+
+export function ukuranTunggang(id: string): RideFit {
+  const nama = MODEL[id];
+  const d = DATA[nama];
+  const kosong = { pitch: 0, roll: 0, heave: 0 };
+  const k = KABIN[nama];
+  if (k && d.pintu)
+    return {
+      ...kosong,
+      cabin: {
+        ...k,
+        x: nama === "lori" ? -0.45 : -0.37,
+        front: k.wheelZ + 0.43,
+        hinge: d.pintu.z,
+        door: d.pintu.z - d.pintu.belakang,
+        swing: 0.78,
+      },
+    };
+  if (!d.pelana || !d.genggam || !d.paksi) throw new Error(`Ukuran tunggangan tiada: ${id}`);
+  const [depan, belakang] = d.roda;
+  return {
+    ...kosong,
+    ...DUA[nama],
+    seat: d.pelana,
+    grip: d.genggam,
+    axis: d.paksi,
+    ...(d.tapak && { peg: d.tapak }),
+    ...(d.engkol && {
+      bicycle: {
+        scale: 1,
+        radius: belakang.r,
+        seat: d.pelana,
+        front: depan.z,
+        rear: belakang.z,
+        grip: d.genggam,
+        crank: { y: d.engkol.y, z: d.engkol.z },
+        crankArm: d.engkol.lengan,
+      },
+    }),
+  };
+}

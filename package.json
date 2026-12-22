@@ -17,7 +17,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "test:online-tempatan": "playwright test --config=playwright.online-tempatan.config.ts --workers=1 --retries=0"
+    "test:online-tempatan": "playwright test --config=playwright.online-tempatan.config.ts --workers=1 --retries=0",
+    "test:online-kekal": "playwright test --config=playwright.online-kekal.config.ts --workers=1 --retries=0"
   },
   "dependencies": {
     "@react-three/drei": "10.7.9",

@@ -1,15 +1,18 @@
 import { mergePool } from "@/bersama/online-parcel";
+import { careerForMinutes } from "@/career/missions";
 import { MOTOR_START } from "@/components/3d/player/constants";
 import { getWorldState, restoreWorld } from "@/components/3d/player/world-state";
 import { ONLINE_SPAWN } from "@/online/presence";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
+import { turunPentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
 import { newGameVehicles } from "@/vehicles/garage";
 import { create } from "zustand";
 import { createSession } from "./delivery-system";
 import { cancelOnlineAction, sendOnlineAct, useOnline } from "./online-client";
+import { minitBersama } from "./online-jam";
 import { remoteTracks, remoteView } from "./online-remotes";
 
 export const useOnlineWorld = create<{ active: boolean; vehicleId: string | null }>(() => ({
@@ -28,13 +31,18 @@ let solo:
 export function enterOnlineWorld(vehicleId: string, name = "Pemain online", look?: string): boolean {
   const vehicle = newGameVehicles().vehicles.find(({ id }) => id === vehicleId);
   if (!vehicle || solo || useOnline.getState().reconnecting) return false;
+  // Kedudukan solo dipulangkan dari pentas menu dahulu; jika tidak, ia akan menindih tempat mula online.
+  turunPentas();
   solo = { game: useGameStateStore.getState(), delivery: useDeliveryStore.getState(), world: getWorldState() };
   useOnlineWorld.setState({ active: true, vehicleId });
   solo.game.createNewGame(name, look);
+  const minit = minitBersama();
   useGameStateStore.setState({
     vehicles: [{ ...vehicle, owned: true }],
     activeVehicleId: vehicleId,
-    settings: solo.game.settings,
+    // Cuaca bilik mengikut jam bersama, bukan pilihan simpanan solo.
+    settings: { ...solo.game.settings, rainMode: "auto" },
+    ...(minit === null ? {} : { worldMinutes: minit, career: careerForMinutes(minit) }),
   });
   useDeliveryStore.setState({
     session: mergePool(createSession(), useOnline.getState().pool, Date.now()),

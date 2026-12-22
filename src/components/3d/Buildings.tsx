@@ -1,10 +1,12 @@
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useOccludedInstances } from "./camera-occlusion";
 import { type BuildingLot, buildingLayout } from "./city-layout";
 import { commercialBuildingModel } from "./kenney-building-model";
 import { type MergedModel, fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
+import { RUPA_BAHARU } from "./rupa";
+import { Segera } from "./segera";
 import { useStaticVisibility } from "./static-visibility";
 
 const lotsByModel = new Map<string, (BuildingLot & { obstacle: number })[]>();
@@ -150,7 +152,15 @@ function CommercialBuildings() {
   );
 }
 
+const BangunanBaharu = lazy(() => import("./realistik/BangunanBaharu"));
+
 export function Buildings() {
+  if (RUPA_BAHARU)
+    return (
+      <Segera>
+        <BangunanBaharu />
+      </Segera>
+    );
   return (
     <Suspense fallback={null}>
       <CommercialBuildings />

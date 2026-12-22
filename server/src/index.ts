@@ -1,11 +1,19 @@
+import { pulihkan } from "@/bersama/urus-kekal";
 import { createLimiter } from "@/online/limiter";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Bilik } from "./bilik";
 
+import { type Pemain, storPemain } from "./pemain";
+import { type Senarai, senaraiAwam } from "./senarai";
+
 export { Bilik } from "./bilik";
+export { Pemain } from "./pemain";
+export { Senarai } from "./senarai";
 
 type Env = {
   BILIK: DurableObjectNamespace<Bilik>;
+  PEMAIN: DurableObjectNamespace<Pemain>;
+  SENARAI: DurableObjectNamespace<Senarai>;
   ALLOWED_ORIGINS: string;
   DEV_ORIGINS?: string;
   IP_LIMITS?: string;
@@ -13,6 +21,8 @@ type Env = {
 const HOUR_MS = 60 * 60 * 1000;
 const creations = createLimiter({ limit: 5, windowMs: HOUR_MS });
 const wrongCodes = createLimiter({ limit: 20, windowMs: HOUR_MS });
+const entries = createLimiter({ limit: 60, windowMs: HOUR_MS });
+const recoveries = createLimiter({ limit: 10, windowMs: HOUR_MS });
 
 function allowedOrigin(origin: string, env: Env): boolean {
   if (!origin) return false;
@@ -64,6 +74,30 @@ export default {
         if (await lookup(code).init(code)) return Response.json({ code }, { status: 201, headers });
       }
       return new Response(null, { status: 503, headers });
+    }
+    if (request.method === "POST" && pathname === "/awam") {
+      if (limited && !entries.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+      const senarai = senaraiAwam(env);
+      for (let i = 0; i < 5; i++) {
+        const sedia = await senarai.pilih();
+        if (!sedia) break;
+        if (await lookup(sedia).exists()) return Response.json({ code: sedia }, { status: 200, headers });
+        await senarai.buang(sedia);
+      }
+      for (let i = 0; i < 5; i++) {
+        const code = makeRoomCode(random);
+        if (!(await lookup(code).init(code, true))) continue;
+        await senarai.tambah(code);
+        return Response.json({ code }, { status: 201, headers });
+      }
+      return new Response(null, { status: 503, headers });
+    }
+    if (request.method === "POST" && pathname === "/pemain/pulih") {
+      if (limited && !recoveries.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+      const hasil = await pulihkan(storPemain(env.PEMAIN), await request.text());
+      return hasil
+        ? Response.json(hasil, { status: 200, headers })
+        : Response.json({ code: "kod-salah" }, { status: 404, headers });
     }
     const match = /^\/bilik\/([^/]+)$/.exec(pathname);
     if (request.method === "GET" && match && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {

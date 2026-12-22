@@ -1,0 +1,145 @@
+/** Kereta trafik dan parkir: satu InstancedMesh bagi setiap model, cat dan lampu mengikut instans. */
+import { assetUrl } from "@/lib/asset-url";
+import { useGLTF } from "@react-three/drei";
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import {
+  DATA,
+  type NamaModel,
+  type SeragamKenderaan,
+  bahagian,
+  bahanAsal,
+  bahanKenderaan,
+  failJalan,
+  teksturPlat,
+} from "./kenderaan";
+
+/** Model rupa baharu bagi setiap model kereta permainan. */
+export const PENGGANTI: Record<string, NamaModel> = {
+  "car-kit/sedan": "sedan",
+  "car-kit/taxi": "teksi",
+  "car-kit/van": "van-kecil",
+  "car-kit/suv": "suv",
+  "car-kit/hatchback-sports": "hatchback",
+  "car-kit/delivery": "van",
+  "car-kit/delivery-flat": "lori",
+};
+
+export const useModelJalan = (nama: NamaModel) => useGLTF(assetUrl(failJalan(nama))).scene;
+// Tanpa ini setiap model menunggu yang sebelumnya selesai dimuat turun.
+for (const nama of new Set(Object.values(PENGGANTI))) useGLTF.preload(assetUrl(failJalan(nama)));
+// Kurier juga wajib ada sebelum tirai dibuka, tetapi modulnya hanya sampai selepas dunia dibina.
+for (const n of ["orang/kurier-l", "orang/gerak-l", "jalan/topi"]) useGLTF.preload(assetUrl(`/aset/${n}.glb`));
+
+const WARNA = ["#e4e5e2", "#a9adb0", "#54595d", "#141618", "#5b1218", "#1c3158", "#8f1418", "#9c9584"].map(
+  (w) => new THREE.Color(w),
+);
+const PUTIH = new THREE.Color("#dfe0dc");
+
+/** Warna cat tetap bagi satu kereta; van kerja kebanyakannya putih dan teksi kekal dengan catnya. */
+export function warnaKereta(nama: NamaModel, benih: number): THREE.Color {
+  const [r, g, b] = DATA[nama].cat;
+  if (nama === "teksi") return new THREE.Color(r, g, b);
+  // Van kecil mempunyai panel putih di sekeliling lampu, jadi hanya warna cerah sesuai.
+  if (nama === "van-kecil") return benih % 3 ? PUTIH : WARNA[1];
+  if (nama === "van" && benih % 4 !== 3) return PUTIH;
+  return WARNA[benih % WARNA.length];
+}
+
+/** Badan dan empat roda sebagai satu geometri, untuk kereta yang tidak bergerak. */
+export function gabungKereta(nama: NamaModel, adegan: THREE.Object3D, lod: 0 | 1): THREE.BufferGeometry {
+  const g = bahagian(adegan);
+  const ekor = lod ? "~1" : "";
+  const [depan, belakang] = DATA[nama].roda;
+  const semua = [
+    g[`badan${ekor}`].clone(),
+    ...(["depan-kiri", "depan-kanan", "belakang-kiri", "belakang-kanan"] as const).map((n) => {
+      const r = n.startsWith("depan") ? depan : belakang;
+      return g[`roda-${n}${ekor}`].clone().translate(n.endsWith("kiri") ? r.x : -r.x, r.y, r.z);
+    }),
+  ];
+  const satu = mergeGeometries(semua);
+  if (!satu) throw new Error(`Geometri ${nama} tidak dapat digabungkan`);
+  for (const x of semua) x.dispose();
+  satu.computeBoundingBox();
+  return satu;
+}
+
+/** InstancedMesh kosong dengan cat dan lampu bagi setiap instans. */
+export function instansKereta(
+  geometri: THREE.BufferGeometry,
+  nama: NamaModel,
+  adegan: THREE.Object3D,
+  s: SeragamKenderaan,
+  muat: number,
+) {
+  const g = geometri.clone();
+  const cat = new THREE.InstancedBufferAttribute(new Float32Array(muat * 3), 3);
+  const isyarat = new THREE.InstancedBufferAttribute(new Float32Array(muat * 2), 2);
+  g.setAttribute("warnaCat", cat);
+  g.setAttribute("isyarat", isyarat);
+  const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: DATA[nama].cat, instans: true });
+  const mesh = new THREE.InstancedMesh(g, bahan, muat);
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.name = `kereta-${nama}`;
+  return { mesh, cat, isyarat };
+}
+
+const LAJUR = 4;
+const NOMBOR = ["WXK 4182", "BQD 731", "VHL 9046", "JTR 2275", "PNA 618", "WD 3907", "BRM 5520", "VCE 84"];
+
+/** Plat nombor semua kereta dalam satu panggilan lukis: atlas lapan nombor rekaan. */
+export function instansPlat(kereta: number) {
+  const kanvas = document.createElement("canvas");
+  [kanvas.width, kanvas.height] = [1024, 512];
+  const c = kanvas.getContext("2d");
+  const baris = NOMBOR.length / 2;
+  NOMBOR.forEach((n, i) => {
+    const plat = teksturPlat(n, false).image as HTMLCanvasElement;
+    c?.drawImage(plat, (i % 2) * 512, Math.floor(i / 2) * (512 / baris), 512, 512 / baris);
+  });
+  const t = new THREE.CanvasTexture(kanvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = LAJUR;
+  const g = new THREE.PlaneGeometry(0.5, 0.11);
+  const petak = new THREE.InstancedBufferAttribute(new Float32Array(kereta * 2 * 2), 2);
+  g.setAttribute("petak", petak);
+  const bahan = new THREE.MeshStandardMaterial({ map: t, roughness: 0.45 });
+  bahan.onBeforeCompile = (p) => {
+    p.vertexShader = `attribute vec2 petak;\n${p.vertexShader}`.replace(
+      "#include <uv_vertex>",
+      `#include <uv_vertex>\nvMapUv = (uv + petak) / vec2(2.0, ${baris.toFixed(1)});`,
+    );
+  };
+  bahan.customProgramCacheKey = () => "plat-instans";
+  const mesh = new THREE.InstancedMesh(g, bahan, kereta * 2);
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.userData.noShadow = true;
+  const m = new THREE.Matrix4();
+  const balik = new THREE.Matrix4().makeRotationY(Math.PI);
+  return {
+    mesh,
+    /** Tambah plat hadapan dan belakang bagi satu kereta. */
+    tambah(nama: NamaModel, matriks: THREE.Matrix4, benih: number) {
+      DATA[nama].plat.forEach((p, i) => {
+        if (!p) return;
+        m.makeTranslation(0, p.y, p.z);
+        if (i) m.multiply(balik);
+        const n = benih % NOMBOR.length;
+        petak.setXY(mesh.count, n % 2, baris - 1 - Math.floor(n / 2));
+        mesh.setMatrixAt(mesh.count++, m.premultiply(matriks));
+      });
+    },
+    kemas() {
+      mesh.instanceMatrix.needsUpdate = petak.needsUpdate = true;
+    },
+    buang() {
+      g.dispose();
+      t.dispose();
+      bahan.dispose();
+    },
+  };
+}

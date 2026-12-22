@@ -1,8 +1,10 @@
+import { Ikon } from "@/components/Ikon";
 import { isBulk } from "@/delivery/bulk";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { useOnline } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
+import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -164,6 +166,26 @@ function ScooterService({ scooter, money }: { scooter: Vehicle; money: number })
   );
 }
 
+/** Dua bar muatan; angkanya sudah tertulis di kepala panel. */
+function Muatan({ usage }: { usage: ReturnType<typeof cargoUsage> }) {
+  const bar = [
+    ["Berat", usage.weight / usage.maxWeight],
+    ["Ruang", usage.volume / usage.maxVolume],
+  ] as const;
+  return (
+    <div className="muatan" aria-hidden="true">
+      {bar.map(([nama, isi]) => (
+        <div key={nama} data-penuh={isi > 0.9 || undefined}>
+          {nama}
+          <span>
+            <span style={{ transform: `scaleX(${Math.min(1, isi || 0)})` }} />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** Sorting desk: scan (simulated), load within cargo limits, then dispatch. */
 export function WarehousePanel() {
   const open = useDeliveryStore((s) => s.session.panelOpen);
@@ -180,8 +202,9 @@ function WarehouseContents() {
   const money = useGameStateStore((s) => s.player?.money ?? 0);
   const zones = useDeliveryStore((s) => s.zones);
   const { scan, load, dispatch, closePanel } = useDeliveryStore.getState();
+  useEsc(closePanel);
 
-  const zoneName = (p: Packet) => zones.find((z) => z.id === session.targets[p.id])?.name ?? "—";
+  const zoneName = (p: Packet) => zones.find((z) => z.id === session.targets[p.id])?.name ?? "Alamat tidak diketahui";
   const usage = cargoUsage(session, cargoLimitsOf(vehicle));
   // Kotak pukal hanya muat dalam van (Pelan 042): tanda "Perlu van" bila kenderaan aktif bukan van.
   const needsVan = (p: Packet) => isBulk(p) && model?.kind !== "van";
@@ -204,7 +227,7 @@ function WarehouseContents() {
       {session.interactionMessage && <p className="wh-panel__msg">{session.interactionMessage}</p>}
 
       {!online && (
-        <nav className="wh-panel__row" aria-label="Bahagian gudang">
+        <nav className="wh-panel__row wh-tab" aria-label="Bahagian gudang">
           <button
             type="button"
             className="wh-btn"
@@ -240,8 +263,9 @@ function WarehouseContents() {
         </nav>
       )}
       {!online && page === "pengedar" && <Dealer />}
-      <div hidden={page !== "sortir"}>
-        <p className="wh-panel__note">Imbas ialah simulasi: ketik untuk mengimbas kod bar.</p>
+      <div className="wh-isihan" hidden={page !== "sortir"}>
+        <Muatan usage={usage} />
+        <p className="wh-panel__note">Imbas setiap parsel, muat ke kenderaan, kemudian bertolak.</p>
 
         <ul className="wh-list">
           {session.inbound.map((p) => (
@@ -259,7 +283,7 @@ function WarehouseContents() {
                 ) : (
                   <button
                     type="button"
-                    className="wh-btn wh-btn--primary"
+                    className="wh-btn wh-btn--terang"
                     disabled={pending || (isPallet(p) && model?.kind !== "lori")}
                     onClick={() => load(p.id, Date.now())}
                   >
@@ -275,7 +299,11 @@ function WarehouseContents() {
               packet={p}
               zoneName={zoneName(p)}
               needsVan={needsVan(p)}
-              action={<span className="wh-row__tag">Dimuat</span>}
+              action={
+                <span className="wh-row__tag wh-row__tag--siap">
+                  <Ikon nama="siap" saiz={16} /> Dimuat
+                </span>
+              }
             />
           ))}
           {session.inbound.length === 0 && session.cargo.length === 0 && (
@@ -285,7 +313,7 @@ function WarehouseContents() {
 
         <button
           type="button"
-          className="wh-btn wh-btn--primary wh-btn--wide"
+          className="wh-btn wh-btn--primary wh-btn--wide wh-bertolak"
           disabled={pending || session.cargo.length === 0}
           onClick={() => dispatch(Date.now())}
         >

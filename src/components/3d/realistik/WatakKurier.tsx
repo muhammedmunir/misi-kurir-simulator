@@ -1,0 +1,99 @@
+import { courierLookOf } from "@/data/courier-look";
+import { assetUrl } from "@/lib/asset-url";
+import { useGLTF } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import type * as THREE from "three";
+import type { CharacterGLB } from "../CharacterGLB";
+import type { Clip } from "../character-style";
+import { playerMutable } from "../player/state";
+import { surfaceLift } from "../surface-lift";
+import { sediaTopi } from "./barang-watak";
+import { Watak } from "./orang";
+import { useSediaShader } from "./sedia-shader";
+import { SERAH, serah } from "./serah";
+
+/** Muatkan setiap fail dengan `useGLTF` berasingan: tatasusunan dicache sebagai satu, jadi klip akan dimuat turun berulang. */
+export const failOrang = (nama: string) => `/aset/orang/${nama}.glb`;
+
+type Prop = Parameters<typeof CharacterGLB>[0];
+
+const permukaan = (x: number, z: number) => surfaceLift(x, z);
+
+/** Model kurier mengikut pilihan pemain; simpanan lama membawa nilai yang sama. */
+function pilihModel({ model, look, dockWorker }: Prop) {
+  if (dockWorker) return { nama: "dok", jantina: "l" as const, warna: undefined };
+  if (model === "receiverF") return { nama: "terima-p1", jantina: "p" as const, warna: undefined };
+  if (model === "receiverM") return { nama: "terima-l1", jantina: "l" as const, warna: undefined };
+  const { model: jenis, color: warna } = courierLookOf(look);
+  const jantina = jenis === "perempuan" ? ("p" as const) : ("l" as const);
+  return { nama: `kurier-${jantina}`, jantina, warna };
+}
+
+/** Pengganti `CharacterGLB` dalam rupa baharu, dengan prop dan urutan bingkai yang sama. */
+export default function WatakKurier(p: Prop) {
+  const { nama, jantina, warna } = pilihModel(p);
+  const orang = useGLTF(assetUrl(failOrang(nama)));
+  const gerak = useGLTF(assetUrl(failOrang(`gerak-${jantina}`)));
+  const topi = useGLTF(assetUrl("/aset/jalan/topi.glb"));
+  sediaTopi(topi.scene);
+  const { noShadow, getOpacity } = p;
+  const root = useRef<THREE.Group>(null);
+  const lutsinar = !!getOpacity;
+  const w = useMemo(
+    () => new Watak(orang.scene, gerak, { warna, lutsinar, tanpaBayang: noShadow }),
+    [orang, gerak, warna, lutsinar, noShadow],
+  );
+  useSediaShader(w.akar);
+  const klip = useRef<Clip>("idle");
+  const selesai = useRef(Number.NEGATIVE_INFINITY);
+  useEffect(() => {
+    w.hidupkan();
+    // Alat ukur gerakan (dev) membaca tulang sebenar.
+    if (import.meta.env.DEV) Object.assign(window, { [`__watak_${p.pickClip?.name ?? p.model}`]: w });
+    return () => w.buang();
+  }, [w, p.pickClip, p.model]);
+  useFrame((_, dt) => {
+    p.beforeAnimate?.();
+    const { clip } = p.pickClip?.() ?? { clip: p.clip ?? "idle" };
+    if (clip === "pickup" && klip.current !== "pickup") w.angkatBarang();
+    const kini = performance.now();
+    if (p.pickClip && !getOpacity) {
+      const berubah = clip !== klip.current;
+      if (berubah && clip === "take") serah.mula = kini;
+      if (berubah && klip.current === "take") {
+        serah.mula = 0;
+        selesai.current = kini;
+        w.tahan = 0.42;
+      } else if (berubah) {
+        w.tahan = 0;
+      }
+    }
+    const sejak = (kini - serah.mula) / 1000;
+    const usai = (kini - selesai.current) / 1000;
+    const memanggil = clip === "take" && sejak < SERAH.ketuk;
+    const melambai = usai > SERAH.lambai && usai < SERAH.lambai + 2.2 && w.laju < 0.3 && clip === "idle";
+    klip.current = clip;
+    const pandu = clip === "drive";
+    const bawa = clip === "carry" || clip === "carryWalk" || clip === "pickup" || clip === "take";
+    w.kemas(p.timeScale === 0 ? 0 : dt, {
+      mod: pandu ? "duduk" : "kaki",
+      aksi: memanggil ? "ketuk" : melambai ? "lambai" : null,
+      bawa,
+      bercakap: memanggil || (clip === "take" && sejak % 6.4 > 3.6) || melambai,
+      senyum: clip === "take" || melambai ? 0.6 : 0.12,
+      tanah: permukaan,
+      pentas: !p.pickClip && !!noShadow,
+    });
+    if (getOpacity) w.kelegapan(getOpacity());
+    w.kananBebas = memanggil;
+    if (root.current) p.afterAnimate?.(root.current, dt);
+    const pegang = pandu || bawa || !!playerMutable.transition;
+    w.siapkanTangan(pegang, pegang && !memanggil);
+  });
+  return (
+    <group ref={root} name={`character-${p.model}`} userData={{ characterModel: p.model, watak: w }}>
+      <primitive object={w.akar} />
+    </group>
+  );
+}

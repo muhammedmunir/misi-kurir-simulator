@@ -1,0 +1,130 @@
+/**
+ * Kemajuan online yang kekal bagi seorang pemain (Pelan O3): watak, wang, XP dan kenderaan. Tiada e-mel, nama sebenar
+ * atau kata laluan disimpan; kunci peranti dan kod pemulihan hanya disimpan sebagai hash. Dipakai oleh Worker dan
+ * pelayan tiruan yang sama.
+ */
+import { STARTING_MONEY } from "@/data/economy";
+import type { RalatKekal } from "@/online/protocol";
+import { ROOM_CODE_ALPHABET } from "@/online/room-code";
+import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
+
+export type Profil = { money: number; xp: number; delivered: number; vehicles: string[]; look?: string };
+export type RekodPemain = Profil & { hash: string; kod?: string; resit?: string[] };
+export type RalatBeli = Exclude<RalatKekal, "tetamu">;
+export type HasilBeli = { ok: true; profil: Profil } | { ok: false; e: RalatBeli };
+/** `resit` unik bagi setiap serahan, supaya kredit yang diulang selepas ralat rangkaian tidak dibayar dua kali. */
+export type Serahan = { resit: string; money: number; xp: number };
+const RESIT_DISIMPAN = 40;
+
+export const PANJANG_KOD = 16;
+
+export function tahapDaripadaXP(xp: number): number {
+  let level = 1;
+  let cost = 100;
+  let baki = xp;
+  while (baki >= cost) {
+    baki -= cost;
+    cost = Math.floor(cost * 1.3);
+    level++;
+  }
+  return level;
+}
+
+/** 16 aksara daripada 31 simbol (kira-kira 79 bit), tanpa aksara yang mudah tertukar. */
+export function buatKod(rawak: (bilangan: number) => Uint8Array): string {
+  let kod = "";
+  // Bait 248 ke atas ditolak supaya setiap simbol sama kerap.
+  while (kod.length < PANJANG_KOD)
+    for (const b of rawak(PANJANG_KOD))
+      if (b < 248 && kod.length < PANJANG_KOD) kod += ROOM_CODE_ALPHABET[b % ROOM_CODE_ALPHABET.length];
+  return kod;
+}
+
+export function kemasKod(input: unknown): string | null {
+  if (typeof input !== "string" || input.length > 64) return null;
+  const kod = input.toUpperCase().replace(/[\s-]/g, "");
+  return kod.length === PANJANG_KOD && [...kod].every((c) => ROOM_CODE_ALPHABET.includes(c)) ? kod : null;
+}
+
+export const paparKod = (kod: string): string => kod.match(/.{4}/g)?.join("-") ?? kod;
+
+export class PemainKekal {
+  constructor(
+    private rekod: RekodPemain | undefined,
+    private readonly simpan: (rekod: RekodPemain) => void,
+  ) {}
+
+  private tulis(baharu: RekodPemain) {
+    this.rekod = baharu;
+    this.simpan(baharu);
+  }
+
+  profil(): Profil | null {
+    if (!this.rekod) return null;
+    const { money, xp, delivered, vehicles, look } = this.rekod;
+    return { money, xp, delivered, vehicles: [...vehicles], ...(look ? { look } : {}) };
+  }
+
+  /** Buka rekod, atau cipta apabila pemain pertama kali masuk. `null` = kunci peranti tidak sepadan. */
+  buka(hash: string, look?: string): Profil | null {
+    const r = this.rekod;
+    if (r && r.hash !== hash) return null;
+    if (!r)
+      this.tulis({
+        hash,
+        money: STARTING_MONEY,
+        xp: 0,
+        delivered: 0,
+        vehicles: [STARTER_VEHICLE_ID],
+        ...(look ? { look } : {}),
+      });
+    // Watak ditetapkan sekali sahaja.
+    else if (look && !r.look) this.tulis({ ...r, look });
+    return this.profil();
+  }
+
+  kredit({ resit, money, xp }: Serahan): void {
+    const r = this.rekod;
+    if (!r || r.resit?.includes(resit)) return;
+    this.tulis({
+      ...r,
+      money: r.money + money,
+      xp: r.xp + xp,
+      delivered: r.delivered + 1,
+      resit: [...(r.resit ?? []), resit].slice(-RESIT_DISIMPAN),
+    });
+  }
+
+  beli(id: string): HasilBeli {
+    const r = this.rekod;
+    const model = modelOf(id);
+    if (!r || !model) return { ok: false, e: "kenderaan" };
+    if (r.vehicles.includes(id)) return { ok: false, e: "sudah-ada" };
+    if (tahapDaripadaXP(r.xp) < (model.minLevel ?? 1)) return { ok: false, e: "tahap" };
+    if (r.money < model.price) return { ok: false, e: "wang" };
+    this.tulis({ ...r, money: r.money - model.price, vehicles: [...r.vehicles, id] });
+    return { ok: true, profil: this.profil() as Profil };
+  }
+
+  /** Simpan hash kod baharu; pulangkan hash kod lama supaya ia dibatalkan. */
+  tetapkanKod(kod: string): string | undefined {
+    const r = this.rekod;
+    if (r) this.tulis({ ...r, kod });
+    return r?.kod;
+  }
+
+  /** Peranti baharu mengambil alih rekod; peranti lama tidak lagi boleh membukanya. */
+  pindah(hash: string): Profil | null {
+    if (this.rekod) this.tulis({ ...this.rekod, hash });
+    return this.profil();
+  }
+}
+
+/** Storan semua pemain, seperti yang dilihat oleh bilik dan laluan pemulihan. */
+export interface StorPemain {
+  buka(id: string, hash: string, look?: string): Promise<Profil | null>;
+  kredit(id: string, serahan: Serahan): Promise<void>;
+  beli(id: string, kenderaan: string): Promise<HasilBeli>;
+  tetapkanKod(id: string, kodHash: string): Promise<void>;
+  pulih(kodHash: string, hash: string): Promise<{ playerId: string; look?: string } | null>;
+}
