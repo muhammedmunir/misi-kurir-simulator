@@ -85,8 +85,8 @@ export function useTrafficStep(count: number) {
         updated = bersama.current(saat, { player: playerState.getPosition(), pedestrians: livePeds.current });
       } else {
         // Kereta berjadual tidak membawa laju jelajah; selepas keluar bilik, trafik solo bermula semula.
-      if (bersama.current && !parked.size) list = initial;
-      bersama.current = null;
+        if (bersama.current && !parked.size) list = initial;
+        bersama.current = null;
         updated = updateNPCTraffic(list, Math.min(delta, 0.05), {
           player: playerState.getPosition(),
           parked,
@@ -105,7 +105,7 @@ export function useTrafficStep(count: number) {
       }
       return { before: list, now: updated };
     },
-    [count],
+    [count, initial],
   );
   return { initial, step };
 }
