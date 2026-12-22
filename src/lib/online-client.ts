@@ -7,12 +7,15 @@ import {
   type ActMessage,
   type BoardEntry,
   type ErrorCode,
+  type KekalMessage,
   PROTOCOL_VERSION,
   type Parcel,
   type ResultMessage,
   type RoomPlayer,
   type ServerMessage,
   errorText,
+  isPlayerId,
+  teksRalatKekal,
 } from "@/online/protocol";
 import { reconnectDelay } from "@/online/reconnect";
 import { normaliseRoomCode } from "@/online/room-code";
@@ -20,7 +23,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { create } from "zustand";
-import { onlineIdentity } from "./online-identity";
+import { adoptIdentity, createSecret, onlineIdentity } from "./online-identity";
 import { padamJam, terimaJam } from "./online-jam";
 import { receiveSnapshot, remoteTracks } from "./online-remotes";
 import { returnToOnlineLobby, useOnlineWorld } from "./online-world";
@@ -37,6 +40,12 @@ type OnlineState = {
   wallet: { money: number; xp: number } | null;
   pending: "load" | "deliver" | null;
   reconnecting: boolean;
+  /** Rekod kekal pada pelayan; `null` pada pelayan yang belum menyokongnya, dan semua kenderaan terbuka. */
+  profil: { vehicles: string[]; look?: string } | null;
+  /** Kod pemulihan yang baru dijana; ditunjukkan sekali. */
+  kod: string | null;
+  /** Ralat pembelian atau kod di dalam lobi. Tidak memutuskan sambungan. */
+  notis: string | null;
 };
 const initial: OnlineState = {
   status: "luar",
@@ -50,6 +59,9 @@ const initial: OnlineState = {
   wallet: null,
   pending: null,
   reconnecting: false,
+  profil: null,
+  kod: null,
+  notis: null,
 };
 const networkError = "Tidak dapat menyambung ke pelayan online.";
 export const useOnline = create<OnlineState>(() => initial);
@@ -89,6 +101,15 @@ export function sendOnlineAct(message: ActMessage, receive?: (result: ResultMess
     action = { a: message.a, id: message.id, receive };
     useOnline.setState({ pending: message.a });
   }
+  return true;
+}
+
+/** Beli kenderaan atau minta kod pemulihan. Jawapan tiba sebagai `profil`, `kod` atau `tolak`. */
+export function mintaKekal(message: KekalMessage): boolean {
+  const { status, reconnecting, profil } = useOnline.getState();
+  if (status !== "dalam-bilik" || reconnecting || !profil || socket?.readyState !== WebSocket.OPEN) return false;
+  useOnline.setState({ notis: null });
+  socket.send(JSON.stringify(message));
   return true;
 }
 
@@ -147,15 +168,42 @@ function start(): AbortController {
   return active;
 }
 
-export async function createRoom(name: string, look?: string) {
+export const createRoom = (name: string, look?: string) => mintaBilik("/bilik", name, look);
+/** Bilik awam yang masih ada tempat, atau bilik awam baharu. */
+export const joinPublic = (name: string, look?: string) => mintaBilik("/awam", name, look);
+
+/** Pindahkan rekod pemilik kod ke peranti ini. Pulangkan mesej ralat, atau `null` apabila berjaya. */
+export async function pulihKemajuan(kod: string): Promise<{ look?: string } | { ralat: string }> {
+  const secret = createSecret();
+  try {
+    const response = await fetch(onlineEndpoint("/pemain/pulih"), {
+      method: "POST",
+      body: JSON.stringify({ kod, secret }),
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (response.status === 429) return { ralat: errorText("kadar") };
+    if (response.status === 404) return { ralat: "Kod pemulihan tidak ditemui. Semak semula 16 aksara itu." };
+    if (!response.ok) return { ralat: errorText("pelayan") };
+    const { playerId, look } = (await response.json()) as { playerId?: unknown; look?: unknown };
+    if (!isPlayerId(playerId)) return { ralat: networkError };
+    adoptIdentity({ playerId, secret });
+    return typeof look === "string" && isLookCode(look) ? { look } : {};
+  } catch {
+    return { ralat: networkError };
+  }
+}
+
+async function mintaBilik(laluan: "/bilik" | "/awam", name: string, look?: string) {
   const active = start();
   try {
-    const response = await fetch(onlineEndpoint("/bilik"), { method: "POST", signal: active.signal });
+    const response = await fetch(onlineEndpoint(laluan), { method: "POST", signal: active.signal });
     if (response.status === 429) {
       const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
       return fail(active, errorText(body?.code === "kadar" ? "kadar" : "pelayan"));
     }
     if (response.status >= 500) return fail(active, errorText("pelayan"));
+    if (response.status === 404 && laluan === "/awam")
+      return fail(active, "Bandar awam belum dibuka pada pelayan ini. Cipta bilik atau guna kod kawan.");
     if (!response.ok) throw new Error(networkError);
     const { code } = (await response.json()) as { code?: unknown };
     if (typeof code !== "string" || normaliseRoomCode(code) !== code) throw new Error(networkError);
@@ -241,7 +289,14 @@ function connect(active: AbortController, code: string, name: string, look?: str
       if (!current()) return;
       try {
         ws.send(
-          JSON.stringify({ t: "hello", v: PROTOCOL_VERSION, ...identity, name, ...(isLookCode(look) ? { look } : {}) }),
+          JSON.stringify({
+            t: "hello",
+            v: PROTOCOL_VERSION,
+            ...identity,
+            name,
+            ...(isLookCode(look) ? { look } : {}),
+            kekal: true,
+          }),
         );
       } catch {
         disconnected();
@@ -297,6 +352,17 @@ function connect(active: AbortController, code: string, name: string, look?: str
               wallet: own ? { money: own[2], xp: message.xp?.[message.p.indexOf(own)] ?? wallet?.xp ?? 0 } : wallet,
             };
           });
+        } else if (message.t === "profil") {
+          const { money, xp, vehicles, look: tetap } = message;
+          useOnline.setState(({ profil }) => ({
+            wallet: { money, xp },
+            profil: { vehicles, look: tetap ?? profil?.look },
+            notis: null,
+          }));
+        } else if (message.t === "kod") {
+          useOnline.setState({ kod: message.kod });
+        } else if (message.t === "tolak") {
+          useOnline.setState({ notis: teksRalatKekal(message.e) });
         } else if (message.t === "result") {
           receiveResult(message);
         } else if (message.t === "snap" && useOnlineWorld.getState().active) {

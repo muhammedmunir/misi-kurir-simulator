@@ -197,3 +197,76 @@
 .online-lobby__primary + button {
   margin-top: 8px;
 }
+
+/* Kemajuan kekal: dompet, jualan dan kod pemulihan. */
+.online-lobby h2 {
+  margin: 1.5rem 0 0.5rem;
+  font: 700 1.25rem / 1.2 var(--font-display);
+}
+
+.online-lobby__dompet {
+  margin: 1.25rem 0 0;
+  font-size: 1.0625rem;
+}
+
+.online-lobby__jualan ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.online-lobby__jualan li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.online-lobby__jualan li:has(img) {
+  grid-template-columns: 76px minmax(0, 1fr) auto;
+}
+
+.online-lobby__jualan img {
+  grid-row: 1 / 3;
+  width: 76px;
+  height: 48px;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+  background: #c4ccc6;
+}
+
+.online-lobby__jualan button {
+  grid-row: 1 / 3;
+  grid-column: -2;
+}
+
+.online-lobby__harga {
+  color: var(--color-text-muted);
+  font-size: 0.9375rem;
+}
+
+.online-lobby__kod p,
+.online-lobby__pulih p {
+  margin: 0.5rem 0;
+  color: var(--color-text-muted);
+}
+
+.online-lobby__kod code {
+  display: block;
+  font: 700 1.375rem / 1.3 var(--font-display);
+  letter-spacing: 0.08em;
+}
+
+.online-lobby__pulih {
+  margin: 0 0 1rem;
+}
+
+.online-lobby__pulih summary {
+  min-height: 44px;
+  padding: 0.625rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}

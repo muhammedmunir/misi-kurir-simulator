@@ -28,6 +28,19 @@ export function onlineIdentity(storage?: Storage): Identity {
   }
 }
 
+/** Ambil alih identiti yang dipulihkan. `false` apabila pelayar menyekat storan; identiti kekal untuk sesi ini. */
+export function adoptIdentity(identity: Identity, storage?: Storage): boolean {
+  temporaryIdentity = identity;
+  try {
+    (storage ?? localStorage).setItem(ONLINE_ID_KEY, JSON.stringify(identity));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const createSecret = (): string => hex(crypto.getRandomValues(new Uint8Array(16)));
+
 function createIdentity(): Identity {
-  return { playerId: crypto.randomUUID(), secret: hex(crypto.getRandomValues(new Uint8Array(16))) };
+  return { playerId: crypto.randomUUID(), secret: createSecret() };
 }

@@ -1,6 +1,5 @@
 import { courierLookOf, isLookCode, lookCode } from "@/data/courier-look";
-import { assetUrl } from "@/lib/asset-url";
-import { createRoom, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
+import { createRoom, joinPublic, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { MAX_ROOM_PLAYERS, cleanName, errorText } from "@/online/protocol";
@@ -10,8 +9,8 @@ import { Scene } from "@/types/scene";
 import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
-import { RUPA_BAHARU } from "./3d/rupa";
 import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
+import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan";
 import "./online-lobby.css";
 
 const nameKey = "mks-online-nama";
@@ -21,7 +20,7 @@ const lockKey = "mks-online-look-kekal";
 
 export function OnlineLobby() {
   const navigate = useSceneStore((state) => state.navigate);
-  const { status, code, players, you, error, board, reconnecting } = useOnline();
+  const { status, code, players, you, error, board, reconnecting, profil } = useOnline();
   const [name, setName] = useState(() => {
     try {
       return localStorage.getItem(nameKey) ?? "";
@@ -45,7 +44,11 @@ export function OnlineLobby() {
       return false;
     }
   });
-  const [vehicleId, setVehicleId] = useState(SCOOTER_ID);
+  const [pilihan, setVehicleId] = useState(SCOOTER_ID);
+  const milik = profil ? VEHICLE_CATALOG.filter(({ id }) => profil.vehicles.includes(id)) : VEHICLE_CATALOG;
+  // Pilihan yang belum dimiliki digantikan dengan kenderaan terbaik pemain.
+  const vehicleId = milik.some(({ id }) => id === pilihan) ? pilihan : (milik[milik.length - 1]?.id ?? SCOOTER_ID);
+  const watakTetap = profil?.look;
   const [roomCode, setRoomCode] = useState("");
   const [validation, setValidation] = useState<{ field: "name" | "code"; text: string }>();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -80,7 +83,13 @@ export function OnlineLobby() {
     }
   }, [inside, supportsLook, look]);
 
-  function submit(join: boolean) {
+  // Pelayan menyimpan watak yang pertama; peranti yang dipulihkan mengikutnya.
+  useEffect(() => {
+    if (watakTetap) setLook(watakTetap);
+  }, [watakTetap]);
+
+  function submit(cara: "cipta" | "sertai" | "awam") {
+    const join = cara === "sertai";
     if (connecting) return;
     useOnline.setState({ error: null });
     const cleaned = cleanName(name);
@@ -97,7 +106,7 @@ export function OnlineLobby() {
     }
     setValidation(undefined);
     if (join && normalized) joinRoom(normalized, cleaned, supportsLook ? look : undefined);
-    else void createRoom(cleaned, supportsLook ? look : undefined);
+    else void (cara === "awam" ? joinPublic : createRoom)(cleaned, supportsLook ? look : undefined);
   }
 
   async function copyCode() {
@@ -149,7 +158,7 @@ export function OnlineLobby() {
             <fieldset className="online-lobby__vehicles" role="radiogroup" aria-labelledby="online-vehicle-label">
               <legend id="online-vehicle-label">Kenderaan</legend>
               <div>
-                {VEHICLE_CATALOG.map(({ id, name }) => (
+                {milik.map(({ id, name }) => (
                   <label key={id}>
                     <input
                       type="radio"
@@ -158,15 +167,7 @@ export function OnlineLobby() {
                       checked={vehicleId === id}
                       onChange={() => setVehicleId(id)}
                     />
-                    {RUPA_BAHARU && (
-                      <img
-                        src={assetUrl(`aset/kenderaan/kad/${id}.webp`)}
-                        width={320}
-                        height={200}
-                        loading="lazy"
-                        alt=""
-                      />
-                    )}
+                    <GambarKenderaan id={id} />
                     <span>{name}</span>
                   </label>
                 ))}
@@ -187,6 +188,7 @@ export function OnlineLobby() {
             <button type="button" onClick={leaveRoom}>
               Keluar bilik
             </button>
+            <KemajuanOnline onBeli={setVehicleId} />
           </>
         ) : (
           <>
@@ -194,7 +196,7 @@ export function OnlineLobby() {
               method="post"
               onSubmit={(event) => {
                 event.preventDefault();
-                submit(true);
+                submit("sertai");
               }}
             >
               <label htmlFor="online-name">Nama samaran</label>
@@ -235,8 +237,12 @@ export function OnlineLobby() {
                 type="button"
                 className="online-lobby__primary"
                 disabled={connecting}
-                onClick={() => submit(false)}
+                onClick={() => submit("awam")}
               >
+                Masuk bandar awam
+              </button>
+              <h2 className="online-lobby__kawan">Main dengan kawan</h2>
+              <button type="button" disabled={connecting} onClick={() => submit("cipta")}>
                 Cipta bilik
               </button>
               <div className="online-lobby__join">
@@ -266,6 +272,20 @@ export function OnlineLobby() {
               </div>
             </form>
             {connecting && <output>Menyambung ke pelayan online…</output>}
+            <PulihKemajuan
+              tidakAktif={connecting}
+              onPulih={(pulihan) => {
+                if (!pulihan) return;
+                setLook(pulihan);
+                setLocked(true);
+                try {
+                  localStorage.setItem(lookKey, pulihan);
+                  localStorage.setItem(lockKey, "1");
+                } catch {
+                  // Pelayan masih menetapkan watak yang sama semasa masuk bilik.
+                }
+              }}
+            />
             <button
               type="button"
               onClick={() => {
