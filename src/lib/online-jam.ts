@@ -18,6 +18,11 @@ export function minitBersama(): number | null {
   return jam && minitBilik(jam, performance.now());
 }
 
+/** Masa pelayan dalam saat, untuk benda yang mesti kelihatan sama pada semua peranti. */
+export function saatBersama(): number | null {
+  return jam && (jam.pelayan + performance.now() - jam.lokal) / 1000;
+}
+
 /** Minit yang perlu ditambah pada jam dunia bagi satu detik. */
 export function langkahJam(sekarang: number, saat: number): number {
   const sasaran = minitBersama();

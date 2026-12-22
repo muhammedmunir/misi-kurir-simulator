@@ -1,6 +1,6 @@
 # Pelan Online: satu bandar yang sama untuk semua pemain
 
-Status: rancangan. Dibina selepas R6. Tiada kod ditulis lagi.
+Status: O1 dan O2 (trafik) ditulis pada cabang `online-bandar`, belum diuji dalam pelayar. O3 hingga O5 menunggu keputusan pemilik.
 
 ## Masalah sekarang
 
@@ -22,7 +22,8 @@ Setiap langkah berdiri sendiri, dengan kontrak dan gate sendiri.
 
 ### O2: trafik dan orang yang sama
 
-- Laluan setiap kereta dan pejalan kaki dibina daripada benih tetap, dan kedudukannya daripada masa pelayan.
+- Laluan setiap kereta dibina daripada jadual tetap, dan kedudukannya daripada masa pelayan. Lampu isyarat memakai masa yang sama.
+- Pejalan kaki kekal tempatan buat masa ini: mereka dicipta di sekeliling setiap pemain, bukan pada laluan tetap.
 - Kereta masih berhenti untuk pemain di hadapannya. Selepas laluan lapang, ia mengejar jadualnya perlahan-lahan, jadi
   perbezaan antara skrin kecil dan sementara.
 - Pelayan tidak menghantar kedudukan trafik. Menghantarnya akan menghabiskan kuota 100,000 permintaan sehari.

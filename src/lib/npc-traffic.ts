@@ -14,9 +14,9 @@ export const STOP_SECONDS = 1.5;
 /** Jarak minimum pusat-ke-pusat ke kereta atau pemain di hadapan (m); kereta 4–4.8 m (Pelan 025). */
 export const FOLLOW_GAP = 7;
 /** Had pecutan (m/s²). */
-const ACCEL = 4;
+export const ACCEL = 4;
 /** Had brek (m/s²). */
-const BRAKE = 9;
+export const BRAKE = 9;
 
 export interface NPCTrafficVehicle {
   id: string;
@@ -80,6 +80,38 @@ function setAxisPos(v: NPCTrafficVehicle, value: number): void {
   else v.position.x = value;
 }
 
+/** Jarak bebas (m) ke pemain atau pejalan kaki di hadapan; `pemain` benar apabila pemain menghalang rapat. */
+export function jarakKeOrang(
+  v: NPCTrafficVehicle,
+  ctx?: { player?: { x: number; z: number }; pedestrians?: readonly { x: number; z: number; fade?: number }[] },
+): { bebas: number; pemain: boolean } {
+  const dir = v.direction;
+  const s = axisPos(v);
+  let bebas = Number.POSITIVE_INFINITY;
+  let pemain = false;
+  const player = ctx?.player;
+  if (player) {
+    const lateral = v.roadAxis === "z" ? Math.abs(player.x - v.position.x) : Math.abs(player.z - v.position.z);
+    const ahead = v.roadAxis === "z" ? dir * (player.z - s) : dir * (player.x - s);
+    if (lateral < 2 && ahead >= 0 && ahead <= 25) {
+      pemain = ahead <= FOLLOW_GAP + 0.1;
+      bebas = ahead - FOLLOW_GAP;
+    }
+  }
+  // Pelan 054a: pejalan kaki di atas jalan di hadapan kereta memberi laluan —
+  // kereta berhenti 3.6 m sebelum orang itu, melalui pengiraan jarak bebas yang sama.
+  // "Di atas jalan" diukur dari garis tengah jalan kereta (roadValue), bukan
+  // dari lorong kereta: orang di kaki lima (≥ 4.8 m) tidak menghalang.
+  for (const ped of ctx?.pedestrians ?? []) {
+    if ((ped.fade ?? 1) <= 0) continue;
+    const fromRoadCentre = v.roadAxis === "z" ? Math.abs(ped.x - v.roadValue) : Math.abs(ped.z - v.roadValue);
+    if (fromRoadCentre >= 4.8) continue;
+    const ahead = v.roadAxis === "z" ? dir * (ped.z - s) : dir * (ped.x - s);
+    if (ahead >= 1.2) bebas = Math.min(bebas, ahead - 3.6);
+  }
+  return { bebas, pemain };
+}
+
 /**
  * Majukan trafik NPC: berhenti di garis simpang, mengekori kereta di hadapan,
  * berhenti untuk pemain dalam lorong, dan laju berubah beransur.
@@ -117,32 +149,9 @@ export function updateNPCTraffic(
       if (ahead > 0) free = Math.min(free, ahead - FOLLOW_GAP);
     }
 
-    v.blocked = 0;
-    const player = ctx?.player;
-    if (player) {
-      const lateral = v.roadAxis === "z" ? Math.abs(player.x - v.position.x) : Math.abs(player.z - v.position.z);
-      const ahead = v.roadAxis === "z" ? dir * (player.z - s) : dir * (player.x - s);
-      if (lateral < 2 && ahead >= 0 && ahead <= 25) {
-        if (ahead <= FOLLOW_GAP + 0.1 && v.speed < 0.2) v.blocked = (src.blocked ?? 0) + delta;
-        free = Math.min(free, ahead - FOLLOW_GAP);
-      }
-    }
-
-    // Pelan 054a: pejalan kaki di atas jalan di hadapan kereta memberi laluan —
-    // kereta berhenti 3.6 m sebelum orang itu, melalui pengiraan `free` sedia ada.
-    // "Di atas jalan" diukur dari garis tengah jalan kereta (roadValue), bukan
-    // dari lorong kereta: orang di kaki lima (≥ 4.8 m) tidak menghalang.
-    const peds = ctx?.pedestrians;
-    if (peds) {
-      for (const ped of peds) {
-        if ((ped.fade ?? 1) <= 0) continue;
-        const fromRoadCentre = v.roadAxis === "z" ? Math.abs(ped.x - v.roadValue) : Math.abs(ped.z - v.roadValue);
-        if (fromRoadCentre >= 4.8) continue;
-        const ahead = v.roadAxis === "z" ? dir * (ped.z - s) : dir * (ped.x - s);
-        if (ahead < 1.2) continue;
-        free = Math.min(free, ahead - 3.6);
-      }
-    }
+    const orang = jarakKeOrang(v, ctx);
+    v.blocked = orang.pemain && v.speed < 0.2 ? (src.blocked ?? 0) + delta : 0;
+    free = Math.min(free, orang.bebas);
 
     // Garis simpang hadapan (pusat = gandaan 40 dalam julat -120…120).
     // Skip simpang yang kereta sudah berhenti di situ (lastStop) supaya
