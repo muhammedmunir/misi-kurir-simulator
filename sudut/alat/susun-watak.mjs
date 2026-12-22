@@ -297,6 +297,152 @@ function sikuKeDepan(o, s, dalam) {
   x.updateMatrixWorld(true);
 }
 
+/** Lengkung berkala melalui titik [fasa, nilai] (Hermite dengan kecerunan Catmull-Rom). */
+function lengkung(titik) {
+  const n = titik.length;
+  const di = (i) => {
+    const k = Math.floor(i / n);
+    const [p, v] = titik[i - k * n];
+    return [p + k, v];
+  };
+  const cerun = (i) => (di(i + 1)[1] - di(i - 1)[1]) / (di(i + 1)[0] - di(i - 1)[0]);
+  return (fasa) => {
+    const p = fasa - Math.floor(fasa);
+    let i = n - 1;
+    while (i > 0 && titik[i][0] > p) i--;
+    const [[p0, v0], [p1, v1]] = [di(i), di(i + 1)];
+    const h = p1 - p0;
+    const t = (p - p0) / h;
+    const [t2, t3] = [t * t, t * t * t];
+    return (
+      (2 * t3 - 3 * t2 + 1) * v0 +
+      (t3 - 2 * t2 + t) * h * cerun(i) +
+      (3 * t2 - 2 * t3) * v1 +
+      (t3 - t2) * h * cerun(i + 1)
+    );
+  };
+}
+
+/**
+ * Kaki pelari mengikut lengkung sendi larian santai manusia, dalam darjah; fasa 0 ialah tapak menyentuh tanah.
+ * Klip sumber berlari dengan lutut 52° hingga 73° semasa memijak, tumit terangkat dan betis tergantung di belakang.
+ */
+const LARIAN = {
+  tempoh: 0.74,
+  /** Pecahan kitaran sebelah kaki memijak. */
+  pijak: 0.3,
+  /** Jarak satu kitaran (m) bagi kaki sepanjang 0.85 m. */
+  langkah: 3.05,
+  lambung: 0.017,
+  /** Pinggul direndahkan supaya lutut tidak terkunci lurus semasa mendarat dan menolak (m). */
+  rendah: 0.012,
+  paha: lengkung([
+    [0, 28],
+    [0.07, 25],
+    [0.13, 17],
+    [0.2, 0],
+    [0.25, -12],
+    [0.3, -21],
+    [0.36, -23],
+    [0.45, -6],
+    [0.55, 19],
+    [0.65, 39],
+    [0.74, 47],
+    [0.82, 45],
+    [0.92, 34],
+  ]),
+  lutut: lengkung([
+    [0, 16],
+    [0.06, 34],
+    [0.13, 46],
+    [0.2, 35],
+    [0.25, 25],
+    [0.3, 20],
+    [0.36, 36],
+    [0.43, 64],
+    [0.5, 88],
+    [0.57, 99],
+    [0.65, 94],
+    [0.75, 70],
+    [0.85, 38],
+    [0.93, 18],
+  ]),
+  /** Tapak berbanding rata: positif bermakna jari terangkat. */
+  tapak: lengkung([
+    [0, 7],
+    [0.045, 0],
+    [0.09, 0],
+    [0.15, -2],
+    [0.2, -13],
+    [0.25, -34],
+    [0.29, -54],
+    [0.35, -72],
+    [0.42, -84],
+    [0.5, -84],
+    [0.57, -72],
+    [0.65, -46],
+    [0.75, -14],
+    [0.85, 6],
+    [0.93, 13],
+  ]),
+};
+
+/** Sasaran kaki kiri (`s` = 1) atau kanan pada fasa larian; ketinggian pinggul sudah termasuk lambungan. */
+function langkahLari(kedudukan) {
+  const v = (n) => kedudukan.get(n);
+  const [l1, l2] = [v("hip1").distanceTo(v("knee1")), v("knee1").distanceTo(v("ankle1"))];
+  const hujung = v("toe1").clone().sub(v("ankle1"));
+  const rad = T.MathUtils.degToRad;
+  const langkah = (LARIAN.langkah * (l1 + l2)) / 0.85;
+  const putarTapak = (p) =>
+    new T.Vector3(0, hujung.y, hujung.z).applyAxisAngle(new T.Vector3(1, 0, 0), -rad(LARIAN.tapak(p)));
+  const fk = (p) => {
+    const paha = rad(LARIAN.paha(p));
+    const betis = paha - rad(LARIAN.lutut(p));
+    return { z: l1 * Math.sin(paha) + l2 * Math.sin(betis), y: -l1 * Math.cos(paha) - l2 * Math.cos(betis) };
+  };
+  // Pinggul paling rendah di tengah pijakan dan paling tinggi semasa kedua-dua kaki di udara.
+  const TENGAH = 0.13;
+  const tinggi = (p) =>
+    v("ankle1").y - fk(TENGAH).y - LARIAN.rendah + LARIAN.lambung * (1 - Math.cos(4 * Math.PI * (p - TENGAH)));
+  const zTengah = fk(TENGAH).z + putarTapak(TENGAH).z;
+  /** Tapak yang memijak bergerak lurus ke belakang; tumit menyentuh dahulu, kemudian badan berguling di atas jari. */
+  const pijak = (p) => {
+    const t = putarTapak(p);
+    const jari = zTengah - langkah * (p - TENGAH);
+    if (LARIAN.tapak(p) > 0) return { z: jari - hujung.z, y: v("ankle1").y };
+    return { z: jari - t.z, y: v("toe1").y - t.y };
+  };
+  const beza = (p) => {
+    const [a, b] = [pijak(p), fk(p)];
+    return { z: a.z - b.z, y: a.y - b.y - tinggi(p) };
+  };
+  const [lepas, sentuh] = [beza(LARIAN.pijak), beza(0)];
+  return {
+    langkah,
+    tinggi,
+    beza: [lepas, sentuh],
+    sasar(fasa) {
+      const p = fasa - Math.floor(fasa);
+      if (p <= LARIAN.pijak) return pijak(p);
+      const { z, y } = fk(p);
+      const t = T.MathUtils.smootherstep(p, 0.55, 1);
+      const u = 1 - T.MathUtils.smootherstep(p, LARIAN.pijak, 0.6);
+      return { z: z + lepas.z * u + sentuh.z * t, y: y + tinggi(p) + lepas.y * u + sentuh.y * t };
+    },
+    putar: (p, s) =>
+      new T.Quaternion()
+        .setFromAxisAngle(new T.Vector3(0, 1, 0), s * rad(5))
+        .multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -rad(LARIAN.tapak(p)))),
+    /** Jari kekal rata di tanah semasa tumit terangkat. */
+    jari: (p) => {
+      const x = p - Math.floor(p);
+      const t = x < LARIAN.pijak ? 1 : 1 - T.MathUtils.smoothstep(x, LARIAN.pijak, LARIAN.pijak + 0.1);
+      return new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), rad(Math.min(0, LARIAN.tapak(x)) * 0.6 * t));
+    },
+  };
+}
+
 // nama: [sumber, klip, pilihan]; `rentang` memanjangkan langkah, `mula` membuang permulaan (s), `had` memendekkan gelung panjang (s),
 // `lutut` had arah lutut ke luar (darjah), `angkat` menaikkan pinggul (m) supaya kaki tidak mencangkung,
 // `luas` merenggangkan tapak kaki (m),
@@ -314,11 +460,7 @@ const KLIP = (j) => ({
   mesej: ["rb", "phone_text", { had: 12 }],
   minum: ["rb", "drink", { had: 12 }],
   ketuk: ["rb", "knock_door", { mula: j === "l" ? 2.45 : 0, had: 3.4 }],
-  lari: [
-    "ual1",
-    "Jog_Fwd_Loop",
-    { rentang: 0.7, lambung: 0.55, tegak: 0.3, rapat: 0.3, lutut: [6, 11], angkat: 0.035, luas: 0.014 },
-  ],
+  lari: ["ual1", "Jog_Fwd_Loop", { pelari: true, tegak: 0.3, rapat: 0.3, lutut: [6, 11], luas: 0.02 }],
   silang: ["ual2", "Idle_FoldArms_Loop"],
 });
 
@@ -354,6 +496,22 @@ function klip(j) {
     if (!a) throw Error(`${asal} tiada`);
     const k = sampel(g, r, a);
     let { n, tempoh } = k;
+    const pelari = pil.pelari ? langkahLari(sasaran) : null;
+    if (pelari) {
+      // Badan dan lengan klip asal disampel semula pada tempoh larian sebenar.
+      const m = 31;
+      const ambil = (senarai, campur) =>
+        Array.from({ length: m }, (_, f) => {
+          const x = (f / (m - 1)) * (n - 1);
+          const i = Math.min(n - 2, Math.floor(x));
+          return campur(senarai[i].clone(), senarai[i + 1], x - i);
+        });
+      const asalN = n;
+      for (const b of Object.keys(k.q)) k.q[b] = ambil(k.q[b], (x, y, t) => x.slerp(y, t));
+      for (const b of ["pinggul", "punca"]) if (k[b]?.length === asalN) k[b] = ambil(k[b], (x, y, t) => x.lerp(y, t));
+      n = m;
+      tempoh = LARIAN.tempoh;
+    }
     const nisbah = kaki(sasaran) / kaki(r.kedudukan);
     // Anjakan akar dibuang; kelajuannya disimpan supaya permainan boleh memadankan langkah
     const jalan = (f) => (sum === "rb" ? k.pinggul[f] : k.punca[f]);
@@ -386,6 +544,22 @@ function klip(j) {
         }),
       );
     }
+    if (pelari) {
+      const tinggiPinggul = sasaran.get("pelvis").y - sasaran.get("hip1").y;
+      for (let f = 0; f < n; f++) {
+        const p = f / (n - 1);
+        gerak[f].y = pelari.tinggi(p) + tinggiPinggul;
+        gerak[f].z = pinggulBaru.z;
+        for (const [i, s] of [1, -1].entries()) {
+          const t = pelari.sasar(p + i / 2);
+          kakiSasar[f][i].set(
+            s * (Math.abs(sasaran.get("hip1").x) + (pil.luas ?? 0)),
+            t.y,
+            sasaran.get("hip1").z + t.z,
+          );
+        }
+      }
+    }
     // Lambungan badan dikurangkan sekitar purata; kaki kekal pada laluannya melalui IK
     const purataY = gerak.reduce((t, v) => t + v.y, 0) / n;
     if (pil.lambung) for (const v of gerak) v.y = purataY + (v.y - purataY) * pil.lambung;
@@ -401,7 +575,7 @@ function klip(j) {
       o.pelvis.position.y -= turun;
       o.pelvis.updateMatrixWorld(true);
     };
-    if (bergerak || sum !== "rb") {
+    if (!pelari && (bergerak || sum !== "rb")) {
       const panjang = sasaran.get("hip1").y - sasaran.get("ankle1").y;
       for (let f = 0; f < n; f++) {
         pose(f, 0);
@@ -429,7 +603,15 @@ function klip(j) {
     for (let f = 0; f < n; f++) {
       pose(f, lebih);
       if (bergerak || sum !== "rb")
-        for (const [i, s] of [1, -1].entries()) ikKaki(o, s, kakiSasar[f][i], pil.lutut ?? [0, 8]);
+        for (const [i, s] of [1, -1].entries()) {
+          ikKaki(o, s, kakiSasar[f][i], pil.lutut ?? [0, 8]);
+          if (!pelari) continue;
+          const p = f / (n - 1) + i / 2;
+          const induk = o[`knee${s}`].getWorldQuaternion(new T.Quaternion()).invert();
+          o[`ankle${s}`].quaternion.copy(induk.multiply(pelari.putar(p, s)));
+          o[`toe${s}`].quaternion.copy(pelari.jari(p));
+          o[`ankle${s}`].updateMatrixWorld(true);
+        }
       for (const [i, s] of [1, -1].entries()) {
         if (pil.rapat)
           betulLengan(o, s, ({ luar, ayun }) => ({ ayun: ayun * 0.8, luar: 0.12 + (luar - 0.12) * pil.rapat }));
@@ -483,7 +665,7 @@ function klip(j) {
       p.akses(Float32Array.from(gerak.slice(0, n).flatMap((v) => v.toArray())), "VEC3"),
     );
     for (const [b, senarai] of Object.entries(q)) {
-      if (!k.q[b] && !/hip|knee|ankle/.test(b)) continue;
+      if (!k.q[b] && !(pelari ? /hip|knee|ankle|toe/ : /hip|knee|ankle/).test(b)) continue;
       const v = senarai.slice(0, n);
       for (let f = 1; f < n; f++) if (v[f].dot(v[f - 1]) < 0) v[f].set(-v[f].x, -v[f].y, -v[f].z, -v[f].w);
       const diam = v.every((x) => Math.abs(x.dot(v[0])) > 0.999998);
@@ -493,7 +675,7 @@ function klip(j) {
       );
       trek(b, "rotation", diam ? tetap : masa, p.akses(isi, "VEC4", { normalized: true }));
     }
-    const laju = bergerak && maju ? (maju * nisbah * rentang) / tempoh : 0;
+    const laju = bergerak && maju ? (pelari?.langkah ?? maju * nisbah * rentang) / tempoh : 0;
     // Fasa apabila kaki kiri paling hadapan, supaya jalan dan lari boleh dicampur seiring
     let fasa = 0;
     if (bergerak)

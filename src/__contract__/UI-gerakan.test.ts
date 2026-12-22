@@ -13,6 +13,10 @@ import { bacaGlb } from "../../sudut/alat/rangka.mjs";
 const SAMPEL = 24;
 
 interface Langkah {
+  /** Bengkok lutut, condong betis ke belakang dan tinggi jari bagi kaki kiri dan kanan. */
+  bengkok: number[];
+  betis: number[];
+  jari: number[];
   jarakLutut: number;
   arahLutut: number[];
   jarakTapak: number;
@@ -56,7 +60,15 @@ function kitaran(jantina: "l" | "p", klip: string): Langkah[] {
     }
     cari("pelvis").updateWorldMatrix(true, true);
     const di = (n: string) => cari(n).getWorldPosition(new Vector3());
+    const sisi = <T>(f: (s: number) => T) => [1, -1].map(f);
+    const antara = (a: string, b: string) => di(b).sub(di(a));
     return {
+      bengkok: sisi((s) => MathUtils.radToDeg(antara(`hip${s}`, `knee${s}`).angleTo(antara(`knee${s}`, `ankle${s}`)))),
+      betis: sisi((s) => {
+        const v = antara(`knee${s}`, `ankle${s}`);
+        return MathUtils.radToDeg(Math.atan2(-v.z, -v.y));
+      }),
+      jari: sisi((s) => di(`toe${s}`).y),
       jarakLutut: di("knee1").x - di("knee-1").x,
       jarakTapak: di("ankle1").x - di("ankle-1").x,
       arahLutut: [1, -1].map((s) => {
@@ -75,6 +87,26 @@ describe.each(["l", "p"] as const)("kaki watak %s", (j) => {
   it.each(["jalan", "santai", "lari"])("lutut klip %s sentiasa menghala ke hadapan", (klip) => {
     for (const { arahLutut } of kitaran(j, klip))
       for (const sudut of arahLutut) expect(Math.abs(sudut), `${klip} ${sudut.toFixed(1)}°`).toBeLessThan(25);
+  });
+
+  // Pemilik 2026-12-22: "bawah lutut bila berlari jadi pelik". Lutut dahulu 52° hingga 73° sepanjang pijakan.
+  it("lutut menyerap, menolak dan mengayun seperti pelari sebenar", () => {
+    const k = kitaran(j, "lari");
+    const di = (fasa: number, sisi: number) => k[Math.round((fasa + sisi / 2) * SAMPEL) % SAMPEL];
+    for (const s of [0, 1]) {
+      const bengkok = (fasa: number) => di(fasa, s).bengkok[s];
+      expect(bengkok(0)).toBeLessThan(25);
+      expect(bengkok(0.125)).toBeGreaterThan(35);
+      expect(bengkok(0.125)).toBeLessThan(55);
+      expect(Math.min(...[0.25, 0.29, 0.33].map(bengkok))).toBeLessThan(28);
+      expect(Math.max(...k.map((x) => x.bengkok[s]))).toBeGreaterThan(85);
+      expect(Math.max(...k.map((x) => x.bengkok[s]))).toBeLessThan(115);
+      // Betis tidak tergantung melintang di belakang lebih daripada satu perenam kitaran (klip lama: satu pertiga).
+      expect(k.filter((x) => x.betis[s] > 78).length).toBeLessThanOrEqual(4);
+      // Bebola kaki rata di tanah sepanjang pijakan.
+      const tanah = Math.min(...k.map((x) => x.jari[s]));
+      for (const fasa of [0.08, 0.125, 0.17, 0.21, 0.25]) expect(di(fasa, s).jari[s] - tanah).toBeLessThan(0.02);
+    }
   });
 
   it("paha dan tapak tidak bersilang semasa berlari", () => {
