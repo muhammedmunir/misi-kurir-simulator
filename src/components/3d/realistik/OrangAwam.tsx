@@ -57,7 +57,7 @@ const tangan = new THREE.Vector3();
 const puncak = new THREE.Vector3();
 
 /** Angkat tangan kanan ke hadapan bahu, dan lukis payung dari genggaman ke atas kepala. */
-function pegangPayung(t: Tempat, payung: Payung, i: number) {
+function pegangPayung(t: Tempat, payung: Payung, i: number, pudar: number) {
   const { tulang, genggam } = t.w;
   const g = t.kumpulan;
   tangan.setFromMatrixPosition(tulang["shoulder-1"].matrixWorld);
@@ -73,7 +73,7 @@ function pegangPayung(t: Tempat, payung: Payung, i: number) {
   pergelangan.localToWorld(tangan.set(0.045, -0.085, 0.02));
   g.worldToLocal(puncak.setFromMatrixPosition(tulang.head.matrixWorld));
   puncak.set(puncak.x * 0.6, puncak.y + 0.5, puncak.z + 0.06);
-  payung.tambah(tangan, g.localToWorld(puncak), t.payung, i);
+  payung.tambah(tangan, g.localToWorld(puncak), t.payung * pudar, i);
 }
 
 function SatuOrang({ nama, daftar }: { nama: string; daftar: (t: Tempat) => () => void }) {
@@ -194,7 +194,9 @@ export default function OrangAwam() {
       const selang = jauh < 20 ? 1 : jauh < 42 ? 2 : 3;
       // Seorang daripada lima tiada payung. Yang lain membukanya pada masa yang berlainan.
       const basah = i % 5 !== 4 && seragam.hujan.value > 0.12 + (i % 4) * 0.14;
-      t.payung = THREE.MathUtils.clamp(t.payung + (basah ? delta : -delta) / 0.55, 0, 1);
+      // Di luar pandangan payung terus berada dalam keadaan akhir; membuka dan menutup hanya dilihat di hadapan kamera.
+      const langkah = t.tersorok ? 1 : delta / 0.55;
+      t.payung = THREE.MathUtils.clamp(t.payung + (basah ? langkah : -langkah), 0, 1);
       if (!t.tersorok && t.payung === 0 && (bingkai + i) % selang) continue;
       const dt = t.baki;
       t.baki = 0;
@@ -234,7 +236,7 @@ export default function OrangAwam() {
         pandang,
         tanah,
       });
-      if (t.payung > 0) pegangPayung(t, payung, i);
+      if (t.payung > 0) pegangPayung(t, payung, i, p.fade);
       else {
         t.w.genggam[1] = null;
         t.w.siapkanTangan(false);
