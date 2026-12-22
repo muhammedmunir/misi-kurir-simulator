@@ -75,31 +75,33 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await page.evaluate(() => window.__mks!.goToMotor());
   await act("LETAK DALAM MOTOR");
   await page.evaluate((id) => window.__mks!.parkAt(id), first.target);
-  for (const [index, packet] of [first, second].entries()) {
-    if (index > 0) await walk(true, "AMBIL PARSEL");
-    await act("AMBIL PARSEL");
-    const held = (await state())!.carry[0];
-    await page.evaluate(() => window.__mks!.setNextCustomer("home"));
-    await walk(false, "SERAH PARSEL");
-    await act("SERAH PARSEL");
-    const handover = page.getByRole("dialog", { name: "Panel Serah Terima" });
-    await expect(handover.getByRole("button", { name: "Ambil bukti", exact: true })).toBeEnabled();
-    const press = async (name: string) => {
-      const button = handover.getByRole("button", { name, exact: true });
-      if (isMobile) await button.tap({ timeout: 15_000 });
-      else await button.click({ timeout: 15_000 });
-    };
-    await press("Ambil bukti");
-    await expect(handover.getByRole("button", { name: "Bukti: foto diambil" })).toBeDisabled();
-    const banknote = packet.cod <= 20 ? 20 : packet.cod <= 50 ? 50 : 100;
-    await press(`Baki ${(banknote - packet.cod).toFixed(2)}`);
-    await expect(handover.getByText(/^COD diterima:/)).toBeVisible();
-    await press("Serahkan parsel");
-    await expect.poll(async () => (await state())?.cargo.find((p) => p.id === held)?.status).toBe("delivered");
-    const { player, career } = await read();
-    expect(player.money).toBeCloseTo(before + 4.73 * (index + 1) + (index === 1 ? 8 : 0), 2);
-    expect(career.missions.find((m) => m.kind === "delivered")?.progress).toBe(index + 1);
-  }
+  // Pakej UI: dua parsel ke alamat yang sama diambil dan diserahkan dalam satu lawatan.
+  await act("AMBIL PARSEL");
+  expect([...(await state())!.carry].sort()).toEqual([first.id, second.id].sort());
+  await page.evaluate(() => window.__mks!.setNextCustomer("home"));
+  await walk(false, "SERAH PARSEL");
+  await act("SERAH PARSEL");
+  const handover = page.getByRole("dialog", { name: "Panel Serah Terima" });
+  await expect(handover.getByRole("button", { name: "Ambil bukti", exact: true })).toBeEnabled();
+  const press = async (name: string) => {
+    const button = handover.getByRole("button", { name, exact: true });
+    if (isMobile) await button.tap({ timeout: 15_000 });
+    else await button.click({ timeout: 15_000 });
+  };
+  await press("Ambil bukti");
+  await expect(handover.getByRole("button", { name: "Bukti: foto diambil" })).toBeDisabled();
+  const cod = first.cod + second.cod;
+  const banknote = cod <= 20 ? 20 : cod <= 50 ? 50 : 100;
+  await press(`Baki ${(banknote - cod).toFixed(2)}`);
+  await expect(handover.getByText(/^COD diterima:/)).toBeVisible();
+  await press("Serahkan parsel");
+  await expect
+    .poll(async () => (await state())?.cargo.map((p) => p.status))
+    .toEqual(["delivered", "delivered"]);
+  const { player, career } = await read();
+  // Ganjaran setiap parsel (4.73) dan bonus misi (8) sama seperti dua serahan berasingan.
+  expect(player.money).toBeCloseTo(before + 4.73 * 2 + 8, 2);
+  expect(career.missions.find((m) => m.kind === "delivered")?.progress).toBe(2);
   await expect(page.getByRole("status").filter({ hasText: /Misi selesai: Kutip bayaran COD/ })).toBeVisible();
   await shot("notis-misi");
   const completed = await read();

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { type ReactNode, act } from "react";
+import { createPortal } from "react-dom";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { Helaian } from "../components/Helaian";
@@ -14,7 +15,14 @@ const lukis = (isi: ReactNode, mati = false) =>
       </Helaian>,
     ),
   );
-const tekanEsc = () => act(() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+/** Pulangkan benar jika kekunci dibiarkan kepada pelayar, yang menutup dialog asli. */
+const tekanEsc = () => {
+  let dibiarkan = false;
+  act(() => {
+    dibiarkan = window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true }));
+  });
+  return dibiarkan;
+};
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -36,8 +44,16 @@ it("Escape kembali dari helaian menu", () => {
 });
 
 it("Escape tidak meninggalkan helaian semasa dialog pengesahan terbuka atau permainan sedang dimulakan", () => {
-  lukis(<dialog open>Padam simpanan?</dialog>);
-  tekanEsc();
+  const dialog = (
+    <dialog open className="replace-confirm">
+      Padam simpanan?
+    </dialog>
+  );
+  lukis(dialog);
+  expect(tekanEsc()).toBe(true);
+  // Dialog "Ganti permainan lama?" dilukis pada body, di luar helaian.
+  lukis(createPortal(dialog, document.body));
+  expect(tekanEsc()).toBe(true);
   lukis("isi", true);
   tekanEsc();
   expect(kembali).not.toHaveBeenCalled();
