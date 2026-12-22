@@ -159,7 +159,7 @@ Pakej penamat pada codex/055g-polish. Rujuk baris 29 dan rekod P1-P5. Keputusan 
 | 32 | 057b realisme gerak, naik kenderaan dan model (Codex) | GATE SELESAI DENGAN HAD. Cabang codex/057b-realisme dari df42a3c. Lihat [laporan](LAPORAN-057b.md) dan [audit](AUDIT-057b.md). Menunggu semakan. |
 | 33 | 057c naik kenderaan berkoreografi, kilang, sisa chibi, inventori dunia (Codex) | GATE SELESAI DENGAN HAD. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md). Cabang codex/057c-kemasan dari codex/057b-realisme. Kontrak 031 dinaikkan kepada 2.2 s oleh perancang. |
 | 34 | R1 satu sudut jalan, ujian hala tuju rupa (Claude) | SIAP. Diterima pemilik 2026-12-22 sebagai ukuran rupa. plans/LAPORAN-R1.md. Cabang r1-sudut-jalan (dari codex/057c-kemasan) dipush, belum merge ke master. |
-| 35 | R2 hingga R8 bawa rupa R1 ke dunia sebenar (Claude) | R2 diterima dan dipush (cabang r2-dunia-sebenar). R3 SIAP, menunggu semakan pemilik: cabang r3-watak-animasi, belum dipush. [Pelan](R2-dunia-sebenar.md), laporan [R2](LAPORAN-R2.md) dan [R3](LAPORAN-R3.md). Buka dengan ?rupa=baharu. R4 menunggu kelulusan. |
+| 35 | R2 hingga R8 bawa rupa R1 ke dunia sebenar (Claude) | R2 diterima dan dipush (cabang r2-dunia-sebenar). R3 diterima dan dipush (r3-watak-animasi). R4 SIAP, menunggu semakan pemilik: cabang r4-kenderaan, belum dipush. [Pelan](R2-dunia-sebenar.md), laporan [R2](LAPORAN-R2.md), [R3](LAPORAN-R3.md) dan [R4](LAPORAN-R4.md). Buka dengan ?rupa=baharu. Pakej UI dan Online dicadangkan dalam laporan R4, menunggu keputusan pemilik. |
 
 ### 055G - kemasan selepas semakan
 
