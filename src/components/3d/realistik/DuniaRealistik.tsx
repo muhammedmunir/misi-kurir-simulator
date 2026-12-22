@@ -1,5 +1,7 @@
+import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { maju, mulaMuat, siapMuat } from "@/store/muat";
+import { usePentas } from "@/store/pentas";
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { dayPhase } from "@/world/daytime";
@@ -11,6 +13,7 @@ import { sunlightView } from "../Atmosphere";
 import { setWindowNight } from "../merged-model";
 import { neighbourhoods } from "../neighbourhood";
 import { playerState } from "../player/world-state";
+import { bacaPilihanRupa, simpanPilihanRupa } from "../rupa";
 import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
 import { pasangRumput, setSurface } from "../surface-lift";
@@ -137,6 +140,7 @@ export function DuniaRealistik() {
     basah: 0,
     lampu: 0,
     pendar: undefined as boolean | undefined,
+    diberitahu: false,
     tanda: Number.NEGATIVE_INFINITY,
     dilihat: new WeakSet<THREE.Object3D>(),
   }));
@@ -285,6 +289,15 @@ export function DuniaRealistik() {
     const dipilih = dunia.mutu.hadkan(JULAT[graphicsPreset]) || bloom !== keadaan.pendar;
     keadaan.pendar = bloom;
     if (dunia.mutu.kemas(delta * 1000, performance.now()) || dipilih) pakaiMutu(dunia);
+    if (dunia.mutu.perluRingan && !keadaan.diberitahu && !usePentas.getState().aktif) {
+      keadaan.diberitahu = true;
+      if (!bacaPilihanRupa()) {
+        simpanPilihanRupa("asas");
+        useDeliveryStore
+          .getState()
+          .notify("Grafik realistik terlalu berat untuk peranti ini. Rupa ringan dipakai pada lain kali.", Date.now());
+      }
+    }
     const aras = ARAS[dunia.mutu.aras];
     saizKanvas(gl);
     dunia.rumput.kemas(camera);

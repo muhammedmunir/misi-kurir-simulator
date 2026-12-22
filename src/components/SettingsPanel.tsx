@@ -1,11 +1,12 @@
 import { SOLO_START } from "@/components/3d/player/new-game-start";
 import { restoreWorld } from "@/components/3d/player/world-state";
-import { RUPA_BAHARU } from "@/components/3d/rupa";
+import { RUPA_BAHARU, type Rupa, bacaPilihanRupa, simpanPilihanRupa } from "@/components/3d/rupa";
 import { saveBackends } from "@/save/backend";
+import { saveNow } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
-import { lupakanAsal, usePentas } from "@/store/pentas";
+import { lupakanAsal, turunPentas, usePentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -64,6 +65,57 @@ async function padamPermainan() {
   useGameStateStore.getState().resetGame();
   useDeliveryStore.getState().reset();
   if (!usePentas.getState().aktif) restoreWorld(SOLO_START);
+}
+
+/** Rupa dunia hanya berubah semasa halaman dimuat, jadi permainan disimpan dahulu. */
+function PilihRupa() {
+  const [pilihan, setPilihan] = useState(bacaPilihanRupa);
+  const [asal] = useState(pilihan);
+  const [ralat, setRalat] = useState(false);
+  async function muatSemula() {
+    // Kedudukan sebenar pemain dipulangkan daripada pentas menu sebelum disimpan.
+    turunPentas();
+    if (useGameStateStore.getState().player && !(await saveNow(saveBackends.current, Date.now(), true)))
+      return setRalat(true);
+    const alamat = new URL(window.location.href);
+    alamat.searchParams.delete("rupa");
+    window.location.replace(alamat);
+  }
+  return (
+    <>
+      <Pilih<Rupa | "auto">
+        label="Rupa dunia"
+        value={pilihan ?? "auto"}
+        options={[
+          { value: "auto", label: "Automatik" },
+          { value: "baharu", label: "Realistik" },
+          { value: "asas", label: "Ringan" },
+        ]}
+        onChange={(v) => {
+          const baharu = v === "auto" ? null : v;
+          setPilihan(baharu);
+          simpanPilihanRupa(baharu);
+        }}
+      />
+      {pilihan !== asal && (
+        <div className="tetap">
+          <span>
+            Muat semula untuk menukar rupa
+            <small>
+              {ralat
+                ? "Permainan tidak dapat disimpan, jadi halaman belum dimuat semula."
+                : pilihan === "baharu"
+                  ? "Permainan disimpan dahulu. Realistik memerlukan kad grafik yang baik."
+                  : "Permainan disimpan dahulu."}
+            </small>
+          </span>
+          <button type="button" className="wh-btn" onClick={muatSemula}>
+            Muat semula
+          </button>
+        </div>
+      )}
+    </>
+  );
 }
 
 function PadamData() {
@@ -175,6 +227,7 @@ export function SettingsPanel() {
       </Bahagian>
 
       <Bahagian tajuk="Paparan">
+        <PilihRupa />
         <Pilih
           label="Kualiti grafik"
           value={settings.graphicsPreset}

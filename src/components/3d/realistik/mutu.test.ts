@@ -56,6 +56,18 @@ describe("kualiti automatik", () => {
     expect(p.aras).toBe(0);
   });
 
+  it("mencadangkan rupa ringan hanya apabila aras paling rendah kekal di bawah 30 FPS", () => {
+    const berat = new PengawalMutu(2);
+    main(berat, 8, () => 50);
+    expect(berat.perluRingan, "belum cukup lama").toBe(false);
+    main(berat, 30, () => 50, 8000);
+    expect(berat.perluRingan).toBe(true);
+    const cukup = new PengawalMutu(2);
+    main(cukup, 60, () => 28);
+    expect(cukup.aras).toBe(3);
+    expect(cukup.perluRingan).toBe(false);
+  });
+
   it("setiap aras lebih ringan daripada yang sebelumnya", () => {
     for (let i = 1; i < ARAS.length; i++) {
       expect(ARAS[i].skala).toBeLessThan(ARAS[i - 1].skala);

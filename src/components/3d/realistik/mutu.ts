@@ -80,6 +80,9 @@ const LAPANG = 17.2;
 /** Bingkai terlambat yang diabaikan dalam setiap tetingkap: muatan sekali-sekala, bukan GPU yang sesak. */
 const ABAI = 3;
 const SELANG_CUBA = 25_000;
+/** Di bawah 30 FPS pada aras paling ringan selama kira-kira 15 saat: peranti ini perlu rupa ringan. */
+const TERLALU_LAMBAT = 34;
+const TETINGKAP_GAGAL = 11;
 
 export class PengawalMutu {
   private readonly sampel: number[] = [];
@@ -88,6 +91,12 @@ export class PengawalMutu {
   private dinaikkan = Number.NEGATIVE_INFINITY;
   /** Aras terbaik yang belum terbukti terlalu berat. */
   private siling = 0;
+
+  private gagal = 0;
+  /** Aras paling ringan pun tidak lancar. */
+  get perluRingan(): boolean {
+    return this.gagal >= TETINGKAP_GAGAL;
+  }
 
   private julat: readonly [number, number] = JULAT.medium;
 
@@ -115,6 +124,7 @@ export class PengawalMutu {
     const biasa = this.sampel.sort((a, b) => a - b).slice(0, -ABAI);
     const purata = biasa.reduce((a, b) => a + b) / biasa.length;
     this.sampel.length = 0;
+    this.gagal = purata > TERLALU_LAMBAT && this.aras === ARAS.length - 1 ? this.gagal + 1 : 0;
     if (purata > LAMBAT) {
       this.lapangSejak = Number.NaN;
       if (++this.lambat < 2 || this.aras >= this.julat[1]) return false;
