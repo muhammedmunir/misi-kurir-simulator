@@ -14,9 +14,11 @@ import { playerMutable } from "../player/state";
 import { rideFit } from "../ride-fit";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { Gantungan } from "./gantungan";
+import { buatKapcai } from "./kapcai";
 import { DATA, MODEL, bahagian, bahanAsal, bahanKaca, bahanKenderaan, failJalan, seragamKenderaan } from "./kenderaan";
-import { buatEkor, buatEngkol, buatJejari, buatKotak, buatLampuLori, buatPalet, buatPlat } from "./kenderaan-bahagian";
+import { buatEkor, buatEngkol, buatKotak, buatLampuLori, buatPalet, buatPlat } from "./kenderaan-bahagian";
 import { KABIN, ukuranTunggang } from "./kenderaan-ukuran";
+import { buatRodaDua } from "./roda-dua";
 
 const kapKelas = (g: THREE.BufferGeometry, m: THREE.Material, bayang = true) => {
   const x = new THREE.Mesh(g, m);
@@ -93,6 +95,12 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D, p
   // Hendal, garpu dan roda hadapan motor membelok pada paksi kemudi yang condong.
   const hendal = new THREE.Group();
   if (g.stereng) hendal.add(kapKelas(g.stereng, badan));
+  if (nama === "kapcai-110") {
+    const kapcai = buatKapcai();
+    akar.add(kapcai.tetap);
+    hendal.add(kapcai.hendal);
+    buang.push(...kapcai.bahan);
+  }
   hendal.matrixAutoUpdate = false;
   akar.add(hendal);
   const roda = (
@@ -103,8 +111,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D, p
     const w = d.roda[n.startsWith("depan") ? 0 : 1];
     const k = new THREE.Group();
     k.matrixAutoUpdate = false;
-    k.add(kapKelas(g[`roda-${n}`], badan));
-    if (d.engkol) k.add(buatJejari(w.r));
+    k.add(kereta ? kapKelas(g[`roda-${n}`], badan) : buatRodaDua(nama, w, n === "depan"));
     akar.add(k);
     const sisi = n.endsWith("kiri") ? 1 : n.endsWith("kanan") ? -1 : 0;
     return { k, w, depan: n.startsWith("depan"), x: sisi * w.x, sudut: 0 };

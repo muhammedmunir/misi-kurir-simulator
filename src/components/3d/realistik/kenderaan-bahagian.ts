@@ -4,14 +4,14 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { type DataKenderaan, teksturPlat } from "./kenderaan";
 
-const gabung = (g: THREE.BufferGeometry[]) => {
+export const gabung = (g: THREE.BufferGeometry[]) => {
   const h = mergeGeometries(g.map((x) => (x.index ? x.toNonIndexed() : x)));
   for (const x of g) x.dispose();
   return h;
 };
-const kotak = (w: number, h: number, d: number, r = 0.01) =>
+export const kotak = (w: number, h: number, d: number, r = 0.01) =>
   new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
-const tiub = (dari: THREE.Vector3, ke: THREE.Vector3, r: number, sisi = 10) => {
+export const tiub = (dari: THREE.Vector3, ke: THREE.Vector3, r: number, sisi = 10) => {
   const arah = ke.clone().sub(dari);
   const g = new THREE.CylinderGeometry(r, r, arah.length(), sisi);
   g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), arah.normalize()));
@@ -147,28 +147,6 @@ export function buatEngkol(e: NonNullable<DataKenderaan["engkol"]>) {
       for (const p of pedal) p.rotation.x = -sudut;
     },
   };
-}
-
-/** Jejari bersilang dan hab, kerana jejari pada model asal terlalu nipis untuk kekal selepas diringkaskan. */
-export function buatJejari(r: number): THREE.Mesh {
-  const g: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.014, 0.014, 0.085, 12).rotateZ(Math.PI / 2)];
-  const V = THREE.Vector3;
-  for (let i = 0; i < 28; i++) {
-    const s = i % 2 ? 1 : -1;
-    const a = (i / 28) * Math.PI * 2;
-    const b = a + (i % 4 < 2 ? 0.95 : -0.95);
-    g.push(
-      tiub(
-        new V(s * 0.03, Math.sin(b) * 0.024, Math.cos(b) * 0.024),
-        new V(s * 0.004, Math.sin(a) * r * 0.885, Math.cos(a) * r * 0.885),
-        0.00135,
-        4,
-      ),
-    );
-  }
-  const m = new THREE.Mesh(gabung(g), logam);
-  m.userData.noShadow = true;
-  return m;
 }
 
 export function buatPlat(d: DataKenderaan, tulisan: string, dua: boolean): THREE.Object3D {

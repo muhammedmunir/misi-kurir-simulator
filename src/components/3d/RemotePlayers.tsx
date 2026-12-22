@@ -5,13 +5,14 @@ import { REMOTE_KINDS, type RemoteKind } from "@/online/presence";
 import { MAX_FULL, MAX_LABELS, pickLod } from "@/online/remote-lod";
 import { sampleTrack } from "@/online/remote-track";
 import { useFrame } from "@react-three/fiber";
-import { type RefObject, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { CharacterGLB, type Clip } from "./CharacterGLB";
 import { buildBicycle } from "./bicycle-geometry";
 import { bicyclePedal, bicycleSetFor } from "./bicycle-motion";
 import { trafficModel } from "./car-geometry";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
+import { RUPA_BAHARU } from "./rupa";
 import { buildScooter } from "./scooter-geometry";
 import { type Point, glass, loft, merge, oval, trim, tube, tyre } from "./vehicle-parts";
 
@@ -78,6 +79,9 @@ function model(kind: RemoteKind) {
   }
   return merge(parts);
 }
+
+const KenderaanJauh = lazy(() => import("./realistik/KenderaanJauh"));
+type Courier = Pick<VisibleRemote, "id" | "look" | "vk">;
 
 const slots = Array.from({ length: MAX_FULL }, (_, i) => i);
 const labelSlots = Array.from({ length: MAX_LABELS }, (_, i) => i);
@@ -146,7 +150,7 @@ export function RemotePlayers({
   labels: RefObject<(HTMLSpanElement | null)[]>;
   onNames: (names: RemoteLabel[]) => void;
 }) {
-  const [couriers, setCouriers] = useState<(Pick<VisibleRemote, "id" | "look"> | undefined)[]>([]);
+  const [couriers, setCouriers] = useState<(Courier | undefined)[]>([]);
   const groups = useRef<(THREE.Group | null)[]>([]);
   const motions = useRef<{ s: number; opacity: number }[]>([]);
   const slotOf = useRef(new Map<string, number>());
@@ -155,6 +159,7 @@ export function RemotePlayers({
   const slotFns = useRef(
     slots.map((slot) => ({
       getOpacity: () => motions.current[slot]?.opacity ?? 1,
+      getSpeed: () => motions.current[slot]?.s ?? 0,
       pickClip: (): { clip: Clip } => {
         const speed = motions.current[slot]?.s ?? 0;
         return { clip: speed < 0.2 ? "idle" : speed < 4 ? "walk" : "run" };
@@ -209,7 +214,7 @@ export function RemotePlayers({
     const players = useOnline.getState().players;
     const view: VisibleRemote[] = [];
     const names: RemoteLabel[] = labelSlots.map(() => undefined);
-    const nextCouriers = slots.map<Pick<VisibleRemote, "id" | "look"> | undefined>(() => undefined);
+    const nextCouriers = slots.map<Courier | undefined>(() => undefined);
     for (const group of groups.current) if (group) group.visible = false;
     const candidates: Parameters<typeof placeLabels>[0] = Array(MAX_LABELS).fill(undefined);
     for (const body of bodies.current) if (body) body.visible = false;
@@ -230,11 +235,12 @@ export function RemotePlayers({
       view.push({ id, name, x, z, vk, opacity, look, lod: full >= 0 ? "penuh" : "penanda", label: label >= 0 });
       const slot = assigned.get(pose.id);
 
-      if (slot !== undefined && vk === "kaki") {
-        nextCouriers[slot] = { id, look };
+      if (slot !== undefined && (vk === "kaki" || RUPA_BAHARU)) {
+        nextCouriers[slot] = { id, look, vk };
         motions.current[slot] = { s: Math.abs(pose.s), opacity };
         const group = groups.current[slot];
-        if (group && couriers[slot]?.id === id && couriers[slot]?.look === look) {
+        const shown = couriers[slot];
+        if (group && shown?.id === id && shown.look === look && shown.vk === vk) {
           group.position.set(x, 0, z);
           group.rotation.y = h;
           group.visible = true;
@@ -242,7 +248,7 @@ export function RemotePlayers({
       }
       const body = slot !== undefined ? bodies.current[slot] : null;
       if (body && body.material instanceof THREE.MeshStandardMaterial) {
-        body.visible = vk !== "kaki";
+        body.visible = vk !== "kaki" && !RUPA_BAHARU;
         body.geometry = assets.models.get(vk) ?? body.geometry;
         body.position.set(x, 0, z);
         body.rotation.y = h;
@@ -263,7 +269,12 @@ export function RemotePlayers({
         candidates[label] = { x: (p.x * 0.5 + 0.5) * size.width, y: (0.5 - p.y * 0.5) * size.height, opacity };
       }
     }
-    if (nextCouriers.some((next, i) => next?.id !== couriers[i]?.id || next?.look !== couriers[i]?.look)) {
+    if (
+      nextCouriers.some((next, i) => {
+        const old = couriers[i];
+        return next?.id !== old?.id || next?.look !== old?.look || next?.vk !== old?.vk;
+      })
+    ) {
       setCouriers(nextCouriers);
     }
     placeLabels(candidates, labels.current, size.width, size.height);
@@ -301,7 +312,7 @@ export function RemotePlayers({
         (courier, slot) =>
           courier && (
             <group
-              key={courier.id}
+              key={`${courier.id}-${courier.vk}`}
               name={`pemain-${courier.id}`}
               ref={(group) => {
                 groups.current[slot] = group;
@@ -310,13 +321,22 @@ export function RemotePlayers({
               visible={false}
             >
               <Suspense fallback={null}>
-                <CharacterGLB
-                  model="courier"
-                  look={courier.look}
-                  noShadow
-                  getOpacity={slotFns.current[slot].getOpacity}
-                  pickClip={slotFns.current[slot].pickClip}
-                />
+                {courier.vk !== "kaki" ? (
+                  <KenderaanJauh
+                    kind={courier.vk}
+                    look={courier.look}
+                    getOpacity={slotFns.current[slot].getOpacity}
+                    getSpeed={slotFns.current[slot].getSpeed}
+                  />
+                ) : (
+                  <CharacterGLB
+                    model="courier"
+                    look={courier.look}
+                    noShadow
+                    getOpacity={slotFns.current[slot].getOpacity}
+                    pickClip={slotFns.current[slot].pickClip}
+                  />
+                )}
               </Suspense>
             </group>
           ),

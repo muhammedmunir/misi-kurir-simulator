@@ -7,6 +7,8 @@ interface Roda {
   y: number;
   r: number;
   x: number;
+  /** Separuh lebar tayar motor. */
+  l?: number;
 }
 interface Titik {
   x: number;
@@ -117,6 +119,7 @@ export function bahanKenderaan(
   { catAsal, cat, instans = false }: { catAsal: number[]; cat?: THREE.Color; instans?: boolean },
 ): THREE.MeshPhysicalMaterial {
   const licin = mod !== "pejal";
+  const tukar = instans || !!cat;
   const b = new THREE.MeshPhysicalMaterial({
     map: asal.map,
     normalMap: asal.normalMap,
@@ -153,7 +156,14 @@ export function bahanKenderaan(
       kKaca = smoothstep(0.35, 0.65, tp.r); kLampu = smoothstep(0.35, 0.65, tp.b); kCat = clamp((tp.a - 0.25) / 0.75, 0.0, 1.0);
       ${mod === "badan" ? "if (kKaca > 0.5 || (tp.g > 0.5 && vP.x * sisi > 0.0)) discard;" : ""}
       ${mod === "pintu" ? "if (kKaca > 0.5 || tp.g < 0.5 || vP.x * sisi <= 0.0) discard;" : ""}
-      diffuseColor.rgb = mix(diffuseColor.rgb, clamp(diffuseColor.rgb / max(catAsal, vec3(0.012)), 0.0, 1.6) * vCat, kCat);
+      ${
+        // Cat baharu hanya mengambil terang-gelap cat asal, supaya rona lama tidak tertinggal sebagai tompok.
+        tukar
+          ? `const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+      float nisbah = dot(diffuseColor.rgb, LUMA) / max(dot(catAsal, LUMA), 0.012);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vCat * pow(clamp(nisbah, 0.0, 2.2), 0.45), kCat);`
+          : ""
+      }
       ${mod === "pejal" ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.016, 0.018), kKaca);" : ""}
       float kotor = smoothstep(0.62, 0.1, vP.y) * (0.18 + 0.75 * smoothstep(0.42, 0.7, fbm(vP.zy * 9.0 + vP.x * 5.0))) * (1.0 - 0.6 * basah);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.145, 0.115), kotor * 0.42);
@@ -172,7 +182,7 @@ export function bahanKenderaan(
           totalEmissiveRadiance += vec3(3.1, 2.75, 2.2) * kanta * kLampu * vIsyarat.y;
         } else {
           float merah = clamp((asas.r - max(asas.g, asas.b) * 0.8) * 4.0, 0.0, 1.0);
-          totalEmissiveRadiance += vec3(2.6, 0.06, 0.03) * merah * kLampu * (vIsyarat.y * 0.35 + vIsyarat.x * 1.5);
+          totalEmissiveRadiance += vec3(2.6, 0.06, 0.03) * merah * kLampu * (vIsyarat.y * 0.35 + vIsyarat.x * 0.85);
         }
       }`,
   });
@@ -188,7 +198,7 @@ export function bahanKenderaan(
       #endif`,
     );
   };
-  const kunci = `${b.customProgramCacheKey()}|${mod}|${instans}`;
+  const kunci = `${b.customProgramCacheKey()}|${mod}|${instans}|${tukar}`;
   b.customProgramCacheKey = () => kunci;
   return b;
 }

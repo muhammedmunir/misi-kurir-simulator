@@ -68,7 +68,7 @@ type Person = { genggam: [number | null, number | null]; topi: boolean };
 const personOf = (root: Object3D) => root.userData.watak as Person | undefined;
 
 /** Pergelangan diletakkan supaya hendal berada di pangkal jari, bukan di dalam tulang tangan. */
-function reachPalm(target: Vector3, side: number, yaw: number, wheel: boolean): void {
+export function reachPalm(target: Vector3, side: number, yaw: number, wheel: boolean): void {
   target.x -= 0.084 * Math.sin(yaw) - (wheel ? side * 0.03 : 0);
   target.y += wheel ? 0.016 : 0.045;
   target.z -= 0.084 * Math.cos(yaw);
@@ -85,7 +85,12 @@ function gripFit(left: Vector3, right: Vector3, steer: number): void {
 const shoulder = new Vector3();
 const wrist = new Vector3();
 /** Condongkan badan setakat yang perlu supaya kedua-dua tangan sampai dengan siku masih bengkok. */
-function leanToGrip(rig: NonNullable<ReturnType<typeof findRiderRig>>, motor: Group, left: Vector3, right: Vector3) {
+export function leanToGrip(
+  rig: Pick<NonNullable<ReturnType<typeof findRiderRig>>, "leftArm" | "rightArm" | "spine" | "spine1" | "head">,
+  motor: Object3D,
+  left: Vector3,
+  right: Vector3,
+) {
   for (let i = 0; i < 12; i++) {
     let short = 0;
     for (const [arm, hand] of [
@@ -107,7 +112,7 @@ function leanToGrip(rig: NonNullable<ReturnType<typeof findRiderRig>>, motor: Gr
 
 /** Tapak rig baharu menghadap paha semasa berdiri; hendal motor memerlukan tapak menghala ke bawah. */
 const palmTwist = new Quaternion();
-const turnPalm = (side: number) => palmTwist.setFromAxisAngle(new Vector3(0, 1, 0), (-side * Math.PI) / 2);
+export const turnPalm = (side: number) => palmTwist.setFromAxisAngle(new Vector3(0, 1, 0), (-side * Math.PI) / 2);
 
 /** Objekscrik IK: digunakan semula setiap frame supaya tiada alokasi baharu. */
 const riderScratch = {

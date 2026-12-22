@@ -35,11 +35,29 @@ const KERETA = {
       [-0.62, -0.225, 0.155, 0.25, 0.46],
     ],
     kaca: {
-      sisi: [[[0.375, 0.06], [0.3, 0.12], [0.1, 0.235], [-0.18, 0.265], [-0.45, 0.245], [-0.6, 0.17], [-0.63, 0.13], [-0.5, 0.105]]],
+      sisi: [
+        [
+          [0.375, 0.06],
+          [0.3, 0.12],
+          [0.1, 0.235],
+          [-0.18, 0.265],
+          [-0.45, 0.245],
+          [-0.6, 0.17],
+          [-0.63, 0.13],
+          [-0.5, 0.105],
+        ],
+      ],
       depan: [0.085, 0.3, 0.255, 0.245],
       belakang: [0.115, 0.27, 0.235, 0.24],
     },
-    pintu: [[0.355, -0.26], [0.355, 0.06], [0.3, 0.12], [0.1, 0.24], [-0.115, 0.268], [-0.115, -0.26]],
+    pintu: [
+      [0.355, -0.26],
+      [0.355, 0.06],
+      [0.3, 0.12],
+      [0.1, 0.24],
+      [-0.115, 0.268],
+      [-0.115, -0.26],
+    ],
     lampu: { depan: [-0.09, -0.02, 0.24, 0.36, 0.72], belakang: [0.01, 0.08, 0.27, 0.36, 0.74] },
     cat: "krim",
   },
@@ -53,11 +71,28 @@ const KERETA = {
       [-0.515, -0.17, 0.13, 0.22, 0.42],
     ],
     kaca: {
-      sisi: [[[0.365, 0.095], [0.27, 0.18], [0.12, 0.25], [-0.1, 0.265], [-0.35, 0.24], [-0.48, 0.18], [-0.47, 0.125]]],
+      sisi: [
+        [
+          [0.365, 0.095],
+          [0.27, 0.18],
+          [0.12, 0.25],
+          [-0.1, 0.265],
+          [-0.35, 0.24],
+          [-0.48, 0.18],
+          [-0.47, 0.125],
+        ],
+      ],
       depan: [0.11, 0.29, 0.26, 0.23],
       belakang: [0.16, 0.24, 0.26, 0.24],
     },
-    pintu: [[0.42, -0.19], [0.42, 0.09], [0.27, 0.185], [0.12, 0.255], [-0.08, 0.27], [-0.08, -0.19]],
+    pintu: [
+      [0.42, -0.19],
+      [0.42, 0.09],
+      [0.27, 0.185],
+      [0.12, 0.255],
+      [-0.08, 0.27],
+      [-0.08, -0.19],
+    ],
     lampu: { depan: [-0.04, 0.02, 0.17, 0.34, 0.7], belakang: [0.035, 0.12, 0.17, 0.33, 0.76] },
     cat: "biru",
   },
@@ -72,8 +107,19 @@ const KERETA = {
     ],
     kaca: {
       sisi: [
-        [[0.25, 0.08], [0.24, 0.14], [0.14, 0.24], [-0.055, 0.24], [-0.055, 0.075]],
-        [[-0.1, 0.24], [-0.33, 0.24], [-0.44, 0.08], [-0.105, 0.075]],
+        [
+          [0.25, 0.08],
+          [0.24, 0.14],
+          [0.14, 0.24],
+          [-0.055, 0.24],
+          [-0.055, 0.075],
+        ],
+        [
+          [-0.1, 0.24],
+          [-0.33, 0.24],
+          [-0.44, 0.08],
+          [-0.105, 0.075],
+        ],
       ],
       depan: [0.09, 0.3, 0.265, 0.25],
       belakang: [0.1, 0.29, 0.265, 0.25],
@@ -91,7 +137,19 @@ const KERETA = {
       [-0.555, -0.225, 0.18, 0.24, 0.46],
     ],
     kaca: {
-      sisi: [[[0.36, 0.14], [0.27, 0.24], [0.17, 0.32], [0.05, 0.335], [-0.45, 0.34], [-0.6, 0.31], [-0.67, 0.2], [-0.6, 0.175], [-0.2, 0.15]]],
+      sisi: [
+        [
+          [0.36, 0.14],
+          [0.27, 0.24],
+          [0.17, 0.32],
+          [0.05, 0.335],
+          [-0.45, 0.34],
+          [-0.6, 0.31],
+          [-0.67, 0.2],
+          [-0.6, 0.175],
+          [-0.2, 0.15],
+        ],
+      ],
       depan: [0.16, 0.32, 0.335, 0.26],
       belakang: [0.18, 0.25, 0.305, 0.25],
     },
@@ -108,7 +166,20 @@ const KERETA = {
       [-0.635, -0.31, 0.165, 0.22, 0.44],
     ],
     kaca: {
-      sisi: [[[0.37, 0.17], [0.34, 0.23], [0.22, 0.32], [0.12, 0.385], [-0.05, 0.405], [-0.12, 0.395], [-0.14, 0.3], [-0.135, 0.17], [-0.1, 0.125], [0.36, 0.11]]],
+      sisi: [
+        [
+          [0.37, 0.17],
+          [0.34, 0.23],
+          [0.22, 0.32],
+          [0.12, 0.385],
+          [-0.05, 0.405],
+          [-0.12, 0.395],
+          [-0.14, 0.3],
+          [-0.135, 0.17],
+          [-0.1, 0.125],
+          [0.36, 0.11],
+        ],
+      ],
       depan: [0.125, 0.365, 0.405, 0.33],
     },
     lampu: { depan: [-0.08, 0.05, 0.25, 0.4, 0.7], belakang: [-0.05, 0.155, 0.32, 0.41, 0.82] },
@@ -124,10 +195,28 @@ const KERETA = {
       [-0.595, -0.325, 0.125, 0.22, 0.42],
     ],
     kaca: {
-      sisi: [[[0.65, -0.02], [0.52, 0.13], [0.42, 0.235], [0.3, 0.245], [0.275, 0.23], [0.3, 0.08], [0.33, 0.045], [0.55, 0]]],
+      sisi: [
+        [
+          [0.65, -0.02],
+          [0.52, 0.13],
+          [0.42, 0.235],
+          [0.3, 0.245],
+          [0.275, 0.23],
+          [0.3, 0.08],
+          [0.33, 0.045],
+          [0.55, 0],
+        ],
+      ],
       depan: [0.03, 0.3, 0.25, 0.28],
     },
-    pintu: [[0.575, -0.3], [0.575, 0.06], [0.52, 0.145], [0.42, 0.255], [0.235, 0.265], [0.235, -0.3]],
+    pintu: [
+      [0.575, -0.3],
+      [0.575, 0.06],
+      [0.52, 0.145],
+      [0.42, 0.255],
+      [0.235, 0.265],
+      [0.235, -0.3],
+    ],
     lampu: { depan: [-0.17, -0.07, 0.2, 0.34, 0.75], belakang: [-0.17, 0.01, 0.29, 0.36, 0.85] },
     cat: "putih",
   },
@@ -143,10 +232,31 @@ const KERETA = {
       [-0.515, -0.315, 0.155, 0.2, 0.46],
     ],
     kaca: {
-      sisi: [[[0.795, 0.11], [0.79, 0.2], [0.73, 0.31], [0.67, 0.405], [0.36, 0.41], [0.345, 0.395], [0.345, 0.19], [0.38, 0.17], [0.62, 0.165], [0.7, 0.125]]],
+      sisi: [
+        [
+          [0.795, 0.11],
+          [0.79, 0.2],
+          [0.73, 0.31],
+          [0.67, 0.405],
+          [0.36, 0.41],
+          [0.345, 0.395],
+          [0.345, 0.19],
+          [0.38, 0.17],
+          [0.62, 0.165],
+          [0.7, 0.125],
+        ],
+      ],
       depan: [0.085, 0.31, 0.43, 0.28],
     },
-    pintu: [[0.8, -0.2], [0.805, 0.12], [0.795, 0.21], [0.73, 0.32], [0.67, 0.425], [0.32, 0.43], [0.32, -0.2]],
+    pintu: [
+      [0.8, -0.2],
+      [0.805, 0.12],
+      [0.795, 0.21],
+      [0.73, 0.32],
+      [0.67, 0.425],
+      [0.32, 0.43],
+      [0.32, -0.2],
+    ],
     lampu: { depan: [-0.14, -0.03, 0.215, 0.325, 0.75], belakang: [-0.3, -0.15, 0.2, 0.42, 0.9] },
     cat: "putih",
   },
@@ -166,12 +276,16 @@ const DUA = {
       [-0.61, -0.455, 0.24, 0, 0.09],
     ],
     paksi: [0.69, -0.475, 0.37, 0.4],
-    stereng: (x, y, z) => (y > 0.36 ? z > 0.12 : y > 0.31 ? z > 0.12 && Math.abs(x) > 0.2 : y < -0.06 && z > 0.45 && Math.abs(x) < 0.16),
+    stereng: (x, y, z) =>
+      y > 0.36 ? z > 0.12 : y > 0.31 ? z > 0.12 && Math.abs(x) > 0.2 : y < -0.06 && z > 0.45 && Math.abs(x) < 0.16,
     genggam: [0.325, 0.445, 0.3],
     tapak: [0.17, -0.29, 0.12],
     pelana: [0.19, -0.2],
     lampu: { depan: [0.38, 0.51, 0, 0.09, 0.42], belakang: [-0.05, 0.12, 0, 0.2, 0.78] },
-    cuci: [[-0.06, 0.06, 0.2, 0.34, 0.3, 0.8], [-0.24, -0.06, 0.16, 0.28, 0.3, 0.8]],
+    cuci: [
+      [-0.06, 0.06, 0.2, 0.34, 0.3, 0.8],
+      [-0.24, -0.06, 0.16, 0.28, 0.3, 0.8],
+    ],
     cat: "perak",
   },
   "e-moto-pantas": {
@@ -183,12 +297,16 @@ const DUA = {
       [-0.6, -0.505, 0.235, 0, 0.09],
     ],
     paksi: [0.71, -0.505, 0.37, 0.4],
-    stereng: (x, y, z) => (y > 0.35 ? z > 0.1 : y > 0.3 ? z > 0.1 && Math.abs(x) > 0.24 : y < -0.1 && z > 0.45 && Math.abs(x) < 0.17),
+    stereng: (x, y, z) =>
+      y > 0.35 ? z > 0.1 : y > 0.3 ? z > 0.1 && Math.abs(x) > 0.24 : y < -0.1 && z > 0.45 && Math.abs(x) < 0.17,
     genggam: [0.4, 0.435, 0.27],
     tapak: [0.17, -0.34, 0.1],
     pelana: [0.2, -0.22],
     lampu: { depan: [0.37, 0.56, 0, 0.1, 0.42], belakang: [-0.16, -0.02, 0, 0.12, 0.78] },
-    cuci: [[-0.06, 0.09, 0.21, 0.34, 0.3, 0.8], [-0.26, -0.06, 0.12, 0.26, 0.3, 0.8]],
+    cuci: [
+      [-0.06, 0.09, 0.21, 0.34, 0.3, 0.8],
+      [-0.26, -0.06, 0.12, 0.26, 0.3, 0.8],
+    ],
     cat: "hijau",
   },
   "e-moto-prestasi": {
@@ -201,7 +319,8 @@ const DUA = {
       [-0.57, -0.365, 0.38, 0, 0.17, 0.09],
     ],
     paksi: [0.62, -0.4, 0.46, 0.45],
-    stereng: (x, y, z) => (y > 0.36 ? z > 0.42 || (z > 0.3 && Math.abs(x) > 0.22) : z > 0.62 - 0.19 * (y + 0.4) - 0.075),
+    stereng: (x, y, z) =>
+      y > 0.36 ? z > 0.42 || (z > 0.3 && Math.abs(x) > 0.22) : z > 0.62 - 0.19 * (y + 0.4) - 0.075,
     genggam: [0.4, 0.42, 0.4],
     tapak: [0.27, -0.29, -0.1],
     pelana: [0.4, -0.3],
@@ -259,6 +378,9 @@ const DUA = {
     ],
     paksi: [0.647, -0.333, 0.37, 0.47],
     stereng: (_, y, z) => (y < -0.02 ? z > 0.33 : y > 0.44 ? z > 0.1 : z > 0.647 - 0.345 * (y + 0.333) - 0.055),
+    // Tangki, kepala silinder tegak dan bingkai atas diganti badan kapcai (realistik/kapcai.ts).
+    buang: (_, y, z) =>
+      z > -0.19 && z < 0.4 && y > (z > 0 ? -0.14 : -0.02) && !(z > 0.647 - 0.345 * (y + 0.333) - 0.055) && y < 0.45,
     genggam: [0.4, 0.61, 0.215],
     tapak: [0.2, -0.29, -0.06],
     pelana: [0.29, -0.4],
@@ -274,12 +396,13 @@ const DUA = {
       [-0.55, -0.28, 0.395, 0, 0.046],
     ],
     paksi: [0.55, -0.28, 0.4, 0.45],
-    stereng: (x, y, z) => (y > 0.36 ? z > 0.1 : y < 0.1 ? z > 0.36 : z > 0.55 - 0.2 * (y + 0.28) - 0.055 && z > 0.3),
+    stereng: (_, y, z) => (y > 0.36 ? z > 0.1 : y < 0.1 ? z > 0.36 : z > 0.55 - 0.2 * (y + 0.28) - 0.055 && z > 0.3),
     genggam: [0.32, 0.59, 0.25],
     pelana: [0.52, -0.25],
     // Engkol asal menghala ke bawah di kedua-dua sisi; permainan melukis engkol dan pedal yang berpusing.
     buang: (x, y, z) =>
-      (Math.abs(x) > 0.088 && Math.hypot(z + 0.065, y + 0.285) < 0.3 && y < -0.13) || (Math.abs(x) > 0.1 && y > -0.13 && y < -0.06),
+      (Math.abs(x) > 0.088 && Math.hypot(z + 0.065, y + 0.285) < 0.3 && y < -0.13) ||
+      (Math.abs(x) > 0.1 && y > -0.13 && y < -0.06),
     engkol: [-0.065, -0.285, 0.19],
     lampu: { depan: [0.3, 0.42, 0, 0.08, 0.42], belakang: [-0.06, 0.02, 0, 0.08, 0.86] },
     cat: "hijau",
@@ -300,12 +423,15 @@ const dalamTrapezium = ([yb, xb, ya, xa], x, y) =>
 
 /** 1 bagi piksel yang masih memakai warna cat asal. */
 const CAT = {
-  perak: (h, s, v) => T.MathUtils.smoothstep(v, 0.26, 0.4) * (1 - T.MathUtils.smoothstep(s, 0.3, 0.45)),
-  putih: (h, s, v) => T.MathUtils.smoothstep(v, 0.42, 0.62) * (1 - T.MathUtils.smoothstep(s, 0.12, 0.24)),
-  krim: (h, s, v) => T.MathUtils.smoothstep(v, 0.4, 0.55) * (1 - T.MathUtils.smoothstep(s, 0.4, 0.55)),
-  biru: (h, s, v) => (h > 170 && h < 250 ? T.MathUtils.smoothstep(s, 0.22, 0.4) * T.MathUtils.smoothstep(v, 0.06, 0.16) : 0),
-  hijau: (h, s, v) => (h > 90 && h < 190 ? T.MathUtils.smoothstep(s, 0.08, 0.18) * T.MathUtils.smoothstep(v, 0.2, 0.36) : 0),
-  merah: (h, s, v) => (h > 340 || h < 18 ? T.MathUtils.smoothstep(s, 0.45, 0.65) * T.MathUtils.smoothstep(v, 0.12, 0.25) : 0),
+  perak: (_, s, v) => T.MathUtils.smoothstep(v, 0.26, 0.4) * (1 - T.MathUtils.smoothstep(s, 0.3, 0.45)),
+  putih: (_, s, v) => T.MathUtils.smoothstep(v, 0.42, 0.62) * (1 - T.MathUtils.smoothstep(s, 0.12, 0.24)),
+  krim: (_, s, v) => T.MathUtils.smoothstep(v, 0.4, 0.55) * (1 - T.MathUtils.smoothstep(s, 0.4, 0.55)),
+  biru: (h, s, v) =>
+    h > 170 && h < 250 ? T.MathUtils.smoothstep(s, 0.22, 0.4) * T.MathUtils.smoothstep(v, 0.06, 0.16) : 0,
+  hijau: (h, s, v) =>
+    h > 90 && h < 190 ? T.MathUtils.smoothstep(s, 0.08, 0.18) * T.MathUtils.smoothstep(v, 0.2, 0.36) : 0,
+  merah: (h, s, v) =>
+    h > 340 || h < 18 ? T.MathUtils.smoothstep(s, 0.45, 0.65) * T.MathUtils.smoothstep(v, 0.12, 0.25) : 0,
 };
 function hsv(r, g, b) {
   const v = Math.max(r, g, b);
@@ -316,7 +442,11 @@ function hsv(r, g, b) {
 }
 
 const mentahImej = async (d, px) => {
-  const { data } = await sharp(d).resize(px, px, { fit: "fill" }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data } = await sharp(d)
+    .resize(px, px, { fit: "fill" })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
   return data;
 };
 
@@ -354,7 +484,14 @@ function padanBulatan(P, [z, y, r, x0, x1, ...baki], [bawah, longgar]) {
       const [dz, dy] = [P[i + 2] - z, P[i + 1] - y];
       const d = Math.hypot(dz, dy);
       // Separuh bawah sahaja: bahagian atas bercampur dengan spatbor dan gerbang.
-      if (Math.abs(P[i]) > x1 || Math.abs(P[i]) < x0 || dy > -r * bawah || d > r * (1 + longgar) || d < r * (1 - longgar)) continue;
+      if (
+        Math.abs(P[i]) > x1 ||
+        Math.abs(P[i]) < x0 ||
+        dy > -r * bawah ||
+        d > r * (1 + longgar) ||
+        d < r * (1 - longgar)
+      )
+        continue;
       const s = Math.floor((Math.atan2(dy, dz) / Math.PI) * 24);
       if (!jauh.has(s) || jauh.get(s)[2] < d) jauh.set(s, [P[i + 2], P[i + 1], d]);
     }
@@ -405,13 +542,27 @@ async function susun(id, k, dua) {
         A[i + 2] *= -1;
       }
   const nod = glb.g.nodes.find((n) => n.mesh !== undefined);
-  if (nod.matrix || nod.rotation?.some((v, i) => Math.abs(v - (i === 3 ? 1 : 0)) > 1e-4)) throw new Error(`${id}: nod berputar`);
+  if (nod.matrix || nod.rotation?.some((v, i) => Math.abs(v - (i === 3 ? 1 : 0)) > 1e-4))
+    throw new Error(`${id}: nod berputar`);
 
   k.roda = k.roda.map((w) => padanBulatan(P, w, dua ? [0, 0.12] : [0.4, 0.05]));
 
+  // Separuh lebar tayar motor, diukur pada bahagian bawah tayar yang tidak bersentuhan dengan garpu.
+  if (dua)
+    for (const w of k.roda) {
+      const [z, y, r] = w;
+      const x = [];
+      for (let i = 0; i < P.length; i += 3) {
+        const j = Math.hypot(P[i + 2] - z, P[i + 1] - y);
+        if (j > r * 0.8 && j < r * 0.98 && P[i + 1] < y - r * 0.55 && Math.abs(P[i]) < 0.13) x.push(Math.abs(P[i]));
+      }
+      x.sort((a, b) => a - b);
+      w.lebar = x[Math.floor(x.length * 0.96)];
+    }
+
   // Kelaskan setiap segi tiga kepada satu bahagian.
   const bahagian = { badan: [] };
-  if (dua) Object.assign(bahagian, { stereng: [], "roda-depan": [], "roda-belakang": [] });
+  if (dua) Object.assign(bahagian, { stereng: [] });
   else for (const n of ["depan", "belakang"]) for (const s of ["kiri", "kanan"]) bahagian[`roda-${n}-${s}`] = [];
   const kelas = new Uint8Array(I.length / 3);
   const namaBahagian = Object.keys(bahagian);
@@ -424,14 +575,22 @@ async function susun(id, k, dua) {
       // Semua bucu mesti berada dalam silinder supaya gerbang roda tidak turut berputar.
       const jauh = Math.max(...v.map((q) => Math.hypot(P[q * 3 + 2] - z, P[q * 3 + 1] - y)));
       const x = Math.abs(c[0]);
+      if (dua) {
+        // Roda motor dibentuk semula dalam permainan; garpu dan mudguard di luar lebar tayar kekal pada badan.
+        const luas = Math.max(...v.map((q) => Math.abs(P[q * 3])));
+        const tayar = jauh < r * 1.012 && luas < k.roda[i].lebar * 1.04;
+        const cebis = jauh < r * 1.04 && c[1] < y - r * 0.4 && luas < k.roda[i].lebar * 1.3;
+        if (tayar || cebis) ke = "";
+        return;
+      }
       if (x < x0 || x > (jauh > r * 0.72 ? x1 : hab)) return;
       if (jauh > r * 1.04) {
         // Cebisan tayar yang tidak cukup rapat dibuang, bukan dibiarkan tergantung pada badan.
-        if (!dua && jauh < r * 1.3 && c[1] < y - r * 0.55) ke = "";
+        if (jauh < r * 1.3 && c[1] < y - r * 0.55) ke = "";
         return;
       }
       const n = i ? "belakang" : "depan";
-      ke = dua ? `roda-${n}` : `roda-${n}-${c[0] > 0 ? "kiri" : "kanan"}`;
+      ke = `roda-${n}-${c[0] > 0 ? "kiri" : "kanan"}`;
     });
     if (!ke) continue;
     if (ke === "badan" && dua && k.stereng(...c)) ke = "stereng";
@@ -441,7 +600,7 @@ async function susun(id, k, dua) {
 
   // Meter: tanah pada y = 0, tengah badan pada z = 0.
   let [y0, z0, z1] = [9, 9, -9];
-  for (const [z, y, r] of k.roda) y0 = Math.min(y0, y - r);
+  for (const [, y, r] of k.roda) y0 = Math.min(y0, y - r);
   for (let i = 0; i < P.length; i += 3) {
     z0 = Math.min(z0, P[i + 2]);
     z1 = Math.max(z1, P[i + 2]);
@@ -452,7 +611,15 @@ async function susun(id, k, dua) {
   const tengah = dua ? 0 : (zMentah(z0) + zMentah(z1)) / 2;
   const kz = (z) => zMentah(z) - tengah;
   const ky = (y) => (y - y0) * sy;
-  const roda = k.roda.map(([z, y, r, , x1]) => ({ z: kz(z), y: r * sy, r: r * sy, mz: z, my: y, x: ((k.trek ?? x1 - 0.09) * sx) }));
+  const roda = k.roda.map(({ 0: z, 1: y, 2: r, 4: x1, lebar }) => ({
+    ...(lebar && { l: bulat(lebar * sx) }),
+    z: kz(z),
+    y: r * sy,
+    r: r * sy,
+    mz: z,
+    my: y,
+    x: (k.trek ?? x1 - 0.09) * sx,
+  }));
 
   // Topeng dan tekstur
   const N = 1024;
@@ -467,7 +634,7 @@ async function susun(id, k, dua) {
   const orm = await mentahImej(imej(pbr.metallicRoughnessTexture), 1024);
   const normal = await mentahImej(imej(b.normalTexture), PX);
   const dalamLampu = ([a, c, x0, x1, z], x, y, zz) => y > a && y < c && Math.abs(x) >= x0 && Math.abs(x) < x1 && zz > z;
-  raster(N, UV, P, NM, I, (o, x, y, z, nx, ny, nz, dalam, t) => {
+  raster(N, UV, P, NM, I, (o, x, y, z, nx, _, nz, dalam, t) => {
     if (ada[o] && !dalam) return;
     if (dalam) ada[o] = 1;
     const badan = kelas[t] === 0;
@@ -495,7 +662,11 @@ async function susun(id, k, dua) {
     raster(PX, UV, P, NM, I, pilih(isi, sm));
     raster(1024, UV, P, NM, I, pilih(isiO, so));
     const med = (d, s, q) => s.map((o) => d[o * 3 + q]).sort((m, n) => m - n)[s.length >> 1];
-    const [mw, mn, mo] = [[warna, sm], [normal, sm], [orm, so]].map(([d, s]) => [0, 1, 2].map((q) => med(d, s, q)));
+    const [mw, mn, mo] = [
+      [warna, sm],
+      [normal, sm],
+      [orm, so],
+    ].map(([d, s]) => [0, 1, 2].map((q) => med(d, s, q)));
     for (const o of isi) {
       warna.set(mw, o * 3);
       normal.set(mn, o * 3);
@@ -503,7 +674,10 @@ async function susun(id, k, dua) {
     for (const o of isiO) orm.set(mo, o * 3);
   }
   // Cat: warna rujukan dikira supaya permainan boleh menukar warna tanpa menghilangkan kotoran asal.
-  const kecil = await sharp(warna, { raw: { width: PX, height: PX, channels: 3 } }).resize(N, N).raw().toBuffer();
+  const kecil = await sharp(warna, { raw: { width: PX, height: PX, channels: 3 } })
+    .resize(N, N)
+    .raw()
+    .toBuffer();
   const purata = [0, 0, 0, 0];
   for (let o = 0; o < N * N; o++) {
     if (topeng[o * 4] || topeng[o * 4 + 2] || padaRoda[o]) continue;
@@ -536,7 +710,11 @@ async function susun(id, k, dua) {
   for (let o = 0; o < N * N; o++) topeng[o * 4 + 3] = 64 + Math.round((topeng[o * 4 + 3] * 191) / 255);
 
   const p = penulis();
-  const web = (d, px, ke, q) => sharp(d, { raw: { width: px, height: px, channels: 3 } }).resize(ke, ke).webp({ quality: q }).toBuffer();
+  const web = (d, px, ke, q) =>
+    sharp(d, { raw: { width: px, height: px, channels: 3 } })
+      .resize(ke, ke)
+      .webp({ quality: q })
+      .toBuffer();
   const utama = dua || ["hatchback", "sedan", "van", "lori"].includes(id);
   p.g.materials = [
     {
@@ -548,7 +726,12 @@ async function susun(id, k, dua) {
       normalTexture: { index: p.imej(await web(normal, PX, 1024, 84), "normal") },
       // Topeng dibawa sebagai slot emissive; permainan memindahkannya ke uniform sendiri.
       emissiveTexture: {
-        index: p.imej(await sharp(topeng, { raw: { width: N, height: N, channels: 4 } }).webp({ quality: 90, alphaQuality: 90 }).toBuffer(), "topeng"),
+        index: p.imej(
+          await sharp(topeng, { raw: { width: N, height: N, channels: 4 } })
+            .webp({ quality: 90, alphaQuality: 90 })
+            .toBuffer(),
+          "topeng",
+        ),
       },
       emissiveFactor: [0, 0, 0],
     },
@@ -581,9 +764,21 @@ async function susun(id, k, dua) {
       primitives: [
         {
           attributes: {
-            POSITION: p.akses(Int16Array.from(pos, (v) => Math.round((v / maks) * 32767)), "VEC3", { normalized: true, minmax: true }),
-            NORMAL: p.akses(Int8Array.from(nor, (v) => Math.round(v * 127)), "VEC3", { normalized: true }),
-            TEXCOORD_0: p.akses(Uint16Array.from(uv, (v) => Math.round(T.MathUtils.clamp(v, 0, 1) * 65535)), "VEC2", { normalized: true }),
+            POSITION: p.akses(
+              Int16Array.from(pos, (v) => Math.round((v / maks) * 32767)),
+              "VEC3",
+              { normalized: true, minmax: true },
+            ),
+            NORMAL: p.akses(
+              Int8Array.from(nor, (v) => Math.round(v * 127)),
+              "VEC3",
+              { normalized: true },
+            ),
+            TEXCOORD_0: p.akses(
+              Uint16Array.from(uv, (v) => Math.round(T.MathUtils.clamp(v, 0, 1) * 65535)),
+              "VEC2",
+              { normalized: true },
+            ),
           },
           indices: p.akses(n > 65535 ? Uint32Array.from(I2) : Uint16Array.from(I2), "SCALAR", { indeks: true }),
           material: 0,
@@ -619,19 +814,32 @@ async function susun(id, k, dua) {
       kotak[c + 3] = Math.max(kotak[c + 3], v);
     });
   }
-  console.log(id.padEnd(16), `${(bait / 1024).toFixed(0)} KB`, kotak.map((v) => v.toFixed(2)).join(" "), JSON.stringify(segi));
+  console.log(
+    id.padEnd(16),
+    `${(bait / 1024).toFixed(0)} KB`,
+    kotak.map((v) => v.toFixed(2)).join(" "),
+    JSON.stringify(segi),
+  );
   const titik = ([x, y, z]) => ({ x: bulat(x * sx), y: bulat(ky(y)), z: bulat(kz(z)) });
   const lampu = Object.fromEntries(
-    Object.entries(k.lampu).map(([n, [a, c, x0, x1, z]]) => [n, titik([(x0 + x1) / 2, (a + c) / 2, n === "depan" ? z + 0.1 : -z - 0.1])]),
+    Object.entries(k.lampu).map(([n, [a, c, x0, x1, z]]) => [
+      n,
+      titik([(x0 + x1) / 2, (a + c) / 2, n === "depan" ? z + 0.1 : -z - 0.1]),
+    ]),
   );
   // Plat duduk di hadapan titik paling menonjol dalam lebar plat supaya tidak tenggelam dalam badan.
   const plat = (k.plat ?? []).map((y, i) => {
     if (y === null || typeof y === "object") return y;
     const arah = i ? -1 : 1;
     const lebar = dua ? 0.06 : 0.1;
-    const z = [-lebar, 0, lebar].map((x) => tembak(P, I, 2, x, y, arah)).filter((v) => v !== null);
+    const tinggi = (dua ? 0.069 : 0.05) / (ky(1) - ky(0));
+    const z = [-lebar, 0, lebar]
+      .flatMap((x) => [-tinggi, 0, tinggi].map((t) => tembak(P, I, 2, x, y + t, arah)))
+      .filter((v) => v !== null);
     if (!z.length) throw new Error(`${id}: tiada badan pada plat ${i}`);
-    return { y: bulat(ky(y)), z: bulat(kz(arah * Math.max(...z.map((v) => v * arah))) + arah * 0.008) };
+    const muka = bulat(kz(arah * Math.max(...z.map((v) => v * arah))) + arah * 0.008);
+    if (!Number.isFinite(muka)) throw new Error(`${id}: kedudukan plat ${i} tidak sah`);
+    return { y: bulat(ky(y)), z: muka };
   });
   return {
     kotak: kotak.map(bulat),
@@ -639,15 +847,33 @@ async function susun(id, k, dua) {
     ...(k.ekor && { ekor: { y: bulat(ky(k.ekor)), z: bulat(kz(tembak(P, I, 2, 0, k.ekor, -1))) } }),
     ...(k.regang && { lantai: bulat(ky(tembak(P, I, 1, 0.1, -0.4, 1))) }),
     cat: purata.slice(0, 3).map((v) => bulat(v / Math.max(1, purata[3]))),
-    roda: roda.map(({ z, y, r, x }) => ({ z: bulat(z), y: bulat(y), r: bulat(r), x: dua ? 0 : bulat(x) })),
+    roda: roda.map(({ z, y, r, x, l }) => ({
+      z: bulat(z),
+      y: bulat(y),
+      r: bulat(r),
+      x: dua ? 0 : bulat(x),
+      ...(l && { l }),
+    })),
     lampu,
-    ...(k.pintu && { pintu: { z: bulat(kz(Math.max(...k.pintu.map((q) => q[0])))), belakang: bulat(kz(Math.min(...k.pintu.map((q) => q[0])))) } }),
+    ...(k.pintu && {
+      pintu: {
+        z: bulat(kz(Math.max(...k.pintu.map((q) => q[0])))),
+        belakang: bulat(kz(Math.min(...k.pintu.map((q) => q[0])))),
+      },
+    }),
     ...(dua && {
-      paksi: { z: bulat(kz(k.paksi[0])), y: bulat(ky(k.paksi[1])), za: bulat(kz(k.paksi[2])), ya: bulat(ky(k.paksi[3])) },
+      paksi: {
+        z: bulat(kz(k.paksi[0])),
+        y: bulat(ky(k.paksi[1])),
+        za: bulat(kz(k.paksi[2])),
+        ya: bulat(ky(k.paksi[3])),
+      },
       genggam: titik(k.genggam),
       pelana: { y: bulat(ky(k.pelana[0])), z: bulat(kz(k.pelana[1])) },
       ...(k.tapak && { tapak: titik(k.tapak) }),
-      ...(k.engkol && { engkol: { z: bulat(kz(k.engkol[0])), y: bulat(ky(k.engkol[1])), lengan: bulat(k.engkol[2] * sy) } }),
+      ...(k.engkol && {
+        engkol: { z: bulat(kz(k.engkol[0])), y: bulat(ky(k.engkol[1])), lengan: bulat(k.engkol[2] * sy) },
+      }),
     }),
   };
 }
@@ -658,7 +884,13 @@ const BARANG = {
     kerusi: { fail: "car-front-seat", skala: 0.58, segi: 3500, ambil: (_, y) => y > -0.68 },
     stereng: { fail: "car-steering-wheel", skala: 0.19, segi: 3000, putar: true },
     // Papan pemuka asal ada stereng di kiri: cermin x, dan buang kerusi serta sterengnya.
-    papan: { fail: "car-interior-dashboard", skala: 0.8, segi: 3500, cermin: true, ambil: (x, y, z) => z < -0.2 && y > -0.12 && Math.abs(x) < 0.84 && z > -0.88 },
+    papan: {
+      fail: "car-interior-dashboard",
+      skala: 0.8,
+      segi: 3500,
+      cermin: true,
+      ambil: (x, y, z) => z < -0.2 && y > -0.12 && Math.abs(x) < 0.84 && z > -0.88,
+    },
   },
   topi: { topi: { fail: "black-motorcycle-helmet", skala: 0.152, segi: 6000, px: 1024 } },
 };
@@ -689,13 +921,22 @@ async function susunBarang(nama, senarai) {
       return peta.get(v);
     });
     const v = [...peta.keys()];
-    const pos = Int16Array.from(v.flatMap((q) => [P[q * 3] * kx, P[q * 3 + 1], P[q * 3 + 2] * kzz].map((h) => Math.round(h * 32767))));
-    const nor = Int8Array.from(v.flatMap((q) => [NM[q * 3] * kx, NM[q * 3 + 1], NM[q * 3 + 2] * kzz].map((h) => Math.round(h * 127))));
-    const uv = Uint16Array.from(v.flatMap((q) => [UV[q * 2], UV[q * 2 + 1]].map((h) => Math.round(T.MathUtils.clamp(h, 0, 1) * 65535))));
+    const pos = Int16Array.from(
+      v.flatMap((q) => [P[q * 3] * kx, P[q * 3 + 1], P[q * 3 + 2] * kzz].map((h) => Math.round(h * 32767))),
+    );
+    const nor = Int8Array.from(
+      v.flatMap((q) => [NM[q * 3] * kx, NM[q * 3 + 1], NM[q * 3 + 2] * kzz].map((h) => Math.round(h * 127))),
+    );
+    const uv = Uint16Array.from(
+      v.flatMap((q) => [UV[q * 2], UV[q * 2 + 1]].map((h) => Math.round(T.MathUtils.clamp(h, 0, 1) * 65535))),
+    );
     const b = glb.g.materials[0];
     const px = k.px ?? 512;
     const tek = async (t, q) => ({
-      index: p.imej(await sharp(glb.imej(glb.g.textures[t.index].source)).resize(px, px).webp({ quality: q }).toBuffer(), n),
+      index: p.imej(
+        await sharp(glb.imej(glb.g.textures[t.index].source)).resize(px, px).webp({ quality: q }).toBuffer(),
+        n,
+      ),
     });
     p.g.materials.push({
       name: n,
@@ -737,6 +978,8 @@ await Promise.all(
       data[id] = await susun(id, k, dua);
     }),
 );
-const urut = Object.fromEntries([...Object.keys(KERETA), ...Object.keys(DUA)].filter((id) => data[id]).map((id) => [id, data[id]]));
+const urut = Object.fromEntries(
+  [...Object.keys(KERETA), ...Object.keys(DUA)].filter((id) => data[id]).map((id) => [id, data[id]]),
+);
 writeFileSync(DATA, `${JSON.stringify(urut, null, 2)}\n`);
 for (const [n, k] of Object.entries(BARANG)) if (!pilihan.length || pilihan.includes(n)) await susunBarang(n, k);
