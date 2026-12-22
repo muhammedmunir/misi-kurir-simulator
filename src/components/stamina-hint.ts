@@ -4,6 +4,6 @@ export function staminaHint({
   carrying,
 }: { touch: boolean; exhausted: boolean; carrying: boolean }): string {
   if (exhausted) return "";
-  if (carrying) return "Bawa barang — tidak boleh lari";
+  if (carrying) return "Membawa barang: tidak boleh lari";
   return touch ? "Tahan Lari" : "Tahan Shift untuk lari";
 }

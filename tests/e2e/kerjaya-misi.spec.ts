@@ -127,7 +127,7 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     const notice = "Parsel telah diserahkan.";
     // Melalui __mks supaya keadaan ditukar pada stor yang sama dengan aplikasi.
     await page.evaluate((text) => window.__mks!.showCompleteMessage(text), notice);
-    const deliveryNotice = page.getByText(`✅ ${notice}`, { exact: true });
+    const deliveryNotice = page.getByText(notice, { exact: true });
     const saveNotice = page.getByText("Tersimpan", { exact: true });
     await expect(deliveryNotice).toBeVisible();
     await expect(saveNotice).toBeHidden();

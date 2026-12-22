@@ -1,0 +1,46 @@
+/** Sasaran navigasi dan laluan pemain, dikongsi oleh papan arah, peta mini dan peta penuh. */
+import { playerState } from "@/components/3d/PlayerController";
+import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
+import { energyStationFor } from "@/vehicles/charge-stations";
+import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
+import { activeVehicleOf } from "@/vehicles/garage";
+import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { type Titik, cariLaluan } from "./laluan";
+import { currentNavTarget } from "./nav";
+
+type Sasaran = { name: string; position: Titik; parking?: Titik; type?: string };
+
+/** Pintu gudang menghadap utara; laluan tamat di pelataran, bukan di jalan belakang. */
+const PELATARAN = { x: WAREHOUSE.center.x, z: WAREHOUSE.center.z - WAREHOUSE.depth / 2 - 5 };
+/** Lebih dekat daripada ini, anak panah terus lebih berguna daripada laluan jalan. */
+const DEKAT = 24;
+
+export function sasaranNav(): Sasaran | null {
+  const { session } = useDeliveryStore.getState();
+  const { vehicles, activeVehicleId } = useGameStateStore.getState();
+  const vehicle = activeVehicleOf(vehicles, activeVehicleId);
+  const low = vehicle && vehicle.fuel < vehicle.specs.fuelCapacity * STATION_GUIDANCE_FRACTION;
+  return low && (session.phase === "idle" || session.phase === "complete")
+    ? energyStationFor(modelOf(activeVehicleId), playerState.getPosition())
+    : currentNavTarget(session);
+}
+
+/** Titik di sisi jalan yang dituju oleh pemandu. */
+export const pintuMasuk = (s: Sasaran): Titik => (s.type === "pickup" ? PELATARAN : (s.parking ?? s.position));
+
+let ingat: { dari: Titik; ke: Titik; titik: Titik[] } | undefined;
+
+/** Laluan jalan ke sasaran semasa; kosong apabila sasaran sudah dekat. Dikira semula setiap 3 m. */
+export function laluanSemasa(sasaran = sasaranNav()): Titik[] {
+  if (!sasaran) return [];
+  const p = playerState.getPosition();
+  if (Math.hypot(sasaran.position.x - p.x, sasaran.position.z - p.z) < DEKAT) return [];
+  const ke = pintuMasuk(sasaran);
+  if (!ingat || ingat.ke.x !== ke.x || ingat.ke.z !== ke.z || Math.hypot(ingat.dari.x - p.x, ingat.dari.z - p.z) > 3) {
+    const dari = { x: p.x, z: p.z };
+    ingat = { dari, ke, titik: cariLaluan(dari, ke) };
+  }
+  return ingat.titik;
+}

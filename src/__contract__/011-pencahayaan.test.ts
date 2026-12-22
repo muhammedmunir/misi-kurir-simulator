@@ -8,6 +8,12 @@ import sceneSrc from "@/components/GameScene3D.tsx?raw";
 import hudSrc from "@/components/HUD.tsx?raw";
 import { describe, expect, it } from "vitest";
 
+// Vitest memulangkan rentetan kosong untuk `.css?raw`, jadi baca terus dari cakera.
+const NODE_FS = "node:fs";
+const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as {
+  readFileSync(path: string, encoding: "utf8"): string;
+};
+
 describe("bayang-bayang ikut tetapan grafik dan peranti", () => {
   it("Rendah: tiada; Sederhana: desktop sahaja (telefon terlalu perlahan); Tinggi: sentiasa", () => {
     expect(shadowsEnabled("low", false)).toBe(false);
@@ -36,6 +42,12 @@ describe("adegan siang", () => {
 
   it("kad HUD legap (boleh dibaca di atas langit cerah)", () => {
     expect(hudSrc).not.toMatch(/background: "rgba\(255,255,255,0\.1\)"/);
-    expect(hudSrc).toMatch(/rgba\(12, 14, 20, 0\.84\)/);
+    expect(hudSrc).toMatch(/import "\.\/hud\.css"/);
+    const hudCss = readFileSync("src/components/hud.css", "utf8");
+    for (const kad of ["hud-top__status", "hud-top__actions"])
+      expect(hudCss).toMatch(new RegExp(`\\.${kad} \\{[^}]*background: var\\(--hud-bg\\)`));
+    // Pakej UI: warna kad ialah token; kelegapan minimum kekal seperti kontrak asal (0.84).
+    const [, alfa] = readFileSync("src/index.css", "utf8").match(/--hud-bg: rgba\([\d, ]+, ([\d.]+)\)/) ?? [];
+    expect(Number(alfa)).toBeGreaterThanOrEqual(0.84);
   });
 });

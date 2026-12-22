@@ -1,4 +1,5 @@
 import { grades, rank } from "@/career/ranks";
+import { APP_VERSION } from "@/feedback/store";
 import { onlineUrl } from "@/lib/online-client";
 import { formatRinggit } from "@/lib/utils";
 import { saveBackends } from "@/save/backend";
@@ -127,7 +128,7 @@ export function MainMenu() {
         </div>
       )}
 
-      <footer className="menu__kaki">© 2026 Misi Kurir Simulator</footer>
+      <footer className="menu__kaki">© 2026 Misi Kurir Simulator · Versi {APP_VERSION}</footer>
     </main>
   );
 }

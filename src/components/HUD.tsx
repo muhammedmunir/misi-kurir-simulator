@@ -9,10 +9,12 @@ import { expressDeadline } from "@/delivery/express";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { nextTargetZone, pendingCargo } from "@/lib/delivery-system";
+import type { ButtonInfo } from "@/lib/interact-button";
 import { useOnline } from "@/lib/online-client";
 import { returnToOnlineLobby, useOnlineWorld } from "@/lib/online-world";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
+import { ButangPeta } from "@/navigation/PetaPenuh";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
@@ -26,9 +28,11 @@ import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
 import { useEffect, useId, useState } from "react";
-import { playerState } from "./3d/PlayerController";
+import { playerState, readActionButton } from "./3d/PlayerController";
+import { Ikon } from "./Ikon";
 import { shouldShowTouchControls } from "./TouchJoystick";
 import { staminaHint } from "./stamina-hint";
+import "./hud.css";
 
 function ExpressTimer({ deadline }: { deadline: number }) {
   const [now, setNow] = useState(Date.now);
@@ -50,6 +54,17 @@ function ExpressTimer({ deadline }: { deadline: number }) {
       {clock}
     </span>
   );
+}
+
+/** Label butang sentuh ditulis dengan huruf besar; gesaan papan kekunci memakai ayat biasa. */
+const ayat = (label: string) => (label === label.toUpperCase() ? label[0] + label.slice(1).toLowerCase() : label);
+
+/** Keadaan yang patut diberitahu walaupun tindakan belum boleh dibuat. */
+const PENTING = new Set(["AMBIL DI MOTOR", "Berhenti di dok", "Naik lori untuk punggah palet"]);
+
+function gesaan(): ButtonInfo | null {
+  const b = readActionButton();
+  return b.enabled || PENTING.has(b.label) ? b : null;
 }
 
 function SoloHUD() {
@@ -99,6 +114,7 @@ function SoloHUD() {
   const [speed, setSpeed] = useState(() => speedKmh(playerState.getSpeed()));
   const [stamina, setStamina] = useState(() => Math.ceil(playerState.getStamina().value));
   const [exhausted, setExhausted] = useState(() => playerState.getStamina().exhausted);
+  const [prompt, setPrompt] = useState(gesaan);
   const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; time: number } | null>(null);
   const [showProfile, setShowProfile] = useState(false);
 
@@ -111,6 +127,10 @@ function SoloHUD() {
       const nextStamina = playerState.getStamina();
       setStamina(Math.ceil(nextStamina.value));
       setExhausted(nextStamina.exhausted);
+      setPrompt((lama) => {
+        const kini = gesaan();
+        return kini?.label === lama?.label && kini?.enabled === lama?.enabled ? lama : kini;
+      });
     }, 100);
     return () => window.clearInterval(id);
   }, []);
@@ -172,285 +192,143 @@ function SoloHUD() {
 
   const stars = reputationStars(player.reputation);
 
+  const nisbahLaju = Math.min(1, speed / speedKmh((vehicle && modelOf(vehicle.id)?.topSpeed) || 14));
+
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        zIndex: 1000,
-        pointerEvents: "none",
-      }}
-    >
-      {/* Top bar */}
+    <div className="hud">
       <div className="hud-top">
         <div className="hud-top__status">
-          <div
-            className="hud-top__level"
-            style={{
-              background: "rgba(12, 14, 20, 0.84)",
-              backdropFilter: "blur(10px)",
-              borderRadius: "8px",
-              display: "flex",
-              flexDirection: "column",
-              gap: "2px",
-            }}
-          >
-            <span style={{ fontSize: "14px", lineHeight: 1, fontWeight: 600, color: "var(--color-primary)" }}>
-              Lv.{player.level}
-            </span>
-            <div
-              className="hud-top__xp"
-              style={{
-                height: "4px",
-                background: "rgba(255,255,255,0.2)",
-                borderRadius: "2px",
-                overflow: "hidden",
-              }}
-              aria-label={`XP ${player.xp} daripada ${player.xpToNext}`}
-            >
-              <div
-                style={{
-                  width: `${(player.xp / player.xpToNext) * 100}%`,
-                  height: "100%",
-                  background: "var(--color-primary)",
-                  borderRadius: "2px",
-                }}
-              />
+          <div className="hud-top__balance">
+            <span>{formatRinggit(player.money)}</span>
+            <time dateTime={clock} aria-label={`Waktu permainan: ${clock}`}>
+              {clock}
+            </time>
+          </div>
+          <div className="hud-top__level">
+            <span>Lv.{player.level}</span>
+            <div className="hud-top__xp" aria-label={`XP ${player.xp} daripada ${player.xpToNext}`}>
+              <div style={{ width: `${(player.xp / player.xpToNext) * 100}%` }} />
             </div>
-            <div
-              className="hud-top__reputation"
-              style={{
-                display: "flex",
-                gap: "1px",
-                fontSize: "10px",
-                lineHeight: 1,
-              }}
-              aria-label={`Reputasi ${player.reputation} daripada 100`}
-            >
+            <div className="hud-top__reputation" aria-label={`Reputasi ${player.reputation} daripada 100`}>
               {["star-0", "star-1", "star-2", "star-3", "star-4"].map((key, i) => (
-                <span
-                  key={key}
-                  style={{
-                    color: i < stars ? "var(--color-primary)" : "rgba(255,255,255,0.25)",
-                    textShadow: i < stars ? "0 0 4px var(--color-primary)" : "none",
-                  }}
-                >
-                  ★
+                <span key={key} data-isi={i < stars || undefined}>
+                  <Ikon nama="bintang" saiz={12} />
                 </span>
               ))}
             </div>
           </div>
-          <div
-            className="hud-top__balance"
-            style={{
-              background: "rgba(12, 14, 20, 0.84)",
-              border: "1px solid rgba(34, 197, 94, 0.3)",
-              borderRadius: "8px",
-              fontSize: "14px",
-              fontWeight: 600,
-              color: "var(--color-text)",
-              display: "flex",
-              alignItems: "center",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <span>{formatRinggit(player.money)}</span>
-            <time
-              dateTime={clock}
-              aria-label={`Waktu permainan: ${clock}`}
-              style={{ color: "var(--color-text)", fontSize: "12px", fontVariantNumeric: "tabular-nums" }}
-            >
-              {clock}
-            </time>
-          </div>
         </div>
 
         <div className="hud-top__actions">
-          <button
-            type="button"
-            onClick={handleSave}
-            style={{
-              padding: "8px var(--hud-action-padding, 12px)",
-              background: "var(--hud-bg)",
-              border: "1px solid rgba(245, 158, 11, 0.5)",
-              borderRadius: "8px",
-              color: "var(--color-primary)",
-              fontSize: "14px",
-              fontWeight: 600,
-              cursor: "pointer",
-            }}
-          >
-            <span className="hud-top__save-icon" aria-hidden="true">
-              💾{" "}
-            </span>
-            Simpan
+          <ButangPeta disabled={otherPanelOpen} />
+          <button type="button" onClick={handleSave} title="Simpan">
+            <Ikon nama="simpan" />
+            <span>Simpan</span>
           </button>
-          <button
-            type="button"
-            onClick={() => void handleMenu()}
-            style={{
-              padding: "8px var(--hud-action-padding, 12px)",
-              background: "var(--hud-bg)",
-              border: "1px solid rgba(255,255,255,0.2)",
-              borderRadius: "8px",
-              color: "var(--color-text)",
-              fontSize: "14px",
-              cursor: "pointer",
-            }}
-          >
-            Menu
-          </button>
-          {/* Profile button */}
           <button
             type="button"
             onClick={() => setShowProfile(true)}
             disabled={otherPanelOpen}
-            style={{
-              minWidth: "44px",
-              minHeight: "44px",
-              padding: "8px var(--hud-action-padding, 12px)",
-              background: otherPanelOpen ? "rgba(12, 14, 20, 0.5)" : "var(--hud-bg)",
-              border: otherPanelOpen ? "1px solid rgba(255,255,255,0.1)" : "1px solid rgba(245, 158, 11, 0.5)",
-              borderRadius: "8px",
-              color: otherPanelOpen ? "var(--color-text-muted)" : "var(--color-primary)",
-              fontSize: "16px",
-              fontWeight: 600,
-              cursor: otherPanelOpen ? "not-allowed" : "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
             aria-label="Profil kurier"
-            aria-disabled={otherPanelOpen}
-            title={otherPanelOpen ? "Tidak boleh buka profil semasa panel lain terbuka" : "Profil"}
+            title={otherPanelOpen ? "Tutup panel lain dahulu" : "Profil kurier"}
           >
-            👤
+            <Ikon nama="orang" />
+            <span>Profil</span>
+          </button>
+          <button type="button" onClick={() => void handleMenu()} title="Menu">
+            <Ikon nama="menu" />
+            <span>Menu</span>
           </button>
         </div>
       </div>
 
-      {/* Level up notice */}
-      {levelUpNotice && (
-        <output
-          style={{
-            position: "fixed",
-            top: "118px",
-            left: "50%",
-            transform: "translateX(-50%)",
-            background: "var(--hud-bg)",
-            border: "1px solid rgba(245, 158, 11, 0.6)",
-            borderRadius: "10px",
-            padding: "10px 18px",
-            color: "var(--color-primary)",
-            fontSize: "16px",
-            fontWeight: 700,
-            whiteSpace: "nowrap",
-            pointerEvents: "none",
-            zIndex: 1003,
-          }}
-        >
-          Naik ke Lv.{levelUpNotice.level}
-        </output>
+      <div className="hud-notis">
+        {levelUpNotice && (
+          <output className="notis" data-jenis="naik">
+            Naik ke Lv.{levelUpNotice.level}
+          </output>
+        )}
+        {missionNotice?.text && (
+          <output className="notis" data-jenis="siap">
+            {missionNotice.text}
+          </output>
+        )}
+        {completeMessage && (
+          <output className="notis" data-jenis="siap">
+            <Ikon nama="siap" />
+            <span>{completeMessage}</span>
+          </output>
+        )}
+        {interactionMessage &&
+          (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
+            <output className="notis">{interactionMessage}</output>
+          )}
+      </div>
+      <Promotion />
+
+      {prompt && !touch && !otherPanelOpen && !showProfile && (
+        <p className="hud-gesaan" data-mati={!prompt.enabled || undefined}>
+          {prompt.enabled && <kbd>E</kbd>}
+          {ayat(prompt.label).replace("motor", vehicleLabel)}
+        </p>
       )}
 
-      <Promotion />
-      <output className="mission-notice">{missionNotice?.text}</output>
+      <div className="hud-bottom">
+        <div className="hud-bottom__status">
+          <p className="hud-bottom__mode">
+            {isOnFoot
+              ? "Berjalan"
+              : vehicleLabel === "basikal"
+                ? "Mengayuh basikal"
+                : `Memandu ${vehicleLabel[0].toUpperCase()}${vehicleLabel.slice(1)}`}
+          </p>
+          {!isOnFoot && (
+            <div className="hud-laju">
+              <svg viewBox="0 0 100 62" aria-hidden="true">
+                <path d="M10 56a40 40 0 0 1 80 0" pathLength={100} />
+                <path d="M10 56a40 40 0 0 1 80 0" pathLength={100} strokeDasharray={`${nisbahLaju * 100} 200`} />
+              </svg>
+              <p>
+                <b>{speed}</b> km/j
+              </p>
+            </div>
+          )}
+          {isOnFoot && (
+            <div className="hud-stamina">
+              <span id="stamina-label">Tenaga</span>
+              <meter aria-labelledby="stamina-label" min={0} max={100} low={30} value={stamina} />
+              <span aria-hidden="true">{stamina}%</span>
+              <span className="hud-stamina__hint">
+                <output>{exhausted ? "Letih · Pulih hingga 30%" : ""}</output>
+                {staminaHint({ touch, exhausted, carrying: inHand(session).length > 0 })}
+              </span>
+            </div>
+          )}
+          {!isOnFoot && vehicle && fuelPercent !== null && (
+            <div className="hud-stamina">
+              <Ikon nama={energy === "petrol" ? "minyak" : "bateri"} saiz={16} />
+              <meter
+                aria-label={energy === "petrol" ? "Minyak" : "Bateri skuter"}
+                aria-valuenow={fuelPercent}
+                aria-valuetext={energy === "petrol" ? `${vehicle.fuel.toFixed(2)} liter, ${fuelPercent}%` : undefined}
+                min={0}
+                max={100}
+                low={energy ? lowEnergyPercent(energy) : undefined}
+                value={fuelPercent}
+              />
+              <span aria-hidden="true">{energy === "petrol" ? `${vehicle.fuel.toFixed(1)} L` : `${fuelPercent}%`}</span>
+            </div>
+          )}
+          <p className="hud-bottom__hint">
+            {touch ? "Ketik butang tindakan" : "Tekan E"} untuk{" "}
+            {isCarLike(kind) ? (isOnFoot ? "masuk" : "keluar") : isOnFoot ? "naik" : "turun"} {vehicleLabel} / interaksi
+          </p>
+        </div>
 
-      {/* Bottom */}
-      {currentScene === Scene.GAME && (
-        <div
-          className="hud-bottom"
-          style={{
-            position: "fixed",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            padding: "16px",
-            background: "linear-gradient(0deg, rgba(0,0,0,0.28) 0%, rgba(0,0,0,0) 100%)",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-          }}
-        >
-          <div
-            className="hud-bottom__status"
-            style={{
-              background: "var(--hud-bg)",
-              border: isOnFoot ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid rgba(220, 38, 38, 0.4)",
-              borderRadius: "var(--radius-md)",
-              padding: "10px 16px",
-              pointerEvents: "auto",
-            }}
-          >
-            <p
-              className="hud-bottom__mode"
-              style={{ fontSize: "12px", color: "var(--color-text-muted)", margin: "0 0 2px" }}
-            >
-              {isOnFoot
-                ? "Berjalan"
-                : vehicleLabel === "basikal"
-                  ? "Mengayuh basikal"
-                  : `Memandu ${vehicleLabel[0].toUpperCase()}${vehicleLabel.slice(1)}`}
-            </p>
-            {isOnFoot && (
-              <div className="hud-stamina">
-                <span id="stamina-label">Stamina</span>
-                <meter aria-labelledby="stamina-label" min={0} max={100} value={stamina} />
-                <span aria-hidden="true">{stamina}%</span>
-                <span className="hud-stamina__hint">
-                  <output>{exhausted ? "Letih · Pulih hingga 30%" : ""}</output>
-                  {staminaHint({ touch, exhausted, carrying: inHand(session).length > 0 })}
-                </span>
-              </div>
-            )}
-            {!isOnFoot && <p style={{ fontSize: "20px", fontWeight: 700, color: "#fff", margin: 0 }}>{speed} km/j</p>}
-            {!isOnFoot && vehicle && fuelPercent !== null && (
-              <div className="hud-stamina">
-                <meter
-                  aria-label={energy === "petrol" ? "Minyak" : "Bateri skuter"}
-                  aria-valuenow={fuelPercent}
-                  aria-valuetext={energy === "petrol" ? `${vehicle.fuel.toFixed(2)} liter, ${fuelPercent}%` : undefined}
-                  min={0}
-                  max={100}
-                  low={energy ? lowEnergyPercent(energy) : undefined}
-                  value={fuelPercent}
-                />
-                <span aria-hidden="true">
-                  {energy === "petrol" ? `${vehicle.fuel.toFixed(2)} L · ` : ""}
-                  {fuelPercent}%
-                </span>
-              </div>
-            )}
-            <p
-              className="hud-bottom__hint"
-              style={{ fontSize: "11px", color: "var(--color-text-muted)", margin: "4px 0 0" }}
-            >
-              {touch ? "Ketik butang tindakan" : "Tekan E"} untuk{" "}
-              {isCarLike(kind) ? (isOnFoot ? "masuk" : "keluar") : isOnFoot ? "naik" : "turun"} {vehicleLabel} /
-              interaksi
-            </p>
-          </div>
-
-          {/* Delivery / Mission info */}
-          <div
-            className="hud-bottom__task"
-            style={{
-              background: "var(--hud-bg)",
-              border: hasPacket ? "1px solid rgba(245, 158, 11, 0.5)" : "1px solid rgba(34, 197, 94, 0.4)",
-              borderRadius: "var(--radius-md)",
-              padding: "10px 16px",
-              maxWidth: "250px",
-            }}
-          >
-            <p
-              style={{
-                fontSize: "12px",
-                color: hasPacket ? "var(--color-primary)" : "var(--color-text)",
-                margin: "0 0 2px",
-              }}
-            >
+        <div className="hud-bottom__task" data-aktif={hasPacket || undefined}>
+          <p className="hud-bottom__kira">
+            <Ikon nama="parsel" saiz={18} />
+            <span>
               {loadingPallets
                 ? `Memuat: ${session.cargo.length} palet`
                 : palletPending > 0
@@ -464,54 +342,33 @@ function SoloHUD() {
                         ? `${pending.length} kotak untuk dihantar (${bulkPending} pukal)`
                         : `${pending.length} parsel untuk dihantar`
                       : "Ambil parsel di gudang"}
-            </p>
-            {nextPacket && targetZone && (
-              <>
-                <p style={{ fontSize: "11px", color: "var(--color-text)", margin: "0 0 2px" }}>
-                  Seterusnya: {targetZone.name}
-                  {receiver && !isPallet(nextPacket) ? ` (${receiver})` : ""}
-                </p>
-                <p
-                  className="hud-bottom__detail"
-                  style={{ fontSize: "11px", color: "var(--color-text-muted)", margin: "0 0 2px" }}
-                >
-                  {nextPacket.trackingNumber}
-                </p>
-                {nextPacket.priority === "express" && (
-                  <div className="express-info">
-                    <span className="express-badge">EKSPRES</span>
-                    {deadline !== null && <ExpressTimer key={nextPacket.id} deadline={deadline} />}
-                  </div>
-                )}
-              </>
-            )}
-            {completeMessage && (
-              <p style={{ fontSize: "13px", fontWeight: 700, color: "var(--color-text)", margin: "4px 0 0" }}>
-                ✅ {completeMessage}
+            </span>
+          </p>
+          {nextPacket && targetZone && (
+            <>
+              <p>
+                Seterusnya: {targetZone.name}
+                {receiver && !isPallet(nextPacket) ? ` (${receiver})` : ""}
               </p>
-            )}
-            {interactionMessage &&
-              (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
-                <p style={{ fontSize: "11px", color: "var(--color-primary)", margin: "4px 0 0" }}>
-                  {interactionMessage}
-                </p>
+              <p className="hud-bottom__detail">{nextPacket.trackingNumber}</p>
+              {nextPacket.priority === "express" && (
+                <div className="express-info">
+                  <span className="express-badge">EKSPRES</span>
+                  {deadline !== null && <ExpressTimer key={nextPacket.id} deadline={deadline} />}
+                </div>
               )}
-            {!hasPacket && !interactionMessage && (
-              <p className="hud-bottom__hint" style={{ fontSize: "12px", fontWeight: 600 }}>
-                {touch ? "Masuk gudang, ketik butang tindakan di meja isihan" : "Masuk gudang, tekan E di meja isihan"}
-              </p>
-            )}
-          </div>
+            </>
+          )}
+          {!hasPacket && !interactionMessage && (
+            <p className="hud-bottom__petunjuk">
+              {touch ? "Masuk gudang, ketik butang tindakan di meja isihan" : "Masuk gudang, tekan E di meja isihan"}
+            </p>
+          )}
         </div>
-      )}
+      </div>
 
-      {/* Handover panel overlay */}
       <HandoverPanel />
-
-      {/* Manifest summary panel overlay */}
       <ManifestSummaryPanel />
-
-      {/* Profile panel overlay */}
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
   );
@@ -537,6 +394,7 @@ function OnlineHUD() {
           Bilik {code} · {players.length} pemain
           {board && wallet ? ` · ${formatRinggit(wallet.money)}` : ""}
         </span>
+        <ButangPeta />
         {board && (
           <button type="button" aria-expanded={open} aria-controls={boardId} onClick={() => setOpen(!open)}>
             Papan bilik

@@ -136,11 +136,6 @@ button svg {
 .volume-control span:last-child {
   text-align: right;
 }
-.wh-panel,
-.hud-top,
-.hud-bottom {
-  font-variant-numeric: tabular-nums;
-}
 .wh-panel__head .wh-panel__title {
   font-weight: 800;
   letter-spacing: -.02em;
@@ -261,30 +256,6 @@ button svg {
   box-shadow: 0 0 0 6px var(--color-bg);
 }
 
-.hud-stamina {
-  display: grid;
-  grid-template-columns: auto minmax(2rem, 1fr) auto;
-  align-items: center;
-  gap: 2px 6px;
-  padding: 4px 6px;
-  border-radius: 4px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.hud-stamina meter {
-  width: 100%;
-  min-width: 0;
-  height: 0.75rem;
-  accent-color: var(--color-primary);
-}
-
-.hud-stamina__hint {
-  grid-column: 1 / -1;
-}
-
 .touch-btn--brake:enabled {
   background: var(--color-surface-elevated);
   border: 2px solid var(--color-error);
@@ -306,6 +277,7 @@ button svg {
   max-height: min(78dvh, 640px);
   overflow-y: auto;
   overscroll-behavior: contain;
+  font-variant-numeric: tabular-nums;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -677,247 +649,6 @@ button svg {
   outline-offset: 2px;
 }
 
-.hud-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.28), transparent);
-}
-
-.hud-top__status,
-.hud-top__actions,
-.hud-top__level,
-.hud-top__balance {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hud-top__level,
-.hud-top__balance {
-  padding: 6px 12px;
-}
-
-.hud-top__xp {
-  width: 60px;
-}
-
-.hud-top__actions {
-  pointer-events: auto;
-}
-
-@media (max-width: 460px) {
-  .hud-top {
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 8px 12px;
-  }
-
-  .hud-top__status,
-  .hud-top__actions {
-    gap: 4px;
-  }
-
-  .hud-top__level {
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .hud-top__level,
-  .hud-top__balance {
-    padding: 4px 6px;
-  }
-
-  .hud-top__xp {
-    width: 100%;
-  }
-
-  .hud-top__balance {
-    flex-direction: column;
-    gap: 2px;
-    line-height: 1.1;
-  }
-
-  .hud-top__save-icon {
-    display: none;
-  }
-
-  .hud-top__actions {
-    --hud-action-padding: 6px;
-    margin-left: auto;
-  }
-}
-
-@media (max-width: 460px), (pointer: coarse) {
-  .hud-top__actions button {
-    min-width: 44px;
-    min-height: 44px;
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 340px) {
-  .hud-top {
-    padding-inline: 6px;
-  }
-
-  .hud-top__level,
-  .hud-top__balance {
-    padding-inline: 4px;
-  }
-
-  .hud-top__actions {
-    --hud-action-padding: 4px;
-  }
-}
-
-/* ── Navigation arrow (HUD) ─────────────────────────────────── */
-
-/* ── Minimap (Pelan 010) ─────────────────────────────────────── */
-
-.minimap {
-  position: fixed;
-  top: calc(64px + env(safe-area-inset-top));
-  right: calc(12px + env(safe-area-inset-right));
-  width: 132px;
-  height: 132px;
-  border-radius: 50%;
-  border: 2px solid var(--color-border);
-  box-shadow: var(--shadow-md);
-  overflow: hidden;
-  z-index: 1001;
-  pointer-events: none;
-}
-
-.minimap__canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-/* Potret telefon: HUD atas melengkung ke dua baris, jadi minimap ke bawah. */
-@media (max-width: 460px) {
-  .minimap {
-    top: calc(112px + env(safe-area-inset-top));
-    width: 92px;
-    height: 92px;
-  }
-}
-
-/* Landskap rendah: butang sentuh memenuhi sisi kanan, jadi minimap ke kiri atas. */
-@media (max-height: 420px) {
-  .minimap {
-    top: calc(52px + env(safe-area-inset-top));
-    right: auto;
-    left: calc(12px + env(safe-area-inset-left));
-    width: 92px;
-    height: 92px;
-  }
-}
-
-@media (orientation: landscape) and (min-width: 540px) and (max-height: 420px) {
-  .main-menu {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 320px));
-    grid-template-rows: 1fr 1fr;
-    gap: 8px 24px !important;
-    padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)) !important;
-  }
-
-  .main-menu__divider {
-    display: none;
-  }
-
-  .main-menu__logo {
-    align-self: end;
-    margin-bottom: 0 !important;
-  }
-
-  .main-menu__buttons {
-    grid-area: 1 / 2 / 3 / 3;
-    gap: 6px !important;
-  }
-
-  .main-menu__buttons button {
-    min-height: 44px;
-    padding-block: 8px !important;
-  }
-
-  .main-menu__footer {
-    align-self: start;
-    margin-top: 8px !important;
-  }
-
-  .main-menu [role="alert"] {
-    grid-column: 1 / -1;
-  }
-}
-
-.nav-hud {
-  position: fixed;
-  top: calc(64px + env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1002;
-  pointer-events: none;
-}
-
-.nav-hud__content {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 16px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  white-space: nowrap;
-}
-
-@media (orientation: landscape) and (min-width: 780px) and (max-height: 420px) {
-  body:not(:has(.online-room-bar)) .nav-hud {
-    top: calc(6px + env(safe-area-inset-top));
-    left: 52%;
-    max-width: min(34vw, 320px);
-  }
-
-  .nav-hud__content {
-    padding: 6px 10px;
-    gap: 6px;
-  }
-
-  .nav-hud__target {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .nav-hud__arrow {
-    flex: none;
-  }
-}
-
-.nav-hud__target {
-  font: 700 14px / 1.2 var(--font-main);
-  color: var(--color-text);
-}
-
-.nav-hud__dist {
-  font: 400 14px / 1.2 var(--font-main);
-  color: var(--color-text-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.nav-hud__arrow {
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform 0.1s ease-out;
-}
-
 /* ── Profile Panel (Pelan 029 C) ────────────────────────────────── */
 .wh-profile {
   display: flex;
@@ -977,69 +708,6 @@ button svg {
   }
 }
 
-.express-info {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.express-badge {
-  display: inline-block;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: #ffcb74;
-  color: #281801;
-  font: 800 10px / 1.3 var(--font-display);
-  vertical-align: middle;
-}
-
-/* Kotak pukal (Pelan 042): label "Pukal" amber; "Perlu van" kelabu malap. */
-.bulk-badge {
-  display: inline-block;
-  margin-left: 4px;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: #ffcb74;
-  color: #281801;
-  font: 800 10px / 1.3 var(--font-display);
-  vertical-align: middle;
-}
-
-.bulk-badge[data-tag="perlu-van"] {
-  background: var(--color-surface-elevated);
-  color: var(--color-text-muted);
-}
-
-.express-timer {
-  color: #ffcb74;
-  font-size: 12px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.express-timer[data-warning="true"] {
-  color: #ffa5a0;
-}
-
-.mission-notice:not(:empty) {
-  position: absolute;
-  z-index: 1002;
-  top: calc(68px + env(safe-area-inset-top));
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 8px 12px;
-  border: 1px solid #ffcb74;
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: #ffcb74;
-  font-size: 13px;
-  font-weight: 700;
-}
-
 .mission-list {
   list-style: none;
   padding: 0;
@@ -1064,7 +732,7 @@ button svg {
   background: var(--color-surface-elevated);
 }
 
-body:has(.wh-dealer) .hud-bottom__task {
+body:has(.wh-panel) .hud-bottom__task {
   visibility: hidden;
 }
 
@@ -1089,137 +757,8 @@ body:has(.wh-dealer) .hud-bottom__task {
   border: 0;
 }
 
-.online-room-bar {
-  position: fixed;
-  inset: env(safe-area-inset-top) env(safe-area-inset-right) auto env(safe-area-inset-left);
-  z-index: 1002;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
-  background: #15171d;
-  color: #fff;
-  font-weight: 700;
-}
-
-.online-room-bar button {
-  min-height: 44px;
-  min-width: 44px;
-  max-width: 100%;
-  padding-inline: 12px;
-  border: 1px solid #9298a3;
-  border-radius: 6px;
-  background: #252a33;
-  color: inherit;
-  cursor: pointer;
-}
-
-.online-room-bar button:hover {
-  text-decoration: underline;
-}
-
-.online-room-bar button:active {
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-
-.online-room-bar button:focus-visible {
-  outline: 2px solid #ffb84d;
-  outline-offset: 2px;
-}
-
-.online-room-board,
-.online-room-message,
-.online-room-reconnect {
-  flex-basis: 100%;
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.online-room-board {
-  max-height: 26dvh;
-  overflow-y: auto;
-  padding: 0 0 4px 20px;
-}
-
-.online-room-reconnect {
-  color: #ffb84d;
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  body:has(.online-room-bar) .nav-hud {
-    top: calc(58px + env(safe-area-inset-top));
-  }
-
-  .online-room-bar {
-    justify-content: flex-start;
-    inset-inline-start: auto;
-    border-radius: 0 0 0 6px;
-    padding-block: 2px;
-  }
-
-  .online-room-board {
-    position: fixed;
-    inset: calc(52px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) auto auto;
-    width: min(40vw, 16rem);
-    box-sizing: border-box;
-    padding: 8px 10px 8px 24px;
-    border: 1px solid #9298a3;
-    border-radius: 6px;
-    background: #15171d;
-  }
-}
-
 /* Jalur kerja memberi keutamaan kepada dunia; bingkai gelap menstabilkan kontras di atas jalan. */
 @media (max-width: 959px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
-  .hud-bottom {
-    padding: 6px max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
-      max(8px, env(safe-area-inset-left)) !important;
-    background: #15171d !important;
-    width: fit-content;
-    box-sizing: border-box;
-    align-items: center !important;
-    gap: 2px 12px;
-    flex-wrap: wrap;
-  }
-
-  .hud-bottom__status,
-  .hud-bottom__task {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px 8px;
-    min-width: 0;
-    max-width: 100% !important;
-    padding: 0 !important;
-    border: 0 !important;
-    background: none !important;
-  }
-
-  .hud-bottom__status p,
-  .hud-bottom__task p {
-    margin: 0 !important;
-  }
-
-  .hud-bottom__mode {
-    color: var(--color-text) !important;
-    font-weight: 700;
-  }
-
-  .hud-bottom__status .hud-stamina {
-    padding: 2px 4px;
-    margin: 0;
-  }
-
-  .hud-bottom__status .hud-stamina meter {
-    max-width: 56px;
-  }
-
-  .hud-bottom__detail {
-    color: #a9aec0 !important;
-  }
-
   .wh-panel .wh-btn {
     min-width: 44px;
     min-height: 44px;
@@ -1234,38 +773,6 @@ body:has(.wh-dealer) .hud-bottom__task {
 }
 
 @media (max-width: 959px) and (orientation: portrait) {
-  .hud-bottom {
-    flex-direction: column;
-    align-items: start !important;
-    max-width: calc(100% - 16px);
-    left: max(8px, env(safe-area-inset-left)) !important;
-    bottom: max(4px, env(safe-area-inset-bottom)) !important;
-    border-radius: 6px;
-  }
-
-  .hud-bottom__hint,
-  .hud-stamina__hint {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .hud-stamina__hint:has(output:not(:empty)) {
-    position: static;
-    width: auto;
-    height: auto;
-    clip-path: none;
-    white-space: normal;
-  }
-
-  .minimap {
-    width: 72px;
-    height: 72px;
-  }
-
   .touch-controls .touch-buttons {
     align-items: end;
     gap: 8px;
@@ -1273,30 +780,6 @@ body:has(.wh-dealer) .hud-bottom__task {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .hud-bottom {
-    left: max(8px, env(safe-area-inset-left)) !important;
-    right: max(8px, env(safe-area-inset-right)) !important;
-    bottom: max(4px, env(safe-area-inset-bottom)) !important;
-    border-radius: 6px;
-  }
-
-  .hud-bottom__hint,
-  .hud-bottom__detail,
-  .hud-stamina__hint,
-  .hud-top__save-icon {
-    display: none;
-  }
-
-  .hud-top {
-    padding: max(4px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 4px
-      max(8px, env(safe-area-inset-left));
-  }
-
-  .minimap {
-    width: 70px;
-    height: 70px;
-  }
-
   .wh-panel[aria-label="Gudang: meja isihan"] {
     width: min(calc(100% - 16px), 760px);
     max-height: calc(100dvh - 4px);
@@ -1331,7 +814,7 @@ body:has(.wh-dealer) .hud-bottom__task {
           [aria-label="Stesen tukar bateri"]
         )
     )
-    :is(.hud-top, .hud-bottom, .touch-controls, .minimap, .nav-hud, .mission-notice, .online-room-bar) {
+    :is(.hud-top, .hud-bottom, .touch-controls, .minimap, .nav-hud, .hud-notis, .hud-gesaan, .online-room-bar) {
     display: none !important;
   }
 
@@ -1374,24 +857,6 @@ body:has(.wh-dealer) .hud-bottom__task {
     font-size: 13px;
     white-space: normal;
   }
-}
-
-.online-player-name {
-  visibility: hidden;
-  position: absolute;
-  inset: 0 auto auto 0;
-  pointer-events: none;
-  background: #15171d;
-  color: #fff;
-  border-radius: 4px;
-  padding: 2px 6px;
-  font-size: 0.75rem;
-  font-weight: 700;
-  max-width: 150px;
-  text-align: center;
-  white-space: pre;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 dialog.wh-panel[data-cod] .wh-panel__row {
@@ -1449,28 +914,6 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
   dialog.wh-panel[data-cod] .wh-panel__msg {
     padding-block: 2px;
   }
-}
-
-.promotion {
-  position: fixed;
-  top: 26%;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
-  white-space: pre-line;
-  text-align: center;
-  line-height: 1.6;
-  width: min(90vw, 440px);
-  background: var(--color-bg);
-  color: var(--color-text);
-  padding: 16px;
-  border-radius: var(--radius-lg);
-  pointer-events: none;
-}
-.promotion::first-line {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--color-success);
 }
 
 .wh-panel.career[aria-label] {

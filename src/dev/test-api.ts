@@ -120,7 +120,7 @@ export interface MksTestApi {
   finishMotorTransition(): void;
   setCharacterSet(id: CharacterSet): void;
   setNextCustomer(mood: CustomerMood): void;
-  /** Papar notis serahan (✅) tanpa notis interaksi, untuk menguji pertindihan dengan notis simpanan. */
+  /** Papar notis serahan tanpa notis interaksi, untuk menguji pertindihan dengan notis simpanan. */
   showCompleteMessage(message: string): void;
   previewHandover(zoneId: string): void;
   goTo(zoneId: string): void;
