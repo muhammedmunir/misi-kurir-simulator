@@ -2,9 +2,11 @@ import { PlacementModels, batchPlacements } from "@/components/3d/PlacementModel
 import { playerState } from "@/components/3d/PlayerController";
 import { containing, occluders } from "@/components/3d/camera-collision";
 import { useNearVisibility } from "@/components/3d/near-visibility";
+import { RUPA_BAHARU } from "@/components/3d/rupa";
+import { Segera } from "@/components/3d/segera";
 import { WAREHOUSE_WALL_T } from "@/components/3d/world-collision";
 import { useFrame } from "@react-three/fiber";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
   CanvasTexture,
@@ -287,7 +289,25 @@ function WarehouseRoof({ map }: { map: CanvasTexture }) {
   );
 }
 
+const GudangBaharu = lazy(() => import("@/components/3d/realistik/GudangBaharu"));
+
 export function WarehouseBuilding() {
+  if (!RUPA_BAHARU) return <WarehouseAsas />;
+  return (
+    <>
+      <Segera>
+        <GudangBaharu />
+      </Segera>
+      <group position={[WAREHOUSE.center.x, 0, WAREHOUSE.center.z]}>
+        <Suspense fallback={null}>
+          <PlacementModels data={yard} />
+        </Suspense>
+      </group>
+    </>
+  );
+}
+
+function WarehouseAsas() {
   const { center, width, depth, doorWidth } = WAREHOUSE;
   const halfW = width / 2;
   const halfD = depth / 2;

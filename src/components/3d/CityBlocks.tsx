@@ -13,9 +13,9 @@ export const cityBatches = batchPlacements(
   [...placements, ...streetProps(), ...edgePlacements()],
   buildingObstacles().length,
 );
-/** Pokok, laluan masuk dan tanah rupa baharu dilukis oleh modulnya sendiri; indeks pelutsinaran tidak berubah. */
+/** Bangunan, pokok, laluan masuk dan tanah rupa baharu dilukis oleh modulnya sendiri; indeks pelutsinaran tidak berubah. */
 function withoutGround(data: typeof cityBatches): typeof cityBatches {
-  const keep = data.batches.map(([model]) => !/\/(tree-|driveway-)/.test(model));
+  const keep = data.batches.map(([model]) => !/\/(tree-|driveway-|building-)/.test(model));
   return {
     batches: data.batches.filter((_, i) => keep[i]),
     urls: data.urls.filter((_, i) => keep[i]),
@@ -29,7 +29,7 @@ const storefronts = neighbourhoods.flatMap(([x, z, kind]) =>
     : [],
 );
 const signs = {
-  "Kedai Runcit": [...placements, ...storefronts].filter((p) => p.sign === "Kedai Runcit"),
+  "Kedai Runcit": [...(RUPA_BAHARU ? [] : placements), ...storefronts].filter((p) => p.sign === "Kedai Runcit"),
   "Gerai Minuman": [...placements, ...storefronts].filter((p) => p.sign === "Gerai Minuman"),
 };
 
@@ -85,7 +85,7 @@ export function CityBlocks() {
   return (
     <>
       <PlacementModels data={drawn} />
-      <ShopSigns text="Kedai Runcit" />
+      {(!RUPA_BAHARU || storefronts.some((s) => s.sign === "Kedai Runcit")) && <ShopSigns text="Kedai Runcit" />}
       <ShopSigns text="Gerai Minuman" />
     </>
   );

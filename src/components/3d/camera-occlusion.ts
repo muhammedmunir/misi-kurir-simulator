@@ -25,6 +25,15 @@ export function setCameraOcclusion(
   for (const listener of listeners) listener(hits, gone);
 }
 
+/** Terima perubahan pelutsinaran; dipanggil serta-merta dengan keadaan semasa. Pulangkan fungsi berhenti. */
+export function onCameraOcclusion(listener: (hits: ReadonlySet<number>, hidden: ReadonlySet<number>) => void) {
+  listeners.add(listener);
+  listener(new Set(active), new Set(activeHidden));
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 /** Kongsi geometri kelompok legap; kelompok lutsinar hanya dilukis jika mempunyai instance. */
 export function useOccludedInstances(
   meshes: { current: (InstancedMesh | null)[] },

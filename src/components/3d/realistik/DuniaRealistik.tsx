@@ -33,13 +33,15 @@ pasangShader();
 
 const WAJIB = ["character-courier", "player-vehicle", "kereta-parkir", "trafik"];
 const HAD_TUNGGU = 8000;
+/** Dua lampu limpah di hadapan gudang, dalam kolam lampu jalan yang sama. */
+const LAMPU_GUDANG = [13.5, 26.5].map((x) => ({ x, z: 13, rotY: Math.PI }));
 
 function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const akar = new THREE.Group();
   akar.name = "dunia-realistik";
   const peta = buatPetaTanah();
   pasangPeta(peta);
-  const cahaya = new Cahaya(gl, scene, worldLamps());
+  const cahaya = new Cahaya(gl, scene, [...worldLamps(), ...LAMPU_GUDANG]);
   const jalan: Jalan = buatJalan();
   const rumput = new Rumput();
   const jenis = semaiJenis(gl);

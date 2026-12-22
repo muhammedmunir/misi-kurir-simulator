@@ -1,0 +1,189 @@
+import { useFrame } from "@react-three/fiber";
+import { useEffect, useMemo } from "react";
+import * as THREE from "three";
+import { sunlightView } from "../Atmosphere";
+import { onCameraOcclusion } from "../camera-occlusion";
+import { playerState } from "../player/world-state";
+import { type Tahap, bahanBangunan, meshBangunan } from "./bangunan/bahan-bangunan";
+import { type Papan, binaBangunan } from "./bangunan/jenis";
+import { binaLapangan } from "./bangunan/lapangan";
+import { buatPapanNama } from "./bangunan/papan-nama";
+import { type Bangunan, susunBangunan } from "./bangunan/susun-bangunan";
+import { lapangan } from "./peta-tanah";
+import { useSediaShader } from "./sedia-shader";
+
+/** Barang kecil di anjung dan kaki lima dilukis dalam jarak ini sahaja. */
+const DEKAT = 46;
+/** Geometri dekat dibina lebih awal supaya ia siap sebelum diperlukan. */
+const SEDIA = 80;
+const JAUH = 420;
+
+type Isi = { b: Bangunan; matriks: THREE.Matrix4; kotak: THREE.Box3; dinding: THREE.Color; aksen: THREE.Color };
+type Kelompok = { isi: Isi[]; tahap: [Tahap, Tahap | null] };
+
+function tahap(geometri: THREE.BufferGeometry, bahan: THREE.Material, n: number): Tahap {
+  const t = meshBangunan(geometri, bahan, n);
+  t.mesh.count = 0;
+  t.mesh.visible = false;
+  // Pemilihan mengikut pandangan dibuat bagi setiap bangunan dalam useFrame.
+  t.mesh.frustumCulled = false;
+  return t;
+}
+
+function bina() {
+  const { bahan, buang } = bahanBangunan();
+  const akar = new THREE.Group();
+  akar.name = "bangunan";
+  const kumpulan = new Map<string, Bangunan[]>();
+  for (const b of susunBangunan()) kumpulan.set(b.kunci, [...(kumpulan.get(b.kunci) ?? []), b]);
+  const papan: { bangunan: Bangunan; papan: readonly Papan[] }[] = [];
+  const kelompok = [...kumpulan.values()].map((senarai): Kelompok => {
+    const [{ resipi, saiz, benih }] = senarai;
+    const jauh = binaBangunan(resipi, saiz, benih, false);
+    const had = jauh.geometri.boundingBox ?? new THREE.Box3();
+    const isi = senarai.map((b) => {
+      const matriks = new THREE.Matrix4().makeRotationY(b.rotY).setPosition(b.x, 0, b.z);
+      papan.push({ bangunan: b, papan: jauh.papan });
+      return {
+        b,
+        matriks,
+        kotak: had.clone().applyMatrix4(matriks),
+        dinding: new THREE.Color(b.dinding),
+        aksen: new THREE.Color(b.aksen),
+      };
+    });
+    const t = tahap(jauh.geometri, bahan, isi.length);
+    akar.add(t.mesh);
+    return { isi, tahap: [t, null] };
+  });
+  const padang: (THREE.InstancedMesh | null)[] = lapangan().map(() => null);
+  const nama = buatPapanNama(papan);
+  akar.add(nama.mesh);
+  return {
+    akar,
+    kelompok,
+    nama,
+    padang,
+    bahan,
+    pudar: new Set<number>() as ReadonlySet<number>,
+    sorok: new Set<number>() as ReadonlySet<number>,
+    tanda: "",
+    buang() {
+      nama.buang();
+      buang();
+      for (const p of padang) p?.geometry.dispose();
+      for (const k of kelompok) for (const s of k.tahap) s?.mesh.geometry.dispose();
+    },
+  };
+}
+type Set3D = ReturnType<typeof bina>;
+
+const jarak = (k: Isi, p: { x: number; z: number }) => Math.hypot(k.b.x - p.x, k.b.z - p.z);
+
+/** Bina satu geometri dekat bagi kelompok yang paling hampir; pulangkan false apabila tiada lagi yang perlu. */
+function sediaDekat(a: Set3D, p: { x: number; z: number }, had: number) {
+  let pilihan: Kelompok | undefined;
+  let terdekat = had;
+  for (const k of a.kelompok) {
+    if (k.tahap[1]) continue;
+    for (const i of k.isi) {
+      const d = jarak(i, p);
+      if (d < terdekat) {
+        terdekat = d;
+        pilihan = k;
+      }
+    }
+  }
+  if (!pilihan) return false;
+  const { resipi, saiz, benih } = pilihan.isi[0].b;
+  const t = tahap(binaBangunan(resipi, saiz, benih, true).geometri, a.bahan, pilihan.isi.length);
+  pilihan.tahap[1] = t;
+  a.akar.add(t.mesh);
+  return true;
+}
+
+/** Gelanggang, kebun dan taman: bina satu yang sudah dekat; pulangkan false apabila tiada lagi. */
+function sediaPadang(a: Set3D, p: { x: number; z: number }) {
+  const senarai = lapangan();
+  const i = senarai.findIndex((l, n) => !a.padang[n] && Math.hypot(l.x - p.x, l.z - p.z) < SEDIA);
+  if (i < 0) return false;
+  const l = senarai[i];
+  const { mesh } = meshBangunan(binaLapangan(l, i * 71 + 9), a.bahan, 1);
+  mesh.name = "lapangan";
+  mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationY(l.putar ? Math.PI / 2 : 0).setPosition(l.x, 0, l.z));
+  a.padang[i] = mesh;
+  a.akar.add(mesh);
+  return true;
+}
+
+/** Bangunan rupa baharu: tapak dan ketinggian sama dengan kotak pelanggaran, lukisan daripada kit kod. */
+export default function BangunanBaharu() {
+  const a = useMemo(() => {
+    const s = bina();
+    const p = playerState.getPosition();
+    while (sediaDekat(s, p, DEKAT));
+    return s;
+  }, []);
+  useEffect(() => {
+    const lepas = onCameraOcclusion((kena, sorok) => {
+      a.pudar = kena;
+      a.sorok = sorok;
+      a.nama.pudarkan(new Set([...kena, ...sorok]));
+    });
+    return () => {
+      lepas();
+      a.buang();
+    };
+  }, [a]);
+  useSediaShader(a.akar);
+  const alat = useMemo(() => ({ pandang: new THREE.Frustum(), m: new THREE.Matrix4(), bingkai: 0 }), []);
+  useFrame(({ camera }) => {
+    if (++alat.bingkai % 12 === 0) {
+      const p = playerState.getPosition();
+      if (!sediaDekat(a, p, SEDIA)) sediaPadang(a, p);
+      a.padang.forEach((m, i) => {
+        const l = lapangan()[i];
+        if (m) m.visible = Math.hypot(l.x - camera.position.x, l.z - camera.position.z) < SEDIA + 20;
+      });
+    }
+    camera.updateMatrixWorld();
+    alat.pandang.setFromProjectionMatrix(alat.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    let tanda = "";
+    for (const k of a.kelompok)
+      for (const i of k.isi) {
+        const d = jarak(i, camera.position);
+        const nampak =
+          !a.sorok.has(i.b.halangan) &&
+          d < JAUH &&
+          (alat.pandang.intersectsBox(i.kotak) || (d < 120 && sunlightView.intersectsBox(i.kotak)));
+        tanda += !nampak ? "0" : (d < DEKAT && k.tahap[1] ? 2 : 1) + (a.pudar.has(i.b.halangan) ? 2 : 0);
+      }
+    if (tanda === a.tanda) return;
+    a.tanda = tanda;
+    let n = 0;
+    for (const { isi, tahap: t } of a.kelompok) {
+      for (const s of t) if (s) s.mesh.count = 0;
+      for (const i of isi) {
+        const kod = Number(tanda[n++]);
+        if (!kod) continue;
+        const s = t[(kod - 1) % 2];
+        if (!s) continue;
+        const { mesh, keadaan } = s;
+        const j = mesh.count++;
+        mesh.setMatrixAt(j, i.matriks);
+        mesh.geometry.attributes.catDinding.setXYZ(j, i.dinding.r, i.dinding.g, i.dinding.b);
+        mesh.geometry.attributes.catAksen.setXYZ(j, i.aksen.r, i.aksen.g, i.aksen.b);
+        keadaan.setXY(j, kod > 2 ? 1 : 0, (i.b.halangan % 53) / 53);
+      }
+      for (const s of t) {
+        if (!s) continue;
+        s.mesh.visible = s.mesh.count > 0;
+        if (!s.mesh.visible) continue;
+        s.mesh.instanceMatrix.needsUpdate = s.keadaan.needsUpdate = true;
+        s.mesh.geometry.attributes.catDinding.needsUpdate = true;
+        s.mesh.geometry.attributes.catAksen.needsUpdate = true;
+      }
+    }
+  });
+  return <primitive object={a.akar} />;
+}

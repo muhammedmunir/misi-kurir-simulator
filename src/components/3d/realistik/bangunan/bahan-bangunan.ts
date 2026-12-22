@@ -1,0 +1,213 @@
+import { assetUrl } from "@/lib/asset-url";
+import * as THREE from "three";
+import { pengurus, suntik } from "../bahan";
+
+const SISI = 512;
+/** Turutan mengikut LAPIS 0 hingga 4; lapisan lain dilukis oleh shader. */
+const FOTO = ["painted_plaster_wall", "white_plaster_02", "clay_roof_tiles_02", "corrugated_iron", "concrete_pavement"];
+
+/** Satu tekstur bertingkat bagi semua permukaan, supaya sebuah bangunan hanya memerlukan satu lukisan. */
+function tekstur(akhiran: string, warna: boolean) {
+  const data = new Uint8Array(SISI * SISI * 4 * FOTO.length).fill(128);
+  const t = new THREE.DataArrayTexture(data, SISI, SISI, FOTO.length);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 8;
+  if (warna) t.colorSpace = THREE.SRGBColorSpace;
+  const pemuat = new THREE.ImageLoader(pengurus);
+  let belum = FOTO.length;
+  FOTO.forEach((nama, i) => {
+    pemuat.load(assetUrl(`aset/tex/${nama}_${akhiran}.webp`), (gambar) => {
+      const kanvas = document.createElement("canvas");
+      kanvas.width = kanvas.height = SISI;
+      const c = kanvas.getContext("2d", { willReadFrequently: true });
+      if (!c) return;
+      c.drawImage(gambar, 0, 0, SISI, SISI);
+      data.set(c.getImageData(0, 0, SISI, SISI).data, i * SISI * SISI * 4);
+      if (--belum === 0) t.needsUpdate = true;
+    });
+  });
+  return t;
+}
+
+const ATAS = `
+  uniform highp sampler2DArray fotoWarna, fotoNormal;
+  flat varying vec4 vCat; flat varying vec3 vDinding, vAksen; flat varying float vPudar, vBenih;
+  varying vec3 vTempat; varying vec3 vArah;
+  int lapis; vec2 uvB; float halusB; float nyala; float kacaB; float dalamB;
+  vec3 arahT, arahB;
+
+  // Bilik di belakang kaca: sinar pandangan diikut ke dinding, lantai atau siling yang pertama ditemui.
+  vec3 bilik(vec2 p, vec3 d, out float cahaya) {
+    vec2 saiz = vec2(2.9, 3.1);
+    vec2 sel = floor(p / saiz); vec2 f = p - sel * saiz;
+    float h = cincang(sel + vBenih * 17.0); float h2 = cincang(sel.yx + vBenih * 31.0 + 4.0);
+    vec2 t2 = (step(0.0, d.xy) * saiz - f) / (abs(d.xy) + 1e-4) * sign(d.xy + 1e-6);
+    float tz = 3.4 / max(d.z, 1e-3);
+    float t = min(tz, min(t2.x, t2.y));
+    vec3 k = vec3(f + d.xy * t, d.z * t);
+    vec3 cat = mix(vec3(0.62, 0.55, 0.42), mix(vec3(0.42, 0.52, 0.5), vec3(0.6, 0.45, 0.38), h2), step(0.45, h));
+    vec3 c = cat;
+    if (t == t2.y) c = d.y < 0.0 ? vec3(0.2, 0.13, 0.08) : vec3(0.7);
+    if (t == tz) { // perabot dan gambar pada dinding belakang
+      c *= mix(1.0, 0.35, step(k.y, 0.55 + h * 0.5) * step(0.3, k.x) * step(k.x, 1.4 + h2));
+      c = mix(c, vec3(0.25, 0.2, 0.3), step(abs(k.x - 2.1), 0.3) * step(abs(k.y - 1.7), 0.24));
+    }
+    c *= 1.0 - 0.16 * k.z;
+    // Langsir separuh ditarik di kedua-dua sisi.
+    float tarik = 0.3 + h * 0.75; float tepi = min(f.x, saiz.x - f.x);
+    float langsir = step(tepi, tarik) * step(0.25, h2);
+    float lipat = 0.72 + 0.28 * sin(f.x * 34.0);
+    c = mix(c, mix(vec3(0.6, 0.53, 0.42), vec3(0.35, 0.42, 0.45), step(0.6, h2)) * lipat, langsir);
+    cahaya = step(h, 0.52) * mix(0.6, 1.25, h2);
+    return c;
+  }`;
+
+const BUCU_ATAS = `
+  attribute vec4 cat; attribute vec3 catDinding, catAksen; attribute vec2 keadaan;
+  flat varying vec4 vCat; flat varying vec3 vDinding, vAksen; flat varying float vPudar, vBenih;
+  varying vec3 vTempat; varying vec3 vArah;`;
+
+const WARNA = `
+  // Bangunan di antara kamera dan pemain: tiga perempat piksel dibuang supaya pemain kelihatan.
+  if (vPudar > 0.5) {
+    ivec2 q = ivec2(gl_FragCoord.xy) & 3;
+    if ((q.x + q.y * 2) % 4 != 0) discard;
+  }
+  int kod = int(vCat.a + 0.5); lapis = kod & 15; int topeng = (kod >> 4) & 3; dalamB = kod >= 64 ? 1.0 : 0.0;
+  vec3 asas = pow(vCat.rgb / 255.0, vec3(2.2));
+  if (topeng == 1) asas = vDinding; else if (topeng == 2) asas = vAksen;
+  vec3 an = abs(vArah);
+  bool rata = an.y > 0.72;
+  uvB = lapis == 2 ? (an.x > an.z ? vTempat.zx : vTempat.xz) : rata ? vTempat.xz : an.x > an.z ? vTempat.zy : vTempat.xy;
+  arahT = (rata || an.x <= an.z) ? vec3(1, 0, 0) : vec3(0, 0, 1);
+  if (lapis == 2 && an.x > an.z) arahT = vec3(0, 0, 1);
+  arahB = normalize(cross(vArah, arahT)) ; if (arahB.y < 0.0) arahB = -arahB;
+  vec2 geser = uvB + vBenih * 37.0;
+  float besar = fbm(geser * vec2(0.8, 0.55)); halusB = fbm(geser * 5.0); nyala = 0.0; kacaB = 0.0;
+  float tinggi = vTempat.y;
+  // Ada bangunan yang baru dicat dan ada yang lama.
+  float usang = fract(vBenih * 7.31 + 0.17); usang *= usang;
+  if (lapis <= 4) {
+    float skala = lapis == 0 ? 2.3 : lapis == 1 ? 2.0 : lapis == 2 ? 2.1 : lapis == 3 ? 1.5 : 2.4;
+    vec3 foto = texture(fotoWarna, vec3(geser / skala, float(lapis))).rgb;
+    float terang = dot(foto, vec3(0.3, 0.59, 0.11));
+    if (lapis == 2) {
+      diffuseColor.rgb = foto * mix(vec3(1.0), asas * 1.7, 0.55) * mix(0.72, 1.1, besar);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.1, 0.05), smoothstep(0.58, 0.76, fbm(geser * 1.9)) * 0.55);
+    } else if (lapis == 3) {
+      diffuseColor.rgb = asas * (0.45 + terang * 1.1) * mix(0.82, 1.15, besar);
+      float karat = smoothstep(0.56, 0.72, fbm(vec2(geser.x * 1.8, geser.y * 0.5))) + smoothstep(0.5, 0.0, tinggi) * halusB;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.19, 0.08, 0.035) * (0.6 + halusB), clamp(karat, 0.0, 1.0) * 0.75);
+    } else {
+      diffuseColor.rgb = asas * (lapis == 4 ? 0.35 + terang * 1.25 : 0.72 + terang * 0.42) * mix(0.84, 1.1, besar);
+      float alir = rata ? 0.0 : fbm(vec2(geser.x * 5.5, geser.y * 0.4));
+      float bawah = rata ? 0.0 : smoothstep(1.1, 0.0, tinggi + (halusB - 0.5) * 1.1);
+      float kotor = bawah * 0.6 + smoothstep(0.5, 0.78, alir) * mix(0.12, 0.42, usang);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.39, 0.33), clamp(kotor, 0.0, 0.8));
+      if (lapis == 0) {
+        float retak = fbm(geser * 0.9 + 21.0) * 0.62 + fbm(geser * 6.5 + 3.0) * 0.38 + bawah * 0.09;
+        float had = mix(0.79, 0.665, usang);
+        float kupas = smoothstep(had, had + 0.01, retak);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.25, 0.2) * (0.6 + halusB * 0.8), kupas * 0.85);
+      }
+    }
+  } else if (lapis == 5) {
+    vec2 k = rata ? geser : geser.yx;
+    diffuseColor.rgb = asas * mix(0.7, 1.2, fbm(vec2(k.x * 1.6, k.y * 26.0)));
+  } else if (lapis == 6) {
+    vec3 d = normalize(vTempatPandang());
+    vec3 n = vArah;
+    vec3 dalamB = vec3(dot(d, arahT), d.y, max(dot(d, -n), 0.02));
+    float cahayaB; vec3 isi = bilik(uvB, dalamB, cahayaB);
+    diffuseColor.rgb = isi * asas * 0.2; kacaB = 1.0; nyala = cahayaB;
+    arahB = isi;
+  } else if (lapis == 9) {
+    vec2 u = geser / 0.2; vec2 id = floor(u); vec2 g = fract(u) - 0.5; float ganti = mod(id.x + id.y, 2.0);
+    float jauhU = max(fwidth(u.x), fwidth(u.y));
+    vec3 j = mix(vec3(0.5, 0.42, 0.31), vec3(0.3, 0.11, 0.07), ganti);
+    j = mix(j, vec3(0.37, 0.25, 0.17), smoothstep(0.35, 1.1, jauhU));
+    diffuseColor.rgb = j * (1.0 - 0.6 * (1.0 - smoothstep(0.2, 0.6, jauhU)) * smoothstep(0.46, 0.49, max(abs(g.x), abs(g.y)))) * mix(0.7, 1.1, besar);
+  } else diffuseColor.rgb = asas * mix(0.82, 1.08, besar);
+`;
+
+const KASAR = `
+  metalnessFactor = lapis == 3 ? 0.3 : lapis == 7 ? 0.65 : 0.0;
+  roughnessFactor = lapis == 6 ? 0.07 : lapis == 7 ? 0.46 : lapis == 8 ? 0.5 : lapis == 9 ? mix(0.22, 0.7, halusB) : lapis == 3 ? 0.55 : clamp(0.78 + halusB * 0.25, 0.7, 1.0);
+`;
+
+const NORMAL = `
+  if (lapis <= 4) {
+    float skala = lapis == 0 ? 2.3 : lapis == 1 ? 2.0 : lapis == 2 ? 2.1 : lapis == 3 ? 1.5 : 2.4;
+    vec3 pn = texture(fotoNormal, vec3((uvB + vBenih * 37.0) / skala, float(lapis))).xyz * 2.0 - 1.0;
+    pn.xy *= lapis == 2 || lapis == 3 ? 1.3 : 0.8;
+    vec3 nw = normalize(arahT * pn.x + arahB * pn.y + vArah * max(pn.z, 0.2));
+    normal = normalize((viewMatrix * vec4(putarDunia(nw), 0.0)).xyz);
+  }
+`;
+
+const PANCAR = `
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.87, 0.68) * dalamB * (0.14 + 0.42 * lampu);
+  if (lapis == 10) totalEmissiveRadiance += diffuseColor.rgb * 2.2;
+  if (lapis == 6) totalEmissiveRadiance += arahB * vec3(1.0, 0.72, 0.42) * nyala * lampu * 1.5;
+`;
+
+function buatBahan() {
+  const fotoWarna = tekstur("Diffuse", true);
+  const fotoNormal = tekstur("nor_gl", false);
+  const bahan = suntik(new THREE.MeshStandardMaterial({ envMapIntensity: 1 }), {
+    seragam: { fotoWarna: { value: fotoWarna }, fotoNormal: { value: fotoNormal } },
+    bucuAtas: `${BUCU_ATAS}\n flat varying vec4 vPutar;`,
+    bucu: `vCat = cat; vDinding = catDinding; vAksen = catAksen; vPudar = keadaan.x; vBenih = keadaan.y;
+      vTempat = position; vArah = normal; vPutar = vec4(instanceMatrix[0].xz, instanceMatrix[3].xz);`,
+    atas: `flat varying vec4 vPutar;
+      // Putaran instans hanya pada paksi y.
+      vec3 putarDunia(vec3 v) { return vec3(vPutar.x * v.x - vPutar.y * v.z, v.y, vPutar.y * v.x + vPutar.x * v.z); }
+      vec3 vTempatPandang() { vec3 d = vW - cameraPosition; return vec3(vPutar.x * d.x + vPutar.y * d.z, d.y, -vPutar.y * d.x + vPutar.x * d.z); }
+      ${ATAS}`,
+    warna: WARNA,
+    kasar: KASAR,
+    normal: NORMAL,
+    pancar: PANCAR,
+  });
+  return {
+    bahan,
+    buang() {
+      fotoWarna.dispose();
+      fotoNormal.dispose();
+      bahan.dispose();
+    },
+  };
+}
+
+let kongsi: (ReturnType<typeof buatBahan> & { pengguna: number }) | null = null;
+
+/** Bahan tunggal bagi bangunan dan gudang. Warna dinding dan aksen datang daripada setiap instans. */
+export function bahanBangunan() {
+  kongsi ??= { ...buatBahan(), pengguna: 0 };
+  const milik = kongsi;
+  milik.pengguna++;
+  return {
+    bahan: milik.bahan,
+    buang() {
+      if (--milik.pengguna > 0) return;
+      milik.buang();
+      if (kongsi === milik) kongsi = null;
+    },
+  };
+}
+
+export type Tahap = { mesh: THREE.InstancedMesh; keadaan: THREE.InstancedBufferAttribute };
+
+/** Mesh instans dengan warna dinding, warna aksen dan keadaan (pudar, benih) bagi setiap instans. */
+export function meshBangunan(geometri: THREE.BufferGeometry, bahan: THREE.Material, n: number): Tahap {
+  const mesh = new THREE.InstancedMesh(geometri, bahan, n);
+  mesh.castShadow = mesh.receiveShadow = true;
+  for (const nama of ["catDinding", "catAksen"])
+    geometri.setAttribute(nama, new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3));
+  const keadaan = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
+  geometri.setAttribute("keadaan", keadaan);
+  return { mesh, keadaan };
+}

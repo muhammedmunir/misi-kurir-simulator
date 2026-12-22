@@ -12,6 +12,7 @@ import { edgePlacements } from "../edge-placements";
 import { destinationHouses } from "../kenney-building-model";
 import { neighbourhoods } from "../neighbourhood";
 import { WORLD_RING } from "../road-tiles";
+import { type Lapangan, cariLapangan } from "./lapangan";
 
 /** Separuh lebar aspal; bebendul bermula di sini dan kaki lima berakhir 1.4 m selepasnya. */
 export const TEPI_ASPAL = 4.7;
@@ -168,7 +169,37 @@ interface Tampal {
   liar?: number;
 }
 
+let petak: Lapangan[] | null = null;
+/** Gelanggang, padang, kebun dan taman di tanah yang masih kosong. */
+export function lapangan(): readonly Lapangan[] {
+  petak ??= cariLapangan(tampalanAsas());
+  return petak;
+}
+
 export function tampalan(): Tampal[] {
+  const t = tampalanAsas();
+  for (const l of lapangan()) {
+    const [hx, hz] = l.putar ? [l.d / 2, l.w / 2] : [l.w / 2, l.d / 2];
+    const letak = (dx: number, sx: number, sz: number, kabur: number, kuat: number, saluran: 0 | 1 = 1) =>
+      t.push({
+        saluran,
+        x: l.x + (l.putar ? 0 : dx),
+        z: l.z + (l.putar ? -dx : 0),
+        hx: l.putar ? sz : sx,
+        hz: l.putar ? sx : sz,
+        kabur,
+        kuat,
+      });
+    if (l.jenis === "badminton") t.push({ saluran: 0, x: l.x, z: l.z, hx: hx - 0.1, hz: hz - 0.1 });
+    else if (l.jenis === "bola") {
+      for (const s of [-1, 1]) letak(s * (l.w / 2 - 1.3), 0.9, 1.7, 1.4, 0.85);
+      letak(0, 1.3, 1.3, 1.6, 0.6);
+    } else letak(0, l.w / 2 - 0.2, l.d / 2 - 0.2, 0.7, l.jenis === "kebun" ? 0.95 : 0.6);
+  }
+  return t;
+}
+
+function tampalanAsas(): Tampal[] {
   const t: Tampal[] = [];
   const kotak = (b: { minX: number; maxX: number; minZ: number; maxZ: number }, lebih: number, kuat = 1) =>
     t.push({
