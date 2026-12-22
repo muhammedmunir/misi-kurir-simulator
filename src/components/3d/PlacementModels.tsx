@@ -1,4 +1,5 @@
 import { redSignal } from "@/lib/npc-traffic";
+import { saatBersama } from "@/lib/online-jam";
 import { useFrame } from "@react-three/fiber";
 import { lazy, useLayoutEffect, useMemo, useRef } from "react";
 import { Color, type InstancedMesh, Matrix4 } from "three";
@@ -67,7 +68,7 @@ function StaticModels({ data }: { data: Batches }) {
   const originals = useMergedModels(urls);
   useFrame(({ clock }) => {
     breeze.value = clock.elapsedTime * 1.64;
-    redEast.value = Number(redSignal("x", clock.elapsedTime));
+    redEast.value = Number(redSignal("x", saatBersama() ?? clock.elapsedTime));
   });
   const models = useMemo(
     () =>

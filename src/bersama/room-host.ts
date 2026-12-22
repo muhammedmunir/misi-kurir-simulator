@@ -54,6 +54,8 @@ export class RoomHost extends RoomCore {
     const previousPos = previous === undefined ? undefined : this.posOf(previous);
     const result = super.hello(socket, msg, hash, now);
     if (!result.ok) return result;
+    const welcome = result.out[0].msg;
+    if (welcome.t === "welcome") welcome.now = now;
     const swept = this.sweep(now);
     const pos = previousPos ?? this.away.get(msg.playerId)?.[2];
     if (pos) this.restorePos(socket, pos);

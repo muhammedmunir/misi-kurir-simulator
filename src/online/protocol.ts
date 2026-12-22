@@ -57,7 +57,7 @@ const errors = {
 };
 export type ErrorCode = keyof typeof errors;
 export type ServerMessage =
-  | { t: "welcome"; v: number; you: string; code: string; players: RoomPlayer[] }
+  | { t: "welcome"; v: number; you: string; code: string; players: RoomPlayer[]; now?: number }
   | { t: "join"; player: RoomPlayer }
   | { t: "leave"; id: string }
   | { t: "snap"; p: SnapEntry[] }
