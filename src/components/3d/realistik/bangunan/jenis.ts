@@ -69,6 +69,22 @@ function sisi(
         }
       });
       paip(b, lebar / 2 - 0.35, 0, atas);
+      if (!belakang) return;
+      // Belakang rumah: kanopi pintu, meter, ekzos dapur dan paip buangan.
+      const pintuX = (0.5 / n - 0.5) * lebar;
+      b.kotak("zink", [1.5, 0.04, 0.85], [pintuX, 2.52, 0.4], "#8b9a99", { putarX: 0.2 });
+      const dapur = pintuX + 1.15;
+      b.tiang("cat", 0.045, atas - 0.4, [dapur, 0.3, 0.06], "#c4c0b2", 8);
+      if (!b.dekat) return;
+      for (const s of [-1, 1])
+        b.kotak("besi", [0.03, 0.03, 0.8], [pintuX + s * 0.6, 2.36, 0.36], "#5a5f5d", { putarX: -0.35 });
+      b.kotak("cat", [0.34, 0.46, 0.13], [pintuX - 0.95, 1.35, 0.06], "#b9bcb6");
+      b.kotak("kaca", [0.2, 0.14, 0.01], [pintuX - 0.95, 1.58, 0.13], "#ffffff");
+      b.kotak("cat", [0.04, atas - 2, 0.03], [pintuX - 0.95, 1.8, 0.02], "#6a6d68");
+      b.kotak("besi", [0.42, 0.42, 0.1], [dapur + 0.5, 2.2, 0.04], "#8f9693");
+      for (let i = 0; i < 4; i++)
+        b.kotak("besi", [0.36, 0.05, 0.06], [dapur + 0.5, 2.26 + i * 0.09, 0.1], "#6f7673", { putarX: 0.5 });
+      for (const y of aras.slice(1)) b.tiang("cat", 0.035, 0.5, [dapur + 0.14, y + 0.2, 0.05], "#c4c0b2", 8);
     });
   };
   muka(w, 0, Math.PI, true);

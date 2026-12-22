@@ -31,7 +31,7 @@ function tahap(geometri: THREE.BufferGeometry, bahan: THREE.Material, n: number)
 }
 
 function bina() {
-  const { bahan, buang } = bahanBangunan();
+  const { bahan, pudar: bahanPudar, buang } = bahanBangunan();
   const akar = new THREE.Group();
   akar.name = "bangunan";
   const kumpulan = new Map<string, Bangunan[]>();
@@ -65,6 +65,7 @@ function bina() {
     nama,
     padang,
     bahan,
+    bahanPudar,
     pudar: new Set<number>() as ReadonlySet<number>,
     sorok: new Set<number>() as ReadonlySet<number>,
     tanda: "",
@@ -75,6 +76,13 @@ function bina() {
       for (const k of kelompok) for (const s of k.tahap) s?.mesh.geometry.dispose();
     },
   };
+}
+/** Tidak pernah dilukis; hanya supaya shader pudar disusun bersama yang lain di belakang tirai. */
+function contohPudar(bahan: THREE.Material) {
+  const { mesh } = meshBangunan(new THREE.BoxGeometry(), bahan, 1);
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  return mesh;
 }
 type Set3D = ReturnType<typeof bina>;
 
@@ -135,7 +143,9 @@ export default function BangunanBaharu() {
       a.buang();
     };
   }, [a]);
-  useSediaShader(a.akar);
+  const contoh = useMemo(() => contohPudar(a.bahanPudar), [a]);
+  useEffect(() => () => void contoh.geometry.dispose(), [contoh]);
+  useSediaShader(a.akar, { tambahan: () => contoh });
   const alat = useMemo(() => ({ pandang: new THREE.Frustum(), m: new THREE.Matrix4(), bingkai: 0 }), []);
   useFrame(({ camera }) => {
     if (++alat.bingkai % 12 === 0) {
@@ -162,7 +172,11 @@ export default function BangunanBaharu() {
     a.tanda = tanda;
     let n = 0;
     for (const { isi, tahap: t } of a.kelompok) {
-      for (const s of t) if (s) s.mesh.count = 0;
+      for (const s of t) {
+        if (!s) continue;
+        s.mesh.count = 0;
+        s.mesh.material = a.bahan;
+      }
       for (const i of isi) {
         const kod = Number(tanda[n++]);
         if (!kod) continue;
@@ -170,6 +184,7 @@ export default function BangunanBaharu() {
         if (!s) continue;
         const { mesh, keadaan } = s;
         const j = mesh.count++;
+        if (kod > 2) mesh.material = a.bahanPudar;
         mesh.setMatrixAt(j, i.matriks);
         mesh.geometry.attributes.catDinding.setXYZ(j, i.dinding.r, i.dinding.g, i.dinding.b);
         mesh.geometry.attributes.catAksen.setXYZ(j, i.aksen.r, i.aksen.g, i.aksen.b);
@@ -185,5 +200,10 @@ export default function BangunanBaharu() {
       }
     }
   });
-  return <primitive object={a.akar} />;
+  return (
+    <>
+      <primitive object={a.akar} />
+      <primitive object={contoh} />
+    </>
+  );
 }

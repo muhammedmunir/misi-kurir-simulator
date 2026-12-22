@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { cameraObstacles } from "@/components/3d/camera-collision";
 import { blockPlacements } from "@/components/3d/city-blocks";
 import { buildingLayout } from "@/components/3d/city-layout";
@@ -127,4 +128,9 @@ describe("lapangan di tanah kosong", () => {
     for (const [i, l] of lapangan().entries())
       expect(binaLapangan(l, i * 71 + 9).attributes.position.count / 3, l.jenis).toBeLessThan(5000);
   });
+});
+
+it("shader bangunan tidak memakai flat: ANGLE pada D3D11 menjadi separuh laju", () => {
+  const sumber = readFileSync("src/components/3d/realistik/bangunan/bahan-bangunan.ts", "utf8");
+  expect(sumber).not.toMatch(/\bflat\s+(varying|in|out)\b/);
 });

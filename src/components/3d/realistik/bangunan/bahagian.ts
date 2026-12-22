@@ -190,13 +190,14 @@ export function daun(
   saiz: number,
   cat: string | null,
   putar: number,
+  lebar = 1,
 ) {
   for (let i = 0; i < n; i++) {
-    const g = new THREE.PlaneGeometry(0.09 * saiz, 0.5 * saiz, 1, saiz < 0.9 ? 2 : 3);
+    const g = new THREE.PlaneGeometry(0.09 * saiz, 0.5 * saiz, 1, lebar > 1 ? 2 : 3);
     const p = g.attributes.position;
     for (let j = 0; j < p.count; j++) {
       const t = p.getY(j) / (0.5 * saiz) + 0.5;
-      p.setXYZ(j, p.getX(j) * Math.sin(Math.PI * (0.18 + t * 0.8)), t * 0.46 * saiz, t * t * 0.27 * saiz);
+      p.setXYZ(j, p.getX(j) * lebar * Math.sin(Math.PI * (0.18 + t * 0.8)), t * 0.46 * saiz, t * t * 0.27 * saiz);
     }
     const depan = g.rotateY((i / n) * Math.PI * 2 + putar + ((i * 0.618) % 1) * 0.5).translate(x, y, z);
     const belakang = depan.clone();

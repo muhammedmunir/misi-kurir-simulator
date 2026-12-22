@@ -93,7 +93,7 @@ export function buatPapanNama(senarai: readonly { bangunan: Bangunan; papan: rea
       .replace("#include <color_fragment>", "#include <color_fragment>\nif (vPudar > 0.5) discard;")
       .replace(
         "#include <emissivemap_fragment>",
-        "#include <emissivemap_fragment>\ntotalEmissiveRadiance *= lampu * 0.85;",
+        "#include <emissivemap_fragment>\n// Papan berlatar cerah menyala lebih lembut supaya hurufnya masih terbaca.\ntotalEmissiveRadiance *= lampu * mix(0.85, 0.34, smoothstep(0.15, 0.6, dot(textureLod(emissiveMap, vEmissiveMapUv, 5.0).rgb, vec3(0.3, 0.59, 0.11))));",
       );
   };
   const mesh = new THREE.Mesh(geometri, bahan);

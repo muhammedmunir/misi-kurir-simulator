@@ -85,6 +85,16 @@ const WARNA_LANGIT = `
   }
 `;
 
+/** Lampu jalan; `warna` dan `kuat` (1 = lampu jalan biasa) untuk lampu limpah premis. */
+export interface Tiang {
+  x: number;
+  z: number;
+  rotY: number;
+  warna?: string;
+  kuat?: number;
+}
+const NATRIUM = "#ffb56b";
+
 export class Cahaya {
   readonly kumpulan = new THREE.Group();
   readonly dekat = new THREE.DirectionalLight("#ffffff", 1);
@@ -102,12 +112,12 @@ export class Cahaya {
   private minitSekitar = Number.NaN;
   private mendungSekitar = 0;
   private bingkai = 0;
-  private readonly lampu = [0, 1, 2].map(() => new THREE.PointLight("#ffb56b", 0, 17, 1.7));
+  private readonly lampu = [0, 1, 2].map(() => new THREE.PointLight(NATRIUM, 0, 17, 1.7));
 
   constructor(
     private readonly gl: THREE.WebGLRenderer,
     private readonly scene: THREE.Scene,
-    private readonly tiang: readonly { x: number; z: number; rotY: number }[],
+    private readonly tiang: readonly Tiang[],
   ) {
     const pemuat = new THREE.TextureLoader(pengurus);
     for (const n of NAMA) {
@@ -260,7 +270,8 @@ export class Cahaya {
       this.lampu.forEach((l, i) => {
         const { t, d } = dekat[i];
         l.position.set(t.x - Math.sin(t.rotY) * 2, 5.6, t.z + Math.cos(t.rotY) * 2);
-        l.intensity = 34 * lampu * THREE.MathUtils.smoothstep(40 - Math.sqrt(d), 0, 16);
+        l.color.set(t.warna ?? NATRIUM);
+        l.intensity = 34 * (t.kuat ?? 1) * lampu * THREE.MathUtils.smoothstep(40 - Math.sqrt(d), 0, 16);
       });
     } else for (const l of this.lampu) l.intensity = 0;
 

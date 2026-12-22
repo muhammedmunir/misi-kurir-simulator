@@ -34,7 +34,7 @@ pasangShader();
 const WAJIB = ["character-courier", "player-vehicle", "kereta-parkir", "trafik"];
 const HAD_TUNGGU = 8000;
 /** Dua lampu limpah di hadapan gudang, dalam kolam lampu jalan yang sama. */
-const LAMPU_GUDANG = [13.5, 26.5].map((x) => ({ x, z: 13, rotY: Math.PI }));
+const LAMPU_GUDANG = [13.5, 26.5].map((x) => ({ x, z: 13, rotY: Math.PI, warna: "#ffe3bd", kuat: 0.62 }));
 
 function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera) {
   const akar = new THREE.Group();

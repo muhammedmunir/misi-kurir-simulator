@@ -46,16 +46,24 @@ function kebun(b: Pembina, { w, d }: Lapangan, benih: number) {
     const z = ((i + 0.5) / n - 0.5) * d;
     b.kotak("cat", [w - 0.5, 0.16, 0.66], [0, 0, z], "#4a3324");
     b.kotak("cat", [w - 0.7, 0.05, 0.48], [0, 0.15, z], "#5b4130");
-    const jarak = i === 1 ? 0.62 : 0.42;
+    const jarak = i === 1 ? 0.55 : 0.42;
     const hijau = ["#4f7f33", "#6f9a3f", "#3f6d3a", "#7a8f3a"][i];
     for (let x = -w / 2 + 0.55; x < w / 2 - 0.45; x += jarak)
-      daun(b, [x + (r() - 0.5) * 0.08, 0.17, z + (r() - 0.5) * 0.1], i === 1 ? 7 : 5, 0.55 + r() * 0.3, hijau, r());
+      daun(
+        b,
+        [x + (r() - 0.5) * 0.08, 0.17, z + (r() - 0.5) * 0.1],
+        i === 1 ? 8 : 6,
+        0.8 + r() * 0.35,
+        hijau,
+        r(),
+        i === 0 ? 1 : 2.6,
+      );
     if (i !== 0) continue;
     // Junjung di batas belakang.
     for (let x = -w / 2 + 0.5; x < w / 2 - 0.3; x += 0.8) {
       for (const s of [-1, 1])
         b.kotak("kayu", [0.025, 1.75, 0.025], [x, 0.1, z + s * 0.17], "#b59a5e", { putarX: -s * 0.19 });
-      for (let y = 0.5; y < 1.6; y += 0.3) daun(b, [x, y, z], 4, 0.42 + r() * 0.2, "#4d7a36", r());
+      for (let y = 0.5; y < 1.6; y += 0.3) daun(b, [x, y, z], 4, 0.5 + r() * 0.25, "#4d7a36", r(), 2.2);
     }
     b.kotak("kayu", [w - 0.7, 0.03, 0.03], [0, 1.72, z], "#b59a5e");
   }
@@ -70,12 +78,12 @@ function taman(b: Pembina, { w, d }: Lapangan, benih: number) {
     b.kotak("cat", [w - 0.84, 0.03, 0.66], [0, 0.19, z], "#4b3627");
     for (let x = -w / 2 + 0.6; x < w / 2 - 0.5; x += 0.36) {
       const zz = z + (r() - 0.5) * 0.34;
-      daun(b, [x, 0.2, zz], 5, 0.5 + r() * 0.3, "#477334", r());
+      daun(b, [x, 0.2, zz], 5, 0.75 + r() * 0.35, "#477334", r(), 2.2);
       const bunga = ["#d9486b", "#e8b13c", "#e9e2ee", "#c5522f"][Math.floor(r() * 4)];
-      for (let i = 0; i < 3; i++)
+      for (let i = 0; i < 4; i++)
         b.tambah(
           "cat",
-          new THREE.IcosahedronGeometry(0.045 + r() * 0.02, 0).translate(
+          new THREE.IcosahedronGeometry(0.03 + r() * 0.018, 0).translate(
             x + (r() - 0.5) * 0.24,
             0.4 + r() * 0.14,
             zz + (r() - 0.5) * 0.24,

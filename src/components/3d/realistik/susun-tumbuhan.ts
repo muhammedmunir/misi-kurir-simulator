@@ -2,6 +2,7 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { INDUSTRIAL_ACCESS_Z, INDUSTRIAL_ZONES, isIndustrialPosition } from "@/world/industrial";
 import * as THREE from "three";
+import { cameraObstacles } from "../camera-collision";
 import { blockPlacements } from "../city-blocks";
 import { edgePlacements } from "../edge-placements";
 import { worldLamps } from "../world-lamps";
@@ -13,6 +14,19 @@ import type { SemuaJenis, Tapak } from "./pokok";
 export type Susunan = Record<keyof SemuaJenis, Tapak[]>;
 const RONA_SEMAK = ["#ffffff", "#e6ffd0", "#d8f0c0", "#ff6fae", "#ffb06a", "#ffffff", "#c8e6b8"];
 
+/** Jarak ke dinding bangunan terdekat (m). */
+function jarakDinding() {
+  const dinding = cameraObstacles().filter((o) => o.maxY > 2.4);
+  return (x: number, z: number) => {
+    let d = Number.POSITIVE_INFINITY;
+    for (const o of dinding)
+      d = Math.min(d, Math.hypot(Math.max(o.minX - x, x - o.maxX, 0), Math.max(o.minZ - z, z - o.maxZ, 0)));
+    return d;
+  };
+}
+/** Jejari silara bagi setiap meter tinggi pokok. */
+const SILARA = { hujan: 0.62, angsana: 0.46, kelapa: 0.36 } as const;
+
 export function susunTumbuhan(peta: Uint8Array): Susunan {
   const r = rawak(4711);
   const s: Susunan = { hujan: [], angsana: [], rimba: [], kelapa: [], sawit: [], semak: [] };
@@ -23,13 +37,23 @@ export function susunTumbuhan(peta: Uint8Array): Susunan {
   const letak = (jenis: keyof Susunan, x: number, z: number, tinggi: number, warna = rona()) =>
     s[jenis].push({ x, z, y: tinggiBentuk(x, z), tinggi, putar: r() * 6.28, warna });
 
+  const dinding = jarakDinding();
+  /** Pokok bandar dikecilkan supaya silaranya tidak menembusi dinding; jika terlalu sempit, ia menjadi semak. */
+  const tanam = (jenis: keyof typeof SILARA, x: number, z: number, tinggi: number) => {
+    const ruang = dinding(x, z) + 0.5;
+    if (ruang > tinggi * SILARA[jenis]) return letak(jenis, x, z, tinggi);
+    const kecil = ruang / SILARA.angsana;
+    if (kecil >= 3.4) letak("angsana", x, z, kecil);
+    else if (ruang > 1) letak("semak", x, z, Math.min(1.7, ruang));
+  };
+
   const pokok = [...blockPlacements(), ...edgePlacements()].filter(
     (p) => p.model.includes("/tree-") && Math.abs(p.z) < TEPI_BANDAR,
   );
   for (const p of pokok) {
-    if (p.model.endsWith("tree-large")) letak(r() < 0.45 ? "hujan" : "angsana", p.x, p.z, p.h * (1.25 + r() * 0.45));
-    else if (r() < 0.42) letak("kelapa", p.x, p.z, 7 + r() * 3.4);
-    else letak("angsana", p.x, p.z, 5 + r() * 2.6);
+    if (p.model.endsWith("tree-large")) tanam(r() < 0.45 ? "hujan" : "angsana", p.x, p.z, p.h * (1.25 + r() * 0.45));
+    else if (r() < 0.42) tanam("kelapa", p.x, p.z, 7 + r() * 3.4);
+    else tanam("angsana", p.x, p.z, 5 + r() * 2.6);
   }
 
   const jalanan = pokokTepiJalan(peta, PUSAT_BLOK, [
@@ -40,9 +64,9 @@ export function susunTumbuhan(peta: Uint8Array): Susunan {
   for (const p of jalanan) {
     if (r() < 0.24) continue;
     const j = r();
-    if (j < 0.34) letak("hujan", p.x, p.z, 7.5 + r() * 2.5);
-    else if (j < 0.86) letak("angsana", p.x, p.z, 6.4 + r() * 2.4);
-    else letak("kelapa", p.x, p.z, 8 + r() * 3);
+    if (j < 0.34) tanam("hujan", p.x, p.z, 7.5 + r() * 2.5);
+    else if (j < 0.86) tanam("angsana", p.x, p.z, 6.4 + r() * 2.4);
+    else tanam("kelapa", p.x, p.z, 8 + r() * 3);
   }
 
   // Semak dan bunga kertas rapat ke dinding, di jalur yang dibiarkan liar oleh peta tanah.
