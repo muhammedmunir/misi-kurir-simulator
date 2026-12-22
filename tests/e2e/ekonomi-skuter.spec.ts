@@ -89,7 +89,8 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   expect(measured.approachTime).toBeGreaterThan(0);
   expect(measured.metres).toBeGreaterThan(1);
   expect(measured.speed).toBeLessThanOrEqual(2.53);
-  await expect.poll(async () => (await state())?.motorTransition).toBeNull();
+  // Naik motor mengambil 8 hingga 9 s pada ~4 FPS (pelukis perisian), sama pada R4 dan pakej UI.
+  await expect.poll(async () => (await state())?.motorTransition, { timeout: 20_000 }).toBeNull();
   if (capture && cdp) {
     await cdp.send("Page.stopScreencast");
     const unique = [...new Set(frames)];
