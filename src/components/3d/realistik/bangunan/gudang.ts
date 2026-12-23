@@ -126,6 +126,14 @@ function pintuUtama(b: Pembina) {
   );
 }
 
+/** Papan jadual tergantung pada dinding belakang, jadi ia memudar bersama dinding itu. */
+function papanJadual(b: Pembina) {
+  b.kotak("cat", [2.2, 1.2, 0.04], [0, 1.7, D / 2 - T - 0.06], "#2a4a3f");
+  for (let i = 0; i < 6; i++)
+    for (let j = 0; j < 4; j++)
+      b.kotak("cat", [0.38, 0.05, 0.01], [-0.75 + j * 0.5, 1.82 + i * 0.16, D / 2 - T - 0.09], j ? "#d9d6c4" : KUNING);
+}
+
 /** Rak, parsel, meja isihan, troli dan lampu. Kedudukan mengikut `warehouseColliders()`; pintu di −z. */
 function isi(b: Pembina) {
   const r = rawak(41);
@@ -225,16 +233,6 @@ function isi(b: Pembina) {
         for (let k = 0; k < 2 + i; k++)
           for (const f of [-0.27, 0.27]) parsel(0.82, 0.42, 0.5, x, 0.19 + k * 0.42, zz + f);
       }
-    // Jam, papan jadual dan peta kawasan di dinding belakang.
-    b.kotak("cat", [2.2, 1.2, 0.04], [0, 1.7, D / 2 - T - 0.06], "#2a4a3f");
-    for (let i = 0; i < 6; i++)
-      for (let j = 0; j < 4; j++)
-        b.kotak(
-          "cat",
-          [0.38, 0.05, 0.01],
-          [-0.75 + j * 0.5, 1.82 + i * 0.16, D / 2 - T - 0.09],
-          j ? "#d9d6c4" : KUNING,
-        );
   });
 }
 
@@ -266,7 +264,10 @@ export function binaGudang() {
   };
   const sayapX = P / 2 + (W - P) / 4;
   return {
-    belakang: bina((b) => b.dalam(0, 0, D / 2 + T / 2, 0, () => belakang(b))),
+    belakang: bina((b) => {
+      b.dalam(0, 0, D / 2 + T / 2, 0, () => belakang(b));
+      b.berlampu(() => papanJadual(b));
+    }),
     kiri: bina((b) => b.dalam(-W / 2 - T / 2, 0, 0, -Math.PI / 2, () => tepi(b))),
     kanan: bina((b) => b.dalam(W / 2 + T / 2, 0, 0, Math.PI / 2, () => tepi(b))),
     // Dinding hadapan dipusing 180°, jadi paksi x setempat terbalik.

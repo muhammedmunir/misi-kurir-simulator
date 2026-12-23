@@ -29,13 +29,12 @@ export function kabinetTukar(): Aabb[] {
   });
 }
 
-/** Kedai minyak dan kabinet bateri pada satah XZ untuk `resolveCircle` / `resolveCar`. */
+/** Kotak kedai pada satah XZ untuk `resolveCircle` / `resolveCar`. */
 export function stationColliders(): Rect[] {
-  const kedai = FUEL_STATIONS.map(({ position }) => ({
+  return FUEL_STATIONS.map(({ position }) => ({
     minX: position.x - SHOP_HALF_X,
     maxX: position.x + SHOP_HALF_X,
     minZ: position.z + SHOP_Z - SHOP_HALF_Z,
     maxZ: position.z + SHOP_Z + SHOP_HALF_Z,
   }));
-  return [...kedai, ...kabinetTukar()];
 }

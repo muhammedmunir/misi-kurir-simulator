@@ -201,7 +201,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                       ? bulkPending > 0
                         ? `${pending.length} kotak untuk dihantar (${bulkPending} pukal)`
                         : `${pending.length} parsel untuk dihantar`
-                      : "Ambil parsel di gudang"}
+                      : session.phase === "returning"
+                        ? "Semua parsel selesai"
+                        : "Ambil parsel di gudang"}
             </span>
           </p>
           {pulang && <p>Alamat sudah tutup. Bawa balik parsel ke gudang, atau hantar selepas 8 pagi.</p>}
@@ -222,7 +224,11 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
           )}
           {!hasPacket && !interactionMessage && (
             <p className="hud-bottom__petunjuk">
-              {touch ? "Masuk gudang, ketik butang tindakan di meja isihan" : "Masuk gudang, tekan E di meja isihan"}
+              {session.phase === "returning"
+                ? "Pulang ke gudang dan tutup manifest di meja isihan"
+                : touch
+                  ? "Masuk gudang, ketik butang tindakan di meja isihan"
+                  : "Masuk gudang, tekan E di meja isihan"}
             </p>
           )}
         </div>

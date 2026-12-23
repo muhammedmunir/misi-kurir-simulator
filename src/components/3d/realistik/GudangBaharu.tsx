@@ -94,7 +94,10 @@ export default function GudangBaharu() {
       }
       const bumbung = nama === "bumbung";
       mesh.visible =
-        !terkurung && (bumbung ? !diDalam : containing(cam, [tinggi ? lapang(kotak) : kotak]).length === 0);
+        !terkurung &&
+        (bumbung
+          ? !diDalam || cam.y < TINGGI_DINDING - 0.3
+          : containing(cam, [tinggi ? lapang(kotak) : kotak]).length === 0);
       const pudar = a.sedia.pudar && occluders(mata, cam, [kotak]).length ? 1 : 0;
       if (keadaan.getX(0) === pudar) continue;
       keadaan.setX(0, pudar);

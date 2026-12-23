@@ -1,15 +1,15 @@
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { expect, it } from "vitest";
 import { vehicleCamera } from "./camera-collision";
-import { kabinetTukar, stationColliders } from "./station-colliders";
+import { kabinetTukar } from "./station-colliders";
 import { resolveCircle } from "./world-collision";
 
 const lot = CHARGE_STATIONS.find((s) => s.kind === "tukar")?.position ?? { x: 0, z: 0 };
 
 it("kabinet tukar bateri pejal, tetapi petak di hadapannya lapang", () => {
-  const p = resolveCircle({ x: lot.x + 1, z: lot.z + 2.8 }, 0.3, stationColliders());
+  const p = resolveCircle({ x: lot.x + 1, z: lot.z + 2.8 }, 0.3, kabinetTukar());
   expect(Math.abs(p.z - lot.z - 2.8)).toBeGreaterThan(0.6);
-  expect(resolveCircle({ x: lot.x, z: lot.z }, 0.9, stationColliders())).toMatchObject({ x: lot.x, z: lot.z });
+  expect(resolveCircle({ x: lot.x, z: lot.z }, 0.9, kabinetTukar())).toMatchObject({ x: lot.x, z: lot.z });
 });
 
 it("kamera tidak berada di belakang kabinet apabila kurier menghadap jalan", () => {

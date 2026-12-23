@@ -244,6 +244,8 @@
 }
 .notis[data-jenis="siap"] {
   color: var(--color-success);
+  /* Teks rapat dengan tanda semak apabila notis dua baris. */
+  text-align: left;
 }
 .notis[data-jenis="naik"] {
   color: var(--color-primary);

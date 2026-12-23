@@ -2,6 +2,18 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.11.1] — 2026-12-23
+
+### Dibaiki
+- Kamera tidak lagi masuk ke dalam badan van atau lori, atau terperangkap di belakang kabinet tukar bateri.
+- Kenderaan pada permulaan permainan menghadap jalan, dan kenderaan panjang boleh dinaiki dari sisi belakang.
+- Parsel tidak lagi boleh diserahkan dari petak parkir di Pusat Industri Timur dan Bengkel Motor Raju.
+- Kotak pukal diterima dan dibawa masuk oleh penerima atau pekerja kilang; sebelum ini kotak itu hilang.
+- Bateri dan bayaran cas hanya bergerak selepas kabel dicucuk. Panel stesen tidak lagi menulis "Penuh" semasa mengisi.
+- Bumbung gudang kekal kelihatan dari dalam, hujan tidak lagi turun di dalam gudang, dan papan jadual tidak menutup kurier.
+- Apron, kot putih dan ves kerja penerima dalam rupa ringan membalut badan, bukan blok di dada.
+- Notis menyebut kenderaan sebenar (basikal, van, lori), nama penerima sepadan dengan jantina, dan kad tugas menyuruh tutup manifest semasa pulang.
+
 ## [0.11.0] — 2026-12-23
 
 ### Ditambah
