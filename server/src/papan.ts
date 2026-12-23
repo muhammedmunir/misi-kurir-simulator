@@ -17,7 +17,9 @@ export class PapanPendahulu extends DurableObject<unknown> {
       CREATE TABLE IF NOT EXISTS skor (
         id TEXT PRIMARY KEY, nama TEXT NOT NULL,
         wang INTEGER NOT NULL, serahan INTEGER NOT NULL,
-        minggu INTEGER NOT NULL, wang_minggu INTEGER NOT NULL, serahan_minggu INTEGER NOT NULL
+        minggu INTEGER NOT NULL, wang_minggu INTEGER NOT NULL, serahan_minggu INTEGER NOT NULL,
+        wang_solo INTEGER NOT NULL DEFAULT 0, serahan_solo INTEGER NOT NULL DEFAULT 0,
+        wang_minggu_solo INTEGER NOT NULL DEFAULT 0, serahan_minggu_solo INTEGER NOT NULL DEFAULT 0
       );
       CREATE INDEX IF NOT EXISTS skor_semua ON skor (wang DESC);
       CREATE INDEX IF NOT EXISTS skor_minggu ON skor (minggu, wang_minggu DESC);
@@ -26,7 +28,7 @@ export class PapanPendahulu extends DurableObject<unknown> {
 
   catat({ id, nama, wang }: Catatan): void {
     this.ctx.storage.sql.exec(
-      `INSERT INTO skor VALUES (?1, ?2, ?3, 1, ?4, ?3, 1)
+      `INSERT INTO skor (id, nama, wang, serahan, minggu, wang_minggu, serahan_minggu) VALUES (?1, ?2, ?3, 1, ?4, ?3, 1)
        ON CONFLICT (id) DO UPDATE SET
          nama = ?2, wang = wang + ?3, serahan = serahan + 1,
          wang_minggu = CASE WHEN minggu = ?4 THEN wang_minggu + ?3 ELSE ?3 END,
