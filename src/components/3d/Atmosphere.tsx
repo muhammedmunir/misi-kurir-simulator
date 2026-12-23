@@ -1,4 +1,5 @@
 import { useGameStateStore } from "@/store/gamestate";
+import { dalamGudang } from "@/warehouse/dalam-gudang";
 import { mixAtmosphere } from "@/world/atmosphere-mix";
 import { dayPhase, isRaining } from "@/world/daytime";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -21,6 +22,8 @@ const SUN_COLOR = "#fff1d8";
 export const SUN_OFFSET = new THREE.Vector3(-45, 75, -30);
 /** Separuh lebar kotak bayang-bayang di sekeliling pemain (m). */
 const SHADOW_HALF = 32;
+/** Tambahan cahaya persekitaran di bawah bumbung gudang. */
+const CAHAYA_GUDANG = 0.9;
 export const sunlightView = new THREE.Frustum();
 const lateral = new THREE.Vector3(SUN_OFFSET.z, 0, -SUN_OFFSET.x).normalize();
 const vertical = new THREE.Vector3().crossVectors(SUN_OFFSET, lateral).normalize();
@@ -90,6 +93,7 @@ function AtmosphereAsas() {
   const shadowSize = preset === "high" ? 2048 : compact ? 512 : 1024;
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemisphere = useRef<THREE.HemisphereLight>(null);
+  const langit = useRef(1);
   const skyGeometry = useMemo(makeSkyGeometry, []);
   const skyMaterial = useMemo(
     () =>
@@ -155,6 +159,9 @@ function AtmosphereAsas() {
       sunlightView.copy(light.shadow.getFrustum());
     }
 
+    // Bumbung menghalang matahari: mata menyesuaikan diri sebaik kurier melangkah masuk ke gudang.
+    if (hemisphere.current) hemisphere.current.intensity = langit.current + dalamGudang(p.x, p.z) * CAHAYA_GUDANG;
+
     if (clock.elapsedTime - lastTint.current < 0.5) return;
     lastTint.current = clock.elapsedTime;
     // Model yang siap dimuat kemudian turut membuang bayang.
@@ -179,7 +186,7 @@ function AtmosphereAsas() {
     light.castShadow = shadows && phase.sun > 0;
     if (hemisphere.current) {
       hemisphere.current.color.set(phase.hemisphereColor);
-      hemisphere.current.intensity = phase.hemisphereIntensity;
+      langit.current = phase.hemisphereIntensity;
     }
   });
 

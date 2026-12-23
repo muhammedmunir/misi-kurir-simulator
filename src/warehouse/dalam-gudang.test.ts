@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dalamGudang } from "./terang-gudang";
+import { dalamGudang } from "./dalam-gudang";
 
 it("lampu gudang menerangi orang di dalam sahaja, dan pudar di ambang pintu", () => {
   expect(dalamGudang(20, 20)).toBe(1);
