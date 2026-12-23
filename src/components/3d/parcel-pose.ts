@@ -22,6 +22,8 @@ export interface Letak {
 /** Bukaan peti di atas tapaknya, dan jarak antara parsel bertindan (m). */
 const BIBIR_PETI = 0.4;
 const TINDAN = 0.27;
+/** Tinggi sendi bahu kurier lelaki (m), rujukan bagi kedudukan barang di tangan. */
+const BAHU_LELAKI = 1.41;
 const paksi = new Vector3();
 const bahagian = new Quaternion();
 /**
@@ -36,7 +38,7 @@ export function tapakTangan(side: number, naik: number, masuk: number, out: Quat
 }
 /** Pergelangan pada kotak lebar 2×`separuh` yang ditampung dari bawah; bakul dipegang pada pemegang sisinya. */
 export const PEGANG = {
-  kotak: { naik: 1.2, masuk: 0.75, genggam: 0.06, luar: 0.012, bawah: 0.03, belakang: 0.055 },
+  kotak: { naik: 1.2, masuk: 0.75, genggam: 0.06, luar: 0.012, bawah: 0.03, belakang: 0.075 },
   bakul: { naik: 0.3, masuk: 0.1, genggam: 0.7, luar: 0.03, bawah: 0.055, belakang: 0.09 },
   pukal: { naik: 0.3, masuk: 0.1, genggam: 0.7, luar: 0.025, bawah: 0, belakang: 0.1 },
 } as const;
@@ -81,6 +83,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
     | undefined;
   const peti = new Vector3();
   let rata = 0;
+  let saiz = 0;
   const palm = new Quaternion();
   let posed = false;
   return {
@@ -113,11 +116,13 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
         const goyang = MathUtils.clamp((center.y - rata) * 0.6, -0.02, 0.02);
         const k = kind === "bulk" ? 1 : letak.skala;
         // Tindanan dipegang lebih rendah supaya kotak teratas tidak menutup muka.
-        const rendah = kind === "stack" ? 0.05 * (count - 1) : 0;
+        const rendah = kind === "stack" ? 0.03 * (count - 1) : 0;
+        // Watak yang lebih kecil memegang lebih rendah dan lebih rapat, supaya tangannya sampai ke dasar kotak.
+        saiz ||= parent.worldToLocal(left.getWorldPosition(joint)).y / BAHU_LELAKI;
         center.set(
           0,
-          0.95 + 0.13 * k - rendah + goyang - 0.22 * lift,
-          0.19 + 0.16 * k + 0.17 * extension + 0.11 * lift,
+          (0.95 + 0.13 * k - rendah) * saiz + goyang - 0.22 * lift,
+          0.175 - 1.4 * (1 - saiz) + 0.16 * k + 0.17 * extension + 0.11 * lift,
         );
       }
       if (set === "mini") {
@@ -167,7 +172,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
         if ((side === -1 && person?.kananBebas) || (person && !letak.pegang)) continue;
         const palmZ = lower ? parcel.palmZ : 0;
         if (kind === "bulk") {
-          parent.localToWorld(target.set((side * BULK_BOX_SIZE[0]) / 2, 0.16, -0.16).applyMatrix4(out));
+          parent.localToWorld(target.set((side * BULK_BOX_SIZE[0]) / 2, LUBANG_PUKAL, -0.12).applyMatrix4(out));
           parent.localToWorld(pole.set(side * 0.7, 0.55, -0.4));
         } else if (sack) {
           parent.localToWorld(target.set(side * sack.width * 0.4, -0.045, -sack.depth * 0.24).applyMatrix4(out));
