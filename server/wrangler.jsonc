@@ -19,7 +19,11 @@
   ],
   // Tiada log permintaan disimpan, seperti yang dijanjikan dalam Dasar Privasi.
   "observability": { "enabled": false },
-  "vars": { "ALLOWED_ORIGINS": "https://muhammedmunir.github.io" },
+  "vars": {
+    "ALLOWED_ORIGINS": "https://muhammedmunir.github.io",
+    // ID klien Google ialah maklumat awam; rahsia klien tidak digunakan dan tidak disimpan di mana-mana.
+    "GOOGLE_CLIENT_ID": "1096555667830-rjnq5g7dpf35fhgaqmema236nb1737il.apps.googleusercontent.com"
+  },
   "env": {
     "dev": {
       "durable_objects": {
