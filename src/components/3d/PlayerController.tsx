@@ -20,7 +20,7 @@ import { PlayerCar } from "./PlayerCar";
 import { ScooterGLB } from "./ScooterGLB";
 import { useCharacterSet } from "./character-style";
 import { cabin } from "./driving";
-import { BULK_BOX_SIZE, LUBANG_PUKAL } from "./parcel-pose";
+import { BULK_BOX_SIZE, LUBANG_PUKAL, TIMBUNAN } from "./parcel-pose";
 import { playerCarFit } from "./player-car-fit";
 import { aksi, poseAksi, pulihAksi } from "./player/aksi-stesen";
 import { pickCourierClip } from "./player/clip";
@@ -217,10 +217,12 @@ export function PlayerController() {
             />
           </Segera>
           <group name="parcel-grip" ref={parcelRef} matrixAutoUpdate={false} visible={false}>
-            {[0, 1, 2].map((i) => (
+            {TIMBUNAN.map(({ y, putar, skala }, i) => (
               <group
-                key={i}
-                position={[0, i * 0.27, 0]}
+                key={y}
+                position={[0, y, 0]}
+                rotation-y={putar}
+                scale={skala}
                 visible={false}
                 ref={(g) => {
                   boxRefs.current[i] = g;

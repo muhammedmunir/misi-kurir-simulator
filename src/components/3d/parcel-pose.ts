@@ -19,9 +19,14 @@ export interface Letak {
   p: number;
   pegang: boolean;
 }
-/** Bukaan peti di atas tapaknya, dan jarak antara parsel bertindan (m). */
+/** Bukaan peti di atas tapaknya (m). */
 const BIBIR_PETI = 0.4;
-const TINDAN = 0.27;
+/** Timbunan di tangan: kotak besar di bawah, yang kecil di atas, supaya muka kurier tidak terlindung. */
+export const TIMBUNAN: readonly { y: number; putar: number; skala: [number, number, number] }[] = [
+  { y: 0, putar: 0, skala: [1, 1, 1] },
+  { y: 0.231, putar: 0.05, skala: [0.9, 0.75, 0.9] },
+  { y: 0.41, putar: -0.09, skala: [0.72, 0.6, 0.78] },
+];
 /** Tinggi sendi bahu kurier lelaki (m), rujukan bagi kedudukan barang di tangan. */
 const BAHU_LELAKI = 1.41;
 const paksi = new Vector3();
@@ -84,6 +89,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
   const peti = new Vector3();
   let rata = 0;
   let saiz = 0;
+  let lengan = 0;
   const palm = new Quaternion();
   let posed = false;
   return {
@@ -153,7 +159,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
         const k = letak.skala * (sack && letak.skala < 1 ? 0.58 / sack.width : 1);
         if (letak.peti) {
           const separuh = (sack ? sack.height * 0.41 : 0.13) * k;
-          const tindan = kind === "stack" ? (count - 1) * TINDAN * k : 0;
+          const tindan = kind === "stack" ? TIMBUNAN[Math.min(count, 3) - 1].y * k : 0;
           parent.worldToLocal(letak.peti.getWorldPosition(peti));
           const bibir = peti.y + BIBIR_PETI;
           // Naik melepasi bibir dahulu, kemudian ke tengah peti, kemudian turun ke dalamnya.
@@ -164,6 +170,19 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
           center.y += (bibir + separuh + 0.04 - center.y) * lembut(letak.p, 0, 0.36);
           center.y += (bibir - 0.03 - tindan - separuh - center.y) * turun;
           person.tunduk = u;
+        }
+        const [, siku, tangan] = arms[0];
+        if (!sack && !letak.peti && siku && tangan) {
+          // Angkat kotak setakat panjang lengan, supaya tapak tangan sampai ke bawahnya dan jari tidak menembusinya.
+          if (!lengan) {
+            siku.getWorldPosition(from);
+            lengan = left.getWorldPosition(joint).distanceTo(from) + tangan.getWorldPosition(to).distanceTo(from);
+          }
+          parent.worldToLocal(left.getWorldPosition(joint));
+          const g = PEGANG.kotak;
+          const datar = Math.hypot(0.21 * k + g.luar - joint.x, center.z - g.belakang - joint.z);
+          const capaian = Math.sqrt(Math.max(0, (0.97 * lengan) ** 2 - datar ** 2));
+          center.y = Math.max(center.y, joint.y - capaian + 0.13 * k + g.bawah);
         }
         out.makeScale(k, k, k).setPosition(center);
       }
