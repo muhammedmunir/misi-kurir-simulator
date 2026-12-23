@@ -1,10 +1,13 @@
 import * as THREE from "three";
 import { rawak, suntik, tembus } from "./bahan";
 import { BENTUK_GLSL, JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
-import { LEBAR_KAKI_LIMA, SEPARUH_BLOK, TEPI_BANDAR, jarakBlok } from "./peta-tanah";
+import { TEPI_BANDAR, bacaPeta } from "./peta-tanah";
 import { PETA_GLSL } from "./tanah";
 
 const SEL = 8;
+/** sin bagi 0 hingga 3 suku pusingan; cos ialah nilai seterusnya. */
+const SIN = [0, 1, 0, -1];
+type Seragam = Record<string, THREE.IUniform>;
 
 /** Rumpun berhelai: uv.x = tinggi helai 0–1, uv.y = acak setiap helai. */
 function geometriRumpun(helai: number, ruas: number, lebarAsas: number, sebar: number, benih: number) {
@@ -12,6 +15,7 @@ function geometriRumpun(helai: number, ruas: number, lebarAsas: number, sebar: n
   const pos: number[] = [];
   const uv: number[] = [];
   const normal: number[] = [];
+  const urutan: number[] = [];
   for (let h = 0; h < helai; h++) {
     const a = r() * 6.28;
     const cx = (r() - 0.5) * sebar;
@@ -25,24 +29,30 @@ function geometriRumpun(helai: number, ruas: number, lebarAsas: number, sebar: n
       tinggi * s * (1 - 0.16 * s * condong),
       cz + dz * condong * s * s + dx * lebar * sisi * (1 - s * 0.9),
     ];
-    for (let k = 0; k < ruas; k++) {
-      const [s0, s1] = [k / ruas, (k + 1) / ruas];
-      const st = [s0, s0, s1, s0, s1, s1];
-      [di(s0, -1), di(s0, 1), di(s1, 1), di(s0, -1), di(s1, 1), di(s1, -1)].forEach((q, i) => {
-        pos.push(...q);
-        uv.push(st[i], h / helai);
+    // Bucu dikongsi antara ruas dan hujungnya satu titik: hampir separuh kerja bucu berbanding segi tiga berasingan.
+    const mula = pos.length / 3;
+    for (let k = 0; k <= ruas; k++)
+      for (const sisi of k < ruas ? [-1, 1] : [0]) {
+        pos.push(...di(k / ruas, sisi));
+        uv.push(k / ruas, h / helai);
         normal.push(dx * 0.25, 1, dz * 0.25);
-      });
+      }
+    for (let k = 0; k < ruas; k++) {
+      const i = mula + k * 2;
+      urutan.push(i, i + 1, i + 2);
+      if (k < ruas - 1) urutan.push(i + 1, i + 3, i + 2);
     }
   }
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
   g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(urutan);
   return g;
 }
 
-function taburSel(g: THREE.InstancedBufferGeometry, bilangan: number, benih: number) {
+/** Letak n x n rumpun dalam satu petak, disimpan sebagai tekstur supaya semua petak dilukis dengan satu arahan. */
+export function taburSel(bilangan: number, benih: number) {
   const r = rawak(benih);
   const n = Math.ceil(Math.sqrt(bilangan));
   const d = new Float32Array(n * n * 4);
@@ -61,17 +71,42 @@ function taburSel(g: THREE.InstancedBufferGeometry, bilangan: number, benih: num
     const j = Math.floor(r() * (i + 1));
     for (let k = 0; k < 4; k++) [d[i * 4 + k], d[j * 4 + k]] = [d[j * 4 + k], d[i * 4 + k]];
   }
-  g.setAttribute("letak", new THREE.InstancedBufferAttribute(d, 4));
-  g.instanceCount = n * n;
-  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.3, 0), SEL * 0.78);
-  return g;
+  return { n, d };
 }
 
-const BUCU_ATAS = `attribute vec4 letak; varying float vRumpun; varying float vTumbuh; ${PETA_GLSL} ${BENTUK_GLSL}`;
+function teksturData(d: Float32Array, w: number, h: number) {
+  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.FloatType);
+  t.needsUpdate = true;
+  return t;
+}
+
+/** Sama seperti syarat `ada` dalam shader: sekurang-kurangnya satu titik petak ini boleh ditumbuhi rumput. */
+export function petakBerumput(peta: Uint8Array, px: number, pz: number): boolean {
+  const h = SEL / 2 + 1;
+  for (let z = -h; z <= h; z += 0.5)
+    for (let x = -h; x <= h; x += 0.5)
+      if (
+        bacaPeta(peta, px + x, pz + z, 0) <= 0.4 &&
+        bacaPeta(peta, px + x, pz + z, 3) <= 0.4 &&
+        bacaPeta(peta, px + x, pz + z, 2) >= 0.12
+      )
+        return true;
+  return false;
+}
+
+const BUCU_ATAS = `uniform sampler2D petaRumpun, petaPetak; uniform vec2 susun; varying float vRumpun; varying float vTumbuh; ${PETA_GLSL} ${BENTUK_GLSL}`;
+
+/** Rumpun ke berapa dan petak ke berapa bagi salinan ini; petak diputar suku pusingan supaya coraknya tidak berulang. */
+const LETAK = `
+  int nomborPetak = gl_InstanceID / int(susun.y), nomborRumpun = gl_InstanceID - nomborPetak * int(susun.y);
+  vec4 letak = texelFetch(petaRumpun, ivec2(nomborRumpun % int(susun.x), nomborRumpun / int(susun.x)), 0);
+  vec4 petak = texelFetch(petaPetak, ivec2(nomborPetak, 0), 0);
+  letak.xy = vec2(letak.x * petak.w + letak.y * petak.z, letak.y * petak.w - letak.x * petak.z) + petak.xy;`;
 
 /** Letak rumpun di dunia, baca peta tanah, dan mengecil di luar jalur jarak lapisannya. */
 const bucuRumpun = (dari: number, hingga: number, skala: string) => `{
-  vec2 asal = (modelMatrix * vec4(letak.x, 0.0, letak.y, 1.0)).xz;
+  ${LETAK}
+  vec2 asal = letak.xy;
   vec4 tn = bacaTanah(asal + vec2(fbm(asal * 1.1) - 0.5, fbm(asal.yx * 1.1 + 31.0) - 0.5) * 0.6);
   float jr = distance(asal, cameraPosition.xz);
   float ada = step(max(tn.r, tn.a), 0.4) * step(0.12, tn.b) * (1.0 - smoothstep(0.35, 0.75, tn.g));
@@ -91,12 +126,17 @@ const bucuRumpun = (dari: number, hingga: number, skala: string) => `{
   transformed += vec3(letak.x, tinggiTanah(asal) - 0.012, letak.y);
 }`;
 
+/** Petak paling banyak dalam satu lapisan; lapisan jauh memerlukan kira-kira 330. */
+const HAD_PETAK = 1024;
+
 interface Lapis {
   dari: number;
   hingga: number;
-  geometri: THREE.InstancedBufferGeometry;
-  bahan: THREE.Material;
-  kolam: THREE.Mesh[];
+  mesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
+  /** x = lebar tekstur rumpun, y = rumpun setiap petak pada kepadatan semasa. */
+  susun: THREE.Vector2;
+  semua: number;
+  petak: THREE.DataTexture;
 }
 
 /** Rumput dan bunga hanya wujud dalam petak 8 m di sekeliling kamera; tapaknya dibaca daripada peta tanah. */
@@ -106,11 +146,14 @@ export class Rumput {
   private readonly frustum = new THREE.Frustum();
   private readonly unjur = new THREE.Matrix4();
   private readonly bola = new THREE.Sphere();
+  private readonly berumput = new Map<number, boolean>();
+  private readonly calon: { d: number; x: number; z: number; putar: number }[] = [];
 
-  constructor() {
+  constructor(private readonly peta: Uint8Array) {
     this.kumpulan.name = "rumput-realistik";
-    const bahan = (dari: number, hingga: number, skala: string) =>
+    const bahan = (dari: number, hingga: number, skala: string, seragam: Seragam) =>
       suntik(new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide, defines: { USE_UV: "" } }), {
+        seragam,
         bucuAtas: BUCU_ATAS,
         bucu: bucuRumpun(dari, hingga, skala),
         atas: `varying float vRumpun; varying float vTumbuh; ${JALUR_GLSL}`,
@@ -125,12 +168,41 @@ export class Rumput {
         normal: "normal = normalize((viewMatrix * vec4(normalize(vNW + vec3(0.0, 1.2, 0.0)), 0.0)).xyz);",
         pancar: `${tembus("vec3(0.95, 1.25, 0.3)", "vUv.x * 0.8")} ${PANCAR_LAMPU}`,
       });
-    const tambah = (dari: number, hingga: number, g: THREE.InstancedBufferGeometry, m: THREE.Material) =>
-      this.lapis.push({ dari, hingga, geometri: g, bahan: m, kolam: [] });
-    tambah(-9, 21, taburSel(geometriRumpun(9, 3, 0.011, 0.75, 19), 2100, 7), bahan(-9, 21, "(0.05 + tb * 0.56)"));
-    tambah(15, 48, taburSel(geometriRumpun(6, 2, 0.026, 1.2, 23), 760, 11), bahan(15, 48, "(0.06 + tb * 0.62)"));
-    tambah(42, 108, taburSel(geometriRumpun(5, 1, 0.07, 1.9, 29), 190, 13), bahan(42, 108, "(0.1 + tb * 0.72)"));
+    const tambah = (
+      dari: number,
+      hingga: number,
+      g: THREE.InstancedBufferGeometry,
+      bilangan: number,
+      benih: number,
+      skala: string,
+    ) => this.tambahLapis(dari, hingga, g, bilangan, benih, (s) => bahan(dari, hingga, skala, s));
+    tambah(-9, 21, geometriRumpun(9, 3, 0.011, 0.75, 19), 2100, 7, "(0.05 + tb * 0.56)");
+    tambah(15, 48, geometriRumpun(6, 2, 0.026, 1.2, 23), 760, 11, "(0.06 + tb * 0.62)");
+    tambah(42, 108, geometriRumpun(5, 1, 0.07, 1.9, 29), 190, 13, "(0.1 + tb * 0.72)");
     this.tambahBunga();
+  }
+
+  private tambahLapis(
+    dari: number,
+    hingga: number,
+    g: THREE.InstancedBufferGeometry,
+    bilangan: number,
+    benih: number,
+    bahan: (seragam: Seragam) => THREE.Material,
+  ) {
+    const { n, d } = taburSel(bilangan, benih);
+    const susun = new THREE.Vector2(n, n * n);
+    const petak = teksturData(new Float32Array(HAD_PETAK * 4), HAD_PETAK, 1);
+    g.instanceCount = 0;
+    const m = new THREE.Mesh(
+      g,
+      bahan({ petaRumpun: { value: teksturData(d, n, n) }, petaPetak: { value: petak }, susun: { value: susun } }),
+    );
+    m.frustumCulled = false;
+    m.receiveShadow = true;
+    m.userData.noShadow = true;
+    this.kumpulan.add(m);
+    this.lapis.push({ dari, hingga, mesh: m, susun, semua: n * n, petak });
   }
 
   private tambahBunga() {
@@ -159,17 +231,20 @@ export class Rumput {
     g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     g.computeVertexNormals();
-    const bahan = suntik(
-      new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.6,
-        side: THREE.DoubleSide,
-        defines: { USE_UV: "" },
-      }),
-      {
-        bucuAtas: BUCU_ATAS,
-        bucu: `{
-          vec2 asal = (modelMatrix * vec4(letak.x, 0.0, letak.y, 1.0)).xz;
+    const bahan = (seragam: Seragam) =>
+      suntik(
+        new THREE.MeshStandardMaterial({
+          vertexColors: true,
+          roughness: 0.6,
+          side: THREE.DoubleSide,
+          defines: { USE_UV: "" },
+        }),
+        {
+          seragam,
+          bucuAtas: BUCU_ATAS,
+          bucu: `{
+          ${LETAK}
+  vec2 asal = letak.xy;
           vec4 tn = bacaTanah(asal);
           float kelompok = smoothstep(0.6, 0.68, fbm(asal * 0.33 + 41.0));
           float ada = kelompok * step(max(max(tn.r, tn.a), tn.g), 0.25) * step(0.36, tn.b) * (1.0 - smoothstep(34.0, 42.0, distance(asal, cameraPosition.xz)));
@@ -179,15 +254,15 @@ export class Rumput {
           transformed.x += sin(masa * 1.7 + asal.x * 0.5 + asal.y * 0.35) * 0.04 * angin;
           transformed += vec3(letak.x, tinggiTanah(asal) + (0.12 + tn.b * 0.4 * (0.5 + letak.w * 0.5)) * ada, letak.y);
         }`,
-        atas: "varying float vRumpun;",
-        warna: `
+          atas: "varying float vRumpun;",
+          warna: `
           float j = mod(floor(vRumpun + 0.5), 5.0);
           vec3 w = j < 0.5 ? vec3(0.9) : j < 1.5 ? vec3(0.95, 0.62, 0.06) : j < 2.5 ? vec3(0.85, 0.2, 0.42) : j < 3.5 ? vec3(0.9, 0.86, 0.6) : vec3(0.46, 0.27, 0.8);
           diffuseColor.rgb *= mix(w, vec3(1.0), vUv.y);`,
-        pancar: tembus("vec3(1.0)", "0.7"),
-      },
-    );
-    this.lapis.push({ dari: -9, hingga: 42, geometri: taburSel(g, 150, 31), bahan, kolam: [] });
+          pancar: tembus("vec3(1.0)", "0.7"),
+        },
+      );
+    this.tambahLapis(-9, 42, g, 150, 31, bahan);
   }
 
   kemas(kamera: THREE.Camera) {
@@ -196,51 +271,55 @@ export class Rumput {
       this.unjur.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse),
     );
     const { x, z } = kamera.position;
+    const [ci, cj] = [Math.floor(x / SEL), Math.floor(z / SEL)];
     for (const l of this.lapis) {
-      let guna = 0;
+      this.calon.length = 0;
       const n = Math.ceil((l.hingga + SEL) / SEL);
-      const [ci, cj] = [Math.floor(x / SEL), Math.floor(z / SEL)];
-      for (let j = -n; j <= n; j++)
-        for (let i = -n; i <= n; i++) {
-          const [px, pz] = [(ci + i + 0.5) * SEL, (cj + j + 0.5) * SEL];
-          const d = Math.hypot(px - x, pz - z);
+      for (let j = cj - n; j <= cj + n; j++)
+        for (let i = ci - n; i <= ci + n; i++) {
+          const [px, pz] = [(i + 0.5) * SEL, (j + 0.5) * SEL];
+          const d = Math.sqrt((px - x) ** 2 + (pz - z) ** 2);
           if (d - SEL * 0.71 > l.hingga || d + SEL * 0.71 < l.dari - 3) continue;
-          // Petak yang sepenuhnya di atas aspal tidak mempunyai rumput.
-          if (Math.abs(px) < TEPI_BANDAR && Math.abs(pz) < TEPI_BANDAR) {
-            const bx = px - (Math.floor(px / 40) * 40 + 20);
-            const bz = pz - (Math.floor(pz / 40) * 40 + 20);
-            if (jarakBlok(bx, bz) > SEL * 0.71 - LEBAR_KAKI_LIMA && Math.max(Math.abs(bx), Math.abs(bz)) > SEPARUH_BLOK)
-              continue;
-          }
           this.bola.center.set(px, 0.3, pz);
           this.bola.radius = SEL * 0.8;
-          if (!this.frustum.intersectsSphere(this.bola) && Math.hypot(px, pz) < TEPI_BANDAR) continue;
-          let m = l.kolam[guna];
-          if (!m) {
-            m = new THREE.Mesh(l.geometri, l.bahan);
-            m.frustumCulled = false;
-            m.receiveShadow = true;
-            m.userData.noShadow = true;
-            l.kolam.push(m);
-            this.kumpulan.add(m);
-          }
-          m.visible = true;
-          m.position.set(px, 0, pz);
-          m.rotation.y = (((ci + i) * 7 + (cj + j) * 13) & 3) * (Math.PI / 2);
-          guna++;
+          // Di luar bandar tanah beralun, jadi bola pada aras jalan tidak boleh dipercayai.
+          if (Math.max(Math.abs(px), Math.abs(pz)) < TEPI_BANDAR && !this.frustum.intersectsSphere(this.bola)) continue;
+          if (!this.adaRumput(i, j, px, pz)) continue;
+          this.calon.push({ d, x: px, z: pz, putar: (i * 7 + j * 13) & 3 });
         }
-      for (let k = guna; k < l.kolam.length; k++) l.kolam[k].visible = false;
+      // Terdekat dahulu: helai di belakangnya ditolak oleh ujian kedalaman.
+      this.calon.sort((a, b) => a.d - b.d);
+      const data = l.petak.image.data as unknown as Float32Array;
+      const guna = Math.min(HAD_PETAK, this.calon.length);
+      for (let k = 0; k < guna; k++) {
+        const c = this.calon[k];
+        data.set([c.x, c.z, SIN[c.putar], SIN[(c.putar + 1) & 3]], k * 4);
+      }
+      l.petak.needsUpdate = true;
+      l.mesh.geometry.instanceCount = guna * l.susun.y;
+      l.mesh.visible = guna > 0;
     }
   }
 
+  private adaRumput(i: number, j: number, px: number, pz: number): boolean {
+    const kunci = i * 4096 + j;
+    let ada = this.berumput.get(kunci);
+    if (ada === undefined) {
+      ada = petakBerumput(this.peta, px, pz);
+      this.berumput.set(kunci, ada);
+    }
+    return ada;
+  }
+
   padat(nisbah: number) {
-    for (const { geometri: g } of this.lapis) g.instanceCount = Math.round(g.getAttribute("letak").count * nisbah);
+    for (const l of this.lapis) l.susun.y = Math.max(1, Math.round(l.semua * nisbah));
   }
 
   buang() {
     for (const l of this.lapis) {
-      l.geometri.dispose();
-      l.bahan.dispose();
+      l.petak.dispose();
+      l.mesh.geometry.dispose();
+      (l.mesh.material as THREE.Material).dispose();
     }
   }
 }

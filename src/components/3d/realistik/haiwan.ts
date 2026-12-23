@@ -6,10 +6,13 @@ import { seragam, suntik } from "./bahan";
 import { ayam, kucing, kucingDuduk, merpati } from "./bentuk-haiwan";
 import { SIFAT, type Haiwan as Seekor, buatHaiwan, langkahHaiwan } from "./haiwan-logik";
 import { SEPARUH_BLOK, jarakBlok, lapangan, tinggiPermukaan } from "./peta-tanah";
+import { ringkas } from "./ringkas";
 import { tempatOrang } from "./tempat-orang";
 
 const HAD = 24;
 const HIDUP = 48;
+/** Lebih jauh daripada ini haiwan setinggi beberapa piksel, jadi jasad ringkas sudah mencukupi. */
+const RINGKAS = 11;
 /** Bingkai antara dua jasad yang dibina. */
 const JEDA = 6;
 const WARNA = {
@@ -132,6 +135,10 @@ export class Haiwan {
     duduk: rupa("kucing"),
     ayam: rupa("ayam"),
     merpati: rupa("merpati"),
+    kucingJauh: rupa("kucing"),
+    dudukJauh: rupa("kucing"),
+    ayamJauh: rupa("ayam"),
+    merpatiJauh: rupa("merpati"),
   };
   /** Jasad mengambil 0.2 saat untuk dibina, jadi ia menunggu di belakang menu dan tidak melambatkan skrin muat. */
   private readonly tunda = [
@@ -139,7 +146,7 @@ export class Haiwan {
     ["duduk", kucingDuduk],
     ["ayam", ayam],
     ["merpati", merpati],
-  ] as const satisfies readonly (readonly [keyof Haiwan["mesh"], () => THREE.BufferGeometry])[];
+  ] as const satisfies readonly (readonly ["kucing" | "duduk" | "ayam" | "merpati", () => THREE.BufferGeometry])[];
   private bingkai = 0;
 
   constructor() {
@@ -149,11 +156,16 @@ export class Haiwan {
 
   private binaSatu() {
     const [nama, bina] = this.tunda[this.bingkai / JEDA - 1];
-    const mesh = this.mesh[nama];
     const g = bina();
-    g.setAttribute("gerak", mesh.geometry.attributes.gerak);
-    mesh.geometry.dispose();
-    mesh.geometry = g;
+    const jauh = ringkas(g, nama === "merpati" ? 0.028 : 0.04);
+    for (const [mesh, geometri] of [
+      [this.mesh[nama], g],
+      [this.mesh[`${nama}Jauh`], jauh],
+    ] as const) {
+      geometri.setAttribute("gerak", mesh.geometry.attributes.gerak);
+      mesh.geometry.dispose();
+      mesh.geometry = geometri;
+    }
   }
 
   /** `siap`: tirai sudah dibuka. */
@@ -179,7 +191,8 @@ export class Haiwan {
       // Haiwan berteduh ketika hujan lebat; ia muncul semula di luar jarak dekat.
       if (hujan && jauh > 9 && h.tingkah === "rehat") continue;
       const duduk = h.jenis === "kucing" && h.tingkah === "rehat" && h.laju < 0.06;
-      const mesh = duduk ? this.mesh.duduk : this.mesh[h.jenis];
+      const nama = duduk ? "duduk" : h.jenis;
+      const mesh = jauh > RINGKAS ? this.mesh[`${nama}Jauh`] : this.mesh[nama];
       const n = mesh.count;
       if (n >= HAD) continue;
       mesh.count = n + 1;
