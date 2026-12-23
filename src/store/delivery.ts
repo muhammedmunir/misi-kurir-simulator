@@ -223,7 +223,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (result.action === "deliver") {
         const { delta, goals } = deliveryCredit(s, session, now);
         const game = useGameStateStore.getState();
-        game.recordDeliveryOutcome({ success: true, reputation: delta });
+        game.recordDeliveryOutcome({ success: true, reputation: delta, hasil: result.reward });
         game.addMoney(result.reward ?? 0);
         game.addXP(result.xpReward ?? 0);
         const events = session.cargo.flatMap((p, i) =>
@@ -332,7 +332,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         session = out.session;
         if (out.result.action !== "deliver") break;
         const { delta, goals } = deliveryCredit(before, session, now);
-        game.recordDeliveryOutcome({ success: true, reputation: delta });
+        game.recordDeliveryOutcome({ success: true, reputation: delta, hasil: out.result.reward });
         game.addMoney(out.result.reward ?? 0);
         game.addXP(out.result.xpReward ?? 0);
         game.recordMissionEvents(["delivered", ...goals]);

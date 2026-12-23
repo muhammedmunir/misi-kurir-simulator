@@ -2,6 +2,12 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.11.0] — 2026-12-23
+
+### Ditambah
+- Satu akaun: wang, kenderaan dan tahap dikongsi antara solo dan main bersama. Penggabungan pertama menyimpan semua kenderaan dan baki yang lebih tinggi. Solo masih boleh dimain tanpa internet.
+- Papan pendahulu mengira penghantaran solo dan bersama, dengan penapis Semua, Solo dan Bersama. Pemain solo memilih sendiri untuk menyertainya.
+
 ## [0.10.1] — 2026-12-23
 
 ### Dibaiki

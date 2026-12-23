@@ -10,7 +10,9 @@ export type Papan = {
   /** Masa pelayan apabila papan mingguan bermula semula. */
   tamat: number;
 };
-export type Catatan = { id: string; nama: string; wang: number };
+/** `serahan` lalai 1. `solo` menandakan penghantaran yang dibuat di luar bilik online. */
+export type Catatan = { id: string; nama: string; wang: number; serahan?: number; solo?: boolean };
+export type Mod = "semua" | "solo" | "bersama";
 
 export const BARIS_PAPAN = 50;
 const HARI_MS = 24 * 60 * 60 * 1000;
@@ -21,14 +23,13 @@ const ISNIN_MS = 4 * HARI_MS - 8 * 60 * 60 * 1000;
 export const nomborMinggu = (now: number): number => Math.floor((now - ISNIN_MS) / MINGGU_MS);
 export const tamatMinggu = (now: number): number => ISNIN_MS + (nomborMinggu(now) + 1) * MINGGU_MS;
 
-/** Badan `POST /papan`: `{ id }` pilihan, untuk mencari kedudukan pemain itu sendiri. */
-export function bacaIdPapan(badan: string): string | null {
-  if (badan.length > 128) return null;
+/** Badan `POST /papan`: `id` pilihan untuk mencari kedudukan pemain itu sendiri, dan `mod` pilihan. */
+export function bacaMintaPapan(badan: string): { id: string | null; mod: Mod } {
   try {
-    const id = JSON.parse(badan)?.id;
-    return isPlayerId(id) ? id : null;
+    const { id, mod } = (badan.length > 128 ? null : JSON.parse(badan)) ?? {};
+    return { id: isPlayerId(id) ? id : null, mod: mod === "solo" || mod === "bersama" ? mod : "semua" };
   } catch {
-    return null;
+    return { id: null, mod: "semua" };
   }
 }
 
@@ -60,24 +61,34 @@ export function bacaPapan(v: unknown): Papan | null {
   };
 }
 
-type Rekod = Catatan & { serahan: number; minggu: number; wangMinggu: number; serahanMinggu: number };
+type Kiraan = { wang: number; serahan: number };
+type Rekod = { id: string; nama: string; minggu: number; jumlah: Kiraan; solo: Kiraan; mgg: Kiraan; mggSolo: Kiraan };
+const KOSONG: Kiraan = { wang: 0, serahan: 0 };
+const campur = (a: Kiraan, b: Kiraan, tanda = 1): Kiraan => ({
+  wang: a.wang + tanda * b.wang,
+  serahan: a.serahan + tanda * b.serahan,
+});
+const ikutMod = (jumlah: Kiraan, solo: Kiraan, mod: Mod): Kiraan =>
+  mod === "semua" ? jumlah : mod === "solo" ? solo : campur(jumlah, solo, -1);
 
 /** Papan dalam memori untuk pelayan tiruan; Worker memakai SQLite dengan peraturan yang sama. */
 export class PapanMemori {
   private readonly rekod = new Map<string, Rekod>();
 
-  catat({ id, nama, wang }: Catatan, now: number): void {
+  catat({ id, nama, wang, serahan = 1, solo = false }: Catatan, now: number): void {
     const minggu = nomborMinggu(now);
     const r = this.rekod.get(id);
     const sama = r?.minggu === minggu;
+    const baharu = { wang, serahan };
+    const baharuSolo = solo ? baharu : KOSONG;
     this.rekod.set(id, {
       id,
       nama,
-      wang: (r?.wang ?? 0) + wang,
-      serahan: (r?.serahan ?? 0) + 1,
       minggu,
-      wangMinggu: (sama ? r.wangMinggu : 0) + wang,
-      serahanMinggu: (sama ? r.serahanMinggu : 0) + 1,
+      jumlah: campur(r?.jumlah ?? KOSONG, baharu),
+      solo: campur(r?.solo ?? KOSONG, baharuSolo),
+      mgg: campur(sama ? r.mgg : KOSONG, baharu),
+      mggSolo: campur(sama ? r.mggSolo : KOSONG, baharuSolo),
     });
   }
 
@@ -85,10 +96,10 @@ export class PapanMemori {
     this.rekod.delete(id);
   }
 
-  baca(id: string | null, now: number): Papan {
+  baca(id: string | null, now: number, mod: Mod = "semua"): Papan {
     const kini = nomborMinggu(now);
     const susun = (rekod: { id: string; skor: Skor }[]) => {
-      const turun = rekod.sort((a, b) => b.skor.wang - a.skor.wang);
+      const turun = rekod.filter((r) => r.skor.serahan > 0).sort((a, b) => b.skor.wang - a.skor.wang);
       const i = turun.findIndex((r) => r.id === id);
       return {
         atas: turun.slice(0, BARIS_PAPAN).map((r) => r.skor),
@@ -100,10 +111,10 @@ export class PapanMemori {
     const minggu = susun(
       semuaRekod
         .filter((r) => r.minggu === kini)
-        .map((r) => ({ id: r.id, skor: { nama: r.nama, wang: r.wangMinggu, serahan: r.serahanMinggu } })),
+        .map((r) => ({ id: r.id, skor: { nama: r.nama, ...ikutMod(r.mgg, r.mggSolo, mod) } })),
     );
     const semua = susun(
-      semuaRekod.map((r) => ({ id: r.id, skor: { nama: r.nama, wang: r.wang, serahan: r.serahan } })),
+      semuaRekod.map((r) => ({ id: r.id, skor: { nama: r.nama, ...ikutMod(r.jumlah, r.solo, mod) } })),
     );
     return {
       minggu: minggu.atas,

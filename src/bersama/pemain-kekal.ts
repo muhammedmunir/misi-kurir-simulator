@@ -7,9 +7,11 @@ import { STARTING_MONEY } from "@/data/economy";
 import type { RalatKekal } from "@/online/protocol";
 import { ROOM_CODE_ALPHABET } from "@/online/room-code";
 import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
+import { type JejakSolo, type LaporanSolo, gabungSolo } from "./akaun";
 
 export type Profil = { money: number; xp: number; delivered: number; vehicles: string[]; look?: string };
-export type RekodPemain = Profil & { hash: string; kod?: string; resit?: string[] };
+export type RekodPemain = Profil & { hash: string; kod?: string; resit?: string[]; solo?: JejakSolo };
+export type HasilSelaras = { profil: Profil; papan: { serahan: number; wang: number } | null };
 export type RalatBeli = Exclude<RalatKekal, "tetamu">;
 export type HasilBeli = { ok: true; profil: Profil } | { ok: false; e: RalatBeli };
 /** `resit` unik bagi setiap serahan, supaya kredit yang diulang selepas ralat rangkaian tidak dibayar dua kali. */
@@ -83,6 +85,14 @@ export class PemainKekal {
     return this.profil();
   }
 
+  /** Serapkan kemajuan solo. `null` = kunci peranti tidak sepadan. */
+  selaras(hash: string, solo: LaporanSolo, now: number): HasilSelaras | null {
+    if (!this.buka(hash)) return null;
+    const { akaun, papan } = gabungSolo(this.rekod as RekodPemain, solo, now);
+    this.tulis({ ...(this.rekod as RekodPemain), ...akaun });
+    return { profil: this.profil() as Profil, papan };
+  }
+
   kredit({ resit, money, xp }: Serahan): void {
     const r = this.rekod;
     if (!r || r.resit?.includes(resit)) return;
@@ -135,6 +145,7 @@ export type PadamPemain = (id: string, hash: string) => Promise<boolean>;
 /** Storan semua pemain, seperti yang dilihat oleh bilik dan laluan pemulihan. */
 export interface StorPemain {
   buka(id: string, hash: string, look?: string): Promise<Profil | null>;
+  selaras(id: string, hash: string, solo: LaporanSolo): Promise<HasilSelaras | null>;
   kredit(id: string, serahan: Serahan): Promise<void>;
   beli(id: string, kenderaan: string): Promise<HasilBeli>;
   tetapkanKod(id: string, kodHash: string): Promise<void>;

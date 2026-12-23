@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import { type MaklumBalas, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
-import { PapanMemori, bacaIdPapan } from "@/bersama/papan";
+import { PapanMemori, bacaMintaPapan } from "@/bersama/papan";
 import { PemainKekal, type StorPemain } from "@/bersama/pemain-kekal";
 import { RoomHost } from "@/bersama/room-host";
 import { SenaraiAwam } from "@/bersama/senarai-awam";
-import { bukaProfil, padamkan, pulihkan, urusAct } from "@/bersama/urus-kekal";
+import { bukaProfil, padamkan, pulihkan, selaraskanSolo, urusAct } from "@/bersama/urus-kekal";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Outbound } from "@/online/room-core";
@@ -35,6 +35,7 @@ const stor: StorPemain | undefined = KEKAL
         r.kredit({ resit: "ujian", money: WANG_UJIAN, xp: 0 });
         return r.profil();
       },
+      selaras: async (id, hash, solo) => rekod(id).selaras(hash, solo, Date.now()),
       kredit: async (id, serahan) => rekod(id).kredit(serahan),
       beli: async (id, kenderaan) => rekod(id).beli(kenderaan),
       async tetapkanKod(id, hash) {
@@ -119,7 +120,12 @@ const server = createServer(async (request, response) => {
   } else if (stor && request.method === "POST" && path === "/pemain/padam") {
     response.writeHead((await padamkan(padamRekod, await bacaBadan(request))) ? 204 : 403).end();
   } else if (KEKAL && request.method === "POST" && path === "/papan") {
-    json(response, 200, papan.baca(bacaIdPapan(await bacaBadan(request)), Date.now()));
+    const { id, mod } = bacaMintaPapan(await bacaBadan(request));
+    json(response, 200, papan.baca(id, Date.now(), mod));
+  } else if (stor && request.method === "POST" && path === "/pemain/selaras") {
+    const hasil = await selaraskanSolo(stor, await bacaBadan(request), async (c) => papan.catat(c, Date.now()));
+    if (hasil && hasil !== "kunci") json(response, 200, hasil);
+    else response.writeHead(hasil ? 403 : 400).end();
   } else if (KEKAL && request.method === "POST" && path === "/maklum-balas") {
     const entri = bacaMaklum(await bacaBadan(request), Date.now());
     if (entri && !maklum.has(entri.id)) maklum.set(entri.id, entri);

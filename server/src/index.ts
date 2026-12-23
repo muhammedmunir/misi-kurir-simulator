@@ -1,6 +1,6 @@
 import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
-import { bacaIdPapan } from "@/bersama/papan";
-import { padamkan, pulihkan } from "@/bersama/urus-kekal";
+import { bacaMintaPapan } from "@/bersama/papan";
+import { padamkan, pulihkan, selaraskanSolo } from "@/bersama/urus-kekal";
 import { createLimiter } from "@/online/limiter";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Bilik } from "./bilik";
@@ -35,6 +35,7 @@ const entries = createLimiter({ limit: 60, windowMs: HOUR_MS });
 const recoveries = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const feedbacks = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const boards = createLimiter({ limit: 240, windowMs: HOUR_MS });
+const syncs = createLimiter({ limit: 240, windowMs: HOUR_MS });
 const deletions = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const ownerKeys = createLimiter({ limit: 10, windowMs: HOUR_MS });
 
@@ -133,6 +134,14 @@ export default {
       }
       return new Response(null, { status: 503, headers });
     }
+    if (request.method === "POST" && pathname === "/pemain/selaras") {
+      if (limited && !syncs.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+      const hasil = await selaraskanSolo(storPemain(env.PEMAIN), await request.text(), async (c) =>
+        storPapan(env).catat(c),
+      );
+      if (hasil === "kunci") return Response.json({ code: "kunci-salah" }, { status: 403, headers });
+      return hasil ? Response.json(hasil, { headers }) : new Response(null, { status: 400, headers });
+    }
     if (request.method === "POST" && pathname === "/pemain/pulih") {
       if (limited && !recoveries.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
       const hasil = await pulihkan(storPemain(env.PEMAIN), await request.text());
@@ -156,7 +165,8 @@ export default {
     }
     if (request.method === "POST" && pathname === "/papan") {
       if (limited && !boards.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      return Response.json(await storPapan(env).baca(bacaIdPapan(await request.text())), { headers });
+      const { id, mod } = bacaMintaPapan(await request.text());
+      return Response.json(await storPapan(env).baca(id, mod), { headers });
     }
     if (request.method === "POST" && pathname === "/maklum-balas") {
       if (limited && !feedbacks.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });

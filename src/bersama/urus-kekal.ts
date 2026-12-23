@@ -8,6 +8,7 @@ import {
   isSecret,
 } from "@/online/protocol";
 import type { Outbound } from "@/online/room-core";
+import { bacaSelaras } from "./akaun";
 import type { Catatan } from "./papan";
 import { type PadamPemain, type Serahan, type StorPemain, buatKod, kemasKod } from "./pemain-kekal";
 import type { RoomHost } from "./room-host";
@@ -71,6 +72,18 @@ function objek(badan: string): Record<string, unknown> | null {
 export async function padamkan(padam: PadamPemain, badan: string): Promise<boolean> {
   const { playerId, secret } = objek(badan) ?? {};
   return isPlayerId(playerId) && isSecret(secret) && padam(playerId, await hashSecret(secret));
+}
+
+/** `POST /pemain/selaras`. `"kunci"` = akaun ini sudah dipindahkan ke peranti lain. */
+export async function selaraskanSolo(stor: StorPemain, badan: string, catat: (c: Catatan) => Promise<void>) {
+  const minta = bacaSelaras(badan);
+  if (!minta) return null;
+  const hasil = await stor.selaras(minta.playerId, await hashSecret(minta.secret), minta.solo);
+  if (!hasil) return "kunci";
+  if (hasil.papan && minta.nama)
+    await catat({ id: minta.playerId, nama: minta.nama, ...hasil.papan, solo: true }).catch(() => {});
+  const { money, xp, vehicles } = hasil.profil;
+  return { money, xp, vehicles };
 }
 
 /** `POST /pemain/pulih` dengan badan `{ kod, secret }`: peranti ini mengambil alih rekod pemilik kod. */

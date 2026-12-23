@@ -1,6 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
+import type { LaporanSolo } from "@/bersama/akaun";
 import {
   type HasilBeli,
+  type HasilSelaras,
   type PadamPemain,
   PemainKekal,
   type Profil,
@@ -23,6 +25,9 @@ export class Pemain extends DurableObject<unknown> {
 
   buka(hash: string, look?: string): Profil | null {
     return this.rekod.buka(hash, look);
+  }
+  selaras(hash: string, solo: LaporanSolo): HasilSelaras | null {
+    return this.rekod.selaras(hash, solo, Date.now());
   }
   kredit(serahan: Serahan): void {
     this.rekod.kredit(serahan);
@@ -64,6 +69,7 @@ export function storPemain(ruang: DurableObjectNamespace<Pemain>): StorPemain {
   const kod = (hash: string) => ruang.get(ruang.idFromName(`kod:${hash}`));
   return {
     buka: async (id, hash, look) => pemain(id).buka(hash, look),
+    selaras: async (id, hash, solo) => pemain(id).selaras(hash, solo),
     kredit: async (id, serahan) => pemain(id).kredit(serahan),
     beli: async (id, kenderaan) => pemain(id).beli(kenderaan),
     async tetapkanKod(id, hash) {

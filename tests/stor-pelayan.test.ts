@@ -1,6 +1,6 @@
 /** SQL pelayan (papan pendahulu dan maklum balas) dijalankan pada SQLite sebenar daripada Node. */
 import { HAD_MAKLUM, type MaklumBalas, SIMPAN_MAKLUM_MS } from "@/bersama/maklum-kekal";
-import { BARIS_PAPAN, type Catatan, type Papan, PapanMemori } from "@/bersama/papan";
+import { BARIS_PAPAN, type Catatan, type Mod, type Papan, PapanMemori } from "@/bersama/papan";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Maklum } from "../server/src/maklum";
 import { PapanPendahulu } from "../server/src/papan";
@@ -35,14 +35,14 @@ function konteks() {
   };
 }
 
-type Uji = { catat(c: Catatan): void; padam(id: string): void; baca(id: string | null): Papan };
+type Uji = { catat(c: Catatan): void; padam(id: string): void; baca(id: string | null, mod?: Mod): Papan };
 
 function memori(): Uji {
   const papan = new PapanMemori();
   return {
     catat: (c) => papan.catat(c, Date.now()),
     padam: (x) => papan.padam(x),
-    baca: (x) => papan.baca(x, Date.now()),
+    baca: (x, mod) => papan.baca(x, Date.now(), mod),
   };
 }
 
@@ -87,6 +87,31 @@ describe.each([
     papan.padam(id(2));
     expect(papan.baca(id(2)).saya.semua).toBeNull();
     expect(papan.baca(null).semua).toHaveLength(2);
+  });
+
+  it("mengasingkan solo daripada main bersama, dan jumlahnya sepadan", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: ISNIN + JAM });
+    const papan = await bina();
+    papan.catat({ id: id(1), nama: "Aina", wang: 90, serahan: 9, solo: true });
+    papan.catat({ id: id(1), nama: "Aina", wang: 10 });
+    papan.catat({ id: id(2), nama: "Zul", wang: 40 });
+    const baris = (mod?: Mod) => papan.baca(id(1), mod).minggu.map((s) => [s.nama, s.wang, s.serahan]);
+    expect(baris()).toEqual([
+      ["Aina", 100, 10],
+      ["Zul", 40, 1],
+    ]);
+    expect(baris("solo")).toEqual([["Aina", 90, 9]]);
+    expect(baris("bersama")).toEqual([
+      ["Zul", 40, 1],
+      ["Aina", 10, 1],
+    ]);
+    expect(papan.baca(id(1), "bersama").saya.semua?.tempat).toBe(2);
+    expect(papan.baca(id(2), "solo").saya).toEqual({ minggu: null, semua: null });
+
+    vi.setSystemTime(ISNIN + MINGGU);
+    papan.catat({ id: id(1), nama: "Aina", wang: 7, serahan: 1, solo: true });
+    expect(baris("solo")).toEqual([["Aina", 7, 1]]);
+    expect(papan.baca(null, "solo").semua[0]).toMatchObject({ wang: 97, serahan: 10 });
   });
 
   it("menghantar baris teratas sahaja tetapi tetap memberi kedudukan pemain di bawahnya", async () => {

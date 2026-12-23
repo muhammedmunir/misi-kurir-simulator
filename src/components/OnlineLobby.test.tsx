@@ -37,6 +37,9 @@ function click(label: string) {
   act(() => button.click());
 }
 
+/** Akaun solo diselaraskan dahulu, jadi soket dibuka beberapa giliran selepas butang ditekan. */
+const tunggu = (sedia: () => unknown) => act(() => vi.waitFor(() => expect(sedia()).toBeTruthy()));
+
 describe("lobi online", () => {
   it("menolak nama dan kod tidak sah tanpa rangkaian, dengan satu alert", () => {
     const fetchRoom = vi.fn();
@@ -58,7 +61,7 @@ describe("lobi online", () => {
     expect(socket).not.toHaveBeenCalled();
   });
 
-  it("memaparkan senarai pemain, menyimpan nama dan kembali ke borang selepas keluar", () => {
+  it("memaparkan senarai pemain, menyimpan nama dan kembali ke borang selepas keluar", async () => {
     const close = vi.fn();
     class FakeSocket extends EventTarget {
       static current: FakeSocket;
@@ -80,6 +83,7 @@ describe("lobi online", () => {
       codeInput.dispatchEvent(new Event("input", { bubbles: true }));
     });
     click("Sertai");
+    await tunggu(() => FakeSocket.current);
     act(() =>
       FakeSocket.current.dispatchEvent(
         new MessageEvent("message", {
@@ -105,7 +109,7 @@ describe("lobi online", () => {
     expect(host.querySelector('input[name="nickname"]')).not.toBeNull();
   });
 
-  it("menghantar pilihan rupa dalam hello dan mengingatinya apabila lobi dibuka semula", () => {
+  it("menghantar pilihan rupa dalam hello dan mengingatinya apabila lobi dibuka semula", async () => {
     const send = vi.fn();
     class FakeSocket extends EventTarget {
       constructor() {
@@ -135,6 +139,7 @@ describe("lobi online", () => {
       code.dispatchEvent(new Event("input", { bubbles: true }));
     });
     click("Sertai");
+    await tunggu(() => socket);
     act(() => socket?.dispatchEvent(new Event("open")));
     expect(JSON.parse(send.mock.calls[0][0])).toMatchObject({ t: "hello", look: "perempuan-hijau" });
     act(() =>

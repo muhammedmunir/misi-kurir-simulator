@@ -68,6 +68,12 @@ export function migrateVehicles(savedVehicles: readonly Vehicle[], activeVehicle
   };
 }
 
+/** Tandakan kenderaan yang dimiliki melalui akaun. Kenderaan yang sudah dimiliki kekal dengan minyak dan naik tarafnya. */
+export function tambahMilik(vehicles: readonly Vehicle[], ids: readonly string[]): Vehicle[] {
+  const baharu = VEHICLE_CATALOG.filter((m) => ids.includes(m.id) && !activeVehicleOf(vehicles, m.id));
+  return [...vehicles.filter((v) => !baharu.some((m) => m.id === v.id)), ...baharu.map((m) => recordFor(m, true))];
+}
+
 type Decision = { ok: true } | { ok: false; reason: string };
 
 export function buyVehicle(

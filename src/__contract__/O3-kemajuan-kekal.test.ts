@@ -44,6 +44,7 @@ function storan() {
   const buka = (id: string) => new PemainKekal(rekod.get(id), (r) => rekod.set(id, r));
   const stor: StorPemain = {
     buka: async (id, hash, look) => buka(id).buka(hash, look),
+    selaras: async (id, hash, solo) => buka(id).selaras(hash, solo, 0),
     kredit: async (id, s) => buka(id).kredit(s),
     beli: async (id, k) => buka(id).beli(k),
     async tetapkanKod(id, hash) {

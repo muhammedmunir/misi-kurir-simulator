@@ -204,7 +204,7 @@ interface GameState {
   switchVehicle: (id: string) => ReturnType<typeof canSwitchVehicle>;
   buyScooterUpgrade: (kind: ScooterUpgradeKind) => boolean;
   addXP: (amount: number) => void;
-  recordDeliveryOutcome: (args: { success: boolean; reputation: number }) => void;
+  recordDeliveryOutcome: (args: { success: boolean; reputation: number; hasil?: number }) => void;
 
   // Vehicle
   selectVehicle: (vehicleId: string) => void;
@@ -444,10 +444,11 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     return upgrade.ok && get().spendMoney(upgrade.price, upgrade.vehicle);
   },
 
-  recordDeliveryOutcome: ({ success, reputation }) => {
+  recordDeliveryOutcome: ({ success, reputation, hasil = 0 }) => {
     set((state) => {
       if (!state.player) return state;
-      return { player: applyDeliveryOutcome(state.player, { success, reputation }) };
+      const player = applyDeliveryOutcome(state.player, { success, reputation });
+      return { player: hasil ? { ...player, hasilSerahan: (player.hasilSerahan ?? 0) + hasil } : player };
     });
   },
 
