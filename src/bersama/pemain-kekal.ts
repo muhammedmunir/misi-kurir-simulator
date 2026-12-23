@@ -1,6 +1,6 @@
 /**
  * Kemajuan online yang kekal bagi seorang pemain (Pelan O3): watak, wang, XP dan kenderaan. Tiada e-mel, nama sebenar
- * atau kata laluan disimpan; kunci peranti dan kod pemulihan hanya disimpan sebagai hash. Dipakai oleh Worker dan
+ * atau kata laluan disimpan; kunci peranti, kod pemulihan dan nombor akaun Google hanya disimpan sebagai hash. Dipakai oleh Worker dan
  * pelayan tiruan yang sama.
  */
 import { STARTING_MONEY } from "@/data/economy";
@@ -9,12 +9,22 @@ import { ROOM_CODE_ALPHABET } from "@/online/room-code";
 import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
 
 export type Profil = { money: number; xp: number; delivered: number; vehicles: string[]; look?: string };
-export type RekodPemain = Profil & { hash: string; kod?: string; resit?: string[] };
+export type RekodPemain = Profil & {
+  hash: string;
+  /** Kunci peranti lain yang masuk melalui akaun Google yang sama. */
+  lain?: string[];
+  google?: string;
+  kod?: string;
+  resit?: string[];
+};
 export type RalatBeli = Exclude<RalatKekal, "tetamu">;
 export type HasilBeli = { ok: true; profil: Profil } | { ok: false; e: RalatBeli };
 /** `resit` unik bagi setiap serahan, supaya kredit yang diulang selepas ralat rangkaian tidak dibayar dua kali. */
 export type Serahan = { resit: string; money: number; xp: number };
 const RESIT_DISIMPAN = 40;
+
+/** Peranti tambahan bagi satu akaun Google; yang paling lama digugurkan. */
+const PERANTI_LAIN = 4;
 
 export const PANJANG_KOD = 16;
 
@@ -65,10 +75,19 @@ export class PemainKekal {
     return { money, xp, delivered, vehicles: [...vehicles], ...(look ? { look } : {}) };
   }
 
+  private kenal(hash: string): boolean {
+    return this.rekod?.hash === hash || !!this.rekod?.lain?.includes(hash);
+  }
+
+  /** `tiada` = belum ada rekod; `salah` = rekod milik kunci lain. */
+  keadaan(hash: string): "ada" | "tiada" | "salah" {
+    return !this.rekod ? "tiada" : this.kenal(hash) ? "ada" : "salah";
+  }
+
   /** Buka rekod, atau cipta apabila pemain pertama kali masuk. `null` = kunci peranti tidak sepadan. */
   buka(hash: string, look?: string): Profil | null {
     const r = this.rekod;
-    if (r && r.hash !== hash) return null;
+    if (r && !this.kenal(hash)) return null;
     if (!r)
       this.tulis({
         hash,
@@ -113,21 +132,40 @@ export class PemainKekal {
     return r?.kod;
   }
 
-  /** Lupakan rekod ini. `null` = kunci peranti tidak sepadan; `kod` ialah hash kod yang perlu dibatalkan. */
-  padam(hash: string): { kod?: string } | null {
+  /** Pautkan akaun Google; pulangkan akaun lama supaya pautannya dibuang. */
+  tetapkanGoogle(google: string): string | undefined {
     const r = this.rekod;
-    if (!r) return {};
-    if (r.hash !== hash) return null;
-    this.rekod = undefined;
-    return r.kod ? { kod: r.kod } : {};
+    if (r && r.google !== google) this.tulis({ ...r, google });
+    return r?.google === google ? undefined : r?.google;
   }
 
-  /** Peranti baharu mengambil alih rekod; peranti lama tidak lagi boleh membukanya. */
+  /** Benarkan satu lagi peranti membuka rekod ini tanpa mengeluarkan peranti yang sedia ada. */
+  tambahPeranti(hash: string): Profil | null {
+    const r = this.rekod;
+    if (r && !this.kenal(hash)) this.tulis({ ...r, lain: [...(r.lain ?? []), hash].slice(-PERANTI_LAIN) });
+    return this.profil();
+  }
+
+  /** Lupakan rekod ini. `null` = kunci peranti tidak sepadan; hasilnya ialah hash yang pautannya perlu dibuang. */
+  padam(hash: string): PautanRekod | null {
+    const r = this.rekod;
+    if (!r) return {};
+    if (!this.kenal(hash)) return null;
+    this.rekod = undefined;
+    return { ...(r.kod ? { kod: r.kod } : {}), ...(r.google ? { google: r.google } : {}) };
+  }
+
+  /** Peranti baharu mengambil alih rekod dengan kod pemulihan; semua peranti lama tidak lagi boleh membukanya. */
   pindah(hash: string): Profil | null {
-    if (this.rekod) this.tulis({ ...this.rekod, hash });
+    if (this.rekod) {
+      const { lain: _, ...r } = this.rekod;
+      this.tulis({ ...r, hash });
+    }
     return this.profil();
   }
 }
+
+export type PautanRekod = { kod?: string; google?: string };
 
 /** `false` = kunci peranti tidak sepadan. Rekod yang sudah tiada dikira berjaya. */
 export type PadamPemain = (id: string, hash: string) => Promise<boolean>;
