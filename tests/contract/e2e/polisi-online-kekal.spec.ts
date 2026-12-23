@@ -116,6 +116,27 @@ test("papan pendahulu kosong, terisi, dan gagal dimuat", async ({ page }) => {
   await expect(page.getByText(/Tempat pertama masih kosong/)).toBeVisible();
 });
 
+test("jemputan WhatsApp membuka lobi dengan kod terisi", async ({ page, browser }) => {
+  await page.goto("/?touch=0");
+  await page.getByRole("button", { name: /Main bersama/ }).click();
+  await page.getByLabel("Nama samaran").fill("Zul");
+  await page.getByRole("button", { name: "Cipta bilik" }).click();
+  const ajak = page.getByRole("link", { name: "Ajak kawan melalui WhatsApp" });
+  await expect(ajak).toBeVisible({ timeout: 20_000 });
+  const teks = new URL((await ajak.getAttribute("href")) as string).searchParams.get("text") as string;
+  const kod = ((await page.locator(".online-lobby__invite code").textContent()) as string).trim();
+  const pautan = teks.slice(teks.indexOf("http"));
+  expect(teks).toContain(kod);
+
+  const kawan = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage();
+  await kawan.goto(pautan);
+  await expect(kawan.getByText(`Anda dijemput ke bilik ${kod}`)).toBeVisible();
+  await kawan.getByLabel("Nama samaran").fill("Mei");
+  await kawan.getByRole("button", { name: "Sertai" }).click();
+  await expect(kawan.getByText("2/8 pemain")).toBeVisible({ timeout: 20_000 });
+  await kawan.context().close();
+});
+
 test("halaman polisi boleh dibuka dan muat pada telefon", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const [fail, tajuk] of [

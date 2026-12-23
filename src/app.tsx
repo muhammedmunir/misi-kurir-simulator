@@ -1,6 +1,8 @@
 import { listenForSound } from "@/audio/sound";
 import { fullMode } from "@/dev/full-mode";
+import { onlineUrl } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
+import { kodDaripadaPautan } from "@/lib/pautan-bilik";
 import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
@@ -77,6 +79,9 @@ export function App() {
   usePramuatRingan();
   const { currentScene, nextScene, confirmScene } = useSceneStore();
   const online = useOnlineWorld((s) => s.active);
+  useEffect(() => {
+    if (onlineUrl() && kodDaripadaPautan()) useSceneStore.getState().navigate(Scene.ONLINE);
+  }, []);
   const siap = useMuat((s) => s.siap);
   const bermain = currentScene === Scene.GAME;
   const pasang = useDuniaMenu(bermain, currentScene);

@@ -109,6 +109,28 @@
   font: 700 2.25rem / 1.1 var(--font-display);
   letter-spacing: 0.12em;
 }
+.online-lobby__ajak {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  margin-top: 0.75rem;
+  padding: 8px 14px;
+  border: 1px solid #fff;
+  border-radius: var(--radius-sm);
+  background: var(--papan);
+  color: #fff;
+  font: 600 1.0625rem / 1.25 var(--font-display);
+  text-decoration: none;
+}
+.online-lobby__ajak:hover {
+  background: #0a7a4b;
+}
+.online-lobby__ajak:active {
+  background: #033f26;
+}
+.online-lobby__jemputan {
+  margin: 0 0 1rem;
+}
 .online-lobby [role="alert"] {
   padding: 0.75rem;
   border: 1px solid currentColor;
