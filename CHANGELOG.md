@@ -2,6 +2,19 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.10.0] — 2026-12-23
+
+### Ditambah
+- Aksi stesen dengan tangan: kurier mengambil muncung minyak, palam cas atau bateri, kemudian memulangkannya.
+- Pautan penguji `?penguji`: semua kenderaan, kawasan dan wang dibuka, dengan simpanan berasingan.
+- Papan pendahulu online, jemputan bilik melalui pautan, dan halaman privasi, terma dan kredit.
+- Penerangan cara reputasi dikira dalam panel Profil.
+
+### Diubah
+- Kotak ditampung dari bawah mengikut saiz kurier; timbunan mengecil ke atas; bakul bagi muatan banyak.
+- Penghuni memegang kotak sebelum kurier melepaskannya.
+- Nombor versi dibaca daripada `package.json` sahaja.
+
 ## [0.1.0-alpha] — Belum dikeluarkan
 
 Vertical slice mudah alih (Pelan 004 & 005).

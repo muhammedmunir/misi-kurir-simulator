@@ -6,6 +6,7 @@
  * pelayan apabila binaan ini mempunyai VITE_ONLINE_URL.
  */
 import { create } from "zustand";
+import { version } from "../../package.json";
 import { feedbackBackend } from "./backend";
 import { adaPelayanMaklum, hantarMaklum } from "./hantar";
 import { type FeedbackSummary, summarize } from "./summary";
@@ -14,7 +15,7 @@ import { buildEntry } from "./validate";
 
 /** Versi aplikasi yang dibawa setiap maklum balas, supaya pemilik boleh tahu
  *  maklum balas itu datang daripada binaan yang mana. */
-export const APP_VERSION = "0.0.0-alpha";
+export const APP_VERSION = version;
 
 /** Bilangan entri terbaharu yang dieksport. Lebih daripada ini diabaikan. */
 export const EXPORT_LIMIT = 2000;

@@ -24,3 +24,8 @@
   background: var(--color-primary);
   color: var(--color-bg);
 }
+@media (max-width: 640px) {
+  .full-panel {
+    top: 108px;
+  }
+}
