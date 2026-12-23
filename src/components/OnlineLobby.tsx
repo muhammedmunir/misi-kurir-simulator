@@ -1,6 +1,7 @@
 import { courierLookOf, isLookCode, lookCode } from "@/data/courier-look";
 import { createRoom, joinPublic, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
+import { kodDaripadaPautan, pautanWhatsApp } from "@/lib/pautan-bilik";
 import { formatRinggit } from "@/lib/utils";
 import { MAX_ROOM_PLAYERS, cleanName, errorText } from "@/online/protocol";
 import { normaliseRoomCode } from "@/online/room-code";
@@ -11,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
 import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
 import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan";
+import { Pautan } from "./Pautan";
 import "./online-lobby.css";
 
 const nameKey = "mks-online-nama";
@@ -49,7 +51,8 @@ export function OnlineLobby() {
   // Pilihan yang belum dimiliki digantikan dengan kenderaan terbaik pemain.
   const vehicleId = milik.some(({ id }) => id === pilihan) ? pilihan : (milik[milik.length - 1]?.id ?? SCOOTER_ID);
   const watakTetap = profil?.look;
-  const [roomCode, setRoomCode] = useState("");
+  const [roomCode, setRoomCode] = useState(() => kodDaripadaPautan() ?? "");
+  const jemputan = kodDaripadaPautan();
   const [validation, setValidation] = useState<{ field: "name" | "code"; text: string }>();
   const heading = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
@@ -140,6 +143,14 @@ export function OnlineLobby() {
                 Salin kod
               </button>
             </div>
+            <a
+              className="online-lobby__ajak"
+              href={pautanWhatsApp(code ?? "")}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Ajak kawan melalui WhatsApp
+            </a>
             <output>
               {players.length}/{MAX_ROOM_PLAYERS} pemain
             </output>
@@ -199,6 +210,11 @@ export function OnlineLobby() {
                 submit("sertai");
               }}
             >
+              {jemputan && (
+                <p className="online-lobby__jemputan">
+                  Anda dijemput ke bilik <strong>{jemputan}</strong>. Isi nama samaran, kemudian tekan Sertai.
+                </p>
+              )}
               <label htmlFor="online-name">Nama samaran</label>
               <input
                 id="online-name"
@@ -233,6 +249,10 @@ export function OnlineLobby() {
                   <p className="look-kekal">Watak tidak boleh ditukar selepas anda masuk bilik pertama.</p>
                 </fieldset>
               )}
+              <p className="online-lobby__terma">
+                Pemain lain melihat nama samaran anda. Dengan masuk, anda bersetuju dengan{" "}
+                <Pautan ke="terma">Terma Penggunaan</Pautan> dan <Pautan ke="privasi">Dasar Privasi</Pautan>.
+              </p>
               <button
                 type="button"
                 className="online-lobby__primary"

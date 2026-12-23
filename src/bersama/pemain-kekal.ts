@@ -113,12 +113,24 @@ export class PemainKekal {
     return r?.kod;
   }
 
+  /** Lupakan rekod ini. `null` = kunci peranti tidak sepadan; `kod` ialah hash kod yang perlu dibatalkan. */
+  padam(hash: string): { kod?: string } | null {
+    const r = this.rekod;
+    if (!r) return {};
+    if (r.hash !== hash) return null;
+    this.rekod = undefined;
+    return r.kod ? { kod: r.kod } : {};
+  }
+
   /** Peranti baharu mengambil alih rekod; peranti lama tidak lagi boleh membukanya. */
   pindah(hash: string): Profil | null {
     if (this.rekod) this.tulis({ ...this.rekod, hash });
     return this.profil();
   }
 }
+
+/** `false` = kunci peranti tidak sepadan. Rekod yang sudah tiada dikira berjaya. */
+export type PadamPemain = (id: string, hash: string) => Promise<boolean>;
 
 /** Storan semua pemain, seperti yang dilihat oleh bilik dan laluan pemulihan. */
 export interface StorPemain {

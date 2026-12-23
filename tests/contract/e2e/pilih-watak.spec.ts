@@ -250,6 +250,11 @@ test("online: 3 pemain terdekat yang berjalan kaki memakai watak masing-masing d
   await api(page, (a) => a.onlineDemo(7, "kaki"));
   await expect(page.locator("canvas[data-engine]")).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => api(page, (a) => a.onlineWorld().remotes.length), { timeout: 15_000 }).toBe(7);
+  // Tirai muat dibuka selepas bingkai pertama; sebelum itu tiada adegan untuk diukur.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 40_000 })
+    .toBe("siap");
+  await expect.poll(async () => (await api(page, (a) => a.onlineWorld().remotes)).length, { timeout: 10_000 }).toBe(7);
   const near = (await api(page, (a) => a.onlineWorld().remotes)).filter((r) => r.lod === "penuh");
   expect(near).toHaveLength(3);
   expect(new Set(near.map((r) => r.look)).size, "watak Demo 1–3 berbeza").toBe(3);

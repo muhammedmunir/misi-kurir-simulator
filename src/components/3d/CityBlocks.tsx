@@ -5,6 +5,7 @@ import { buildingObstacles } from "./camera-collision";
 import { blockPlacements, streetProps } from "./city-blocks";
 import { edgePlacements } from "./edge-placements";
 import { neighbourhoods } from "./neighbourhood";
+import { daftarPramuat } from "./pramuat";
 import { RUPA_BAHARU } from "./rupa";
 
 const placements = blockPlacements();
@@ -23,6 +24,7 @@ function withoutGround(data: typeof cityBatches): typeof cityBatches {
   };
 }
 const drawn = RUPA_BAHARU ? withoutGround(cityBatches) : cityBatches;
+daftarPramuat(drawn.urls);
 // Lot pinggir bandar dalam rupa baharu membawa papan namanya sendiri.
 const storefronts = neighbourhoods.flatMap(([x, z, kind]) =>
   !RUPA_BAHARU && (kind === "gerai" || kind === "kedai")

@@ -2,6 +2,7 @@ import { type Mission, badges, isMissionComplete, missionLabels } from "@/career
 import { grades, nextStep, rank } from "@/career/ranks";
 import { reputationStars } from "@/career/reputation";
 import { Ikon } from "@/components/Ikon";
+import { reputationBonusPercent } from "@/delivery/express";
 import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
@@ -70,6 +71,17 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
               ))}
             </span>
           </p>
+          <p>{stars ? `Bayaran serahan +${reputationBonusPercent(player.reputation)}%` : "Belum ada bonus bayaran"}</p>
+          <details className="career-reputasi">
+            <summary>Cara reputasi dikira</summary>
+            <ul>
+              <li>Serah terus: +2. Tinggal pada jiran: +1.</li>
+              <li>Parkir dalam kotak di alamat: +1. Di luar kotak: −2.</li>
+              <li>Ekspres lewat: −1.</li>
+              <li>Setiap 20 mata ialah satu bintang, dan setiap bintang menambah bayaran 5%.</li>
+              <li>Parsel ekspres bermula pada 20 mata. Kenaikan pangkat juga memerlukan reputasi.</li>
+            </ul>
+          </details>
           <p className="career-next">{nextStep(player)}</p>
           <h3>Rekod perjalanan</h3>
           <dl className="wh-profile__grid">

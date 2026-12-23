@@ -16,6 +16,8 @@ import { playerMutable, stopped } from "./state";
 
 /** Parsel 0.42 m dikecilkan supaya muat dalam peti basikal dan motor (bukaan 0.39 m). */
 const SKALA_PETI = 0.74;
+/** Parsel kereta, van dan lori: tiga kotak bertindan berhenti di bawah dagu. */
+const SKALA_BESAR = 0.88;
 const JARAK_BERDIRI = 0.66;
 const LAJU = 1.35;
 /** Masa (s) tangan membawa parsel antara badan dan peti. */
@@ -43,7 +45,8 @@ export const muatan = {
 /** Skala parsel di tangan mengikut kenderaan aktif. */
 export function skalaParsel(): number {
   const kind = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
-  return RUPA_BAHARU && kind !== "kereta" && kind !== "van" && kind !== "lori" ? SKALA_PETI : 1;
+  if (!RUPA_BAHARU) return 1;
+  return kind === "kereta" || kind === "van" || kind === "lori" ? SKALA_BESAR : SKALA_PETI;
 }
 
 /** Mulakan gerakan; false apabila kenderaan ini tiada peti. */

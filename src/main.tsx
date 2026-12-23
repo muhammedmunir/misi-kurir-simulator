@@ -25,6 +25,21 @@ class ModelError extends Component<{ children: ReactNode }> {
     );
   }
 }
+/** Splash kekal sekurang-kurangnya sesaat supaya tidak berkelip; menu di bawahnya sudah boleh ditekan. */
+function tutupSplash() {
+  const splash = document.getElementById("mula");
+  if (!splash) return;
+  splash.removeAttribute("role");
+  splash.setAttribute("aria-hidden", "true");
+  window.setTimeout(
+    () => {
+      splash.dataset.siap = "";
+      window.setTimeout(() => splash.remove(), 500);
+    },
+    Math.max(0, 1200 - performance.now()),
+  );
+}
+
 void resolveInitialCharacterSet().then(() => {
   createRoot(root).render(
     <StrictMode>
@@ -33,6 +48,7 @@ void resolveInitialCharacterSet().then(() => {
       </ModelError>
     </StrictMode>,
   );
+  tutupSplash();
 });
 
 if (import.meta.env.DEV) {

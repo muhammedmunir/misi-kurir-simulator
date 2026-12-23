@@ -101,6 +101,8 @@ function pam(b: Pembina): Papan[] {
         for (let i = 0; i < 8; i++) b.kotak("besi", [0.44, 0.012, 0.01], [x, 0.46 + i * 0.05, s * 0.236], "#9aa09d");
       const nx = x + s * 0.37;
       b.kotak("cat", [0.12, 0.34, 0.2], [nx - s * 0.03, 1.02, 0], GELAP);
+      // Muncung dan hos sisi dalam dilukis oleh `HosStesen`, kerana kurier mengambilnya.
+      if (s === -Math.sign(x)) continue;
       b.kotak("besi", [0.045, 0.26, 0.05], [nx + s * 0.05, 1.05, 0.03], BESI, { putarZ: s * 0.18 });
       b.kotak("cat", [0.07, 0.11, 0.2], [nx + s * 0.05, 1.22, 0.02], s > 0 ? "#1f6b3e" : "#b3751a");
       hos(
@@ -252,7 +254,7 @@ function kedaiMinyak(b: Pembina): Papan[] {
 }
 
 /** Garisan petak, penghadang roda dan simbol kilat. */
-function petak(b: Pembina, belakang: number, depan: number) {
+function petak(b: Pembina, belakang: number, depan: number, penahan = [-0.85, 0.85]) {
   const tengah = (belakang + depan) / 2;
   b.kotak("cat", [3.6, 0.005, depan - belakang], [0, 0.08, tengah], "#3d7d6d");
   for (const s of [-1, 1]) b.kotak("cat", [0.1, 0.009, depan - belakang], [s * 1.8, 0.08, tengah], "#ece8db");
@@ -272,7 +274,7 @@ function petak(b: Pembina, belakang: number, depan: number) {
     "#ece8db",
   );
   b.pindahAkhir(new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, 0.1, 1.2));
-  for (const x of [-0.85, 0.85]) b.kotak("cat", [0.62, 0.13, 0.18], [x, 0.08, belakang + 0.32], KUNING);
+  for (const x of penahan) b.kotak("cat", [0.62, 0.13, 0.18], [x, 0.08, belakang + 0.32], KUNING);
 }
 
 /** Lot cas 8 × 10 m setempat dengan dua pengecas. */
@@ -291,19 +293,6 @@ function cas(b: Pembina): Papan[] {
     b.kotak("lampu", [0.04, 1.1, 0.012], [x + 0.2, 0.6, z + 0.222], "#7fe0c4");
     b.kotak("cat", [0.62, 0.07, 0.44], [x, 1.9, z], TEAL);
     b.kotak("cat", [0.12, 0.3, 0.2], [x + s * 0.34, 1, z + 0.05], GELAP);
-    b.kotak("cat", [0.09, 0.2, 0.12], [x + s * 0.4, 1.12, z + 0.1], "#1b1d1e", { putarX: 0.4 });
-    hos(
-      b,
-      [
-        [x + s * 0.3, 0.62, z],
-        [x + s * 0.55, 0.3, z + 0.12],
-        [x + s * 0.62, 0.2, z + 0.24],
-        [x + s * 0.5, 0.5, z + 0.24],
-        [x + s * 0.42, 1.12, z + 0.14],
-      ],
-      0.03,
-      "#17191a",
-    );
     for (const e of [-1, 1]) b.tiang("cat", 0.06, 0.85, [x + e * 0.42, 0.08, z + 0.62], KUNING, b.dekat ? 12 : 6);
   }
   tong(b, 3.4, -4.4, "#2f6b48");
@@ -346,7 +335,8 @@ function kanopiCas(b: Pembina): Papan[] {
 /** Lot tukar bateri 10 × 8 m setempat: kabinet lapan slot. */
 function tukar(b: Pembina): Papan[] {
   b.kotak("konkrit", [10, 0.08, 8], [0, 0, 0], SIMEN);
-  petak(b, -2.25, 3);
+  // Satu penahan di tengah: kurier berdiri di hadapan slot di kiri atau kanannya.
+  petak(b, -2.25, 3, [0]);
   const z = -2.8;
   b.kotak("konkrit", [6.4, 0.14, 1.1], [0, 0.06, z], "#b4b1a5");
   b.kotak("cat", [6, 2.5, 0.8], [0, 0.2, z], "#dfe2dc");

@@ -1,4 +1,6 @@
 import { grades, rank } from "@/career/ranks";
+import { bacaPeranti, sebabRingan } from "@/components/3d/rupa";
+import { modPenguji } from "@/dev/full-mode";
 import { APP_VERSION } from "@/feedback/store";
 import { onlineUrl } from "@/lib/online-client";
 import { formatRinggit } from "@/lib/utils";
@@ -7,11 +9,14 @@ import { loadSaved, saveSummary } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
+import { useMuat } from "@/store/muat";
 import { Scene } from "@/types/scene";
 import { modelOf } from "@/vehicles/catalog";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Ikon, Logo } from "./Ikon";
+import { PanduanGrafik } from "./PanduanGrafik";
+import { Pautan } from "./Pautan";
 
 type Ringkasan = NonNullable<ReturnType<typeof saveSummary>>;
 
@@ -32,6 +37,20 @@ function Ringkas({ player, worldMinutes, activeVehicleId, day }: Ringkasan) {
   );
 }
 
+/** Dunia dimuat di belakang menu. Pemain boleh terus bermula; bakinya ditunjukkan pada skrin muat. */
+function MuatMenu() {
+  const { siap, bahagian } = useMuat();
+  if (siap || bahagian <= 0 || bahagian >= 0.9) return null;
+  return (
+    <p className="menu__muat">
+      <span>Menyediakan bandar {Math.round(bahagian * 100)}%</span>
+      <span className="muat__jalan" aria-hidden="true">
+        <span style={{ transform: `scaleX(${bahagian})` }} />
+      </span>
+    </p>
+  );
+}
+
 export function MainMenu() {
   const navigate = useSceneStore((s) => s.navigate);
   // Permainan dalam memori (baru keluar melalui butang Menu) wujud walaupun
@@ -49,6 +68,8 @@ export function MainMenu() {
   const saveFailed = useDeliveryStore((s) => s.session.interactionMessage === "Gagal menyimpan");
   const [saved, setSaved] = useState<{ ada: boolean; ringkas: Ringkasan | null }>({ ada: false, ringkas: null });
   const [error, setError] = useState<string | null>(null);
+  const [tanpaKad] = useState(() => sebabRingan(bacaPeranti()) === "perisian");
+  const [panduan, setPanduan] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -88,7 +109,7 @@ export function MainMenu() {
       <header className="menu__jenama">
         <Logo lebar={76} />
         <h1>MISI KURIR</h1>
-        <p>Simulator penghantaran bandar</p>
+        <p>{modPenguji ? "Mod penguji: semua dibuka, simpanan berasingan" : "Simulator penghantaran bandar"}</p>
       </header>
 
       <nav className="papan menu__papan" aria-label="Menu utama">
@@ -105,11 +126,17 @@ export function MainMenu() {
           <Ikon nama={boleh ? "tambah" : "main"} saiz={boleh ? 20 : 26} />
           <span className={boleh ? undefined : "papan__tajuk"}>Permainan Baru</span>
         </button>
-        {onlineUrl() && (
-          <button type="button" onClick={() => navigate(Scene.ONLINE)}>
-            <Ikon nama="ramai" />
-            <span>Main bersama</span>
-          </button>
+        {onlineUrl() && !modPenguji && (
+          <>
+            <button type="button" onClick={() => navigate(Scene.ONLINE)}>
+              <Ikon nama="ramai" />
+              <span>Main bersama</span>
+            </button>
+            <button type="button" onClick={() => navigate(Scene.PAPAN)}>
+              <Ikon nama="piala" />
+              <span>Papan pendahulu</span>
+            </button>
+          </>
         )}
         <button type="button" onClick={() => navigate(Scene.SETTINGS)}>
           <Ikon nama="tetapan" />
@@ -121,6 +148,8 @@ export function MainMenu() {
         </button>
       </nav>
 
+      <MuatMenu />
+
       {(error || saveFailed) && (
         <div role="alert" className="menu__ralat">
           <p>{error ?? "Simpanan terakhir gagal. Permainan masih dalam memori."}</p>
@@ -128,7 +157,22 @@ export function MainMenu() {
         </div>
       )}
 
-      <footer className="menu__kaki">© 2026 Misi Kurir Simulator · Versi {APP_VERSION}</footer>
+      {tanpaKad && !error && !saveFailed && (
+        <div className="menu__ralat menu__grafik">
+          <p>Pelayar ini tidak memakai kad grafik, jadi permainan akan sangat tersekat.</p>
+          <button type="button" className="wh-btn" onClick={() => setPanduan(true)}>
+            Cara membaikinya
+          </button>
+        </div>
+      )}
+      {panduan && <PanduanGrafik onTutup={() => setPanduan(false)} />}
+
+      <footer className="menu__kaki">
+        <Pautan ke="privasi">Dasar Privasi</Pautan>
+        <Pautan ke="terma">Terma Penggunaan</Pautan>
+        <Pautan ke="kredit">Kredit</Pautan>
+        <span>© 2026 Misi Kurir Simulator · Versi {APP_VERSION}</span>
+      </footer>
     </main>
   );
 }

@@ -28,11 +28,12 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 | `@types/react-dom` | 19.3.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | Jenis TypeScript |
 | `@types/three` | 0.172.0 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped | Jenis TypeScript |
 | `@vitejs/plugin-react` | 4.7.0 | MIT | https://github.com/vitejs/vite-plugin-react | Pemalam Vite |
-| `jsdom` | 26.1.0 | MIT | https://github.com/jsdom/jsdom | DOM untuk Vitest |
+| `jsdom` | 27.4.0 | MIT | https://github.com/jsdom/jsdom | DOM untuk Vitest |
 | `meshoptimizer` | 0.18.1 | MIT | https://github.com/zeux/meshoptimizer | Memudahkan geometri pejalan kaki untuk LOD |
 | `typescript` | 5.7.3 | Apache-2.0 | https://github.com/microsoft/TypeScript | Pengkompil |
 | `vite` | 6.4.6 | MIT | https://github.com/vitejs/vite | Pelayan dev & build |
-| `vitest` | 3.2.7 | MIT | https://github.com/vitest-dev/vitest | Ujian unit |
+| `vitest` | 4.1.12 | MIT | https://github.com/vitest-dev/vitest | Ujian unit |
+| `vite-node` | 3.2.4 | MIT | https://github.com/vitest-dev/vitest | Menjalankan pelayan bilik tiruan tempatan |
 | `ws` | 8.23.1 | MIT | https://github.com/websockets/ws | WebSocket untuk pelayan bilik tiruan tempatan |
 
 ## Kebergantungan transitif yang penting
@@ -59,6 +60,11 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 | Mini Characters 2.0 | Kenney (www.kenney.nl) | CC0 1.0 | https://kenney.nl/assets/mini-characters | `public/models/mini-characters/` (`LICENSE.txt`), worker dan dua penerima serta atlas asal | **Watak lalai** (Pelan 038b): kurier `character-worker.glb`, penerima `character-female-a.glb` dan `character-male-a.glb`; kod permainan mengubah perkadaran pekerja dan menambah pemberat siku serta lutut semasa pemuatan (Pakej 038) |
 | Watak dan animasi Mixamo (Remy, Megan, James; Idle, Walking, Running, Carrying, Picking Up, Taking Item, Driving) | Adobe Mixamo | Lesen Mixamo (Adobe): boleh digunakan dalam projek, termasuk komersial; fail mentah tidak boleh diedarkan secara berasingan | https://www.mixamo.com | **Tidak di-commit** (repo awam). `public/models/mixamo/*.glb` dijana tempatan daripada `assets-src/*.fbx` oleh `tools/convert/run.mjs` | Pilihan watak `?watak=asal` jika aset tersedia |
 | Low Poly Delivery Electric Scooter | ramdom_sp (https://sketchfab.com/spartanmelon), berdasarkan "Delivery Electric Scooter" oleh Neakster | CC-BY-4.0 (atribusi wajib; komersial dibenarkan) | https://sketchfab.com/3d-models/low-poly-delivery-electric-scooter-16a3330edde14cb7b56626ede007067f | `public/models/scooter/delivery-scooter.glb` (`LICENSE.txt`) | **Tidak dipaparkan lagi** — motor prosedur `scooter-geometry.ts` menggantikannya (Pakej 038). Fail dan notis CC-BY-4.0 kekal kerana kontrak 008 masih menuntutnya |
+| Microsoft Rocketbox Avatar Library | Microsoft | MIT (Copyright (c) 2020 Microsoft) | https://github.com/microsoft/Microsoft-Rocketbox | `public/aset/orang/`; lesen penuh di `sudut/aset/watak/LICENSE-ROCKETBOX.md` dan `public/kredit.html` | Watak dan gerakan rupa realistik; rangka dinormalkan dan tekstur dikecilkan |
+| Tekstur dan langit | Poly Haven | CC0 1.0 | https://polyhaven.com | `public/aset/tex/`, `public/aset/langit/` | Permukaan dan langit; saiz dan format diubah |
+| Model kenderaan Mint (dijana AI) | Mint | CC0 1.0 | Lihat `public/aset/LICENSE.txt` | `public/aset/jalan/` | Kenderaan rupa realistik; dipecah dan dilaraskan |
+| EZ-Tree 1.1.0 | Daniel Greenheck | MIT (Copyright (c) 2024 Daniel Greenheck) | https://github.com/dgreenheck/ez-tree | `src/components/3d/realistik/vendor/ez-tree.js` (`LICENSE-ez-tree`), `public/aset/pokok/` | Pokok, kulit kayu dan daun |
+| N8AO 2.1.2 | N8python | CC0 1.0 | https://github.com/N8python/n8ao | `src/components/3d/realistik/vendor/n8ao.js` (`LICENSE-n8ao`) | Bayang sentuhan |
 
 CC0 tidak mewajibkan atribusi. Salinan notis Kenney disertakan bersama setiap pek; sumber dan lesen Quaternius disenaraikan dalam [`public/models/quaternius/SOURCES.md`](public/models/quaternius/SOURCES.md).
 

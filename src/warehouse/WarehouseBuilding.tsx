@@ -2,6 +2,7 @@ import { PlacementModels, batchPlacements } from "@/components/3d/PlacementModel
 import { playerState } from "@/components/3d/PlayerController";
 import { containing, occluders } from "@/components/3d/camera-collision";
 import { useNearVisibility } from "@/components/3d/near-visibility";
+import { daftarPramuat } from "@/components/3d/pramuat";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
 import { Segera } from "@/components/3d/segera";
 import { WAREHOUSE_WALL_T } from "@/components/3d/world-collision";
@@ -32,6 +33,7 @@ const yard = batchPlacements([
   { model: "car-kit/box", x: -7, z: -10, w: 1, h: 0.85, d: 0.9, rotY: 0, solid: false },
   { model: "car-kit/delivery", x: 8.4, z: -11.4, w: 2.3, h: 2.45, d: 4.8, rotY: Math.PI / 2, solid: false },
 ]);
+daftarPramuat(yard.urls);
 
 function paintedTexture(kind: "wall" | "shutter" | "sign" | "floor" | "parcel") {
   const canvas = document.createElement("canvas");

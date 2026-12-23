@@ -17,7 +17,7 @@ export default defineConfig({
       name: "Bilik tiruan kekal",
       command: "npx vite-node scripts/bilik-tiruan.ts",
       url: `${roomUrl}/sihat`,
-      env: { BILIK_KEKAL: "1", BILIK_PORT: "8788", BILIK_WANG_UJIAN: "200" },
+      env: { BILIK_KEKAL: "1", BILIK_PORT: "8788", BILIK_WANG_UJIAN: "200", BILIK_KUNCI_PEMILIK: "kunci-ujian-tempatan" },
       timeout: 60_000,
     },
     {

@@ -8,6 +8,7 @@ import { buildingLayout } from "./city-layout";
 import { destinationHouses } from "./kenney-building-model";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
 import { useNearVisibility } from "./near-visibility";
+import { daftarPramuat } from "./pramuat";
 import { RUPA_BAHARU } from "./rupa";
 import { useStaticVisibility } from "./static-visibility";
 
@@ -53,6 +54,7 @@ for (const instance of indexed) {
 const batches = Array.from(housesByModel);
 const obstacles = batches.map(([, houses]) => houses.map(({ obstacle }) => obstacle));
 const urls = batches.map(([url]) => url);
+daftarPramuat(urls);
 
 function AddressHouses() {
   const models = useMergedModels(urls);

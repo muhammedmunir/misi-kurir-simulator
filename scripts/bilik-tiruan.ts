@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
-import { type ServerResponse, createServer } from "node:http";
+import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
+import { type MaklumBalas, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
+import { PapanMemori, bacaIdPapan } from "@/bersama/papan";
 import { PemainKekal, type StorPemain } from "@/bersama/pemain-kekal";
 import { RoomHost } from "@/bersama/room-host";
 import { SenaraiAwam } from "@/bersama/senarai-awam";
-import { bukaProfil, pulihkan, urusAct } from "@/bersama/urus-kekal";
+import { bukaProfil, padamkan, pulihkan, urusAct } from "@/bersama/urus-kekal";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Outbound } from "@/online/room-core";
 import { WebSocket, WebSocketServer } from "ws";
+import { halamanPemilik } from "../server/src/halaman-pemilik";
 
 // Pelayan dev sahaja: tiada storan pada cakera atau sekatan origin produksi.
 /** Tanpa `BILIK_KEKAL=1` pelayan ini berkelakuan seperti Worker sebelum O3: semua pemain ialah tetamu. */
@@ -46,6 +49,14 @@ const stor: StorPemain | undefined = KEKAL
       },
     }
   : undefined;
+async function padamRekod(id: string, hash: string) {
+  const hasil = rekod(id).padam(hash);
+  if (hasil?.kod) kodPemilik.delete(hasil.kod);
+  if (hasil) papan.padam(id);
+  return hasil !== null;
+}
+const papan = new PapanMemori();
+const maklum = new Map<string, MaklumBalas>();
 const awam = new SenaraiAwam();
 type Room = {
   core: RoomHost;
@@ -73,6 +84,12 @@ function ciptaBilik(now: number, umum = false): string | null {
   return null;
 }
 
+async function bacaBadan(request: IncomingMessage) {
+  let badan = "";
+  for await (const bahagian of request) if (badan.length <= 8192) badan += bahagian;
+  return badan;
+}
+
 const server = createServer(async (request, response) => {
   const path = request.url?.split("?", 1)[0];
   response.setHeader("Access-Control-Allow-Origin", "*");
@@ -97,10 +114,25 @@ const server = createServer(async (request, response) => {
     if (code) json(response, sedia ? 200 : 201, { code });
     else response.writeHead(503).end();
   } else if (stor && request.method === "POST" && path === "/pemain/pulih") {
-    let badan = "";
-    for await (const bahagian of request) if (badan.length <= 512) badan += bahagian;
-    const hasil = await pulihkan(stor, badan);
+    const hasil = await pulihkan(stor, await bacaBadan(request));
     json(response, hasil ? 200 : 404, hasil ?? { code: "kod-salah" });
+  } else if (stor && request.method === "POST" && path === "/pemain/padam") {
+    response.writeHead((await padamkan(padamRekod, await bacaBadan(request))) ? 204 : 403).end();
+  } else if (KEKAL && request.method === "POST" && path === "/papan") {
+    json(response, 200, papan.baca(bacaIdPapan(await bacaBadan(request)), Date.now()));
+  } else if (KEKAL && request.method === "POST" && path === "/maklum-balas") {
+    const entri = bacaMaklum(await bacaBadan(request), Date.now());
+    if (entri && !maklum.has(entri.id)) maklum.set(entri.id, entri);
+    response.writeHead(entri ? 204 : 400).end();
+  } else if (KEKAL && request.method === "GET" && path === "/pemilik") {
+    const halaman = halamanPemilik();
+    response.writeHead(200, Object.fromEntries(halaman.headers)).end(await halaman.text());
+  } else if (KEKAL && path?.startsWith("/pemilik/maklum-balas")) {
+    if (!(await kunciPemilikSah(process.env.BILIK_KUNCI_PEMILIK, request.headers.authorization ?? null)))
+      return response.writeHead(401).end();
+    if (request.method === "GET") return json(response, 200, [...maklum.values()].reverse());
+    maklum.delete(decodeURIComponent(path.split("/")[3] ?? ""));
+    response.writeHead(204).end();
   } else {
     response.writeHead(404).end();
   }
@@ -160,7 +192,7 @@ function connect(ws: WebSocket, room: Room) {
       return;
     }
     if (msg.t === "act" || msg.t === "kekal") {
-      const result = await urusAct(core, stor, id, msg, now);
+      const result = await urusAct(core, stor, id, msg, now, async (c) => papan.catat(c, now));
       if (!result) return reject(ws, "mesej");
       dispatch(result.out);
       return;

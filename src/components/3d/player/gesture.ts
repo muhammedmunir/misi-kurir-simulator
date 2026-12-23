@@ -91,15 +91,10 @@ export function walkingGesture() {
       5,
       dt,
     );
-    chest.rotation.x += pitch + 0.018 * Math.sin(time * 2.25) + glance * 0.068;
+    chest.rotation.x += pitch + 0.018 * Math.sin(time * 2.25);
     chest.rotation.z += roll;
-    head.rotation.y += gaze * (1 - glance) - glance * 0.29;
-    head.rotation.x += glance * 0.45 - pitch * 0.55;
-    arm.rotation.x -= 0.56 * glance;
-    arm.rotation.z -= 0.24 * glance;
-    elbow.rotation.x -= 1.72 * glance;
-    elbow.rotation.y -= 0.74 * glance;
-    hand.rotation.z += 1.28 * glance;
+    head.rotation.y += gaze * (1 - glance) + glance * (Math.floor(still / 7.6) % 2 ? -0.5 : 0.5);
+    head.rotation.x -= pitch * 0.55;
   }
   return { reset, pose };
 }

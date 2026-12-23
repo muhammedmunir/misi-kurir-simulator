@@ -1,8 +1,8 @@
 import { PETROL_PRICE_PER_L } from "@/vehicles/catalog";
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
+import { facingRotation } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { FACTORY_BODY, INDUSTRIAL_AREA, INDUSTRIAL_ZONES, industrialGateWalls } from "@/world/industrial";
-import { facingRotation } from "../../ChargeStationMeshes";
 import { buildingLayout } from "../../city-layout";
 import { destinationHouses } from "../../kenney-building-model";
 import { neighbourhoods } from "../../neighbourhood";

@@ -9,7 +9,7 @@
  * `dayPhase(...).lampsOn` yang dibaca dalam `useFrame`.
  */
 import { useGameStateStore } from "@/store/gamestate";
-import { CHARGE_STATIONS, type ChargeStation } from "@/vehicles/charge-stations";
+import { CHARGE_STATIONS, type ChargeStation, facingRotation } from "@/vehicles/charge-stations";
 import { dayPhase } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -41,19 +41,8 @@ const METAL_DARK = "#4a5458";
 const BODY = "#e6e3da";
 const SHELL = "#d9ddd6";
 const DARK = "#2c3436";
-const BLACK = "#1d1f22";
 const RUBBER = "#2a2f31";
 const LINE = "#e9e5d8";
-
-/** Putaran kumpulan supaya +z setempat menghadap jalan grid terdekat. */
-export function facingRotation({ position }: ChargeStation): number {
-  const roadX = Math.round(position.x / 40) * 40;
-  const roadZ = Math.round(position.z / 40) * 40;
-  const gapX = Math.abs(position.x - roadX);
-  const gapZ = Math.abs(position.z - roadZ);
-  if (gapX < gapZ) return roadX < position.x ? -Math.PI / 2 : Math.PI / 2;
-  return roadZ < position.z ? Math.PI : 0;
-}
 
 function drawAtlas(ctx: CanvasRenderingContext2D, station: ChargeStation) {
   // Papan nama: latar aksen hijau kebiruan, nama stesen (dua baris jika panjang).
@@ -151,24 +140,8 @@ function chargingPost(b: StationBuilder, cx: number, cz: number) {
   b.box(0.1, 0.56, 0.02, cx + 0.17, 0.92, cz + 0.215, DARK);
   b.glowPlane(0.06, 0.48, cx + 0.17, 0.92, cz + 0.227, STATUS_REGION);
   // Pemegang (holster) dan penyambung di sisi dalam menghadap petak.
-  const hx = cx + inner * 0.32;
   b.box(0.14, 0.32, 0.2, cx + inner * 0.29, 1.1, cz, DARK);
-  b.box(0.08, 0.24, 0.1, hx, 1.2, cz + 0.13, "#d9d6cd");
-  b.box(0.085, 0.09, 0.105, hx, 1.07, cz + 0.13, TEAL);
-  // Kabel tergantung melengkung dari badan ke penyambung.
-  b.tube(
-    [
-      [cx + inner * 0.24, 0.42, cz + 0.06],
-      [cx + inner * 0.48, 0.22, cz + 0.12],
-      [hx + inner * 0.08, 0.3, cz + 0.2],
-      [hx, 0.7, cz + 0.18],
-      [hx, 1.02, cz + 0.13],
-    ],
-    0.028,
-    BLACK,
-    6,
-    10,
-  );
+  // Penyambung dan kabelnya dilukis oleh `HosStesen`.
 }
 
 function buildChargingLot(b: StationBuilder, halfW: number, halfD: number) {
@@ -250,7 +223,7 @@ function buildSwapLot(b: StationBuilder, halfW: number, halfD: number) {
   // Lantai konkrit 10 × 8 m.
   b.box(2 * halfW, 0.08, 2 * halfD, 0, 0.04, 0, CONCRETE);
   parkingBay(b, -2.25, 3.0);
-  for (const x of [-0.85, 0.85]) wheelStop(b, x, -1.95);
+  wheelStop(b, 0, -1.95);
 
   // Kabinet 8 slot: 2 baris × 4 lajur, berpusat x = 0 di belakang petak.
   const cz = -2.8;

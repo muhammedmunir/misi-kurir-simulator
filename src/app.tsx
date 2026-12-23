@@ -1,6 +1,8 @@
 import { listenForSound } from "@/audio/sound";
 import { fullMode } from "@/dev/full-mode";
+import { onlineUrl } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
+import { kodDaripadaPautan } from "@/lib/pautan-bilik";
 import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
@@ -15,6 +17,7 @@ import { Latar, SkrinMuat } from "./components/Latar";
 import { LoadSavePanel } from "./components/LoadSavePanel";
 import { MainMenu } from "./components/MainMenu";
 import { OnlineLobby } from "./components/OnlineLobby";
+import { PapanPendahulu } from "./components/PapanPendahulu";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { useTetapanPaparan } from "./components/tetapan-paparan";
 import "./components/menu.css";
@@ -22,9 +25,26 @@ import { FeedbackForm } from "./feedback/FeedbackForm";
 
 // Pelan 046 langkah 5: chunk rapier/three hanya dimuat apabila Scene.GAME —
 // menu utama tidak perlu memuat kod fizik. Rupa baharu memuatkannya di belakang menu (Pakej UI).
-const GameScene3D = lazy(() => import("./components/GameScene3D").then((m) => ({ default: m.GameScene3D })));
+const muatAdegan = () => import("./components/GameScene3D");
+const GameScene3D = lazy(() => muatAdegan().then((m) => ({ default: m.GameScene3D })));
 
-const TestPanel = import.meta.env.DEV && fullMode ? lazy(() => import("./dev/FullPanel")) : null;
+/** Rupa ringan: kod dan model dimuat selepas menu dilukis, kecuali pemain meminta jimat data. */
+function usePramuatRingan() {
+  useEffect(() => {
+    const sambungan = (navigator as { connection?: { saveData?: boolean } }).connection;
+    if (RUPA_BAHARU || sambungan?.saveData) return;
+    const id = window.setTimeout(() => {
+      // Kegagalan di sini tidak dilaporkan: permainan memuat fail yang sama apabila bermula.
+      muatAdegan().then(
+        (m) => m.mulaPramuat(),
+        () => {},
+      );
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, []);
+}
+
+const TestPanel = fullMode ? lazy(() => import("./dev/FullPanel")) : null;
 
 const SUDUT: Partial<Record<Scene, Sudut>> = { [Scene.MENU]: "menu", [Scene.LOAD_SAVE]: "watak" };
 
@@ -56,8 +76,12 @@ function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
 export function App() {
   useEffect(listenForSound, []);
   useTetapanPaparan();
+  usePramuatRingan();
   const { currentScene, nextScene, confirmScene } = useSceneStore();
   const online = useOnlineWorld((s) => s.active);
+  useEffect(() => {
+    if (onlineUrl() && kodDaripadaPautan()) useSceneStore.getState().navigate(Scene.ONLINE);
+  }, []);
   const siap = useMuat((s) => s.siap);
   const bermain = currentScene === Scene.GAME;
   const pasang = useDuniaMenu(bermain, currentScene);
@@ -72,7 +96,7 @@ export function App() {
   return (
     <div className="app-root" data-bermain={bermain || undefined}>
       {pasang && (
-        <Suspense fallback={bermain && !RUPA_BAHARU ? <SkrinMuat /> : null}>
+        <Suspense fallback={null}>
           <GameScene3D key={online ? "online" : "solo"} bermain={bermain} />
         </Suspense>
       )}
@@ -80,10 +104,11 @@ export function App() {
       {currentScene === Scene.MENU && <MainMenu />}
       {currentScene === Scene.LOAD_SAVE && <LoadSavePanel />}
       {currentScene === Scene.ONLINE && <OnlineLobby />}
+      {currentScene === Scene.PAPAN && <PapanPendahulu />}
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
-      {bermain && RUPA_BAHARU && <SkrinMuat siap={siap} />}
+      {bermain && <SkrinMuat siap={siap} />}
       {TestPanel && (
         <Suspense fallback={null}>
           <TestPanel />

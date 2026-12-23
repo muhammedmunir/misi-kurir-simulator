@@ -130,6 +130,10 @@ async function phone(browser: Browser, viewport: { width: number; height: number
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator("canvas[data-engine]")).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => "__mks" in window), { timeout: 30_000 }).toBe(true);
+  // Teks skrin muat dikira sebagai unsur HUD, jadi ukuran hanya bermakna selepas gambar pertama siap dilukis.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 40_000 })
+    .toBe("siap");
   return page;
 }
 

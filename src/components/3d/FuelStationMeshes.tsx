@@ -176,10 +176,12 @@ export function buildFuelStation() {
       b.box(0.34, 0.2, 0.03, x, 0.86, facing * 0.235, amber);
     }
     // 2 muncung dengan pemegang (sisi x luar dan dalam antara pam).
+    // Muncung dan hos sisi dalam dilukis oleh `HosStesen`, kerana kurier mengambilnya.
     for (const side of [-1, 1]) {
       const nx = x + side * 0.36;
       // Pemegang (holster) pada badan.
       b.box(0.1, 0.26, 0.16, nx - side * 0.06, 1.24, 0, pumpDark);
+      if (side === -Math.sign(x)) continue;
       // Muncung: batang dan tombol.
       b.box(0.06, 0.2, 0.06, nx, 1.18, 0, metal);
       b.box(0.1, 0.07, 0.1, nx, 1.05, 0, amber);

@@ -12,7 +12,7 @@ import { STARTER_VEHICLE_ID, isCarLike, modelOf } from "@/vehicles/catalog";
 import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from "react";
-import { BoxGeometry, Color, Float32BufferAttribute, type Group, type Object3D, SphereGeometry } from "three";
+import { BoxGeometry, Color, Float32BufferAttribute, type Group, type Object3D } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Bicycle } from "./Bicycle";
 import { CharacterGLB } from "./CharacterGLB";
@@ -20,8 +20,9 @@ import { PlayerCar } from "./PlayerCar";
 import { ScooterGLB } from "./ScooterGLB";
 import { useCharacterSet } from "./character-style";
 import { cabin } from "./driving";
-import { BULK_BOX_SIZE } from "./parcel-pose";
+import { BULK_BOX_SIZE, LUBANG_PUKAL, TIMBUNAN } from "./parcel-pose";
 import { playerCarFit } from "./player-car-fit";
+import { aksi, poseAksi, pulihAksi } from "./player/aksi-stesen";
 import { pickCourierClip } from "./player/clip";
 import { MOTOR_START, MOTOR_Y, PLAYER_FRAME_PRIORITY } from "./player/constants";
 import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
@@ -42,6 +43,14 @@ import { surfaceLift } from "./surface-lift";
 
 const KenderaanPemain = lazy(() => import("./realistik/KenderaanPemain"));
 
+function warnakan(g: BoxGeometry, warna: Color | string) {
+  const c = new Color(warna);
+  const n = g.getAttribute("position").count;
+  const isi = new Float32BufferAttribute(new Float32Array(n * 3), 3);
+  for (let i = 0; i < n; i++) isi.setXYZ(i, c.r, c.g, c.b);
+  return g.setAttribute("color", isi);
+}
+
 // Satu geometri berkongsi warna bucu untuk kadbod dan pita setiap parsel.
 function parcelGeometry() {
   const box = new BoxGeometry(0.42, 0.26, 0.32);
@@ -55,26 +64,40 @@ function parcelGeometry() {
     const color = new Color(
       part === box ? "#c49a5e" : part === tape ? "#d8c8a0" : part === label ? "#efeee3" : "#443932",
     );
-    const count = part.getAttribute("position").count;
-    const colors = new Float32BufferAttribute(new Float32Array(count * 3), 3);
-    for (let i = 0; i < count; i++) colors.setXYZ(i, color.r, color.g, color.b);
-    part.setAttribute("color", colors);
+    warnakan(part, color);
   }
   return mergeGeometries(parts);
 }
 
-function sackGeometry() {
-  const sack = new SphereGeometry(0.5, 22, 12);
-  const pos = sack.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const fold = 1 + (0.04 + 0.13 * Math.max(y, 0)) * Math.sin(9 * Math.atan2(x, z) + 2 * y) - 0.55 * y;
-    pos.setXYZ(i, x * fold + 0.09 * y, Math.max(-0.41, y), z * fold);
+/** Bakul kurier berpemegang yang penuh dengan parsel; diskalakan oleh `sackSize`. */
+function bakulGeometry() {
+  const kotak = (w: number, h: number, d: number, x: number, y: number, z: number, hex: string, putar = 0) =>
+    warnakan(new BoxGeometry(w, h, d).rotateY(putar).translate(x, y, z), hex);
+  const [biru, gelap] = ["#2c5f8a", "#1f4566"];
+  const bahagian = [kotak(0.8, 0.03, 0.66, 0, -0.395, 0, gelap)];
+  for (const s of [-1, 1]) {
+    bahagian.push(
+      kotak(0.84, 0.44, 0.025, 0, -0.18, s * 0.335, biru),
+      kotak(0.9, 0.045, 0.05, 0, 0.04, s * 0.35, gelap),
+      // Sisi dengan lubang pemegang di bawah bibir.
+      kotak(0.025, 0.3, 0.66, s * 0.41, -0.25, 0, biru),
+      kotak(0.025, 0.12, 0.18, s * 0.41, -0.04, 0.24, biru),
+      kotak(0.025, 0.12, 0.18, s * 0.41, -0.04, -0.24, biru),
+      kotak(0.05, 0.045, 0.74, s * 0.425, 0.04, 0, gelap),
+    );
+    for (const x of [-0.27, 0, 0.27]) bahagian.push(kotak(0.03, 0.4, 0.02, x, -0.2, s * 0.352, gelap));
   }
-  sack.computeVertexNormals();
-  return sack;
+  bahagian.push(
+    kotak(0.4, 0.44, 0.3, -0.19, -0.02, 0.15, "#c49a5e", 0.06),
+    kotak(0.405, 0.006, 0.06, -0.19, 0.202, 0.15, "#d8c8a0", 0.06),
+    kotak(0.34, 0.5, 0.27, 0.21, 0.02, 0.14, "#b98d53", -0.09),
+    kotak(0.05, 0.006, 0.275, 0.21, 0.272, 0.14, "#d8c8a0", -0.09),
+    kotak(0.34, 0.54, 0.25, -0.2, 0.03, -0.16, "#e6e2d8", 0.04),
+    kotak(0.12, 0.006, 0.09, -0.2, 0.302, -0.16, "#3d4a52", 0.04),
+    kotak(0.36, 0.46, 0.25, 0.19, -0.02, -0.17, "#a77b46", 0.1),
+    kotak(0.13, 0.006, 0.08, 0.2, 0.212, -0.17, "#efeee3", 0.1),
+  );
+  return mergeGeometries(bahagian);
 }
 
 // Permukaan yang digunakan stor, HUD, kamera, simpanan dan kawalan sentuh.
@@ -100,9 +123,15 @@ export function PlayerController() {
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
   const bulkRef = useRef<Group>(null);
-  const sack = useMemo(sackGeometry, []);
+  const bakul = useMemo(bakulGeometry, []);
   const parcel = useMemo(parcelGeometry, []);
-  useLayoutEffect(() => () => parcel.dispose(), [parcel]);
+  useLayoutEffect(
+    () => () => {
+      parcel.dispose();
+      bakul.dispose();
+    },
+    [parcel, bakul],
+  );
   const parcelRef = useRef<Group>(null);
   const walkingRoot = useRef<Object3D | null>(null);
 
@@ -117,13 +146,17 @@ export function PlayerController() {
   };
   const gesture = useMemo(walkingGesture, []);
   const resetParcelFor = () => {
-    if (walkingRoot.current) resetParcel(walkingRoot.current);
+    if (walkingRoot.current) {
+      pulihAksi(walkingRoot.current);
+      resetParcel(walkingRoot.current);
+    }
     gesture.reset();
   };
   const poseParcelFor = (root: Object3D, dt: number) => {
     noteWalkingRoot(root);
     if (characterSet === "realistik" && groupRef.current?.visible) gesture.pose(root, groupRef.current.rotation.y, dt);
     poseParcel(parcelRef.current, Boolean(groupRef.current?.visible), dt);
+    poseAksi(root);
   };
   const poseRiderFor = (root: Object3D) => {
     poseRider(root, {
@@ -158,7 +191,7 @@ export function PlayerController() {
     });
     // Kaki dan tayar berpijak pada permukaan yang dilukis; fizik kekal pada satah rata.
     const s = playerMutable;
-    const walker = s.transition ? s.transitionPosition : s.pos;
+    const walker = s.transition ? s.transitionPosition : aksi.hidup ? aksi.pos : s.pos;
     if (groupRef.current) groupRef.current.position.y = walker.y + surfaceLift(walker.x, walker.z);
     if (motorRef.current) motorRef.current.position.y = MOTOR_Y + surfaceLift(s.motor.x, s.motor.z, MOTOR_Y);
     const fit = rideFit.current;
@@ -184,10 +217,12 @@ export function PlayerController() {
             />
           </Segera>
           <group name="parcel-grip" ref={parcelRef} matrixAutoUpdate={false} visible={false}>
-            {[0, 1, 2].map((i) => (
+            {TIMBUNAN.map(({ y, putar, skala }, i) => (
               <group
-                key={i}
-                position={[0, i * 0.27, 0]}
+                key={y}
+                position={[0, y, 0]}
+                rotation-y={putar}
+                scale={skala}
                 visible={false}
                 ref={(g) => {
                   boxRefs.current[i] = g;
@@ -207,14 +242,14 @@ export function PlayerController() {
                 <boxGeometry args={[0.075, 0.006, BULK_BOX_SIZE[2] + 0.002]} />
                 <meshStandardMaterial color="#d8c8a0" roughness={0.6} />
               </mesh>
+              <mesh position={[0, LUBANG_PUKAL, 0]}>
+                <boxGeometry args={[BULK_BOX_SIZE[0] + 0.003, 0.034, 0.11]} />
+                <meshStandardMaterial color="#3a2817" roughness={1} />
+              </mesh>
             </group>
             <group ref={sackRef} name="parcel-sack" visible={false}>
-              <mesh scale={[1.052, 0.88, 1]} geometry={sack}>
-                <meshStandardMaterial color="#c9b98a" roughness={1} />
-              </mesh>
-              <mesh position={[0, 0.43, 0]}>
-                <cylinderGeometry args={[0.075, 0.13, 0.14, 8]} />
-                <meshStandardMaterial color="#b3a272" roughness={1} />
+              <mesh geometry={bakul}>
+                <meshStandardMaterial vertexColors roughness={0.8} />
               </mesh>
             </group>
           </group>

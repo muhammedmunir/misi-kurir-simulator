@@ -107,6 +107,10 @@ test("online: model pemain dikekalkan apabila susunan jarak bertukar", async ({ 
       return ids;
     });
   await expect.poll(async () => Object.keys(await bodies()).length, { timeout: 40_000 }).toBe(3);
+  // Tirai muat dibuka selepas bingkai pertama; sebelum itu tiada adegan untuk diukur.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 40_000 })
+    .toBe("siap");
   await page.waitForTimeout(2000);
   const before = await bodies();
   const nearest = () =>

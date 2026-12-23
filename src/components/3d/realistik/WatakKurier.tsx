@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type * as THREE from "three";
 import type { CharacterGLB } from "../CharacterGLB";
 import type { Clip } from "../character-style";
+import { aksi } from "../player/aksi-stesen";
 import { playerMutable } from "../player/state";
 import { surfaceLift } from "../surface-lift";
 import { sediaTopi } from "./barang-watak";
@@ -64,11 +65,14 @@ export default function WatakKurier(p: Prop) {
       if (berubah && klip.current === "take") {
         serah.mula = 0;
         selesai.current = kini;
-        w.tahan = 0.42;
+        w.tahan = 0.12;
       } else if (berubah) {
         w.tahan = 0;
       }
     }
+    // Tangan kurier kekal pada kotak sehingga penghuni memegangnya.
+    w.beku = !!p.pickClip && !getOpacity && serah.menunggu && w.laju < 0.3;
+    if (w.beku) selesai.current = kini;
     const sejak = (kini - serah.mula) / 1000;
     const usai = (kini - selesai.current) / 1000;
     const memanggil = clip === "take" && sejak < SERAH.ketuk;
@@ -89,7 +93,8 @@ export default function WatakKurier(p: Prop) {
     w.kananBebas = memanggil;
     if (root.current) p.afterAnimate?.(root.current, dt);
     const pegang = pandu || bawa || !!playerMutable.transition;
-    w.siapkanTangan(pegang, pegang && !memanggil);
+    const alat = !!p.pickClip && !pandu && !getOpacity && aksi.pegang;
+    w.siapkanTangan(pegang || (alat && aksi.alat?.jenis === "bateri"), (pegang && !memanggil) || alat);
   });
   return (
     <group ref={root} name={`character-${p.model}`} userData={{ characterModel: p.model, watak: w }}>

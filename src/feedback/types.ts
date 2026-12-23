@@ -62,6 +62,8 @@ export interface FeedbackEntry {
   gameMinutes: number | null;
   /** Jumlah penghantaran pemain; null jika tiada pemain. */
   deliveries: number | null;
+  /** Tiada = kekal pada peranti sahaja, termasuk entri lama yang ditulis sebelum pelayan menerima maklum balas. */
+  status?: "menunggu" | "dihantar";
 }
 
 /** Input borang sebelum id/masa/versi ditambah. */

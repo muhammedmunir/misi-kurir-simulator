@@ -13,7 +13,7 @@ import { sunlightView } from "../Atmosphere";
 import { setWindowNight } from "../merged-model";
 import { neighbourhoods } from "../neighbourhood";
 import { playerState } from "../player/world-state";
-import { bacaPilihanRupa, simpanPilihanRupa } from "../rupa";
+import { bacaPilihanRupa, tandaLambat } from "../rupa";
 import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
 import { pasangRumput, setSurface } from "../surface-lift";
@@ -292,12 +292,15 @@ export function DuniaRealistik() {
     if (dunia.mutu.kemas(delta * 1000, performance.now()) || dipilih) pakaiMutu(dunia);
     if (dunia.mutu.perluRingan && !keadaan.diberitahu && !usePentas.getState().aktif) {
       keadaan.diberitahu = true;
-      if (!bacaPilihanRupa()) {
-        simpanPilihanRupa("asas");
-        useDeliveryStore
-          .getState()
-          .notify("Grafik realistik terlalu berat untuk peranti ini. Rupa ringan dipakai pada lain kali.", Date.now());
-      }
+      tandaLambat();
+      useDeliveryStore
+        .getState()
+        .notify(
+          bacaPilihanRupa()
+            ? "Grafik realistik tersekat pada peranti ini. Pilih Automatik pada Rupa dunia dalam Tetapan."
+            : "Grafik realistik terlalu berat untuk peranti ini. Rupa ringan dipakai pada lain kali.",
+          Date.now(),
+        );
     }
     const aras = ARAS[dunia.mutu.aras];
     saizKanvas(gl);

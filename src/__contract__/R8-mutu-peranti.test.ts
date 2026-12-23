@@ -3,7 +3,7 @@
  * Pilihan pemain mengatasi pilihan automatik, dan alamat mengatasi kedua-duanya. Ditulis oleh perancang.
  */
 import { readdirSync } from "node:fs";
-import { bacaPilihanRupa, pilihRupa, simpanPilihanRupa } from "@/components/3d/rupa";
+import { bacaPilihanRupa, pilihRupa, sebabRingan, simpanPilihanRupa } from "@/components/3d/rupa";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const RTX = "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)";
@@ -31,6 +31,18 @@ describe("rupa mengikut peranti", () => {
     expect(pilihRupa("", { pelukis: "", sentuh: false, pilihan: "baharu" })).toBe("asas");
   });
 
+  it("peranti yang pernah diukur terlalu perlahan kembali ke rupa ringan, tetapi pemain boleh memaksa", () => {
+    expect(pilihRupa("", { pelukis: AMD, sentuh: false, lambat: true })).toBe("asas");
+    expect(pilihRupa("", { pelukis: AMD, sentuh: false, lambat: true, pilihan: "baharu" })).toBe("baharu");
+  });
+
+  it("sebab diberi kepada pemain; peranti yang sesuai tidak diberi amaran", () => {
+    expect(sebabRingan({ pelukis: RTX, sentuh: false })).toBeNull();
+    expect(sebabRingan({ pelukis: AMD, sentuh: false, lambat: true })).toBe("lambat");
+    expect(sebabRingan({ pelukis: "Adreno (TM) 740", sentuh: true })).toBe("telefon");
+    for (const pelukis of PERISIAN) expect(sebabRingan({ pelukis, sentuh: false }), pelukis).toBe("perisian");
+  });
+
   it("alamat mengatasi peranti dan pilihan", () => {
     expect(pilihRupa("?rupa=asas", { pelukis: RTX, sentuh: false, pilihan: "baharu" })).toBe("asas");
     expect(pilihRupa("?rupa=baharu", { pelukis: "", sentuh: true, pilihan: "asas" })).toBe("baharu");
@@ -54,7 +66,7 @@ describe("pilihan yang disimpan", () => {
     expect(bacaPilihanRupa()).toBe("asas");
     simpanPilihanRupa(null);
     expect(bacaPilihanRupa()).toBeNull();
-    storan.set("mks.rupa.v1", "tinggi");
+    storan.set("mks.rupa.v2", "tinggi");
     expect(bacaPilihanRupa()).toBeNull();
   });
 });
