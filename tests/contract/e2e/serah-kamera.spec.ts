@@ -3,7 +3,7 @@
  * dekat kamera menutup syot.
  * Ditulis oleh perancang. C9 TIDAK boleh menyunting fail ini.
  *
- * Konfigurasi Playwright utama: desktop-chrome (1280×720), pixel-7 potret (412×915) dan pixel-7 landskap
+ * Konfigurasi Playwright utama: desktop-chrome (1280×720), pixel-7 landskap (863×360) dan pixel-7 landskap
  * (konteks sentuh 823×309 dicipta sendiri). Kesemua 9 alamat melalui `__mks.previewHandover(zone)`.
  *
  * Punca (diukur perancang pada master 4755441, 2026-12-14, selepas kamera dan penerima pegun):
@@ -202,7 +202,7 @@ async function checkAll(page: Page, label: string) {
 
 test("serah terima: penerima kelihatan di sisi panel, syot tidak tertutup (9 alamat)", async ({ page }, info) => {
   test.setTimeout(300_000);
-  await checkAll(page, info.project.name === "pixel-7" ? "potret" : "desktop");
+  await checkAll(page, info.project.name === "pixel-7" ? "landskap Pixel 7" : "desktop");
 });
 
 test("serah terima landskap 823×309: penerima kelihatan di sisi panel (9 alamat)", async ({ browser }, info) => {

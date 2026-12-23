@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-for (const [width, height] of [[320, 568], [360, 640], [640, 360]] as const) {
+for (const [width, height] of [[568, 320], [640, 360], [740, 360]] as const) {
   test(`HUD sentuh ${width}×${height}: kawalan tidak menutup panel arahan`, async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "pixel-7", "Susun atur kawalan sentuh diuji pada profil Pixel 7.");
     await page.setViewportSize({ width, height });

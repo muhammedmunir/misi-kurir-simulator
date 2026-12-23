@@ -61,7 +61,7 @@ test("parsel yang tidak sempat dihantar dipulangkan, kemudian malam dilangkau ke
   await expect(page.locator(".hud-top time")).toHaveText(/^08:/);
 });
 
-for (const [lebar, tinggi] of [[360, 640], [412, 839], [780, 360]] as const) {
+for (const [lebar, tinggi] of [[568, 320], [640, 360], [863, 360]] as const) {
   test(`HUD syif malam ${lebar}×${tinggi} tidak bertindih`, async ({ page, isMobile }) => {
     test.skip(!isMobile, "Susun atur telefon diuji pada profil Pixel 7.");
     test.setTimeout(120_000);

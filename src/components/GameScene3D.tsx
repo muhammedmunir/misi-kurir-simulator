@@ -6,6 +6,7 @@ import { startOnlinePresence } from "@/lib/online-client";
 import { langkahJam } from "@/lib/online-jam";
 import { useOnlineWorld } from "@/lib/online-world";
 import { mulaSelaras } from "@/lib/selaras";
+import { useTegak } from "@/lib/skrin-melintang";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
 import { MAX_LABELS } from "@/online/remote-lod";
@@ -68,13 +69,15 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const [remoteNames, setRemoteNames] = useState<RemoteLabel[]>([]);
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
 
+  const tegak = useTegak();
   const handleContextLost = useCallback((e: Event) => {
     e.preventDefault();
     setContextLost(true);
   }, []);
 
   useEffect(() => {
-    if (contextLost || !bermain) return;
+    // Solo berhenti seketika di belakang skrin "Pusingkan telefon"; jam online milik pelayan.
+    if (contextLost || !bermain || (tegak && !online)) return;
     let last = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -84,7 +87,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
       advanceWorldClock(online ? langkahJam(worldMinutes, seconds) : seconds);
     }, 500);
     return () => window.clearInterval(timer);
-  }, [contextLost, bermain, online]);
+  }, [contextLost, bermain, online, tegak]);
 
   useEffect(() => {
     const canvas = document.querySelector("canvas");

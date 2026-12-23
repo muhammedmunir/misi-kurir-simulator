@@ -4,7 +4,7 @@
   "description": "Simulasi kehidupan kurier penghantaran di Malaysia",
   "start_url": "./",
   "display": "standalone",
-  "orientation": "any",
+  "orientation": "landscape",
   "background_color": "#0a0a0f",
   "theme_color": "#0a0a0f",
   "categories": ["games", "entertainment"],

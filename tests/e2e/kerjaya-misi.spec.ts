@@ -149,9 +149,9 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   expect((await read()).career).toEqual(completed.career);
 });
 
-test("Meja Isihan potret dan butang terakhir Bengkel landskap", async ({ page, isMobile }) => {
+test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Semakan susun atur dan input sentuh telefon");
-  await page.setViewportSize({ width: 360, height: 640 });
+  await page.setViewportSize({ width: 568, height: 320 });
   await page.goto("/?touch=1");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");

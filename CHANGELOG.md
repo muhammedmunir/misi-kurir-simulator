@@ -9,6 +9,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Tutorial penghantaran pertama dalam 8 langkah untuk kurier baharu, boleh dilangkau dan diulang dari Tetapan.
 - Petua sekali sahaja apabila ciri baharu mula relevan: tenaga, van, lori, ekspres dan kenderaan yang mampu dibeli.
 - Pengedar menunjukkan beza laju, muatan dan parsel berbanding kenderaan semasa.
+- Telefon dimainkan secara melintang: Android dikunci melintang dalam skrin penuh, dan telefon yang menegak diminta berpusing sementara jam solo berhenti.
 
 ### Dibaiki
 - Kenderaan yang ditukar di Pengedar muncul di petak hadapan gudang, bukan di tengah simpang.

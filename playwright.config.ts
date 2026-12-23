@@ -45,7 +45,8 @@ export default defineConfig({
     },
     {
       name: "pixel-7",
-      use: { ...devices["Pixel 7"], launchOptions },
+      // Telefon dimainkan secara melintang; skrin menegak diuji dalam tests/e2e/melintang.spec.ts.
+      use: { ...devices["Pixel 7 landscape"], launchOptions },
     },
   ],
 });

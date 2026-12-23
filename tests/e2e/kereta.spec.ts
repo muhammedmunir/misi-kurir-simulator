@@ -421,7 +421,7 @@ test("G7b: simpanan pra-041 (tiada kereta) dimuat tanpa ralat; basikal kekal akt
   expect(errors).toEqual([]);
 });
 
-// G8 — Pixel 7: kad kereta boleh ditatal potret/landskap; butang MASUK/KELUAR KERETA tidak tertutup.
+// G8 — Pixel 7: kad kereta boleh ditatal pada dua saiz landskap; butang MASUK/KELUAR KERETA tidak tertutup.
 test("G8: kad kereta boleh ditatal; butang MASUK/KELUAR KERETA tidak tertutup kawalan sentuh", async ({
   page,
   isMobile,
@@ -438,13 +438,13 @@ test("G8: kad kereta boleh ditatal; butang MASUK/KELUAR KERETA tidak tertutup ka
   const card = panel.getByRole("button", { name: `Beli ${hatchback.name}` });
   await card.scrollIntoViewIfNeeded();
   await expect(card).toBeInViewport({ ratio: 1 });
-  if (capture) await page.screenshot({ path: `${proof}/pengedar-kereta-potret-${info.project.name}.png` });
+  if (capture) await page.screenshot({ path: `${proof}/pengedar-kereta-${info.project.name}.png` });
   // Tatal ke tengah selepas putaran supaya butang tidak berada pada sempadan pecahan piksel.
   await page.setViewportSize({ width: 915, height: 412 });
   await card.evaluate((button) => button.scrollIntoView({ block: "center" }));
   await expect(card).toBeInViewport({ ratio: 1 });
   if (capture) await page.screenshot({ path: `${proof}/pengedar-kereta-landskap-${info.project.name}.png` });
-  await page.setViewportSize({ width: 412, height: 915 });
+  await page.setViewportSize({ width: 640, height: 360 });
   await press(card);
   await press(panel.getByRole("button", { name: `Guna ${hatchback.name}` }));
   await press(panel.getByRole("button", { name: "Tutup" }));
