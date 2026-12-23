@@ -10,6 +10,7 @@ import { Scene } from "@/types/scene";
 import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
+import { AkaunGoogle } from "./AkaunGoogle";
 import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
 import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan";
 import { Pautan } from "./Pautan";
@@ -110,6 +111,19 @@ export function OnlineLobby() {
     setValidation(undefined);
     if (join && normalized) joinRoom(normalized, cleaned, supportsLook ? look : undefined);
     else void (cara === "awam" ? joinPublic : createRoom)(cleaned, supportsLook ? look : undefined);
+  }
+
+  /** Watak daripada rekod yang baru dibuka pada peranti ini. */
+  function pakaiWatak(pulihan?: string) {
+    if (!pulihan) return;
+    setLook(pulihan);
+    setLocked(true);
+    try {
+      localStorage.setItem(lookKey, pulihan);
+      localStorage.setItem(lockKey, "1");
+    } catch {
+      // Pelayan masih menetapkan watak yang sama semasa masuk bilik.
+    }
   }
 
   async function copyCode() {
@@ -292,20 +306,8 @@ export function OnlineLobby() {
               </div>
             </form>
             {connecting && <output>Menyambung ke pelayan online…</output>}
-            <PulihKemajuan
-              tidakAktif={connecting}
-              onPulih={(pulihan) => {
-                if (!pulihan) return;
-                setLook(pulihan);
-                setLocked(true);
-                try {
-                  localStorage.setItem(lookKey, pulihan);
-                  localStorage.setItem(lockKey, "1");
-                } catch {
-                  // Pelayan masih menetapkan watak yang sama semasa masuk bilik.
-                }
-              }}
-            />
+            {!connecting && <AkaunGoogle onMasuk={pakaiWatak} />}
+            <PulihKemajuan tidakAktif={connecting} onPulih={pakaiWatak} />
             <button
               type="button"
               onClick={() => {

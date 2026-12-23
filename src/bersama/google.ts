@@ -47,7 +47,7 @@ export async function akaunDaripadaToken(
 }
 
 /** Kunci awam Google disimpan mengikut tempoh Cache-Control, dan diambil semula apabila Google menukar kunci. */
-export function kunciGoogle(ambil: typeof fetch = (...a) => fetch(...a), jam: () => number = Date.now) {
+export function kunciGoogle(ambil: (url: string) => Promise<Response>, jam: () => number = Date.now) {
   let simpanan: { kunci: KunciGoogle[]; tamat: number; diambil: number } | undefined;
   return async (kid: string): Promise<KunciGoogle | undefined> => {
     const now = jam();

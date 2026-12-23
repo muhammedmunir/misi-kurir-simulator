@@ -41,7 +41,7 @@ const recoveries = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const feedbacks = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const boards = createLimiter({ limit: 240, windowMs: HOUR_MS });
 const logins = createLimiter({ limit: 20, windowMs: HOUR_MS });
-const cariKunci = kunciGoogle();
+const cariKunci = kunciGoogle((url) => fetch(url));
 const deletions = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const ownerKeys = createLimiter({ limit: 10, windowMs: HOUR_MS });
 
