@@ -2,6 +2,12 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.10.1] — 2026-12-23
+
+### Dibaiki
+- Fail yang gagal dimuat turun kerana gangguan sekejap dicuba semula hingga tiga kali.
+- Jika permainan masih tidak dapat dimuatkan, mesej dan butang "Muat semula" dipaparkan, bukan skrin kosong.
+
 ## [0.10.0] — 2026-12-23
 
 ### Ditambah
