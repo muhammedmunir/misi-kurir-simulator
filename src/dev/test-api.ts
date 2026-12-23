@@ -368,8 +368,7 @@ export function createTestApi(): MksTestApi {
       if (!zone) {
         throw new Error(`Zon tidak wujud: ${zoneId}`);
       }
-      const motor = getWorldState().motor;
-      restoreWorld({ pos: zone.position, onFoot: true, motor });
+      restoreWorld({ ...getWorldState(), pos: zone.position, onFoot: true });
       const { pos } = getWorldState();
       const delivery = useDeliveryStore.getState();
       delivery.setPlayerPosition(pos);

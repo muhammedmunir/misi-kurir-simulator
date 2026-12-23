@@ -37,6 +37,7 @@ export function getWorldState(): WorldState {
     pos: { x: s.pos.x, z: s.pos.z },
     onFoot: s.onFoot,
     motor: { x: s.motor.x, z: s.motor.z, heading: s.motor.heading },
+    ...(s.onFoot && { pandang: s.viewYaw }),
   };
 }
 
@@ -57,7 +58,8 @@ export function restoreWorld(w: WorldState): void {
   s.motor.speed = 0;
   s.motorSteer = 0;
   s.motorLean = 0;
-  s.viewYaw = w.pandang ?? w.motor.heading;
+  // Simpanan datang dari storan peranti, jadi arah yang rosak diabaikan.
+  s.viewYaw = Number.isFinite(w.pandang) ? (w.pandang as number) : w.motor.heading;
   s.vel = stopped;
   s.footSpeed = 0;
   s.stamina = FULL_STAMINA;
