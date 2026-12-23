@@ -23,6 +23,7 @@ import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Atmosphere } from "./3d/Atmosphere";
+import { BayangSentuh } from "./3d/BayangSentuh";
 import { CameraFollow } from "./3d/CameraFollow";
 import { CityBlocks } from "./3d/CityBlocks";
 import { DeliverySystemController } from "./3d/DeliverySystemController";
@@ -147,6 +148,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             {/* Player + Motor */}
             <PlayerController />
             <EngineAudio />
+            {!RUPA_BAHARU && <BayangSentuh />}
 
             {/* World */}
             <WorldEnvironment />

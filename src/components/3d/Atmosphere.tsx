@@ -7,12 +7,14 @@ import { lazy, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
+import { arasAsas } from "./aras-asas";
 import { pasangAwan } from "./awan";
 import { setWindowNight } from "./merged-model";
 import { RUPA_BAHARU } from "./rupa";
 import { Segera } from "./segera";
 import { markShadows } from "./shadow-marks";
 import { gust } from "./streetscape";
+import { setSurface } from "./surface-lift";
 
 /** Warna ufuk: latar, kabus dan bahagian bawah langit mesti sama supaya tiada jahitan. */
 export const HORIZON = "#cfe0ee";
@@ -121,6 +123,11 @@ function AtmosphereAsas() {
   }, [skyMaterial]);
 
   useEffect(() => {
+    setSurface(arasAsas);
+    return () => setSurface(null);
+  }, []);
+
+  useEffect(() => {
     scene.fog = new THREE.Fog(HORIZON, 90, 320);
     scene.background = new THREE.Color(HORIZON);
     return () => {
@@ -209,8 +216,9 @@ function AtmosphereAsas() {
         shadow-camera-bottom={-shadowHalf}
         shadow-camera-near={10}
         shadow-camera-far={200}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.031}
+        // Julat kamera bayang 190 m: 0.0001 = 2 cm. Lebih daripada itu bayang terpisah dari kasut dan tayar.
+        shadow-bias={-0.0001}
+        shadow-normalBias={0.05}
       />
     </>
   );

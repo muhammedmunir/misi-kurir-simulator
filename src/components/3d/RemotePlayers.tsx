@@ -14,6 +14,7 @@ import { trafficModel } from "./car-geometry";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
 import { RUPA_BAHARU } from "./rupa";
 import { buildScooter } from "./scooter-geometry";
+import { surfaceLift } from "./surface-lift";
 import { type Point, glass, loft, merge, oval, trim, tube, tyre } from "./vehicle-parts";
 
 import { playerState } from "./player/world-state";
@@ -241,7 +242,7 @@ export function RemotePlayers({
         const group = groups.current[slot];
         const shown = couriers[slot];
         if (group && shown?.id === id && shown.look === look && shown.vk === vk) {
-          group.position.set(x, 0, z);
+          group.position.set(x, surfaceLift(x, z), z);
           group.rotation.y = h;
           group.visible = true;
         }
@@ -250,7 +251,7 @@ export function RemotePlayers({
       if (body && body.material instanceof THREE.MeshStandardMaterial) {
         body.visible = vk !== "kaki" && !RUPA_BAHARU;
         body.geometry = assets.models.get(vk) ?? body.geometry;
-        body.position.set(x, 0, z);
+        body.position.set(x, surfaceLift(x, z), z);
         body.rotation.y = h;
 
         body.material.opacity = opacity;

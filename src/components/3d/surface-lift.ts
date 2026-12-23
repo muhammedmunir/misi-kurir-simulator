@@ -1,4 +1,4 @@
-/** Ketinggian permukaan lukisan; rupa baharu memasangnya apabila dimuat, rupa asas kekal rata. */
+/** Ketinggian permukaan lukisan; dipasang oleh dunia rupa yang aktif. */
 type Surface = (x: number, z: number) => number;
 let surface: Surface | null = null;
 

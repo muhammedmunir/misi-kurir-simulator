@@ -5,13 +5,13 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { arasAsas } from "./aras-asas";
 import { CHARACTER_SETS } from "./character-style";
 import { useCharacterSet } from "./character-style";
 import { CLIP_GROUND_SPEED } from "./courier-anim";
 import { dressCourier } from "./courier-look-mesh";
 import { type PedestrianBake, bakePedestrian } from "./pedestrian-bake";
 import { MAX_FRAME_DT, useCrowd } from "./pedestrian-crowd";
-import { groundHeight } from "./pedestrian-ground";
 import { SHIRT_BASE_CELL, pedestrianLook } from "./pedestrian-look";
 import { daftarPramuat } from "./pramuat";
 
@@ -370,7 +370,7 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
         walk.start + ((walkFrame + 1) % walk.frames),
       );
       // Kekalkan slot dan fasa gerak, langkau bacaan tekstur pose di luar kamera.
-      const ground = groundHeight(p.x, p.z);
+      const ground = arasAsas(p.x, p.z);
       bounds.center.set(p.x, ground + 0.9, p.z);
       model.mix.setXYZW(slot, idleMix, walkMix, weight, view.intersectsSphere(bounds) ? p.fade : 0);
       if (realistic)
