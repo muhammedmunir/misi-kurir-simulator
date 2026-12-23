@@ -199,6 +199,8 @@ export class Jenis {
     };
     this.dekat = bahagian.map((b) => {
       const m = buat(b, b.bahan);
+      // Warna wujud sejak awal: tanpanya jenis yang jauh dari tempat mula menyusun shader kedua apabila didekati.
+      if (b.daun) m.setColorAt(0, PUTIH);
       if (b.pra) {
         const pra = buat(b, b.pra);
         pra.castShadow = false;

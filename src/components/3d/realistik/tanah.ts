@@ -13,6 +13,7 @@ import {
   Y,
   tinggiBentuk,
 } from "./peta-tanah";
+import { pecah } from "./ringkas";
 
 export function teksturPeta(data: Uint8Array) {
   const t = new THREE.DataTexture(data, PETA.w, PETA.h);
@@ -115,7 +116,7 @@ export function buatTanah(): THREE.Group {
       PUSAT_BLOK.map((z) => new THREE.PlaneGeometry(dalam * 2, dalam * 2).rotateX(-Math.PI / 2).translate(x, Y.lot, z)),
     ),
   );
-  for (const g of [uvDunia(lot), uvDunia(geometriLuar())]) {
+  for (const g of [uvDunia(lot), uvDunia(geometriLuar())].flatMap((x) => pecah(x, 165))) {
     const m = new THREE.Mesh(g, bahan);
     m.receiveShadow = true;
     kumpulan.add(m);

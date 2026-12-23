@@ -1,6 +1,7 @@
 import { INDUSTRIAL_ACCESS_Z } from "@/world/industrial";
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { gabung, pbr, seragam, suntik, uvDunia } from "./bahan";
 import { JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
 import {
@@ -37,6 +38,10 @@ function kelilingBlok() {
   return titik;
 }
 
+/** Titik di tengah garis lurus tidak mengubah bentuk; hanya bucu dan perubahan ketinggian perlu dilukis. */
+const perlu = <T>(titik: T[], sama: (a: T, b: T) => boolean) =>
+  titik.filter((t, i) => i === 0 || i === titik.length - 1 || !(sama(t, titik[i - 1]) && sama(t, titik[i + 1])));
+
 /** Aspal: satu bentuk dengan lubang bagi setiap blok, ditambah jalan kilang tanpa bertindih. */
 function geometriAspal() {
   const bentuk = new THREE.Shape([
@@ -45,7 +50,7 @@ function geometriAspal() {
     new THREE.Vector2(LUAR, LUAR),
     new THREE.Vector2(-LUAR, LUAR),
   ]);
-  const keliling = kelilingBlok();
+  const keliling = perlu(kelilingBlok(), (a, b) => a[2] === b[2] && a[3] === b[3]);
   for (const bx of PUSAT_BLOK)
     for (const bz of PUSAT_BLOK)
       bentuk.holes.push(new THREE.Path(keliling.map(([x, z]) => new THREE.Vector2(x + bx, z + bz))));
@@ -78,7 +83,8 @@ interface Titik {
 }
 
 /** Bebendul dan kaki lima disapu di sepanjang garis; `tutup` menyambung hujung ke pangkal. */
-function sapu(titik: Titik[], tutup: boolean, bebendul: number[][], laluan: number[][], lebar = LEBAR_KAKI_LIMA) {
+function sapu(semua: Titik[], tutup: boolean, bebendul: number[][], laluan: number[][], lebar = LEBAR_KAKI_LIMA) {
+  const titik = perlu(semua, (a, b) => a.nx === b.nx && a.nz === b.nz && Math.abs(a.y - b.y) < 1e-4);
   const n = tutup ? titik.length : titik.length - 1;
   const bibir = 0.17;
   for (let i = 0; i < n; i++) {
@@ -159,7 +165,7 @@ function jaring(d: number[][]) {
     urutan.push(i, ...(b.cross(c).dot(q) >= 0 ? [i + 1, i + 2] : [i + 2, i + 1]));
   }
   g.setIndex(urutan);
-  return g;
+  return mergeVertices(g);
 }
 
 function geometriKakiLima() {

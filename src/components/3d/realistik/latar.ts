@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { rawak, suntik } from "./bahan";
+import { pecah } from "./ringkas";
 
 /** Banjaran jauh di belakang lereng hutan; puncaknya bergerigi seperti kanopi. */
 export function buatBanjaran(): THREE.Group {
@@ -31,16 +32,16 @@ export function buatBanjaran(): THREE.Group {
       p.setXYZ(i, 70 + Math.sin(a) * R * 1.12, y, -Math.cos(a) * R);
     }
     g.computeVertexNormals();
-    const m = new THREE.Mesh(
-      g,
-      suntik(new THREE.MeshStandardMaterial({ color: l.warna, roughness: 1, side: THREE.DoubleSide }), {
-        warna: `vec2 bk = vec2(atan(vW.x - 70.0, vW.z) * ${l.jejari.toFixed(1)}, vW.y * 1.5);
+    const bahan = suntik(new THREE.MeshStandardMaterial({ color: l.warna, roughness: 1, side: THREE.DoubleSide }), {
+      warna: `vec2 bk = vec2(atan(vW.x - 70.0, vW.z) * ${l.jejari.toFixed(1)}, vW.y * 1.5);
           float hu = fbm(bk * 0.032), hk = fbm(bk * 0.16 + 7.0);
           diffuseColor.rgb *= mix(0.34, 1.65, smoothstep(0.22, 0.75, hu * 0.45 + hk * 0.55));`,
-      }),
-    );
-    m.userData.noShadow = true;
-    kumpulan.add(m);
+    });
+    for (const petak of pecah(g, 420)) {
+      const m = new THREE.Mesh(petak, bahan);
+      m.userData.noShadow = true;
+      kumpulan.add(m);
+    }
   }
   return kumpulan;
 }

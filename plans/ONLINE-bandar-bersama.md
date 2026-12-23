@@ -1,6 +1,6 @@
 # Pelan Online: satu bandar yang sama untuk semua pemain
 
-Status: O1 hingga O4 siap dan diuji pada cabang `r7-dunia-hidup` ([laporan](LAPORAN-ONLINE.md)); pelayan sebenar menunggu deploy oleh pemilik. O5 menunggu keputusan pemilik kerana ia berbayar.
+Status: O1 hingga O4 siap dan diuji pada cabang `r7-dunia-hidup` ([laporan](LAPORAN-ONLINE.md)); pelayan sebenar dideploy pada 2026-12-23. O5 menunggu keputusan pemilik kerana ia berbayar.
 
 ## Masalah sekarang
 
@@ -56,4 +56,4 @@ Pemilik (2026-12-22) meminta semua pelan disiapkan. Claude memakai cadangan bagi
 2. Sama ada kenderaan online perlu dibeli. Cadangan: ya.
 3. Had 20 hingga 30 orang, kerana ia memerlukan bayaran bulanan.
 
-Deploy pelayan (`wrangler deploy`) sentiasa dibuat oleh pemilik. O1 dan O2 boleh dibina dan diuji di komputer ini tanpa deploy.
+Deploy pelayan (`wrangler deploy`) dibuat oleh Claude dengan izin pemilik (2026-12-23). O1 dan O2 boleh dibina dan diuji di komputer ini tanpa deploy.

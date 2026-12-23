@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
@@ -36,6 +36,8 @@ test.describe("bundle Rapier wasm (pelan 046)", () => {
       { cwd: root, stdio: "pipe", timeout: 300_000 },
     );
   });
+
+  test.afterAll(() => rmSync(outDir, { recursive: true, force: true }));
 
   test("tiada chunk JS dengan jujukan base64 >= 100,000 aksara", () => {
     const { jsChunks } = readBuild();

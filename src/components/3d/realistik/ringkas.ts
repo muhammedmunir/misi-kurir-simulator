@@ -1,0 +1,73 @@
+import * as THREE from "three";
+
+/** Geometri yang berkongsi semua penimbal bucu dengan asalnya; hanya senarai segi tiganya sendiri. */
+function kongsi(g: THREE.BufferGeometry, urutan: number[]) {
+  const h = new THREE.BufferGeometry();
+  for (const [nama, a] of Object.entries(g.attributes)) h.setAttribute(nama, a);
+  h.setIndex(urutan);
+  return h;
+}
+
+const bacaIndeks = (g: THREE.BufferGeometry): ArrayLike<number> =>
+  g.index?.array ?? Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i);
+
+/**
+ * Versi jauh: bucu dalam petak `sel` meter yang sama, menghadap arah yang sama, dicantum menjadi satu.
+ * Bucu asal terdekat dengan pusat petak dipilih, jadi warna dan UV kekal sah tanpa tekstur baharu.
+ */
+export function ringkas(g: THREE.BufferGeometry, sel: number): THREE.BufferGeometry {
+  const { position: p, normal: n } = g.attributes;
+  const wakil = new Map<string, { i: number; d: number }>();
+  const kunci: string[] = [];
+  for (let i = 0; i < p.count; i++) {
+    const v = [p.getX(i) / sel, p.getY(i) / sel, p.getZ(i) / sel];
+    const k = v.map(Math.floor);
+    const arah = n ? [n.getX(i), n.getY(i), n.getZ(i)] : [0, 1, 0];
+    const besar = arah.reduce((a, b, j) => (Math.abs(b) > Math.abs(arah[a]) ? j : a), 0);
+    kunci[i] = `${k.join()},${besar}${arah[besar] < 0 ? "-" : "+"}`;
+    const d = v.reduce((a, x, j) => a + (x - k[j] - 0.5) ** 2, 0);
+    const ada = wakil.get(kunci[i]);
+    if (!ada || d < ada.d) wakil.set(kunci[i], { i, d });
+  }
+  const baru = kunci.map((k) => wakil.get(k)?.i ?? 0);
+  const asal = bacaIndeks(g);
+  const urutan: number[] = [];
+  const sudah = new Set<string>();
+  for (let t = 0; t < asal.length; t += 3) {
+    const [a, b, c] = [baru[asal[t]], baru[asal[t + 1]], baru[asal[t + 2]]];
+    if (a === b || b === c || a === c) continue;
+    const tanda = [a, b, c].sort((x, y) => x - y).join();
+    if (sudah.has(tanda)) continue;
+    sudah.add(tanda);
+    urutan.push(a, b, c);
+  }
+  const h = kongsi(g, urutan);
+  h.boundingBox = g.boundingBox?.clone() ?? null;
+  h.boundingSphere = g.boundingSphere?.clone() ?? null;
+  return h;
+}
+
+/** Pecahkan permukaan luas kepada petak mendatar `saiz` meter, supaya bahagian di belakang kamera tidak dilukis. */
+export function pecah(g: THREE.BufferGeometry, saiz: number): THREE.BufferGeometry[] {
+  const p = g.attributes.position;
+  const petak = new Map<string, number[]>();
+  const asal = bacaIndeks(g);
+  for (let t = 0; t < asal.length; t += 3) {
+    const tiga = [asal[t], asal[t + 1], asal[t + 2]];
+    const pusat = (baca: (i: number) => number) => Math.floor(tiga.reduce((a, i) => a + baca(i), 0) / 3 / saiz);
+    const k = `${pusat((i) => p.getX(i))},${pusat((i) => p.getZ(i))}`;
+    const senarai = petak.get(k) ?? [];
+    senarai.push(...tiga);
+    petak.set(k, senarai);
+  }
+  const v = new THREE.Vector3();
+  return [...petak.values()].map((urutan) => {
+    const h = kongsi(g, urutan);
+    // Sempadan daripada segi tiga petak ini sahaja; penimbal bucunya memegang seluruh permukaan.
+    const kotak = new THREE.Box3();
+    for (const i of urutan) kotak.expandByPoint(v.fromBufferAttribute(p, i));
+    h.boundingBox = kotak;
+    h.boundingSphere = kotak.getBoundingSphere(new THREE.Sphere());
+    return h;
+  });
+}

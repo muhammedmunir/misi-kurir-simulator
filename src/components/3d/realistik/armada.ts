@@ -13,6 +13,7 @@ import {
   failJalan,
   teksturPlat,
 } from "./kenderaan";
+import { ringkas } from "./ringkas";
 
 /** Model rupa baharu bagi setiap model kereta permainan. */
 export const PENGGANTI: Record<string, NamaModel> = {
@@ -46,8 +47,12 @@ export function warnaKereta(nama: NamaModel, benih: number): THREE.Color {
   return WARNA[benih % WARNA.length];
 }
 
-/** Badan dan empat roda sebagai satu geometri, untuk kereta yang tidak bergerak. */
-export function gabungKereta(nama: NamaModel, adegan: THREE.Object3D, lod: 0 | 1): THREE.BufferGeometry {
+/** Petak cantuman bagi kereta jauh: lekuk pintu dan jejari roda tidak kelihatan pada jarak itu. */
+const SEL_JAUH = 0.13;
+
+/** Badan dan empat roda sebagai satu geometri, untuk kereta yang tidak bergerak. Tahap 2 ialah untuk jarak jauh. */
+export function gabungKereta(nama: NamaModel, adegan: THREE.Object3D, lod: 0 | 1 | 2): THREE.BufferGeometry {
+  if (lod === 2) return ringkas(gabungKereta(nama, adegan, 1), SEL_JAUH);
   const g = bahagian(adegan);
   const ekor = lod ? "~1" : "";
   const [depan, belakang] = DATA[nama].roda;

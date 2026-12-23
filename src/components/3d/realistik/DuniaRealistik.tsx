@@ -72,7 +72,7 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
   pasangPeta(peta);
   const cahaya = new Cahaya(gl, scene, [...worldLamps(), ...LAMPU_GUDANG, ...LAMPU_KERJA]);
   const jalan: Jalan = buatJalan();
-  const rumput = new Rumput();
+  const rumput = new Rumput(peta);
   const jenis = semaiJenis(gl);
   const susunan = susunTumbuhan(peta);
   for (const n of Object.keys(jenis) as (keyof typeof jenis)[]) {

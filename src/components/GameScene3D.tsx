@@ -34,6 +34,7 @@ import { type RemoteLabel, RemotePlayers } from "./3d/RemotePlayers";
 import { StreetProps } from "./3d/StreetProps";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
+import { jamMaju } from "./3d/jam-maju";
 import { bindInteractKey } from "./3d/player/input";
 import { RUPA_BAHARU } from "./3d/rupa";
 import { TouchJoystick } from "./TouchJoystick";
@@ -110,6 +111,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
         dpr={[1, 1.5]}
         camera={{ position: [0, 5, 10], fov: 60, far: 900 }}
         style={{ background: "#cfe0ee" }}
+        onCreated={({ clock }) => jamMaju(clock)}
       >
         {/* Langit, kabus, matahari dan bayang-bayang (Pelan 011). Canvas shadows={false}:
             Atmosphere menghidupkan shadowMap terus pada renderer ikut tetapan grafik. */}

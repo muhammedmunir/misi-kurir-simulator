@@ -38,12 +38,14 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-Semua cabang di bawah dibuat oleh Claude dan sudah dipush. Tiada yang di-merge ke `master` tanpa izin pemilik.
+`master` mengandungi pakej UI, R5 hingga R9 dan online O1 hingga O4, dan terbit ke Pages. Laporan: [UI](LAPORAN-UI.md), [R5](LAPORAN-R5.md), [R6](LAPORAN-R6.md), [R7](LAPORAN-R7.md), [R8](LAPORAN-R8.md), [online](LAPORAN-ONLINE.md), [R9](LAPORAN-R9.md).
 
-- `ui-moden` - Pakej UI siap. [Laporan](LAPORAN-UI.md).
-- `r5-bangunan` dan `r6-industri` - R5 dan R6 siap, gate lulus. [Laporan R5](LAPORAN-R5.md), [laporan R6](LAPORAN-R6.md). `r6-industri` mengandungi R5 dan pakej UI.
-- `r7-dunia-hidup` di `C:\Project\mks-r5` - R7 bersama O1 hingga O4 siap. [Laporan R7](LAPORAN-R7.md), [laporan online](LAPORAN-ONLINE.md).
-- `r8-mutu-peranti` di `C:\Project\mks-r8`, di atas R7 - R8 siap, gate lulus. Mengandungi semua kerja di atas. [Laporan R8](LAPORAN-R8.md). Merge ke `master` (terbit ke Pages) dan deploy Worker menunggu pemilik.
+- Pelayan online `mks-online` dideploy pada 2026-12-23 (pelan percuma, migrasi v2) dan lulus 5/5 ujian langsung. Laman menyambung melalui pemboleh ubah GitHub `VITE_ONLINE_URL`.
+- `polisi-maklum-balas` - skrin pembuka, polisi, maklum balas ke pelayan, papan pendahulu, jemputan WhatsApp dan pautan penguji. 1,629 unit lulus; e2e belum. Memerlukan deploy Worker semula (migrasi v3).
+- `log-masuk-google` - di atas cabang polisi. Tersembunyi sehingga pemilik mendaftar ID klien Google.
+- `waktu-kerja` - waktu kerja 08:00 hingga 21:00, syif malam dan malam online tiga kali lebih laju. Unit lulus; e2e belum.
+- `aksi-watak` - isi minyak, cas dan tukar bateri dengan tangan, serta cara memegang barang. Sedang dibuat.
+- O5 (20 hingga 30 orang sebilik) memerlukan pelan Cloudflare berbayar. Jangan mulakan tanpa pemilik.
 
 - codex/057c-kemasan - 057c Gate selesai dengan had pada kod 2abdf09. 1308 unit lulus dua kali, desktop 110, Pixel 95, Pages 2 dan online tempatan 11 lulus. Median desktop -0.31%, Pixel +3.79% berbanding df42a3c. Knip kod 1 kekal. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md) merangkumi batas ukuran serta semakan 14 GIF. Menunggu semakan pemilik.
 

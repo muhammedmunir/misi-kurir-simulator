@@ -9,6 +9,8 @@ import { useSediaShader } from "./sedia-shader";
 
 /** Kereta parkir yang lebih dekat daripada jarak ini memakai geometri penuh. */
 const DEKAT = 24;
+/** Lebih jauh daripada ini geometri ringkas digunakan. */
+const SEDERHANA = 42;
 const JAUH = 260;
 
 /** Kereta parkir di lot, kawasan letak kereta dan halaman gudang. */
@@ -39,7 +41,7 @@ export default function KeretaParkir({ cars }: { cars: readonly Placement[] }) {
     const kelompok = [...new Set(senarai.map((k) => k.nama))].map((nama) => {
       const adegan = model[nama] as THREE.Object3D;
       const kereta = senarai.filter((k) => k.nama === nama);
-      const tahap = ([0, 1] as const).map((lod) => {
+      const tahap = ([0, 1, 2] as const).map((lod) => {
         const g = gabungKereta(nama, adegan, lod);
         const h = instansKereta(g, nama, adegan, s, kereta.length);
         if (g.boundingBox) for (const k of kereta) k.kotak.copy(g.boundingBox).applyMatrix4(k.matriks);
@@ -69,14 +71,14 @@ export default function KeretaParkir({ cars }: { cars: readonly Placement[] }) {
   useFrame(({ camera }) => {
     camera.updateMatrixWorld();
     alat.pandang.setFromProjectionMatrix(alat.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    // 0 tidak dilukis, 1 dekat, 2 jauh. Penimbal hanya ditulis semula apabila pilihan berubah.
+    // 0 tidak dilukis, 1 dekat, 2 sederhana, 3 jauh. Penimbal hanya ditulis semula apabila pilihan berubah.
     let tanda = "";
     for (const { kereta } of a.kelompok)
       for (const k of kereta) {
         const jarak = k.pusat.distanceTo(camera.position);
         const nampak =
           jarak < JAUH && (alat.pandang.intersectsBox(k.kotak) || (jarak < 90 && sunlightView.intersectsBox(k.kotak)));
-        tanda += nampak ? (jarak < DEKAT ? "1" : "2") : "0";
+        tanda += nampak ? (jarak < DEKAT ? "1" : jarak < SEDERHANA ? "2" : "3") : "0";
       }
     if (tanda === a.tanda) return;
     a.tanda = tanda;
@@ -87,7 +89,7 @@ export default function KeretaParkir({ cars }: { cars: readonly Placement[] }) {
       for (const k of kereta) {
         const pilih = tanda[i++];
         if (pilih === "0") continue;
-        const { mesh, cat } = tahap[pilih === "1" ? 0 : 1];
+        const { mesh, cat } = tahap[Number(pilih) - 1];
         cat.setXYZ(mesh.count, k.warna.r, k.warna.g, k.warna.b);
         mesh.setMatrixAt(mesh.count++, k.matriks);
         a.plat.tambah(k.nama, k.matriks, k.benih);

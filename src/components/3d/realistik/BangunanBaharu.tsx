@@ -29,12 +29,25 @@ const PERABOT = [...perabotIndustri(), ...lapangan().flatMap(perabotLapangan)];
 type Isi = { b: Bangunan; matriks: THREE.Matrix4; kotak: THREE.Box3; dinding: THREE.Color; aksen: THREE.Color };
 type Kelompok = { isi: Isi[]; bayang: THREE.InstancedMesh; tahap: [Tahap, Tahap | null] };
 
+/**
+ * Pemilihan bagi skrin dibuat bagi setiap bangunan dalam useFrame. Sempadan ini pula membolehkan peta bayang dekat
+ * dan pantulan melangkau bangunan yang jauh daripada kawasannya.
+ */
+function sempadan(mesh: THREE.InstancedMesh) {
+  mesh.boundingSphere = new THREE.Sphere();
+}
+const bola = new THREE.Sphere();
+function luaskan(mesh: THREE.InstancedMesh, kotak: THREE.Box3) {
+  kotak.getBoundingSphere(bola);
+  if (mesh.count === 1) mesh.boundingSphere?.copy(bola);
+  else mesh.boundingSphere?.union(bola);
+}
+
 function tahap(geometri: THREE.BufferGeometry, bahan: THREE.Material, n: number): Tahap {
   const t = meshBangunan(geometri, bahan, n);
   t.mesh.count = 0;
   t.mesh.visible = false;
-  // Pemilihan mengikut pandangan dibuat bagi setiap bangunan dalam useFrame.
-  t.mesh.frustumCulled = false;
+  sempadan(t.mesh);
   return t;
 }
 
@@ -102,7 +115,7 @@ function meshBayang(geometri: THREE.BufferGeometry, n: number) {
   mesh.count = 0;
   mesh.visible = false;
   mesh.castShadow = true;
-  mesh.frustumCulled = false;
+  sempadan(mesh);
   let simpan = 0;
   mesh.onBeforeRender = () => {
     simpan = mesh.count;
@@ -267,7 +280,11 @@ export default function BangunanBaharu() {
         mesh.renderOrder = Math.min(mesh.renderOrder, Math.round(jarak(i, camera.position)) - JAUH);
         if (kod > 2) mesh.material = a.bahanPudar;
         mesh.setMatrixAt(j, i.matriks);
-        if (s === t[1]) bayang.setMatrixAt(bayang.count++, i.matriks);
+        luaskan(mesh, i.kotak);
+        if (s === t[1]) {
+          bayang.setMatrixAt(bayang.count++, i.matriks);
+          luaskan(bayang, i.kotak);
+        }
         mesh.geometry.attributes.catDinding.setXYZ(j, i.dinding.r, i.dinding.g, i.dinding.b);
         mesh.geometry.attributes.catAksen.setXYZ(j, i.aksen.r, i.aksen.g, i.aksen.b);
         keadaan.setXY(j, kod > 2 ? 1 : 0, (Math.abs(i.b.halangan) % 53) / 53);

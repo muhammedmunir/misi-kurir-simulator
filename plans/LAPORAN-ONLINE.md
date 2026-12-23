@@ -1,8 +1,8 @@
 # Laporan online O1 hingga O4: satu bandar yang sama
 
-2026-12-23 · Cabang `r7-dunia-hidup` · Menunggu semakan pemilik
+2026-12-23 · Cabang `r7-dunia-hidup` · Terbit
 
-Pelan: [ONLINE-bandar-bersama.md](ONLINE-bandar-bersama.md). Semuanya diuji pada komputer ini dengan pelayan tiruan yang memakai kod bilik yang sama. **Pelayan Cloudflare sebenar belum menerima perubahan ini.**
+Pelan: [ONLINE-bandar-bersama.md](ONLINE-bandar-bersama.md). Semuanya diuji pada komputer ini dengan pelayan tiruan yang memakai kod bilik yang sama. Pelayan Cloudflare sebenar dideploy pada 2026-12-23 dan lulus 5/5 ujian langsung.
 
 ## Soalan pemilik
 
@@ -39,8 +39,7 @@ Satu komit selepas ujian online menyentuh penyedia shader rupa realistik sahaja.
 
 ## Yang belum
 
-- **Deploy pelayan** (`wrangler deploy`, migrasi `v2`) dibuat oleh pemilik, dan mesti mendahului penerbitan laman. Tanpanya lobi baharu berfungsi seperti dahulu: bilik berkod, semua kenderaan terbuka, tiada kemajuan kekal.
-- **Ujian pada Cloudflare sebenar** belum dibuat. Pelayan tiruan tidak mengukur kependaman atau had pelan percuma.
+- **Ujian beban** pada Cloudflare sebenar belum dibuat. Had pelan percuma belum dicapai dalam ujian.
 - **O5 (20 hingga 30 orang sebilik)** memerlukan pelan Cloudflare berbayar dan ujian beban. Ia menunggu keputusan pemilik.
 - Pejalan kaki masih dikira di setiap peranti, jadi dua pemain boleh melihat orang yang berbeza di kaki lima.
 
