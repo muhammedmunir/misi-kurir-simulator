@@ -45,7 +45,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 - ID klien Google sudah didaftarkan (2026-12-23) dan pemboleh ubah GitHub `VITE_GOOGLE_CLIENT_ID` sudah diisi.
 - 0.11.1 terbit 2026-12-23: hasil audit bergambar.
 - 0.12.0 terbit 2026-12-24: petak hadapan gudang, tutorial, telefon melintang, waktu malam, bengkel, tahap gudang dan pekerja. Worker versi `8ab773cb`. Desktop 114 lulus dan 3 lulus selepas diulang atau dibaiki; Pixel 103 lulus dan 1 (G5, jam 21:00) lulus selepas ujiannya dibetulkan.
-- `aksi-watak` - calon 0.13.0: log masuk Google, rupa realistik telefon, kedai tutup malam, kad kehadiran, pelanggan tetap, panggilan pelanggan, aras kaki dan bayang sentuh rupa ringan. Pelayan mesti dideploy dahulu kerana `GOOGLE_CLIENT_ID` baharu. Selepas terbit: uji log masuk Google pada dua pelayar.
+- 0.13.0 terbit 2026-12-24 (`13ee62f`): log masuk Google, rupa realistik telefon, kad kehadiran, pelanggan tetap, panggilan pelanggan, kedai tutup malam, kamera, aras kaki dan bayang sentuh rupa ringan. Worker versi `b3264322`. Semua suite lulus; punggah palet dan basikal telefon lulus selepas diulang bersendirian. Butang Google diuji di laman sebenar hingga tetingkap akaun; log masuk sebenar pada dua pelayar menunggu izin pemilik.
+- Ujian: komputer ini (15 GB) tidak menampung suite dunia realistik bersama suite lain. Jalankan suite realistik dan online dua pemain bersendirian.
 - O5 (20 hingga 30 orang sebilik) memerlukan pelan Cloudflare berbayar. Jangan mulakan tanpa pemilik.
 
 - codex/057c-kemasan - 057c Gate selesai dengan had pada kod 2abdf09. 1308 unit lulus dua kali, desktop 110, Pixel 95, Pages 2 dan online tempatan 11 lulus. Median desktop -0.31%, Pixel +3.79% berbanding df42a3c. Knip kod 1 kekal. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md) merangkumi batas ukuran serta semakan 14 GIF. Menunggu semakan pemilik.
