@@ -1,9 +1,9 @@
 .full-panel {
   position: fixed;
   z-index: 999;
-  right: 12px;
-  top: 22%;
-  max-height: 74dvh;
+  left: 12px;
+  top: 84px;
+  max-height: calc(100dvh - 260px);
   overflow: auto;
   color: var(--color-text);
   background: var(--color-surface);

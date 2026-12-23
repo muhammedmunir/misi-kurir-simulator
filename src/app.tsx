@@ -41,7 +41,7 @@ function usePramuatRingan() {
   }, []);
 }
 
-const TestPanel = import.meta.env.DEV && fullMode ? lazy(() => import("./dev/FullPanel")) : null;
+const TestPanel = fullMode ? lazy(() => import("./dev/FullPanel")) : null;
 
 const SUDUT: Partial<Record<Scene, Sudut>> = { [Scene.MENU]: "menu", [Scene.LOAD_SAVE]: "watak" };
 

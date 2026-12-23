@@ -1,4 +1,5 @@
 import { grades, rank } from "@/career/ranks";
+import { modPenguji } from "@/dev/full-mode";
 import { APP_VERSION } from "@/feedback/store";
 import { onlineUrl } from "@/lib/online-client";
 import { formatRinggit } from "@/lib/utils";
@@ -104,7 +105,7 @@ export function MainMenu() {
       <header className="menu__jenama">
         <Logo lebar={76} />
         <h1>MISI KURIR</h1>
-        <p>Simulator penghantaran bandar</p>
+        <p>{modPenguji ? "Mod penguji: semua dibuka, simpanan berasingan" : "Simulator penghantaran bandar"}</p>
       </header>
 
       <nav className="papan menu__papan" aria-label="Menu utama">
@@ -121,7 +122,7 @@ export function MainMenu() {
           <Ikon nama={boleh ? "tambah" : "main"} saiz={boleh ? 20 : 26} />
           <span className={boleh ? undefined : "papan__tajuk"}>Permainan Baru</span>
         </button>
-        {onlineUrl() && (
+        {onlineUrl() && !modPenguji && (
           <button type="button" onClick={() => navigate(Scene.ONLINE)}>
             <Ikon nama="ramai" />
             <span>Main bersama</span>
