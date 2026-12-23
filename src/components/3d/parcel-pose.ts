@@ -8,7 +8,7 @@ export const LUBANG_PUKAL = 0.05;
 
 export function sackSize(count: number) {
   const growth = Math.min(1.26, Math.cbrt(Math.max(4, count) / 4));
-  return { width: 0.58 * growth, height: 0.58 * growth, depth: 0.5 * growth };
+  return { width: 0.66 * growth, height: 0.66 * growth, depth: 0.57 * growth };
 }
 
 /** Rupa baharu: saiz parsel, dan perjalanan parsel antara badan dan peti kenderaan. */

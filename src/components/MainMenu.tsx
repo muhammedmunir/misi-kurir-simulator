@@ -1,4 +1,5 @@
 import { grades, rank } from "@/career/ranks";
+import { bacaPeranti, sebabRingan } from "@/components/3d/rupa";
 import { modPenguji } from "@/dev/full-mode";
 import { APP_VERSION } from "@/feedback/store";
 import { onlineUrl } from "@/lib/online-client";
@@ -14,6 +15,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Ikon, Logo } from "./Ikon";
+import { PanduanGrafik } from "./PanduanGrafik";
 import { Pautan } from "./Pautan";
 
 type Ringkasan = NonNullable<ReturnType<typeof saveSummary>>;
@@ -66,6 +68,8 @@ export function MainMenu() {
   const saveFailed = useDeliveryStore((s) => s.session.interactionMessage === "Gagal menyimpan");
   const [saved, setSaved] = useState<{ ada: boolean; ringkas: Ringkasan | null }>({ ada: false, ringkas: null });
   const [error, setError] = useState<string | null>(null);
+  const [tanpaKad] = useState(() => sebabRingan(bacaPeranti()) === "perisian");
+  const [panduan, setPanduan] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -152,6 +156,16 @@ export function MainMenu() {
           <p>{error ? "Mulakan Permainan Baru untuk bermain semula." : "Teruskan untuk bermain semula."}</p>
         </div>
       )}
+
+      {tanpaKad && !error && !saveFailed && (
+        <div className="menu__ralat menu__grafik">
+          <p>Pelayar ini tidak memakai kad grafik, jadi permainan akan sangat tersekat.</p>
+          <button type="button" className="wh-btn" onClick={() => setPanduan(true)}>
+            Cara membaikinya
+          </button>
+        </div>
+      )}
+      {panduan && <PanduanGrafik onTutup={() => setPanduan(false)} />}
 
       <footer className="menu__kaki">
         <Pautan ke="privasi">Dasar Privasi</Pautan>

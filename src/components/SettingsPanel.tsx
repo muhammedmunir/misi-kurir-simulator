@@ -1,6 +1,13 @@
 import { SOLO_START } from "@/components/3d/player/new-game-start";
 import { restoreWorld } from "@/components/3d/player/world-state";
-import { RUPA_BAHARU, type Rupa, bacaPilihanRupa, simpanPilihanRupa } from "@/components/3d/rupa";
+import {
+  RUPA_BAHARU,
+  type Rupa,
+  bacaPeranti,
+  bacaPilihanRupa,
+  sebabRingan,
+  simpanPilihanRupa,
+} from "@/components/3d/rupa";
 import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
 import { adaIdentiti } from "@/lib/online-identity";
 import { saveBackends } from "@/save/backend";
@@ -13,6 +20,7 @@ import { Scene } from "@/types/scene";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Helaian } from "./Helaian";
+import { AmaranRealistik, PanduanGrafik } from "./PanduanGrafik";
 import { Pautan } from "./Pautan";
 
 function Suis({
@@ -70,11 +78,23 @@ async function padamPermainan() {
   if (!usePentas.getState().aktif) restoreWorld(SOLO_START);
 }
 
+const NOTA_AUTOMATIK = {
+  perisian: "Automatik memilih Ringan kerana pelayar ini tidak memakai kad grafik.",
+  telefon: "Automatik memilih Ringan kerana ini telefon atau tablet.",
+  lambat: "Automatik memilih Ringan kerana Realistik tersekat kali terakhir dicuba.",
+};
+
 /** Rupa dunia hanya berubah semasa halaman dimuat, jadi permainan disimpan dahulu. */
 function PilihRupa() {
   const [pilihan, setPilihan] = useState(bacaPilihanRupa);
   const [asal] = useState(pilihan);
   const [ralat, setRalat] = useState(false);
+  const [sebab] = useState(() => sebabRingan(bacaPeranti()));
+  const [dialog, setDialog] = useState<"amaran" | "panduan" | null>(null);
+  function pilih(baharu: Rupa | null) {
+    setPilihan(baharu);
+    simpanPilihanRupa(baharu);
+  }
   async function muatSemula() {
     // Kedudukan sebenar pemain dipulangkan daripada pentas menu sebelum disimpan.
     turunPentas();
@@ -95,11 +115,30 @@ function PilihRupa() {
           { value: "asas", label: "Ringan" },
         ]}
         onChange={(v) => {
-          const baharu = v === "auto" ? null : v;
-          setPilihan(baharu);
-          simpanPilihanRupa(baharu);
+          if (v === "baharu" && sebab) setDialog("amaran");
+          else pilih(v === "auto" ? null : v);
         }}
       />
+      <div className="tetap tetap--nota">
+        <small>{sebab ? NOTA_AUTOMATIK[sebab] : "Automatik memilih Realistik pada peranti ini."}</small>
+        {sebab !== "telefon" && (
+          <button type="button" className="wh-btn" onClick={() => setDialog("panduan")}>
+            Cara hidupkan kad grafik
+          </button>
+        )}
+      </div>
+      {dialog === "amaran" && sebab && (
+        <AmaranRealistik
+          sebab={sebab}
+          onBatal={() => setDialog(null)}
+          onPanduan={() => setDialog("panduan")}
+          onTerus={() => {
+            pilih("baharu");
+            setDialog(null);
+          }}
+        />
+      )}
+      {dialog === "panduan" && <PanduanGrafik onTutup={() => setDialog(null)} />}
       {pilihan !== asal && (
         <div className="tetap">
           <span>

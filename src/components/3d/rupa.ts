@@ -10,19 +10,32 @@ export interface Peranti {
   sentuh: boolean;
   /** Pilihan pemain dalam Tetapan, jika ada. */
   pilihan?: Rupa | null;
+  /** Rupa realistik pernah diukur terlalu perlahan dengan pelukis ini. */
+  lambat?: boolean;
 }
 
+/** Sebab rupa realistik tidak sesuai pada peranti ini; `null` jika sesuai. */
+export type SebabRingan = "perisian" | "telefon" | "lambat" | null;
+
 const PERISIAN = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+export function sebabRingan({ pelukis, sentuh, lambat }: Peranti): SebabRingan {
+  if (!pelukis || PERISIAN.test(pelukis)) return "perisian";
+  if (sentuh) return "telefon";
+  return lambat ? "lambat" : null;
+}
 
 export function pilihRupa(search: string, peranti?: Peranti): Rupa {
   const alamat = new URLSearchParams(search).get("rupa");
   if (alamat === "baharu" || alamat === "asas") return alamat;
   if (!peranti || !peranti.pelukis) return "asas";
   if (peranti.pilihan) return peranti.pilihan;
-  return peranti.sentuh || PERISIAN.test(peranti.pelukis) ? "asas" : "baharu";
+  return sebabRingan(peranti) ? "asas" : "baharu";
 }
 
-const KUNCI = "mks.rupa.v1";
+// v2: pilihan lama dibuat sebelum amaran wujud, jadi semua peranti bermula semula pada Automatik.
+const KUNCI = "mks.rupa.v2";
+const KUNCI_LAMBAT = "mks.rupa.lambat";
 
 export function bacaPilihanRupa(): Rupa | null {
   try {
@@ -55,11 +68,35 @@ export function pelukisPerisian(gl: Konteks): boolean {
   return PERISIAN.test(namaPelukis(gl));
 }
 
-function bacaPeranti(): Peranti {
-  const gl = document.createElement("canvas").getContext("webgl2");
-  const pelukis = gl ? namaPelukis(gl) : "";
-  gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  return { pelukis, sentuh: window.matchMedia?.("(pointer: coarse)").matches ?? false, pilihan: bacaPilihanRupa() };
+let pelukisIni: string | undefined;
+
+export function bacaPeranti(): Peranti {
+  if (pelukisIni === undefined) {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    pelukisIni = gl ? namaPelukis(gl) : "";
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+  let lambat = false;
+  try {
+    lambat = localStorage.getItem(KUNCI_LAMBAT) === pelukisIni;
+  } catch {
+    // Storan disekat: anggap belum pernah diukur.
+  }
+  return {
+    pelukis: pelukisIni,
+    sentuh: window.matchMedia?.("(pointer: coarse)").matches ?? false,
+    pilihan: bacaPilihanRupa(),
+    lambat,
+  };
+}
+
+/** Nama pelukis disimpan, jadi ukuran ini tamat sendiri apabila pemain menghidupkan kad grafik lain. */
+export function tandaLambat(): void {
+  try {
+    localStorage.setItem(KUNCI_LAMBAT, bacaPeranti().pelukis);
+  } catch {
+    // Storan disekat: ukuran dibuat semula pada lawatan seterusnya.
+  }
 }
 
 function rupaHalaman(): Rupa {

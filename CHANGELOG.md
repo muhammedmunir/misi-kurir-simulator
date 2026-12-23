@@ -9,10 +9,13 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Pautan penguji `?penguji`: semua kenderaan, kawasan dan wang dibuka, dengan simpanan berasingan.
 - Papan pendahulu online, jemputan bilik melalui pautan, dan halaman privasi, terma dan kredit.
 - Penerangan cara reputasi dikira dalam panel Profil.
+- Amaran sebelum memilih Realistik pada peranti yang tidak sesuai, dan panduan menghidupkan kad grafik bagi enam pelayar.
 
 ### Diubah
 - Kotak ditampung dari bawah mengikut saiz kurier; timbunan mengecil ke atas; bakul bagi muatan banyak.
 - Penghuni memegang kotak sebelum kurier melepaskannya.
+- Rupa dunia bermula semula pada Automatik untuk semua peranti.
+- Skrin muat kekal sehingga gambar pertama siap dilukis, jadi bandar tidak lagi beku selepas dibuka.
 - Nombor versi dibaca daripada `package.json` sahaja.
 
 ## [0.1.0-alpha] — Belum dikeluarkan
