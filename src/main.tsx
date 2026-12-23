@@ -2,21 +2,25 @@ import { Component, type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { resolveInitialCharacterSet } from "./components/3d/character-style";
+import { denganCubaSemula } from "./lib/cuba-semula";
 import "./index.css";
+
+window.fetch = denganCubaSemula(window.fetch.bind(window), window.location.href);
 
 const root = document.getElementById("root") as HTMLElement;
 
-class ModelError extends Component<{ children: ReactNode }> {
+/** Tanpa ini, satu fail yang gagal meninggalkan skrin kosong tanpa penjelasan. */
+class SkrinRalat extends Component<{ children: ReactNode }> {
   state = { failed: false };
-  static getDerivedStateFromError(error: unknown) {
-    if (!(error instanceof Error) || !error.message.includes("/models/realistik/")) throw error;
+  static getDerivedStateFromError() {
     return { failed: true };
   }
   render() {
     return this.state.failed ? (
-      <main role="alert">
-        <p>Model watak Realistik gagal dimuatkan. Semak sambungan dan cuba lagi.</p>
-        <button type="button" onClick={() => window.location.reload()}>
+      <main className="skrin-ralat" role="alert">
+        <h1>Permainan tidak dapat dimuatkan</h1>
+        <p>Semak sambungan internet anda, kemudian muat semula. Kemajuan yang sudah disimpan tidak terjejas.</p>
+        <button type="button" className="wh-btn wh-btn--primary" onClick={() => window.location.reload()}>
           Muat semula
         </button>
       </main>
@@ -43,9 +47,9 @@ function tutupSplash() {
 void resolveInitialCharacterSet().then(() => {
   createRoot(root).render(
     <StrictMode>
-      <ModelError>
+      <SkrinRalat>
         <App />
-      </ModelError>
+      </SkrinRalat>
     </StrictMode>,
   );
   tutupSplash();

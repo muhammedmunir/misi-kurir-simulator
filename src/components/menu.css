@@ -474,3 +474,17 @@
     padding: 8px 12px;
   }
 }
+
+.skrin-ralat {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 16px;
+  max-width: 34rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 24px;
+}
+.skrin-ralat h1 {
+  font: 700 2rem / 1.1 var(--font-display);
+}
