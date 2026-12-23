@@ -75,7 +75,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           <details className="career-reputasi">
             <summary>Cara reputasi dikira</summary>
             <ul>
-              <li>Serah kepada penerima atau jiran: +2. Tinggalkan di tempat selamat: +1.</li>
+              <li>Serah terus: +2. Tinggal pada jiran: +1.</li>
               <li>Parkir dalam kotak di alamat: +1. Di luar kotak: −2.</li>
               <li>Ekspres lewat: −1.</li>
               <li>Setiap 20 mata ialah satu bintang, dan setiap bintang menambah bayaran 5%.</li>
