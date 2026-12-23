@@ -41,6 +41,10 @@ export function formatRinggit(amount: number): string {
 /**
  * Format time from milliseconds.
  */
+/** Jam permainan, contohnya 09:05. */
+export const formatJam = (minit: number): string =>
+  `${String(Math.floor(minit / 60) % 24).padStart(2, "0")}:${String(Math.floor(minit) % 60).padStart(2, "0")}`;
+
 export function formatTime(ms: number): string {
   const seconds = Math.floor(ms / 1000);
   const minutes = Math.floor(seconds / 60);

@@ -1,4 +1,5 @@
 import { modelBermuatan } from "@/bengkel/naik-taraf";
+import { panggilanAktif } from "@/career/panggilan";
 import { rank } from "@/career/ranks";
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
 import { bulkBatchFor } from "@/delivery/bulk";
@@ -225,6 +226,9 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const { worldMinutes: minit, vehicles, activeVehicleId } = useGameStateStore.getState();
       const activeModel = modelBermuatan(activeVehicleOf(vehicles, activeVehicleId)) ?? modelOf(activeVehicleId);
       const gudang = tahapGudang(useGameStateStore.getState().player);
+      const pemanggil =
+        !nextCustomer &&
+        panggilanAktif(useGameStateStore.getState().career.panggilan, s, minit)?.zoneId === s.nearbyZone.id;
       const { result, session } = interactPure(s, s.nearbyZone, now, ikutSyif(deps), {
         minit,
         rakKongsi: online,
@@ -235,7 +239,8 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         peluangEkspres: gudang.ekspres,
         bulkBatch: online ? 0 : bulkBatchFor(activeModel),
         palletBatch: online ? 0 : palletBatchFor(activeModel),
-        nextCustomer: online ? "home" : nextCustomer,
+        // Pelanggan yang menelefon sedang menunggu di alamatnya.
+        nextCustomer: online || pemanggil ? "home" : nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
         grade: rank(useGameStateStore.getState().player),
       });
@@ -409,6 +414,16 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
           ...session,
           completeMessage: `${total.count} parsel diserahkan! ${formatRinggit(total.reward)} · +${total.xp} XP · ${left ? `${left} lagi` : "kembali ke gudang"}`,
         };
+      }
+      if (total.count && handover && (handover.mood ?? "home") === "home") {
+        const bonus = useGameStateStore.getState().jawabPanggilan(handover.zoneId, session.manifest?.id);
+        if (bonus !== null)
+          session = {
+            ...session,
+            completeMessage: `${session.completeMessage} · ${bonus ? `bonus panggilan ${formatRinggit(bonus)}` : "bonus panggilan terlepas"}`,
+          };
+        const tip = useGameStateStore.getState().catatKunjungan(handover.zoneId);
+        if (tip) session = { ...session, completeMessage: `${session.completeMessage} · tip ${formatRinggit(tip)}` };
       }
       set({ session: total.count ? withReputationFeedback(session, total.delta) : session });
     },

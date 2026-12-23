@@ -6,7 +6,7 @@ import { isPallet } from "@/delivery/pallet";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 import type { VehicleModel } from "@/vehicles/catalog";
-import { type Jantina, jantinaPenerima } from "@/world/premises";
+import { namaPenerima } from "@/world/premises";
 
 /** Paket terbesar yang boleh dijana `generateInbound`: isi padu 6 L, berat 5 kg. */
 const LARGEST_PACKET_VOLUME = 6;
@@ -23,12 +23,6 @@ export interface Deps {
   /** Syif malam: bayaran asas lebih tinggi. */
   malam?: boolean;
 }
-
-/** Nama mengikut jantina orang yang menjawab pintu di alamat itu. */
-const RECEIVER_NAMES: Record<Jantina, readonly string[]> = {
-  p: ["Aminah", "Mei Ling", "Siti", "Farah"],
-  l: ["Rajesh", "Hafiz", "Kumar", "Wei Jie"],
-};
 
 /** Warehouse building footprint (world units). Door faces -z (towards the z=0 road). */
 export const WAREHOUSE = {
@@ -67,8 +61,8 @@ export function generateInbound(
   const targets: Record<string, string> = {};
   for (let i = 0; i < count; i++) {
     const dest = destinations[Math.floor(deps.rng() * destinations.length)];
-    const names = RECEIVER_NAMES[jantinaPenerima(dest.id)];
-    const receiverName = names[Math.floor(deps.rng() * names.length)];
+    // Gulungan nama lama kekal supaya turutan rng tidak berubah.
+    deps.rng();
     const weight = Math.round((0.5 + deps.rng() * 4.5) * 10) / 10;
     const volume = 2 + Math.floor(deps.rng() * 5);
     // ~40% parsel adalah COD; jumlah RM10.00–RM95.50 dalam gandaan 50 sen.
@@ -79,7 +73,7 @@ export function generateInbound(
       id: deps.createId(),
       trackingNumber: deps.createTrackingNumber("MSK"),
       senderAddress,
-      receiverName,
+      receiverName: namaPenerima(dest.id),
       receiverAddress: dest.name,
       areaCode: dest.areaCode,
       weight,

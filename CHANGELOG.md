@@ -7,6 +7,9 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Ditambah
 - Log masuk dengan Google (pilihan): wang, tahap dan kenderaan boleh dibuka di telefon atau komputer lain. Hanya hash nombor akaun disimpan. Dasar Privasi dan Terma dikemas kini.
 - Kad kehadiran: satu cop bagi setiap hari sebenar anda bermain solo, dari RM10 hingga RM80 pada cop ketujuh. Cop tidak hilang jika terlepas sehari.
+- Pelanggan tetap: setiap alamat mempunyai penghuni bernama. Selepas 5, 15 dan 30 kunjungan mereka memberi tip RM1 hingga RM3. Kemajuan dipaparkan dalam Profil.
+- Panggilan pelanggan: semasa anda di jalan, seorang pelanggan kadang-kadang meminta parselnya didahulukan sebelum waktu tertentu dengan bonus RM4 hingga RM10. Bermula selepas tiga serahan.
+- Rupa ringan: dalam gudang kini terang dan seragam kurier jelas, siang dan malam.
 - Rupa realistik untuk telefon dan tablet yang kuat, dengan jadual mutu yang lebih ringan. Telefon lemah, bermemori kecil atau yang menjimatkan data kekal memakai rupa ringan, dan telefon yang kehabisan memori kembali ke rupa ringan sendiri.
 
 ### Dibaiki

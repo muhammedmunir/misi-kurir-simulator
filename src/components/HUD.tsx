@@ -34,6 +34,7 @@ import { MINIT_SYIF, TEKS_TUTUP, kenderaanMalam, syif } from "@/world/waktu-kerj
 import { useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
 import { Ikon } from "./Ikon";
+import { BarisPanggilan, NotisPanggilan } from "./PanggilanPelanggan";
 import { shouldShowTouchControls } from "./TouchJoystick";
 import { CipSyif, NotisSyif, TamatKerja } from "./WaktuKerja";
 import { staminaHint } from "./stamina-hint";
@@ -221,8 +222,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             <>
               <p>
                 Seterusnya: {targetZone.name}
-                {receiver && !isPallet(nextPacket) ? ` (${receiver})` : ""}
+                {receiver && !isPallet(nextPacket) && !targetZone.name.includes(receiver) ? ` (${receiver})` : ""}
               </p>
+              {!online && <BarisPanggilan zoneId={targetZone.id} />}
               <p className="hud-bottom__detail">{nextPacket.trackingNumber}</p>
               {nextPacket.priority === "express" && (
                 <div className="express-info">
@@ -381,6 +383,7 @@ function SoloHUD() {
       <div className="hud-notis">
         {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
         <NotisSyif />
+        <NotisPanggilan />
         {levelUpNotice && (
           <output className="notis" data-jenis="naik">
             Naik ke Lv.{levelUpNotice.level}

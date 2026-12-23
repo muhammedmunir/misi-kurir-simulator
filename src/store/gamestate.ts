@@ -1,6 +1,7 @@
 import { rememberAudio } from "@/audio/preferences";
 import { type JenisNaik, hauskan, kosServis, naikTaraf } from "@/bengkel/naik-taraf";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
+import { kunjungan } from "@/career/langganan";
 import {
   type Career,
   type MissionEvent,
@@ -28,6 +29,7 @@ import { activeVehicleOf, buyVehicle, canSwitchVehicle, newGameVehicles } from "
 import { SCOOTER_BASE_ACCEL, type ScooterUpgradeKind, applyScooterUpgrade } from "@/vehicles/scooter-economy";
 import { TAHAP_GUDANG, nomborTahap } from "@/warehouse/naik-gudang";
 import { MINUTES_PER_DAY, START_MINUTES, advanceTime } from "@/world/daytime";
+import { namaPenerima } from "@/world/premises";
 import { create } from "zustand";
 
 export { createSettings };
@@ -198,6 +200,10 @@ interface GameState {
   tidurKePagi: () => void;
   /** Solo sahaja: ambil cop kehadiran hari sebenar ini. Memulangkan upahnya, atau `null` jika sudah diambil. */
   ambilHadir: () => number | null;
+  /** Tutup panggilan pelanggan yang dijawab dengan serahan ini. Memulangkan bonus, 0 jika lewat. */
+  jawabPanggilan: (zoneId: string, manifest?: string) => number | null;
+  /** Catat kunjungan ke alamat dan bayar tip pelanggan tetap. Memulangkan tip. */
+  catatKunjungan: (zoneId: string) => number;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
   /** Bertambah apabila kemajuan mesti terus disimpan: kenderaan, gudang, makan atau tidur. */
@@ -281,6 +287,35 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     get().addMoney(cop.upah);
     set((s) => ({ career: { ...s.career, hadir: cop.hadir }, vehicleSaveRevision: s.vehicleSaveRevision + 1 }));
     return cop.upah;
+  },
+  jawabPanggilan: (zoneId, manifest) => {
+    const { career, worldMinutes } = get();
+    const p = career.panggilan;
+    if (!p || p.selesai || p.zoneId !== zoneId || p.manifest !== manifest) return null;
+    const bonus = worldMinutes <= p.hingga ? p.bonus : 0;
+    if (bonus) {
+      get().addMoney(bonus);
+      get().catatPendapatan(bonus);
+    }
+    set((s) => ({ career: { ...s.career, panggilan: { ...p, selesai: true } } }));
+    return bonus;
+  },
+  catatKunjungan: (zoneId) => {
+    const k = kunjungan(get().career.langganan, zoneId);
+    if (!k) return 0;
+    if (k.tip) {
+      get().addMoney(k.tip);
+      get().catatPendapatan(k.tip);
+    }
+    set((s) => ({
+      career: { ...s.career, langganan: k.langganan },
+      ...(k.naik && {
+        missionNotice: {
+          text: `${namaPenerima(zoneId)}: ${k.naik.nama}. Tip ${formatRinggit(k.naik.tip)} setiap kunjungan`,
+        },
+      }),
+    }));
+    return k.tip;
   },
   recordMissionEvents: (events) =>
     set((state) => {
