@@ -38,3 +38,15 @@ Lutut hampir tidak naik, tapak rapat dengan jalan dan badan tidak melambung, jad
 ## Ikon
 
 `favicon.svg`, `apple-touch-icon.png`, `icon-192.png` dan `icon-512.png` dibina oleh `sudut/alat/susun-ikon.mjs`. Fail itu dirujuk sejak awal tetapi tidak pernah wujud.
+
+## Keputusan ujian akhir (d8b9bb4)
+
+| Suite | Keputusan |
+|---|---|
+| Unit | 1,595 lulus |
+| Playwright desktop | 110 lulus, 17 dilangkau |
+| Playwright Pixel 7 | 95 lulus, 32 dilangkau |
+| Online tempatan, online kekal | 11 lulus, 4 lulus |
+| Rupa realistik pada GPU | 33 lulus, 5 dilangkau |
+
+Dua larian perlu diulang kerana alat ujian, bukan permainan. Pelayan tiruan larian online pertama tertinggal pada port 8787. Satu ujian realistik menganggap port 5180 sedangkan suite itu berjalan pada 5175.
