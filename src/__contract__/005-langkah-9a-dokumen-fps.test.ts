@@ -103,6 +103,7 @@ describe("package.json & manifest", () => {
     typescript: "Apache-2.0",
     vite: "MIT",
     vitest: "MIT",
+    "vite-node": "MIT",
     // Pelan 047a: Worker bilik online (dev sahaja).
     wrangler: "MIT OR Apache-2.0",
     ws: "MIT", // Pelan 047b Pindaan 4: pelayan bilik tiruan tempatan (dev sahaja)
