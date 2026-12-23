@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { ChargeStation } from "./charge-stations";
 import { CHARGE_RATE } from "./charging";
 import { activeVehicleOf } from "./garage";
+import { useIsian } from "./isian";
 
 export const useCharging = create<{
   station: ChargeStation | null;
@@ -25,6 +26,7 @@ export function advanceCharging(delta: number) {
     stopCharging();
     return;
   }
+  if (station && useIsian.getState().menyambung) return;
   const rate = station ? CHARGE_RATE.stesen : CHARGE_RATE.gudang;
   const cost = useGameStateStore.getState().chargeActive(rate, Math.min(delta, 0.25));
   if (cost > 0 && !spent) useCharging.setState({ spent: true });

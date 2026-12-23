@@ -7,7 +7,7 @@ import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { useEffect, useState } from "react";
 import { belokanSeterusnya, panjang } from "./laluan";
-import { laluanSemasa, sasaranNav } from "./laluan-semasa";
+import { laluanSemasa, pintuMasuk, sasaranNav } from "./laluan-semasa";
 
 const ARAHAN = {
   kiri: ["kiri", "Belok kiri"],
@@ -42,8 +42,10 @@ function read(): Papan | null {
   if (!target) return null;
   const pos = playerState.getPosition();
   const heading = playerState.getHeading();
-  const { distance, turn } = navTo({ x: pos.x, z: pos.z }, heading, target.position);
-  const laluan = playerState.isOnFoot() ? [] : laluanSemasa(target);
+  const kaki = playerState.isOnFoot();
+  // Pemandu dibawa ke kotak parkir, pejalan kaki ke pintu.
+  const { distance, turn } = navTo({ x: pos.x, z: pos.z }, heading, kaki ? target.position : pintuMasuk(target));
+  const laluan = kaki ? [] : laluanSemasa(target);
   if (laluan.length < 2) return { name: target.name, dist: formatDistance(distance), turn, ikon: "lurus" };
   // Memandu: arahan ikut jalan; anak panah terus akan menunjuk ke arah bangunan.
   const { jenis, jarak } = belokanSeterusnya(laluan, heading);

@@ -186,7 +186,8 @@
 .hud-tamat:active {
   background: var(--color-primary-strong);
 }
-/* Menutup lonjakan cahaya apabila malam dilangkau ke pagi. */
+/* Menutup lonjakan cahaya apabila malam dilangkau ke pagi. Latar 99%: di bawah tirai yang legap penuh pelayar
+   tidak lagi menahan kadar bingkai kanvas, lalu bingkai bertimbun dan permainan membeku selepas tirai hilang. */
 .tirai-pagi {
   position: fixed;
   z-index: 1500;
@@ -195,7 +196,7 @@
   place-content: center;
   justify-items: center;
   gap: 4px;
-  background: #0b1210;
+  background: rgb(11 18 16 / 0.99);
   color: #fff;
   font: 500 1.25rem / 1.3 var(--font-main);
   pointer-events: auto;
@@ -215,12 +216,21 @@
 .hud-notis {
   position: absolute;
   top: calc(84px + env(safe-area-inset-top));
-  left: 50%;
+  right: 0;
+  left: 0;
   display: grid;
   justify-items: center;
   gap: 6px;
   width: min(92vw, 420px);
-  transform: translateX(-50%);
+  margin-inline: auto;
+}
+/* Skrin luas: di atas kad tugasan, supaya papan nama dan penanda alamat di tengah skrin tidak terlindung. */
+@media (min-width: 1024px) and (min-height: 600px) {
+  .hud-tamat {
+    position: fixed;
+    right: max(18px, env(safe-area-inset-right));
+    bottom: calc(140px + env(safe-area-inset-bottom));
+  }
 }
 .notis {
   display: flex;
@@ -235,6 +245,8 @@
 }
 .notis[data-jenis="siap"] {
   color: var(--color-success);
+  /* Teks rapat dengan tanda semak apabila notis dua baris. */
+  text-align: left;
 }
 .notis[data-jenis="naik"] {
   color: var(--color-primary);

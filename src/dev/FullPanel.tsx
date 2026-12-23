@@ -85,7 +85,7 @@ function pergi(ke: string) {
   }
   const zone = delivery.getState().zones.find((z) => z.id === ke);
   if (!zone) return;
-  restoreWorld({ pos: zone.position, onFoot: true, motor: getWorldState().motor });
+  restoreWorld({ ...getWorldState(), pos: zone.position, onFoot: true });
   const { pos } = getWorldState();
   restoreWorld({ pos, onFoot: true, motor: { ...pos, z: pos.z + 3, heading: Math.PI } });
 }

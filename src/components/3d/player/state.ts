@@ -18,6 +18,7 @@ type MotorTransition = { duration?: number } & (
       side: Vector3;
       end: Vector3;
       approachTime: number;
+      approachSpeed?: number;
       route?: Vector3[];
     }
   | { kind: "dismounting"; elapsed: number; start: Vector3; end: Vector3 }

@@ -13,6 +13,7 @@ export function ChargePanel() {
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const money = useGameStateStore((s) => s.player?.money ?? 0);
   const belum = useIsian((s) => s.belum);
+  const menyambung = useIsian((s) => s.menyambung);
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!station) return;
@@ -68,10 +69,14 @@ export function ChargePanel() {
         </div>
         <p className="wh-panel__note">
           {full
-            ? "Penuh"
+            ? belum > 0
+              ? "Bateri sedang ditukar"
+              : "Penuh"
             : swap
               ? `Tukar bateri hingga penuh · ${formatRinggit(cost)} · serta-merta`
-              : `${seconds} s hingga penuh · ${formatRinggit(cost)}`}
+              : charging && menyambung
+                ? "Menyambung kabel"
+                : `${seconds} s hingga penuh · ${formatRinggit(cost)}`}
         </p>
       </div>
       {denied && <p className="wh-panel__msg">Baki tidak mencukupi.</p>}
@@ -85,7 +90,7 @@ export function ChargePanel() {
           else useCharging.setState({ charging: true });
         }}
       >
-        {swap ? `Tukar bateri · ${formatRinggit(cost)}` : charging ? "Berhenti" : "Mula cas"}
+        {swap ? `Tukar bateri · ${full ? "penuh" : formatRinggit(cost)}` : charging ? "Berhenti" : "Mula cas"}
       </button>
     </section>
   );

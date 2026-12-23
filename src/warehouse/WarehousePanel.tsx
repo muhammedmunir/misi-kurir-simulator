@@ -9,7 +9,7 @@ import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { Packet, Vehicle } from "@/types/game";
-import { SCOOTER_ID, modelOf } from "@/vehicles/catalog";
+import { SCOOTER_ID, modelOf, sebutKenderaan } from "@/vehicles/catalog";
 import { stopCharging, useCharging } from "@/vehicles/charge-session";
 import { CHARGE_RATE, chargeSeconds } from "@/vehicles/charging";
 import { activeVehicleOf } from "@/vehicles/garage";
@@ -49,6 +49,7 @@ function PacketRow({
   needsLori?: boolean;
   tutup?: boolean;
 }) {
+  const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const receiver = distinctReceiverName(zoneName, packet.receiverName);
   return (
     <li className="wh-row">
@@ -79,7 +80,7 @@ function PacketRow({
           {packet.paymentMethod === "cod" ? ` · COD ${formatRinggit(packet.codAmount)}` : ""}
         </span>
         <span className="wh-row__status" data-status={packet.status}>
-          {STATUS_LABEL[packet.status] ?? packet.status}
+          {sebutKenderaan(STATUS_LABEL[packet.status] ?? packet.status, kenderaan)}
         </span>
       </div>
       {action}

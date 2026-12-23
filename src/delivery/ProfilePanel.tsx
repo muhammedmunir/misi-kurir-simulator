@@ -3,6 +3,7 @@ import { grades, nextStep, rank } from "@/career/ranks";
 import { reputationStars } from "@/career/reputation";
 import { Ikon } from "@/components/Ikon";
 import { reputationBonusPercent } from "@/delivery/express";
+import { fullMode } from "@/dev/full-mode";
 import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
@@ -53,7 +54,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
         <div>
           <h3>{grade.name}</h3>
           <p>
-            Lv.{player.level} · {player.xp} / {player.xpToNext} XP
+            Lv.{player.level} · {fullMode ? "semua dibuka" : `${player.xp} / ${player.xpToNext} XP`}
           </p>
           <progress aria-label="Kemajuan tahap" value={player.xp} max={player.xpToNext} />
           <p>

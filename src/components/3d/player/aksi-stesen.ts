@@ -234,6 +234,7 @@ const letakBelum = (belum: number) => {
 
 function* hos(p: Punca): Skrip {
   const keDalam = p.luar.clone().negate();
+  if (p.jenis === "palam") useIsian.setState({ menyambung: true });
   yield* jalan(berdiri(p, keDalam, 0.18), keDalam);
   yield* ambil(p, p.jenis);
   const l = lubang(p.jenis, p.pos);
@@ -246,6 +247,7 @@ function* hos(p: Punca): Skrip {
     while (useIsian.getState().belum > 0) letakBelum(Math.max(0, useIsian.getState().belum - kadar * (yield)));
     yield* tunggu(0.25);
   } else {
+    useIsian.setState({ menyambung: false });
     aksi.pegang = false;
     aksi.tunduk = 0;
     yield* tunggu(0.6);
@@ -317,6 +319,7 @@ function tamat() {
   sasaran = null;
   Object.assign(aksi, { hidup: false, pegang: false, alat: null, punca: null, tunduk: 0, laju: 0 });
   letakBelum(0);
+  if (useIsian.getState().menyambung) useIsian.setState({ menyambung: false });
 }
 
 /** Satu langkah aksi; benar selagi aksi ini memiliki badan kurier. */

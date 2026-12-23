@@ -21,7 +21,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
-import { isCarLike, modelOf } from "@/vehicles/catalog";
+import { isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
 import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
@@ -87,16 +87,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const bulkPending = pending.filter(isBulk).length;
   const palletPending = pending.filter(isPallet).length;
   const loadingPallets = session.phase === "loading" && kind === "lori";
-  const vehicleLabel =
-    kind === "lori"
-      ? "lori"
-      : kind === "van"
-        ? "van"
-        : kind === "kereta"
-          ? "kereta"
-          : energy === "manusia"
-            ? "basikal"
-            : "motor";
+  const vehicleLabel = namaKenderaan(vehicle?.id);
   const hasPacket = pending.length > 0 || session.phase === "loading";
   // Dilanggan sebagai syif, bukan minit, supaya HUD tidak dilukis semula setiap setengah saat.
   const waktu = useGameStateStore((s) => (syif(s.worldMinutes) === "malam" ? 0 : undefined));
@@ -210,7 +201,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                       ? bulkPending > 0
                         ? `${pending.length} kotak untuk dihantar (${bulkPending} pukal)`
                         : `${pending.length} parsel untuk dihantar`
-                      : "Ambil parsel di gudang"}
+                      : session.phase === "returning"
+                        ? "Semua parsel selesai"
+                        : "Ambil parsel di gudang"}
             </span>
           </p>
           {pulang && <p>Alamat sudah tutup. Bawa balik parsel ke gudang, atau hantar selepas 8 pagi.</p>}
@@ -231,7 +224,11 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
           )}
           {!hasPacket && !interactionMessage && (
             <p className="hud-bottom__petunjuk">
-              {touch ? "Masuk gudang, ketik butang tindakan di meja isihan" : "Masuk gudang, tekan E di meja isihan"}
+              {session.phase === "returning"
+                ? "Pulang ke gudang dan tutup manifest di meja isihan"
+                : touch
+                  ? "Masuk gudang, ketik butang tindakan di meja isihan"
+                  : "Masuk gudang, tekan E di meja isihan"}
             </p>
           )}
         </div>
@@ -251,7 +248,8 @@ function SoloHUD() {
   const fuelOpen = useFuelStation((s) => s.station !== null);
   const chargeOpen = useCharging((s) => s.station !== null);
   const otherPanelOpen = panelOpen || fuelOpen || chargeOpen || !!session.handover;
-  const interactionMessage = session.interactionMessage;
+  const kenderaan = useGameStateStore((s) => s.activeVehicleId);
+  const interactionMessage = session.interactionMessage && sebutKenderaan(session.interactionMessage, kenderaan);
   const completeMessage = session.completeMessage;
 
   const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; time: number } | null>(null);

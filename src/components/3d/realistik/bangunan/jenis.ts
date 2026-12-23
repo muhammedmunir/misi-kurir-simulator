@@ -65,7 +65,7 @@ function sisi(
         for (let k = 0; k < n; k++) {
           const xx = ((k + 0.5) / n - 0.5) * lebar;
           if (belakang && i === 0 && k === 0) bukaan.push({ x: xx, y: 0.12, ...PINTU });
-          else if (belakang || r() > 0.35)
+          else if (belakang || k === i % n || r() > 0.25)
             bukaan.push({ x: xx, y: y + 1, w: belakang ? 1 : 0.8, h: belakang ? 1.15 : 0.9 });
         }
       });
@@ -78,6 +78,9 @@ function sisi(
         }
       });
       paip(b, lebar / 2 - 0.35, 0, atas);
+      // Jalur lantai memecahkan dinding hujung yang tinggi; penyaman aras bawah hanya di sisi.
+      for (const y of aras.slice(1)) b.kotak("kemas", [lebar, 0.12, 0.07], [0, y - 0.06, 0.03], PUTIH);
+      b.kotak("plaster", [lebar, 0.42, 0.06], [0, 0, 0.02], "aksen");
       if (!belakang) return;
       // Belakang rumah: kanopi pintu, meter, ekzos dapur dan paip buangan.
       const pintuX = (0.5 / n - 0.5) * lebar;

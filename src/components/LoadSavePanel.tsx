@@ -50,6 +50,7 @@ export function LoadSavePanel() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const startRef = useRef<HTMLButtonElement>(null);
+  const namaRef = useRef<HTMLInputElement>(null);
   // Pengunci serentak: keadaan React tidak cukup pantas untuk klik dua kali dalam
   // satu tick, jadi rujukan ini yang menahan permainan daripada bermula dua kali.
   const startingRef = useRef(false);
@@ -80,6 +81,11 @@ export function LoadSavePanel() {
       startRef.current?.focus();
     }
   }, [confirm]);
+
+  // Komputer: terus boleh menaip nama. Di telefon papan kekunci akan menutup pilihan watak.
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) namaRef.current?.focus();
+  }, []);
 
   // Rupa baharu: kurier di dunia sebenar memakai pilihan ini terus.
   const code = lookCode(appearance);
@@ -174,6 +180,7 @@ export function LoadSavePanel() {
           <label className="medan new-courier__name">
             Nama kurier
             <input
+              ref={namaRef}
               type="text"
               placeholder="Nama kurier..."
               autoComplete="off"

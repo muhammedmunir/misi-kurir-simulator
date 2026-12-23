@@ -1,4 +1,5 @@
 import { useGameStateStore } from "@/store/gamestate";
+import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { isRaining } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
@@ -19,6 +20,10 @@ function makeDrops() {
   return positions;
 }
 
+/** Titisan di bawah bumbung gudang tidak dilukis. */
+export const berteduh = (x: number, z: number) =>
+  Math.abs(x - WAREHOUSE.center.x) < WAREHOUSE.width / 2 && Math.abs(z - WAREHOUSE.center.z) < WAREHOUSE.depth / 2;
+
 export function Rain() {
   const raining = useGameStateStore((s) => isRaining(s.settings.rainMode, s.worldMinutes) && !s.settings.reducedMotion);
   const [positions] = useState(makeDrops);
@@ -34,8 +39,9 @@ export function Rain() {
       const y = positions[i + 1] - dt * 18;
       positions[i] = x < -SPREAD / 2 ? x + SPREAD : x;
       positions[i + 1] = y < FLOOR ? y + HEIGHT : y;
-      positions[i + 3] = positions[i] + 0.11;
-      positions[i + 4] = positions[i + 1] + 0.49;
+      const panjang = berteduh(camera.position.x + positions[i], camera.position.z + positions[i + 2]) ? 0 : 1;
+      positions[i + 3] = positions[i] + 0.11 * panjang;
+      positions[i + 4] = positions[i + 1] + 0.49 * panjang;
       positions[i + 5] = positions[i + 2];
     }
     attribute.current.needsUpdate = true;

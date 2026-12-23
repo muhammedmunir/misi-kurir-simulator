@@ -1,4 +1,3 @@
-/** API ujian dev untuk E2E Playwright. Hanya wujud dalam `vite dev`. */
 import { livePeds } from "@/components/3d/Pedestrians";
 import {
   finishMotorTransition,
@@ -10,6 +9,8 @@ import {
 import { setCameraOverride } from "@/components/3d/camera-override";
 import { type CharacterSet, isCharacterSet, useCharacterSet } from "@/components/3d/character-style";
 import { MOTOR_START } from "@/components/3d/player/constants";
+/** API ujian dev untuk E2E Playwright. Hanya wujud dalam `vite dev`. */
+import { SOLO_START } from "@/components/3d/player/new-game-start";
 import { generateBulkInbound } from "@/delivery/bulk";
 import type { CustomerMood } from "@/delivery/customer";
 import { createPacket } from "@/delivery/packet";
@@ -212,6 +213,13 @@ declare global {
   }
 }
 
+/** Arah kenderaan untuk parkAt: arah pemanduan terakhir, atau 0 jika belum dipandu dari titik mula. */
+function arahLetak(): number {
+  const { motor } = getWorldState();
+  const { x, z } = SOLO_START.motor;
+  return motor.x === x && motor.z === z ? 0 : motor.heading;
+}
+
 export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
     onlineDrop: dropOnlineConnection,
@@ -360,8 +368,7 @@ export function createTestApi(): MksTestApi {
       if (!zone) {
         throw new Error(`Zon tidak wujud: ${zoneId}`);
       }
-      const motor = getWorldState().motor;
-      restoreWorld({ pos: zone.position, onFoot: true, motor });
+      restoreWorld({ ...getWorldState(), pos: zone.position, onFoot: true });
       const { pos } = getWorldState();
       const delivery = useDeliveryStore.getState();
       delivery.setPlayerPosition(pos);
@@ -538,7 +545,7 @@ export function createTestApi(): MksTestApi {
       // jadi kamera berjalan kaki (8 m di belakang pemain) memandang melalui pemain
       // tepat ke arah kereta, apa pun arah pemanduan terakhir.
       const { x, z } = FUEL_STATIONS[0].position;
-      const { motor } = getWorldState();
+      const motor = { heading: arahLetak() };
       restoreWorld({
         pos: { x: x - Math.sin(motor.heading), z: z - Math.cos(motor.heading) },
         onFoot: true,
@@ -550,7 +557,7 @@ export function createTestApi(): MksTestApi {
       const station = CHARGE_STATIONS.find((s) => s.id === id);
       if (!station) throw new Error(`Stesen tidak ditemui: ${id}`);
       const { x, z } = station.position;
-      const { heading } = getWorldState().motor;
+      const heading = arahLetak();
       restoreWorld({
         pos: { x: x - Math.sin(heading), z: z - Math.cos(heading) },
         onFoot: true,
@@ -578,7 +585,7 @@ export function createTestApi(): MksTestApi {
       // Heading kenderaan dikekalkan (bukan dipaksa): pemain berdiri 1 m di belakang
       // kenderaan mengikut heading kenderaan supaya kamera membingkai kedua-duanya,
       // apa pun arah pemanduan terakhir.
-      const { motor } = getWorldState();
+      const motor = { heading: arahLetak() };
       restoreWorld({
         pos: {
           x: zone.parking.x - Math.sin(motor.heading),
