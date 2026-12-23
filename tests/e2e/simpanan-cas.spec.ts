@@ -23,7 +23,10 @@ test("cas separa dan baki wang kekal selepas simpan dan muat semula", async ({ p
 
   const panel = page.getByRole("region", { name: "Stesen cas" });
   await panel.getByRole("button", { name: "Mula cas" }).click();
-  await expect.poll(async () => (await page.evaluate(readState))?.vehicle?.fuel).toBeGreaterThan(1);
+  // Tenaga hanya mengalir selepas kurier mencucuk kabel.
+  await expect
+    .poll(async () => (await page.evaluate(readState))?.vehicle?.fuel, { timeout: 20_000 })
+    .toBeGreaterThan(1);
   await panel.getByRole("button", { name: "Berhenti" }).click();
   await panel.getByRole("button", { name: "Tutup" }).click();
   const before = (await page.evaluate(readState))!;
