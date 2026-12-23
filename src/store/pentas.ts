@@ -13,6 +13,9 @@ export const TEMPAT_PENTAS = {
   motor: { x: 21, z: 10, heading: 0 },
 } satisfies WorldState;
 
+/** Menu sentiasa pada cahaya petang, sama dengan gambar pembuka. Jam permainan tidak disentuh. */
+export const JAM_PENTAS = 1080;
+
 interface Pentas {
   aktif: boolean;
   sudut: Sudut;

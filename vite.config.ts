@@ -14,6 +14,13 @@ const resolve = (p: string) =>
  * aset binari dari public/. Jika penanda tidak ditemui (versi rapier berubah),
  * binaan GAGAL dengan mesej jelas — bukan senyap.
  */
+/** Alamat awam. Kad pratonton pautan (WhatsApp, Facebook) memerlukan alamat penuh, bukan laluan relatif. */
+const LAMAN = "https://muhammedmunir.github.io/misi-kurir-simulator/";
+const alamatLaman: Plugin = {
+  name: "alamat-laman",
+  transformIndexHtml: { order: "pre", handler: (html) => html.replaceAll("%LAMAN%", LAMAN) },
+};
+
 function rapierWasmExternal(base: string): Plugin {
   return {
     name: "rapier-wasm-external",
@@ -48,7 +55,7 @@ function rapierWasmExternal(base: string): Plugin {
 export default defineConfig({
   // Contract 037: base mesti dibaca terus daripada process.env (bukan pembolehubah perantaraan).
   base: process.env.VITE_BASE_PATH ?? "/",
-  plugins: [react(), rapierWasmExternal(process.env.VITE_BASE_PATH ?? "/")],
+  plugins: [react(), alamatLaman, rapierWasmExternal(process.env.VITE_BASE_PATH ?? "/")],
   resolve: {
     alias: {
       "@": resolve("./src"),

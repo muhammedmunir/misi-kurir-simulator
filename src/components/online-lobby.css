@@ -1,30 +1,15 @@
-.online-lobby {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  overflow: auto;
-  padding: 16px;
-}
-
+/* Rangka dikongsi dengan menu lain: .layar dan .helaian dalam menu.css. */
 .online-lobby__panel {
-  width: min(100%, 460px);
-  margin: auto auto auto clamp(0px, 4vw, 64px);
-  padding: clamp(16px, 4vw, 26px);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
   overflow-wrap: anywhere;
 }
-
-@media (max-width: 900px) {
-  .online-lobby__panel {
-    margin-inline: auto;
-  }
+.online-lobby__isi {
+  display: block;
 }
-
 .online-lobby h1 {
-  margin: 0 0 1rem;
-  font: 700 2rem / 1.1 var(--font-display);
+  font: 700 1.5rem / 1.2 var(--font-display);
+}
+.online-lobby h1:first-child {
+  padding: 6px 8px;
 }
 /* Tajuk menerima fokus untuk pembaca skrin sahaja; ia bukan kawalan. */
 .online-lobby h1:focus-visible {
@@ -57,6 +42,10 @@
 .online-lobby button {
   background: transparent;
   font-weight: 600;
+}
+.online-lobby button.butang-ikon {
+  padding: 0;
+  border: 0;
 }
 .online-lobby button:enabled:hover {
   background: var(--color-surface-elevated);
@@ -92,6 +81,9 @@
   gap: 0.5rem;
 }
 
+.online-lobby__masuk {
+  margin-top: 1rem;
+}
 .online-lobby__join {
   margin-top: 1rem;
 }
@@ -292,6 +284,9 @@
   font-weight: 600;
   cursor: pointer;
 }
+.online-lobby .look-kekal {
+  margin: 8px 0 0;
+}
 .online-lobby__terma {
   margin: 0 0 0.75rem;
   color: var(--color-text-muted);
@@ -319,4 +314,29 @@
   padding: 1rem;
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-md);
+}
+
+/* Telefon melintang: pilihan watak di kiri, butang masuk di kanan, tanpa skrol. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+  .helaian.online-lobby__panel {
+    width: min(100%, 780px);
+  }
+  .online-lobby form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  .online-lobby__jemputan {
+    grid-column: 1 / -1;
+    margin-bottom: 0.5rem;
+  }
+  .online-lobby__masuk {
+    margin-top: 0;
+  }
+  .online-lobby__kawan {
+    margin-top: 0.75rem;
+  }
+  .online-lobby__join {
+    margin-top: 0.5rem;
+  }
 }

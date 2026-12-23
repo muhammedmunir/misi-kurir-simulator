@@ -18,7 +18,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 62% 50%;
+  object-position: 72% 50%;
 }
 
 .layar {
@@ -28,6 +28,15 @@
   overflow-y: auto;
   padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
     max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 5vw, 72px), env(safe-area-inset-left));
+}
+/* Ketibaan pertama: papan dan kaki menu masuk sebaik skrin pembuka (index.html) pudar. */
+.menu__papan,
+.menu__kaki {
+  transition: opacity 450ms ease-out 120ms, transform 600ms cubic-bezier(0.16, 0.8, 0.3, 1) 120ms;
+}
+:root[data-buka] :is(.menu__papan, .menu__kaki) {
+  opacity: 0;
+  transform: translateY(20px);
 }
 /* Lorek kiri memisahkan teks daripada dunia; kanan skrin dibiarkan jernih. */
 .layar::before {
@@ -50,7 +59,9 @@
   margin-top: clamp(0px, 7dvh, 72px);
   text-shadow: 0 1px 10px rgba(8, 20, 17, 0.7);
 }
-.menu__jenama h1 {
+.menu__jenama h1,
+.menu__jenama strong {
+  display: block;
   margin: 8px 0 4px;
   font: 700 clamp(2.75rem, 6vw, 4.5rem) / 0.95 var(--font-display);
 }
@@ -347,7 +358,13 @@
   opacity: 0;
   pointer-events: none;
 }
+/* Di bawah teks petua; hanya jenama, tiada kawalan. */
+.muat__jenama {
+  overflow: hidden;
+  pointer-events: none;
+}
 .muat__isi {
+  z-index: 11;
   position: absolute;
   inset: auto 0 0;
   padding: 96px max(clamp(16px, 5vw, 72px), env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom))
@@ -396,6 +413,9 @@
 
 /* Potret: dunia di atas, papan di bawah dalam jangkauan ibu jari. */
 @media (max-aspect-ratio: 9 / 10) {
+  .latar img {
+    object-position: 50%;
+  }
   .layar {
     padding-inline: 16px;
   }
@@ -418,8 +438,10 @@
   .new-courier {
     position: absolute;
     inset: auto 16px max(16px, env(safe-area-inset-bottom));
-    width: auto;
     max-height: calc(100% - 32px);
+  }
+  .helaian:is(.new-courier, .new-courier:has(.courier-preview)) {
+    width: auto;
   }
 }
 
@@ -441,7 +463,8 @@
     width: 46px;
     height: 36px;
   }
-  .menu__jenama h1 {
+  .menu__jenama h1,
+  .menu__jenama strong {
     margin: 0;
     font-size: 2rem;
   }
@@ -487,4 +510,11 @@
 }
 .skrin-ralat h1 {
   font: 700 2rem / 1.1 var(--font-display);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu__papan,
+  .menu__kaki {
+    transition: none;
+  }
 }

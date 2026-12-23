@@ -2,14 +2,17 @@ import { assetUrl } from "@/lib/asset-url";
 import { useMuat } from "@/store/muat";
 import { useEffect, useState } from "react";
 import { RUPA_BAHARU } from "./3d/rupa";
+import { Logo } from "./Ikon";
 
-/** Gambar bandar yang sama dengan bingkai kamera menu; pudar apabila dunia sebenar siap di belakangnya. */
+/** Gambar utama yang sama dengan skrin pembuka (index.html); pudar apabila dunia sebenar siap di belakangnya. */
 export function Latar() {
   const siap = useMuat((s) => s.siap) && RUPA_BAHARU;
   return (
-    <div className="latar" data-siap={siap || undefined} aria-hidden="true">
-      <img src={assetUrl("/aset/menu/bandar.webp")} alt="" width={1920} height={1080} fetchPriority="high" />
-    </div>
+    <picture className="latar" data-siap={siap || undefined}>
+      <source media="(max-aspect-ratio: 9/10)" srcSet={assetUrl("/aset/menu/utama-tegak.webp")} />
+      <source media="(max-height: 500px)" srcSet={assetUrl("/aset/menu/utama-1280.webp")} />
+      <img src={assetUrl("/aset/menu/utama.webp")} alt="" width={1920} height={1080} fetchPriority="high" />
+    </picture>
   );
 }
 
@@ -40,6 +43,12 @@ export function SkrinMuat({ siap = false }: { siap?: boolean }) {
   return (
     <div className={`muat${siap ? " terbuka" : ""}`}>
       <Latar />
+      <div className="layar muat__jenama" aria-hidden="true">
+        <div className="menu__jenama">
+          <Logo lebar={76} />
+          <strong>MISI KURIR</strong>
+        </div>
+      </div>
       <div className="muat__isi">
         <p className="muat__petua">{petua}</p>
         <div className="muat__baris">

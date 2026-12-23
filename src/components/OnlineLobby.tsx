@@ -3,16 +3,21 @@ import { createRoom, joinPublic, joinRoom, leaveRoom, useOnline } from "@/lib/on
 import { enterOnlineWorld } from "@/lib/online-world";
 import { kodDaripadaPautan, pautanWhatsApp } from "@/lib/pautan-bilik";
 import { KUNCI_NAMA, selaraskan } from "@/lib/selaras";
+import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { MAX_ROOM_PLAYERS, cleanName, errorText } from "@/online/protocol";
 import { normaliseRoomCode } from "@/online/room-code";
 import { useSceneStore } from "@/store/game";
+import { useGameStateStore } from "@/store/gamestate";
+import { usePentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
 import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
+import { RUPA_BAHARU } from "./3d/rupa";
 import { AkaunGoogle } from "./AkaunGoogle";
 import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
+import { Ikon } from "./Ikon";
 import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan";
 import { Pautan } from "./Pautan";
 import "./online-lobby.css";
@@ -63,6 +68,7 @@ export function OnlineLobby() {
     };
   }, []);
   const heading = useRef<HTMLHeadingElement>(null);
+  const isi = useRef<HTMLDivElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
   const inside = status === "dalam-bilik";
@@ -73,6 +79,11 @@ export function OnlineLobby() {
   useEffect(() => {
     if (!connecting) heading.current?.focus();
   }, [connecting]);
+  // Borang dan bilik berkongsi kawasan skrol; setiap satu bermula dari atas supaya kod bilik kelihatan.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: dijalankan apabila skrin bertukar sahaja.
+  useEffect(() => {
+    if (isi.current) isi.current.scrollTop = 0;
+  }, [inside]);
   useEffect(() => {
     const cleaned = cleanName(name);
     if (inside && cleaned) {
@@ -99,6 +110,17 @@ export function OnlineLobby() {
   useEffect(() => {
     if (watakTetap) setLook(watakTetap);
   }, [watakTetap]);
+  // Mula dengan watak solo pemain, supaya pilihan yang kekal ini tidak senyap-senyap menjadi watak lain.
+  const watakSolo = useGameStateStore((s) => s.player?.look);
+  useEffect(() => {
+    if (!inside && !locked && isLookCode(watakSolo)) setLook((kini) => kini ?? watakSolo);
+  }, [inside, locked, watakSolo]);
+  // Rupa baharu: kurier di dunia belakang memakai pilihan ini terus.
+  const kodWatak = lookCode(courierLookOf(look));
+  useEffect(() => {
+    if (RUPA_BAHARU && supportsLook) usePentas.setState({ look: kodWatak });
+  }, [kodWatak, supportsLook]);
+  useEffect(() => () => usePentas.setState({ look: undefined }), []);
 
   async function submit(cara: "cipta" | "sertai" | "awam") {
     const join = cara === "sertai";
@@ -148,192 +170,202 @@ export function OnlineLobby() {
     }
   }
 
+  async function kembali() {
+    leaveRoom();
+    // Menu memaparkan baki akaun, tetapi pelayan yang perlahan tidak boleh menahan pemain.
+    await Promise.race([selaraskan(), new Promise((siap) => setTimeout(siap, 1_500))]);
+    navigate(Scene.MENU);
+  }
+  useEsc(inside ? null : () => void kembali());
+
   return (
-    <section className="online-lobby" aria-label="Main bersama">
-      <div className="online-lobby__panel">
-        <h1 ref={heading} tabIndex={-1}>
-          Main bersama
-        </h1>
-        {alert && (
-          <p id="online-alert" role="alert">
-            {alert}
-          </p>
-        )}
-        {inside ? (
-          <>
-            <div className="online-lobby__invite">
-              <div>
-                <p id="online-code-label">Kod bilik semasa</p>
-                <code aria-labelledby="online-code-label">{code}</code>
-              </div>
-              <button type="button" onClick={copyCode}>
-                Salin kod
-              </button>
-            </div>
-            <a
-              className="online-lobby__ajak"
-              href={pautanWhatsApp(code ?? "")}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Ajak kawan melalui WhatsApp
-            </a>
-            <output>
-              {players.length}/{MAX_ROOM_PLAYERS} pemain
-            </output>
-            <ul aria-label="Pemain dalam bilik">
-              {players.map((player) => {
-                const entry = board?.find(([id]) => id === player.id);
-                return (
-                  <li key={player.id}>
-                    {player.name}
-                    {player.id === you ? " (anda)" : ""}
-                    {entry ? ` · ${entry[1]} parsel · ${formatRinggit(entry[2])}` : ""}
-                  </li>
-                );
-              })}
-            </ul>
-            <fieldset className="online-lobby__vehicles" role="radiogroup" aria-labelledby="online-vehicle-label">
-              <legend id="online-vehicle-label">Kenderaan</legend>
-              <div>
-                {milik.map(({ id, name }) => (
-                  <label key={id}>
-                    <input
-                      type="radio"
-                      name="online-vehicle"
-                      value={id}
-                      checked={vehicleId === id}
-                      onChange={() => setVehicleId(id)}
-                    />
-                    <GambarKenderaan id={id} />
-                    <span>{name}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            {reconnecting && <output>Menyambung semula…</output>}
-            <button
-              type="button"
-              className="online-lobby__primary"
-              disabled={reconnecting}
-              onClick={() => {
-                const self = players.find((player) => player.id === you);
-                if (enterOnlineWorld(vehicleId, self?.name, supportsLook ? look : undefined)) navigate(Scene.GAME);
-              }}
-            >
-              Masuk bandar
+    <section className="layar online-lobby" aria-label="Main bersama">
+      <div className="helaian online-lobby__panel">
+        <header className="helaian__kepala">
+          {!inside && (
+            <button type="button" className="butang-ikon" aria-label="Kembali" onClick={kembali}>
+              <Ikon nama="kembali" />
             </button>
-            <button type="button" onClick={leaveRoom}>
-              Keluar bilik
-            </button>
-            <KemajuanOnline onBeli={setVehicleId} />
-          </>
-        ) : (
-          <>
-            <form
-              method="post"
-              onSubmit={(event) => {
-                event.preventDefault();
-                submit("sertai");
-              }}
-            >
-              {jemputan && (
-                <p className="online-lobby__jemputan">
-                  Anda dijemput ke bilik <strong>{jemputan}</strong>. Isi nama samaran, kemudian tekan Sertai.
-                </p>
-              )}
-              <label htmlFor="online-name">Nama samaran</label>
-              <input
-                id="online-name"
-                name="nickname"
-                autoComplete="nickname"
-                ref={nameInput}
-                value={name}
-                disabled={connecting}
-                aria-invalid={validation?.field === "name" || undefined}
-                aria-describedby={validation?.field === "name" ? "online-alert" : undefined}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  setValidation(undefined);
-                }}
-              />
-              {supportsLook && locked && (
-                <p className="online-lobby__look look-kekal">Watak anda: {lookLabel(look)}. Pilihan ini kekal.</p>
-              )}
-              {supportsLook && !locked && (
-                <fieldset className="online-lobby__look" disabled={connecting}>
-                  <CourierLookPicker
-                    value={look}
-                    onChange={(code) => {
-                      setLook(code);
-                      try {
-                        localStorage.setItem(lookKey, code);
-                      } catch {
-                        // Pilihan sesi ini masih boleh digunakan tanpa storan.
-                      }
-                    }}
-                  />
-                  <p className="look-kekal">Watak tidak boleh ditukar selepas anda masuk bilik pertama.</p>
-                </fieldset>
-              )}
-              <p className="online-lobby__terma">
-                Pemain lain melihat nama samaran anda. Dengan masuk, anda bersetuju dengan{" "}
-                <Pautan ke="terma">Terma Penggunaan</Pautan> dan <Pautan ke="privasi">Dasar Privasi</Pautan>.
-              </p>
+          )}
+          <h1 ref={heading} tabIndex={-1}>
+            Main bersama
+          </h1>
+        </header>
+        <div ref={isi} className="helaian__isi online-lobby__isi">
+          {alert && (
+            <p id="online-alert" role="alert">
+              {alert}
+            </p>
+          )}
+          {inside ? (
+            <>
+              <div className="online-lobby__invite">
+                <div>
+                  <p id="online-code-label">Kod bilik semasa</p>
+                  <code aria-labelledby="online-code-label">{code}</code>
+                </div>
+                <button type="button" onClick={copyCode}>
+                  Salin kod
+                </button>
+              </div>
+              <a
+                className="online-lobby__ajak"
+                href={pautanWhatsApp(code ?? "")}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ajak kawan melalui WhatsApp
+              </a>
+              <output>
+                {players.length}/{MAX_ROOM_PLAYERS} pemain
+              </output>
+              <ul aria-label="Pemain dalam bilik">
+                {players.map((player) => {
+                  const entry = board?.find(([id]) => id === player.id);
+                  return (
+                    <li key={player.id}>
+                      {player.name}
+                      {player.id === you ? " (anda)" : ""}
+                      {entry ? ` · ${entry[1]} parsel · ${formatRinggit(entry[2])}` : ""}
+                    </li>
+                  );
+                })}
+              </ul>
+              <fieldset className="online-lobby__vehicles" role="radiogroup" aria-labelledby="online-vehicle-label">
+                <legend id="online-vehicle-label">Kenderaan</legend>
+                <div>
+                  {milik.map(({ id, name }) => (
+                    <label key={id}>
+                      <input
+                        type="radio"
+                        name="online-vehicle"
+                        value={id}
+                        checked={vehicleId === id}
+                        onChange={() => setVehicleId(id)}
+                      />
+                      <GambarKenderaan id={id} />
+                      <span>{name}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {reconnecting && <output>Menyambung semula…</output>}
               <button
                 type="button"
                 className="online-lobby__primary"
-                disabled={connecting}
-                onClick={() => submit("awam")}
+                disabled={reconnecting}
+                onClick={() => {
+                  const self = players.find((player) => player.id === you);
+                  if (enterOnlineWorld(vehicleId, self?.name, supportsLook ? look : undefined)) navigate(Scene.GAME);
+                }}
               >
-                Masuk bandar awam
+                Masuk bandar
               </button>
-              <h2 className="online-lobby__kawan">Main dengan kawan</h2>
-              <button type="button" disabled={connecting} onClick={() => submit("cipta")}>
-                Cipta bilik
+              <button type="button" onClick={leaveRoom}>
+                Keluar bilik
               </button>
-              <div className="online-lobby__join">
-                <div>
-                  <label htmlFor="online-code">Kod bilik</label>
+              <KemajuanOnline onBeli={setVehicleId} />
+            </>
+          ) : (
+            <>
+              <form
+                method="post"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  submit("sertai");
+                }}
+              >
+                {jemputan && (
+                  <p className="online-lobby__jemputan">
+                    Anda dijemput ke bilik <strong>{jemputan}</strong>. Isi nama samaran, kemudian tekan Sertai.
+                  </p>
+                )}
+                <div className="online-lobby__diri">
+                  <label htmlFor="online-name">Nama samaran</label>
                   <input
-                    id="online-code"
-                    name="code"
-                    ref={codeInput}
-                    value={roomCode}
-                    maxLength={7}
-                    autoCapitalize="characters"
-                    inputMode="text"
-                    spellCheck={false}
+                    id="online-name"
+                    name="nickname"
+                    autoComplete="nickname"
+                    ref={nameInput}
+                    value={name}
                     disabled={connecting}
-                    aria-invalid={validation?.field === "code" || undefined}
-                    aria-describedby={validation?.field === "code" ? "online-alert" : undefined}
+                    aria-invalid={validation?.field === "name" || undefined}
+                    aria-describedby={validation?.field === "name" ? "online-alert" : undefined}
                     onChange={(event) => {
-                      setRoomCode(event.target.value);
+                      setName(event.target.value);
                       setValidation(undefined);
                     }}
                   />
+                  {supportsLook && locked && (
+                    <p className="online-lobby__look look-kekal">Watak anda: {lookLabel(look)}. Pilihan ini kekal.</p>
+                  )}
+                  {supportsLook && !locked && (
+                    <fieldset className="online-lobby__look" disabled={connecting}>
+                      <CourierLookPicker
+                        value={look}
+                        onChange={(code) => {
+                          setLook(code);
+                          try {
+                            localStorage.setItem(lookKey, code);
+                          } catch {
+                            // Pilihan sesi ini masih boleh digunakan tanpa storan.
+                          }
+                        }}
+                      />
+                      <p className="look-kekal">Watak tidak boleh ditukar selepas anda masuk bilik pertama.</p>
+                    </fieldset>
+                  )}
                 </div>
-                <button type="submit" disabled={connecting}>
-                  Sertai
-                </button>
-              </div>
-            </form>
-            {connecting && <output>Menyambung ke pelayan online…</output>}
-            {!connecting && <AkaunGoogle onMasuk={pakaiWatak} />}
-            <PulihKemajuan tidakAktif={connecting} onPulih={pakaiWatak} />
-            <button
-              type="button"
-              onClick={async () => {
-                leaveRoom();
-                // Menu memaparkan baki akaun, tetapi pelayan yang perlahan tidak boleh menahan pemain.
-                await Promise.race([selaraskan(), new Promise((siap) => setTimeout(siap, 1_500))]);
-                navigate(Scene.MENU);
-              }}
-            >
-              Kembali
-            </button>
-          </>
-        )}
+                <div className="online-lobby__masuk">
+                  <p className="online-lobby__terma">
+                    Pemain lain melihat nama samaran anda. Dengan masuk, anda bersetuju dengan{" "}
+                    <Pautan ke="terma">Terma Penggunaan</Pautan> dan <Pautan ke="privasi">Dasar Privasi</Pautan>.
+                  </p>
+                  <button
+                    type="button"
+                    className="online-lobby__primary"
+                    disabled={connecting}
+                    onClick={() => submit("awam")}
+                  >
+                    Masuk bandar awam
+                  </button>
+                  <h2 className="online-lobby__kawan">Main dengan kawan</h2>
+                  <button type="button" disabled={connecting} onClick={() => submit("cipta")}>
+                    Cipta bilik
+                  </button>
+                  <div className="online-lobby__join">
+                    <div>
+                      <label htmlFor="online-code">Kod bilik</label>
+                      <input
+                        id="online-code"
+                        name="code"
+                        ref={codeInput}
+                        value={roomCode}
+                        maxLength={7}
+                        autoCapitalize="characters"
+                        inputMode="text"
+                        spellCheck={false}
+                        disabled={connecting}
+                        aria-invalid={validation?.field === "code" || undefined}
+                        aria-describedby={validation?.field === "code" ? "online-alert" : undefined}
+                        onChange={(event) => {
+                          setRoomCode(event.target.value);
+                          setValidation(undefined);
+                        }}
+                      />
+                    </div>
+                    <button type="submit" disabled={connecting}>
+                      Sertai
+                    </button>
+                  </div>
+                </div>
+              </form>
+              {connecting && <output>Menyambung ke pelayan online…</output>}
+              {!connecting && <AkaunGoogle onMasuk={pakaiWatak} />}
+              <PulihKemajuan tidakAktif={connecting} onPulih={pakaiWatak} />
+            </>
+          )}
+        </div>
       </div>
     </section>
   );

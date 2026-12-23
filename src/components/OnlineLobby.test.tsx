@@ -154,6 +154,19 @@ describe("lobi online", () => {
     expect(host.textContent).toContain("Watak anda: Perempuan, seragam hijau");
   });
 
+  it("bermula dengan watak solo, tetapi pilihan online yang disimpan didahulukan", () => {
+    const dipilih = () => [...host.querySelectorAll<HTMLInputElement>("input:checked")].map((i) => i.value);
+    useGameStateStore.getState().createNewGame("Ali", "perempuan-merah");
+    act(() => root.render(<OnlineLobby />));
+    expect(dipilih()).toEqual(["perempuan", "merah"]);
+    act(() => root.unmount());
+    root = createRoot(host);
+    localStorage.setItem("mks-online-look", "lelaki-hijau");
+    act(() => root.render(<OnlineLobby />));
+    expect(dipilih()).toEqual(["lelaki", "hijau"]);
+    act(() => useGameStateStore.setState({ player: null }));
+  });
+
   it("mengekalkan bilik dan soket selepas kembali dari dunia di bawah StrictMode", () => {
     class FakeSocket extends EventTarget {
       static current: FakeSocket;

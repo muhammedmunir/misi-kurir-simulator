@@ -12,8 +12,9 @@ export function maju(bahagian: number, langkah?: string): void {
   useMuat.setState((s) => ({ bahagian: Math.max(s.bahagian, Math.min(1, bahagian)), langkah: langkah ?? s.langkah }));
 }
 
+/** Kemajuan yang dikumpul di belakang menu dikekalkan; hanya dunia yang sudah siap bermula semula daripada kosong. */
 export function mulaMuat(): void {
-  useMuat.setState({ siap: false, bahagian: 0, langkah: "Memuat bandar" });
+  useMuat.setState((s) => ({ siap: false, bahagian: s.siap ? 0 : s.bahagian, langkah: "Memuat bandar" }));
   delete document.documentElement.dataset.dunia;
 }
 

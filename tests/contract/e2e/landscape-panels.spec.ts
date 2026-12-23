@@ -76,6 +76,14 @@ test("B18: landskap 823×309 — serah terima, penerima tiada dan ringkasan bole
   });
   page.on("pageerror", (e) => errors.push(e.message));
 
+  // Dua parsel ke alamat yang sama diserahkan dalam satu lawatan. Benih tetap memberi dua alamat berbeza.
+  await page.addInitScript(() => {
+    let benih = 7;
+    Math.random = () => {
+      benih = (benih * 16807) % 2147483647;
+      return benih / 2147483647;
+    };
+  });
   await page.goto("/?touch=1");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Landskap");
@@ -93,6 +101,7 @@ test("B18: landskap 823×309 — serah terima, penerima tiada dan ringkasan bole
   await (await reachable(page, "Bertolak (2 parsel)")).click();
   await expect.poll(async () => (await state(page)).phase).toBe("delivering");
   const [first, second] = (await state(page)).cargo;
+  expect(second.target).not.toBe(first.target);
 
   // Paket 1: setiap butang panel boleh dicapai; Batal menutup panel
   await goTo(page, first.target);

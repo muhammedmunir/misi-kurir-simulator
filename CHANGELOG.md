@@ -4,6 +4,22 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Belum terbit]
 
+## [0.13.1] — 2026-12-24
+
+### Diubah
+
+- Main bersama: watak di belakang menu memakai pilihan anda terus, dan pilihan bermula dengan watak solo anda.
+- Main bersama: susun atur sama seperti menu lain, dengan butang kembali di atas dan dua lajur pada telefon.
+- Bilik online dibuka dari atas supaya kod bilik terus kelihatan.
+- Skrin pembuka baharu: gambar sebenar permainan memenuhi skrin, bar menunjukkan kemajuan sebenar, dan logo serta tajuk kekal di tempatnya apabila menu muncul. Skrin muat memakai gambar yang sama.
+- Menu rupa realistik sentiasa pada cahaya petang. Apabila permainan bermula, matahari bergerak ke jam permainan anda.
+- Pautan yang dikongsi di WhatsApp dan Facebook memaparkan gambar permainan.
+
+### Dibaiki
+
+- Bar muat tidak lagi kembali ke 0% selepas menekan Mula Misi.
+- Borang Permainan Baru tidak lagi terkeluar dari tepi kanan telefon menegak.
+
 ## [0.13.0] — 2026-12-24
 
 ### Ditambah
