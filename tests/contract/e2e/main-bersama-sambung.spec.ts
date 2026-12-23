@@ -25,7 +25,10 @@ import { type Browser, type Locator, type Page, expect, test } from "@playwright
 const ONLINE = process.env.MKS_ONLINE_URL ?? "http://127.0.0.1:8787";
 const CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
 const DESK = "zone-pickup-1";
-const EARNED = /RM\s?50[3-8]\.00/;
+/** RM3 hingga RM8 waktu kerja, atau 1.5 kali ganda pada syif malam: jam pelayan boleh berada di mana-mana. */
+const EARNED = /RM\s?5(?:0[3-8]\.00|0[47]\.50|09\.00|10\.50|12\.00)/;
+/** Premis 24 jam sahaja, supaya hasil ujian tidak bergantung pada jam pelayan. */
+const BUKA_24_JAM = /Kedai Runcit Mak Minah|Klinik Desa Sejahtera|Pasar Mini Pak Din/;
 
 type MksState = {
   phase: string;
@@ -105,7 +108,11 @@ async function loadOne(page: Page) {
   await travelTo(page, DESK);
   await action(page, "BUKA GUDANG");
   for (const name of ["Imbas", "Muat"]) {
-    const btn = page.getByRole("button", { name, exact: true }).first();
+    const btn = page
+      .locator(".wh-row")
+      .filter({ hasText: BUKA_24_JAM })
+      .getByRole("button", { name, exact: true })
+      .first();
     await btn.scrollIntoViewIfNeeded();
     await btn.click();
   }
