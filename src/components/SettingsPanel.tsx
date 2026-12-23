@@ -16,6 +16,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { lupakanAsal, turunPentas, usePentas } from "@/store/pentas";
+import { ulangTutorial, useTutorial } from "@/tutorial/simpanan";
 import { Scene } from "@/types/scene";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -288,6 +289,25 @@ function PadamOnline() {
   );
 }
 
+function UlangTutorial() {
+  const menunggu = useTutorial((s) => s.ulang);
+  return (
+    <div className="tetap">
+      <span>
+        Tutorial
+        <small>
+          {menunggu
+            ? "Tutorial bermula apabila anda menyambung permainan solo."
+            : "Terangkan semula penghantaran pertama, langkah demi langkah."}
+        </small>
+      </span>
+      <button type="button" className="wh-btn" disabled={menunggu} onClick={ulangTutorial}>
+        Ulang tutorial
+      </button>
+    </div>
+  );
+}
+
 export function SettingsPanel() {
   const navigate = useSceneStore((s) => s.navigate);
   const settings = useGameStateStore((s) => s.settings);
@@ -352,6 +372,10 @@ export function SettingsPanel() {
           ]}
           onChange={(v) => updateSetting("fontScale", Number(v) as 1 | 1.25 | 1.5)}
         />
+      </Bahagian>
+
+      <Bahagian tajuk="Bantuan">
+        <UlangTutorial />
       </Bahagian>
 
       <Bahagian tajuk="Kebolehcapaian">

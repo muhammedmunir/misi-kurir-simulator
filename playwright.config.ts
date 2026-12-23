@@ -15,6 +15,21 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   use: {
     baseURL: "http://localhost:5180",
+    // Kad tutorial kurier baharu diuji berasingan dalam tests/e2e/tutorial.spec.ts.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: "http://localhost:5180",
+          localStorage: [
+            {
+              name: "mks-tutorial",
+              value: JSON.stringify({ selesai: true, petua: ["tenaga", "van", "lori", "ekspres", "beli"] }),
+            },
+          ],
+        },
+      ],
+    },
     trace: "on-first-retry",
   },
   webServer: {

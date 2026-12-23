@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import { type Keadaan, langkahKini } from "./langkah";
+import { type Situasi, petuaSeterusnya } from "./petua";
+
+const asas: Keadaan = {
+  phase: "idle",
+  bergerak: false,
+  meja: null,
+  tangan: false,
+  menunggang: false,
+  keParkir: Number.POSITIVE_INFINITY,
+  kePintu: Number.POSITIVE_INFINITY,
+  serahan: null,
+  ringkasan: false,
+  kenderaan: "basikal",
+};
+const teks = (k: Partial<Keadaan>, sentuh = false) => langkahKini({ ...asas, ...k }, sentuh)?.teks ?? "";
+const nombor = (k: Partial<Keadaan>) => langkahKini({ ...asas, ...k }, false)?.nombor;
+
+describe("langkah tutorial", () => {
+  it("penghantaran pertama dari berjalan hingga menutup manifest, nombor tidak pernah berundur", () => {
+    const jalan: [Partial<Keadaan>, RegExp][] = [
+      [{}, /W, A, S dan D/],
+      [{ bergerak: true }, /bulatan hijau/],
+      [{ meja: { diimbas: 0, dimuat: 0 } }, /Imbas/],
+      [{ meja: { diimbas: 1, dimuat: 0 } }, /Muat/],
+      [{ meja: { diimbas: 1, dimuat: 1 } }, /Bertolak/],
+      [{ phase: "delivering", tangan: true, kePintu: 90 }, /dalam bakul/],
+      [{ phase: "delivering", kePintu: 90 }, /untuk naik/],
+      [{ phase: "delivering", menunggang: true, keParkir: 80, kePintu: 90 }, /garisan jingga/],
+      [{ phase: "delivering", menunggang: true, keParkir: 9, kePintu: 18 }, /petak putih/],
+      [{ phase: "delivering", kePintu: 9 }, /mengambil parsel/],
+      [{ phase: "delivering", tangan: true, kePintu: 9 }, /bulatan kuning/],
+      [{ phase: "delivering", serahan: { cod: false, bukti: false, terima: true } }, /Ambil bukti/],
+      [{ phase: "delivering", serahan: { cod: false, bukti: true, terima: true } }, /Serahkan parsel/],
+      [{ phase: "returning" }, /menutup manifest/],
+      [{ phase: "complete", ringkasan: true }, /Manifest baharu/],
+    ];
+    let lepas = 0;
+    for (const [k, corak] of jalan) {
+      expect(teks(k)).toMatch(corak);
+      expect(nombor(k)).toBeGreaterThanOrEqual(lepas);
+      lepas = nombor(k) ?? 0;
+    }
+  });
+
+  it("peranti sentuh tidak pernah disuruh menekan papan kekunci atau tetikus", () => {
+    for (const k of [
+      {},
+      { bergerak: true },
+      { phase: "delivering", menunggang: true },
+      { phase: "delivering", menunggang: true, keParkir: 5 },
+      { phase: "delivering", tangan: true },
+      { phase: "delivering" },
+      { phase: "returning" },
+    ] as Partial<Keadaan>[])
+      expect(teks(k, true)).not.toMatch(/tekan E|\bW\b|tetikus/i);
+  });
+
+  it("COD dan penerima tiada mempunyai arahan sendiri; kenderaan lain disebut dengan namanya", () => {
+    expect(teks({ serahan: { cod: true, bukti: false, terima: true } })).toMatch(/baki/);
+    expect(teks({ serahan: { cod: false, bukti: false, terima: false } })).toMatch(/jiran/);
+    const van = teks({ phase: "delivering", tangan: true, kenderaan: "van" });
+    expect(van).toMatch(/dalam van/);
+    expect(van).not.toMatch(/basikal|bakul/);
+  });
+});
+
+describe("petua sekali sahaja", () => {
+  const s: Situasi = { ekspres: false, jenis: "basikal", tenagaRendah: false, elektrik: false, mampu: null };
+  it("diam sehingga relevan, dan tidak berulang", () => {
+    expect(petuaSeterusnya(s, [])).toBeNull();
+    const van = { ...s, jenis: "van" };
+    expect(petuaSeterusnya(van, [])?.id).toBe("van");
+    expect(petuaSeterusnya(van, ["van"])).toBeNull();
+  });
+  it("tenaga hampir habis didahulukan", () => {
+    const k = { ...s, ekspres: true, tenagaRendah: true, elektrik: true };
+    expect(petuaSeterusnya(k, [])).toMatchObject({ id: "tenaga", teks: expect.stringMatching(/Bateri/) });
+    expect(petuaSeterusnya(k, ["tenaga"])?.id).toBe("ekspres");
+  });
+});

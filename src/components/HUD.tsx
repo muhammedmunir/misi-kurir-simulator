@@ -20,6 +20,7 @@ import { saveNow } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
+import { Tutorial } from "@/tutorial/Tutorial";
 import { Scene } from "@/types/scene";
 import { isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
@@ -364,6 +365,7 @@ function SoloHUD() {
       </div>
 
       <div className="hud-notis">
+        {!showProfile && !tamat && <Tutorial />}
         <NotisSyif />
         {levelUpNotice && (
           <output className="notis" data-jenis="naik">

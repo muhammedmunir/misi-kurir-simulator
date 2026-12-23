@@ -6,6 +6,9 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Ditambah
 - Petak bertanda di hadapan gudang: petak kecil untuk basikal dan motosikal, petak besar untuk kereta, van dan lori.
+- Tutorial penghantaran pertama dalam 8 langkah untuk kurier baharu, boleh dilangkau dan diulang dari Tetapan.
+- Petua sekali sahaja apabila ciri baharu mula relevan: tenaga, van, lori, ekspres dan kenderaan yang mampu dibeli.
+- Pengedar menunjukkan beza laju, muatan dan parsel berbanding kenderaan semasa.
 
 ### Dibaiki
 - Kenderaan yang ditukar di Pengedar muncul di petak hadapan gudang, bukan di tengah simpang.
