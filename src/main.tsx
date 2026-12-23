@@ -29,19 +29,31 @@ class SkrinRalat extends Component<{ children: ReactNode }> {
     );
   }
 }
-/** Splash kekal sekurang-kurangnya sesaat supaya tidak berkelip; menu di bawahnya sudah boleh ditekan. */
-function tutupSplash() {
-  const splash = document.getElementById("mula");
-  if (!splash) return;
-  splash.removeAttribute("role");
-  splash.setAttribute("aria-hidden", "true");
-  window.setTimeout(
-    () => {
-      splash.dataset.siap = "";
-      window.setTimeout(() => splash.remove(), 500);
-    },
-    Math.max(0, 1200 - performance.now()),
-  );
+/** Skrin pembuka terpapar sekurang-kurangnya selama ini selepas gambarnya sampai, supaya ia tidak berkelip. */
+const LIHAT_MS = 900;
+/** Rangkaian perlahan: menu tidak menunggu gambar lebih lama daripada ini. */
+const TUNGGU_GAMBAR_MS = 3000;
+
+/** Menu sudah dipasang dan boleh ditekan di bawah skrin pembuka; papannya masuk apabila gambar pembuka pudar. */
+async function tutupPembuka() {
+  const pembuka = document.getElementById("mula");
+  if (!pembuka) return;
+  pembuka.removeAttribute("role");
+  pembuka.setAttribute("aria-hidden", "true");
+  const tunggu = (ms: number) => new Promise((siap) => window.setTimeout(siap, ms));
+  const gambar = pembuka.querySelector("img");
+  if (gambar && !gambar.complete)
+    await Promise.race([gambar.decode().catch(() => {}), tunggu(TUNGGU_GAMBAR_MS - performance.now())]);
+  const bar = document.getElementById("mula-bar");
+  if (bar) {
+    window.clearInterval((window as { __mulaBar?: number }).__mulaBar);
+    bar.style.transform = "none";
+  }
+  await tunggu(LIHAT_MS);
+  pembuka.dataset.siap = "";
+  delete document.documentElement.dataset.buka;
+  await tunggu(650);
+  pembuka.remove();
 }
 
 void resolveInitialCharacterSet().then(() => {
@@ -52,7 +64,7 @@ void resolveInitialCharacterSet().then(() => {
       </SkrinRalat>
     </StrictMode>,
   );
-  tutupSplash();
+  void tutupPembuka();
 });
 
 if (import.meta.env.DEV) {

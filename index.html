@@ -8,6 +8,16 @@
     <meta name="theme-color" content="#0e1f1b" />
     <meta name="description" content="Misi Kurir Simulator: simulasi kehidupan kurier penghantaran di Malaysia" />
     <title>Misi Kurir Simulator</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Misi Kurir Simulator" />
+    <meta property="og:title" content="Misi Kurir: simulator penghantaran bandar" />
+    <meta property="og:description" content="Hantar parsel, naik taraf kenderaan dan jelajah bandar Malaysia. Percuma, terus dalam pelayar." />
+    <meta property="og:url" content="%LAMAN%" />
+    <meta property="og:image" content="%LAMAN%aset/menu/kongsi.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Kurier menunggang kapcai di jalan basah waktu senja" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="%BASE_URL%manifest.json" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg" />
     <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png" />
@@ -18,39 +28,107 @@
       onload="this.media='all'"
       href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap"
     />
+    <!-- Huruf tajuk sahaja, didahulukan supaya "MISI KURIR" tidak bertukar bentuk semasa skrin pembuka. -->
+    <link
+      rel="preload"
+      as="style"
+      fetchpriority="high"
+      onload="this.onload=null;this.rel='stylesheet'"
+      href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700&text=MISI%20KURIR&display=swap"
+    />
     <style>
       * { margin: 0; box-sizing: border-box; }
       html, body, #root { height: 100%; overflow: hidden; background: #0e1f1b; }
+      /* Skrin pembuka: gambar, logo dan jarak sama tepat dengan menu (menu.css), jadi menu muncul di tempatnya. */
       .mula {
-        position: fixed; inset: 0; z-index: 3000; display: grid; place-content: center; justify-items: center;
-        gap: 18px; padding: 24px; color: #f2f1ec; text-align: center; pointer-events: none;
-        background: #0e1f1b; transition: opacity 450ms ease-out;
+        position: fixed; inset: 0; z-index: 3000; overflow: hidden; color: #f2f1ec; background: #0e1f1b;
+        font: 400 1rem/1.5 Barlow, system-ui, -apple-system, sans-serif; pointer-events: none;
+        transition: opacity 600ms ease-out;
+        padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+          max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 5vw, 72px), env(safe-area-inset-left));
       }
-      .mula[data-siap] { opacity: 0; }
-      .mula__bandar { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 62% 50%; opacity: .3; }
-      .mula strong { font: 700 clamp(44px, 9vw, 72px)/.95 "Barlow Semi Condensed", Barlow, system-ui, sans-serif; }
-      .mula p { font: 500 17px/1.4 Barlow, system-ui, sans-serif; }
-      .mula i {
-        width: min(300px, 70vw); height: 10px; border-radius: 2px;
-        background: repeating-linear-gradient(90deg, #f59e0b 0 18px, transparent 18px 36px) 0 50% / 36px 3px repeat-x #2b3331;
+      .mula[data-siap], .mula[data-siap] .mula__kaki { opacity: 0; }
+      .mula__seni { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: url("data:image/webp;base64,UklGRsIAAABXRUJQVlA4ILYAAACQBACdASoYAA4APt1apkyopSOiMAgBEBuJQBOmUDX/26ACJEBkj8C42rSWuJAA/ug+xKHfqxR7VtHFtjWEH1ntgthnyNwC0Tv1cAR7LzrpS435n+nZyONbW7V9TW1Lfa7kpcjTM5N7B3EpQqBdPuCffYt5CL5zJDf0lq0Iiedyizvj2CD+TKrYOwQNsJq1zoQiGIhUxR0y/7vxl+JmBrD6TG/NjltJ3JQYm4xqEbdg6QEiJw+AAA==") 72% 50% / cover; }
+      .mula__seni img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; }
+      .mula::before {
+        content: ""; position: absolute; inset: 0; z-index: -1;
+        background: linear-gradient(90deg, rgba(8, 20, 17, .86), rgba(8, 20, 17, .6) 34%, transparent 62%);
+      }
+      .mula__jenama { margin-top: clamp(0px, 7dvh, 72px); text-shadow: 0 1px 10px rgba(8, 20, 17, .7); }
+      .mula__jenama svg { width: 76px; height: 58.73px; }
+      .mula__jenama strong { display: block; margin: 8px 0 4px; font: 700 clamp(2.75rem, 6vw, 4.5rem)/.95 "Barlow Semi Condensed", Barlow, system-ui, sans-serif; }
+      .mula__jenama p { font-size: 1.125rem; }
+      .mula__kaki {
+        position: absolute; inset: auto 0 0; transition: opacity 250ms ease-out;
+        padding: 96px max(clamp(16px, 5vw, 72px), env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(clamp(16px, 5vw, 72px), env(safe-area-inset-left));
+        background: linear-gradient(transparent, rgba(8, 20, 17, .88) 45%);
+      }
+      .mula__jalan {
+        display: block; height: 10px; margin-top: 8px; overflow: hidden; border-radius: 2px;
+        background: repeating-linear-gradient(90deg, #f2f1ec 0 18px, transparent 18px 36px) 0 50% / 100% 2px no-repeat #2b3331;
+      }
+      .mula__jalan span { display: block; height: 100%; background: #f59e0b; transform: scaleX(.04); transform-origin: left; transition: transform 500ms ease-out; }
+      @media (max-aspect-ratio: 9 / 10) {
+        .mula { padding-inline: 16px; }
+        .mula::before { background: linear-gradient(rgba(8, 20, 17, .72), transparent 34%, transparent 46%, rgba(8, 20, 17, .8)); }
+        .mula__seni { background-image: url("data:image/webp;base64,UklGRp4AAABXRUJQVlA4IJIAAABwBACdASoOABkAPt1apkyopSOiMAgBEBuJZAC7MoADVPkRP26wUUxcTytUUAD+tV0kRkfj3fbBzyjUhRVYpaISYoCIMZv1U4K6DKEUYi3ZSjvdaEr7eYeF900Dxz7RgiRaqiGeblgnS5ZdrfUbFbd7ufAyo8k6dn9QqjLqXP0F64P/LmbTqkYqO2owdF2IeezQAA=="); background-position: 50%; }
+        .mula__seni img { object-position: 50%; }
+        .mula__jenama { margin-top: 0; }
+      }
+      @media (orientation: landscape) and (max-height: 500px) {
+        .mula { padding-block: 10px; }
+        .mula__jenama { display: flex; align-items: center; gap: 10px; margin-top: 0; }
+        .mula__jenama svg { width: 46px; height: 36px; }
+        .mula__jenama strong { margin: 0; font-size: 2rem; }
+        .mula__jenama p { display: none; }
+        .mula__kaki { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
       }
       @media (prefers-reduced-motion: no-preference) {
-        .mula i { animation: jalan .7s linear infinite; }
-        @keyframes jalan { to { background-position: 36px 50%; } }
+        .mula__seni img { animation: mula-tiba 1.8s cubic-bezier(.16, .8, .3, 1) both; }
+        @keyframes mula-tiba { from { transform: scale(1.06); } }
       }
-      @media (prefers-reduced-motion: reduce) { .mula { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { .mula, .mula__kaki, .mula__jalan span { transition: none; } }
     </style>
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      document.documentElement.dataset.buka = "";
+    </script>
     <div class="mula" id="mula" role="status">
-      <img class="mula__bandar" src="%BASE_URL%aset/menu/bandar.webp" alt="" width="1920" height="1080" fetchpriority="high" />
-      <img src="%BASE_URL%favicon.svg" alt="" width="112" height="112" />
-      <strong>MISI KURIR</strong>
-      <i aria-hidden="true"></i>
-      <p>Memuatkan permainan</p>
-      <noscript>Permainan ini memerlukan JavaScript. Hidupkan JavaScript dalam pelayar, kemudian muat semula.</noscript>
+      <picture class="mula__seni">
+        <source media="(max-aspect-ratio: 9/10)" srcset="%BASE_URL%aset/menu/utama-tegak.webp" />
+        <source media="(max-height: 500px)" srcset="%BASE_URL%aset/menu/utama-1280.webp" />
+        <img src="%BASE_URL%aset/menu/utama.webp" alt="" width="1920" height="1080" fetchpriority="high" />
+      </picture>
+      <div class="mula__jenama">
+        <svg viewBox="0 0 88 68" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" aria-hidden="true">
+          <path d="M25 18 54 5l28 13v31L54 63 25 49V18Zm0 0 29 14 28-14M54 32v31" />
+          <path stroke="#f59e0b" d="m40 12 28 13v13M2 28h15M7 39h10" />
+        </svg>
+        <strong>MISI KURIR</strong>
+        <p>Simulator penghantaran bandar</p>
+      </div>
+      <div class="mula__kaki">
+        <p>Memuatkan permainan</p>
+        <span class="mula__jalan" aria-hidden="true"><span id="mula-bar"></span></span>
+        <noscript>Permainan ini memerlukan JavaScript. Hidupkan JavaScript dalam pelayar, kemudian muat semula.</noscript>
+      </div>
     </div>
+    <script>
+      // Kemajuan sebenar: bahagian fail permulaan (kod, gaya, gambar) yang sudah sampai.
+      (function () {
+        var bar = document.getElementById("mula-bar");
+        var img = document.querySelector(".mula__seni img");
+        var fail = [].map.call(document.querySelectorAll("link[rel=modulepreload],link[rel=stylesheet][crossorigin],script[type=module][src]"), function (e) { return e.href || e.src; });
+        var id = setInterval(function () {
+          if (!document.getElementById("mula")) return clearInterval(id);
+          var tiba = fail.filter(function (u) { return performance.getEntriesByName(u).length; }).length + (img.complete ? 1 : 0);
+          bar.style.transform = "scaleX(" + Math.max(0.04, 0.95 * tiba / (fail.length + 1)) + ")";
+        }, 80);
+        window.__mulaBar = id;
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

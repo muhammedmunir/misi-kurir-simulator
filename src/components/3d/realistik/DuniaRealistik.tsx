@@ -1,7 +1,7 @@
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { maju, mulaMuat, siapMuat } from "@/store/muat";
-import { usePentas } from "@/store/pentas";
+import { JAM_PENTAS, usePentas } from "@/store/pentas";
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { dayPhase } from "@/world/daytime";
@@ -140,6 +140,7 @@ export function DuniaRealistik() {
     siap: false,
     bingkai: 0,
     minit: Number.NaN,
+    ayun: 0,
     mendung: 0,
     basah: 0,
     lampu: 0,
@@ -250,8 +251,13 @@ export function DuniaRealistik() {
     const k = keadaan;
     const dt = Math.min(delta, 0.1);
     k.masa += dt;
-    const { worldMinutes: minit, settings } = useGameStateStore.getState();
+    const { worldMinutes, settings } = useGameStateStore.getState();
     const { rainMode } = settings;
+    const pentas = usePentas.getState().aktif;
+    const minit = pentas ? JAM_PENTAS : worldMinutes;
+    // Dari menu ke permainan, matahari bergerak ke jam sebenar sepanjang ayunan kamera.
+    k.ayun = pentas ? 1 : settings.reducedMotion ? 0 : Math.max(0, k.ayun - dt / 1.9);
+    const langit = THREE.MathUtils.lerp(minit, JAM_PENTAS, THREE.MathUtils.smoothstep(k.ayun, 0, 1));
     // Masa yang melompat (simpanan dimuat, tidur) terus mengambil keadaan baharu.
     const lompat = !(Math.abs(minit - k.minit) < 30);
     k.minit = minit;
@@ -279,8 +285,8 @@ export function DuniaRealistik() {
     dunia.cuaca.kemas(p, dt);
     dunia.haiwan.kemas(dt, k.siap);
 
-    const suasana = suasanaPada(minit, k.mendung);
-    dunia.cahaya.kemas(suasana, minit, camera, p, k.lampu, k.masa);
+    const suasana = suasanaPada(langit, k.mendung);
+    dunia.cahaya.kemas(suasana, langit, camera, p, k.lampu, k.masa);
     dunia.cahaya.jauh.shadow.updateMatrices(dunia.cahaya.jauh);
     sunlightView.copy(dunia.cahaya.jauh.shadow.getFrustum());
     if (k.masa - k.tanda > 0.5) {
