@@ -16,12 +16,13 @@ export function capai(
   titik: THREE.Vector3,
   rx = -1.45,
   rz = sisi * 0.32,
+  arah?: THREE.Quaternion,
 ) {
   const t = w.tulang;
   const siku = t[`elbow${sisi}`];
   const tangan = t[`wrist${sisi}`];
   akar.localToWorld(kutub.set(sisi * 0.62, 0.55, -0.35));
   solveTwoBoneIK(t[`shoulder${sisi}`], siku, tangan, titik, kutub);
-  akar.getWorldQuaternion(q).multiply(tapak.setFromEuler(sudut.set(rx, 0, rz)));
+  akar.getWorldQuaternion(q).multiply(arah ?? tapak.setFromEuler(sudut.set(rx, 0, rz)));
   tangan.quaternion.copy(siku.getWorldQuaternion(qi).invert().multiply(q));
 }

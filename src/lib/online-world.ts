@@ -1,8 +1,7 @@
 import { mergePool } from "@/bersama/online-parcel";
 import { careerForMinutes } from "@/career/missions";
-import { MOTOR_START } from "@/components/3d/player/constants";
+import { mulaOnline } from "@/components/3d/player/new-game-start";
 import { getWorldState, restoreWorld } from "@/components/3d/player/world-state";
-import { ONLINE_SPAWN } from "@/online/presence";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -12,6 +11,7 @@ import { newGameVehicles } from "@/vehicles/garage";
 import { create } from "zustand";
 import { createSession } from "./delivery-system";
 import { cancelOnlineAction, sendOnlineAct, useOnline } from "./online-client";
+import { onlineIdentity } from "./online-identity";
 import { minitBersama } from "./online-jam";
 import { remoteTracks, remoteView } from "./online-remotes";
 
@@ -48,7 +48,8 @@ export function enterOnlineWorld(vehicleId: string, name = "Pemain online", look
     session: mergePool(createSession(), useOnline.getState().pool, Date.now()),
     nextCustomer: undefined,
   });
-  restoreWorld({ pos: ONLINE_SPAWN, onFoot: true, motor: { ...MOTOR_START, heading: 0 } });
+  const { playerId } = onlineIdentity();
+  restoreWorld(mulaOnline(useOnline.getState().players.findIndex((p) => p.id === playerId)));
   return true;
 }
 

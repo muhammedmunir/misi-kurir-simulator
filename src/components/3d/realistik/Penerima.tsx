@@ -7,6 +7,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { PEGANG, PEMEGANG_BAKUL, sackSize, tapakTangan } from "../parcel-pose";
 import { parselDiTangan, skalaParsel } from "../player/muatan";
 import { playerMutable } from "../player/state";
 import { surfaceLift } from "../surface-lift";
@@ -30,6 +31,7 @@ const JARAK_SERAH = 1.08;
 const v = new THREE.Vector3();
 const q = new THREE.Quaternion();
 const qi = new THREE.Quaternion();
+const tapak = new THREE.Quaternion();
 const PUSING = new THREE.Quaternion(0, 1, 0, 0);
 const wang = new THREE.BoxGeometry(0.155, 0.003, 0.069).translate(0, -0.105, 0.03);
 const bahanWang = new THREE.MeshStandardMaterial({ color: 0x5b8f6a, roughness: 0.8 });
@@ -71,6 +73,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
     punya: false,
     bil: 0,
     skala: 1,
+    pegang: { bakul: false, x: 0.21, y: -0.13 },
     terbalik: false,
   });
   useEffect(() => {
@@ -116,6 +119,11 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
           kotak.current.add(salinan);
         }
         k.skala = skalaParsel();
+        const bakul = guni && sackSize(bil);
+        if (bakul && k.skala < 1) k.skala *= 0.58 / bakul.width;
+        k.pegang = bakul
+          ? { bakul: true, x: bakul.width * PEMEGANG_BAKUL.x, y: bakul.height * PEMEGANG_BAKUL.y }
+          : { bakul: false, x: 0.21, y: -0.13 };
         k.punya = true;
         k.terbalik = Math.abs(q.setFromRotationMatrix(k.mula).dot(g.getWorldQuaternion(qi))) < 0.7;
       }
@@ -197,12 +205,17 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction }: Prop) 
       kk.visible = k.tampak > 0.5;
       kk.updateMatrixWorld(true);
       const arahKotak = g.worldToLocal(kk.position.clone());
+      const p = k.pegang.bakul ? PEGANG.bakul : PEGANG.kotak;
       for (const sisi of [1, -1] as const) {
         const titik = g.localToWorld(
-          v.set(arahKotak.x + sisi * (0.21 * k.skala + 0.028), arahKotak.y - 0.055 * k.skala, arahKotak.z - 0.05),
+          v.set(
+            arahKotak.x + sisi * (k.pegang.x * k.skala + p.luar),
+            arahKotak.y + k.pegang.y * k.skala - p.bawah,
+            arahKotak.z - p.belakang,
+          ),
         );
-        capai(w, g, sisi, titik);
-        w.genggam[sisi === 1 ? 0 : 1] = 0.3;
+        capai(w, g, sisi, titik, undefined, undefined, tapakTangan(sisi, p.naik, p.masuk, tapak));
+        w.genggam[sisi === 1 ? 0 : 1] = p.genggam;
       }
       kanan = true;
     } else if (cash && jumpa) {

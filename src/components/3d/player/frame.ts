@@ -20,6 +20,7 @@ import { rideFit } from "../ride-fit";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
+import { aksi, stepAksiStesen } from "./aksi-stesen";
 import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
 import { stepFoot } from "./foot";
 import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
@@ -158,6 +159,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
   }
 
   // Panel profil terbuka: hentikan input dan pergerakan.
+  const beraksi = stepAksiStesen(dt, group.rotation.y);
   if (isProfileOpen() || useFuelStation.getState().station || useCharging.getState().station) {
     freezeInput();
     s.vel = stopped;
@@ -166,7 +168,11 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     s.motorSteer = 0;
     s.motorLean = 0;
     s.lastThrottle = 0;
-    group.position.copy(s.pos);
+    group.position.copy(beraksi ? aksi.pos : s.pos);
+    if (beraksi) {
+      s.footSpeed = aksi.laju;
+      group.rotation.y = pusingKe(group.rotation.y, aksi.arah, dt);
+    }
     group.visible = s.onFoot;
     // Pentas menu memindahkan kurier dan kenderaan sementara simulasi beku.
     if (motorGroup) {

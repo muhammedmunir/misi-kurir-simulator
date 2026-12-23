@@ -5,6 +5,7 @@ import { ChargeStationMeshes } from "./ChargeStationMeshes";
 import { CityRoads } from "./CityRoads";
 import { FactoryWorkers } from "./FactoryWorkers";
 import { FuelStationMeshes } from "./FuelStationMeshes";
+import { HosStesen } from "./HosStesen";
 import { OutdoorMotion } from "./OutdoorMotion";
 import { WorldEdges } from "./WorldEdges";
 import { RUPA_BAHARU } from "./rupa";
@@ -59,6 +60,7 @@ export function WorldEnvironment() {
       <Buildings />
       <OutdoorMotion />
       <FactoryWorkers />
+      <HosStesen />
       {!RUPA_BAHARU && <FuelStationMeshes />}
       {!RUPA_BAHARU && <ChargeStationMeshes />}
     </group>

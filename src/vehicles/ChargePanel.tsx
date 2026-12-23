@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { stopCharging, useCharging } from "./charge-session";
 import { CHARGE_RATE, chargeSeconds, swapCost } from "./charging";
 import { activeVehicleOf } from "./garage";
+import { useIsian } from "./isian";
 import { chargeCost } from "./scooter-economy";
 
 export function ChargePanel() {
@@ -11,6 +12,7 @@ export function ChargePanel() {
   const charging = useCharging((s) => s.charging);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const money = useGameStateStore((s) => s.player?.money ?? 0);
+  const belum = useIsian((s) => s.belum);
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!station) return;
@@ -27,6 +29,7 @@ export function ChargePanel() {
   const swap = station.kind === "tukar";
   const title = swap ? "Stesen tukar bateri" : "Stesen cas";
   const percent = capacity > 0 ? Math.floor((100 * fuel) / capacity) : 0;
+  const kelihatan = capacity > 0 ? Math.floor((100 * Math.max(0, fuel - belum)) / capacity) : 0;
   const seconds = full ? 0 : Math.ceil(chargeSeconds(fuel, capacity, CHARGE_RATE.stesen));
   const cost = swap ? swapCost(fuel, capacity) : chargeCost(fuel, capacity);
   const denied = !full && (swap ? money < cost : money <= 0);
@@ -49,7 +52,7 @@ export function ChargePanel() {
             Bateri
           </span>
           <span className="wh-meter__value" aria-hidden="true">
-            {percent}%
+            {kelihatan}%
           </span>
         </div>
         <div
@@ -61,7 +64,7 @@ export function ChargePanel() {
           aria-valuenow={percent}
           aria-valuetext={`${percent} peratus`}
         >
-          <div className="wh-meter__fill" style={{ width: `${percent}%` }} aria-hidden="true" />
+          <div className="wh-meter__fill" style={{ width: `${kelihatan}%` }} aria-hidden="true" />
         </div>
         <p className="wh-panel__note">
           {full

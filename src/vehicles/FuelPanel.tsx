@@ -6,6 +6,7 @@ import { PETROL_PRICE_PER_L, modelOf } from "./catalog";
 import { type FuelChoice, type FuelQuote, fuelQuote, refillCost } from "./energy";
 import { stationWithin, useFuelStation } from "./fuel-stations";
 import { activeVehicleOf } from "./garage";
+import { useIsian } from "./isian";
 
 const QUICK_AMOUNTS = [10, 20] as const;
 
@@ -19,6 +20,7 @@ export function FuelPanel() {
   const station = useFuelStation((s) => s.station);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const money = useGameStateStore((s) => s.player?.money ?? 0);
+  const belum = useIsian((s) => s.belum);
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!station) return;
@@ -40,7 +42,9 @@ export function FuelPanel() {
   const quick = { 10: quote(10), 20: quote(20) };
   const full = quote("penuh");
   const litresNow = Number(fuel.toFixed(1));
-  const percent = capacity > 0 ? Math.min(100, Math.max(0, (fuel / capacity) * 100)) : 0;
+  // Bar dan angka naik bersama minyak yang mengalir; pembaca skrin diberi jumlah akhir terus.
+  const kelihatan = Math.max(0, fuel - belum);
+  const percent = capacity > 0 ? Math.min(100, (kelihatan / capacity) * 100) : 0;
   const buy = (choice: FuelChoice) => {
     const world = getWorldState();
     if (!world.onFoot || stationWithin(world.motor) !== station) return;
@@ -80,7 +84,7 @@ export function FuelPanel() {
                   Tangki
                 </span>
                 <span className="wh-meter__value" aria-hidden="true">
-                  {litresNow.toFixed(1)} / {capacity} L
+                  {kelihatan.toFixed(1)} / {capacity} L
                 </span>
               </div>
               <div

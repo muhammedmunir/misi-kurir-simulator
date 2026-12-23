@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type * as THREE from "three";
 import type { CharacterGLB } from "../CharacterGLB";
 import type { Clip } from "../character-style";
+import { aksi } from "../player/aksi-stesen";
 import { playerMutable } from "../player/state";
 import { surfaceLift } from "../surface-lift";
 import { sediaTopi } from "./barang-watak";
@@ -89,7 +90,8 @@ export default function WatakKurier(p: Prop) {
     w.kananBebas = memanggil;
     if (root.current) p.afterAnimate?.(root.current, dt);
     const pegang = pandu || bawa || !!playerMutable.transition;
-    w.siapkanTangan(pegang, pegang && !memanggil);
+    const alat = !!p.pickClip && !pandu && !getOpacity && aksi.pegang;
+    w.siapkanTangan(pegang || (alat && aksi.alat?.jenis === "bateri"), (pegang && !memanggil) || alat);
   });
   return (
     <group ref={root} name={`character-${p.model}`} userData={{ characterModel: p.model, watak: w }}>

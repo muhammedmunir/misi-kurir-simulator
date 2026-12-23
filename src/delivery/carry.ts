@@ -38,7 +38,7 @@ export function stowCarry(s: DeliverySession, now: number): DeliverySession {
   return {
     ...s,
     carry: [],
-    interactionMessage: n >= SACK_FROM ? "Guni parsel diikat pada motor" : "Parsel diletak dalam motor",
+    interactionMessage: n >= SACK_FROM ? "Bakul parsel diletak dalam motor" : "Parsel diletak dalam motor",
     interactionMessageTime: now,
   };
 }

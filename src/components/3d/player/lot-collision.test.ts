@@ -1,6 +1,6 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { LANE_OFFSET } from "@/lib/npc-traffic";
-import { ONLINE_SPAWN } from "@/online/presence";
+import { ONLINE_SPAWN, SPAWN_RADIUS } from "@/online/presence";
 import { useGameStateStore } from "@/store/gamestate";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { createPedestrians, stepPedestrians } from "@/world/pedestrians";
@@ -12,7 +12,7 @@ import { resolveCircle, worldColliders } from "../world-collision";
 import { COLLIDERS } from "./colliders";
 import { MOTOR_START } from "./constants";
 import { stepFoot } from "./foot";
-import { SOLO_START } from "./new-game-start";
+import { SOLO_START, mulaOnline } from "./new-game-start";
 import { stepVehicle } from "./vehicle";
 import { getWorldState, restoreWorld } from "./world-state";
 
@@ -69,7 +69,10 @@ it("bukaan pagar, padang dan petak kosong boleh dilalui", () => {
   }
 });
 it("mula solo, online, pintu, dok dan koridor kurier lapang", () => {
-  for (const p of [SOLO_START.pos, ONLINE_SPAWN, MOTOR_START, SOLO_START.motor])
+  const online = Array.from({ length: 8 }, (_, i) => mulaOnline(i).pos);
+  for (const p of online) expect(Math.hypot(p.x - ONLINE_SPAWN.x, p.z - ONLINE_SPAWN.z)).toBeLessThan(SPAWN_RADIUS);
+  expect(new Set(online.map((p) => `${p.x},${p.z}`)).size).toBe(8);
+  for (const p of [SOLO_START.pos, ONLINE_SPAWN, MOTOR_START, SOLO_START.motor, ...online])
     expect(resolveCircle(p, 0.7, COLLIDERS).hit).toBe(false);
   for (const { id, position, lot, type } of [...DELIVERY_ZONES, ...INDUSTRIAL_ZONES]) {
     expect(resolveCircle(position, 0.35, COLLIDERS).hit, id).toBe(false);
