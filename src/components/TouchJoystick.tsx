@@ -2,6 +2,7 @@ import { inHand } from "@/delivery/carry";
 import type { ButtonInfo } from "@/lib/interact-button";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
+import { useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
@@ -43,7 +44,8 @@ function TouchControls() {
   const deliveryPaused = useDeliveryStore((s) => !!(s.session.panelOpen || s.session.handover || s.handoverPreview));
 
   const carrying = useDeliveryStore((s) => inHand(s.session).length > 0);
-  const paused = deliveryPaused || fuelOpen || chargeOpen;
+  const tempatBuka = useTempat((s) => s.buka !== null);
+  const paused = deliveryPaused || fuelOpen || chargeOpen || tempatBuka;
 
   const stopRun = useCallback(() => {
     runPointer.current = null;

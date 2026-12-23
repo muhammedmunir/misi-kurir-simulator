@@ -3,6 +3,7 @@ import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
 import { useOnlineWorld } from "@/lib/online-world";
 import { isProfileOpen } from "@/lib/profile-panel";
+import { LABEL_TEMPAT, tempatDi, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf, namaKenderaan } from "@/vehicles/catalog";
@@ -10,6 +11,7 @@ import { useCharging } from "@/vehicles/charge-session";
 import { chargeStationAt } from "@/vehicles/charge-stations";
 import { pumpFor, useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
+import { useMuat } from "@/warehouse/muat-gudang";
 import { useCharacterSet } from "../character-style";
 /**
  * Interaksi satu butang (Pelan 039).
@@ -36,6 +38,7 @@ function interactPaused(): boolean {
     isProfileOpen() ||
     useFuelStation.getState().station ||
     useCharging.getState().station ||
+    useTempat.getState().buka ||
     handoverPreview ||
     session.panelOpen ||
     session.handover ||
@@ -66,12 +69,20 @@ function availableCharger() {
   return chargeStationAt(playerMutable.motor);
 }
 
+const tempatDiSini = () =>
+  playerMutable.onFoot ? tempatDi(playerMutable.pos, useOnlineWorld.getState().active) : undefined;
+
+/** Kenderaan tidak boleh dipandu selagi pekerja gudang masih memasukkan barang. */
+const tungguPekerja = () => useMuat.getState().memuat && playerMutable.onFoot && dekatKenderaan();
+
 const minitDunia = () => useGameStateStore.getState().worldMinutes;
 
 /** Keadaan butang tindakan untuk HUD: label dan sama ada butang boleh ditekan. */
 export function readActionButton(): ButtonInfo {
   if (interactPaused()) return { label: "Tunggu...", enabled: false };
+  if (tungguPekerja()) return { label: "Pekerja memuat", enabled: false };
   const session = useDeliveryStore.getState().session;
+  const tempat = tempatDiSini();
   return getActionButton(
     getInteractButtonInfo(
       session,
@@ -86,6 +97,7 @@ export function readActionButton(): ButtonInfo {
     {
       onFoot: playerMutable.onFoot,
       nearMotor: playerMutable.onFoot && dekatKenderaan(),
+      atTempat: tempat && LABEL_TEMPAT[tempat.jenis],
       atPump: !useOnlineWorld.getState().active && !!availablePump(),
       atCharger: useOnlineWorld.getState().active ? undefined : availableCharger()?.kind,
       vehicle: vehicleLabel(),
@@ -101,8 +113,15 @@ export function readActionButton(): ButtonInfo {
  * delivery result does not consume the press, mount/dismount the motor.
  */
 export function performInteract(): void {
-  if (interactPaused()) return;
+  if (interactPaused() || tungguPekerja()) return;
   const now = Date.now();
+  // Tanpa barang di tangan tiada serahan di pintu ini, jadi tempat itu terus dibuka.
+  const tempat = tempatDiSini();
+  if (tempat && !dekatKenderaan() && inHand(useDeliveryStore.getState().session).length === 0) {
+    flushVehicleDistance();
+    useTempat.setState((s) => ({ buka: tempat, tuju: s.tuju?.jenis === tempat.jenis ? null : s.tuju }));
+    return;
+  }
   const { result } = useDeliveryStore.getState().interact(now, {
     onFoot: playerMutable.onFoot,
     vehicle: vehicleLabel(),

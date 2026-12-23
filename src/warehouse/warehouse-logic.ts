@@ -12,7 +12,7 @@ import { type Jantina, jantinaPenerima } from "@/world/premises";
 const LARGEST_PACKET_VOLUME = 6;
 const LARGEST_PACKET_WEIGHT = 5;
 /** Langka maksimum parsel gudang dalam satu kumpulan (kereta besar). */
-const CAR_MAX_BATCH = 10;
+const CAR_MAX_BATCH = 16;
 /** Kumpulan lalai gudang; sama dengan `INBOUND_BATCH` di delivery-system (tiada import balikan). */
 const DEFAULT_BATCH = 5;
 
@@ -43,7 +43,7 @@ export const WAREHOUSE = {
  *
  * Bukan kereta → `INBOUND_BATCH` (5): ekonomi sedia ada tidak berubah.
  * Kereta → kes terburuk setiap paket (6 L, 5 kg) tetap muat:
- * `min(10, floor(min(maxVolume / 6, maxWeight / 5)))` → Hatchback 8, Sedan 10.
+ * `min(16, floor(min(maxVolume / 6, maxWeight / 5)))` → Hatchback 8, Sedan 10; lebih selepas naik taraf di bengkel.
  */
 export function inboundBatchFor(model?: VehicleModel): number {
   if (!model || model.kind !== "kereta") return DEFAULT_BATCH;
@@ -61,6 +61,7 @@ export function generateInbound(
   deps: Deps,
   now: number,
   reputation = 0,
+  peluangEkspres = 0.2,
 ): { packets: Packet[]; targets: Record<string, string> } {
   const packets: Packet[] = [];
   const targets: Record<string, string> = {};
@@ -87,7 +88,7 @@ export function generateInbound(
       codAmount,
       now,
     });
-    if (reputation >= EXPRESS_MIN_REPUTATION && deps.rng() < 0.2) p.priority = "express";
+    if (reputation >= EXPRESS_MIN_REPUTATION && deps.rng() < peluangEkspres) p.priority = "express";
     packets.push(p);
     targets[p.id] = dest.id;
   }

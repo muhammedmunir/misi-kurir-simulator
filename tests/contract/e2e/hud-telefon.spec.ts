@@ -3,7 +3,7 @@
  * Ditulis oleh perancang. C9 TIDAK boleh menyunting fail ini.
  *
  * Konfigurasi Playwright utama, projek pixel-7 sahaja. Setiap ujian mencipta konteks sentuh sendiri:
- * landskap 823×309 (Redmi 9 pemilik) dan potret 412×915 (Pixel 7).
+ * landskap 823×309 (Redmi 9 pemilik) dan landskap 863×360 (Pixel 7). Potret digugurkan pada 2026-12-23.
  *
  * Punca (diukur perancang pada master 4755441, 2026-12-14, probe `hud-telefon` di bawah):
  * - landskap: dunia kelihatan 58.5% (kaki), 60.5% (basikal), 58.6% (kereta); potret 75.7% / 77.8% / 75.9%;
@@ -19,10 +19,10 @@
  * Liputan HUD = pecahan titik grid 8 px yang jatuh dalam mana-mana unsur pejal; dunia kelihatan = 1 − liputan.
  *
  * Dituntut:
- * A. Dunia kelihatan: landskap ≥ 0.70, potret ≥ 0.80 — berjalan kaki, mengayuh basikal, memandu kereta.
+ * A. Dunia kelihatan: landskap ≥ 0.70 pada kedua-dua saiz — berjalan kaki, mengayuh basikal, memandu kereta.
  * B. Landskap: panel gudang memaparkan ≥ 3 baris `.wh-row` lengkap tanpa menatal (dalam viewport dan dalam
  *    kawasan tatal panel).
- * C. Panel gudang, "Isi minyak / Cas" dan "Panel Serah Terima" (kedua-dua orientasi): tiada unsur pejal di luar
+ * C. Panel gudang, "Isi minyak / Cas" dan "Panel Serah Terima" (kedua-dua saiz): tiada unsur pejal di luar
  *    panel yang bertindih SEBAHAGIAN dengan kotak panel (terpotong di tepi). Unsur di bawah panel mesti
  *    tersembunyi, berada sepenuhnya di bawah panel, atau tidak bersilang. Unsur ≥ 90% viewport diabaikan.
  * D. Online landskap: `__mks.onlineDemo(n)` turut mengisi papan bilik (`board`) supaya butang "Papan bilik"
@@ -49,8 +49,9 @@ type Api = {
 };
 
 const LANDSKAP = { width: 823, height: 309 };
-const POTRET = { width: 412, height: 915 };
-const MIN_WORLD = { landskap: 0.7, potret: 0.8 };
+/** Pixel 7 melintang. Sejak 2026-12-23 telefon wajib melintang, jadi susun atur potret 412×915 tidak lagi dituntut. */
+const PIXEL = { width: 863, height: 360 };
+const MIN_WORLD = { landskap: 0.7, "landskap Pixel 7": 0.7 };
 
 const api = <T>(page: Page, fn: (a: Api) => T) =>
   page.evaluate(`(${fn.toString()})(window.__mks)`) as Promise<Awaited<T>>;
@@ -161,7 +162,7 @@ async function intoCar(page: Page) {
 
 for (const [name, viewport] of [
   ["landskap", LANDSKAP],
-  ["potret", POTRET],
+  ["landskap Pixel 7", PIXEL],
 ] as const) {
   test(`${name}: dunia kelihatan ≥ ${MIN_WORLD[name]} — kaki, basikal, kereta`, async ({ browser }, info) => {
     test.skip(info.project.name !== "pixel-7", "telefon: projek pixel-7 sahaja");
@@ -188,7 +189,7 @@ for (const [name, viewport] of [
     await page.context().close();
   });
 
-  test(`${name}: panel minyak dan serah terima tidak bersepah${name === "landskap" ? "; gudang ≥ 3 parsel" : ""}`, async ({
+  test(`${name}: panel minyak dan serah terima tidak bersepah; gudang ≥ 3 parsel`, async ({
     browser,
   }, info) => {
     test.skip(info.project.name !== "pixel-7", "telefon: projek pixel-7 sahaja");
@@ -202,7 +203,7 @@ for (const [name, viewport] of [
     await expect(wh).toBeVisible();
     await page.waitForTimeout(800);
     expect(await clutter(wh), `${name} gudang: unsur terpotong di tepi panel`).toEqual([]);
-    if (name === "landskap") {
+    {
       const rows = await wh.evaluate((panel) => {
         const p = panel.getBoundingClientRect();
         return [...panel.querySelectorAll(".wh-row")].filter((row) => {

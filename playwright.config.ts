@@ -15,6 +15,21 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   use: {
     baseURL: "http://localhost:5180",
+    // Kad tutorial kurier baharu diuji berasingan dalam tests/e2e/tutorial.spec.ts.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: "http://localhost:5180",
+          localStorage: [
+            {
+              name: "mks-tutorial",
+              value: JSON.stringify({ selesai: true, petua: ["tenaga", "van", "lori", "ekspres", "beli", "naik", "servis", "gudang"] }),
+            },
+          ],
+        },
+      ],
+    },
     trace: "on-first-retry",
   },
   webServer: {
@@ -30,7 +45,8 @@ export default defineConfig({
     },
     {
       name: "pixel-7",
-      use: { ...devices["Pixel 7"], launchOptions },
+      // Telefon dimainkan secara melintang; skrin menegak diuji dalam tests/e2e/melintang.spec.ts.
+      use: { ...devices["Pixel 7 landscape"], launchOptions },
     },
   ],
 });

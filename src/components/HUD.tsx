@@ -14,12 +14,15 @@ import { useOnline } from "@/lib/online-client";
 import { returnToOnlineLobby, useOnlineWorld } from "@/lib/online-world";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
+import { useTamat } from "@/malam/tamat";
+import { useTempat } from "@/malam/tempat";
 import { ButangPeta } from "@/navigation/PetaPenuh";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
+import { Tutorial } from "@/tutorial/Tutorial";
 import { Scene } from "@/types/scene";
 import { isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
@@ -27,12 +30,12 @@ import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
-import { TEKS_TUTUP, syif } from "@/world/waktu-kerja";
+import { MINIT_SYIF, TEKS_TUTUP, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
 import { Ikon } from "./Ikon";
 import { shouldShowTouchControls } from "./TouchJoystick";
-import { ButangTamat, CipSyif, NotisSyif, TamatKerja } from "./WaktuKerja";
+import { CipSyif, NotisSyif, TamatKerja } from "./WaktuKerja";
 import { staminaHint } from "./stamina-hint";
 import "./hud.css";
 
@@ -76,6 +79,7 @@ function gesaan(): ButtonInfo | null {
 function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const session = useDeliveryStore((s) => s.session);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
+  const online = useOnlineWorld((s) => s.active);
   const energy = vehicle && modelOf(vehicle.id)?.energy;
   const kind = vehicle && modelOf(vehicle.id)?.kind;
   const fuelPercent =
@@ -90,7 +94,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const vehicleLabel = namaKenderaan(vehicle?.id);
   const hasPacket = pending.length > 0 || session.phase === "loading";
   // Dilanggan sebagai syif, bukan minit, supaya HUD tidak dilukis semula setiap setengah saat.
-  const waktu = useGameStateStore((s) => (syif(s.worldMinutes) === "malam" ? 0 : undefined));
+  const kini = useGameStateStore((s) => syif(s.worldMinutes));
+  const waktu = MINIT_SYIF[kini];
+  const rehat = kini === "malam" && !kenderaanMalam(kind);
   const pulang = perluPulang(session, waktu);
   const nextPacket = nextPending(session, waktu);
   const targetZone = nextTargetZone(session, waktu);
@@ -203,10 +209,14 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                         : `${pending.length} parsel untuk dihantar`
                       : session.phase === "returning"
                         ? "Semua parsel selesai"
-                        : "Ambil parsel di gudang"}
+                        : rehat
+                          ? "Waktu rehat"
+                          : "Ambil parsel di gudang"}
             </span>
           </p>
-          {pulang && <p>Alamat sudah tutup. Bawa balik parsel ke gudang, atau hantar selepas 8 pagi.</p>}
+          {pulang && (
+            <p className="hud-bottom__pulang">Alamat sudah tutup. Bawa balik parsel ke gudang sebelum 9 malam.</p>
+          )}
           {nextPacket && targetZone && (
             <>
               <p>
@@ -226,9 +236,13 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             <p className="hud-bottom__petunjuk">
               {session.phase === "returning"
                 ? "Pulang ke gudang dan tutup manifest di meja isihan"
-                : touch
-                  ? "Masuk gudang, ketik butang tindakan di meja isihan"
-                  : "Masuk gudang, tekan E di meja isihan"}
+                : rehat
+                  ? online
+                    ? "Singgah di gerai sementara menunggu pagi"
+                    : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
+                  : touch
+                    ? "Masuk gudang, ketik butang tindakan di meja isihan"
+                    : "Masuk gudang, tekan E di meja isihan"}
             </p>
           )}
         </div>
@@ -247,14 +261,15 @@ function SoloHUD() {
   const panelOpen = useDeliveryStore((s) => s.session.panelOpen);
   const fuelOpen = useFuelStation((s) => s.station !== null);
   const chargeOpen = useCharging((s) => s.station !== null);
-  const otherPanelOpen = panelOpen || fuelOpen || chargeOpen || !!session.handover;
+  const ringkasan = useTamat((s) => s.ringkasan !== null);
+  const tempatBuka = useTempat((s) => s.buka !== null);
+  const otherPanelOpen = panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const interactionMessage = session.interactionMessage && sebutKenderaan(session.interactionMessage, kenderaan);
   const completeMessage = session.completeMessage;
 
   const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; time: number } | null>(null);
   const [showProfile, setShowProfile] = useState(false);
-  const [tamat, setTamat] = useState(false);
 
   // Detect level up via a reactive subscription (immediate, not interval-delayed).
   // The first time a player appears (e.g. after a save load) only records the
@@ -364,6 +379,7 @@ function SoloHUD() {
       </div>
 
       <div className="hud-notis">
+        {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
         <NotisSyif />
         {levelUpNotice && (
           <output className="notis" data-jenis="naik">
@@ -387,10 +403,9 @@ function SoloHUD() {
           (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
             <output className="notis">{interactionMessage}</output>
           )}
-        {!tamat && !lain && <ButangTamat onBuka={() => setTamat(true)} />}
       </div>
       <Promotion />
-      <TamatKerja buka={tamat && !lain} setBuka={setTamat} />
+      <TamatKerja halang={lain} />
       <HudBawah panelTerbuka={otherPanelOpen || showProfile} />
 
       <HandoverPanel />

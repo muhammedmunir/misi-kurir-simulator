@@ -6,6 +6,7 @@
  * tenaga, dan memaklumkan notis langgar. Notis tenaga rendah diproses oleh
  * `flushVehicleDistance` (dipanggil daripada stor, bukan di sini).
  */
+import { faktorServis } from "@/bengkel/naik-taraf";
 import { liveTrafficRects } from "@/lib/npc-traffic";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -72,7 +73,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
         speedFactor:
           (model.topSpeed / MOTOR_PHYS.maxSpeed) *
           energySpeedFactor(model, consumeEnergy(model, vehicle.fuel, s.vehicleMetres), vehicle.specs.fuelCapacity),
-        accelFactor: vehicle.specs.acceleration / SCOOTER_BASE_ACCEL,
+        accelFactor: (vehicle.specs.acceleration / SCOOTER_BASE_ACCEL) * faktorServis(vehicle.condition),
         chassis: model?.kind === "van" || model?.kind === "lori" ? model.kind : carLike ? "kereta" : "motor",
       },
   );

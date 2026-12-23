@@ -14,6 +14,9 @@ export function minitPelayan(ms: number): number {
   return saat < SIANG ? BUKA + saat : (TUTUP + (saat - SIANG) * LAJU_MALAM) % MINIT_SEHARI;
 }
 
+/** Bilangan kali 21:00 sudah berlalu; bertambah satu apabila waktu kerja tamat. */
+export const hariTamat = (ms: number): number => Math.floor((ms / 1000 - SIANG) / PUSINGAN);
+
 export type JamBilik = { pelayan: number; lokal: number };
 
 /** `lokal` ialah jam berterusan peranti; mengubah jam komputer semasa bermain tidak memberi kesan. */

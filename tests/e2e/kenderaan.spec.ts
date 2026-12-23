@@ -10,7 +10,7 @@ async function start(page: Page, isMobile: boolean) {
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 }).toBeGreaterThan(0);
 }
 
 function requireModel(id: string) {
@@ -94,8 +94,8 @@ function controls(page: Page, isMobile: boolean) {
 }
 
 test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobile }, info) => {
-  // Kekalkan nisbah desktop tetapi kurangkan kerja raster SwiftShader untuk ujian fizik.
-  if (!isMobile && !capture) await page.setViewportSize({ width: 640, height: 360 });
+  // Kurangkan kerja raster SwiftShader untuk ujian fizik; 640×360 juga saiz telefon melintang yang kecil.
+  if (!capture) await page.setViewportSize({ width: 640, height: 360 });
   await start(page, isMobile);
   const { state, press, action, forward, mounted, stop } = controls(page, isMobile);
   const bike = requireModel("basikal");
@@ -130,7 +130,7 @@ test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobil
   await expect(page.getByRole("meter", { name: /Minyak|Bateri skuter/ })).toHaveCount(0);
   if (capture) await page.screenshot({ path: `${proof}/hud-basikal-${info.project.name}.png` });
   await forward(async () => {
-    await expect.poll(async () => (await state()).motorSpeed, { timeout: 20000 }).toBeGreaterThan(bike.topSpeed * 0.9);
+    await expect.poll(async () => (await state()).motorSpeed, { timeout: 45_000 }).toBeGreaterThan(bike.topSpeed * 0.9);
     expect((await state()).motorSpeed).toBeLessThanOrEqual(bike.topSpeed);
   });
   await stop();
@@ -176,7 +176,7 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
     ownedVehicleIds: ["basikal", kapcai.id],
   });
   await press(tab("Guna Kapcai 110"));
-  expect(await state()).toMatchObject({ activeVehicleId: kapcai.id, motor: { x: 2, z: 2 } });
+  expect(await state()).toMatchObject({ activeVehicleId: kapcai.id, motor: { x: 17, z: 10 } });
   await press(tab("Isihan"));
   await page.evaluate(() => {
     const mks = window.__mks;

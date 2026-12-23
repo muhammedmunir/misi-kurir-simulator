@@ -98,6 +98,8 @@ export interface ManifestSummary {
   manifestId: string | undefined;
   delivered: number;
   returned: number;
+  /** Disimpan di gudang untuk esok. */
+  disimpan?: number;
   refused?: number;
   earned: number;
   xp: number;

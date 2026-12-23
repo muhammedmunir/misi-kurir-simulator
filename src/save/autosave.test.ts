@@ -210,7 +210,7 @@ it("menyimpan pembelian dan pertukaran bersama kedudukan parkir gudang", async (
     expect(game.switchVehicle("kapcai-110")).toEqual({ ok: true });
     expect(await backend.read()).toMatchObject({
       activeVehicleId: "kapcai-110",
-      world: { motor: { x: 2, z: 2, heading: 0 } },
+      world: { motor: { x: 17, z: 10, heading: Math.PI } },
       vehicles: expect.arrayContaining([expect.objectContaining({ id: "kapcai-110", owned: true, fuel: 4 })]),
     });
   } finally {

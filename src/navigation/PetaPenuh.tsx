@@ -4,6 +4,7 @@ import { DELIVERY_ZONES, pendingCargo } from "@/lib/delivery-system";
 import { remoteColor, remoteView } from "@/lib/online-remotes";
 import { useOnlineWorld } from "@/lib/online-world";
 import { isProfileOpen, setMapOpen } from "@/lib/profile-panel";
+import { IKON_TEMPAT, type JenisTempat, type Tempat as TempatMalam, tempatTerbuka, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
@@ -19,6 +20,8 @@ import { lukisBandar, lukisIkon, lukisLaluan, lukisPemain } from "./lukis-bandar
 import { formatDistance } from "./nav";
 
 interface Tempat {
+  /** Boleh dijadikan sasaran papan arah. */
+  lawat?: TempatMalam;
   id: string;
   nama: string;
   jenis: string;
@@ -30,7 +33,7 @@ interface Tempat {
 const zon = (z: DeliveryZone): Tempat => ({
   id: z.id,
   nama: z.name,
-  jenis: z.type === "pickup" ? "Ambil parsel, bengkel dan pengedar" : (z.description ?? "Alamat penghantaran"),
+  jenis: z.type === "pickup" ? "Ambil parsel dan pengedar" : (z.description ?? "Alamat penghantaran"),
   ikon: z.type === "pickup" ? "gudang" : "pin",
   titik: z.lot ?? z.position,
   masuk: pintuMasuk(z),
@@ -51,7 +54,21 @@ const TEMPAT: Tempat[] = [
     stesen(s.name, s.position, "bateri", s.kind === "cas" ? "Cas kenderaan elektrik" : "Tukar bateri motosikal"),
   ),
 ];
-const KEMUDAHAN = TEMPAT.filter((t) => t.ikon !== "pin");
+const JENIS: Record<JenisTempat, string> = {
+  rumah: "Tidur selepas 9 malam",
+  bengkel: "Naik taraf dan servis",
+  gerai: "Makan untuk tenaga lebih tahan",
+};
+/** Bilik sewa dan bengkel solo sahaja; gerai terbuka dalam kedua-dua mod. */
+const semuaTempat = (online: boolean): Tempat[] => [
+  ...TEMPAT,
+  ...tempatTerbuka(online).map((t) => ({
+    ...stesen(t.nama, t.position, IKON_TEMPAT[t.jenis], JENIS[t.jenis]),
+    id: `lawat-${t.nama}`,
+    masuk: t.parking,
+    lawat: t,
+  })),
+];
 const HAD = { min: 0.45, max: 7 };
 
 /** Alamat parsel yang menunggu, ikut giliran, dengan bilangan parsel. */
@@ -87,7 +104,10 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
   const hantar = useMemo(() => giliran(session), [session]);
   const pemain = playerState.getPosition();
   const jarak = (t: Tempat) => formatDistance(panjang(cariLaluan({ x: pemain.x, z: pemain.z }, t.masuk)));
-  const dipilih = TEMPAT.find((t) => t.id === pilih);
+  const tempat = useMemo(() => semuaTempat(online), [online]);
+  const kemudahan = tempat.filter((t) => t.ikon !== "pin");
+  const tuju = useTempat((s) => s.tuju);
+  const dipilih = tempat.find((t) => t.id === pilih);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -135,7 +155,7 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
       const aktif = new Set(hantar.map((t) => t.id));
       const utama = (t: Tempat) =>
         t.id === pilih ? 0 : t.id === hantar[0]?.id ? 1 : aktif.has(t.id) ? 2 : t.ikon === "pin" ? 4 : 3;
-      const susun = [...TEMPAT].sort((a, b) => utama(a) - utama(b));
+      const susun = [...tempat].sort((a, b) => utama(a) - utama(b));
       const hijau = butaWarna ? "#8cc4ff" : "#8fe0b5";
       for (const t of [...susun].reverse()) {
         const q = skrin(t.titik);
@@ -253,7 +273,7 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
     const v = pandang.current;
     const c = e.currentTarget;
     let dekat: { id: string; d: number } | null = null;
-    for (const t of TEMPAT) {
+    for (const t of tempat) {
       const d = Math.hypot(
         c.clientWidth / 2 + (t.titik.x - v.x) * v.k - p.x,
         c.clientHeight / 2 + (t.titik.z - v.z) * v.k - p.y,
@@ -365,6 +385,16 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
                 Hantar ke sini dahulu
               </button>
             )}
+            {dipilih.lawat && (
+              <button
+                type="button"
+                className="wh-btn wh-btn--primary"
+                aria-pressed={tuju === dipilih.lawat}
+                onClick={() => useTempat.setState({ tuju: tuju === dipilih.lawat ? null : (dipilih.lawat ?? null) })}
+              >
+                {tuju === dipilih.lawat ? "Batalkan arah" : "Tunjuk jalan ke sini"}
+              </button>
+            )}
           </div>
         )}
         <div className="peta__senarai">
@@ -375,7 +405,7 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
             <p className="nota">Tiada parsel dalam kenderaan. Ambil parsel di gudang.</p>
           )}
           <h3>Kemudahan</h3>
-          <ul>{KEMUDAHAN.map((t) => baris(t))}</ul>
+          <ul>{kemudahan.map((t) => baris(t))}</ul>
         </div>
       </aside>
     </dialog>

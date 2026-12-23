@@ -12,6 +12,8 @@ import { type Pemain, storPemain } from "./pemain";
 import { type Senarai, senaraiAwam } from "./senarai";
 
 export type EnvKekal = {
+  DEV_ORIGINS?: string;
+  JAM_ANJAK?: string;
   PEMAIN: DurableObjectNamespace<Pemain>;
   SENARAI: DurableObjectNamespace<Senarai>;
   PAPAN: DurableObjectNamespace<PapanPendahulu>;
@@ -35,8 +37,13 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
   private readonly stor: StorPemain | undefined;
   private readonly catat: ((c: Catatan) => Promise<void>) | undefined;
 
+  /** Ujian sahaja: jam bilik dianjak supaya hari bermula 08:00. Sentiasa sifar pada pelayan sebenar. */
+  private readonly anjak: number;
+  private kini = () => Date.now() + this.anjak;
+
   constructor(ctx: DurableObjectState, env?: EnvKekal) {
     super(ctx, env);
+    this.anjak = env?.DEV_ORIGINS === "1" ? Number(env.JAM_ANJAK ?? 0) : 0;
     this.stor = env?.PEMAIN && storPemain(env.PEMAIN);
     this.catat = env?.PAPAN && (async (c) => storPapan(env).catat(c));
     const saved = ctx.storage.kv.get<StoredRoom>(ROOM);
@@ -67,7 +74,7 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
     this.lapor(room);
     const expiry = snapshot.emptySince === null ? Number.POSITIVE_INFINITY : snapshot.emptySince + ROOM_TTL_MS;
     const next = away.reduce((earliest, [, until]) => Math.min(earliest, until), expiry);
-    return Number.isFinite(next) ? this.ctx.storage.setAlarm(next) : this.ctx.storage.deleteAlarm();
+    return Number.isFinite(next) ? this.ctx.storage.setAlarm(next - this.anjak) : this.ctx.storage.deleteAlarm();
   }
 
   /** Beritahu direktori bilangan pemain; kegagalan tidak menjejaskan bilik. */
@@ -83,14 +90,14 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
   async init(code: string, awam = false): Promise<boolean> {
     if (this.room) return false;
     this.awam = awam;
-    this.createdAt = Date.now();
+    this.createdAt = this.kini();
     this.room = new RoomHost(code, this.createdAt);
     await this.persist(this.room);
     return true;
   }
 
   exists(): boolean {
-    return !!this.room && !this.room.expired(Date.now());
+    return !!this.room && !this.room.expired(this.kini());
   }
 
   async fetch(request: Request): Promise<Response> {
@@ -125,7 +132,7 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
 
   async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
     const room = this.room;
-    const now = Date.now();
+    const now = this.kini();
     if (!room || room.expired(now)) return this.reject(ws, "bilik-tiada");
     const socket = this.socketId(ws);
     if (!room.allow(socket, now)) return this.reject(ws, "kadar");
@@ -152,8 +159,8 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
     const profil = await bukaProfil(this.stor, msg, hash);
     if (ws.readyState !== WebSocket.OPEN) return;
     if (profil === null) return this.reject(ws, "kunci-salah");
-    if (room !== this.room || room.expired(Date.now())) return this.reject(ws, "bilik-tiada");
-    const result = room.hello(socket, msg, hash, Date.now(), profil);
+    if (room !== this.room || room.expired(this.kini())) return this.reject(ws, "bilik-tiada");
+    const result = room.hello(socket, msg, hash, this.kini(), profil);
     const pos = result.ok ? room.posOf(socket) : undefined;
     if (pos) ws.serializeAttachment({ socket, pos } satisfies SocketAttachment);
     const saved = result.ok ? this.persist(room) : undefined;
@@ -166,7 +173,7 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
     if (room) {
       const id = this.socketId(ws);
       const wasMember = room.hasSocket(id);
-      const out = room.leave(id, Date.now(), code !== 1000);
+      const out = room.leave(id, this.kini(), code !== 1000);
       if (wasMember) {
         const saved = this.persist(room);
         this.dispatch(out);
@@ -183,7 +190,7 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
   async alarm() {
     const room = this.room;
     if (!room) return;
-    const now = Date.now();
+    const now = this.kini();
     if (room.expired(now)) {
       this.room = undefined;
       if (this.awam && this.env)

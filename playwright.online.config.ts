@@ -3,6 +3,8 @@ import mainConfig from "./playwright.config";
 
 const workerUrl = "http://127.0.0.1:8787";
 process.env.MKS_KEKAL_URL ??= workerUrl;
+// Satu hari pelayan ialah 1000 s. Ujian bermula 08:00 supaya alamat tidak tutup di tengah jalan.
+const anjak = 1_000_000 - (Date.now() % 1_000_000);
 const appUrl = "http://127.0.0.1:5181";
 
 export default defineConfig({
@@ -14,7 +16,7 @@ export default defineConfig({
   webServer: [
     {
       name: "Worker",
-      command: "npx wrangler dev --config server/wrangler.jsonc --port 8787 --ip 127.0.0.1 --env dev",
+      command: `npx wrangler dev --config server/wrangler.jsonc --port 8787 --ip 127.0.0.1 --env dev --var JAM_ANJAK:${anjak}`,
       url: `${workerUrl}/sihat`,
       timeout: 60_000,
     },

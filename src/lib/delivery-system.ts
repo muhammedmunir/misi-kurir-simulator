@@ -13,7 +13,7 @@ import {
   generatePalletInbound,
   isPallet,
 } from "@/delivery/pallet";
-import { formatRinggit } from "@/lib/utils";
+import { bolehPulang, parselHarian, simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import type { DeliveryAction, DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 import { carBody } from "@/vehicles/car-body";
@@ -21,7 +21,7 @@ import { fitsParkingBox } from "@/vehicles/motor-state";
 import type { Deps } from "@/warehouse/warehouse-logic";
 import { WAREHOUSE, generateInbound } from "@/warehouse/warehouse-logic";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
-import { BONUS_PULANG, GANDA_MALAM, buka24Jam, menerima, syif } from "@/world/waktu-kerja";
+import { GANDA_MALAM, menerima, syif } from "@/world/waktu-kerja";
 
 /** Anjakan zon interaksi dari pusat lot alamat. */
 export const HOUSE = { doorOffset: 9 } as const;
@@ -154,14 +154,11 @@ export function nextPending(s: DeliverySession, minit?: number): Packet | null {
   return pendingCargo(s).find((p) => menerima(s.targets[p.id], minit, 0) || s.carry?.includes(p.id)) ?? null;
 }
 
-/** Semua alamat yang tinggal sudah tutup: parsel dibawa balik ke gudang. */
+/** Ada alamat yang sudah tutup: kembali ke gudang didahulukan daripada muatan kilang. Parsel di tangan disiapkan dahulu. */
 export function perluPulang(s: DeliverySession, minit?: number): boolean {
-  return s.phase === "delivering" && pendingCargo(s).length > 0 && !nextPending(s, minit);
-}
-
-/** Di gudang, parsel yang masih di tangan juga boleh dipulangkan. */
-export function bolehPulang(s: DeliverySession, minit?: number): boolean {
-  return perluPulang({ ...s, carry: [] }, minit);
+  return (
+    s.phase === "delivering" && !s.carry?.length && pendingCargo(s).some((p) => !menerima(s.targets[p.id], minit, 0))
+  );
 }
 
 /** Zone of the next pending packet (for HUD / zone highlight). */
@@ -195,6 +192,30 @@ function say(session: DeliverySession, action: DeliveryAction, message: string, 
   };
 }
 
+/** Solo: parsel harian disimpan untuk esok, dan muatan kilang diteruskan. Rak dikongsi menerima semuanya sekali. */
+function pulangkan(session: DeliverySession, now: number, ctx?: { vehicle?: string; rakKongsi?: boolean }) {
+  let lepas: DeliverySession;
+  let message: string;
+  if (ctx?.rakKongsi) {
+    const cargo = session.cargo.map((p) =>
+      p.status === "out_for_delivery" ? transition(p, "failed", "Alamat sudah tutup", now) : p,
+    );
+    lepas = returnFailedPackets({ ...session, cargo, carry: [], handover: null }, now);
+    message = "Parsel dipulangkan ke rak gudang";
+  } else {
+    const parsel = parselHarian(session, ctx?.vehicle);
+    lepas = tutupKerja(simpanUntukEsok(session, parsel), now);
+    if (lepas.phase === "returning") lepas = returnFailedPackets(lepas, now);
+    if (lepas.summary) lepas = { ...lepas, summary: { ...lepas.summary, disimpan: parsel.length } };
+    message = `${parsel.length} parsel disimpan untuk esok`;
+    if (lepas.phase === "delivering") message += ". Muatan kilang masih boleh dihantar";
+  }
+  return {
+    result: { action: "return_packets" as const, message },
+    session: { ...lepas, cooldownUntil: now + 300, interactionMessage: message, interactionMessageTime: now },
+  };
+}
+
 /**
  * One interaction (E key / action button). Pure: ids, tracking numbers and
  * randomness are injected.
@@ -219,11 +240,13 @@ export function interact(
     dock?: { x: number; z: number; speed: number; heading?: number };
     nextCustomer?: CustomerMood;
     reputation?: number;
+    /** Peluang parsel ekspres mengikut tahap gudang. */
+    peluangEkspres?: number;
     grade?: number;
     /** Minit dunia; tanpanya semua alamat dianggap buka. */
     minit?: number;
-    /** Bonus membawa balik parsel belum dituntut hari ini. */
-    bonusPulang?: boolean;
+    /** Rak dikongsi: semua parsel yang dipulangkan terus tersedia untuk pemain lain. */
+    rakKongsi?: boolean;
   },
 ): { result: DeliveryResult; session: DeliverySession } {
   // Default: no context = onFoot is false (not inferred from zone type).
@@ -255,29 +278,7 @@ export function interact(
       };
     }
 
-    if (bolehPulang(session, ctx?.minit)) {
-      const cargo = session.cargo.map((p) =>
-        p.status === "out_for_delivery" ? transition(p, "failed", "Alamat sudah tutup", now) : p,
-      );
-      const bonus = ctx?.bonusPulang ? BONUS_PULANG : 0;
-      const message = `Parsel dipulangkan ke gudang${bonus ? ` · bonus ${formatRinggit(bonus)}` : ""}`;
-      const kini = {
-        ...session,
-        cargo,
-        carry: [],
-        handover: null,
-        tally: { ...session.tally, earned: session.tally.earned + bonus },
-      };
-      return {
-        result: { action: "return_packets", message, ...(bonus ? { reward: bonus } : {}) },
-        session: {
-          ...returnFailedPackets(kini, now),
-          cooldownUntil: now + 300,
-          interactionMessage: message,
-          interactionMessageTime: now,
-        },
-      };
-    }
+    if (bolehPulang(session, ctx?.minit, ctx?.vehicle)) return pulangkan(session, now, ctx);
     if (session.phase === "delivering")
       return say(session, "nothing", `Hantar parsel dalam ${vehicleWord(ctx?.vehicle)} dahulu`, now);
     if (session.phase === "complete") return say(session, "nothing", "Manifest selesai. Tunggu sebentar.", now);
@@ -297,7 +298,7 @@ export function interact(
           };
         }
       } else if (bulkBatch > 0) {
-        if (!next.inbound.some((p) => isBulk(p) && menerima(next.targets[p.id], ctx?.minit, 0))) {
+        if (!next.inbound.some((p) => isBulk(p) && !p.semalam && menerima(next.targets[p.id], ctx?.minit, 0))) {
           const bulkDest = BULK_DESTINATIONS.filter((z) => menerima(z.id, ctx?.minit, 0));
           const bulk = generateBulkInbound(bulkBatch, bulkDest, zone.name, deps, now);
           next = {
@@ -306,17 +307,18 @@ export function interact(
             targets: { ...next.targets, ...bulk.targets },
           };
         }
-      } else if (!next.inbound.some((p) => !isBulk(p) && !isPallet(p) && menerima(next.targets[p.id], ctx?.minit, 0))) {
-        // Syif malam: kurang parsel, dan hanya untuk premis yang masih buka.
-        const penuh = ctx?.inboundBatch ?? INBOUND_BATCH;
-        const malam = ctx?.minit !== undefined && syif(ctx.minit) === "malam";
+      } else if (
+        (ctx?.minit === undefined || syif(ctx.minit) === "siang") &&
+        !next.inbound.some((p) => !isBulk(p) && !isPallet(p) && !p.semalam)
+      ) {
         const batch = generateInbound(
-          malam ? Math.ceil(penuh * 0.6) : penuh,
-          malam ? DESTINATIONS.filter((z) => z.receiverHome !== false && buka24Jam(z.id)) : DESTINATIONS,
+          ctx?.inboundBatch ?? INBOUND_BATCH,
+          DESTINATIONS,
           zone.name,
           deps,
           now,
           ctx?.reputation,
+          ctx?.peluangEkspres,
         );
         next = {
           ...next,

@@ -1,29 +1,60 @@
 import { isMissionComplete } from "@/career/missions";
-import { pendingCargo } from "@/lib/delivery-system";
+import { playerState } from "@/components/3d/player/world-state";
+import { DENDA_LEWAT, DENDA_SEHARI } from "@/delivery/tamat-hari";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
-import { saveBackends } from "@/save/backend";
-import { saveNow } from "@/save/save-game";
-import { useDeliveryStore } from "@/store/delivery";
+import { kiraPulang } from "@/malam/pulang";
+import { useTamat } from "@/malam/tamat";
+import { BENGKEL, RUMAH, type Tempat, geraiTerdekat, useTempat } from "@/malam/tempat";
 import { useGameStateStore } from "@/store/gamestate";
-import { BUKA, type Syif, syif } from "@/world/waktu-kerja";
-import { useEffect, useRef, useState } from "react";
+import { modelOf } from "@/vehicles/catalog";
+import { BUKA, type Syif, type TahapPulang, kenderaanMalam, syif } from "@/world/waktu-kerja";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 const useSyif = () => useGameStateStore((s) => syif(s.worldMinutes));
+const TEKS_PULANG: Record<TahapPulang, string> = {
+  hijau: "Pulang sebelum 9 malam",
+  kuning: "Mula pulang",
+  merah: "Balik sekarang",
+};
 
+/** Di bawah jam: warna dan ayat bertukar apabila masa untuk pulang semakin suntuk. */
 export function CipSyif() {
-  return useSyif() === "malam" ? <p className="hud-syif">Syif malam, bayaran +50%</p> : null;
+  const malam = useSyif() === "malam";
+  const bekerja = useGameStateStore((s) => kenderaanMalam(modelOf(s.activeVehicleId)?.kind));
+  const [pulang, setPulang] = useState(kiraPulang);
+  useEffect(() => {
+    const id = window.setInterval(
+      () =>
+        setPulang((lama) => {
+          const kini = kiraPulang();
+          return kini?.tahap === lama?.tahap && kini?.perlu === lama?.perlu ? lama : kini;
+        }),
+      500,
+    );
+    return () => window.clearInterval(id);
+  }, []);
+  if (malam) return <p className="hud-syif">{bekerja ? "Kerja malam, bayaran +50%" : "Gudang buka 8 pagi"}</p>;
+  if (!pulang) return null;
+  return (
+    <p className="hud-syif" data-tahap={pulang.tahap}>
+      {TEKS_PULANG[pulang.tahap]}{" "}
+      <span>
+        {pulang.perlu} min<i> ke gudang</i>
+      </span>
+    </p>
+  );
 }
 
-const teks = (kini: Syif, online?: boolean): string =>
+const teks = (kini: Syif, online?: boolean): string | null =>
   kini === "akhir"
-    ? "Tinggal 1 jam waktu kerja. Kebanyakan alamat tutup pukul 9 malam."
+    ? "Pukul 8 malam. Rumah dan kedai sudah tutup. Bawa balik parsel ke gudang sebelum 9 malam."
     : kini === "siang"
       ? "Pukul 8 pagi. Semua alamat sudah buka."
       : online
-        ? "Syif malam bermula. Kedai dan klinik masih menerima, dengan bayaran +50%."
-        : "Waktu kerja tamat. Tekan Tamat kerja, atau terus dengan syif malam.";
+        ? "Pukul 9 malam. Singgah di gerai, atau ambil kerja malam dengan van atau lori."
+        : null;
 
 /** Diumumkan hanya apabila waktu bertukar semasa bermain, bukan sebaik simpanan dimuat. */
 export function NotisSyif({ online }: { online?: boolean }) {
@@ -37,41 +68,36 @@ export function NotisSyif({ online }: { online?: boolean }) {
     const id = window.setTimeout(() => setPapar(undefined), 8000);
     return () => window.clearTimeout(id);
   }, [kini]);
-  return papar ? <output className="notis">{teks(papar, online)}</output> : null;
+  const mesej = papar && teks(papar, online);
+  return mesej ? <output className="notis notis--waktu">{mesej}</output> : null;
 }
 
-/** Dalam aliran notis, supaya tidak bertindih dengan papan arah atau peta mini pada sebarang saiz skrin. */
-export function ButangTamat({ onBuka }: { onBuka: () => void }) {
-  return useSyif() === "malam" ? (
-    <button type="button" className="hud-tamat" onClick={onBuka}>
-      Tamat kerja
-    </button>
-  ) : null;
-}
-
-/** Solo sahaja: ringkasan hari, kemudian terus ke pagi atau berjalan-jalan. */
-export function TamatKerja({ buka, setBuka }: { buka: boolean; setBuka: (buka: boolean) => void }) {
-  const malam = useSyif() === "malam";
-  const career = useGameStateStore((s) => s.career);
-  const lepasTengahMalam = useGameStateStore((s) => s.worldMinutes < BUKA);
-  const baki = useDeliveryStore((s) => pendingCargo(s.session).length);
-  const [pagi, setPagi] = useState(false);
-  const utama = useRef<HTMLButtonElement>(null);
+/** Solo sahaja. Ringkasan muncul sekali selepas 21:00, sebaik kenderaan berhenti dan tiada panel lain terbuka. */
+export function TamatKerja({ halang }: { halang: boolean }) {
+  const ringkasan = useTamat((s) => s.ringkasan);
+  const pagi = useTamat((s) => s.pagi);
+  const [berhenti, setBerhenti] = useState(false);
+  const [buka, setBuka] = useState(false);
+  const hari = useGameStateStore((s) => s.career.day + 1);
 
   useEffect(() => {
-    if (!buka) return;
-    setProfileOpen(true);
-    utama.current?.focus();
-    const tutup = (e: KeyboardEvent) => e.key === "Escape" && setBuka(false);
-    window.addEventListener("keydown", tutup);
-    return () => {
-      setProfileOpen(false);
-      window.removeEventListener("keydown", tutup);
-    };
-  }, [buka, setBuka]);
+    if (!ringkasan) {
+      setBerhenti(false);
+      setBuka(false);
+      return;
+    }
+    const id = window.setInterval(
+      () => setBerhenti(playerState.isOnFoot() || Math.abs(playerState.getSpeed()) < 0.5),
+      200,
+    );
+    return () => window.clearInterval(id);
+  }, [ringkasan]);
+  useEffect(() => {
+    if (ringkasan && berhenti && !halang) setBuka(true);
+  }, [ringkasan, berhenti, halang]);
   useEffect(() => {
     if (!pagi) return;
-    const id = window.setTimeout(() => setPagi(false), 1800);
+    const id = window.setTimeout(() => useTamat.setState({ pagi: false }), 1800);
     return () => window.clearTimeout(id);
   }, [pagi]);
 
@@ -79,28 +105,55 @@ export function TamatKerja({ buka, setBuka }: { buka: boolean; setBuka: (buka: b
     // Di luar HUD supaya peta mini dan papan arah turut dilindungi.
     return createPortal(
       <output className="tirai-pagi">
-        <b>Hari {career.day + 1}</b>
+        <b>Hari {hari}</b>
         <span>8:00 pagi</span>
       </output>,
       document.body,
     );
-  if (!malam || !buka) return null;
+  return ringkasan && buka ? <Ringkasan /> : null;
+}
+
+function Ringkasan() {
+  const career = useGameStateStore((s) => s.career);
+  const lepasTengahMalam = useGameStateStore((s) => s.worldMinutes < BUKA);
+  const bekerja = useGameStateStore((s) => kenderaanMalam(modelOf(s.activeVehicleId)?.kind));
+  const r = useTamat((s) => s.ringkasan);
+  const utama = useRef<HTMLButtonElement>(null);
+  // Dipasang bersama dialog: Escape yang ditekan sebaik ia muncul tidak boleh hilang.
+  useLayoutEffect(() => {
+    setProfileOpen(true);
+    utama.current?.focus({ preventScroll: true });
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && useTamat.setState({ ringkasan: null });
+    window.addEventListener("keydown", esc);
+    return () => {
+      setProfileOpen(false);
+      window.removeEventListener("keydown", esc);
+    };
+  }, []);
+  if (!r) return null;
+  const pergi = (tuju: Tempat | null) => {
+    useTempat.setState({ tuju });
+    useTamat.setState({ ringkasan: null });
+  };
   const semalam = lepasTengahMalam ? career.semalam : undefined;
-  const parsel = (career.today ?? 0) + (semalam?.today ?? 0);
-  const wang = (career.earned ?? 0) + (semalam?.earned ?? 0);
   return (
-    <dialog open className="wh-panel wh-summary" style={{ pointerEvents: "auto" }} aria-labelledby="tamat-tajuk">
+    <dialog
+      open
+      className="wh-panel wh-summary wh-tempat"
+      style={{ pointerEvents: "auto" }}
+      aria-labelledby="tamat-tajuk"
+    >
       <h2 id="tamat-tajuk" className="wh-panel__title">
         Kerja hari {career.day + (semalam ? 0 : 1)} selesai
       </h2>
       <p className="wh-summary__upah">
         <span>Pendapatan</span>
-        <strong>{formatRinggit(wang)}</strong>
+        <strong>{formatRinggit((career.earned ?? 0) + (semalam?.earned ?? 0))}</strong>
       </p>
       <dl className="wh-summary__grid">
         <div className="wh-summary__row">
           <dt>Parsel dihantar</dt>
-          <dd>{parsel}</dd>
+          <dd>{(career.today ?? 0) + (semalam?.today ?? 0)}</dd>
         </div>
         {!semalam && (
           <div className="wh-summary__row">
@@ -110,28 +163,53 @@ export function TamatKerja({ buka, setBuka }: { buka: boolean; setBuka: (buka: b
             </dd>
           </div>
         )}
+        {r.disimpan > 0 && (
+          <div className="wh-summary__row">
+            <dt>Disimpan untuk esok</dt>
+            <dd>{r.disimpan}</dd>
+          </div>
+        )}
+        {r.hilang > 0 && (
+          <div className="wh-summary__row">
+            <dt>Diambil kurier lain</dt>
+            <dd>{r.hilang}</dd>
+          </div>
+        )}
+        {r.denda > 0 && (
+          <div className="wh-summary__row">
+            <dt>Reputasi</dt>
+            <dd>−{r.denda}</dd>
+          </div>
+        )}
       </dl>
-      {baki > 0 && (
+      {r.amaran && (
         <p className="wh-panel__note">
-          {baki} parsel belum dihantar. Parsel itu kekal bersama anda dan boleh dihantar esok pagi tanpa denda.
+          Anda tidak sempat pulang sebelum 9 malam. Hari pertama tiada tolakan. Mulai esok, setiap parsel lewat menolak{" "}
+          {DENDA_LEWAT} reputasi, paling banyak {DENDA_SEHARI} sehari, dan parsel itu diberikan kepada kurier lain.
         </p>
       )}
-      <button
-        ref={utama}
-        type="button"
-        className="wh-btn wh-btn--primary wh-summary__btn"
-        onClick={() => {
-          useGameStateStore.getState().tidurKePagi();
-          setBuka(false);
-          setPagi(true);
-          void saveNow(saveBackends.current, Date.now());
-        }}
-      >
-        Terus ke 8 pagi
-      </button>
-      <button type="button" className="wh-btn wh-btn--wide" onClick={() => setBuka(false)}>
-        Sambung bermain malam ini
-      </button>
+      {r.hilang > 0 && (
+        <p className="wh-panel__note">Pulang ke gudang sebelum 9 malam untuk mengekalkan parsel anda.</p>
+      )}
+      {bekerja && (
+        <p className="wh-panel__note">
+          Kilang dan stor masih menerima. Ambil muatan di gudang untuk kerja malam dengan bayaran +50%.
+        </p>
+      )}
+      <div className="wh-pilihan">
+        <button ref={utama} type="button" className="wh-btn wh-btn--primary" onClick={() => pergi(RUMAH)}>
+          Balik ke bilik sewa
+        </button>
+        <button type="button" className="wh-btn" onClick={() => pergi(BENGKEL)}>
+          Pergi ke bengkel
+        </button>
+        <button type="button" className="wh-btn" onClick={() => pergi(geraiTerdekat(playerState.getPosition()))}>
+          Singgah di gerai
+        </button>
+        <button type="button" className="wh-btn" onClick={() => pergi(null)}>
+          Jalan-jalan
+        </button>
+      </div>
     </dialog>
   );
 }

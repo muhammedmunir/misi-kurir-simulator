@@ -3,6 +3,7 @@ import { fullMode } from "@/dev/full-mode";
 import { onlineUrl } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
 import { kodDaripadaPautan } from "@/lib/pautan-bilik";
+import { kunciMelintang, useTegak } from "@/lib/skrin-melintang";
 import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
@@ -18,6 +19,7 @@ import { LoadSavePanel } from "./components/LoadSavePanel";
 import { MainMenu } from "./components/MainMenu";
 import { OnlineLobby } from "./components/OnlineLobby";
 import { PapanPendahulu } from "./components/PapanPendahulu";
+import { PusingTelefon } from "./components/PusingTelefon";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { useTetapanPaparan } from "./components/tetapan-paparan";
 import "./components/menu.css";
@@ -85,6 +87,11 @@ export function App() {
   const siap = useMuat((s) => s.siap);
   const bermain = currentScene === Scene.GAME;
   const pasang = useDuniaMenu(bermain, currentScene);
+  const tegak = useTegak();
+  // Masih dalam tempoh ketikan "Mula Misi" atau "Teruskan", jadi pelayar membenarkan skrin penuh.
+  useEffect(() => {
+    if (bermain) void kunciMelintang();
+  }, [bermain]);
 
   // Complete a requested transition after a brief delay
   useEffect(() => {
@@ -109,6 +116,7 @@ export function App() {
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
       {bermain && <SkrinMuat siap={siap} />}
+      {bermain && tegak && <PusingTelefon />}
       {TestPanel && (
         <Suspense fallback={null}>
           <TestPanel />

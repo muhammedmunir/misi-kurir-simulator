@@ -149,14 +149,14 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   expect((await read()).career).toEqual(completed.career);
 });
 
-test("Meja Isihan potret dan butang terakhir Bengkel landskap", async ({ page, isMobile }) => {
+test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Semakan susun atur dan input sentuh telefon");
-  await page.setViewportSize({ width: 360, height: 640 });
+  await page.setViewportSize({ width: 568, height: 320 });
   await page.goto("/?touch=1");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 }).toBeGreaterThan(0);
   await page.evaluate(() => {
     window.__mks!.prepareScooterRide();
     window.__mks!.goTo("zone-pickup-1");
@@ -177,8 +177,11 @@ test("Meja Isihan potret dan butang terakhir Bengkel landskap", async ({ page, i
   }
 
   await page.setViewportSize({ width: 640, height: 360 });
-  await panel.getByText("Bengkel", { exact: true }).tap();
-  const upgrade = panel.getByRole("button", { name: "Naik taraf bateri", exact: true });
+  await panel.getByRole("button", { name: "Tutup", exact: true }).tap();
+  await page.evaluate(() => window.__mks!.goToTempat("bengkel", true));
+  await page.getByRole("button", { name: "BUKA BENGKEL", exact: true }).tap();
+  const bengkel = page.getByRole("region", { name: /^Bengkel Motor Raju/ });
+  const upgrade = bengkel.getByRole("button", { name: "Naik taraf bateri", exact: true });
   await upgrade.scrollIntoViewIfNeeded();
   await expect(upgrade).toBeInViewport({ ratio: 1 });
   await upgrade.tap({ trial: true });

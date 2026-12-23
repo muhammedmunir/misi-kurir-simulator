@@ -21,8 +21,8 @@ export interface Career {
   earned?: number;
   /** Kiraan hari sebelumnya, supaya ringkasan selepas tengah malam masih lengkap. */
   semalam?: { today: number; earned: number };
-  /** Hari terakhir bonus membawa balik parsel dituntut. */
-  pulang?: number;
+  /** Hari terakhir tenaga lebih tahan selepas makan di gerai. */
+  kenyang?: number;
   late?: number;
   expressTotal?: number;
   expressTimely?: number;

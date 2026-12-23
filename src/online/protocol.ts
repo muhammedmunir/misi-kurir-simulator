@@ -15,7 +15,17 @@ export type HelloMessage = {
   /** Simpan kemajuan pada pelayan (O3). Tanpa medan ini pemain ialah tetamu seperti sebelum O3. */
   kekal?: true;
 };
-export type Parcel = { id: string; tn: string; zone: string; name: string; w: number; v: number; cod: number };
+export type Parcel = {
+  id: string;
+  tn: string;
+  zone: string;
+  name: string;
+  w: number;
+  v: number;
+  cod: number;
+  /** Muatan kilang di dalam van atau lori: diteruskan selepas 21:00. */
+  malam?: true;
+};
 export type BoardEntry = [id: string, delivered: number, money: number];
 export type ActMessage =
   | { t: "act"; a: "load"; id: string; vm: string }
@@ -35,6 +45,7 @@ const actErrors = {
   kenderaan: "Model kenderaan tidak dikenali.",
   tutup: "Alamat ini tutup hingga 8 pagi. Pulangkan parsel ke gudang.",
   "belum-beli": "Kenderaan ini belum dimiliki. Beli di lobi dahulu.",
+  malam: "Kerja malam hanya untuk van dan lori.",
 };
 const ralatKekal = {
   kenderaan: "Model kenderaan tidak dikenali.",

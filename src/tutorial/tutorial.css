@@ -1,0 +1,98 @@
+.ajar {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  text-align: left;
+  pointer-events: auto;
+}
+.ajar__kepala {
+  color: var(--color-primary);
+  font: 700 1rem / 1.2 var(--font-display);
+}
+.ajar__isi {
+  font-weight: 500;
+  line-height: 1.4;
+}
+.ajar__isi ul {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+}
+.ajar__langkau,
+.ajar__tekan {
+  justify-self: end;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-radius: var(--radius-md);
+  font: 600 0.9375rem / 1.2 var(--font-main);
+}
+.ajar__langkau {
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ajar__langkau:hover {
+  color: var(--color-text);
+}
+.ajar__tekan {
+  background: var(--color-primary);
+  color: #14110a;
+}
+.ajar__tekan:hover {
+  background: #ffb83b;
+}
+.ajar__tekan:active {
+  background: var(--color-primary-strong);
+}
+@media (pointer: coarse) {
+  .ajar__langkau,
+  .ajar__tekan {
+    min-height: 44px;
+  }
+}
+/* Panel terbuka menutup tempat biasa kad: kad menjadi sebaris ringkas di atas panel. */
+.ajar--panel {
+  position: fixed;
+  z-index: 1002;
+  top: max(6px, env(safe-area-inset-top));
+  right: 8px;
+  left: 8px;
+  display: block;
+  width: auto;
+  max-width: 560px;
+  margin-inline: auto;
+  padding: 7px 12px;
+  color: var(--color-text);
+  font-size: 0.9375rem;
+}
+.ajar--panel :is(.ajar__kepala, .ajar__isi, .ajar__isi p) {
+  display: inline;
+}
+.ajar--panel .ajar__kepala {
+  margin-right: 6px;
+}
+.ajar--panel .ajar__langkau {
+  display: none;
+}
+@media (min-width: 960px) and (min-height: 421px) {
+  .ajar--panel {
+    top: 84px;
+    right: auto;
+    left: 24px;
+    width: min(380px, 34vw);
+    padding: 12px 14px;
+  }
+}
+/* Telefon melintang: panel serahan berada di kanan, jadi kad kekal di kiri. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ajar--panel {
+    right: auto;
+    left: max(8px, env(safe-area-inset-left));
+    max-width: 52vw;
+  }
+}

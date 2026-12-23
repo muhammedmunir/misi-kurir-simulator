@@ -1,3 +1,4 @@
+import { modelBermuatan } from "@/bengkel/naik-taraf";
 import { rank } from "@/career/ranks";
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
 import { bulkBatchFor } from "@/delivery/bulk";
@@ -7,6 +8,7 @@ import type { CustomerMood } from "@/delivery/customer";
 import { expressOutcome } from "@/delivery/express";
 import { completeHandover, failHandover, takeProof as takeProofPure } from "@/delivery/handover";
 import { palletBatchFor } from "@/delivery/pallet";
+import { simpanUntukEsok } from "@/delivery/tamat-hari";
 import { visitPackets } from "@/delivery/visit";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
 import {
@@ -19,6 +21,7 @@ import {
 import { sendOnlineAct } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
+import { useTempat } from "@/malam/tempat";
 import { actErrorText } from "@/online/protocol";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
@@ -27,9 +30,10 @@ import { modelOf } from "@/vehicles/catalog";
 import { activeVehicleOf } from "@/vehicles/garage";
 import type { ParkingCheck } from "@/vehicles/motor-state";
 import { cargoLimitsOf } from "@/vehicles/scooter-economy";
+import { tahapGudang } from "@/warehouse/naik-gudang";
 import { type Deps, dispatch, inboundBatchFor, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
-import { syif } from "@/world/waktu-kerja";
+import { TEKS_TUTUP, bolehMuat, kenderaanMalam, menerima, syif } from "@/world/waktu-kerja";
 import { create } from "zustand";
 
 let idCounter = 0;
@@ -46,9 +50,14 @@ function genTrackingNumber(prefix = "MSK"): string {
 
 const runtimeDeps: Deps = { createId: genId, createTrackingNumber: genTrackingNumber, rng: Math.random };
 
+const jenisAktif = () => modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
+const bolehMuatKini = (zoneId: string) => bolehMuat(zoneId, useGameStateStore.getState().worldMinutes, jenisAktif());
+
 /** Bayaran mengikut waktu dunia semasa serahan. */
 const ikutSyif = (deps: Deps): Deps =>
-  syif(useGameStateStore.getState().worldMinutes) === "malam" ? { ...deps, malam: true } : deps;
+  syif(useGameStateStore.getState().worldMinutes) === "malam" && kenderaanMalam(jenisAktif())
+    ? { ...deps, malam: true }
+    : deps;
 
 /** Outcome untuk reputasi daripada handover (titip = absent + jiran ada). */
 function outcomeOf(handover: { mood?: string; neighbourAvailable?: boolean }): DeliveryOutcome {
@@ -213,15 +222,17 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (!s.nearbyZone) return { result: null };
       const { deps, nextCustomer } = get();
       const online = useOnlineWorld.getState().active;
-      const activeModel = modelOf(useGameStateStore.getState().activeVehicleId);
-      const { worldMinutes: minit, career } = useGameStateStore.getState();
+      const { worldMinutes: minit, vehicles, activeVehicleId } = useGameStateStore.getState();
+      const activeModel = modelBermuatan(activeVehicleOf(vehicles, activeVehicleId)) ?? modelOf(activeVehicleId);
+      const gudang = tahapGudang(useGameStateStore.getState().player);
       const { result, session } = interactPure(s, s.nearbyZone, now, ikutSyif(deps), {
         minit,
-        bonusPulang: !online && career.pulang !== career.day,
+        rakKongsi: online,
         onFoot: ctx?.onFoot ?? false,
         vehicle: ctx?.vehicle,
         dock: ctx?.dock,
-        inboundBatch: online ? 0 : inboundBatchFor(activeModel),
+        inboundBatch: online ? 0 : inboundBatchFor(activeModel) + gudang.tambahan,
+        peluangEkspres: gudang.ekspres,
         bulkBatch: online ? 0 : bulkBatchFor(activeModel),
         palletBatch: online ? 0 : palletBatchFor(activeModel),
         nextCustomer: online ? "home" : nextCustomer,
@@ -243,10 +254,15 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         set({ session: withReputationFeedback(session, delta), nextCustomer: undefined });
         return { result };
       }
-      if (result.action === "return_packets" && result.reward) {
-        const game = useGameStateStore.getState();
-        game.addMoney(result.reward);
-        game.catatPendapatan(result.reward, true);
+      if (result.action === "open_warehouse" && gudang.isihAuto) {
+        const siap = session.inbound
+          .filter((p) => p.status === "received")
+          .reduce((kini, p) => {
+            const out = scanPacket(kini, p.id, now);
+            return out.ok ? out.session : kini;
+          }, session);
+        set({ session: siap, nextCustomer });
+        return { result };
       }
       set({ session, nextCustomer: result.action === "open_handover" ? undefined : nextCustomer });
       return { result };
@@ -254,6 +270,12 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
 
     scan: (packetId, now) => apply(scanPacket(get().session, packetId, now), now),
     load: (packetId, now) => {
+      const zon = get().session.targets[packetId];
+      if (zon && !bolehMuatKini(zon)) {
+        const malam = menerima(zon, useGameStateStore.getState().worldMinutes, 0);
+        get().notify(malam ? "Kerja malam hanya untuk van dan lori" : TEKS_TUTUP, now);
+        return;
+      }
       const { vehicles, activeVehicleId } = useGameStateStore.getState();
       const vehicle = activeVehicleOf(vehicles, activeVehicleId);
       const load = () =>
@@ -275,8 +297,24 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       });
     },
     dispatch: (now) => {
+      const { session } = get();
+      // Dimuat sebelum alamat tutup tetapi belum bertolak: parsel itu balik ke rak dan menunggu esok.
+      const tutup = useOnlineWorld.getState().active
+        ? []
+        : session.cargo.filter((p) => !bolehMuatKini(session.targets[p.id]));
+      if (tutup.length > 0) {
+        const kini = simpanUntukEsok(session, tutup);
+        set({ session: kini.cargo.length ? kini : { ...kini, phase: "idle", manifest: null } });
+        if (!kini.cargo.length) {
+          get().notify("Alamat sudah tutup. Parsel disimpan untuk esok", now);
+          return;
+        }
+      }
       const out = dispatch(get().session, now);
-      if (out.ok) useGameStateStore.setState((s) => ({ career: { ...s.career, damaged: false } }));
+      if (out.ok) {
+        useGameStateStore.setState((s) => ({ career: { ...s.career, damaged: false } }));
+        useTempat.setState({ tuju: null });
+      }
       apply(out, now);
     },
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),

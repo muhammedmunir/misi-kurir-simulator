@@ -2,6 +2,34 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [Belum terbit]
+
+## [0.12.0] — 2026-12-23
+
+### Ditambah
+- Petak bertanda di hadapan gudang: petak kecil untuk basikal dan motosikal, petak besar untuk kereta, van dan lori.
+- Tutorial penghantaran pertama dalam 8 langkah untuk kurier baharu, boleh dilangkau dan diulang dari Tetapan.
+- Petua sekali sahaja apabila ciri baharu mula relevan: tenaga, van, lori, ekspres dan kenderaan yang mampu dibeli.
+- Pengedar menunjukkan beza laju, muatan dan parsel berbanding kenderaan semasa.
+- Waktu malam: rumah dan kedai tutup pukul 8 malam, kerja tamat pukul 9 malam dengan satu ringkasan hari. Penunjuk di bawah jam bertukar hijau, kuning dan merah mengikut jarak ke gudang.
+- Parsel yang dibawa balik sebelum 9 malam menunggu di gudang untuk esok. Parsel yang lewat diberikan kepada kurier lain dan menolak 2 reputasi setiap satu, paling banyak 10 sehari; hari pertama amaran sahaja.
+- Kerja malam ke kilang dan stor untuk van dan lori sahaja, dengan bayaran +50%.
+- Bilik sewa di Flat Sri Mawar untuk tidur ke pagi, dan gerai makan yang menjadikan tenaga lari lebih tahan.
+- Bengkel Motor Raju menaik taraf dan menservis semua kenderaan. Kenderaan yang haus memecut lebih perlahan.
+- Gudang boleh dinaik taraf dalam tiga tahap: rak dinding, kaunter ekspres dan penyisih automatik. Setiap tahap menambah parsel dan perabot yang kelihatan.
+- Pekerja gudang memuat kereta dan van yang diletak di petak bertanda; pada tahap tiga mereka memuat palet ke lori dengan troli angkat. Berdiri di belakang kenderaan untuk membantu supaya kerja lebih cepat.
+- Papan arah dan peta menunjukkan jalan ke bilik sewa, bengkel dan gerai.
+- Telefon dimainkan secara melintang: Android dikunci melintang dalam skrin penuh, dan telefon yang menegak diminta berpusing sementara jam solo berhenti.
+
+### Diubah
+- Butang "Tamat kerja" dan bonus pulang RM10 dibuang; hari tamat sendiri pukul 9 malam.
+- Naik taraf kenderaan berpindah dari meja gudang ke bengkel. Meja gudang masih menunjukkan harga dan kesannya.
+- Main bersama: selepas 9 malam parsel siang kembali ke rak bilik, dan kerja malam mengikut peraturan yang sama.
+
+### Dibaiki
+- Kenderaan yang ditukar di Pengedar muncul di petak hadapan gudang, bukan di tengah simpang.
+- Halaman gudang dalam rupa ringan bersimen.
+
 ## [0.11.1] — 2026-12-23
 
 ### Dibaiki

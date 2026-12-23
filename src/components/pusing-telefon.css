@@ -1,0 +1,45 @@
+/* Latar 99%, seperti .tirai-pagi: di bawah latar yang legap penuh bingkai kanvas bertimbun dan permainan tersekat. */
+.pusing {
+  position: fixed;
+  z-index: 3000;
+  inset: 0;
+  display: grid;
+  gap: 14px;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--color-bg) 99%, transparent);
+  color: var(--color-text);
+  text-align: center;
+}
+.pusing h2 {
+  font: 700 1.75rem / 1.1 var(--font-display);
+}
+.pusing p {
+  max-width: 30ch;
+  line-height: 1.45;
+}
+.pusing small {
+  max-width: 34ch;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.pusing button {
+  min-height: 48px;
+  padding-inline: 22px;
+}
+.pusing__rajah {
+  width: 168px;
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 4;
+}
+.pusing__tegak {
+  stroke-dasharray: 5 8;
+}
+.pusing__lintang {
+  fill: var(--color-surface);
+  stroke: var(--color-primary);
+}

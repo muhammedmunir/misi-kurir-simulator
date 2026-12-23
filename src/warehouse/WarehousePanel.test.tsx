@@ -1,5 +1,6 @@
 import { generateBulkInbound } from "@/delivery/bulk";
 import { DELIVERY_ZONES, createSession } from "@/lib/delivery-system";
+import { BENGKEL, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { INDUSTRI, testDeps } from "@/test/delivery-fixtures";
@@ -53,6 +54,7 @@ it("memaparkan had basikal dan menyembunyikan Bengkel walaupun Gen-2 dimiliki", 
 
 it("cas penuh dilumpuhkan; cas selepas tunggangan menolak wang dan memulihkan tenaga", () => {
   const money = game().player?.money ?? Number.NaN;
+  act(() => button("Bengkel").click());
   expect(button("Cas bateri").disabled).toBe(true);
   act(() => {
     game().drainActive(4000);
@@ -73,24 +75,16 @@ it("cas penuh dilumpuhkan; cas selepas tunggangan menolak wang dan memulihkan te
   expect(scooter()?.fuel).toBeCloseTo(4.0375, 6);
 });
 
-it("memaparkan kesan, membeli sekali setiap klik dan mengunci dana kurang atau tahap maksimum", () => {
+it("tab Bengkel menunjukkan kesan dan harga, tetapi kerja dibuat di bengkel", () => {
+  act(() => button("Bengkel").click());
   expect(container.textContent).toContain("Muatan 20 → 26 unit");
   expect(container.textContent).toContain("Memecut 20% lebih pantas");
   expect(container.textContent).toContain("Julat penuh 20 → 26 km");
-  const buy = () => button("Naik taraf kapasiti");
-  act(() => game().updatePlayer(() => ({ money: 119 })));
-  expect(buy().disabled).toBe(true);
-  act(() => game().updatePlayer(() => ({ money: 1000 })));
-  expect(buy().disabled).toBe(false);
-  act(() => buy().click());
-  expect(scooter()?.specs.cargoCapacity).toBe(26);
-  expect(game().player?.money).toBe(880);
-  act(() => buy().click());
-  act(() => buy().click());
-  expect(buy().disabled).toBe(true);
-  expect(container.textContent).toContain("Tahap 3/3 · Maksimum");
-  expect(scooter()?.specs.cargoCapacity).toBe(40);
-  expect(game().player?.money).toBe(180);
+  expect(() => button("Naik taraf")).toThrow();
+  act(() => button("Tunjuk jalan ke bengkel").click());
+  expect(useTempat.getState().tuju).toBe(BENGKEL);
+  expect(useDeliveryStore.getState().session.panelOpen).toBe(false);
+  useTempat.setState({ tuju: null });
 });
 
 it("kotak pukal berlabel Pukal dengan isi padu dan berat; ditanda 'Perlu van' bila kenderaan aktif bukan van", () => {

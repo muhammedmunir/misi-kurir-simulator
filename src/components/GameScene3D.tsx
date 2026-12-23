@@ -6,6 +6,9 @@ import { startOnlinePresence } from "@/lib/online-client";
 import { langkahJam } from "@/lib/online-jam";
 import { useOnlineWorld } from "@/lib/online-world";
 import { mulaSelaras } from "@/lib/selaras";
+import { useTegak } from "@/lib/skrin-melintang";
+import { PanelTempat } from "@/malam/PanelTempat";
+import { pantauTamat } from "@/malam/tamat";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
 import { MAX_LABELS } from "@/online/remote-lod";
@@ -25,6 +28,7 @@ import { CityBlocks } from "./3d/CityBlocks";
 import { DeliverySystemController } from "./3d/DeliverySystemController";
 import { DeliveryZones } from "./3d/DeliveryZones";
 import { Destinations } from "./3d/Destinations";
+import { GudangPekerja } from "./3d/GudangPekerja";
 import { HUD3D } from "./3d/HUD3D";
 import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
@@ -68,13 +72,15 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const [remoteNames, setRemoteNames] = useState<RemoteLabel[]>([]);
   const labels = useRef<(HTMLSpanElement | null)[]>([]);
 
+  const tegak = useTegak();
   const handleContextLost = useCallback((e: Event) => {
     e.preventDefault();
     setContextLost(true);
   }, []);
 
   useEffect(() => {
-    if (contextLost || !bermain) return;
+    // Solo berhenti seketika di belakang skrin "Pusingkan telefon"; jam online milik pelayan.
+    if (contextLost || !bermain || (tegak && !online)) return;
     let last = performance.now();
     const timer = window.setInterval(() => {
       const now = performance.now();
@@ -84,7 +90,11 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
       advanceWorldClock(online ? langkahJam(worldMinutes, seconds) : seconds);
     }, 500);
     return () => window.clearInterval(timer);
-  }, [contextLost, bermain, online]);
+  }, [contextLost, bermain, online, tegak]);
+
+  useEffect(() => {
+    if (bermain) return pantauTamat();
+  }, [bermain]);
 
   useEffect(() => {
     const canvas = document.querySelector("canvas");
@@ -145,6 +155,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
               <StreetProps />
             </Suspense>
             <WarehouseBuilding />
+            <GudangPekerja />
             <Destinations />
 
             {/* Delivery zones */}
@@ -208,6 +219,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           <WarehousePanel />
           {!online && <FuelPanel />}
           {!online && <ChargePanel />}
+          <PanelTempat />
           <NavArrow />
           <Minimap />
         </>

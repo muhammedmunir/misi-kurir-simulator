@@ -3,7 +3,7 @@ import { assetUrl } from "@/lib/asset-url";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
 import type { VehicleModel } from "@/vehicles/catalog";
-import { PETROL_PRICE_PER_L, VEHICLE_CATALOG } from "@/vehicles/catalog";
+import { PETROL_PRICE_PER_L, VEHICLE_CATALOG, modelOf } from "@/vehicles/catalog";
 import { rangeKm } from "@/vehicles/energy";
 import { inboundBatchFor } from "@/warehouse/warehouse-logic";
 import { useState } from "react";
@@ -22,12 +22,26 @@ const GROUPS: { title: string; match: (m: VehicleModel) => boolean }[] = [
   { title: "Lori", match: (m) => m.kind === "lori" },
 ];
 
+/** Apa yang berubah berbanding kenderaan yang sedang digunakan. */
+export function beza(m: VehicleModel, kini: VehicleModel): string[] {
+  const kmj = (x: VehicleModel) => Math.round(x.topSpeed * 3.6);
+  const baris: [string, number, number, string][] = [
+    ["Laju", kmj(kini), kmj(m), "km/j"],
+    ["Muatan", kini.cargo.maxVolume, m.cargo.maxVolume, "L"],
+    ["Parsel sekali jalan", inboundBatchFor(kini), inboundBatchFor(m), ""],
+  ];
+  return baris
+    .filter(([nama, a, b]) => a !== b && !(nama.startsWith("Parsel") && (m.kind === "van" || m.kind === "lori")))
+    .map(([nama, a, b, unit]) => `${nama} ${a} → ${b}${unit && ` ${unit}`}`);
+}
+
 export function Dealer() {
   const vehicles = useGameStateStore((s) => s.vehicles);
   const active = useGameStateStore((s) => s.activeVehicleId);
   const money = useGameStateStore((s) => s.player?.money ?? 0);
   const level = useGameStateStore((s) => s.player?.level ?? 1);
   const [message, setMessage] = useState("");
+  const kini = modelOf(active);
   const { buyVehicle, switchVehicle } = useGameStateStore.getState();
 
   return (
@@ -76,6 +90,9 @@ export function Dealer() {
                         {m.kind === "van" ? " · Kerja pukal" : ""}
                         {m.kind === "lori" ? " · Kerja palet" : ""}
                       </span>
+                      {kini && active !== m.id && !owned && (
+                        <span className="wh-row__meta wh-dealer__beza">{beza(m, kini).join(" · ")}</span>
+                      )}
                       {m.minLevel !== undefined && (
                         <span className="wh-row__meta">
                           Tahap anda: Lv.{level} · Syarat: Lv.{m.minLevel}

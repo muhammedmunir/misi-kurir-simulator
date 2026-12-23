@@ -2,7 +2,9 @@ import { playerState } from "@/components/3d/PlayerController";
 import { isPallet } from "@/delivery/pallet";
 import { pendingCargo } from "@/lib/delivery-system";
 import { remoteColor, remoteView } from "@/lib/online-remotes";
+import { useOnlineWorld } from "@/lib/online-world";
 import { isProfileOpen } from "@/lib/profile-panel";
+import { IKON_TEMPAT, tempatTerbuka } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { useCharging } from "@/vehicles/charge-session";
@@ -101,6 +103,11 @@ export function Minimap() {
       for (const { position } of CHARGE_STATIONS) {
         const q = skrin(position.x, position.z);
         lukisIkon(ctx, "bateri", q.x, q.y, 16, "#f2f1ec", "#0e1f1b");
+      }
+
+      for (const { jenis, position } of tempatTerbuka(useOnlineWorld.getState().active)) {
+        const q = skrin(position.x, position.z);
+        lukisIkon(ctx, IKON_TEMPAT[jenis], q.x, q.y, 16, "#f2f1ec", "#0e1f1b");
       }
 
       // Alamat: amber jika ada parsel menunggu, kelabu jika tidak.

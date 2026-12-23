@@ -35,6 +35,7 @@ import {
 } from "@/lib/online-client";
 import { receiveSnapshot, remoteView } from "@/lib/online-remotes";
 import { enterOnlineWorld, useOnlineWorld } from "@/lib/online-world";
+import { type JenisTempat, tempatTerbuka } from "@/malam/tempat";
 import { ONLINE_SPAWN, REMOTE_KINDS, type RemoteKind } from "@/online/presence";
 import type { SnapEntry } from "@/online/protocol";
 import { pauseAutosave } from "@/save/autosave";
@@ -164,6 +165,8 @@ export interface MksTestApi {
   }): string;
   parkAtPump(): void;
   parkAtCharger(id: string): void;
+  /** Pemain di pintu bilik sewa, bengkel atau gerai; `kenderaan` diparkir di petaknya. */
+  goToTempat(jenis: JenisTempat, kenderaan?: boolean): void;
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
   miniParcelGrip(): ReturnType<typeof readMiniParcelGrip>;
@@ -563,6 +566,20 @@ export function createTestApi(): MksTestApi {
         onFoot: true,
         motor: { x, z, heading },
       });
+    },
+
+    goToTempat(jenis, kenderaan) {
+      const tempat = tempatTerbuka(false).find((t) => t.jenis === jenis);
+      if (!tempat) throw new Error(`Tempat tidak ditemui: ${jenis}`);
+      const kini = getWorldState();
+      restoreWorld({
+        pos: tempat.position,
+        onFoot: true,
+        motor: kenderaan ? { ...tempat.parking, heading: kini.motor.heading } : kini.motor,
+      });
+      const delivery = useDeliveryStore.getState();
+      delivery.setPlayerPosition(tempat.position);
+      delivery.setNearbyZone(findNearbyInteractable(tempat.position, delivery.zones));
     },
 
     prepareWorkshopCargo() {

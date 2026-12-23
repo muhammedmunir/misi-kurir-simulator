@@ -1,4 +1,5 @@
-import { bolehPulang, deliverableAt, isInDock, palletsAt } from "@/lib/delivery-system";
+import { bolehPulang } from "@/delivery/tamat-hari";
+import { deliverableAt, isInDock, palletsAt } from "@/lib/delivery-system";
 import type { DeliverySession } from "@/types/delivery";
 import { canDismount } from "@/vehicles/motor-state";
 import { TEKS_TUTUP, menerima } from "@/world/waktu-kerja";
@@ -35,7 +36,7 @@ export function getInteractButtonInfo(
       if (hasFailed) return { label: "PULANGKAN PARSEL", enabled: true };
       return { label: "TUTUP MANIFEST", enabled: true };
     }
-    if (bolehPulang(session, minit)) return { label: "PULANGKAN PARSEL", enabled: true };
+    if (bolehPulang(session, minit, rider?.vehicle)) return { label: "PULANGKAN PARSEL", enabled: true };
     if (session.phase === "delivering") return { label: "Hantar dulu", enabled: false };
     if (session.phase === "complete") return { label: "Tunggu...", enabled: false };
     return { label: "BUKA GUDANG", enabled: true };
@@ -65,6 +66,8 @@ export interface MotorContext {
   onFoot: boolean;
   nearMotor: boolean;
   atPump?: boolean;
+  /** Label tempat yang boleh dimasuki di sini: rumah, bengkel atau gerai. */
+  atTempat?: string;
   atCharger?: "cas" | "tukar";
   vehicle?: "basikal" | "motor" | "kereta" | "van" | "lori";
   /** Motor speed (units/s); dismounting needs canDismount(speed). */
@@ -106,5 +109,6 @@ export function getActionButton(delivery: ButtonInfo, motor: MotorContext): Butt
   if (motor.atCharger) return { label: motor.atCharger === "cas" ? "CAS BATERI" : "TUKAR BATERI", enabled: true };
   if (motor.atPump) return { label: "ISI MINYAK / CAS", enabled: true };
   if (motor.nearMotor) return { label: mountLabel, enabled: true };
+  if (motor.atTempat && !motor.carrying) return { label: motor.atTempat, enabled: true };
   return delivery;
 }
