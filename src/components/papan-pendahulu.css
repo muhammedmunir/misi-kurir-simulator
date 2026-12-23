@@ -73,3 +73,8 @@
   color: inherit;
   font: inherit;
 }
+.pendahulu [role="alert"] {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}

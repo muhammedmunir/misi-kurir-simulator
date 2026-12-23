@@ -4,6 +4,12 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Belum terbit]
 
+### Diubah
+
+- Main bersama: watak di belakang menu memakai pilihan anda terus, dan pilihan bermula dengan watak solo anda.
+- Main bersama: susun atur sama seperti menu lain, dengan butang kembali di atas dan dua lajur pada telefon.
+- Bilik online dibuka dari atas supaya kod bilik terus kelihatan.
+
 ## [0.13.0] — 2026-12-24
 
 ### Ditambah
