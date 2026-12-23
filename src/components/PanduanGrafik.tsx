@@ -1,4 +1,4 @@
-import type { SebabRingan } from "@/components/3d/rupa";
+import { type SebabRingan, TELEFON } from "@/components/3d/rupa";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PANDUAN, type Pelayar, kenalPelayar } from "./pelayar";
@@ -23,7 +23,7 @@ const AMARAN: Record<NonNullable<SebabRingan>, string> = {
   perisian:
     "Pelayar ini tidak memakai kad grafik, jadi Realistik akan sangat tersekat. Hidupkan kad grafik dahulu, kemudian Automatik akan memilih rupa yang sesuai.",
   telefon:
-    "Kebanyakan telefon dan tablet tidak cukup laju untuk Realistik. Permainan mungkin tersekat, peranti menjadi panas dan bateri cepat habis.",
+    "Telefon atau tablet ini mungkin tidak cukup laju untuk Realistik. Permainan mungkin tersekat, peranti menjadi panas dan bateri cepat habis.",
   lambat: "Realistik tersekat kali terakhir dicuba pada peranti ini, dan mungkin tersekat lagi.",
 };
 
@@ -42,7 +42,7 @@ export function AmaranRealistik({
         <button type="button" className="wh-btn" onClick={onTerus}>
           Guna juga
         </button>
-        {sebab !== "telefon" && (
+        {!TELEFON && (
           <button type="button" className="wh-btn" onClick={onPanduan}>
             Cara hidupkan kad grafik
           </button>

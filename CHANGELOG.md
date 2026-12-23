@@ -4,6 +4,12 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Belum terbit]
 
+### Ditambah
+- Rupa realistik untuk telefon dan tablet yang kuat, dengan jadual mutu yang lebih ringan. Telefon lemah, bermemori kecil atau yang menjimatkan data kekal memakai rupa ringan, dan telefon yang kehabisan memori kembali ke rupa ringan sendiri.
+
+### Dibaiki
+- Gudang dalam rupa ringan: bumbung kekal kelihatan dari dalam, dan bahagian dalam diterangi semasa hujan dan malam.
+
 ## [0.12.0] — 2026-12-23
 
 ### Ditambah

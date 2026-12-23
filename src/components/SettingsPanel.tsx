@@ -3,6 +3,7 @@ import { restoreWorld } from "@/components/3d/player/world-state";
 import {
   RUPA_BAHARU,
   type Rupa,
+  TELEFON,
   bacaPeranti,
   bacaPilihanRupa,
   sebabRingan,
@@ -81,7 +82,7 @@ async function padamPermainan() {
 
 const NOTA_AUTOMATIK = {
   perisian: "Automatik memilih Ringan kerana pelayar ini tidak memakai kad grafik.",
-  telefon: "Automatik memilih Ringan kerana ini telefon atau tablet.",
+  telefon: "Automatik memilih Ringan supaya permainan lancar pada telefon ini.",
   lambat: "Automatik memilih Ringan kerana Realistik tersekat kali terakhir dicuba.",
 };
 
@@ -122,7 +123,7 @@ function PilihRupa() {
       />
       <div className="tetap tetap--nota">
         <small>{sebab ? NOTA_AUTOMATIK[sebab] : "Automatik memilih Realistik pada peranti ini."}</small>
-        {sebab !== "telefon" && (
+        {!TELEFON && (
           <button type="button" className="wh-btn" onClick={() => setDialog("panduan")}>
             Cara hidupkan kad grafik
           </button>

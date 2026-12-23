@@ -11,6 +11,7 @@ export interface Aras {
   pokok: number;
   ao: boolean;
   bloom: boolean;
+  smaa: boolean;
 }
 
 export const ARAS: readonly Aras[] = [
@@ -24,6 +25,7 @@ export const ARAS: readonly Aras[] = [
     pokok: 1,
     ao: true,
     bloom: true,
+    smaa: true,
   },
   {
     skala: 0.85,
@@ -35,6 +37,7 @@ export const ARAS: readonly Aras[] = [
     pokok: 0.85,
     ao: true,
     bloom: true,
+    smaa: true,
   },
   {
     skala: 0.72,
@@ -46,6 +49,7 @@ export const ARAS: readonly Aras[] = [
     pokok: 0.65,
     ao: false,
     bloom: true,
+    smaa: true,
   },
   {
     skala: 0.62,
@@ -57,13 +61,38 @@ export const ARAS: readonly Aras[] = [
     pokok: 0.45,
     ao: false,
     bloom: false,
+    smaa: true,
   },
 ];
+
+/**
+ * Telefon melukis kira-kira 0.7 juta piksel, sepertiga skrin komputer, jadi skalanya kekal tinggi dan
+ * penjimatan datang daripada bayang, rumput, pokok dan pasca-proses.
+ */
+export const ARAS_TELEFON: readonly Aras[] = (
+  [
+    [1, 2048, 2, 10, 3, 0.4, 0.6, true],
+    [0.9, 1024, 2, 16, 4, 0.26, 0.45, false],
+    [0.78, 1024, 3, 24, 6, 0.16, 0.34, false],
+    [0.66, 1024, 3, 30, 8, 0.08, 0.26, false],
+  ] as const
+).map(([skala, bayang, bayangSetiap, jauhSetiap, cerminSetiap, rumput, pokok, bloom]) => ({
+  skala,
+  bayang,
+  bayangSetiap,
+  jauhSetiap,
+  cerminSetiap,
+  rumput,
+  pokok,
+  ao: false,
+  bloom,
+  smaa: bloom,
+}));
 
 /** Grafik terbina bermula rendah; menunggu ukuran bermakna beberapa saat pertama tersentak. */
 export function arasMula(pelukis: string): number {
   if (/NVIDIA|GeForce|Radeon(?:\(TM\))? (?:RX|Pro)|Arc|Apple M/i.test(pelukis)) return 0;
-  return /AMD|Radeon|Intel|Adreno|Mali|PowerVR/i.test(pelukis) ? 2 : 0;
+  return /AMD|Radeon|Intel|Adreno|Mali|Immortalis|Xclipse|Apple GPU|PowerVR/i.test(pelukis) ? 2 : 0;
 }
 
 /** Julat aras bagi pilihan "Kualiti grafik"; "medium" ialah Automatik. */

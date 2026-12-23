@@ -1,6 +1,7 @@
 import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { TELEFON } from "../rupa";
 
 export function rawak(benih: number) {
   let a = benih >>> 0;
@@ -84,7 +85,7 @@ const pemuat = new THREE.TextureLoader(pengurus);
 export function tekstur(url: string, warna = false) {
   const t = pemuat.load(assetUrl(url));
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 12;
+  t.anisotropy = TELEFON ? 4 : 12;
   if (warna) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }

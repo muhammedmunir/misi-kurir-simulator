@@ -1,5 +1,6 @@
 /**
- * Kontrak R8: komputer dengan GPU mendapat rupa realistik sendiri; telefon dan pemapar perisian tidak pernah.
+ * Kontrak R8: komputer dengan GPU dan telefon yang kuat mendapat rupa realistik sendiri; telefon lemah dan pemapar
+ * perisian tidak pernah.
  * Pilihan pemain mengatasi pilihan automatik, dan alamat mengatasi kedua-duanya. Ditulis oleh perancang.
  */
 import { readdirSync } from "node:fs";
@@ -8,6 +9,29 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const RTX = "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Laptop GPU (0x00002520) Direct3D11 vs_5_0 ps_5_0, D3D11)";
 const AMD = "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)";
+const KUAT = [
+  "Adreno (TM) 740",
+  "Adreno (TM) 650, or similar",
+  "ANGLE (Qualcomm, Adreno (TM) 830, OpenGL ES 3.2)",
+  "Mali-G78",
+  "Mali-G615 MC6",
+  "ANGLE (ARM, Mali-G715, OpenGL ES 3.2)",
+  "Immortalis-G925",
+  "Samsung Xclipse 940",
+  "Apple GPU",
+];
+const LEMAH = [
+  "Mali-G52 MC2",
+  "Mali-G57 MC2",
+  "Mali-G68",
+  "Mali-G72",
+  "Mali-T860",
+  "Adreno (TM) 506",
+  "Adreno (TM) 610",
+  "Adreno (TM) 619",
+  "Adreno (TM) 702",
+  "PowerVR Rogue GE8320",
+];
 const PERISIAN = [
   "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)",
@@ -20,8 +44,15 @@ describe("rupa mengikut peranti", () => {
     for (const pelukis of [RTX, AMD, "Apple M2"]) expect(pilihRupa("", { pelukis, sentuh: false })).toBe("baharu");
   });
 
-  it("telefon dan pemapar perisian mendapat rupa ringan", () => {
-    expect(pilihRupa("", { pelukis: "Adreno (TM) 740", sentuh: true })).toBe("asas");
+  it("telefon yang kuat mendapat rupa realistik", () => {
+    for (const pelukis of KUAT) expect(pilihRupa("", { pelukis, sentuh: true }), pelukis).toBe("baharu");
+  });
+
+  it("telefon lemah, bermemori kecil atau menjimatkan data, dan pemapar perisian mendapat rupa ringan", () => {
+    for (const pelukis of LEMAH) expect(pilihRupa("", { pelukis, sentuh: true }), pelukis).toBe("asas");
+    expect(pilihRupa("", { pelukis: "Adreno (TM) 740", sentuh: true, memori: 2 })).toBe("asas");
+    expect(pilihRupa("", { pelukis: "Adreno (TM) 740", sentuh: true, jimat: true })).toBe("asas");
+    expect(pilihRupa("", { pelukis: "Adreno (TM) 740", sentuh: true, lambat: true })).toBe("asas");
     for (const pelukis of PERISIAN) expect(pilihRupa("", { pelukis, sentuh: false }), pelukis).toBe("asas");
   });
 
@@ -39,7 +70,7 @@ describe("rupa mengikut peranti", () => {
   it("sebab diberi kepada pemain; peranti yang sesuai tidak diberi amaran", () => {
     expect(sebabRingan({ pelukis: RTX, sentuh: false })).toBeNull();
     expect(sebabRingan({ pelukis: AMD, sentuh: false, lambat: true })).toBe("lambat");
-    expect(sebabRingan({ pelukis: "Adreno (TM) 740", sentuh: true })).toBe("telefon");
+    expect(sebabRingan({ pelukis: "Mali-G52 MC2", sentuh: true })).toBe("telefon");
     for (const pelukis of PERISIAN) expect(sebabRingan({ pelukis, sentuh: false }), pelukis).toBe("perisian");
   });
 
