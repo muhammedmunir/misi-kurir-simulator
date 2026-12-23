@@ -1,10 +1,12 @@
 import { STARTING_MONEY, rollDeliveryReward } from "@/data/economy";
 import { codChange } from "@/delivery/cod";
 import { DELIVERY_ZONES, zoneById } from "@/lib/delivery-system";
+import { minitPelayan } from "@/online/jam";
 import type { RemoteKind } from "@/online/presence";
 import type { ActError, ActMessage, BoardEntry, Parcel, ResultMessage } from "@/online/protocol";
 import { modelOf } from "@/vehicles/catalog";
 import { WAREHOUSE, generateInbound } from "@/warehouse/warehouse-logic";
+import { GANDA_MALAM, buka24Jam, menerima, syif } from "@/world/waktu-kerja";
 
 export const POOL_SIZE = 10;
 export const POOL_REFILL_BELOW = 4;
@@ -14,6 +16,10 @@ export const ONLINE_DESK = { x: WAREHOUSE.center.x, z: WAREHOUSE.center.z + 1 };
 export const ONLINE_DESTINATIONS = DELIVERY_ZONES.filter(
   (zone) => zone.type === "delivery" && zone.receiverHome !== false,
 );
+
+const DESTINASI_24_JAM = ONLINE_DESTINATIONS.filter((zone) => buka24Jam(zone.id));
+export const POOL_24_JAM = 3;
+const TANGGUH_SERAHAN_MS = 90_000;
 
 export type Spot = { x: number; z: number; vk: RemoteKind; at: number };
 type Wallet = { money: number; xp: number; delivered: number };
@@ -43,7 +49,7 @@ export class RoomDelivery {
     this.parcels = snapshot?.pool ?? [];
     this.loads = new Map(snapshot?.held);
     this.wallets = new Map(snapshot?.wallets);
-    if (!snapshot) this.refill();
+    this.refill();
   }
 
   private rng = () => {
@@ -54,10 +60,23 @@ export class RoomDelivery {
     return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
   };
 
+  /** Kumpulan sentiasa mengandungi parsel premis 24 jam, supaya syif malam tidak kehabisan kerja. */
   private refill() {
+    if (this.parcels.length < POOL_REFILL_BELOW) this.tambah(POOL_SIZE - this.parcels.length, ONLINE_DESTINATIONS);
+    const malam = this.parcels.filter((p) => buka24Jam(p.zone)).length;
+    // Kolam kekal pada saiznya: parsel alamat siang yang paling lama menunggu diganti.
+    for (let n = malam; n < POOL_24_JAM; n++) {
+      const siang = this.parcels.findIndex((p) => !buka24Jam(p.zone));
+      if (siang < 0) break;
+      this.parcels.splice(siang, 1);
+      this.tambah(1, DESTINASI_24_JAM);
+    }
+  }
+
+  private tambah(bilangan: number, destinasi: typeof ONLINE_DESTINATIONS) {
     const { packets, targets } = generateInbound(
-      POOL_SIZE - this.parcels.length,
-      ONLINE_DESTINATIONS,
+      bilangan,
+      destinasi,
       "Gudang Pejabat Pos Pusat",
       {
         rng: this.rng,
@@ -124,7 +143,7 @@ export class RoomDelivery {
       if (weight > model.cargo.maxWeight + 1e-9 || volume > model.cargo.maxVolume) return fail("penuh");
       this.loads.set(playerId, [...held, parcel]);
       this.parcels = this.parcels.filter((p) => p.id !== parcel.id);
-      if (this.parcels.length < POOL_REFILL_BELOW) this.refill();
+      this.refill();
       return { reply: ok, pool: true, board: false };
     }
 
@@ -132,9 +151,13 @@ export class RoomDelivery {
     if (!parcel) return fail("bukan-milik");
     const zone = zoneById(parcel.zone);
     if (!zone || !near(spot, zone.position, now)) return fail("jauh");
+    // Serah terima yang dimulakan sebelum tutup masih boleh disiapkan.
+    if (!menerima(zone.id, minitPelayan(now), 0) && !menerima(zone.id, minitPelayan(now - TANGGUH_SERAHAN_MS), 0))
+      return fail("tutup");
     if (spot.vk !== "kaki") return fail("turun");
     if (parcel.cod > 0 && msg.change !== codChange(parcel.cod)) return fail("baki");
-    const reward = rollDeliveryReward(this.rng);
+    const reward =
+      Math.round(rollDeliveryReward(this.rng) * (syif(minitPelayan(now)) === "malam" ? GANDA_MALAM : 1) * 100) / 100;
     const xpReward = 25 + Math.floor(this.rng() * 25);
     const wallet = { money: money + reward, xp: xp + xpReward, delivered: delivered + 1 };
     this.wallets.set(playerId, wallet);

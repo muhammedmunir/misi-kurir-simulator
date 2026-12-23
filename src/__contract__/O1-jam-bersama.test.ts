@@ -39,17 +39,28 @@ describe("O1: jam dan cuaca yang sama", () => {
   });
 
   it("hujan bermula dan berhenti serentak bagi semua pemain", () => {
-    const sehari = Array.from({ length: 1440 }, (_, m) => isRaining("auto", minitPelayan(m * 1000)));
+    // Kitaran sehari 1000 s: 780 s waktu kerja dari 08:00, kemudian 220 s malam. Hujan bermula 16:00.
+    const sehari = Array.from({ length: 1000 }, (_, s) => isRaining("auto", minitPelayan(s * 1000)));
     expect(sehari.filter(Boolean)).toHaveLength(60);
-    expect(sehari.indexOf(true)).toBe(960);
+    expect(sehari.indexOf(true)).toBe(480);
   });
 
   it("jam dunia mengikut pelayan, termasuk selepas tab lama tidak aktif", () => {
     const masa = vi.spyOn(performance, "now").mockReturnValue(1000);
     terimaJam(500_000);
-    expect(minitBersama()).toBeCloseTo(500);
+    expect(minitBersama()).toBeCloseTo(980);
     masa.mockReturnValue(1000 + 300_000);
-    expect(langkahJam(500, 0.5)).toBeCloseTo(300);
+    // 800 s: waktu kerja tamat pada 780 s, dan 20 s malam ialah 60 minit.
+    expect(langkahJam(980, 0.5)).toBeCloseTo(22 * 60 - 980);
+  });
+
+  it("malam tiga kali lebih laju, dan hari baharu bermula tepat 08:00", () => {
+    expect(minitPelayan(0)).toBe(8 * 60);
+    expect(minitPelayan(779_999)).toBeCloseTo(21 * 60, 1);
+    expect(minitPelayan(781_000) - minitPelayan(780_000)).toBeCloseTo(3);
+    expect(minitPelayan(840_000)).toBeCloseTo(0);
+    expect(minitPelayan(999_999)).toBeCloseTo(8 * 60, 1);
+    expect(minitPelayan(1_000_000)).toBe(8 * 60);
   });
 
   it("hari bertukar ke hadapan dan jam tidak berundur selepas sambung semula", () => {

@@ -8,7 +8,7 @@ import { inHand } from "@/delivery/carry";
 import { expressDeadline } from "@/delivery/express";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
-import { nextTargetZone, pendingCargo } from "@/lib/delivery-system";
+import { nextPending, nextTargetZone, pendingCargo, perluPulang } from "@/lib/delivery-system";
 import type { ButtonInfo } from "@/lib/interact-button";
 import { useOnline } from "@/lib/online-client";
 import { returnToOnlineLobby, useOnlineWorld } from "@/lib/online-world";
@@ -27,10 +27,12 @@ import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
+import { TEKS_TUTUP, syif } from "@/world/waktu-kerja";
 import { useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
 import { Ikon } from "./Ikon";
 import { shouldShowTouchControls } from "./TouchJoystick";
+import { CipSyif, NotisSyif, TamatKerja } from "./WaktuKerja";
 import { staminaHint } from "./stamina-hint";
 import "./hud.css";
 
@@ -63,7 +65,7 @@ function ExpressTimer({ deadline }: { deadline: number }) {
 const ayat = (label: string) => (label === label.toUpperCase() ? label[0] + label.slice(1).toLowerCase() : label);
 
 /** Keadaan yang patut diberitahu walaupun tindakan belum boleh dibuat. */
-const PENTING = new Set(["AMBIL DI MOTOR", "Berhenti di dok", "Naik lori untuk punggah palet"]);
+const PENTING = new Set(["AMBIL DI MOTOR", TEKS_TUTUP, "Berhenti di dok", "Naik lori untuk punggah palet"]);
 
 function gesaan(): ButtonInfo | null {
   const b = readActionButton();
@@ -96,8 +98,11 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             ? "basikal"
             : "motor";
   const hasPacket = pending.length > 0 || session.phase === "loading";
-  const nextPacket = pending[0] ?? null;
-  const targetZone = nextTargetZone(session);
+  // Dilanggan sebagai syif, bukan minit, supaya HUD tidak dilukis semula setiap setengah saat.
+  const waktu = useGameStateStore((s) => (syif(s.worldMinutes) === "malam" ? 0 : undefined));
+  const pulang = perluPulang(session, waktu);
+  const nextPacket = nextPending(session, waktu);
+  const targetZone = nextTargetZone(session, waktu);
   const receiver = nextPacket ? distinctReceiverName(targetZone?.name, nextPacket.receiverName) : null;
   const deadline = nextPacket ? expressDeadline(nextPacket) : null;
   const { interactionMessage } = session;
@@ -208,6 +213,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                       : "Ambil parsel di gudang"}
             </span>
           </p>
+          {pulang && <p>Alamat sudah tutup. Bawa balik parsel ke gudang, atau hantar selepas 8 pagi.</p>}
           {nextPacket && targetZone && (
             <>
               <p>
@@ -318,6 +324,7 @@ function SoloHUD() {
               {clock}
             </time>
           </div>
+          <CipSyif />
           <div className="hud-top__level">
             <span>Lv.{player.level}</span>
             <div className="hud-top__xp" aria-label={`XP ${player.xp} daripada ${player.xpToNext}`}>
@@ -357,6 +364,7 @@ function SoloHUD() {
       </div>
 
       <div className="hud-notis">
+        <NotisSyif />
         {levelUpNotice && (
           <output className="notis" data-jenis="naik">
             Naik ke Lv.{levelUpNotice.level}
@@ -381,6 +389,7 @@ function SoloHUD() {
           )}
       </div>
       <Promotion />
+      <TamatKerja tersembunyi={otherPanelOpen || showProfile || !!session.summary} />
       <HudBawah panelTerbuka={otherPanelOpen || showProfile} />
 
       <HandoverPanel />
@@ -415,6 +424,7 @@ function OnlineHUD() {
               {clock}
             </time>
           </div>
+          <CipSyif />
           <p className="online-room-kod">
             {board && wallet ? `Bilik ${code} · ` : ""}
             {players.length} pemain
@@ -454,6 +464,7 @@ function OnlineHUD() {
           </ul>
         )}
         <div className="hud-notis">
+          <NotisSyif online />
           {reconnecting && <output className="notis">Menyambung semula…</output>}
           {message && <output className="notis">{message}</output>}
         </div>

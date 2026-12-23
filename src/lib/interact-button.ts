@@ -1,6 +1,7 @@
-import { deliverableAt, isInDock, palletsAt } from "@/lib/delivery-system";
+import { deliverableAt, isInDock, palletsAt, perluPulang } from "@/lib/delivery-system";
 import type { DeliverySession } from "@/types/delivery";
 import { canDismount } from "@/vehicles/motor-state";
+import { TEKS_TUTUP, menerima } from "@/world/waktu-kerja";
 
 export interface ButtonInfo {
   label: string;
@@ -21,6 +22,7 @@ export function getInteractButtonInfo(
     vehicle?: MotorContext["vehicle"];
     dock: { x: number; z: number; speed: number; heading?: number };
   },
+  minit?: number,
 ): ButtonInfo {
   const zone = session.nearbyZone;
   if (!zone) return { label: "Tiada zon", enabled: false };
@@ -33,6 +35,7 @@ export function getInteractButtonInfo(
       if (hasFailed) return { label: "PULANGKAN PARSEL", enabled: true };
       return { label: "TUTUP MANIFEST", enabled: true };
     }
+    if (perluPulang(session, minit)) return { label: "PULANGKAN PARSEL", enabled: true };
     if (session.phase === "delivering") return { label: "Hantar dulu", enabled: false };
     if (session.phase === "complete") return { label: "Tunggu...", enabled: false };
     return { label: "BUKA GUDANG", enabled: true };
@@ -50,7 +53,8 @@ export function getInteractButtonInfo(
 
   const deliverable = deliverableAt(session, zone);
   if (deliverable) {
-    if (!(session.carry ?? []).includes(deliverable.id)) return { label: "AMBIL DI MOTOR", enabled: false };
+    if (!(session.carry ?? []).includes(deliverable.id))
+      return { label: menerima(zone.id, minit) ? "AMBIL DI MOTOR" : TEKS_TUTUP, enabled: false };
     return { label: "SERAH PARSEL", enabled: true, needsOnFoot: true };
   }
   if (session.phase === "delivering") return { label: "Bukan sini", enabled: false };

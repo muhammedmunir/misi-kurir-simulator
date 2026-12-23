@@ -29,6 +29,7 @@ import type { ParkingCheck } from "@/vehicles/motor-state";
 import { cargoLimitsOf } from "@/vehicles/scooter-economy";
 import { type Deps, dispatch, inboundBatchFor, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
+import { syif } from "@/world/waktu-kerja";
 import { create } from "zustand";
 
 let idCounter = 0;
@@ -44,6 +45,10 @@ function genTrackingNumber(prefix = "MSK"): string {
 }
 
 const runtimeDeps: Deps = { createId: genId, createTrackingNumber: genTrackingNumber, rng: Math.random };
+
+/** Bayaran mengikut waktu dunia semasa serahan. */
+const ikutSyif = (deps: Deps): Deps =>
+  syif(useGameStateStore.getState().worldMinutes) === "malam" ? { ...deps, malam: true } : deps;
 
 /** Outcome untuk reputasi daripada handover (titip = absent + jiran ada). */
 function outcomeOf(handover: { mood?: string; neighbourAvailable?: boolean }): DeliveryOutcome {
@@ -179,7 +184,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       }
       const { reward, xpReward } = result;
       if (reward === undefined || xpReward === undefined) return;
-      const { session } = completeHandover({ ...get().session, handover }, Date.now(), get().deps, 0, {
+      const { session } = completeHandover({ ...get().session, handover }, Date.now(), ikutSyif(get().deps), 0, {
         reward,
         xpReward,
       });
@@ -208,7 +213,10 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const { deps, nextCustomer } = get();
       const online = useOnlineWorld.getState().active;
       const activeModel = modelOf(useGameStateStore.getState().activeVehicleId);
-      const { result, session } = interactPure(s, s.nearbyZone, now, deps, {
+      const { worldMinutes: minit, career } = useGameStateStore.getState();
+      const { result, session } = interactPure(s, s.nearbyZone, now, ikutSyif(deps), {
+        minit,
+        bonusPulang: !online && career.pulang !== career.day,
         onFoot: ctx?.onFoot ?? false,
         vehicle: ctx?.vehicle,
         dock: ctx?.dock,
@@ -225,6 +233,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         const game = useGameStateStore.getState();
         game.recordDeliveryOutcome({ success: true, reputation: delta });
         game.addMoney(result.reward ?? 0);
+        game.catatPendapatan(result.reward ?? 0);
         game.addXP(result.xpReward ?? 0);
         const events = session.cargo.flatMap((p, i) =>
           p.status === "delivered" && s.cargo[i]?.status !== "delivered" ? ["delivered" as const] : [],
@@ -232,6 +241,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         game.recordMissionEvents([...events, ...goals]);
         set({ session: withReputationFeedback(session, delta), nextCustomer: undefined });
         return { result };
+      }
+      if (result.action === "return_packets" && result.reward) {
+        const game = useGameStateStore.getState();
+        game.addMoney(result.reward);
+        game.catatPendapatan(result.reward, true);
       }
       set({ session, nextCustomer: result.action === "open_handover" ? undefined : nextCustomer });
       return { result };
@@ -303,7 +317,8 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       set({ session: takeProofPure(get().session, Date.now()) });
     },
     stowCarry: (now) => set({ session: stowCarryPure(get().session, now) }),
-    takeFromMotor: (motor, now) => set({ session: takeFromMotorPure(get().session, motor, now) }),
+    takeFromMotor: (motor, now) =>
+      set({ session: takeFromMotorPure(get().session, motor, now, useGameStateStore.getState().worldMinutes) }),
     collectCod: (change, now) => {
       const before = get().session;
       const session = collectCodPure(before, change, now);
@@ -328,12 +343,20 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       for (const packetId of handover ? [handover.packetId, ...packets.slice(1).map((p) => p.id)] : [""]) {
         const before = handover ? { ...session, handover: { ...handover, packetId } } : session;
         const game = useGameStateStore.getState();
-        const out = completeHandover(before, now, get().deps, game.player?.reputation, undefined, rank(game.player));
+        const out = completeHandover(
+          before,
+          now,
+          ikutSyif(get().deps),
+          game.player?.reputation,
+          undefined,
+          rank(game.player),
+        );
         session = out.session;
         if (out.result.action !== "deliver") break;
         const { delta, goals } = deliveryCredit(before, session, now);
         game.recordDeliveryOutcome({ success: true, reputation: delta });
         game.addMoney(out.result.reward ?? 0);
+        game.catatPendapatan(out.result.reward ?? 0);
         game.addXP(out.result.xpReward ?? 0);
         game.recordMissionEvents(["delivered", ...goals]);
         total.count++;

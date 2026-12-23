@@ -33,6 +33,7 @@ const actErrors = {
   baki: "Baki salah, kira semula",
   "bukan-milik": "Parsel ini tiada dalam muatan anda.",
   kenderaan: "Model kenderaan tidak dikenali.",
+  tutup: "Alamat ini tutup hingga 8 pagi. Pulangkan parsel ke gudang.",
   "belum-beli": "Kenderaan ini belum dimiliki. Beli di lobi dahulu.",
 };
 const ralatKekal = {
