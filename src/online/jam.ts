@@ -1,8 +1,17 @@
 const MINIT_SEHARI = 24 * 60;
+/** Waktu kerja 08:00 hingga 21:00, dikongsi oleh pelayan dan permainan. */
+export const BUKA = 8 * 60;
+export const TUTUP = 21 * 60;
 
-/** Satu saat pelayan ialah satu minit permainan, jadi semua bilik berkongsi satu hari yang sama. */
+/** Jam online tidak boleh dilangkau, jadi malam berlalu lebih laju daripada waktu kerja. */
+export const LAJU_MALAM = 3;
+const SIANG = TUTUP - BUKA;
+const PUSINGAN = SIANG + (MINIT_SEHARI - SIANG) / LAJU_MALAM;
+
+/** Satu saat pelayan ialah satu minit waktu kerja, atau tiga minit malam. Semua bilik berkongsi satu hari yang sama. */
 export function minitPelayan(ms: number): number {
-  return (ms / 1000) % MINIT_SEHARI;
+  const saat = (ms / 1000) % PUSINGAN;
+  return saat < SIANG ? BUKA + saat : (TUTUP + (saat - SIANG) * LAJU_MALAM) % MINIT_SEHARI;
 }
 
 export type JamBilik = { pelayan: number; lokal: number };

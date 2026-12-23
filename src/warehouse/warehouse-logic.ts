@@ -19,6 +19,8 @@ export interface Deps {
   createId: () => string;
   createTrackingNumber: (prefix: string) => string;
   rng: () => number;
+  /** Syif malam: bayaran asas lebih tinggi. */
+  malam?: boolean;
 }
 
 const RECEIVER_NAMES = ["Aminah", "Rajesh", "Mei Ling", "Hafiz", "Siti", "Kumar", "Farah", "Wei Jie"];

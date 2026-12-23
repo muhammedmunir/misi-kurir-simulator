@@ -71,16 +71,23 @@ function availableCharger() {
   return chargeStationAt(playerMutable.motor);
 }
 
+const minitDunia = () => useGameStateStore.getState().worldMinutes;
+
 /** Keadaan butang tindakan untuk HUD: label dan sama ada butang boleh ditekan. */
 export function readActionButton(): ButtonInfo {
   if (interactPaused()) return { label: "Tunggu...", enabled: false };
   const session = useDeliveryStore.getState().session;
   return getActionButton(
-    getInteractButtonInfo(session, Date.now(), {
-      onFoot: playerMutable.onFoot,
-      vehicle: vehicleLabel(),
-      dock: playerMutable.motor,
-    }),
+    getInteractButtonInfo(
+      session,
+      Date.now(),
+      {
+        onFoot: playerMutable.onFoot,
+        vehicle: vehicleLabel(),
+        dock: playerMutable.motor,
+      },
+      minitDunia(),
+    ),
     {
       onFoot: playerMutable.onFoot,
       nearMotor: playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),
@@ -89,7 +96,7 @@ export function readActionButton(): ButtonInfo {
       vehicle: vehicleLabel(),
       speed: playerMutable.motor.speed,
       carrying: inHand(session).length > 0,
-      canTake: takeableFromMotor(session, playerMutable.motor) !== null,
+      canTake: takeableFromMotor(session, playerMutable.motor, minitDunia()) !== null,
     },
   );
 }
@@ -115,7 +122,7 @@ export function performInteract(): void {
       store.stowCarry(now);
       return;
     }
-    if (takeableFromMotor(store.session, playerMutable.motor)) {
+    if (takeableFromMotor(store.session, playerMutable.motor, minitDunia())) {
       store.takeFromMotor({ x: playerMutable.motor.x, z: playerMutable.motor.z }, now);
       const taken = inHand(useDeliveryStore.getState().session).length;
       if (!mulaMuatan("keluar", taken) && ["mini", "realistik"].includes(useCharacterSet.getState().id))

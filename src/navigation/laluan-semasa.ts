@@ -24,7 +24,7 @@ export function sasaranNav(): Sasaran | null {
   const low = vehicle && vehicle.fuel < vehicle.specs.fuelCapacity * STATION_GUIDANCE_FRACTION;
   return low && (session.phase === "idle" || session.phase === "complete")
     ? energyStationFor(modelOf(activeVehicleId), playerState.getPosition())
-    : currentNavTarget(session);
+    : currentNavTarget(session, useGameStateStore.getState().worldMinutes);
 }
 
 /** Titik di sisi jalan yang dituju oleh pemandu. */

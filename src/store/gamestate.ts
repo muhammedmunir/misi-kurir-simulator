@@ -187,6 +187,10 @@ interface GameState {
   missionNotice: { text: string } | null;
   advanceWorldClock: (seconds: number) => void;
   recordMissionEvents: (events: readonly MissionEvent[]) => void;
+  /** Kiraan pendapatan hari ini; wang pemain dikreditkan berasingan oleh `addMoney`. */
+  catatPendapatan: (jumlah: number, pulang?: boolean) => void;
+  /** Solo sahaja: langkau malam ke waktu kerja seterusnya. */
+  tidurKePagi: () => void;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
   vehicleSaveRevision: number;
@@ -242,6 +246,11 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       if (Math.floor(absoluteMinutes / MINUTES_PER_DAY) === state.career.day) return { worldMinutes };
       return { worldMinutes, career: nextDay(state.career, absoluteMinutes), missionNotice: null };
     }),
+  catatPendapatan: (jumlah, pulang) =>
+    set(({ career }) => ({
+      career: { ...career, earned: (career.earned ?? 0) + jumlah, ...(pulang ? { pulang: career.day } : {}) },
+    })),
+  tidurKePagi: () => get().advanceWorldClock((START_MINUTES - get().worldMinutes + MINUTES_PER_DAY) % MINUTES_PER_DAY),
   recordMissionEvents: (events) =>
     set((state) => {
       if (!state.player) return state;

@@ -7,6 +7,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Ditambah
 - Satu akaun: wang, kenderaan dan tahap dikongsi antara solo dan main bersama. Penggabungan pertama menyimpan semua kenderaan dan baki yang lebih tinggi. Solo masih boleh dimain tanpa internet.
 - Papan pendahulu mengira penghantaran solo dan bersama, dengan penapis Semua, Solo dan Bersama. Pemain solo memilih sendiri untuk menyertainya.
+- Waktu kerja 8 pagi hingga 9 malam. Selepas itu rumah dan pejabat tutup; kedai, klinik dan kilang masih menerima dengan bayaran +50%. Parsel yang tidak sempat dihantar boleh dipulangkan ke gudang tanpa denda.
+- Solo: "Tamat kerja" menunjukkan ringkasan hari dan melangkau malam ke pukul 8 pagi. Online: malam berlalu tiga kali lebih laju.
 
 ## [0.10.1] — 2026-12-23
 
