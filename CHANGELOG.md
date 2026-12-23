@@ -13,6 +13,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Bumbung gudang kekal kelihatan dari dalam, hujan tidak lagi turun di dalam gudang, dan papan jadual tidak menutup kurier.
 - Apron, kot putih dan ves kerja penerima dalam rupa ringan membalut badan, bukan blok di dada.
 - Notis menyebut kenderaan sebenar (basikal, van, lori), nama penerima sepadan dengan jantina, dan kad tugas menyuruh tutup manifest semasa pulang.
+- Permainan tidak lagi membeku selepas malam dilangkau ke pagi pada peranti perlahan.
+- Kamera kekal menghadap arah pejalan kaki selepas simpanan dimuat atau kedudukan online dibetulkan.
 
 ## [0.11.0] — 2026-12-23
 

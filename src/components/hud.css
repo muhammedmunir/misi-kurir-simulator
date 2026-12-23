@@ -186,7 +186,8 @@
 .hud-tamat:active {
   background: var(--color-primary-strong);
 }
-/* Menutup lonjakan cahaya apabila malam dilangkau ke pagi. */
+/* Menutup lonjakan cahaya apabila malam dilangkau ke pagi. Latar 99%: di bawah tirai yang legap penuh pelayar
+   tidak lagi menahan kadar bingkai kanvas, lalu bingkai bertimbun dan permainan membeku selepas tirai hilang. */
 .tirai-pagi {
   position: fixed;
   z-index: 1500;
@@ -195,7 +196,7 @@
   place-content: center;
   justify-items: center;
   gap: 4px;
-  background: #0b1210;
+  background: rgb(11 18 16 / 0.99);
   color: #fff;
   font: 500 1.25rem / 1.3 var(--font-main);
   pointer-events: auto;
