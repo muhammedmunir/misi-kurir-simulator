@@ -53,7 +53,7 @@ function warnakan(g: BoxGeometry, warna: Color | string) {
 }
 
 // Satu geometri berkongsi warna bucu untuk kadbod dan pita setiap parsel.
-function parcelGeometry() {
+export function parcelGeometry() {
   const box = new BoxGeometry(0.42, 0.26, 0.32);
   const tape = new BoxGeometry(0.43, 0.005, 0.07).translate(0, 0.131, 0);
   const label = new BoxGeometry(0.152, 0.006, 0.081).translate(0.079, 0.131, 0.093);

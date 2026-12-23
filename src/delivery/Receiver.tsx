@@ -1,5 +1,6 @@
 import { CharacterGLB, type CharacterKey } from "@/components/3d/CharacterGLB";
-import { playerState } from "@/components/3d/PlayerController";
+import { parcelGeometry, playerState } from "@/components/3d/PlayerController";
+import { TIMBUNAN } from "@/components/3d/parcel-pose";
 import { solveTwoBoneIK } from "@/components/3d/rider-ik";
 import { isBulk } from "@/delivery/bulk";
 import { canCollectCustomerCod } from "@/delivery/customer";
@@ -62,17 +63,30 @@ export function visibleBulkWorkers(
 }
 
 /** Penerima menunggu di hadapan pintu dan menghulur tangan semasa serah terima. */
-export type Reaction = { zone: string; kind: "lewat" | "cod" | "gembira" };
+export type Reaction = { zone: string; kind: "lewat" | "cod" | "gembira"; bilangan: number };
 function Resident({
   spot,
   receive,
   cash,
   preview,
   reaction,
-}: { spot: Spot; receive: boolean; cash: boolean; preview: boolean; reaction?: Reaction["kind"] }) {
+  bilangan,
+}: {
+  spot: Spot;
+  receive: boolean;
+  cash: boolean;
+  preview: boolean;
+  reaction?: Reaction["kind"];
+  bilangan: number;
+}) {
   const group = useRef<Group>(null);
+  const kotak = useRef<Group>(null);
+  const parsel = useMemo(parcelGeometry, []);
+  useEffect(() => () => parsel.dispose(), [parsel]);
   const age = useRef(0);
   const done = useRef(0);
+  // Sekali sahaja: kedudukan baharu selepas serahan akan melompatkan penerima kembali ke pintu.
+  const [mula] = useState<[number, number, number]>(() => [spot.x, 0, spot.z - (receive || preview ? 0 : 1.65)]);
   const outfit = receiverOutfit(premiseOf(spot.id));
   const grip = useMemo(() => ({ point: new Vector3(), pole: new Vector3() }), []);
   const restore = useRef<(() => void)[]>([]);
@@ -104,7 +118,7 @@ function Resident({
     head.rotation.y += wave * 0.16;
     let scene = root;
     while (scene.parent) scene = scene.parent;
-    const box = receive && !preview ? scene.getObjectByName("parcel-grip") : null;
+    const box = receive && !preview ? scene.getObjectByName("parcel-grip") : reaction ? kotak.current : null;
     for (const side of [-1, 1]) {
       const arm = root.getObjectByName(`shoulder${side}`);
       const elbow = root.getObjectByName(`elbow${side}`);
@@ -116,21 +130,15 @@ function Resident({
         box.localToWorld(grip.point.set(-side * 0.19, -0.055, 0.14));
         root.localToWorld(grip.pole.set(side * 0.6, 0.64, 0));
         solveTwoBoneIK(arm, elbow, hand, grip.point, grip.pole);
-      } else if (reaction === "cod") {
-        arm.rotation.x -= strength * 0.48;
-        elbow.rotation.x -= strength * (1.3 + side * 0.21 * Math.sin(t * 14));
-      } else {
-        arm.rotation.z += side * strength * (reaction === "gembira" ? 0.65 : 0.04);
-        if (side === 1) {
-          arm.rotation.z += wave * 1.65;
-          elbow.rotation.x -= wave * 1.25;
-          elbow.rotation.z += wave * (1.06 + 0.36 * Math.sin(t * 12));
-        }
+      } else if (side === 1) {
+        arm.rotation.z += wave * 1.65;
+        elbow.rotation.x -= wave * 1.25;
+        elbow.rotation.z += wave * (1.06 + 0.36 * Math.sin(t * 12));
       }
     }
   }
   return (
-    <group ref={group} name={`penerima-${spot.id}`} position={[spot.x, 0, spot.z - (receive || preview ? 0 : 1.65)]}>
+    <group ref={group} name={`penerima-${spot.id}`} position={mula}>
       <Suspense fallback={null}>
         <CharacterGLB
           model={spot.model}
@@ -143,7 +151,15 @@ function Resident({
         />
       </Suspense>
       <ReceiverClothes outfit={outfit} name={`pakaian-${outfit}`} female={spot.model === "receiverF"} />
-      {(cash || reaction === "cod") && (
+      {/* Parsel yang baru diterima dibawa masuk ke rumah. */}
+      <group ref={kotak} position={[0, 1.04, 0.3]} visible={!!reaction}>
+        {TIMBUNAN.slice(0, bilangan).map(({ y, putar, skala }) => (
+          <mesh key={y} geometry={parsel} position={[0, y, 0]} rotation-y={putar} scale={skala} castShadow>
+            <meshStandardMaterial vertexColors roughness={0.9} />
+          </mesh>
+        ))}
+      </group>
+      {cash && (
         <mesh position={[-0.17, 1.05, 0.38]} rotation={[-0.4, 0.3, 0]}>
           <boxGeometry args={[0.24, 0.015, 0.12]} />
           <meshStandardMaterial color="#5fae6e" />
@@ -160,9 +176,10 @@ export function useReceivers(reactionMs = 3100) {
     let timeout: number;
     const off = useDeliveryStore.subscribe(({ session: s }, { session: before }) => {
       if (s.cargo === before.cargo) return;
-      const packet = s.cargo.find(
+      const diterima = s.cargo.filter(
         (p) => p.status === "delivered" && before.cargo.some((q) => q.id === p.id && q.status !== "delivered"),
       );
+      const [packet] = diterima;
       if (!packet) return;
       setReaction({
         zone: s.targets[packet.id],
@@ -172,6 +189,7 @@ export function useReceivers(reactionMs = 3100) {
             : packet.paymentMethod === "cod"
               ? "cod"
               : "gembira",
+        bilangan: diterima.length,
       });
       window.clearTimeout(timeout);
       timeout = window.setTimeout(() => setReaction(undefined), reactionMs);
@@ -251,6 +269,7 @@ export function useReceivers(reactionMs = 3100) {
       cash: handoverZone === spot.id && showCash,
       preview: !!preview,
       reaction: spot.id === reaction?.zone ? reaction.kind : undefined,
+      bilangan: spot.id === reaction?.zone ? reaction.bilangan : 0,
     }));
   const workers = workerSpots.filter((s) => workersShown.includes(s.id) && preview?.zone.id !== s.id);
   // Pekerja kekal sehingga kotak terakhir dibawa masuk, walaupun tiada lagi kotak untuk alamat itu.

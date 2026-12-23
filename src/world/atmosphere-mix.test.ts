@@ -42,4 +42,10 @@ describe("campuran suasana", () => {
     expect(wetNight.sky).not.toBe(mixAtmosphere(21 * 60 + 30, false).sky);
     expect(channel(wetNight.sky, 1)).toBeLessThan(channel(wetDay.sky, 1));
   });
+
+  it("jalan malam yang basah tidak lebih gelap daripada yang kering", () => {
+    const malam = (basah: boolean) => mixAtmosphere(21 * 60 + 30, basah).hemisphereIntensity;
+    expect(malam(true)).toBeGreaterThan(malam(false));
+    expect(malam(true)).toBeLessThan(mixAtmosphere(12 * 60, true).hemisphereIntensity);
+  });
 });

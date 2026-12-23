@@ -4,6 +4,20 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Belum terbit]
 
+## [0.13.2] — 2026-12-24
+
+### Diubah
+
+- Basikal dan motosikal dinaiki dari belah yang paling dekat dengan anda. Kurier tidak lagi mengelilinginya dahulu, dan turun di sebelah kiri.
+- Rupa ringan: jalan lebih terang pada waktu malam dan semasa hujan.
+
+### Dibaiki
+
+- Lampu depan menyuluh jalan di hadapan semua kenderaan pada waktu malam dan hujan. Dalam rupa ringan, basikal, kereta, van dan lori sebelum ini tiada lampu depan.
+- Lampu isyarat kekal merah, kuning dan hijau pada waktu malam, bukan putih.
+- Rupa ringan: dinding yang dilihat dekat tidak lagi berbelang.
+- Rupa ringan: penerima memegang parsel yang diserahkan dan membawanya masuk. Sebelum ini parsel hilang dan penerima terlompat ke pintu.
+
 ## [0.13.1] — 2026-12-24
 
 ### Diubah
