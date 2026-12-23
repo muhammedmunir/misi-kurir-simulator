@@ -25,6 +25,7 @@ import { chargeTick, swapCost } from "@/vehicles/charging";
 import { consumeEnergy, lowEnergyPercent, refillCost } from "@/vehicles/energy";
 import { activeVehicleOf, buyVehicle, canSwitchVehicle, newGameVehicles } from "@/vehicles/garage";
 import { SCOOTER_BASE_ACCEL, type ScooterUpgradeKind, applyScooterUpgrade } from "@/vehicles/scooter-economy";
+import { TAHAP_GUDANG, nomborTahap } from "@/warehouse/naik-gudang";
 import { MINUTES_PER_DAY, START_MINUTES, advanceTime } from "@/world/daytime";
 import { create } from "zustand";
 
@@ -196,6 +197,7 @@ interface GameState {
   tidurKePagi: () => void;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
+  /** Bertambah apabila kemajuan mesti terus disimpan: kenderaan, gudang, makan atau tidur. */
   vehicleSaveRevision: number;
 
   // Player actions
@@ -212,6 +214,7 @@ interface GameState {
   buyScooterUpgrade: (kind: ScooterUpgradeKind) => boolean;
   naikTarafAktif: (jenis: JenisNaik) => boolean;
   servisAktif: () => boolean;
+  naikGudang: () => boolean;
   addXP: (amount: number) => void;
   recordDeliveryOutcome: (args: { success: boolean; reputation: number; hasil?: number }) => void;
 
@@ -257,13 +260,17 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     })),
   makan: (harga) => {
     if (!get().spendMoney(harga)) return false;
-    set(({ career, worldMinutes }) => ({
+    set(({ career, worldMinutes, vehicleSaveRevision }) => ({
+      vehicleSaveRevision: vehicleSaveRevision + 1,
       // Lepas tengah malam, hari kerja berikutnya ialah hari ini.
       career: { ...career, kenyang: career.day + (worldMinutes >= START_MINUTES ? 1 : 0) },
     }));
     return true;
   },
-  tidurKePagi: () => get().advanceWorldClock((START_MINUTES - get().worldMinutes + MINUTES_PER_DAY) % MINUTES_PER_DAY),
+  tidurKePagi: () => {
+    get().advanceWorldClock((START_MINUTES - get().worldMinutes + MINUTES_PER_DAY) % MINUTES_PER_DAY);
+    set((s) => ({ vehicleSaveRevision: s.vehicleSaveRevision + 1 }));
+  },
   recordMissionEvents: (events) =>
     set((state) => {
       if (!state.player) return state;
@@ -479,6 +486,16 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     const vehicle = activeVehicleOf(vehicles, activeVehicleId);
     const kos = vehicle ? kosServis(vehicle) : 0;
     return !!vehicle && kos > 0 && get().spendMoney(kos, { ...vehicle, condition: 100 });
+  },
+
+  naikGudang: () => {
+    const nombor = nomborTahap(get().player) + 1;
+    const lepas = TAHAP_GUDANG[nombor];
+    if (!lepas || !get().spendMoney(lepas.harga)) return false;
+    set(({ player, vehicleSaveRevision }) =>
+      player ? { player: { ...player, gudang: nombor }, vehicleSaveRevision: vehicleSaveRevision + 1 } : {},
+    );
+    return true;
   },
 
   recordDeliveryOutcome: ({ success, reputation, hasil = 0 }) => {

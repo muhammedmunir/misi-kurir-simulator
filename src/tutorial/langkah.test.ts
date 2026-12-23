@@ -74,6 +74,8 @@ describe("petua sekali sahaja", () => {
     elektrik: false,
     naik: null,
     perluServis: false,
+    gudang: 0,
+    naikGudang: null,
     mampu: null,
   };
   it("diam sehingga relevan, dan tidak berulang", () => {
@@ -89,6 +91,14 @@ describe("petua sekali sahaja", () => {
       id: "naik",
       teks: expect.stringMatching(/RM40\.00.*Bengkel/),
     });
+  });
+  it("setiap tahap gudang diterangkan sekali, dan tahap lama tidak dibuka semula", () => {
+    expect(petuaSeterusnya({ ...s, gudang: 1 }, [])?.id).toBe("gudang-1");
+    expect(petuaSeterusnya({ ...s, gudang: 2 }, ["gudang-1"])?.id).toBe("gudang-2");
+    expect(petuaSeterusnya({ ...s, gudang: 3 }, ["gudang-3"])).toBeNull();
+    expect(petuaSeterusnya({ ...s, naikGudang: { nama: "Rak dinding", harga: "RM600.00" } }, [])?.teks).toMatch(
+      /Rak dinding/,
+    );
   });
   it("tenaga hampir habis didahulukan", () => {
     const k = { ...s, ekspres: true, tenagaRendah: true, elektrik: true };

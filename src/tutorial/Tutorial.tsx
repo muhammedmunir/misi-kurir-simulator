@@ -13,6 +13,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { VEHICLE_CATALOG, modelOf, namaKenderaan } from "@/vehicles/catalog";
 import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
+import { TAHAP_GUDANG, nomborTahap } from "@/warehouse/naik-gudang";
 import { syif } from "@/world/waktu-kerja";
 import { type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -126,6 +127,7 @@ function Panduan() {
 
 function Petua() {
   const [papar, setPapar] = useState<{ id: string; teks: string } | null>(null);
+  const sibuk = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
   useEffect(() => {
     if (papar) return;
     const id = window.setInterval(() => {
@@ -142,6 +144,7 @@ function Petua() {
           (m.minLevel ?? 0) <= player.level &&
           !vehicles.some((x) => x.id === m.id && x.owned),
       ).sort((a, b) => b.price - a.price)[0];
+      const gudang = TAHAP_GUDANG[nomborTahap(player) + 1];
       const naik = JENIS_NAIK.map((jenis) => naikTaraf(v, jenis))
         .flatMap((n) => (n.ok ? [n.price] : []))
         .sort((a, b) => a - b)[0];
@@ -153,6 +156,9 @@ function Petua() {
             tenagaRendah: model?.energy !== "manusia" && v.fuel < v.specs.fuelCapacity * STATION_GUIDANCE_FRACTION,
             elektrik: model?.energy === "elektrik",
             naik: naik && naik <= player.money ? formatRinggit(naik) : null,
+            gudang: nomborTahap(player),
+            naikGudang:
+              gudang && gudang.harga <= player.money ? { nama: gudang.nama, harga: formatRinggit(gudang.harga) } : null,
             perluServis: v.condition < PERLU_SERVIS,
             mampu: mampu ? { nama: mampu.name, harga: formatRinggit(mampu.price) } : null,
           },
@@ -162,7 +168,8 @@ function Petua() {
     }, 1500);
     return () => window.clearInterval(id);
   }, [papar]);
-  if (!papar) return null;
+  // Petua yang muncul sebelum panel dibuka menunggu; ia tidak menutup tab atau butang panel itu.
+  if (!papar || sibuk) return null;
   return (
     <Kad
       kepala="Petua"

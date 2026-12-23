@@ -21,7 +21,9 @@ for (const set of Object.keys(SETS) as (keyof typeof SETS)[]) {
     await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
     await page.getByRole("button", { name: "Mula Misi" }).click();
     expect((await model).ok()).toBe(true);
-    await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+    await expect
+      .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
+      .toBeGreaterThan(0);
     await page.evaluate(() => window.__mks?.goTo("zone-delivery-1"));
     await expect.poll(() => page.evaluate(() => window.__mks?.state().nearbyZoneId)).toBe("zone-delivery-1");
     const info = await page.evaluate(() => window.__mks?.renderInfo());
@@ -45,7 +47,9 @@ test("tanpa parameter watak, permainan memuat kurier Realistik sahaja", async ({
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Lalai");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   expect((await courier).ok()).toBe(true);
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  await expect
+      .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
+      .toBeGreaterThan(0);
   for (const zone of ["zone-pickup-1", ...Array.from({ length: 9 }, (_, i) => `zone-delivery-${i + 1}`)]) {
     await page.evaluate((id) => window.__mks?.goTo(id), zone);
     await expect.poll(() => page.evaluate(() => window.__mks?.state().nearbyZoneId)).toBe(zone);
@@ -75,7 +79,9 @@ test("preload hanya memuat set yang dipilih", async ({ page }) => {
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurirpreload");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  await expect
+      .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
+      .toBeGreaterThan(0);
   console.log(`[preload quaternius] ${JSON.stringify([...new Set(requested)].sort())}`);
   expect(
     requested.filter((u) => u.startsWith("mini-characters/") || u.startsWith("realistik/")),

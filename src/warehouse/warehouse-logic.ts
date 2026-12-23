@@ -61,6 +61,7 @@ export function generateInbound(
   deps: Deps,
   now: number,
   reputation = 0,
+  peluangEkspres = 0.2,
 ): { packets: Packet[]; targets: Record<string, string> } {
   const packets: Packet[] = [];
   const targets: Record<string, string> = {};
@@ -87,7 +88,7 @@ export function generateInbound(
       codAmount,
       now,
     });
-    if (reputation >= EXPRESS_MIN_REPUTATION && deps.rng() < 0.2) p.priority = "express";
+    if (reputation >= EXPRESS_MIN_REPUTATION && deps.rng() < peluangEkspres) p.priority = "express";
     packets.push(p);
     targets[p.id] = dest.id;
   }

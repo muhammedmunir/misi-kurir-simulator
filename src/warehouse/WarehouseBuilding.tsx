@@ -30,7 +30,7 @@ const WALL_T = WAREHOUSE_WALL_T;
 const WALL_COLOR = "#d0d7d3";
 const ACCENT = "#f59e0b";
 const yard = batchPlacements([
-  { model: "city-kit-roads/construction-cone", x: -5, z: -10.8, w: 0.45, h: 0.7, d: 0.45, rotY: 0, solid: false },
+  { model: "city-kit-roads/construction-cone", x: -4.2, z: -12, w: 0.45, h: 0.7, d: 0.45, rotY: 0, solid: false },
   { model: "city-kit-roads/construction-cone", x: 5, z: -10.8, w: 0.45, h: 0.7, d: 0.45, rotY: 0, solid: false },
   { model: "car-kit/box", x: 8.4, z: -8.9, w: 1, h: 0.85, d: 0.9, rotY: 0, solid: false },
   { model: "car-kit/delivery", x: 8.4, z: -11.4, w: 2.3, h: 2.45, d: 4.8, rotY: Math.PI / 2, solid: false },

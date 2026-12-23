@@ -7,10 +7,25 @@ export interface Situasi {
   /** Naik taraf paling murah yang mampu dibeli untuk kenderaan semasa. */
   naik: string | null;
   perluServis: boolean;
+  /** Tahap gudang semasa. */
+  gudang: number;
+  /** Naik taraf gudang seterusnya, apabila wang mencukupi. */
+  naikGudang: { nama: string; harga: string } | null;
   mampu: { nama: string; harga: string } | null;
 }
 
-export type IdPetua = "ekspres" | "tenaga" | "van" | "lori" | "beli" | "naik" | "servis";
+export type IdPetua =
+  | "ekspres"
+  | "tenaga"
+  | "van"
+  | "lori"
+  | "beli"
+  | "naik"
+  | "servis"
+  | "gudang"
+  | "gudang-1"
+  | "gudang-2"
+  | "gudang-3";
 
 const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
   [
@@ -43,6 +58,34 @@ const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
     (s) =>
       s.ekspres
         ? "Parsel ekspres kini terbuka. Bayarannya 1.5 kali ganda, tetapi mesti sampai sebelum masa tamat."
+        : null,
+  ],
+  [
+    "gudang-3",
+    (s) =>
+      s.gudang >= 3
+        ? "Penyisih automatik siap. Parsel sudah diimbas apabila sampai ke meja, dan pekerja memuat palet ke dalam lori."
+        : null,
+  ],
+  [
+    "gudang-2",
+    (s) =>
+      s.gudang === 2
+        ? "Kaunter ekspres siap. Dua pekerja memuat lebih cepat, dan parsel ekspres lebih kerap tiba."
+        : null,
+  ],
+  [
+    "gudang-1",
+    (s) =>
+      s.gudang === 1
+        ? "Gudang anda kini ada pekerja. Letak kereta atau van di petak bertanda, pilih parsel, kemudian tekan Bertolak."
+        : null,
+  ],
+  [
+    "gudang",
+    (s) =>
+      s.naikGudang
+        ? `Wang anda cukup untuk ${s.naikGudang.nama} (${s.naikGudang.harga}). Buka meja isihan dan pilih Gudang.`
         : null,
   ],
   [

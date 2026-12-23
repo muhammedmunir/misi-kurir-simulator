@@ -103,6 +103,9 @@ test("Langkau menamatkan tutorial dan Tetapan boleh mengulanginya", async ({ pag
     ulang: false,
   });
 
+  // Simpanan semasa menutup halaman tidak dijamin sempat; di sini simpanan mesti wujud sebelum muat semula.
+  await page.getByTitle("Simpan", { exact: true }).click();
+  await expect(page.getByText("Tersimpan")).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Tetapan" }).click();
   await page.getByRole("button", { name: "Ulang tutorial" }).click();

@@ -14,6 +14,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Kerja malam ke kilang dan stor untuk van dan lori sahaja, dengan bayaran +50%.
 - Bilik sewa di Flat Sri Mawar untuk tidur ke pagi, dan gerai makan yang menjadikan tenaga lari lebih tahan.
 - Bengkel Motor Raju menaik taraf dan menservis semua kenderaan. Kenderaan yang haus memecut lebih perlahan.
+- Gudang boleh dinaik taraf dalam tiga tahap: rak dinding, kaunter ekspres dan penyisih automatik. Setiap tahap menambah parsel dan perabot yang kelihatan.
+- Pekerja gudang memuat kereta dan van yang diletak di petak bertanda; pada tahap tiga mereka memuat palet ke lori dengan troli angkat. Berdiri di belakang kenderaan untuk membantu supaya kerja lebih cepat.
 - Papan arah dan peta menunjukkan jalan ke bilik sewa, bengkel dan gerai.
 - Telefon dimainkan secara melintang: Android dikunci melintang dalam skrin penuh, dan telefon yang menegak diminta berpusing sementara jam solo berhenti.
 

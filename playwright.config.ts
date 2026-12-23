@@ -24,7 +24,7 @@ export default defineConfig({
           localStorage: [
             {
               name: "mks-tutorial",
-              value: JSON.stringify({ selesai: true, petua: ["tenaga", "van", "lori", "ekspres", "beli"] }),
+              value: JSON.stringify({ selesai: true, petua: ["tenaga", "van", "lori", "ekspres", "beli", "naik", "servis", "gudang"] }),
             },
           ],
         },

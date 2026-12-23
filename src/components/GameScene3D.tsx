@@ -28,6 +28,7 @@ import { CityBlocks } from "./3d/CityBlocks";
 import { DeliverySystemController } from "./3d/DeliverySystemController";
 import { DeliveryZones } from "./3d/DeliveryZones";
 import { Destinations } from "./3d/Destinations";
+import { GudangPekerja } from "./3d/GudangPekerja";
 import { HUD3D } from "./3d/HUD3D";
 import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
@@ -154,6 +155,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
               <StreetProps />
             </Suspense>
             <WarehouseBuilding />
+            <GudangPekerja />
             <Destinations />
 
             {/* Delivery zones */}

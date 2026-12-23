@@ -11,7 +11,7 @@ import { BENGKEL, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { Packet, Vehicle } from "@/types/game";
-import { modelOf, sebutKenderaan } from "@/vehicles/catalog";
+import { modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { stopCharging, useCharging } from "@/vehicles/charge-session";
 import { CHARGE_RATE, chargeSeconds } from "@/vehicles/charging";
 import { activeVehicleOf } from "@/vehicles/garage";
@@ -19,6 +19,8 @@ import { cargoLimitsOf, chargeCost } from "@/vehicles/scooter-economy";
 import { MINIT_SYIF, TEKS_TUTUP, bolehMuat, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useState } from "react";
 import { Dealer } from "./Dealer";
+import { GudangNaik } from "./GudangNaik";
+import { bertolak, siapaMuat } from "./muat-gudang";
 import { cargoUsage } from "./warehouse-logic";
 
 const STATUS_LABEL: Partial<Record<Packet["status"], string>> = {
@@ -155,6 +157,20 @@ function Muatan({ usage }: { usage: ReturnType<typeof cargoUsage> }) {
   );
 }
 
+/** Siapa yang mengangkat muatan ini, dan apa yang perlu dibuat supaya pekerja dapat membantu. */
+function NotaPekerja() {
+  const kenderaan = useGameStateStore((s) => namaKenderaan(s.activeVehicleId));
+  const pekerja = siapaMuat();
+  if (!pekerja) return null;
+  return (
+    <p className="wh-panel__note">
+      {pekerja.diPetak
+        ? `${pekerja.orang} pekerja akan memasukkan barang ini ke dalam ${kenderaan} anda.`
+        : `Pekerja hanya memuat di petak bertanda di hadapan gudang. Letak ${kenderaan} di situ, atau angkat sendiri.`}
+    </p>
+  );
+}
+
 /** Sorting desk: scan (simulated), load within cargo limits, then dispatch. */
 export function WarehousePanel() {
   const open = useDeliveryStore((s) => s.session.panelOpen);
@@ -164,13 +180,13 @@ export function WarehousePanel() {
 function WarehouseContents() {
   const online = useOnlineWorld((s) => s.active);
   const pending = useOnline((s) => s.pending === "load") && online;
-  const [page, setPage] = useState<"sortir" | "bengkel" | "pengedar">("sortir");
+  const [page, setPage] = useState<"sortir" | "gudang" | "bengkel" | "pengedar">("sortir");
   const session = useDeliveryStore((s) => s.session);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const model = vehicle && modelOf(vehicle.id);
   const money = useGameStateStore((s) => s.player?.money ?? 0);
   const zones = useDeliveryStore((s) => s.zones);
-  const { scan, load, dispatch, closePanel } = useDeliveryStore.getState();
+  const { scan, load, closePanel } = useDeliveryStore.getState();
   useEsc(closePanel);
 
   const kini = useGameStateStore((s) => syif(s.worldMinutes));
@@ -211,6 +227,17 @@ function WarehouseContents() {
           >
             Isihan
           </button>
+          <button
+            type="button"
+            className="wh-btn"
+            aria-pressed={page === "gudang"}
+            onClick={() => {
+              stopCharging();
+              setPage("gudang");
+            }}
+          >
+            Gudang
+          </button>
           <button type="button" className="wh-btn" aria-pressed={page === "bengkel"} onClick={() => setPage("bengkel")}>
             Bengkel
           </button>
@@ -228,6 +255,7 @@ function WarehouseContents() {
         </nav>
       )}
       {!online && page === "pengedar" && <Dealer />}
+      {!online && page === "gudang" && <GudangNaik />}
       <div className="wh-isihan" hidden={page !== "sortir"}>
         <Muatan usage={usage} />
         <p className="wh-panel__note">
@@ -240,6 +268,7 @@ function WarehouseContents() {
                 : "Gudang menerima parsel semula pukul 8 pagi. Kerja malam hanya untuk van dan lori."}
         </p>
 
+        <NotaPekerja />
         <ul className="wh-list">
           {session.inbound.map((p) => (
             <PacketRow
@@ -290,7 +319,7 @@ function WarehouseContents() {
           type="button"
           className="wh-btn wh-btn--primary wh-btn--wide wh-bertolak"
           disabled={pending || session.cargo.length === 0}
-          onClick={() => dispatch(Date.now())}
+          onClick={() => bertolak(Date.now())}
         >
           {session.cargo.length === 0 ? "Muat parsel untuk bertolak" : `Bertolak (${session.cargo.length} parsel)`}
         </button>

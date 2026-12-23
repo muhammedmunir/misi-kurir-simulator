@@ -30,6 +30,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { activeVehicleOf } from "@/vehicles/garage";
 import type { ParkingCheck } from "@/vehicles/motor-state";
 import { cargoLimitsOf } from "@/vehicles/scooter-economy";
+import { tahapGudang } from "@/warehouse/naik-gudang";
 import { type Deps, dispatch, inboundBatchFor, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { TEKS_TUTUP, bolehMuat, kenderaanMalam, menerima, syif } from "@/world/waktu-kerja";
@@ -223,13 +224,15 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const online = useOnlineWorld.getState().active;
       const { worldMinutes: minit, vehicles, activeVehicleId } = useGameStateStore.getState();
       const activeModel = modelBermuatan(activeVehicleOf(vehicles, activeVehicleId)) ?? modelOf(activeVehicleId);
+      const gudang = tahapGudang(useGameStateStore.getState().player);
       const { result, session } = interactPure(s, s.nearbyZone, now, ikutSyif(deps), {
         minit,
         rakKongsi: online,
         onFoot: ctx?.onFoot ?? false,
         vehicle: ctx?.vehicle,
         dock: ctx?.dock,
-        inboundBatch: online ? 0 : inboundBatchFor(activeModel),
+        inboundBatch: online ? 0 : inboundBatchFor(activeModel) + gudang.tambahan,
+        peluangEkspres: gudang.ekspres,
         bulkBatch: online ? 0 : bulkBatchFor(activeModel),
         palletBatch: online ? 0 : palletBatchFor(activeModel),
         nextCustomer: online ? "home" : nextCustomer,
@@ -249,6 +252,16 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         );
         game.recordMissionEvents([...events, ...goals]);
         set({ session: withReputationFeedback(session, delta), nextCustomer: undefined });
+        return { result };
+      }
+      if (result.action === "open_warehouse" && gudang.isihAuto) {
+        const siap = session.inbound
+          .filter((p) => p.status === "received")
+          .reduce((kini, p) => {
+            const out = scanPacket(kini, p.id, now);
+            return out.ok ? out.session : kini;
+          }, session);
+        set({ session: siap, nextCustomer });
         return { result };
       }
       set({ session, nextCustomer: result.action === "open_handover" ? undefined : nextCustomer });

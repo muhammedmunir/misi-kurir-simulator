@@ -240,6 +240,8 @@ export function interact(
     dock?: { x: number; z: number; speed: number; heading?: number };
     nextCustomer?: CustomerMood;
     reputation?: number;
+    /** Peluang parsel ekspres mengikut tahap gudang. */
+    peluangEkspres?: number;
     grade?: number;
     /** Minit dunia; tanpanya semua alamat dianggap buka. */
     minit?: number;
@@ -316,6 +318,7 @@ export function interact(
           deps,
           now,
           ctx?.reputation,
+          ctx?.peluangEkspres,
         );
         next = {
           ...next,

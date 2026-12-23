@@ -4,6 +4,7 @@ import { assetUrl } from "@/lib/asset-url";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { activeVehicleOf } from "@/vehicles/garage";
+import { useMuat } from "@/warehouse/muat-gudang";
 import { scooterLightingOn } from "@/world/daytime";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -22,6 +23,7 @@ import { DATA, MODEL, bahagian, bahanAsal, bahanKaca, bahanKenderaan, failJalan,
 import { buatEkor, buatEngkol, buatKotak, buatLampuLori, buatPalet, buatPlat } from "./kenderaan-bahagian";
 import { KABIN, ukuranTunggang } from "./kenderaan-ukuran";
 import { lampuDepan } from "./lampu-depan";
+import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
 import { buatRodaDua } from "./roda-dua";
 import { useSediaShader } from "./sedia-shader";
 
@@ -152,13 +154,27 @@ function keSedia(sudut: number, dt: number) {
 export default function KenderaanPemain({ id }: { id: string }) {
   const model = useGLTF(assetUrl(failJalan(MODEL[id])));
   const kabin = useGLTF(assetUrl(failJalan("kabin")));
-  const palet = useDeliveryStore((s) => s.session.cargo.filter((p) => isPallet(p) && p.status !== "delivered").length);
+  const belumMasuk = useMuat((s) => s.palet);
+  const palet =
+    useDeliveryStore((s) => s.session.cargo.filter((p) => isPallet(p) && p.status !== "delivered").length) - belumMasuk;
+  const memuat = useMuat((s) => s.memuat);
   const muatanNaik = useGameStateStore((s) => {
     const v = activeVehicleOf(s.vehicles, s.activeVehicleId);
     return v?.id === id ? tahapKini(v, "kapasiti") : 0;
   });
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
   const k = useMemo(() => bina(id, model.scene, kabin.scene, palet), [id, model, kabin, palet]);
+  // Pintu belakang terbuka selagi pekerja memuat.
+  useEffect(() => {
+    if (!memuat) return;
+    const buka = buatPintuBelakang(MODEL[id]);
+    if (!buka) return;
+    k.akar.add(buka);
+    return () => {
+      k.akar.remove(buka);
+      buangKumpulan(buka);
+    };
+  }, [memuat, id, k]);
   const topi = useGLTF(assetUrl(failJalan("topi")));
   useSediaShader(k.akar, { tambahan: () => topi.scene });
   const gantungan = useMemo(() => new Gantungan(!!k.ukur.cabin), [k]);

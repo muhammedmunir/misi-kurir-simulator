@@ -148,6 +148,8 @@ export interface Player {
   /** Wang daripada penghantaran sahaja, tanpa ganjaran misi. */
   hasilSerahan?: number;
   /** Jumlah larasan daripada akaun online yang sudah masuk ke dalam `money` dan XP. */
+  /** Tahap naik taraf gudang solo; tiada bermakna gudang asal. */
+  gudang?: number;
   akaun?: { salasilah: string; wang: number; xp: number };
   currentVehicleId: string | null;
   unlockedAreas: AreaCode[];
