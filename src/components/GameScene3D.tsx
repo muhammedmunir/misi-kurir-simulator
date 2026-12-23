@@ -23,6 +23,7 @@ import { Canvas } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Atmosphere } from "./3d/Atmosphere";
+import { BayangSentuh } from "./3d/BayangSentuh";
 import { CameraFollow } from "./3d/CameraFollow";
 import { CityBlocks } from "./3d/CityBlocks";
 import { DeliverySystemController } from "./3d/DeliverySystemController";
@@ -42,7 +43,7 @@ import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
 import { jamMaju } from "./3d/jam-maju";
 import { bindInteractKey } from "./3d/player/input";
-import { RUPA_BAHARU } from "./3d/rupa";
+import { RUPA_BAHARU, TELEFON, tandaLambat } from "./3d/rupa";
 export { mulaPramuat } from "./3d/pramuat";
 import { TouchJoystick } from "./TouchJoystick";
 
@@ -75,6 +76,8 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const tegak = useTegak();
   const handleContextLost = useCallback((e: Event) => {
     e.preventDefault();
+    // Muat semula selepas ini memakai rupa ringan, bukan mengulang kegagalan yang sama.
+    if (RUPA_BAHARU && TELEFON) tandaLambat();
     setContextLost(true);
   }, []);
 
@@ -145,6 +148,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             {/* Player + Motor */}
             <PlayerController />
             <EngineAudio />
+            {!RUPA_BAHARU && <BayangSentuh />}
 
             {/* World */}
             <WorldEnvironment />

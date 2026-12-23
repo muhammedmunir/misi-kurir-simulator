@@ -10,8 +10,12 @@ export interface Peranti {
   sentuh: boolean;
   /** Pilihan pemain dalam Tetapan, jika ada. */
   pilihan?: Rupa | null;
-  /** Rupa realistik pernah diukur terlalu perlahan dengan pelukis ini. */
+  /** Rupa realistik pernah diukur terlalu perlahan, atau pernah menutup halaman, dengan pelukis ini. */
   lambat?: boolean;
+  /** Memori peranti dalam GB, jika pelayar memberitahu. */
+  memori?: number;
+  /** Pemain menghidupkan penjimatan data; aset realistik kira-kira 25 MB. */
+  jimat?: boolean;
 }
 
 /** Sebab rupa realistik tidak sesuai pada peranti ini; `null` jika sesuai. */
@@ -19,9 +23,13 @@ export type SebabRingan = "perisian" | "telefon" | "lambat" | null;
 
 const PERISIAN = /swiftshader|llvmpipe|softpipe|software|basic render/i;
 
-export function sebabRingan({ pelukis, sentuh, lambat }: Peranti): SebabRingan {
+/** GPU telefon kelas pertengahan ke atas: Adreno 640+, 710+ dan 8xx, Mali G76 ke atas, Xclipse, atau Apple. */
+const TELEFON_KUAT =
+  /Apple|Immortalis|Xclipse|Adreno[^\d]*(?:6[4-9]\d|7[1-9]\d|8\d\d)|Mali-G(?:7[6-9](?!\d)|6[1-9]\d|7[1-9]\d|9\d\d)/i;
+
+export function sebabRingan({ pelukis, sentuh, lambat, memori = 8, jimat }: Peranti): SebabRingan {
   if (!pelukis || PERISIAN.test(pelukis)) return "perisian";
-  if (sentuh) return "telefon";
+  if (sentuh && (jimat || memori < 4 || !TELEFON_KUAT.test(pelukis))) return "telefon";
   return lambat ? "lambat" : null;
 }
 
@@ -36,6 +44,7 @@ export function pilihRupa(search: string, peranti?: Peranti): Rupa {
 // v2: pilihan lama dibuat sebelum amaran wujud, jadi semua peranti bermula semula pada Automatik.
 const KUNCI = "mks.rupa.v2";
 const KUNCI_LAMBAT = "mks.rupa.lambat";
+const KUNCI_CUBA = "mks.rupa.cuba";
 
 export function bacaPilihanRupa(): Rupa | null {
   try {
@@ -68,6 +77,8 @@ export function pelukisPerisian(gl: Konteks): boolean {
   return PERISIAN.test(namaPelukis(gl));
 }
 
+const skrinSentuh = () => typeof window !== "undefined" && (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+
 let pelukisIni: string | undefined;
 
 export function bacaPeranti(): Peranti {
@@ -76,6 +87,7 @@ export function bacaPeranti(): Peranti {
     pelukisIni = gl ? namaPelukis(gl) : "";
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
   }
+  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean } };
   let lambat = false;
   try {
     lambat = localStorage.getItem(KUNCI_LAMBAT) === pelukisIni;
@@ -84,9 +96,11 @@ export function bacaPeranti(): Peranti {
   }
   return {
     pelukis: pelukisIni,
-    sentuh: window.matchMedia?.("(pointer: coarse)").matches ?? false,
+    sentuh: skrinSentuh(),
     pilihan: bacaPilihanRupa(),
     lambat,
+    memori: nav.deviceMemory,
+    jimat: nav.connection?.saveData,
   };
 }
 
@@ -99,12 +113,43 @@ export function tandaLambat(): void {
   }
 }
 
+/**
+ * Telefon yang kehabisan memori menutup halaman tanpa amaran. Penanda ditulis sebelum dunia realistik dimuat dan
+ * dipadam apabila ia stabil atau pemain pergi sendiri; penanda yang tertinggal bermakna halaman itu ditutup paksa.
+ */
+function cubaRealistik(): boolean {
+  try {
+    if (localStorage.getItem(KUNCI_CUBA)) {
+      tamatCuba();
+      tandaLambat();
+      return false;
+    }
+    localStorage.setItem(KUNCI_CUBA, "1");
+    const pergi = () => document.visibilityState === "hidden" && tamatCuba();
+    window.addEventListener("pagehide", tamatCuba);
+    document.addEventListener("visibilitychange", pergi);
+  } catch {
+    // Storan disekat: cuba sahaja.
+  }
+  return true;
+}
+
+export function tamatCuba(): void {
+  try {
+    localStorage.removeItem(KUNCI_CUBA);
+  } catch {
+    // Storan disekat: tiada penanda untuk dipadam.
+  }
+}
+
 function rupaHalaman(): Rupa {
   if (typeof window === "undefined") return "asas";
   // Alamat yang jelas tidak memerlukan konteks WebGL tambahan.
   if (/[?&]rupa=(?:baharu|asas)\b/.test(window.location.search)) return pilihRupa(window.location.search);
   try {
-    return pilihRupa(window.location.search, bacaPeranti());
+    const peranti = bacaPeranti();
+    const rupa = pilihRupa(window.location.search, peranti);
+    return rupa === "baharu" && peranti.sentuh && !peranti.pilihan && !cubaRealistik() ? "asas" : rupa;
   } catch {
     return "asas";
   }
@@ -112,3 +157,5 @@ function rupaHalaman(): Rupa {
 
 /** Tetap sepanjang halaman: kabus rupa baharu mengubah shader global Three.js. */
 export const RUPA_BAHARU = rupaHalaman() === "baharu";
+/** Rupa realistik pada telefon atau tablet memakai jadual mutu yang lebih ringan. */
+export const TELEFON = skrinSentuh();

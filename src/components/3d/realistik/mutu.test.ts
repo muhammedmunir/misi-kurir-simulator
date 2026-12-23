@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARAS, PengawalMutu, arasMula } from "./mutu";
+import { ARAS, ARAS_TELEFON, PengawalMutu, arasMula } from "./mutu";
 
 /** Jalankan `saat` dengan masa bingkai yang bergantung pada aras semasa. */
 function main(p: PengawalMutu, saat: number, ms: (aras: number) => number, mula = 0) {
@@ -19,6 +19,7 @@ describe("kualiti automatik", () => {
     expect(arasMula("ANGLE (AMD, AMD Radeon RX 6600 XT)")).toBe(0);
     expect(arasMula("ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638))")).toBe(2);
     expect(arasMula("ANGLE (Intel, Intel(R) UHD Graphics 620)")).toBe(2);
+    for (const p of ["Adreno (TM) 740", "Mali-G78", "Immortalis-G925", "Apple GPU"]) expect(arasMula(p), p).toBe(2);
   });
 
   it("turun sehingga lancar, kemudian berhenti", () => {
@@ -69,10 +70,12 @@ describe("kualiti automatik", () => {
   });
 
   it("setiap aras lebih ringan daripada yang sebelumnya", () => {
-    for (let i = 1; i < ARAS.length; i++) {
-      expect(ARAS[i].skala).toBeLessThan(ARAS[i - 1].skala);
-      expect(ARAS[i].rumput).toBeLessThan(ARAS[i - 1].rumput);
-      expect(ARAS[i].bayang).toBeLessThanOrEqual(ARAS[i - 1].bayang);
-    }
+    expect(ARAS_TELEFON).toHaveLength(ARAS.length);
+    for (const senarai of [ARAS, ARAS_TELEFON])
+      for (let i = 1; i < senarai.length; i++) {
+        expect(senarai[i].skala).toBeLessThan(senarai[i - 1].skala);
+        expect(senarai[i].rumput).toBeLessThan(senarai[i - 1].rumput);
+        expect(senarai[i].bayang).toBeLessThanOrEqual(senarai[i - 1].bayang);
+      }
   });
 });

@@ -85,12 +85,18 @@ test("pejalan kaki kelihatan, bergerak, dan kekal dalam bajet", async ({ page, i
   const live = await walkers(page);
   const matched = live.filter((p) => scene?.people.some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.5));
   expect(matched.length, "senarai logik dipaparkan").toBeGreaterThanOrEqual(18);
-  await page.waitForTimeout(6000);
-  const after = new Map((await walkers(page)).map((p) => [p.id, p]));
-  const moved = before.filter(
-    (p) => Math.hypot(p.x - (after.get(p.id)?.x ?? p.x), p.z - (after.get(p.id)?.z ?? p.z)) > 0.5,
-  );
-  expect(moved.length, "mereka berjalan").toBeGreaterThanOrEqual(10);
+  // Pelukis perisian hanya mencapai ~3 bingkai/s dan setiap bingkai dihadkan 0.1 s, jadi tunggu jarak, bukan jam.
+  await expect
+    .poll(
+      async () => {
+        const after = new Map((await walkers(page)).map((p) => [p.id, p]));
+        return before.filter(
+          (p) => Math.hypot(p.x - (after.get(p.id)?.x ?? p.x), p.z - (after.get(p.id)?.z ?? p.z)) > 0.5,
+        ).length;
+      },
+      { message: "mereka berjalan", timeout: 20_000 },
+    )
+    .toBeGreaterThanOrEqual(10);
   const render = await calls(page);
   console.log(`[pejalan-kaki ${info.project.name}]`, JSON.stringify({ ...render, objects: scene?.objects }));
   expect(render.calls).toBeLessThanOrEqual(budget);

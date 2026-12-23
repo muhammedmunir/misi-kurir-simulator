@@ -54,6 +54,7 @@ function kedai(w: number, h: number, f: number): Resipi {
     guna: Array.from({ length: unit }, (_, i) => GUNA[(mula + i * 2) % GUNA.length]),
     tingkat: h > 12 ? 4 : h > 9 ? 3 : 2,
     gaya: (Math.floor(f * 97) % 3) as 0 | 1 | 2,
+    lewat: true,
   };
 }
 

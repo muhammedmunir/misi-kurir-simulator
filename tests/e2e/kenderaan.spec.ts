@@ -94,6 +94,8 @@ function controls(page: Page, isMobile: boolean) {
 }
 
 test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobile }, info) => {
+  // ~5 bingkai/s pada pelukis perisian: aliran ini mengambil 66 s walaupun mesin lapang.
+  test.setTimeout(180_000);
   // Kurangkan kerja raster SwiftShader untuk ujian fizik; 640×360 juga saiz telefon melintang yang kecil.
   if (!capture) await page.setViewportSize({ width: 640, height: 360 });
   await start(page, isMobile);

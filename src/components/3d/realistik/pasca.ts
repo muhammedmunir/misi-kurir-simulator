@@ -5,6 +5,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import type { Aras } from "./mutu";
 import { N8AOPass } from "./vendor/n8ao";
 
 /**
@@ -126,11 +127,12 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
   for (const p of [terus, ao, bloom, new OutputPass(), smaa, gred]) komposer.addPass(p);
   return {
     komposer,
-    mutu({ ao: adaAo, bloom: adaBloom, skala: baharu }: { ao: boolean; bloom: boolean; skala: number }) {
+    mutu({ ao: adaAo, bloom: adaBloom, smaa: adaSmaa, skala: baharu }: Pick<Aras, "ao" | "bloom" | "smaa" | "skala">) {
       skala = baharu;
       ao.enabled = adaAo;
       terus.enabled = !adaAo;
       bloom.enabled = adaBloom;
+      smaa.enabled = adaSmaa;
     },
     lukis(masa: number, malam: number) {
       renderer.getDrawingBufferSize(s);

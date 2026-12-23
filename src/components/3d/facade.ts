@@ -1,3 +1,4 @@
+import { ALAMAT_TUTUP, BUKA } from "@/world/waktu-kerja";
 import {
   Box3,
   BoxGeometry,
@@ -28,7 +29,7 @@ export function facadeNight(on: boolean, minutes = 0) {
   night.value = Number(on);
 }
 
-// Penanda permukaan 1 plaster, 2 bata, 3 genting, 4 kaca, 5 keluli beralun.
+// Penanda permukaan 1 plaster, 2 bata, 3 genting, 4 kaca, 5 keluli beralun, 6 kaca kedai yang berpintu gulung.
 function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
   s.uniforms.facadeNight = night;
   s.uniforms.hour = hour;
@@ -51,7 +52,7 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
     .replace(
       "#include <roughnessmap_fragment>",
       `#include <roughnessmap_fragment>
-  roughnessFactor=surfaceId==4.?.17:surfaceId==5.?.46:surfaceId==3.?.68:.87;`,
+  roughnessFactor=surfaceId==4.?.17:surfaceId==6.?mix(.17,.55,tutup):surfaceId==5.?.46:surfaceId==3.?.68:.87;`,
     )
     .replace(
       "#include <metalnessmap_fragment>",
@@ -66,6 +67,8 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
  vec2 p=vec2(localWall.x+localWall.z,localWall.y);
  vec2 pixel=fwidth(p);
  float wear=fract(52.982*fract(dot(floor(p*46.),vec2(.06711,.005837))));
+ // Kedai menurunkan pintu gulung pada waktu alamat berhenti menerima parsel.
+ float tutup=step(${ALAMAT_TUTUP / 60}.,hour)+step(hour,${BUKA / 60 - 0.01});
  if(surfaceId==1.){
  diffuseColor.rgb*=mix(vec3(.46,.79,.88),vec3(1.,.81,.66),lotHue);
  diffuseColor.rgb*=.98+.04*wear-.115*exp(-.92*p.y)*(1.+.36*sin(7.*p.x));
@@ -96,6 +99,11 @@ function facadeShader(s: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0])
  totalEmissiveRadiance+=vec3(.58,.31,.115)*facadeNight*step(.51,fract(lotHue+floor(p.y/3.)*.34+floor((hour+lotHue)*.5)*.17));
  }
  }else if(surfaceId==5.) diffuseColor.rgb*=.87+.13*cos(32.*p.x);
+ else if(surfaceId==6.){
+ float bilah=mix(.9,.82+.18*cos(p.y*56.),1.-smoothstep(.02,.07,pixel.y));
+ diffuseColor.rgb=mix(diffuseColor.rgb*(.9+.1*sin(localWall.x*15.)),vec3(.36,.4,.41)*bilah,tutup);
+ totalEmissiveRadiance+=vec3(.58,.31,.115)*facadeNight*(1.-tutup);
+ }
  `,
   )}`;
 }
@@ -299,12 +307,14 @@ export function facade(model: string): MergedModel {
   box(wall * 0.38, 1.59, back - 0.077, 0.054, 1.12, 0.064, white);
   box(wall * 0.38, 2.21, back - 0.073, wall * 0.81, 0.088, 0.35, white);
   if (!house) {
+    // Bangunan tinggi ialah flat dan pejabat; lobinya kekal terbuka dan berlampu.
+    const kaca = floors <= 3 ? 6 : 4;
     box(0, 1.15, face + 0.15, 1.62, 2.31, 0.12, iron);
     for (const side of [-1, 1]) {
-      box(side * 0.39, 1.2, face + 0.22, 0.718, 2.03, 0.034, pane, 4);
+      box(side * 0.39, 1.2, face + 0.22, 0.718, 2.03, 0.034, pane, kaca);
       box(side * 0.09, 1.11, face + 0.27, 0.037, 0.41, 0.062, white);
       box(side * wall * 0.59, 1.04, face + 0.136, wall * 0.72, 0.09, 0.05, white);
-      box(side * wall * 0.59, 1.58, face + 0.14, wall * 0.72, 0.98, 0.046, pane, 4);
+      box(side * wall * 0.59, 1.58, face + 0.14, wall * 0.72, 0.98, 0.046, pane, kaca);
     }
   }
   const acX = wall * 0.69;

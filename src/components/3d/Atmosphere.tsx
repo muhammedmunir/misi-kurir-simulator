@@ -1,4 +1,5 @@
 import { useGameStateStore } from "@/store/gamestate";
+import { dalamGudang } from "@/warehouse/dalam-gudang";
 import { mixAtmosphere } from "@/world/atmosphere-mix";
 import { dayPhase, isRaining } from "@/world/daytime";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -6,12 +7,14 @@ import { lazy, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
+import { arasAsas } from "./aras-asas";
 import { pasangAwan } from "./awan";
 import { setWindowNight } from "./merged-model";
 import { RUPA_BAHARU } from "./rupa";
 import { Segera } from "./segera";
 import { markShadows } from "./shadow-marks";
 import { gust } from "./streetscape";
+import { setSurface } from "./surface-lift";
 
 /** Warna ufuk: latar, kabus dan bahagian bawah langit mesti sama supaya tiada jahitan. */
 export const HORIZON = "#cfe0ee";
@@ -21,6 +24,8 @@ const SUN_COLOR = "#fff1d8";
 export const SUN_OFFSET = new THREE.Vector3(-45, 75, -30);
 /** Separuh lebar kotak bayang-bayang di sekeliling pemain (m). */
 const SHADOW_HALF = 32;
+/** Tambahan cahaya persekitaran di bawah bumbung gudang. */
+const CAHAYA_GUDANG = 0.9;
 export const sunlightView = new THREE.Frustum();
 const lateral = new THREE.Vector3(SUN_OFFSET.z, 0, -SUN_OFFSET.x).normalize();
 const vertical = new THREE.Vector3().crossVectors(SUN_OFFSET, lateral).normalize();
@@ -90,6 +95,7 @@ function AtmosphereAsas() {
   const shadowSize = preset === "high" ? 2048 : compact ? 512 : 1024;
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemisphere = useRef<THREE.HemisphereLight>(null);
+  const langit = useRef(1);
   const skyGeometry = useMemo(makeSkyGeometry, []);
   const skyMaterial = useMemo(
     () =>
@@ -115,6 +121,11 @@ function AtmosphereAsas() {
       skyMaterial.dispose();
     };
   }, [skyMaterial]);
+
+  useEffect(() => {
+    setSurface(arasAsas);
+    return () => setSurface(null);
+  }, []);
 
   useEffect(() => {
     scene.fog = new THREE.Fog(HORIZON, 90, 320);
@@ -155,6 +166,9 @@ function AtmosphereAsas() {
       sunlightView.copy(light.shadow.getFrustum());
     }
 
+    // Bumbung menghalang matahari: mata menyesuaikan diri sebaik kurier melangkah masuk ke gudang.
+    if (hemisphere.current) hemisphere.current.intensity = langit.current + dalamGudang(p.x, p.z) * CAHAYA_GUDANG;
+
     if (clock.elapsedTime - lastTint.current < 0.5) return;
     lastTint.current = clock.elapsedTime;
     // Model yang siap dimuat kemudian turut membuang bayang.
@@ -179,7 +193,7 @@ function AtmosphereAsas() {
     light.castShadow = shadows && phase.sun > 0;
     if (hemisphere.current) {
       hemisphere.current.color.set(phase.hemisphereColor);
-      hemisphere.current.intensity = phase.hemisphereIntensity;
+      langit.current = phase.hemisphereIntensity;
     }
   });
 
@@ -202,8 +216,9 @@ function AtmosphereAsas() {
         shadow-camera-bottom={-shadowHalf}
         shadow-camera-near={10}
         shadow-camera-far={200}
-        shadow-bias={-0.0004}
-        shadow-normalBias={0.031}
+        // Julat kamera bayang 190 m: 0.0001 = 2 cm. Lebih daripada itu bayang terpisah dari kasut dan tayar.
+        shadow-bias={-0.0001}
+        shadow-normalBias={0.05}
       />
     </>
   );

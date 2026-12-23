@@ -31,7 +31,8 @@ export type Papan = { x: number; y: number; z: number; w: number; h: number };
 export type Resipi =
   | { jenis: "teres"; gaya: 0 | 1 | 2 }
   | { jenis: "banglo" }
-  | { jenis: "kedai"; guna: readonly Guna[]; tingkat: number; gaya: 0 | 1 | 2 }
+  /** `lewat`: kopitiam jiran yang kekal buka selepas alamat serahan tutup. */
+  | { jenis: "kedai"; guna: readonly Guna[]; tingkat: number; gaya: 0 | 1 | 2; lewat?: true }
   | { jenis: "flat" }
   | { jenis: "pejabat"; gaya: 0 | 1 | 2 | 3 }
   | { jenis: "bengkel" }
@@ -425,7 +426,7 @@ function barangKedai(
 function kedai(
   b: Pembina,
   s: Saiz,
-  { guna, tingkat, gaya }: Extract<Resipi, { jenis: "kedai" }>,
+  { guna, tingkat, gaya, lewat }: Extract<Resipi, { jenis: "kedai" }>,
   benih: number,
 ): Papan[] {
   const { w, h, d } = s;
@@ -445,7 +446,15 @@ function kedai(
   const setingkat = (atasDinding - bawah - 0.15) / Math.max(1, tingkat - 1);
   guna.forEach((g, i) => {
     const x = (i - (n - 1) / 2) * lebar;
+    const waktu = lewat && g === "kopi" ? "lewat" : "biasa";
+    b.waktu = waktu;
     unitKedai(b, g, x, lebar, depan, muka, bawah, benih + i * 13);
+    b.waktu = undefined;
+    if (g !== "tutup") {
+      // Pintu gulung di tepi hadapan kaki lima, supaya petak buah dan kerusi turut berkunci.
+      b.kotak("cat", [lebar - 0.4, 0.26, 0.26], [x, bawah - 0.4, depan - 0.2], "aksen");
+      b.bidai([x, bawah - 0.36, depan - 0.2], lebar - 0.42, bawah - 0.63, waktu);
+    }
     papan.push({ x, y: bawah + 0.02, z: depan + 0.09, w: lebar - 0.9, h: 0.62 });
   });
   const bukaan: Bukaan[] = [];
@@ -534,16 +543,21 @@ function flat(b: Pembina, s: Saiz, benih: number): Papan[] {
       }
       bukaan.push({ x: x - 0.62, y: i * t + 0.15, w: 0.9, h: 2.05 }, { x: x + 0.55, y: i * t + 1, w: 1, h: 1.15 });
     }
-  b.dinding([-w / 2, w / 2], [0, atas], muka, 0.2, bukaan);
-  bukaan.forEach((q, i) => {
-    if (q.w > 2) tingkap(b, q, muka, "jalur", benih);
-    else if (q.h > 2) pintu(b, q, muka);
-    else {
-      tingkap(b, q, muka, "nako", benih + i);
-      jeriji(b, q, muka + 0.05, "#dcdad0");
-    }
+  // Koridor diterangi lampu kalimantang pada setiap tingkat.
+  b.berlampu(() => {
+    b.dinding([-w / 2, w / 2], [0, atas], muka, 0.2, bukaan);
+    bukaan.forEach((q, i) => {
+      if (q.w > 2) tingkap(b, q, muka, "jalur", benih);
+      else if (q.h > 2) pintu(b, q, muka);
+      else {
+        tingkap(b, q, muka, "nako", benih + i);
+        jeriji(b, q, muka + 0.05, "#dcdad0");
+      }
+    });
+    b.kotak("jubin", [w, 0.15, 1.5], [0, 0, muka + 0.75], "#ffffff");
   });
-  b.kotak("jubin", [w, 0.15, 1.5], [0, 0, muka + 0.75], "#ffffff");
+  for (let i = 1; i <= tingkat; i++)
+    for (const s of [-1, 1]) b.kotak("lampu", [1.1, 0.05, 0.09], [(s * w) / 4, i * t - 0.23, muka + 0.55], "#f4f1e2");
   for (let i = 1; i <= tingkat; i++) {
     const y = i * t;
     b.kotak("plaster", [w, 0.16, 1.55], [0, y - 0.16, muka + 0.78], "dinding");
@@ -644,6 +658,29 @@ function pejabat(b: Pembina, s: Saiz, gaya: 0 | 1 | 2 | 3, benih: number): Papan
   return [{ x: 0, y: podium - 0.86, z: d / 2 + 1.02, w: w * 0.4, h: 0.5 }];
 }
 
+/** Alat, tayar dan tong minyak di petak kiri bengkel. */
+function isiBengkel(b: Pembina, w: number, depan: number) {
+  const kiri = -w / 4;
+  b.kotak("cat", [2.4, 1.3, 0.04], [kiri, 1.1, depan - 4.52], "#9c4a2a");
+  b.kotak("besi", [2.2, 0.08, 0.6], [kiri, 0.92, depan - 4.2], "#6b716f");
+  b.kotak("besi", [0.9, 0.9, 0.5], [kiri - 1.4, 0.12, depan - 3.9], "#a8231c");
+  for (let i = 0; i < 5; i++) tayar(b, kiri + 1.75, 0.12 + i * 0.17, depan - 1.1, true);
+  for (let i = 0; i < 4; i++) tayar(b, -w / 2 + 0.55, 0.12 + i * 0.17, depan + 0.02 - 0.5, true);
+  for (const [x, c] of [
+    [kiri + 1.6, "#2d5a7a"],
+    [kiri + 0.95, "#a33327"],
+  ] as const) {
+    b.tiang("besi", 0.29, 0.88, [x, 0.12, depan - 3.9], c, b.dekat ? 18 : 8);
+    if (b.dekat) for (const y of [0.4, 0.7]) b.tiang("besi", 0.305, 0.03, [x, y, depan - 3.9], c, 18);
+  }
+  if (b.dekat) {
+    for (let i = 0; i < 12; i++)
+      b.kotak("besi", [0.05, 0.25 + (i % 4) * 0.12, 0.03], [kiri - 1.05 + i * 0.19, 1.5, depan - 4.48], "#c9cdca");
+    b.kotak("cat", [1.4, 0.05, 0.12], [kiri, 3.05, depan - 2.2], "#f2f0e4");
+    b.kotak("cat", [0.16, 0.02, 0.6], [kiri + 0.3, 0.125, depan - 2], "#2b2a28");
+  }
+}
+
 /** Bengkel zink dua petak dengan ruang kerja sebenar. */
 function bengkel(b: Pembina, s: Saiz, benih: number): Papan[] {
   const { w, h, d } = s;
@@ -666,27 +703,11 @@ function bengkel(b: Pembina, s: Saiz, benih: number): Papan[] {
       b.kotak("konkrit", [lb, 0.7, 0.2], [0, 0, 0.02], "#9b988e");
     });
   b.kotak("cat", [w - 0.3, 0.05, 0.05], [0, 0.1, depan - 4.6], "#5a5f5c");
-  b.berlampu(() => b.kotak("zink", [w - 0.3, dinding, 0.08], [0, 0, depan - 4.6], "#8d9690"));
-  // Alat, tayar, tong minyak dan motosikal separuh dibuka di petak kiri.
-  const kiri = -lebar / 2;
-  b.kotak("cat", [2.4, 1.3, 0.04], [kiri, 1.1, depan - 4.52], "#9c4a2a");
-  b.kotak("besi", [2.2, 0.08, 0.6], [kiri, 0.92, depan - 4.2], "#6b716f");
-  b.kotak("besi", [0.9, 0.9, 0.5], [kiri - 1.4, 0.12, depan - 3.9], "#a8231c");
-  for (let i = 0; i < 5; i++) tayar(b, kiri + 1.75, 0.12 + i * 0.17, depan - 1.1, true);
-  for (let i = 0; i < 4; i++) tayar(b, -w / 2 + 0.55, 0.12 + i * 0.17, depan + 0.02 - 0.5, true);
-  for (const [x, c] of [
-    [kiri + 1.6, "#2d5a7a"],
-    [kiri + 0.95, "#a33327"],
-  ] as const) {
-    b.tiang("besi", 0.29, 0.88, [x, 0.12, depan - 3.9], c, b.dekat ? 18 : 8);
-    if (b.dekat) for (const y of [0.4, 0.7]) b.tiang("besi", 0.305, 0.03, [x, y, depan - 3.9], c, 18);
-  }
-  if (b.dekat) {
-    for (let i = 0; i < 12; i++)
-      b.kotak("besi", [0.05, 0.25 + (i % 4) * 0.12, 0.03], [kiri - 1.05 + i * 0.19, 1.5, depan - 4.48], "#c9cdca");
-    b.kotak("cat", [1.4, 0.05, 0.12], [kiri, 3.05, depan - 2.2], "#f2f0e4");
-    b.kotak("cat", [0.16, 0.02, 0.6], [kiri + 0.3, 0.125, depan - 2], "#2b2a28");
-  }
+  b.berlampu(() => {
+    b.kotak("zink", [w - 0.3, dinding, 0.08], [0, 0, depan - 4.6], "#8d9690");
+    b.kotak("konkrit", [w - 0.5, 0.01, 4.4], [0, 0.12, depan - 2.35], "#87857d");
+    isiBengkel(b, w, depan);
+  });
   const naik = 1;
   const sudut = Math.atan2(naik, d / 2);
   for (const p of [0, Math.PI])

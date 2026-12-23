@@ -13,7 +13,7 @@ import { sunlightView } from "../Atmosphere";
 import { setWindowNight } from "../merged-model";
 import { neighbourhoods } from "../neighbourhood";
 import { playerState } from "../player/world-state";
-import { bacaPilihanRupa, tandaLambat } from "../rupa";
+import { TELEFON, bacaPilihanRupa, tamatCuba, tandaLambat } from "../rupa";
 import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
 import { pasangRumput, setSurface } from "../surface-lift";
@@ -26,7 +26,7 @@ import { CuacaDekat } from "./cuaca-dekat";
 import { Haiwan } from "./haiwan";
 import { type Jalan, buatJalan } from "./jalan";
 import { buatBanjaran } from "./latar";
-import { ARAS, JULAT, PengawalMutu, arasMula } from "./mutu";
+import { ARAS as ARAS_KOMPUTER, ARAS_TELEFON, JULAT, PengawalMutu, arasMula } from "./mutu";
 import { contohWatak } from "./orang";
 import { buatPasca } from "./pasca";
 import { bacaPeta, buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
@@ -41,8 +41,12 @@ import { basahPada, mendungPada, suasanaPada } from "./waktu";
 
 pasangShader();
 
+const ARAS = TELEFON ? ARAS_TELEFON : ARAS_KOMPUTER;
+
 const WAJIB = ["character-courier", "player-vehicle", "kereta-parkir", "trafik"];
 const HAD_TUNGGU = 8000;
+/** Selepas ini semua tekstur dan orang sudah dimuat: halaman tidak lagi berisiko ditutup kerana memori. */
+const MASA_STABIL = 25;
 /** Dua lampu limpah di hadapan gudang, dalam kolam lampu jalan yang sama. */
 const LAMPU_GUDANG = [13.5, 26.5].map((x) => ({ x, z: 13, rotY: Math.PI, warna: "#ffe3bd", kuat: 0.62 }));
 /** Lampu kanopi stesen dan lampu limpah dok kilang. */
@@ -141,6 +145,7 @@ export function DuniaRealistik() {
     lampu: 0,
     pendar: undefined as boolean | undefined,
     diberitahu: false,
+    stabil: false,
     tanda: Number.NEGATIVE_INFINITY,
     dilihat: new WeakSet<THREE.Object3D>(),
   }));
@@ -152,7 +157,7 @@ export function DuniaRealistik() {
     scene.background = null;
     gl.toneMapping = THREE.ACESFilmicToneMapping;
     gl.shadowMap.enabled = true;
-    gl.shadowMap.type = THREE.PCFSoftShadowMap;
+    gl.shadowMap.type = TELEFON ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     camera.near = 0.15;
     camera.far = 1600;
     camera.updateProjectionMatrix();
@@ -267,6 +272,7 @@ export function DuniaRealistik() {
     seragam.basah.value = k.basah;
     seragam.hujan.value = THREE.MathUtils.damp(seragam.hujan.value, hujan, 0.7, dt);
     seragam.lampu.value = k.lampu;
+    seragam.minit.value = minit % 1440;
     seragam.angin.value = THREE.MathUtils.damp(seragam.angin.value, hujan ? 2.1 : 1, 0.6, dt);
     seragam.pemain.value.set(p.x, p.y, p.z);
     gust.value = hujan ? 2.7 : 1;
@@ -301,6 +307,10 @@ export function DuniaRealistik() {
             : "Grafik realistik terlalu berat untuk peranti ini. Rupa ringan dipakai pada lain kali.",
           Date.now(),
         );
+    }
+    if (!keadaan.stabil && keadaan.masa > MASA_STABIL) {
+      keadaan.stabil = true;
+      tamatCuba();
     }
     const aras = ARAS[dunia.mutu.aras];
     saizKanvas(gl);

@@ -4,6 +4,27 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Belum terbit]
 
+## [0.13.0] — 2026-12-24
+
+### Ditambah
+- Log masuk dengan Google (pilihan): wang, tahap dan kenderaan boleh dibuka di telefon atau komputer lain. Hanya hash nombor akaun disimpan. Dasar Privasi dan Terma dikemas kini.
+- Kad kehadiran: satu cop bagi setiap hari sebenar anda bermain solo, dari RM10 hingga RM80 pada cop ketujuh. Cop tidak hilang jika terlepas sehari.
+- Pelanggan tetap: setiap alamat mempunyai penghuni bernama. Selepas 5, 15 dan 30 kunjungan mereka memberi tip RM1 hingga RM3. Kemajuan dipaparkan dalam Profil.
+- Panggilan pelanggan: semasa anda di jalan, seorang pelanggan kadang-kadang meminta parselnya didahulukan sebelum waktu tertentu dengan bonus RM4 hingga RM10. Bermula selepas tiga serahan.
+- Rupa ringan: dalam gudang kini terang dan seragam kurier jelas, siang dan malam.
+- Rupa realistik untuk telefon dan tablet yang kuat, dengan jadual mutu yang lebih ringan. Telefon lemah, bermemori kecil atau yang menjimatkan data kekal memakai rupa ringan, dan telefon yang kehabisan memori kembali ke rupa ringan sendiri.
+
+### Dibaiki
+- Gudang dalam rupa ringan: bumbung kekal kelihatan dari dalam, dan bahagian dalam diterangi semasa hujan dan malam.
+- Rupa ringan: kedai menurunkan pintu gulung pada pukul 8 malam, sama seperti waktu alamatnya tutup.
+- Rupa ringan: stesen yang ditelan kabut dan isi gudang di belakang dinding tidak lagi dilukis, jadi telefon bekerja lebih ringan.
+- Kamera menetap sama pantas pada komputer yang perlahan.
+- Kamera terus berada di belakang pemain selepas tidur atau memuat simpanan, bukan terbang merentas bandar.
+- Rupa ringan: kasut tidak lagi tertanam di kaki lima dan jalan, dan pemain, kenderaan serta trafik mempunyai bayang di bawahnya, termasuk pada telefon.
+- Rupa realistik: kedai menurunkan pintu gulung selepas pukul 8 malam dan orang di dalamnya pulang. Kopitiam kejiranan buka lebih lewat.
+- Rupa realistik: koridor flat dan bengkel berlampu waktu malam, pemain dan pekerja tidak lagi gelap di dalam gudang, dan petak palet dicat penuh.
+- Rupa realistik: setiap alamat mempunyai penerima yang berbeza.
+
 ## [0.12.0] — 2026-12-23
 
 ### Ditambah

@@ -1,3 +1,4 @@
+import { tahapLangganan } from "@/career/langganan";
 import { Ikon } from "@/components/Ikon";
 import { isBulk } from "@/delivery/bulk";
 import { COD_WRONG_CHANGE, codChangeOptions, codNote } from "@/delivery/cod";
@@ -9,6 +10,7 @@ import { useOnlineWorld } from "@/lib/online-world";
 import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession } from "@/types/delivery";
 
 /** Read-only helper so we can type-check without running the game. */
@@ -27,6 +29,7 @@ export function HandoverPanel() {
   const cancelHandover = useDeliveryStore((s) => s.cancelHandover);
 
   const online = useOnlineWorld((s) => s.active);
+  const kunjungan = useGameStateStore((s) => s.career.langganan);
   const pending = useOnline((s) => s.pending === "deliver") && online;
   const now = Date.now();
 
@@ -42,6 +45,7 @@ export function HandoverPanel() {
   const mood = bulk ? "home" : (handover.mood ?? (zone?.receiverHome === false ? "absent" : "home"));
   const receiver = distinctReceiverName(zone?.name, packet.receiverName);
   const canCollect = canCollectCustomerCod(mood);
+  const langganan = !online && !bulk && mood === "home" ? tahapLangganan(kunjungan?.[zone?.id ?? ""]) : undefined;
   const hasProof = handover.proofTaken;
   const packets = preview ? [packet] : visitPackets(session);
   const amount = visitCod(packets);
@@ -64,7 +68,10 @@ export function HandoverPanel() {
       {receiver && (
         <div className="wh-panel__row">
           <span className="wh-panel__label">Penerima:</span>
-          <span>{receiver}</span>
+          <span>
+            {receiver}
+            {langganan && ` · ${langganan.nama}, tip ${formatRinggit(langganan.tip)}`}
+          </span>
         </div>
       )}
 

@@ -20,7 +20,7 @@ async function hold(page: Page, key: string, ms: number) {
  * Tekan `key` sehingga `moved` benar (atau tamat masa). Bebas FPS: di bawah beban
  * (banyak ujian selari), dt permainan dihadkan 50 ms jadi tempoh tetap tidak mencukupi.
  */
-async function holdUntil(page: Page, key: string, moved: (s: MksState) => boolean, timeout = 8000) {
+async function holdUntil(page: Page, key: string, moved: (s: MksState) => boolean, timeout = 25_000) {
   await page.keyboard.down(key);
   try {
     await expect.poll(async () => moved(await state(page)), { timeout, intervals: [50] }).toBe(true);
@@ -40,11 +40,13 @@ test.beforeEach(async ({ page, isMobile }) => {
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
   // Tunggu sehingga adegan 3D benar-benar melukis (useFrame berjalan).
   await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          (window as unknown as { __mks: { renderInfo(): { calls: number } | null } }).__mks.renderInfo()?.calls ?? 0,
-      ),
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            (window as unknown as { __mks: { renderInfo(): { calls: number } | null } }).__mks.renderInfo()?.calls ?? 0,
+        ),
+      { timeout: 45_000 },
     )
     .toBeGreaterThan(0);
   await page.waitForTimeout(300);

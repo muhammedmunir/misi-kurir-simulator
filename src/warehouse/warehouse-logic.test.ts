@@ -1,7 +1,7 @@
 import { DELIVERY_ZONES, STARTER_CARGO, createSession } from "@/lib/delivery-system";
 import { testDeps } from "@/test/delivery-fixtures";
 import type { DeliverySession } from "@/types/delivery";
-import { jantinaPenerima } from "@/world/premises";
+import { namaPenerima } from "@/world/premises";
 import { describe, expect, it } from "vitest";
 import { cargoUsage, dispatch, generateInbound, loadOntoVehicle, scanPacket } from "./warehouse-logic";
 
@@ -126,11 +126,10 @@ describe("dispatch", () => {
   });
 });
 
-it("nama penerima sepadan dengan jantina orang yang menjawab pintu", () => {
-  const perempuan = ["Aminah", "Mei Ling", "Siti", "Farah"];
+it("setiap alamat mempunyai seorang penerima dengan nama yang tetap", () => {
   const rng = testDeps(Array.from({ length: 997 }, (_, i) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1));
   const alamat = DELIVERY_ZONES.filter((z) => z.type === "delivery");
   const { packets, targets } = generateInbound(200, alamat, "Gudang", rng, 0);
-  for (const p of packets) expect(perempuan.includes(p.receiverName)).toBe(jantinaPenerima(targets[p.id]) === "p");
-  expect(new Set(packets.map((p) => p.receiverName)).size).toBe(8);
+  for (const p of packets) expect(p.receiverName).toBe(namaPenerima(targets[p.id]));
+  expect(new Set(packets.map((p) => p.receiverName)).size).toBe(alamat.length);
 });

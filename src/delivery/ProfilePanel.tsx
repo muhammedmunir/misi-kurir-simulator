@@ -1,3 +1,5 @@
+import { copKad } from "@/career/hadir";
+import { type Langganan, TAHAP_LANGGANAN, tahapBerikut, tahapLangganan } from "@/career/langganan";
 import { type Mission, badges, isMissionComplete, missionLabels } from "@/career/missions";
 import { grades, nextStep, rank } from "@/career/ranks";
 import { reputationStars } from "@/career/reputation";
@@ -7,7 +9,9 @@ import { fullMode } from "@/dev/full-mode";
 import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
+import { KadHadir } from "@/tutorial/KadHadir";
 import { modelOf } from "@/vehicles/catalog";
+import { namaPenerima } from "@/world/premises";
 
 export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const player = useGameStateStore((s) => s.player);
@@ -84,6 +88,8 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
             </ul>
           </details>
           <p className="career-next">{nextStep(player)}</p>
+          <h3>Pelanggan tetap</h3>
+          <Pelanggan langganan={career.langganan ?? {}} />
           <h3>Rekod perjalanan</h3>
           <dl className="wh-profile__grid">
             {stats.map(([k, v]) => (
@@ -105,6 +111,8 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           )}
           <h3>Misi mingguan · Minggu {Math.floor(career.day / 7) + 1}</h3>
           <Goals missions={career.weekly ?? []} />
+          <h3>Kad kehadiran</h3>
+          <KadHadir terkumpul={copKad(career.hadir)} />
           <h3>
             Lencana · {career.badges?.length ?? 0}/{badges.length}
           </h3>
@@ -118,6 +126,31 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </section>
+  );
+}
+function Pelanggan({ langganan }: { langganan: Langganan }) {
+  const senarai = Object.entries(langganan).sort((a, b) => b[1] - a[1]);
+  if (!senarai.length)
+    return (
+      <p>Hantar {TAHAP_LANGGANAN[0].kali} kali ke alamat yang sama. Penghuninya akan mengenali anda dan memberi tip.</p>
+    );
+  return (
+    <ul className="career-goals">
+      {senarai.map(([id, kali]) => {
+        const kini = tahapLangganan(kali);
+        const sasaran = tahapBerikut(kali)?.kali;
+        return (
+          <li key={id}>
+            <div>
+              <span className="career-goals__nama">{namaPenerima(id)}</span>
+              <small>{kini ? `${kini.nama} · tip ${formatRinggit(kini.tip)}` : "Belum kenal rapat"}</small>
+            </div>
+            <span>{sasaran ? `${kali}/${sasaran}` : kali} kunjungan</span>
+            <progress aria-label={`Kunjungan: ${namaPenerima(id)}`} value={kali} max={sasaran ?? kali} />
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 function Goals({ missions }: { missions: Mission[] }) {

@@ -13,7 +13,8 @@ import { CHARGE_STATIONS, type ChargeStation, facingRotation } from "@/vehicles/
 import { dayPhase } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import type { MeshStandardMaterial } from "three";
+import type { Group, MeshStandardMaterial } from "three";
+import { useLitupKabut } from "./kabut";
 import {
   type AtlasRegion,
   SIGN_DAY_EMISSIVE,
@@ -277,6 +278,7 @@ function ChargeStationMesh({ station }: { station: ChargeStation }) {
   const lampMaterial = useRef<MeshStandardMaterial>(null);
   const signMaterial = useRef<MeshStandardMaterial>(null);
   const lampFade = useRef(0);
+  const litup = useLitupKabut<Group>(9);
 
   useEffect(
     () => () => {
@@ -299,11 +301,16 @@ function ChargeStationMesh({ station }: { station: ChargeStation }) {
   });
 
   return (
-    <group name={station.id} position={[station.position.x, 0, station.position.z]} rotation={[0, rotationY, 0]}>
+    <group
+      ref={litup}
+      name={station.id}
+      position={[station.position.x, 0, station.position.z]}
+      rotation={[0, rotationY, 0]}
+    >
       <mesh geometry={solid}>
         <meshStandardMaterial vertexColors roughness={0.62} metalness={0.18} />
       </mesh>
-      <mesh geometry={glow}>
+      <mesh geometry={glow} userData={{ butiran: true }}>
         <meshStandardMaterial
           attach="material-0"
           ref={lampMaterial}

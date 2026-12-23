@@ -121,6 +121,8 @@ test("bajet draw call: serah terima di kesemua 9 alamat (previewHandover)", asyn
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
 
+  await expect.poll(() => renderInfo(page), { message: "bingkai pertama", timeout: 60_000 }).not.toBeNull();
+
   const results: Record<string, RenderInfo> = {};
   for (let i = 1; i <= 9; i++) {
     const zone = `zone-delivery-${i}`;

@@ -26,6 +26,18 @@ const PAKAIAN = {
   "kot-putih": ["doktor-p", "doktor-l"],
   "baju-kerja": ["kerja-l", "kerja-p"],
 } as const;
+/** Satu alamat, satu orang: penerima yang sama tidak muncul di dua kedai. */
+const ORANG: Readonly<Record<string, string>> = {
+  "zone-delivery-1": "terima-p1",
+  "zone-delivery-2": "chef-p",
+  "zone-delivery-3": "kerja-l",
+  "zone-delivery-4": "terima-l2",
+  "zone-delivery-5": "doktor-p",
+  "zone-delivery-6": "chef-l",
+  "zone-delivery-7": "awam-l4",
+  "zone-delivery-8": "awam-l2",
+  "zone-delivery-9": "terima-p2",
+};
 const LAJU = 1.25;
 /** Jarak berdiri bertentangan: dua lengan yang menghulur bertemu di kotak. */
 const JARAK_SERAH = 0.8;
@@ -284,7 +296,7 @@ export default function Penerima() {
         const nombor = Number(r.spot.id.replace(/\D/g, "")) || 0;
         return (
           <Suspense key={r.spot.id} fallback={null}>
-            <Penghuni {...r} jenis={jenis} nama={pilihan[nombor % pilihan.length]} />
+            <Penghuni {...r} jenis={jenis} nama={ORANG[r.spot.id] ?? pilihan[nombor % pilihan.length]} />
           </Suspense>
         );
       })}

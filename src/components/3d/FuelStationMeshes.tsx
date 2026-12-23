@@ -14,8 +14,9 @@ import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { dayPhase } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { type MeshStandardMaterial, SRGBColorSpace } from "three";
+import { type Group, type MeshStandardMaterial, SRGBColorSpace } from "three";
 import { playerState } from "./PlayerController";
+import { useLitupKabut } from "./kabut";
 import {
   type AtlasRegion,
   SIGN_DAY_EMISSIVE,
@@ -273,6 +274,7 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
   const obstruction = useRef(0);
   const glassMaterial = useRef<MeshStandardMaterial>(null);
   const lampFade = useRef(0);
+  const litup = useLitupKabut<Group>(14);
 
   useEffect(
     () => () => {
@@ -320,14 +322,14 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
   });
 
   return (
-    <group name="stesen-minyak" position={[position.x, 0, position.z]}>
+    <group ref={litup} name="stesen-minyak" position={[position.x, 0, position.z]}>
       <mesh geometry={solid}>
         <meshStandardMaterial vertexColors roughness={0.62} metalness={0.18} />
       </mesh>
       <mesh geometry={shop}>
         <meshStandardMaterial ref={shopMaterial} vertexColors roughness={0.62} metalness={0.18} />
       </mesh>
-      <mesh geometry={glass}>
+      <mesh geometry={glass} userData={{ butiran: true }}>
         <meshStandardMaterial
           ref={glassMaterial}
           color="#a9d6e5"
@@ -337,7 +339,7 @@ function FuelStationMesh({ position }: { position: { x: number; z: number } }) {
           opacity={0.36}
         />
       </mesh>
-      <mesh geometry={glow}>
+      <mesh geometry={glow} userData={{ butiran: true }}>
         <meshStandardMaterial
           attach="material-0"
           ref={lampMaterial}

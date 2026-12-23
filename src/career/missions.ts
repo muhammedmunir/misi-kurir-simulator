@@ -1,4 +1,7 @@
 import { MINUTES_PER_DAY } from "@/world/daytime";
+import type { Hadir } from "./hadir";
+import type { Langganan } from "./langganan";
+import type { Panggilan } from "./panggilan";
 
 export type MissionEvent = "delivered" | "parkedProper" | "expressOnTime" | "codCollected" | "quick" | "clean" | "late";
 
@@ -28,6 +31,10 @@ export interface Career {
   expressTimely?: number;
   distance?: Record<string, number>;
   damaged?: boolean;
+  hadir?: Hadir;
+  /** Kunjungan berjaya bagi setiap alamat. */
+  langganan?: Langganan;
+  panggilan?: Panggilan;
 }
 
 export const DAILY_MISSION_COUNT = 3;
@@ -99,6 +106,7 @@ export function nextDay(c: Career, minutes: number): Career {
   return {
     ...c,
     ...fresh,
+    panggilan: undefined,
     earned: 0,
     semalam: { today: c.today ?? 0, earned: c.earned ?? 0 },
     weekly: Math.floor(c.day / 7) === Math.floor(fresh.day / 7) ? (c.weekly ?? week()) : fresh.weekly,

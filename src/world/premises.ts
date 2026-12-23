@@ -18,18 +18,19 @@ export function premiseOf(zoneId: string): PremiseKind {
 
 export type Jantina = "p" | "l";
 
-/** Orang yang sama menjawab pintu setiap kali: Mak Minah perempuan, Pak Abu lelaki. */
-const PENGHUNI: Readonly<Record<string, Jantina>> = {
-  "zone-delivery-1": "p",
-  "zone-delivery-2": "p",
-  "zone-delivery-3": "l",
-  "zone-delivery-4": "l",
-  "zone-delivery-5": "p",
-  "zone-delivery-6": "l",
-  "zone-delivery-7": "l",
-  "zone-delivery-8": "l",
-  "zone-delivery-9": "p",
+/** Orang yang sama menjawab pintu setiap kali, dengan nama dan rupa yang sama. */
+const PENGHUNI: Readonly<Record<string, { jantina: Jantina; nama: string }>> = {
+  "zone-delivery-1": { jantina: "p", nama: "Mak Minah" },
+  "zone-delivery-2": { jantina: "p", nama: "Mei Ling" },
+  "zone-delivery-3": { jantina: "l", nama: "Kumar" },
+  "zone-delivery-4": { jantina: "l", nama: "Hafiz" },
+  "zone-delivery-5": { jantina: "p", nama: "Dr. Farah" },
+  "zone-delivery-6": { jantina: "l", nama: "Ah Seng" },
+  "zone-delivery-7": { jantina: "l", nama: "Raju" },
+  "zone-delivery-8": { jantina: "l", nama: "Pak Din" },
+  "zone-delivery-9": { jantina: "p", nama: "Siti" },
 };
+const penghuni = (zoneId: string) => (Object.hasOwn(PENGHUNI, zoneId) ? PENGHUNI[zoneId] : undefined);
 
-export const jantinaPenerima = (zoneId: string): Jantina =>
-  Object.prototype.hasOwnProperty.call(PENGHUNI, zoneId) ? PENGHUNI[zoneId] : "p";
+export const jantinaPenerima = (zoneId: string): Jantina => penghuni(zoneId)?.jantina ?? "p";
+export const namaPenerima = (zoneId: string): string => penghuni(zoneId)?.nama ?? "Aminah";

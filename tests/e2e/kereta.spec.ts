@@ -282,7 +282,8 @@ test("G5: dalam kereta di alamat → mesej 'Keluar dari kereta dahulu'", async (
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 30_000 })
     .toBeGreaterThan(0);
   if (capture) await page.screenshot({ path: `${proof}/parkir-alamat-siang-${info.project.name}.png` });
-  await page.evaluate(() => window.__mks?.setWorldMinutes(21 * 60));
+  // 19:00: lampu sudah menyala dan alamat masih buka. Pada 21:00 ringkasan tamat kerja menutup butang tindakan.
+  await page.evaluate(() => window.__mks?.setWorldMinutes(19 * 60));
   await expect
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 30_000 })
     .toBeGreaterThan(0);

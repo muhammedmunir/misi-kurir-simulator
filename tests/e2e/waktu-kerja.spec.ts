@@ -62,11 +62,14 @@ test("parsel dibawa balik sebelum 9 malam disimpan, kemudian pemain tidur di bil
   await page.keyboard.press("KeyE");
   await page.getByRole("button", { name: "Tidur hingga 8 pagi" }).click();
   const tirai = page.locator(".tirai-pagi");
-  await expect(tirai).toContainText("Hari 2");
-  const atas = await tirai.evaluate((el) =>
-    [[0.5, 0.05], [0.95, 0.2], [0.05, 0.05]].every(([x, y]) => el.contains(document.elementFromPoint(innerWidth * x, innerHeight * y))),
-  );
-  expect(atas, "tirai menutup seluruh HUD").toBe(true);
+  // Tirai hanya seketika: tulisan dan liputan HUD diperiksa dalam bingkai yang sama.
+  await page.waitForFunction(() => {
+    const el = document.querySelector(".tirai-pagi");
+    return (
+      !!el?.textContent?.includes("Hari 2") &&
+      [[0.5, 0.05], [0.95, 0.2], [0.05, 0.05]].every(([x, y]) => el.contains(document.elementFromPoint(innerWidth * x, innerHeight * y)))
+    );
+  });
   await expect(tirai).toBeHidden({ timeout: 20_000 });
   await expect(page.locator(".hud-top time")).toHaveText(/^08:/);
 

@@ -160,6 +160,7 @@ function isi(b: Pembina) {
       for (let i = 0; i < 3; i++) {
         const z = -4.9 + i * 2.3;
         for (const e of [-1, 1]) b.kotak("cat", [2, 0.004, 0.07], [s * 7.6, 0.06, z + e * 0.95], "#e9e6da");
+        for (const e of [-1, 1]) b.kotak("cat", [0.07, 0.004, 1.97], [s * 7.6 + e, 0.06, z], "#e9e6da");
       }
     }
     const z = D / 2 - 1;

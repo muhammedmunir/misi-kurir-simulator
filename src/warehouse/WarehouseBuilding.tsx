@@ -29,6 +29,7 @@ const WALL_H = 4.5;
 const WALL_T = WAREHOUSE_WALL_T;
 const WALL_COLOR = "#d0d7d3";
 const ACCENT = "#f59e0b";
+const LAMPU_DALAM = { emissive: "#d8cbb0", emissiveIntensity: 0.3 } as const;
 const yard = batchPlacements([
   { model: "city-kit-roads/construction-cone", x: -4.2, z: -12, w: 0.45, h: 0.7, d: 0.45, rotY: 0, solid: false },
   { model: "city-kit-roads/construction-cone", x: 5, z: -10.8, w: 0.45, h: 0.7, d: 0.45, rotY: 0, solid: false },
@@ -184,6 +185,7 @@ function WarehouseBoxes({
   roughness,
   map,
   occlude = false,
+  dalam = false,
 }: {
   name: string;
   boxes: readonly BoxInstance[];
@@ -191,6 +193,8 @@ function WarehouseBoxes({
   roughness: number;
   map?: CanvasTexture;
   occlude?: boolean;
+  /** Di bawah bumbung: diterangi lampu gudang walaupun langit mendung atau malam. */
+  dalam?: boolean;
 }) {
   const { ref, glass, matrices } = useWarehouseOcclusion(boxes, occlude);
   useLayoutEffect(() => {
@@ -212,7 +216,12 @@ function WarehouseBoxes({
     <>
       <instancedMesh ref={ref} name={name} args={[undefined, undefined, boxes.length]}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color={color} map={map} roughness={roughness} />
+        <meshStandardMaterial
+          color={color}
+          map={map}
+          roughness={roughness}
+          {...(dalam && { emissive: "#8a7f6a", emissiveIntensity: 0.16 })}
+        />
       </instancedMesh>
       {occlude && (
         <instancedMesh
@@ -240,7 +249,7 @@ const ROOF_PITCH = 0.18;
 /** Dua panel bumbung sebagai satu mesh: satu geometri, satu draw call. Kelegapan pudar bergantung pada kamera. */
 function WarehouseRoof({ map }: { map: CanvasTexture }) {
   const roof = useRef<Mesh>(null);
-  const { center, width, depth } = WAREHOUSE;
+  const { width, depth } = WAREHOUSE;
   const span = width / 2 + 0.32;
   const pitch = ROOF_PITCH;
   const localCam = useMemo(() => new Vector3(), []);
@@ -291,13 +300,9 @@ function WarehouseRoof({ map }: { map: CanvasTexture }) {
     const mesh = roof.current;
     if (!mesh) return;
     const target = playerState.getCameraPosition();
-    const cameraInside =
-      Math.abs(camera.position.x - center.x) <= width / 2 &&
-      Math.abs(camera.position.z - center.z) <= depth / 2 &&
-      camera.position.y < WALL_H;
     mesh.worldToLocal(localCam.copy(camera.position));
     mesh.worldToLocal(localEye.set(target.x, target.y + 1, target.z));
-    mesh.visible = !cameraInside && containing(localCam, panelBounds).length === 0;
+    mesh.visible = containing(localCam, panelBounds).length === 0;
     const fade = occluders(localEye, localCam, panelBounds).length > 0;
     const material = mesh.material as MeshStandardMaterial;
     if (material.transparent !== fade) {
@@ -309,7 +314,7 @@ function WarehouseRoof({ map }: { map: CanvasTexture }) {
   });
   return (
     <mesh ref={roof} name="bumbung-zink-gudang" geometry={geometry}>
-      <meshStandardMaterial map={map} color="#91a3a7" metalness={0.25} roughness={0.66} />
+      <meshStandardMaterial map={map} color="#91a3a7" metalness={0.1} roughness={0.66} />
     </mesh>
   );
 }
@@ -435,16 +440,11 @@ function WarehouseAsas() {
   const contents = useRef<Group>(null);
   useFrame(({ camera }) => {
     if (!contents.current) return;
-    // Di belakang dinding legap, lantai dan rak terlindung sepenuhnya.
+    // Pintu menghadap −z: dari mana-mana titik di belakang garis dinding belakang, lantai dan rak terlindung sepenuhnya.
     // Kekalkan apabila pemain di dalam (dinding boleh pudar) atau kamera tinggi.
     const back = center.z + halfD + WALL_T;
     const p = camera.position;
-    contents.current.visible = !(
-      p.z > back &&
-      playerState.getCameraPosition().z > back &&
-      Math.abs(p.x - center.x) < halfW &&
-      p.y < WALL_H
-    );
+    contents.current.visible = !(p.z > back && playerState.getCameraPosition().z > back && p.y < WALL_H);
     if (entrance.current) entrance.current.visible = contents.current.visible;
   });
   const yardGroup = useRef<Group>(null);
@@ -479,11 +479,11 @@ function WarehouseAsas() {
         <group ref={contents}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]} receiveShadow>
             <planeGeometry args={[width, depth]} />
-            <meshStandardMaterial map={floor} roughness={0.9} />
+            <meshStandardMaterial map={floor} roughness={0.9} {...LAMPU_DALAM} emissiveMap={floor} />
           </mesh>
 
-          <WarehouseBoxes name="gudang-rak" boxes={shelves} color="#ffffff" roughness={0.65} />
-          <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#ffffff" map={paper} roughness={0.9} />
+          <WarehouseBoxes name="gudang-rak" boxes={shelves} color="#ffffff" roughness={0.65} dalam />
+          <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#ffffff" map={paper} roughness={0.9} dalam />
         </group>
       </group>
 

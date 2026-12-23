@@ -13,6 +13,7 @@ import { failOrang } from "./WatakKurier";
 import { capai } from "./capai";
 import { Watak } from "./orang";
 import { useSediaShader } from "./sedia-shader";
+import { terangGudang } from "./terang-gudang";
 
 const ORANG = ["kerja-l", "kerja-p"];
 const JAUH = 75;
@@ -31,7 +32,7 @@ function Seorang({ nombor }: { nombor: number }) {
   const nama = ORANG[nombor];
   const orang = useGLTF(assetUrl(failOrang(nama)));
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1]}`)));
-  const w = useMemo(() => new Watak(orang.scene, gerak), [orang, gerak]);
+  const w = useMemo(() => new Watak(orang.scene, gerak, { dalaman: true }), [orang, gerak]);
   useSediaShader(w.akar);
   const barang = useMemo(setBarang, []);
   const kumpulan = useRef<THREE.Group>(null);
@@ -57,6 +58,8 @@ function Seorang({ nombor }: { nombor: number }) {
     g.position.set(k.x, surfaceLift(k.x, k.z), k.z);
     g.rotation.y = arah.current;
     g.updateMatrixWorld(true);
+
+    terangGudang(w.cahayaDalam, g);
 
     const jenis = k.bawa?.jenis ?? null;
     barang.tunjuk(jenis, k.troli, naikPalet(k));
