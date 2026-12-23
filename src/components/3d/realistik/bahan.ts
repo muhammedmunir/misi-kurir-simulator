@@ -63,6 +63,8 @@ export const seragam = {
   hujan: { value: 0 },
   /** Lampu jalan 0–1. */
   lampu: { value: 0 },
+  /** Minit dalam hari permainan; pintu gulung kedai mengikutinya. */
+  minit: { value: 720 },
   /** Pecahan jarak pokok 3D sebelum bertukar kepada gambar. */
   dekatPokok: { value: 1 },
   pemain: { value: new THREE.Vector3() },
@@ -72,7 +74,7 @@ export const seragam = {
 
 const KEPALA = `
   uniform sampler2D petaBunyi, petaTanah;
-  uniform float masa, angin, basah, hujan, lampu, dekatPokok;
+  uniform float masa, angin, basah, hujan, lampu, minit, dekatPokok;
   uniform vec3 pemain, arahMatahari, warnaMatahari;
   float cincang(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
   float bunyi(vec2 p){ return texture2D(petaBunyi, p / 64.0).g; }

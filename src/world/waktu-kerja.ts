@@ -9,7 +9,7 @@ export { BUKA, TUTUP };
 /** Rumah dan kedai tutup; tinggal satu jam untuk pulang ke gudang. */
 export const ALAMAT_TUTUP = TUTUP - 60;
 /** Pemain yang sampai tepat pada waktu tutup masih sempat mengambil parsel dari kenderaan. */
-const TANGGUH = 15;
+export const TANGGUH = 15;
 export const GANDA_MALAM = 1.5;
 export const TEKS_TUTUP = "Tutup hingga 8 pagi";
 

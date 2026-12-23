@@ -77,6 +77,8 @@ interface Pilihan {
   warna?: WarnaSeragam;
   /** Bahan tersendiri supaya kelegapan boleh berubah bagi watak ini sahaja. */
   lutsinar?: boolean;
+  /** Bahan tersendiri supaya lampu premis boleh menerangi watak ini sahaja. */
+  dalaman?: boolean;
   tanpaBayang?: boolean;
 }
 
@@ -177,15 +179,17 @@ export function contohWatak(): THREE.Object3D {
 }
 
 /** Warna kain mengikut topeng dalam alfa tekstur (1 = asal, 0.25 = kain seragam). */
-function bahanSeragam(asal: THREE.MeshStandardMaterial, warna: WarnaSeragam, pudar: boolean) {
+function bahanSeragam(asal: THREE.MeshStandardMaterial, warna: WarnaSeragam, pudar: boolean, cahayaDalam: THREE.Color) {
   const b = asal.clone();
   // Sedikit kelabu supaya kain kelihatan seperti dicelup, bukan plastik.
   const kain = { value: new THREE.Color(SERAGAM[warna]).lerp(new THREE.Color(0x39414a), 0.22) };
   const terang = (asal.userData.kain as number).toFixed(4);
   b.onBeforeCompile = (p) => {
     p.uniforms.warnaKain = kain;
+    p.uniforms.cahayaDalam = { value: cahayaDalam };
     p.fragmentShader = p.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 warnaKain;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 warnaKain;\nuniform vec3 cahayaDalam;")
+      .replace("#include <emissivemap_fragment>", CAHAYA_DALAM)
       .replace(
         "#include <map_fragment>",
         `${pudar ? PUDAR : ""}vec4 kain = texture2D(map, vMapUv, ${PINCANG});
@@ -237,7 +241,7 @@ export class Watak {
   private readonly kulit: THREE.SkinnedMesh[] = [];
   private readonly bahanSendiri: THREE.Material[] = [];
   private readonly lutsinar: boolean;
-  /** Cahaya lampu premis pada orang di dalamnya; hanya bagi watak `lutsinar`. */
+  /** Cahaya lampu premis pada orang di dalamnya; hanya bagi watak `lutsinar` atau `dalaman`. */
   readonly cahayaDalam = new THREE.Color(0, 0, 0);
   /** Lengan setiap sisi: pose akhir bingkai lepas, dan pose permulaan apabila pegangan bertukar. */
   private readonly lengan: {
@@ -284,8 +288,9 @@ export class Watak {
       m.boundingSphere = kotak;
       const bahan = m.material as THREE.MeshStandardMaterial;
       tajamkan(bahan);
-      if (bahan.userData.kain && pilihan.warna) m.material = bahanSeragam(bahan, pilihan.warna, this.lutsinar);
-      else if (pilihan.lutsinar) {
+      if (bahan.userData.kain && pilihan.warna)
+        m.material = bahanSeragam(bahan, pilihan.warna, this.lutsinar, this.cahayaDalam);
+      else if (pilihan.lutsinar || pilihan.dalaman) {
         // Klon tidak membawa `onBeforeCompile`.
         const klon = bahan.clone();
         klon.userData.tajam = false;

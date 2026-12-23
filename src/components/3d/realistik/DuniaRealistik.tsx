@@ -272,6 +272,7 @@ export function DuniaRealistik() {
     seragam.basah.value = k.basah;
     seragam.hujan.value = THREE.MathUtils.damp(seragam.hujan.value, hujan, 0.7, dt);
     seragam.lampu.value = k.lampu;
+    seragam.minit.value = minit % 1440;
     seragam.angin.value = THREE.MathUtils.damp(seragam.angin.value, hujan ? 2.1 : 1, 0.6, dt);
     seragam.pemain.value.set(p.x, p.y, p.z);
     gust.value = hujan ? 2.7 : 1;

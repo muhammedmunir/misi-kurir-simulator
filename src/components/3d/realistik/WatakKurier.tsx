@@ -13,6 +13,7 @@ import { sediaTopi } from "./barang-watak";
 import { Watak } from "./orang";
 import { useSediaShader } from "./sedia-shader";
 import { SERAH, serah } from "./serah";
+import { terangGudang } from "./terang-gudang";
 
 /** Muatkan setiap fail dengan `useGLTF` berasingan: tatasusunan dicache sebagai satu, jadi klip akan dimuat turun berulang. */
 export const failOrang = (nama: string) => `/aset/orang/${nama}.glb`;
@@ -42,7 +43,7 @@ export default function WatakKurier(p: Prop) {
   const root = useRef<THREE.Group>(null);
   const lutsinar = !!getOpacity;
   const w = useMemo(
-    () => new Watak(orang.scene, gerak, { warna, lutsinar, tanpaBayang: noShadow }),
+    () => new Watak(orang.scene, gerak, { warna, lutsinar, tanpaBayang: noShadow, dalaman: !noShadow }),
     [orang, gerak, warna, lutsinar, noShadow],
   );
   useSediaShader(w.akar);
@@ -89,6 +90,7 @@ export default function WatakKurier(p: Prop) {
       tanah: permukaan,
       pentas: !p.pickClip && !!noShadow,
     });
+    if (root.current && !noShadow) terangGudang(w.cahayaDalam, root.current);
     if (getOpacity) w.kelegapan(getOpacity());
     w.kananBebas = memanggil;
     if (root.current) p.afterAnimate?.(root.current, dt);

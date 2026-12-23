@@ -1,6 +1,8 @@
 import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
 import { pengurus, suntik } from "../bahan";
+import { WAKTU_KEDAI } from "../tempat-orang";
+import { BIDAI_PENUH, BIT_BIDAI } from "./pembina";
 
 const SISI = 512;
 /** Turutan mengikut LAPIS 0 hingga 4; lapisan lain dilukis oleh shader. */
@@ -32,7 +34,14 @@ function tekstur(akhiran: string, warna: boolean) {
   return t;
 }
 
-const ATAS = `
+const vek = ([a, b]: readonly [number, number]) => `vec2(${a.toFixed(1)}, ${b.toFixed(1)})`;
+const PEMALAR = `
+  #define BIT_BIDAI ${BIT_BIDAI}
+  #define BIDAI_PENUH ${BIDAI_PENUH.toFixed(1)}
+  #define WAKTU_BIASA ${vek(WAKTU_KEDAI.biasa)}
+  #define WAKTU_LEWAT ${vek(WAKTU_KEDAI.lewat)}`;
+
+const ATAS = `${PEMALAR}
   uniform highp sampler2DArray fotoWarna, fotoNormal;
   varying vec4 vCat; varying vec3 vDinding, vAksen; varying float vPudar, vBenih;
   varying vec3 vTempat; varying vec3 vArah;
@@ -71,7 +80,7 @@ const ATAS = `
  * Jangan guna `flat`: ANGLE menyusun semula bucu setiap segi tiga untuknya, dan FPS jatuh separuh pada D3D11.
  * Nilai ini sama pada ketiga-tiga bucu, jadi interpolasi biasa memberi hasil yang sama.
  */
-const BUCU_ATAS = `
+const BUCU_ATAS = `${PEMALAR}
   attribute vec4 cat; attribute vec3 catDinding, catAksen; attribute vec2 keadaan;
   varying vec4 vCat; varying vec3 vDinding, vAksen; varying float vPudar, vBenih;
   varying vec3 vTempat; varying vec3 vArah;`;
@@ -85,8 +94,9 @@ const WARNA = `
     if ((q.x + q.y * 2) % 4 != 0) discard;
   }
   #endif
-  int kod = int(vCat.a + 0.5); lapis = kod & 15; int topeng = (kod >> 4) & 3; dalamB = kod >= 64 ? 1.0 : 0.0;
+  int kod = int(vCat.a + 0.5); lapis = kod & 15; int topeng = (kod >> 4) & 3; dalamB = (kod & 64) != 0 ? 1.0 : 0.0;
   vec3 asas = pow(vCat.rgb / 255.0, vec3(2.2));
+  if (kod >= BIT_BIDAI) asas = mix(vec3(0.2, 0.225, 0.225), vAksen, 0.45) * (0.72 + 0.28 * sin(vTempat.y * 52.0));
   if (topeng == 1) asas = vDinding; else if (topeng == 2) asas = vAksen;
   vec3 an = abs(vArah);
   bool rata = an.y > 0.72;
@@ -173,7 +183,12 @@ function buatBahan() {
     seragam: { fotoWarna: { value: fotoWarna }, fotoNormal: { value: fotoNormal } },
     bucuAtas: `${BUCU_ATAS}\n varying vec4 vPutar;`,
     bucu: `vCat = cat; vDinding = catDinding; vAksen = catAksen; vPudar = keadaan.x; vBenih = keadaan.y;
-      vTempat = position; vArah = normal; vPutar = vec4(instanceMatrix[0].xz, instanceMatrix[3].xz);`,
+      if (cat.a >= float(BIT_BIDAI)) {
+        // Unit jiran tidak ditutup serentak; beza sehingga lapan minit.
+        vec2 w = (cat.g > 0.5 ? WAKTU_LEWAT : WAKTU_BIASA) + vec2(-8.0, 8.0) * keadaan.y;
+        transformed.y -= cat.r / 255.0 * BIDAI_PENUH * (1.0 - smoothstep(w.x - 5.0, w.x, minit) * (1.0 - smoothstep(w.y, w.y + 5.0, minit)));
+      }
+      vTempat = transformed; vArah = normal; vPutar = vec4(instanceMatrix[0].xz, instanceMatrix[3].xz);`,
     atas: `varying vec4 vPutar;
       // Putaran instans hanya pada paksi y.
       vec3 putarDunia(vec3 v) { return vec3(vPutar.x * v.x - vPutar.y * v.z, v.y, vPutar.y * v.x + vPutar.x * v.z); }

@@ -33,11 +33,19 @@ interface Bahagian {
   normal: Float32Array;
   indeks: ArrayLike<number>;
   kod: readonly [number, number, number, number];
+  /** Pintu gulung sahaja: jarak setiap bucu turun apabila kedai ditutup, sebagai pecahan `BIDAI_PENUH`. */
+  turun?: Float32Array;
 }
+
+/** Bit dalam `cat.a` bagi pintu gulung yang turun pada waktu tutup, dan jarak turun terpanjang dalam meter. */
+export const BIT_BIDAI = 128;
+export const BIDAI_PENUH = 5;
 
 /** Tempat orang di dalam bangunan: kerusi, kerusi di luar bumbung, penjaga di belakang kaunter dan pembeli di hadapannya. */
 export type JenisTempat = "duduk" | "duduk-luar" | "penjaga" | "pembeli";
-export type TempatOrang = { jenis: JenisTempat; matriks: THREE.Matrix4 };
+export type TempatOrang = { jenis: JenisTempat; matriks: THREE.Matrix4; waktu?: Waktu };
+/** Unit yang ditutup pada waktu malam: `biasa` bersama waktu serahan, `lewat` bagi kopitiam. */
+export type Waktu = "biasa" | "lewat";
 
 /** Mengumpul geometri bangunan; hadapan ialah +z, tapak berpusat pada asalan, meter. */
 export class Pembina {
@@ -45,11 +53,14 @@ export class Pembina {
   private readonly timbunan: THREE.Matrix4[] = [new THREE.Matrix4()];
 
   readonly tempat: TempatOrang[] = [];
+  /** Waktu unit yang sedang dibina; orang di dalamnya pulang sebelum pintu gulung turun. */
+  waktu?: Waktu;
 
   /** Tandakan tempat orang; lantai pada y, menghadap +z sebelum diputar. */
   orang(jenis: JenisTempat, x: number, y: number, z: number, putarY = 0) {
     const m = new THREE.Matrix4().makeRotationY(putarY).setPosition(x, y, z);
-    this.tempat.push({ jenis, matriks: m.premultiply(this.timbunan[this.timbunan.length - 1]) });
+    const matriks = m.premultiply(this.timbunan[this.timbunan.length - 1]);
+    this.tempat.push({ jenis, matriks, ...(this.waktu && { waktu: this.waktu }) });
   }
 
   /** Permukaan di dalam ruang berbumbung: diberi cahaya lampu siling sendiri. */
@@ -129,6 +140,18 @@ export class Pembina {
     return this;
   }
 
+  /** Pintu gulung yang tergulung pada `atas`; shader menurunkannya sejauh `h` apabila unit ditutup. */
+  bidai([x, atas, z]: readonly [number, number, number], w: number, h: number, waktu: Waktu) {
+    this.kotak("besi", [w, 0.05, 0.05], [x, atas - 0.05, z], "#ffffff");
+    const b = this.bahagian[this.bahagian.length - 1];
+    const turun = new Float32Array(b.kedudukan.length / 3);
+    const { position } = kubus.attributes;
+    for (let i = 0; i < turun.length; i++) turun[i] = position.getY(i) < 0 ? h / BIDAI_PENUH : 0;
+    b.turun = turun;
+    b.kod = [0, waktu === "lewat" ? 255 : 0, 0, LAPIS.besi + BIT_BIDAI];
+    return this;
+  }
+
   tiang(lapis: Lapis, r: number, h: number, [x, y, z]: readonly [number, number, number], cat: Warna, sisi = 10) {
     return this.tambah(lapis, new THREE.CylinderGeometry(r, r, h, sisi).translate(x, y + h / 2, z), cat);
   }
@@ -196,7 +219,7 @@ export class Pembina {
       for (let i = 0; i < n; i++, v++)
         for (let c = 0; c < 4; c++) {
           if (c < 3) normal[v * 4 + c] = b.normal[i * 3 + c] * 127;
-          cat[v * 4 + c] = b.kod[c];
+          cat[v * 4 + c] = b.turun && c === 0 ? b.turun[i] * 255 : b.kod[c];
         }
     }
     this.bahagian.length = 0;
