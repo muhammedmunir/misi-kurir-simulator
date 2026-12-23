@@ -215,7 +215,8 @@ function PadamOnline() {
   return (
     <>
       <p className="nota">
-        Memadam wang, tahap, kenderaan dan kod pemulihan online anda daripada pelayan. Permainan solo tidak terjejas.
+        Memadam wang, tahap, kenderaan, kod pemulihan dan nama anda pada papan pendahulu daripada pelayan. Permainan
+        solo tidak terjejas.
       </p>
       <button
         type="button"

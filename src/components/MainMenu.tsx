@@ -123,10 +123,16 @@ export function MainMenu() {
           <span className={boleh ? undefined : "papan__tajuk"}>Permainan Baru</span>
         </button>
         {onlineUrl() && !modPenguji && (
-          <button type="button" onClick={() => navigate(Scene.ONLINE)}>
-            <Ikon nama="ramai" />
-            <span>Main bersama</span>
-          </button>
+          <>
+            <button type="button" onClick={() => navigate(Scene.ONLINE)}>
+              <Ikon nama="ramai" />
+              <span>Main bersama</span>
+            </button>
+            <button type="button" onClick={() => navigate(Scene.PAPAN)}>
+              <Ikon nama="piala" />
+              <span>Papan pendahulu</span>
+            </button>
+          </>
         )}
         <button type="button" onClick={() => navigate(Scene.SETTINGS)}>
           <Ikon nama="tetapan" />

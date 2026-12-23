@@ -13,6 +13,7 @@ export enum Scene {
   // dalam scene GAME — fizik permainan tidak perlu dijeda untuk membukanya.
   FEEDBACK = "feedback",
   ONLINE = "online",
+  PAPAN = "papan",
 }
 
 export type AppStateAction =

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import { type MaklumBalas, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
+import { PapanMemori, bacaIdPapan } from "@/bersama/papan";
 import { PemainKekal, type StorPemain } from "@/bersama/pemain-kekal";
 import { RoomHost } from "@/bersama/room-host";
 import { SenaraiAwam } from "@/bersama/senarai-awam";
@@ -51,8 +52,10 @@ const stor: StorPemain | undefined = KEKAL
 async function padamRekod(id: string, hash: string) {
   const hasil = rekod(id).padam(hash);
   if (hasil?.kod) kodPemilik.delete(hasil.kod);
+  if (hasil) papan.padam(id);
   return hasil !== null;
 }
+const papan = new PapanMemori();
 const maklum = new Map<string, MaklumBalas>();
 const awam = new SenaraiAwam();
 type Room = {
@@ -115,6 +118,8 @@ const server = createServer(async (request, response) => {
     json(response, hasil ? 200 : 404, hasil ?? { code: "kod-salah" });
   } else if (stor && request.method === "POST" && path === "/pemain/padam") {
     response.writeHead((await padamkan(padamRekod, await bacaBadan(request))) ? 204 : 403).end();
+  } else if (KEKAL && request.method === "POST" && path === "/papan") {
+    json(response, 200, papan.baca(bacaIdPapan(await bacaBadan(request)), Date.now()));
   } else if (KEKAL && request.method === "POST" && path === "/maklum-balas") {
     const entri = bacaMaklum(await bacaBadan(request), Date.now());
     if (entri && !maklum.has(entri.id)) maklum.set(entri.id, entri);
@@ -187,7 +192,7 @@ function connect(ws: WebSocket, room: Room) {
       return;
     }
     if (msg.t === "act" || msg.t === "kekal") {
-      const result = await urusAct(core, stor, id, msg, now);
+      const result = await urusAct(core, stor, id, msg, now, async (c) => papan.catat(c, now));
       if (!result) return reject(ws, "mesej");
       dispatch(result.out);
       return;

@@ -23,7 +23,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "jsdom",
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/bilik-alarm.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/bilik-alarm.test.ts", "tests/stor-pelayan.test.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

@@ -1,15 +1,18 @@
 import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
+import { bacaIdPapan } from "@/bersama/papan";
 import { padamkan, pulihkan } from "@/bersama/urus-kekal";
 import { createLimiter } from "@/online/limiter";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Bilik } from "./bilik";
 import { halamanPemilik } from "./halaman-pemilik";
 import { type Maklum, storMaklum } from "./maklum";
+import { type PapanPendahulu, storPapan } from "./papan";
 import { type Pemain, padamPemain, storPemain } from "./pemain";
 import { type Senarai, senaraiAwam } from "./senarai";
 
 export { Bilik } from "./bilik";
 export { Maklum } from "./maklum";
+export { PapanPendahulu } from "./papan";
 export { Pemain } from "./pemain";
 export { Senarai } from "./senarai";
 
@@ -18,6 +21,7 @@ type Env = {
   PEMAIN: DurableObjectNamespace<Pemain>;
   SENARAI: DurableObjectNamespace<Senarai>;
   MAKLUM: DurableObjectNamespace<Maklum>;
+  PAPAN: DurableObjectNamespace<PapanPendahulu>;
   /** Rahsia Worker yang ditetapkan oleh pemilik; tanpanya maklum balas diterima tetapi tidak boleh dibaca. */
   KUNCI_PEMILIK?: string;
   ALLOWED_ORIGINS: string;
@@ -30,6 +34,7 @@ const wrongCodes = createLimiter({ limit: 20, windowMs: HOUR_MS });
 const entries = createLimiter({ limit: 60, windowMs: HOUR_MS });
 const recoveries = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const feedbacks = createLimiter({ limit: 10, windowMs: HOUR_MS });
+const boards = createLimiter({ limit: 240, windowMs: HOUR_MS });
 const deletions = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const ownerKeys = createLimiter({ limit: 10, windowMs: HOUR_MS });
 
@@ -44,6 +49,13 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
   }
   if (request.method === "GET" && pathname === "/pemilik/maklum-balas")
     return Response.json(await storMaklum(env).senarai(), { headers });
+  if (request.method === "GET" && pathname === "/pemilik/papan")
+    return Response.json(await storPapan(env).senaraiPemilik(), { headers });
+  const pemain = /^\/pemilik\/papan\/([0-9a-f-]{36})$/.exec(pathname)?.[1];
+  if (request.method === "DELETE" && pemain) {
+    await storPapan(env).padam(pemain);
+    return new Response(null, { status: 204, headers });
+  }
   const id = /^\/pemilik\/maklum-balas\/([\w.+-]{1,40})$/.exec(pathname)?.[1];
   if (request.method === "DELETE" && id) {
     await storMaklum(env).padam(id);
@@ -130,10 +142,21 @@ export default {
     }
     if (request.method === "POST" && pathname === "/pemain/padam") {
       if (limited && !deletions.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      const dipadam = await padamkan(padamPemain(env.PEMAIN), await request.text());
+      const dipadam = await padamkan(
+        async (id, hash) => {
+          const berjaya = await padamPemain(env.PEMAIN)(id, hash);
+          if (berjaya) await storPapan(env).padam(id);
+          return berjaya;
+        },
+        await request.text(),
+      );
       return dipadam
         ? new Response(null, { status: 204, headers })
         : Response.json({ code: "kunci-salah" }, { status: 403, headers });
+    }
+    if (request.method === "POST" && pathname === "/papan") {
+      if (limited && !boards.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+      return Response.json(await storPapan(env).baca(bacaIdPapan(await request.text())), { headers });
     }
     if (request.method === "POST" && pathname === "/maklum-balas") {
       if (limited && !feedbacks.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });

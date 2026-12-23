@@ -15,6 +15,7 @@ import { Latar, SkrinMuat } from "./components/Latar";
 import { LoadSavePanel } from "./components/LoadSavePanel";
 import { MainMenu } from "./components/MainMenu";
 import { OnlineLobby } from "./components/OnlineLobby";
+import { PapanPendahulu } from "./components/PapanPendahulu";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { useTetapanPaparan } from "./components/tetapan-paparan";
 import "./components/menu.css";
@@ -98,6 +99,7 @@ export function App() {
       {currentScene === Scene.MENU && <MainMenu />}
       {currentScene === Scene.LOAD_SAVE && <LoadSavePanel />}
       {currentScene === Scene.ONLINE && <OnlineLobby />}
+      {currentScene === Scene.PAPAN && <PapanPendahulu />}
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />

@@ -75,6 +75,47 @@ test("pemain memadam kemajuan onlinenya", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("tidak ditemui");
 });
 
+test("papan pendahulu kosong, terisi, dan gagal dimuat", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const skor = (nama: string, wang: number, serahan: number) => ({ nama, wang, serahan });
+  await page.goto("/?touch=0");
+  const buka = () => page.getByRole("button", { name: "Papan pendahulu" }).click();
+  await buka();
+  await expect(page.getByRole("heading", { name: "Papan pendahulu" })).toBeVisible();
+  await expect(page.getByText(/Tempat pertama masih kosong/)).toBeVisible();
+  await page.getByRole("button", { name: "Kembali" }).click();
+
+  await page.route("**/papan", (route) =>
+    route.fulfill({
+      json: {
+        minggu: [skor("Aina", 120, 6), skor("Zul", 120, 5), skor("Nama Enam Belas_", 80, 4)],
+        semua: [skor("Aina", 5400, 260)],
+        saya: { minggu: { ...skor("Zul", 120, 5), tempat: 1 }, semua: { ...skor("Zul", 120, 5), tempat: 88 } },
+        tamat: Date.now() + 5 * 3_600_000,
+      },
+    }),
+  );
+  await buka();
+  const baris = page.getByRole("listitem");
+  await expect(baris).toHaveCount(3);
+  await expect(baris.nth(1)).toContainText("Zul (anda)");
+  await expect(baris.nth(2)).toContainText("3");
+  await expect(page.getByText(/bermula semula 5 jam lagi/)).toBeVisible();
+  await page.getByRole("button", { name: "Sepanjang masa" }).click();
+  await expect(baris).toHaveCount(1);
+  await expect(page.getByText("88")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  await page.getByRole("button", { name: "Kembali" }).click();
+
+  await page.unroute("**/papan");
+  await page.route("**/papan", (route) => route.abort());
+  await buka();
+  await expect(page.getByRole("alert")).toContainText("tidak dapat diambil");
+  await page.unroute("**/papan");
+  await page.getByRole("button", { name: "Cuba lagi" }).click();
+  await expect(page.getByText(/Tempat pertama masih kosong/)).toBeVisible();
+});
+
 test("halaman polisi boleh dibuka dan muat pada telefon", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const [fail, tajuk] of [
