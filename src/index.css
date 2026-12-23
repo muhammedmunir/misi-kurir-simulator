@@ -494,6 +494,42 @@ button svg {
   flex: 1 1 auto;
 }
 
+.wh-pilihan {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+.wh-pilihan > .wh-btn--primary {
+  grid-column: 1 / -1;
+}
+.wh-tempat .wh-panel__msg[data-empty="true"] {
+  position: absolute;
+  padding: 0;
+  background: none;
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .wh-tempat.wh-summary {
+    gap: 6px;
+    width: min(100%, 720px);
+    max-height: calc(100dvh - 4px);
+    padding-bottom: 8px;
+  }
+  .wh-tempat.wh-summary .wh-pilihan {
+    position: sticky;
+    bottom: 0;
+    grid-template-columns: 1.4fr 1fr 1fr 1fr;
+    background: var(--color-surface);
+  }
+  .wh-pilihan > .wh-btn--primary {
+    grid-column: auto;
+  }
+  .wh-tempat > .wh-list,
+  .wh-tempat > .wh-panel__msg:not([data-empty="true"]) {
+    grid-column: 1 / -1;
+  }
+}
+
 .wh-summary__btn {
   min-height: 48px;
   width: 100%;
@@ -1013,7 +1049,8 @@ body:has(.wh-panel) .hud-bottom__task {
           [aria-label="Panel Serah Terima"],
           [aria-label="Profil Kurier"],
           [aria-label="Stesen cas"],
-          [aria-label="Stesen tukar bateri"]
+          [aria-label="Stesen tukar bateri"],
+          .wh-tempat
         )
     )
     :is(.hud-top, .hud-bottom, .touch-controls, .minimap, .nav-hud, .hud-notis, .hud-gesaan, .online-room-bar) {

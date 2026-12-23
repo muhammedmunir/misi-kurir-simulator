@@ -32,6 +32,12 @@ export function ManifestSummaryPanel() {
           <dt>Dipulangkan</dt>
           <dd>{returned}</dd>
         </div>
+        {!!summary.disimpan && (
+          <div className="wh-summary__row">
+            <dt>Disimpan untuk esok</dt>
+            <dd>{summary.disimpan}</dd>
+          </div>
+        )}
         <div className="wh-summary__row">
           <dt>Ditolak pelanggan</dt>
           <dd>{summary.refused ?? 0}</dd>

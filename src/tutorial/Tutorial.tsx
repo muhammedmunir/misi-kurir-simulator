@@ -1,3 +1,4 @@
+import { JENIS_NAIK, PERLU_SERVIS, naikTaraf } from "@/bengkel/naik-taraf";
 import { playerState } from "@/components/3d/PlayerController";
 import { getWorldState } from "@/components/3d/player/world-state";
 import { shouldShowTouchControls } from "@/components/TouchJoystick";
@@ -12,6 +13,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { VEHICLE_CATALOG, modelOf, namaKenderaan } from "@/vehicles/catalog";
 import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
+import { syif } from "@/world/waktu-kerja";
 import { type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { JUMLAH_LANGKAH, type Keadaan, type Langkah, langkahKini } from "./langkah";
@@ -140,6 +142,9 @@ function Petua() {
           (m.minLevel ?? 0) <= player.level &&
           !vehicles.some((x) => x.id === m.id && x.owned),
       ).sort((a, b) => b.price - a.price)[0];
+      const naik = JENIS_NAIK.map((jenis) => naikTaraf(v, jenis))
+        .flatMap((n) => (n.ok ? [n.price] : []))
+        .sort((a, b) => a - b)[0];
       setPapar(
         petuaSeterusnya(
           {
@@ -147,6 +152,8 @@ function Petua() {
             jenis: model?.kind,
             tenagaRendah: model?.energy !== "manusia" && v.fuel < v.specs.fuelCapacity * STATION_GUIDANCE_FRACTION,
             elektrik: model?.energy === "elektrik",
+            naik: naik && naik <= player.money ? formatRinggit(naik) : null,
+            perluServis: v.condition < PERLU_SERVIS,
             mampu: mampu ? { nama: mampu.name, harga: formatRinggit(mampu.price) } : null,
           },
           useTutorial.getState().petua,
@@ -181,6 +188,7 @@ function Petua() {
 export function Tutorial() {
   const { selesai, ulang } = useTutorial();
   const [baharu] = useState(() => (useGameStateStore.getState().player?.successfulDeliveries ?? 0) === 0);
-  if (modPenguji) return null;
+  const malam = useGameStateStore((s) => syif(s.worldMinutes) === "malam");
+  if (modPenguji || (malam && !selesai)) return null;
   return !selesai && (baharu || ulang) ? <Panduan /> : <Petua />;
 }

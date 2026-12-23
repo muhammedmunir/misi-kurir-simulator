@@ -1,12 +1,12 @@
 import { STARTING_MONEY, rollDeliveryReward } from "@/data/economy";
 import { codChange } from "@/delivery/cod";
 import { DELIVERY_ZONES, zoneById } from "@/lib/delivery-system";
-import { minitPelayan } from "@/online/jam";
+import { hariTamat, minitPelayan } from "@/online/jam";
 import type { RemoteKind } from "@/online/presence";
 import type { ActError, ActMessage, BoardEntry, Parcel, ResultMessage } from "@/online/protocol";
 import { modelOf } from "@/vehicles/catalog";
 import { WAREHOUSE, generateInbound } from "@/warehouse/warehouse-logic";
-import { GANDA_MALAM, buka24Jam, menerima, syif } from "@/world/waktu-kerja";
+import { GANDA_MALAM, bolehMuat, buka24Jam, kerjaMalam, menerima, syif } from "@/world/waktu-kerja";
 
 export const POOL_SIZE = 10;
 export const POOL_REFILL_BELOW = 4;
@@ -29,6 +29,8 @@ export type RoomDeliverySnapshot = {
   pool: Parcel[];
   held: [string, Parcel[]][];
   wallets: [string, Wallet][];
+  /** Hari kerja terakhir yang sudah ditutup. */
+  tamat?: number;
 };
 type Outcome = { reply: ResultMessage; pool: boolean; board: boolean };
 
@@ -42,6 +44,7 @@ export class RoomDelivery {
   private parcels: Parcel[];
   private readonly loads: Map<string, Parcel[]>;
   private readonly wallets: Map<string, Wallet>;
+  private tamat: number | undefined;
 
   constructor(seed: number, snapshot?: RoomDeliverySnapshot) {
     this.rngState = snapshot?.rng ?? seed >>> 0;
@@ -49,6 +52,7 @@ export class RoomDelivery {
     this.parcels = snapshot?.pool ?? [];
     this.loads = new Map(snapshot?.held);
     this.wallets = new Map(snapshot?.wallets);
+    this.tamat = snapshot?.tamat;
     this.refill();
   }
 
@@ -99,6 +103,28 @@ export class RoomDelivery {
     ];
   }
 
+  /**
+   * Selepas 21:00 parsel siang yang belum dihantar kembali ke rak untuk kurier lain. Muatan kilang di dalam van atau
+   * lori kekal. Tangguh yang sama seperti serahan: serah terima yang sudah dimulakan masih boleh disiapkan.
+   */
+  tutupHari(now: number): boolean {
+    const hari = hariTamat(now - TANGGUH_SERAHAN_MS);
+    if (hari === this.tamat) return false;
+    const mula = this.tamat === undefined;
+    this.tamat = hari;
+    if (mula) return false;
+    let berubah = false;
+    for (const [id, muatan] of this.loads) {
+      const kekal = muatan.filter((p) => p.malam);
+      if (kekal.length === muatan.length) continue;
+      berubah = true;
+      this.parcels = [...this.parcels, ...muatan.filter((p) => !p.malam)];
+      if (kekal.length) this.loads.set(id, kekal);
+      else this.loads.delete(id);
+    }
+    return berubah;
+  }
+
   pool(): Parcel[] {
     return [...this.parcels];
   }
@@ -124,6 +150,18 @@ export class RoomDelivery {
   }
 
   act(playerId: string, spot: Spot | undefined, msg: ActMessage, now: number, owned?: readonly string[]): Outcome {
+    const tamat = this.tutupHari(now);
+    const hasil = this.laku(playerId, spot, msg, now, owned);
+    return tamat ? { ...hasil, pool: true } : hasil;
+  }
+
+  private laku(
+    playerId: string,
+    spot: Spot | undefined,
+    msg: ActMessage,
+    now: number,
+    owned?: readonly string[],
+  ): Outcome {
     const base = { t: "result", a: msg.a, ...("id" in msg ? { id: msg.id } : {}) } as const;
     const { money, xp, delivered } = this.wallet(playerId);
     const fail = (e: ActError): Outcome => ({ reply: { ...base, ok: false, e }, pool: false, board: false });
@@ -138,10 +176,13 @@ export class RoomDelivery {
       if (!near(spot, ONLINE_DESK, now)) return fail("jauh");
       const parcel = this.parcels.find((p) => p.id === msg.id);
       if (!parcel) return fail("diambil");
+      const minit = minitPelayan(now);
+      if (!bolehMuat(parcel.zone, minit, model.kind)) return fail(menerima(parcel.zone, minit, 0) ? "malam" : "tutup");
       const weight = held.reduce((total, p) => total + p.w, parcel.w);
       const volume = held.reduce((total, p) => total + p.v, parcel.v);
       if (weight > model.cargo.maxWeight + 1e-9 || volume > model.cargo.maxVolume) return fail("penuh");
-      this.loads.set(playerId, [...held, parcel]);
+      const malam = kerjaMalam(parcel.zone, model.kind);
+      this.loads.set(playerId, [...held, malam ? { ...parcel, malam } : parcel]);
       this.parcels = this.parcels.filter((p) => p.id !== parcel.id);
       this.refill();
       return { reply: ok, pool: true, board: false };
@@ -157,7 +198,9 @@ export class RoomDelivery {
     if (spot.vk !== "kaki") return fail("turun");
     if (parcel.cod > 0 && msg.change !== codChange(parcel.cod)) return fail("baki");
     const reward =
-      Math.round(rollDeliveryReward(this.rng) * (syif(minitPelayan(now)) === "malam" ? GANDA_MALAM : 1) * 100) / 100;
+      Math.round(
+        rollDeliveryReward(this.rng) * (parcel.malam && syif(minitPelayan(now)) === "malam" ? GANDA_MALAM : 1) * 100,
+      ) / 100;
     const xpReward = 25 + Math.floor(this.rng() * 25);
     const wallet = { money: money + reward, xp: xp + xpReward, delivered: delivered + 1 };
     this.wallets.set(playerId, wallet);
@@ -174,7 +217,7 @@ export class RoomDelivery {
     const held = this.loads.get(id);
     if (!held?.length) return false;
     this.loads.delete(id);
-    this.parcels = [...this.parcels, ...held];
+    this.parcels = [...this.parcels, ...held.map(({ malam: _, ...p }) => p)];
     return true;
   }
 
@@ -185,6 +228,7 @@ export class RoomDelivery {
       pool: this.pool(),
       held: [...this.loads],
       wallets: [...this.wallets],
+      ...(this.tamat === undefined ? {} : { tamat: this.tamat }),
     };
   }
 }

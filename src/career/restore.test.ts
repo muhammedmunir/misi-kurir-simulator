@@ -33,18 +33,18 @@ it("jangan percaya nilai ganjaran tambahan daripada simpanan", () => {
   expect(c.badges).toContain("100 serahan");
   expect(roomGrade(100, 3)).toBe("Kurier");
 });
-it("pendapatan hari, ringkasan semalam dan bonus pulang kekal selepas muat semula", () => {
+it("pendapatan hari, ringkasan semalam dan kesan makan kekal selepas muat semula", () => {
   const asal = {
     day: 3,
     missions: dailyMissions(3),
     today: 4,
     earned: 52.6,
     semalam: { today: 7, earned: 81.25 },
-    pulang: 3,
+    kenyang: 3,
   };
-  expect(restoreCareer(asal, 0, 0)).toMatchObject({ today: 4, earned: 52.6, semalam: asal.semalam, pulang: 3 });
-  const rosak = { ...asal, earned: Number.NaN, semalam: { today: -1, earned: -5 }, pulang: undefined };
+  expect(restoreCareer(asal, 0, 0)).toMatchObject({ today: 4, earned: 52.6, semalam: asal.semalam, kenyang: 3 });
+  const rosak = { ...asal, earned: Number.NaN, semalam: { today: -1, earned: -5 }, kenyang: undefined };
   const pulih = restoreCareer(rosak, 0, 0);
   expect(pulih).toMatchObject({ earned: 0, semalam: { today: 0, earned: 0 } });
-  expect(pulih).not.toHaveProperty("pulang");
+  expect(pulih).not.toHaveProperty("kenyang");
 });

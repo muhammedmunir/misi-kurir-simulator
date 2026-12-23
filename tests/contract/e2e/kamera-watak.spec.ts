@@ -153,21 +153,21 @@ test("dalam gudang: dinding gudang tidak menutup pemain", async ({ page, isMobil
   expect(v?.clear, `pemain tertutup oleh ${v?.blocker}`).toBe(true);
 });
 
-test("telefon menegak: lebar pandangan ≥ 9 m berjalan kaki dan atas skuter; FOV ≤ 80°, kamera ≤ 16 m", async ({
+test("telefon: lebar pandangan ≥ 9 m berjalan kaki dan atas skuter; FOV ≤ 80°, kamera ≤ 16 m", async ({
   page,
   isMobile,
 }) => {
-  test.skip(!isMobile, "telefon menegak: pixel-7 sahaja");
+  test.skip(!isMobile, "telefon: pixel-7 sahaja");
   await newGame(page, true);
   await page.waitForTimeout(2000);
   for (const phase of ["kaki", "skuter"] as const) {
     if (phase === "skuter") await ride(page, "gen-2-matic", "jalan", true);
     const c = await cam(page);
     const v = await view(page);
-    expect(c.aspect, "profil menegak").toBeLessThan(1);
+    expect(c.aspect, "telefon dimainkan melintang").toBeGreaterThan(1);
     expect(v).not.toBeNull();
     const distance = v?.distance ?? 0;
-    expect(c.fov, `${phase}: FOV menegak`).toBeLessThanOrEqual(80);
+    expect(c.fov, `${phase}: FOV`).toBeLessThanOrEqual(80);
     expect(distance, `${phase}: jarak kamera`).toBeLessThanOrEqual(16);
     const width = visibleWidth(c, distance);
     expect(width, `${phase}: lebar pandangan ${width.toFixed(1)} m`).toBeGreaterThanOrEqual(9);

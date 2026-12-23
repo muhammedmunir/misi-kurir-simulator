@@ -177,8 +177,11 @@ test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page
   }
 
   await page.setViewportSize({ width: 640, height: 360 });
-  await panel.getByText("Bengkel", { exact: true }).tap();
-  const upgrade = panel.getByRole("button", { name: "Naik taraf bateri", exact: true });
+  await panel.getByRole("button", { name: "Tutup", exact: true }).tap();
+  await page.evaluate(() => window.__mks!.goToTempat("bengkel", true));
+  await page.getByRole("button", { name: "BUKA BENGKEL", exact: true }).tap();
+  const bengkel = page.getByRole("region", { name: /^Bengkel Motor Raju/ });
+  const upgrade = bengkel.getByRole("button", { name: "Naik taraf bateri", exact: true });
   await upgrade.scrollIntoViewIfNeeded();
   await expect(upgrade).toBeInViewport({ ratio: 1 });
   await upgrade.tap({ trial: true });

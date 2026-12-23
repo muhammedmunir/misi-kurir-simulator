@@ -7,6 +7,8 @@ import { langkahJam } from "@/lib/online-jam";
 import { useOnlineWorld } from "@/lib/online-world";
 import { mulaSelaras } from "@/lib/selaras";
 import { useTegak } from "@/lib/skrin-melintang";
+import { PanelTempat } from "@/malam/PanelTempat";
+import { pantauTamat } from "@/malam/tamat";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
 import { MAX_LABELS } from "@/online/remote-lod";
@@ -88,6 +90,10 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
     }, 500);
     return () => window.clearInterval(timer);
   }, [contextLost, bermain, online, tegak]);
+
+  useEffect(() => {
+    if (bermain) return pantauTamat();
+  }, [bermain]);
 
   useEffect(() => {
     const canvas = document.querySelector("canvas");
@@ -211,6 +217,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           <WarehousePanel />
           {!online && <FuelPanel />}
           {!online && <ChargePanel />}
+          <PanelTempat />
           <NavArrow />
           <Minimap />
         </>

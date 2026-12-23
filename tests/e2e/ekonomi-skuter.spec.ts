@@ -192,8 +192,11 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   }
   await expect(panel.getByText("Tiada ruang dalam kotak motor")).toBeVisible();
   expect((await state())?.cargo).toHaveLength(4);
-  await panel.getByRole("button", { name: "Bengkel", exact: true }).click();
-  const upgrade = panel.getByRole("button", { name: "Naik taraf kapasiti" });
+  await panel.getByRole("button", { name: "Tutup", exact: true }).click();
+  await page.evaluate(() => window.__mks?.goToTempat("bengkel", true));
+  await action("BUKA BENGKEL");
+  const bengkel = page.getByRole("region", { name: /^Bengkel Motor Raju/ });
+  const upgrade = bengkel.getByRole("button", { name: "Naik taraf kapasiti" });
   if (capture) {
     await upgrade.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${proof}/bengkel-${name}.png` });
@@ -206,8 +209,10 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
     }
   }
   await upgrade.click();
-  await expect(panel.getByText(/Tahap 1\/3 · Muatan 26 → 32 unit/)).toBeVisible();
-  await panel.getByRole("button", { name: "Isihan", exact: true }).click();
+  await expect(bengkel.getByText(/Tahap 1\/3 · Muatan 26 → 32 unit/)).toBeVisible();
+  await bengkel.getByRole("button", { name: "Tutup", exact: true }).click();
+  await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
+  await action("BUKA GUDANG");
   const lastPacket = packetRow(tracking[4]);
   await lastPacket.getByRole("button", { name: "Muat", exact: true }).click();
   await expect(lastPacket.getByText("Dalam motor", { exact: true })).toBeVisible();

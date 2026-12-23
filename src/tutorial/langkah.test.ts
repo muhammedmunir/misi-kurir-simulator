@@ -67,12 +67,28 @@ describe("langkah tutorial", () => {
 });
 
 describe("petua sekali sahaja", () => {
-  const s: Situasi = { ekspres: false, jenis: "basikal", tenagaRendah: false, elektrik: false, mampu: null };
+  const s: Situasi = {
+    ekspres: false,
+    jenis: "basikal",
+    tenagaRendah: false,
+    elektrik: false,
+    naik: null,
+    perluServis: false,
+    mampu: null,
+  };
   it("diam sehingga relevan, dan tidak berulang", () => {
     expect(petuaSeterusnya(s, [])).toBeNull();
     const van = { ...s, jenis: "van" };
     expect(petuaSeterusnya(van, [])?.id).toBe("van");
     expect(petuaSeterusnya(van, ["van"])).toBeNull();
+  });
+  it("naik taraf dan servis menghantar pemain ke bengkel, servis didahulukan", () => {
+    const k = { ...s, naik: "RM40.00", perluServis: true };
+    expect(petuaSeterusnya(k, [])?.id).toBe("servis");
+    expect(petuaSeterusnya(k, ["servis"])).toMatchObject({
+      id: "naik",
+      teks: expect.stringMatching(/RM40\.00.*Bengkel/),
+    });
   });
   it("tenaga hampir habis didahulukan", () => {
     const k = { ...s, ekspres: true, tenagaRendah: true, elektrik: true };

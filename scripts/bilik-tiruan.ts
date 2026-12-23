@@ -18,6 +18,9 @@ import { halamanPemilik } from "../server/src/halaman-pemilik";
 const KEKAL = process.env.BILIK_KEKAL === "1";
 /** Wang tambahan bagi rekod baharu, supaya ujian boleh membeli kenderaan. */
 const WANG_UJIAN = Number(process.env.BILIK_WANG_UJIAN ?? 0);
+/** Anjakan jam supaya hari bermula 08:00 apabila ujian bermula. */
+const ANJAK = Number(process.env.JAM_ANJAK ?? 0);
+const kini = () => Date.now() + ANJAK;
 const PORT = Number(process.env.BILIK_PORT ?? 8787);
 const pemain = new Map<string, PemainKekal>();
 const kodPemilik = new Map<string, string>();
@@ -36,7 +39,7 @@ const stor: StorPemain | undefined = KEKAL
         r.kredit({ resit: "ujian", money: WANG_UJIAN, xp: 0 });
         return r.profil();
       },
-      selaras: async (id, hash, solo) => rekod(id).selaras(hash, solo, Date.now()),
+      selaras: async (id, hash, solo) => rekod(id).selaras(hash, solo, kini()),
       kredit: async (id, serahan) => rekod(id).kredit(serahan),
       beli: async (id, kenderaan) => rekod(id).beli(kenderaan),
       async tetapkanKod(id, hash) {
@@ -119,11 +122,11 @@ const server = createServer(async (request, response) => {
   } else if (request.method === "GET" && path === "/sihat") {
     json(response, 200, { ok: true });
   } else if (request.method === "POST" && path === "/bilik") {
-    const code = ciptaBilik(Date.now());
+    const code = ciptaBilik(kini());
     if (code) json(response, 201, { code });
     else response.writeHead(503).end();
   } else if (KEKAL && request.method === "POST" && path === "/awam") {
-    const now = Date.now();
+    const now = kini();
     const sedia = awam.pilih(now);
     const code = sedia ?? ciptaBilik(now, true);
     if (code && !sedia) awam.tambah(code, now);
@@ -143,13 +146,13 @@ const server = createServer(async (request, response) => {
     json(response, status, isi);
   } else if (KEKAL && request.method === "POST" && path === "/papan") {
     const { id, mod } = bacaMintaPapan(await bacaBadan(request));
-    json(response, 200, papan.baca(id, Date.now(), mod));
+    json(response, 200, papan.baca(id, kini(), mod));
   } else if (stor && request.method === "POST" && path === "/pemain/selaras") {
-    const hasil = await selaraskanSolo(stor, await bacaBadan(request), async (c) => papan.catat(c, Date.now()));
+    const hasil = await selaraskanSolo(stor, await bacaBadan(request), async (c) => papan.catat(c, kini()));
     if (hasil && hasil !== "kunci") json(response, 200, hasil);
     else response.writeHead(hasil ? 403 : 400).end();
   } else if (KEKAL && request.method === "POST" && path === "/maklum-balas") {
-    const entri = bacaMaklum(await bacaBadan(request), Date.now());
+    const entri = bacaMaklum(await bacaBadan(request), kini());
     if (entri && !maklum.has(entri.id)) maklum.set(entri.id, entri);
     response.writeHead(entri ? 204 : 400).end();
   } else if (KEKAL && request.method === "GET" && path === "/pemilik") {
@@ -188,7 +191,7 @@ function connect(ws: WebSocket, room: Room) {
   }
 
   function lapor() {
-    if (room.awam) awam.lapor(core.code, core.socketIds().length, Date.now());
+    if (room.awam) awam.lapor(core.code, core.socketIds().length, kini());
   }
 
   function scheduleSweep() {
@@ -199,17 +202,17 @@ function connect(ws: WebSocket, room: Room) {
     if (!Number.isFinite(next)) return;
     room.sweepTimer = setTimeout(
       () => {
-        dispatch(core.sweep(Date.now()));
+        dispatch(core.sweep(kini()));
         scheduleSweep();
       },
-      Math.max(0, next - Date.now()),
+      Math.max(0, next - kini()),
     );
     room.sweepTimer.unref();
   }
 
   ws.on("message", async (data, isBinary) => {
     if (ws.readyState !== WebSocket.OPEN) return;
-    const now = Date.now();
+    const now = kini();
     if (core.expired(now)) return reject(ws, "bilik-tiada");
     if (!core.allow(id, now)) return reject(ws, "kadar");
     const msg = parseClientMessage(!isBinary && Buffer.isBuffer(data) ? data.toString("utf8") : null);
@@ -230,8 +233,8 @@ function connect(ws: WebSocket, room: Room) {
       const profil = await bukaProfil(stor, msg, hash);
       if (ws.readyState !== WebSocket.OPEN) return;
       if (profil === null) return reject(ws, "kunci-salah");
-      if (core.expired(Date.now())) return reject(ws, "bilik-tiada");
-      const result = core.hello(id, msg, hash, Date.now(), profil);
+      if (core.expired(kini())) return reject(ws, "bilik-tiada");
+      const result = core.hello(id, msg, hash, kini(), profil);
       dispatch(result.out, result.close);
       if (result.ok) {
         lapor();
@@ -243,7 +246,7 @@ function connect(ws: WebSocket, room: Room) {
   });
   ws.on("close", (code) => {
     sockets.delete(id);
-    dispatch(core.leave(id, Date.now(), code !== 1000));
+    dispatch(core.leave(id, kini(), code !== 1000));
     lapor();
     scheduleSweep();
   });
@@ -262,7 +265,7 @@ server.on("upgrade", (request, socket, head) => {
   }
   websocket.handleUpgrade(request, socket, head, (ws) => {
     const room = rooms.get(code);
-    if (room && !room.core.expired(Date.now())) {
+    if (room && !room.core.expired(kini())) {
       connect(ws, room);
     } else {
       // Seperti Worker, tunggu mesej pertama supaya klien sudah menerima naik taraf 101.

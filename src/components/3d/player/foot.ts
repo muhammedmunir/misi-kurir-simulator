@@ -5,6 +5,7 @@
  * `resolveCircle` pada jejari pemain, dan stamina menyusut hanya semasa benar-
  * benar berlari. Kamera menyusul arah hadapan hanya bila bergerak ke depan.
  */
+import { useGameStateStore } from "@/store/gamestate";
 import { SPRINT_FROM, footTargetSpeed, stepFootVelocity } from "../courier-anim";
 import { canSprint, stepStamina } from "../stamina";
 import { PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle } from "../world-collision";
@@ -20,6 +21,11 @@ type FootResult = {
   sprinting: boolean;
   /** Semasa serah terima: kurier menghadap penerima, bukan arah gerakan. */
   facing: boolean;
+};
+
+const kenyang = () => {
+  const { career } = useGameStateStore.getState();
+  return career.kenyang !== undefined && career.day <= career.kenyang;
 };
 
 /** Satu langkah gerakan kaki; `dt` sudah diklimkan (maks 0.05). */
@@ -63,7 +69,7 @@ export function stepFoot(
     playerMutable.footSpeed = Math.min(actualSpeed, 5.5);
     if (!paused) {
       sprinting = running && Math.hypot(target.x, target.z) >= SPRINT_FROM && actualSpeed >= SPRINT_FROM;
-      playerMutable.stamina = stepStamina(playerMutable.stamina, sprinting ? "run" : "rest", dt);
+      playerMutable.stamina = stepStamina(playerMutable.stamina, sprinting ? "run" : "rest", dt, kenyang());
     }
   }
   s.pos.set(solved.x, GROUND_Y, solved.z);

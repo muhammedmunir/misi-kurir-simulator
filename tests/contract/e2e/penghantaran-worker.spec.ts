@@ -134,10 +134,7 @@ test("Worker: kolam bilik, siapa cepat, hantar + COD disahkan pelayan, papan, le
   await Promise.all([a.travel(DESK.x, DESK.z), b.travel(DESK.x, DESK.z)]);
 
   // A memuat parsel COD (jika ada) dengan E-Skuter; B menerima kolam tanpa parsel itu.
-  // Premis 24 jam: alamat lain menolak serahan pada syif malam, dan jam pelayan boleh berada di mana-mana.
-  const buka = pool0.filter((p) => ["zone-delivery-1", "zone-delivery-5", "zone-delivery-8"].includes(p.zone));
-  expect(buka.length).toBeGreaterThanOrEqual(3);
-  const mine = buka.find((p) => p.cod > 0) ?? buka[0];
+  const mine = pool0.find((p) => p.cod > 0) ?? pool0[0];
   a.act({ a: "load", id: mine.id, vm: "gen-2-matic" });
   expect(await a.result("load")).toMatchObject({ id: mine.id, ok: true, money: 500, xp: 0 });
   const poolB = (await b.next((m) => m.t === "pool")).p as Parcel[];
@@ -169,8 +166,7 @@ test("Worker: kolam bilik, siapa cepat, hantar + COD disahkan pelayan, papan, le
   const done = await a.result("deliver");
   expect(done).toMatchObject({ id: mine.id, ok: true });
   const reward = done.reward as number;
-  const siang = [3, 4, 5, 6, 7, 8];
-  expect([...siang, ...siang.map((rm) => rm * 1.5)]).toContain(reward);
+  expect([3, 4, 5, 6, 7, 8]).toContain(reward);
   expect(done.money).toBe(500 + reward);
   expect(done.xpReward as number).toBeGreaterThanOrEqual(25);
   expect(done.xp).toBe(done.xpReward);

@@ -1,7 +1,9 @@
+import { tahapKini } from "@/bengkel/naik-taraf";
 import { isPallet } from "@/delivery/pallet";
 import { assetUrl } from "@/lib/asset-url";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { activeVehicleOf } from "@/vehicles/garage";
 import { scooterLightingOn } from "@/world/daytime";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -151,6 +153,10 @@ export default function KenderaanPemain({ id }: { id: string }) {
   const model = useGLTF(assetUrl(failJalan(MODEL[id])));
   const kabin = useGLTF(assetUrl(failJalan("kabin")));
   const palet = useDeliveryStore((s) => s.session.cargo.filter((p) => isPallet(p) && p.status !== "delivered").length);
+  const muatanNaik = useGameStateStore((s) => {
+    const v = activeVehicleOf(s.vehicles, s.activeVehicleId);
+    return v?.id === id ? tahapKini(v, "kapasiti") : 0;
+  });
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
   const k = useMemo(() => bina(id, model.scene, kabin.scene, palet), [id, model, kabin, palet]);
   const topi = useGLTF(assetUrl(failJalan("topi")));
@@ -159,13 +165,15 @@ export default function KenderaanPemain({ id }: { id: string }) {
   useLayoutEffect(() => {
     rideFit.current = k.ukur;
     muatan.peti = k.peti;
+    // Kapasiti yang dinaik taraf kelihatan: peti lebih lebar setiap tahap.
+    k.peti?.scale.set(1 + 0.08 * muatanNaik, 1 + 0.03 * muatanNaik, 1);
     // Alat ukur sentuhan tangan dan kaki (dev).
     if (import.meta.env.DEV) Object.assign(window, { __tunggang: rideFit });
     return () => {
       if (rideFit.current === k.ukur) rideFit.current = null;
       if (muatan.peti === k.peti) muatan.peti = null;
     };
-  }, [k]);
+  }, [k, muatanNaik]);
   useEffect(
     () => () => {
       lampuDepan.intensity = 0;

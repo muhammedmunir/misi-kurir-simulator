@@ -34,7 +34,7 @@ export function restoreCareer(saved: Career | undefined, minutes: number, succes
     ...(saved?.semalam && {
       semalam: { today: count(saved.semalam.today), earned: wang(saved.semalam.earned) },
     }),
-    ...(typeof saved?.pulang === "number" && { pulang: count(saved.pulang) }),
+    ...(typeof saved?.kenyang === "number" && { kenyang: count(saved.kenyang) }),
     late: count(saved?.late),
     damaged: saved?.damaged === true,
   };

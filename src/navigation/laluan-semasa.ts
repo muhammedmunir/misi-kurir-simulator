@@ -1,5 +1,9 @@
 /** Sasaran navigasi dan laluan pemain, dikongsi oleh papan arah, peta mini dan peta penuh. */
 import { playerState } from "@/components/3d/PlayerController";
+import { DELIVERY_ZONES } from "@/lib/delivery-system";
+import { useOnlineWorld } from "@/lib/online-world";
+import { kiraPulang } from "@/malam/pulang";
+import { RUMAH, type Tempat, tempatTerbuka, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
@@ -7,9 +11,11 @@ import { energyStationFor } from "@/vehicles/charge-stations";
 import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { syif } from "@/world/waktu-kerja";
 import { type Titik, cariLaluan } from "./laluan";
 import { currentNavTarget } from "./nav";
 
+const MEJA = DELIVERY_ZONES[0];
 type Sasaran = { name: string; position: Titik; parking?: Titik; type?: string };
 
 /** Pintu gudang menghadap utara; laluan tamat di pelataran, bukan di jalan belakang. */
@@ -19,14 +25,22 @@ const DEKAT = 24;
 /** Pemandu mengekalkan laluan selagi masih ada selekoh, supaya papan arah tidak menyuruh memotong halaman. */
 const DEKAT_PANDU = 11;
 
+const keTempat = ({ nama, position, parking }: Tempat): Sasaran => ({ name: nama, position, parking });
+
 export function sasaranNav(): Sasaran | null {
+  const online = useOnlineWorld.getState().active;
+  const { tuju } = useTempat.getState();
+  if (tuju && tempatTerbuka(online).includes(tuju)) return keTempat(tuju);
   const { session } = useDeliveryStore.getState();
-  const { vehicles, activeVehicleId } = useGameStateStore.getState();
+  const { vehicles, activeVehicleId, worldMinutes } = useGameStateStore.getState();
   const vehicle = activeVehicleOf(vehicles, activeVehicleId);
   const low = vehicle && vehicle.fuel < vehicle.specs.fuelCapacity * STATION_GUIDANCE_FRACTION;
-  return low && (session.phase === "idle" || session.phase === "complete")
-    ? energyStationFor(modelOf(activeVehicleId), playerState.getPosition())
-    : currentNavTarget(session, useGameStateStore.getState().worldMinutes);
+  const lapang = session.phase === "idle" || session.phase === "complete";
+  if (low && lapang) return energyStationFor(modelOf(activeVehicleId), playerState.getPosition());
+  if (lapang && !online && syif(worldMinutes) === "malam") return keTempat(RUMAH);
+  // Masa pulang sudah suntuk: gudang didahulukan walaupun alamat seterusnya masih buka.
+  if (kiraPulang()?.tahap === "merah" && !session.carry?.length) return MEJA;
+  return currentNavTarget(session, worldMinutes);
 }
 
 /** Titik di sisi jalan yang dituju oleh pemandu. */

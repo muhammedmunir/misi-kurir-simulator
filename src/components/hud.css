@@ -171,20 +171,22 @@
   color: var(--color-primary);
   font: 600 0.875rem / 1.2 var(--font-display);
 }
-.hud-tamat {
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--color-primary);
-  color: #14110a;
-  font: 700 1rem / 1.2 var(--font-display);
-  pointer-events: auto;
+.hud-syif i {
+  font-style: normal;
 }
-.hud-tamat:hover {
-  background: #ffb83b;
+.hud-syif span {
+  color: #fff;
+  font-weight: 500;
 }
-.hud-tamat:active {
-  background: var(--color-primary-strong);
+.hud-syif[data-tahap="hijau"] {
+  color: #8fe0b5;
+}
+.hud-syif[data-tahap="merah"] {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #b3261e;
+  color: #fff;
+  font-weight: 700;
 }
 /* Menutup lonjakan cahaya apabila malam dilangkau ke pagi. Latar 99%: di bawah tirai yang legap penuh pelayar
    tidak lagi menahan kadar bingkai kanvas, lalu bingkai bertimbun dan permainan membeku selepas tirai hilang. */
@@ -223,14 +225,6 @@
   gap: 6px;
   width: min(92vw, 420px);
   margin-inline: auto;
-}
-/* Skrin luas: di atas kad tugasan, supaya papan nama dan penanda alamat di tengah skrin tidak terlindung. */
-@media (min-width: 1024px) and (min-height: 600px) {
-  .hud-tamat {
-    position: fixed;
-    right: max(18px, env(safe-area-inset-right));
-    bottom: calc(140px + env(safe-area-inset-bottom));
-  }
 }
 .notis {
   display: flex;
@@ -713,13 +707,17 @@
   .hud-top__balance time {
     font-size: 0.875rem;
   }
-  /* Tiada ruang untuk baris ketiga: jam bertukar warna, dan teks kekal untuk pembaca skrin. */
+  /* Tiada ruang untuk baris ketiga: masa pulang menggantikan baris tahap sehingga pagi. */
   .hud-syif {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .hud-syif[data-tahap="merah"] {
+    padding: 1px 6px;
+  }
+  .hud-syif i,
+  .hud-syif ~ :is(.hud-top__level, .online-room-kod) {
+    display: none;
   }
   .hud-top__status:has(.hud-syif) time {
     color: var(--color-primary);
@@ -799,6 +797,7 @@
   }
   .hud-bottom__detail,
   .hud-bottom__petunjuk,
+  .hud-bottom__pulang,
   .hud-stamina__hint:not(:has(output:not(:empty))) {
     position: absolute;
     width: 1px;
@@ -861,6 +860,10 @@
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
+  /* Notis waktu dan kad tutorial bersama-sama akan menutup butang tindakan. */
+  .hud-notis:has(.notis--waktu) .ajar {
+    display: none;
+  }
   .nav-hud {
     top: max(6px, env(safe-area-inset-top));
     max-width: min(320px, calc(100vw - 410px));

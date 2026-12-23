@@ -4,7 +4,7 @@ const MALAM = 21 * 60 + 30;
 const state = (page: Page) => page.evaluate(() => window.__mks?.state());
 
 async function mula(page: Page, url: string) {
-  // Semua parsel prabayar ke Flat Sri Mawar, yang tutup pukul 9 malam.
+  // Semua parsel prabayar ke Flat Sri Mawar, yang tutup pukul 8 malam.
   await page.addInitScript(() => {
     Math.random = () => 0.95;
   });
@@ -18,10 +18,8 @@ async function mula(page: Page, url: string) {
 }
 const jamKe = (page: Page, minit: number) => page.evaluate((m) => window.__mks?.setWorldMinutes(m), minit);
 
-test("parsel yang tidak sempat dihantar dipulangkan, kemudian malam dilangkau ke pagi", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Aliran ini menguji kekunci E desktop; susun atur telefon diuji di bawah.");
-  test.setTimeout(150_000);
-  await mula(page, "/?touch=0");
+/** Satu parsel dimuat ke basikal dan pemain sudah berada di atasnya. */
+async function muatSatu(page: Page) {
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
   await expect.poll(async () => (await state(page))?.actionLabel).toBe("BUKA GUDANG");
   await page.keyboard.press("KeyE");
@@ -32,24 +30,37 @@ test("parsel yang tidak sempat dihantar dipulangkan, kemudian malam dilangkau ke
   await expect.poll(async () => (await state(page))?.nearbyZoneId).toBeNull();
   await page.keyboard.press("KeyE");
   await expect.poll(async () => (await state(page))?.carry).toEqual([]);
+}
 
-  await jamKe(page, MALAM);
-  await expect(page.getByText("Syif malam, bayaran +50%")).toBeVisible();
+test("parsel dibawa balik sebelum 9 malam disimpan, kemudian pemain tidur di bilik sewa", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Aliran ini menguji kekunci E desktop; susun atur telefon diuji di bawah.");
+  test.setTimeout(150_000);
+  await mula(page, "/?touch=0");
+  await muatSatu(page);
+
+  await jamKe(page, 20 * 60);
+  await expect(page.locator(".hud-syif[data-tahap]")).toContainText("min ke gudang");
   await expect(page.getByText(/Alamat sudah tutup\. Bawa balik parsel/)).toBeVisible();
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
   await expect.poll(async () => (await state(page))?.actionLabel).toBe("PULANGKAN PARSEL");
-  const sebelum = (await state(page))?.money ?? 0;
+  const sebelum = (await state(page))?.money;
   await page.keyboard.press("KeyE");
-  await expect.poll(async () => (await state(page))?.money).toBe(sebelum + 10);
+  await expect(page.getByRole("dialog")).toContainText("Disimpan untuk esok");
   await page.getByRole("button", { name: "Manifest baharu" }).click();
+  expect((await state(page))?.money).toBe(sebelum);
 
-  await page.getByRole("button", { name: "Tamat kerja" }).click();
+  await jamKe(page, 21 * 60);
   const ringkasan = page.getByRole("dialog", { name: "Kerja hari 1 selesai" });
-  await expect(ringkasan).toContainText("RM10.00");
-  await page.keyboard.press("Escape");
+  await expect(ringkasan).toBeVisible();
+  await expect(ringkasan).not.toContainText("Diambil kurier lain");
+  await ringkasan.getByRole("button", { name: "Balik ke bilik sewa" }).click();
   await expect(ringkasan).toBeHidden();
-  await page.getByRole("button", { name: "Tamat kerja" }).click();
-  await page.getByRole("button", { name: "Terus ke 8 pagi" }).click();
+  await expect(page.locator(".nav-hud")).toContainText("Bilik sewa anda");
+
+  await page.evaluate(() => window.__mks?.goToTempat("rumah"));
+  await expect.poll(async () => (await state(page))?.actionLabel).toBe("MASUK RUMAH");
+  await page.keyboard.press("KeyE");
+  await page.getByRole("button", { name: "Tidur hingga 8 pagi" }).click();
   const tirai = page.locator(".tirai-pagi");
   await expect(tirai).toContainText("Hari 2");
   const atas = await tirai.evaluate((el) =>
@@ -57,22 +68,74 @@ test("parsel yang tidak sempat dihantar dipulangkan, kemudian malam dilangkau ke
   );
   expect(atas, "tirai menutup seluruh HUD").toBe(true);
   await expect(tirai).toBeHidden({ timeout: 20_000 });
-  await expect(page.getByRole("button", { name: "Tamat kerja" })).toBeHidden();
   await expect(page.locator(".hud-top time")).toHaveText(/^08:/);
+
+  await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
+  await expect.poll(async () => (await state(page))?.actionLabel).toBe("BUKA GUDANG");
+  await page.keyboard.press("KeyE");
+  await expect(page.getByText("Dari semalam")).toHaveCount(1);
+});
+
+test("tidak sempat pulang: amaran pada hari pertama, tolakan mulai hari kedua", async ({ page, isMobile }) => {
+  test.skip(isMobile, "satu profil cukup");
+  test.setTimeout(150_000);
+  await mula(page, "/?touch=0");
+  await muatSatu(page);
+  await page.evaluate(() => window.__mks?.goToTempat("gerai"));
+  await jamKe(page, 21 * 60);
+  const ringkasan = page.getByRole("dialog", { name: "Kerja hari 1 selesai" });
+  await expect(ringkasan).toContainText("Hari pertama tiada tolakan");
+  await page.keyboard.press("Escape");
+  await expect(ringkasan).toBeHidden();
+  await expect(page.getByText("Gudang buka 8 pagi")).toBeVisible();
+
+  await page.evaluate(() => window.__mks?.goToTempat("gerai"));
+  await expect.poll(async () => (await state(page))?.actionLabel).toBe("SINGGAH GERAI");
+  await page.keyboard.press("KeyE");
+  const wang = (await state(page))?.money ?? 0;
+  await page.getByRole("button", { name: /^Makan/ }).click();
+  await expect(page.getByText("Anda kenyang")).toBeVisible();
+  expect((await state(page))?.money).toBe(wang - 6);
+  await page.keyboard.press("Escape");
+
+  await page.evaluate(() => window.__mks?.goToTempat("rumah"));
+  await page.keyboard.press("KeyE");
+  await page.getByRole("button", { name: "Tidur hingga 8 pagi" }).click();
+  await expect(page.locator(".tirai-pagi")).toBeHidden({ timeout: 20_000 });
+  await muatSatu(page);
+  await page.evaluate(() => window.__mks?.goToTempat("gerai"));
+  await jamKe(page, 21 * 60);
+  const kedua = page.getByRole("dialog", { name: "Kerja hari 2 selesai" });
+  await expect(kedua).toContainText("Diambil kurier lain");
+  expect((await state(page))?.cargo).toEqual([]);
 });
 
 for (const [lebar, tinggi] of [[568, 320], [640, 360], [863, 360]] as const) {
-  test(`HUD syif malam ${lebar}×${tinggi} tidak bertindih`, async ({ page, isMobile }) => {
+  test(`HUD dan ringkasan malam ${lebar}×${tinggi} tidak bertindih`, async ({ page, isMobile }) => {
     test.skip(!isMobile, "Susun atur telefon diuji pada profil Pixel 7.");
     test.setTimeout(120_000);
     await page.setViewportSize({ width: lebar, height: tinggi });
     await mula(page, "/?touch=1");
+    await jamKe(page, 20 * 60);
+    const notis = page.locator(".notis--waktu");
+    await expect(notis).toBeVisible();
+    const bawah = (await notis.boundingBox())!;
+    const butang = (await page.locator(".touch-controls button").first().boundingBox())!;
+    expect(bawah.y + bawah.height, "notis tidak menutup butang tindakan").toBeLessThanOrEqual(butang.y);
     await jamKe(page, MALAM);
-    const tamat = page.getByRole("button", { name: "Tamat kerja" });
-    await expect(tamat).toBeVisible();
-    await expect(page.locator(".hud-notis .notis").first()).toBeVisible();
+    const ringkasan = page.getByRole("dialog", { name: "Kerja hari 1 selesai" });
+    await expect(ringkasan).toBeVisible();
+    for (const nama of ["Balik ke bilik sewa", "Pergi ke bengkel", "Singgah di gerai", "Jalan-jalan"]) {
+      const b = ringkasan.getByRole("button", { name: nama });
+      await b.scrollIntoViewIfNeeded();
+      await expect(b).toBeInViewport({ ratio: 1 });
+      expect((await b.boundingBox())?.height, nama).toBeGreaterThanOrEqual(44);
+    }
+    await ringkasan.getByRole("button", { name: "Jalan-jalan" }).tap();
+    await expect(ringkasan).toBeHidden();
+    await expect(page.locator(".hud-syif")).toBeVisible();
     const tindih = await page.evaluate(() => {
-      const kotak = [".hud-top__status", ".nav-hud", ".minimap", ".hud-tamat", ".hud-notis .notis"].map(
+      const kotak = [".hud-top__status", ".nav-hud", ".minimap"].map(
         (s) => [s, document.querySelector(s)?.getBoundingClientRect()] as const,
       );
       return kotak.flatMap(([a, p], i) =>
@@ -85,9 +148,5 @@ for (const [lebar, tinggi] of [[568, 320], [640, 360], [863, 360]] as const) {
       );
     });
     expect(tindih).toEqual([]);
-    await tamat.click();
-    const pagi = page.getByRole("button", { name: "Terus ke 8 pagi" });
-    await pagi.scrollIntoViewIfNeeded();
-    await expect(pagi).toBeInViewport();
   });
 }

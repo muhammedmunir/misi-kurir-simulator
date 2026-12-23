@@ -40,6 +40,8 @@ export interface Packet {
   pallet?: boolean;
   /** Kutipan parsel ini sudah direkod untuk misi, walaupun serah terima dibatalkan. */
   codMissionCredited?: boolean;
+  /** Tidak sempat dihantar semalam dan menunggu di rak; tidak mengurangkan parsel baharu. */
+  semalam?: boolean;
   createdAt: number;
   updatedAt: number;
 }

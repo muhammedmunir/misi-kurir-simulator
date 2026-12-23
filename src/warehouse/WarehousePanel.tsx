@@ -1,3 +1,4 @@
+import { SenaraiNaik } from "@/bengkel/SenaraiNaik";
 import { Ikon } from "@/components/Ikon";
 import { isBulk } from "@/delivery/bulk";
 import { isPallet } from "@/delivery/pallet";
@@ -6,23 +7,16 @@ import { useOnline } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
 import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
+import { BENGKEL, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { Packet, Vehicle } from "@/types/game";
-import { SCOOTER_ID, modelOf, sebutKenderaan } from "@/vehicles/catalog";
+import { modelOf, sebutKenderaan } from "@/vehicles/catalog";
 import { stopCharging, useCharging } from "@/vehicles/charge-session";
 import { CHARGE_RATE, chargeSeconds } from "@/vehicles/charging";
 import { activeVehicleOf } from "@/vehicles/garage";
-import {
-  BATTERY_PER_KM,
-  SCOOTER_UPGRADES,
-  type ScooterUpgradeKind,
-  applyScooterUpgrade,
-  cargoLimitsOf,
-  chargeCost,
-  upgradeLevel,
-} from "@/vehicles/scooter-economy";
-import { TEKS_TUTUP, menerima, syif } from "@/world/waktu-kerja";
+import { cargoLimitsOf, chargeCost } from "@/vehicles/scooter-economy";
+import { MINIT_SYIF, TEKS_TUTUP, bolehMuat, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useState } from "react";
 import { Dealer } from "./Dealer";
 import { cargoUsage } from "./warehouse-logic";
@@ -58,6 +52,7 @@ function PacketRow({
           {zoneName}
           {receiver ? ` · ${receiver}` : ""}{" "}
           {packet.priority === "express" && <span className="express-badge">EKSPRES</span>}
+          {packet.semalam && <span className="wh-row__tag">Dari semalam</span>}
           {isPallet(packet) && <span className="bulk-badge">Palet</span>}
           {needsLori && <span className="wh-row__tag">Perlu lori</span>}
           {tutup && <span className="wh-row__tag">{TEKS_TUTUP}</span>}
@@ -88,20 +83,6 @@ function PacketRow({
   );
 }
 
-const WORKSHOP_LABEL = { kapasiti: "Kapasiti", pecutan: "Pecutan", bateri: "Bateri" };
-const WORKSHOP_KINDS = ["kapasiti", "pecutan", "bateri"] as const;
-
-function upgradeEffect(kind: ScooterUpgradeKind, before: Vehicle["specs"], after: Vehicle["specs"]) {
-  switch (kind) {
-    case "kapasiti":
-      return `Muatan ${before.cargoCapacity} → ${after.cargoCapacity} unit · ${before.cargoWeight} → ${after.cargoWeight} kg`;
-    case "pecutan":
-      return `Memecut ${Math.round((after.acceleration / before.acceleration - 1) * 100)}% lebih pantas`;
-    case "bateri":
-      return `Julat penuh ${before.fuelCapacity / BATTERY_PER_KM} → ${after.fuelCapacity / BATTERY_PER_KM} km`;
-  }
-}
-
 function WarehouseCharge({ vehicle, money }: { vehicle: Vehicle; money: number }) {
   const charging = useCharging((s) => s.charging && !s.station);
   useEffect(() => () => stopCharging(), []);
@@ -129,44 +110,27 @@ function WarehouseCharge({ vehicle, money }: { vehicle: Vehicle; money: number }
   );
 }
 
-function ScooterService({ scooter, money }: { scooter: Vehicle; money: number }) {
-  const { buyScooterUpgrade } = useGameStateStore.getState();
+/** Harga dan kesan boleh dilihat di sini; kerja dibuat di bengkel dengan membawa kenderaan itu. */
+function BengkelGudang({ vehicle, money }: { vehicle: Vehicle; money: number }) {
+  const elektrik = modelOf(vehicle.id)?.energy === "elektrik";
   return (
     <div className="wh-workshop">
-      <WarehouseCharge vehicle={scooter} money={money} />
-      <ul className="wh-list">
-        {WORKSHOP_KINDS.map((kind) => {
-          const level = upgradeLevel(scooter, kind);
-          const max = SCOOTER_UPGRADES[kind].length;
-          const next = applyScooterUpgrade(scooter, kind);
-          return (
-            <li className="wh-row" key={kind}>
-              <div className="wh-row__info">
-                <span className="wh-row__dest">
-                  {WORKSHOP_LABEL[kind]}{" "}
-                  <span aria-hidden="true">
-                    {"●".repeat(level)}
-                    {"○".repeat(max - level)}
-                  </span>
-                </span>
-                <span className="wh-row__meta">
-                  Tahap {level}/{max} · {next.ok ? upgradeEffect(kind, scooter.specs, next.vehicle.specs) : "Maksimum"}
-                </span>
-                {next.ok && <span className="wh-row__meta">{formatRinggit(next.price)}</span>}
-              </div>
-              <button
-                type="button"
-                className="wh-btn"
-                aria-label={`Naik taraf ${WORKSHOP_LABEL[kind].toLowerCase()}`}
-                disabled={!next.ok || money < next.price}
-                onClick={() => buyScooterUpgrade(kind)}
-              >
-                Naik taraf
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      {elektrik && <WarehouseCharge vehicle={vehicle} money={money} />}
+      <p className="wh-panel__note">
+        Naik taraf dan servis dibuat di {BENGKEL.nama}. Bawa kenderaan anda ke sana. Keadaan sekarang{" "}
+        {Math.round(vehicle.condition)}%.
+      </p>
+      <button
+        type="button"
+        className="wh-btn wh-btn--wide"
+        onClick={() => {
+          useTempat.setState({ tuju: BENGKEL });
+          useDeliveryStore.getState().closePanel();
+        }}
+      >
+        Tunjuk jalan ke bengkel
+      </button>
+      <SenaraiNaik vehicle={vehicle} money={money} />
     </div>
   );
 }
@@ -209,7 +173,9 @@ function WarehouseContents() {
   const { scan, load, dispatch, closePanel } = useDeliveryStore.getState();
   useEsc(closePanel);
 
-  const malam = useGameStateStore((s) => syif(s.worldMinutes) === "malam");
+  const kini = useGameStateStore((s) => syif(s.worldMinutes));
+  const minit = MINIT_SYIF[kini];
+  const tutup = (p: Packet) => !bolehMuat(session.targets[p.id], minit, model?.kind);
   const zoneName = (p: Packet) => zones.find((z) => z.id === session.targets[p.id])?.name ?? "Alamat tidak diketahui";
   const usage = cargoUsage(session, cargoLimitsOf(vehicle));
   // Kotak pukal hanya muat dalam van (Pelan 042): tanda "Perlu van" bila kenderaan aktif bukan van.
@@ -245,16 +211,9 @@ function WarehouseContents() {
           >
             Isihan
           </button>
-          {model?.energy === "elektrik" && (
-            <button
-              type="button"
-              className="wh-btn"
-              aria-pressed={page === "bengkel"}
-              onClick={() => setPage("bengkel")}
-            >
-              Bengkel
-            </button>
-          )}
+          <button type="button" className="wh-btn" aria-pressed={page === "bengkel"} onClick={() => setPage("bengkel")}>
+            Bengkel
+          </button>
           <button
             type="button"
             className="wh-btn"
@@ -272,9 +231,13 @@ function WarehouseContents() {
       <div className="wh-isihan" hidden={page !== "sortir"}>
         <Muatan usage={usage} />
         <p className="wh-panel__note">
-          {malam
-            ? "Syif malam: kedai, klinik dan kilang masih menerima, dengan bayaran +50%. Alamat lain buka semula 8 pagi."
-            : "Imbas setiap parsel, muat ke kenderaan, kemudian bertolak."}
+          {kini === "siang"
+            ? "Imbas setiap parsel, muat ke kenderaan, kemudian bertolak."
+            : kini === "akhir"
+              ? "Rumah dan kedai sudah tutup. Parsel baharu tiba pukul 8 pagi."
+              : kenderaanMalam(model?.kind)
+                ? "Kerja malam: kilang dan stor masih menerima, dengan bayaran +50%."
+                : "Gudang menerima parsel semula pukul 8 pagi. Kerja malam hanya untuk van dan lori."}
         </p>
 
         <ul className="wh-list">
@@ -284,7 +247,7 @@ function WarehouseContents() {
               packet={p}
               zoneName={zoneName(p)}
               needsVan={needsVan(p)}
-              tutup={!menerima(session.targets[p.id], malam ? 0 : undefined)}
+              tutup={tutup(p)}
               needsLori={isPallet(p) && model?.kind !== "lori"}
               action={
                 p.status === "received" ? (
@@ -295,7 +258,7 @@ function WarehouseContents() {
                   <button
                     type="button"
                     className="wh-btn wh-btn--terang"
-                    disabled={pending || (isPallet(p) && model?.kind !== "lori")}
+                    disabled={pending || tutup(p) || (isPallet(p) && model?.kind !== "lori")}
                     onClick={() => load(p.id, Date.now())}
                   >
                     Muat
@@ -310,7 +273,7 @@ function WarehouseContents() {
               packet={p}
               zoneName={zoneName(p)}
               needsVan={needsVan(p)}
-              tutup={!menerima(session.targets[p.id], malam ? 0 : undefined)}
+              tutup={tutup(p)}
               action={
                 <span className="wh-row__tag wh-row__tag--siap">
                   <Ikon nama="siap" saiz={16} /> Dimuat
@@ -332,15 +295,7 @@ function WarehouseContents() {
           {session.cargo.length === 0 ? "Muat parsel untuk bertolak" : `Bertolak (${session.cargo.length} parsel)`}
         </button>
       </div>
-      {!online && vehicle && model?.energy === "elektrik" && (
-        <div hidden={page !== "bengkel"}>
-          {vehicle.id === SCOOTER_ID ? (
-            <ScooterService scooter={vehicle} money={money} />
-          ) : (
-            <WarehouseCharge vehicle={vehicle} money={money} />
-          )}
-        </div>
-      )}
+      {!online && vehicle && page === "bengkel" && <BengkelGudang vehicle={vehicle} money={money} />}
     </section>
   );
 }

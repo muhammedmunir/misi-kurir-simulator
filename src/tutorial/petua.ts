@@ -4,12 +4,19 @@ export interface Situasi {
   jenis: string | undefined;
   tenagaRendah: boolean;
   elektrik: boolean;
+  /** Naik taraf paling murah yang mampu dibeli untuk kenderaan semasa. */
+  naik: string | null;
+  perluServis: boolean;
   mampu: { nama: string; harga: string } | null;
 }
 
-export type IdPetua = "ekspres" | "tenaga" | "van" | "lori" | "beli";
+export type IdPetua = "ekspres" | "tenaga" | "van" | "lori" | "beli" | "naik" | "servis";
 
 const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
+  [
+    "servis",
+    (s) => (s.perluServis ? "Kenderaan anda sudah haus dan semakin perlahan. Servis di Bengkel Motor Raju." : null),
+  ],
   [
     "tenaga",
     (s) =>
@@ -22,7 +29,9 @@ const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
   [
     "van",
     (s) =>
-      s.jenis === "van" ? "Van boleh membawa kotak pukal. Kotak ini besar, jadi angkat satu kotak setiap kali." : null,
+      s.jenis === "van"
+        ? "Van membawa kotak pukal, satu kotak setiap kali angkat. Selepas 9 malam, van boleh menghantar ke kilang dengan bayaran +50%."
+        : null,
   ],
   [
     "lori",
@@ -34,6 +43,13 @@ const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
     (s) =>
       s.ekspres
         ? "Parsel ekspres kini terbuka. Bayarannya 1.5 kali ganda, tetapi mesti sampai sebelum masa tamat."
+        : null,
+  ],
+  [
+    "naik",
+    (s) =>
+      s.naik
+        ? `Wang anda cukup untuk naik taraf dari ${s.naik}. Bawa kenderaan ke Bengkel Motor Raju, ikon sepana pada peta.`
         : null,
   ],
   [

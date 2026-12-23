@@ -43,7 +43,7 @@ export class RoomHost extends RoomCore {
   }
 
   sweep(now: number): Outbound[] {
-    let dropped = false;
+    let dropped = this.delivery.tutupHari(now);
     for (const [id, [, until]] of this.away) {
       if (until > now) continue;
       this.away.delete(id);
