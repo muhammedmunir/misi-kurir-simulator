@@ -176,7 +176,7 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
     ownedVehicleIds: ["basikal", kapcai.id],
   });
   await press(tab("Guna Kapcai 110"));
-  expect(await state()).toMatchObject({ activeVehicleId: kapcai.id, motor: { x: 2, z: 2 } });
+  expect(await state()).toMatchObject({ activeVehicleId: kapcai.id, motor: { x: 17, z: 10 } });
   await press(tab("Isihan"));
   await page.evaluate(() => {
     const mks = window.__mks;

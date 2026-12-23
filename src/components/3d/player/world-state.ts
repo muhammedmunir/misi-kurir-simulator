@@ -11,9 +11,10 @@ import { MathUtils } from "three";
  */
 import { MOTOR_TRANSITION_S } from "../motor-transition";
 import { ROAD_WIDTH, WORLD_RING } from "../road-tiles";
-import { GROUND_Y, MOTOR_START, MOTOR_Y } from "./constants";
+import { GROUND_Y, MOTOR_Y } from "./constants";
 import { dekatKenderaan } from "./dekat-kenderaan";
 import { clearSprintInput } from "./input";
+import { petakGudang } from "./petak-gudang";
 import { FULL_STAMINA, playerMutable, stopped } from "./state";
 
 export interface WorldState {
@@ -24,9 +25,10 @@ export interface WorldState {
   pandang?: number;
 }
 
-/** Parkir kenderaan aktif di gudang: kedudukan asal, tanpa stereng atau condong. */
-export function parkActiveAtWarehouse(): void {
-  Object.assign(playerMutable.motor, MOTOR_START, { heading: 0, speed: 0 });
+/** Letak kenderaan di petaknya di hadapan gudang, tanpa stereng atau condong. */
+export function parkActiveAtWarehouse(id: string): void {
+  const { x, z, heading } = petakGudang(id);
+  Object.assign(playerMutable.motor, { x, z, heading, speed: 0 });
   playerMutable.motorSteer = 0;
   playerMutable.motorLean = 0;
 }

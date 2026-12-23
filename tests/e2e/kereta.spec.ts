@@ -158,7 +158,7 @@ test("G1: beli Hatchback 1.3, wang ditolak tepat, guna → kereta di gudang", as
     ownedVehicleIds: ["basikal", hatchback.id],
   });
   await press(panel.getByRole("button", { name: `Guna ${hatchback.name}` }));
-  expect(await state()).toMatchObject({ activeVehicleId: hatchback.id, chassis: "kereta", motor: { x: 2, z: 2 } });
+  expect(await state()).toMatchObject({ activeVehicleId: hatchback.id, chassis: "kereta", motor: { x: 11, z: 9.7 } });
   await press(panel.getByRole("button", { name: "Tutup" }));
   // Kereta di tempat letak gudang (2, 2), siang (waktu mula 08:00). Berdiri 2.5 m
   // di belakangnya supaya butang MASUK KERETA muncul, kemudian naik dengan input

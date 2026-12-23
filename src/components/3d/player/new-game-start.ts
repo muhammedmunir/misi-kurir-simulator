@@ -1,3 +1,4 @@
+import { PETAK_KECIL } from "./petak-gudang";
 import type { WorldState } from "./world-state";
 
 /** Pelataran di hadapan gudang, di luar laluan trafik. */
@@ -5,7 +6,7 @@ export const SOLO_START = {
   pos: { x: 19, z: 10 },
   onFoot: true,
   // Kenderaan menghadap jalan supaya perjalanan pertama tidak bermula dengan pusingan balik; kurier melihat gudang.
-  motor: { x: 17, z: 10, heading: Math.PI },
+  motor: { x: PETAK_KECIL.x, z: PETAK_KECIL.z, heading: PETAK_KECIL.heading },
   pandang: 0,
 } satisfies WorldState;
 

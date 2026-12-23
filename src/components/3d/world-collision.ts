@@ -79,7 +79,7 @@ function furniture(blocks: Placement[]): Rect[] {
   const { x, z } = WAREHOUSE.center;
   const out = [
     rect(x + 3, z + 2.52, 1.24, 0.81), // troli
-    rect(x - 7, z - 10, 1, 0.9),
+    rect(x + 8.4, z - 8.9, 1, 0.9),
     rect(x + 8.4, z - 11.4, 4.8, 2.3), // peti dan van halaman
   ];
   for (const lamp of worldLamps()) out.push(rect(lamp.x, lamp.z, 0.46, 0.46));

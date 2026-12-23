@@ -1,5 +1,5 @@
 /**
- * Pelan 041 E4: kereta aktif dipaparkan di tempat letak gudang (MOTOR_START).
+ * Pelan 041 E4: titik mula motor bebas halangan; petak gudang diuji dalam petak-gudang.test.ts.
  * Badannya 4.4 m — pastikan kedua-dua bulatan badan bebas daripada perintang
  * dunia supaya kereta tidak spawn di dalam dinding gudang.
  */

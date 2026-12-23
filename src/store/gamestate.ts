@@ -373,7 +373,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     });
     if (!decision.ok || id === activeVehicleId) return decision;
     flushVehicleDistance();
-    parkActiveAtWarehouse();
+    parkActiveAtWarehouse(id);
     set((state) => ({ activeVehicleId: id, vehicleSaveRevision: state.vehicleSaveRevision + 1 }));
     return decision;
   },

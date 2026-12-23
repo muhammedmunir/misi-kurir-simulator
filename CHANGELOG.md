@@ -2,6 +2,15 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [Belum terbit]
+
+### Ditambah
+- Petak bertanda di hadapan gudang: petak kecil untuk basikal dan motosikal, petak besar untuk kereta, van dan lori.
+
+### Dibaiki
+- Kenderaan yang ditukar di Pengedar muncul di petak hadapan gudang, bukan di tengah simpang.
+- Halaman gudang dalam rupa ringan bersimen.
+
 ## [0.11.1] — 2026-12-23
 
 ### Dibaiki

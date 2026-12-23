@@ -2,6 +2,7 @@ import { PlacementModels, batchPlacements } from "@/components/3d/PlacementModel
 import { playerState } from "@/components/3d/PlayerController";
 import { containing, occluders } from "@/components/3d/camera-collision";
 import { useNearVisibility } from "@/components/3d/near-visibility";
+import { PETAK_BESAR, PETAK_KECIL } from "@/components/3d/player/petak-gudang";
 import { daftarPramuat } from "@/components/3d/pramuat";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
 import { Segera } from "@/components/3d/segera";
@@ -17,6 +18,7 @@ import {
   Matrix4,
   type Mesh,
   type MeshStandardMaterial,
+  PlaneGeometry,
   SRGBColorSpace,
   Vector3,
 } from "three";
@@ -30,10 +32,31 @@ const ACCENT = "#f59e0b";
 const yard = batchPlacements([
   { model: "city-kit-roads/construction-cone", x: -5, z: -10.8, w: 0.45, h: 0.7, d: 0.45, rotY: 0, solid: false },
   { model: "city-kit-roads/construction-cone", x: 5, z: -10.8, w: 0.45, h: 0.7, d: 0.45, rotY: 0, solid: false },
-  { model: "car-kit/box", x: -7, z: -10, w: 1, h: 0.85, d: 0.9, rotY: 0, solid: false },
+  { model: "car-kit/box", x: 8.4, z: -8.9, w: 1, h: 0.85, d: 0.9, rotY: 0, solid: false },
   { model: "car-kit/delivery", x: 8.4, z: -11.4, w: 2.3, h: 2.45, d: 4.8, rotY: Math.PI / 2, solid: false },
 ]);
 daftarPramuat(yard.urls);
+
+/** Garisan putih petak kenderaan di halaman, sebagai satu mesh. */
+function PetakHalaman() {
+  const garisan = useMemo(() => {
+    const satah = [PETAK_BESAR, PETAK_KECIL].flatMap(({ x, z, halfX, halfZ }) =>
+      [-1, 1].flatMap((s) => [
+        new PlaneGeometry(halfX * 2 + 0.12, 0.12).rotateX(-Math.PI / 2).translate(x, 0.09, z + s * halfZ),
+        new PlaneGeometry(0.12, halfZ * 2).rotateX(-Math.PI / 2).translate(x + s * halfX, 0.09, z),
+      ]),
+    );
+    const satu = mergeGeometries(satah);
+    for (const g of satah) g.dispose();
+    return satu;
+  }, []);
+  useEffect(() => () => garisan.dispose(), [garisan]);
+  return (
+    <mesh name="gudang-petak" geometry={garisan} receiveShadow>
+      <meshStandardMaterial color="#e8e8f0" roughness={0.9} />
+    </mesh>
+  );
+}
 
 function paintedTexture(kind: "wall" | "shutter" | "sign" | "floor" | "parcel") {
   const canvas = document.createElement("canvas");
@@ -294,9 +317,16 @@ function WarehouseRoof({ map }: { map: CanvasTexture }) {
 const GudangBaharu = lazy(() => import("@/components/3d/realistik/GudangBaharu"));
 
 export function WarehouseBuilding() {
-  if (!RUPA_BAHARU) return <WarehouseAsas />;
+  if (!RUPA_BAHARU)
+    return (
+      <>
+        <PetakHalaman />
+        <WarehouseAsas />
+      </>
+    );
   return (
     <>
+      <PetakHalaman />
       <Segera>
         <GudangBaharu />
       </Segera>
@@ -456,6 +486,12 @@ function WarehouseAsas() {
           <WarehouseBoxes name="gudang-parsel" boxes={parcels} color="#ffffff" map={paper} roughness={0.9} />
         </group>
       </group>
+
+      {/* Halaman bersimen di antara kaki lima dan dinding depan. */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, -halfD - 3.25]} receiveShadow>
+        <planeGeometry args={[width + 5.4, 6.5]} />
+        <meshStandardMaterial map={floor} roughness={0.95} />
+      </mesh>
 
       <WarehouseBoxes name="gudang-dinding" boxes={walls} color={WALL_COLOR} map={wall} roughness={0.8} occlude />
 
