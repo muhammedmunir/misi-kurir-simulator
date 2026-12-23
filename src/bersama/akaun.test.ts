@@ -48,6 +48,16 @@ describe("satu akaun: gabungan solo dan online", () => {
     expect(a.xp).toBe(250);
   });
 
+  it("dua peranti bergilir pada satu akaun: wang yang dibelanjakan tidak muncul semula", () => {
+    const a1 = gabungSolo(akaun, solo({ wang: 1_000, bersihWang: 1_000 }), 0).akaun;
+    const b = { salasilah: B, wang: 500, bersihWang: 500, xp: 0, bersihXp: 0 };
+    const b1 = gabungSolo(a1, solo(b), 1_000).akaun;
+    const b2 = gabungSolo(b1, solo({ ...b, bersihWang: -200 }), 2_000).akaun;
+    expect(b2.money).toBe(300);
+    const a2 = gabungSolo(b2, solo({ wang: 1_050, bersihWang: 1_050 }), 3_000).akaun;
+    expect(a2.money).toBe(350);
+  });
+
   it("kadar dan nilai yang mustahil dipotong sebelum masuk papan", () => {
     const pertama = gabungSolo(akaun, solo(), 0).akaun;
     const { papan } = gabungSolo(pertama, solo({ serahan: 100_000, hasil: 1e9 }), 10_000);

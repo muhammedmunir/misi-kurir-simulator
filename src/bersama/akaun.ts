@@ -13,6 +13,8 @@ export const BAYARAN_MAKS = 330;
 const SELA_SERAHAN_MS = 5_000;
 const LONGGAR = 20;
 const SERAHAN_MAKS = 2_000;
+/** Permainan solo yang diingati bagi satu akaun: satu bagi setiap peranti atau permainan baharu. */
+const JEJAK_MAKS = 8;
 
 export type LaporanSolo = {
   /** Pengecam rawak permainan solo ini. Permainan baharu mendapat pengecam baharu. */
@@ -67,14 +69,15 @@ export function bacaSelaras(badan: string): PermintaanSelaras | null {
   };
 }
 
-type Akaun = { money: number; xp: number; vehicles: string[]; solo?: JejakSolo };
-export type HasilGabung = { akaun: Akaun & { solo: JejakSolo }; papan: { serahan: number; wang: number } | null };
+type Akaun = { money: number; xp: number; vehicles: string[]; solo?: JejakSolo[] };
+export type HasilGabung = { akaun: Akaun & { solo: JejakSolo[] }; papan: { serahan: number; wang: number } | null };
 
 const had = (v: number, maks: number) => Math.min(maks, Math.max(0, v));
 
 /** Gabung laporan solo ke dalam akaun. Permainan solo yang belum dikenali memakai nilai yang lebih tinggi. */
 export function gabungSolo(akaun: Akaun, solo: LaporanSolo, now: number): HasilGabung {
-  const jejak = akaun.solo?.salasilah === solo.salasilah ? akaun.solo : undefined;
+  const jejak = akaun.solo?.find((j) => j.salasilah === solo.salasilah);
+  const lain = (akaun.solo ?? []).filter((j) => j !== jejak);
   const { salasilah, bersihWang, bersihXp, serahan, hasil } = solo;
   const n = jejak
     ? had(serahan - jejak.serahan, Math.min(SERAHAN_MAKS, LONGGAR + Math.floor((now - jejak.pada) / SELA_SERAHAN_MS)))
@@ -85,7 +88,7 @@ export function gabungSolo(akaun: Akaun, solo: LaporanSolo, now: number): HasilG
       money: had(jejak ? akaun.money + bersihWang - jejak.bersihWang : Math.max(akaun.money, solo.wang), WANG_MAKS),
       xp: had(jejak ? akaun.xp + bersihXp - jejak.bersihXp : Math.max(akaun.xp, solo.xp), XP_MAKS),
       vehicles: [...new Set([...akaun.vehicles, ...solo.kenderaan])],
-      solo: { salasilah, bersihWang, bersihXp, serahan, hasil, pada: now },
+      solo: [...lain, { salasilah, bersihWang, bersihXp, serahan, hasil, pada: now }].slice(-JEJAK_MAKS),
     },
     papan: n > 0 ? { serahan: n, wang } : null,
   };

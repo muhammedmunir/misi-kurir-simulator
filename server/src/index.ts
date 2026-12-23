@@ -1,5 +1,8 @@
+import { sambungGoogle } from "@/bersama/akaun-google";
+import { akaunDaripadaToken, kunciGoogle } from "@/bersama/google";
 import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { bacaMintaPapan } from "@/bersama/papan";
+import type { PadamPemain } from "@/bersama/pemain-kekal";
 import { padamkan, pulihkan, selaraskanSolo } from "@/bersama/urus-kekal";
 import { createLimiter } from "@/online/limiter";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
@@ -7,7 +10,7 @@ import type { Bilik } from "./bilik";
 import { halamanPemilik } from "./halaman-pemilik";
 import { type Maklum, storMaklum } from "./maklum";
 import { type PapanPendahulu, storPapan } from "./papan";
-import { type Pemain, padamPemain, storPemain } from "./pemain";
+import { type Pemain, padamPemain, storGoogle, storPemain } from "./pemain";
 import { type Senarai, senaraiAwam } from "./senarai";
 
 export { Bilik } from "./bilik";
@@ -24,6 +27,8 @@ type Env = {
   PAPAN: DurableObjectNamespace<PapanPendahulu>;
   /** Rahsia Worker yang ditetapkan oleh pemilik; tanpanya maklum balas diterima tetapi tidak boleh dibaca. */
   KUNCI_PEMILIK?: string;
+  /** ID klien OAuth yang didaftarkan oleh pemilik; tanpanya log masuk Google ditutup. */
+  GOOGLE_CLIENT_ID?: string;
   ALLOWED_ORIGINS: string;
   DEV_ORIGINS?: string;
   IP_LIMITS?: string;
@@ -36,8 +41,19 @@ const recoveries = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const feedbacks = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const boards = createLimiter({ limit: 240, windowMs: HOUR_MS });
 const syncs = createLimiter({ limit: 240, windowMs: HOUR_MS });
+const logins = createLimiter({ limit: 20, windowMs: HOUR_MS });
+const cariKunci = kunciGoogle((url) => fetch(url));
 const deletions = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const ownerKeys = createLimiter({ limit: 10, windowMs: HOUR_MS });
+
+/** Padam rekod pemain bersama pautannya dan tempatnya pada papan pendahulu. */
+const padamSemua =
+  (env: Env): PadamPemain =>
+  async (id, hash) => {
+    const berjaya = await padamPemain(env.PEMAIN)(id, hash);
+    if (berjaya) await storPapan(env).padam(id);
+    return berjaya;
+  };
 
 /** Laluan pemilik berada pada origin Worker sendiri, jadi ia tidak melalui senarai origin permainan. */
 async function pemilik(request: Request, env: Env, pathname: string): Promise<Response> {
@@ -151,17 +167,21 @@ export default {
     }
     if (request.method === "POST" && pathname === "/pemain/padam") {
       if (limited && !deletions.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      const dipadam = await padamkan(
-        async (id, hash) => {
-          const berjaya = await padamPemain(env.PEMAIN)(id, hash);
-          if (berjaya) await storPapan(env).padam(id);
-          return berjaya;
-        },
-        await request.text(),
-      );
+      const dipadam = await padamkan(padamSemua(env), await request.text());
       return dipadam
         ? new Response(null, { status: 204, headers })
         : Response.json({ code: "kunci-salah" }, { status: 403, headers });
+    }
+    if (request.method === "POST" && pathname === "/akaun/google") {
+      const klien = env.GOOGLE_CLIENT_ID;
+      if (!klien) return Response.json({ code: "tutup" }, { status: 503, headers });
+      if (limited && !logins.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+      const { status, isi } = await sambungGoogle(
+        storGoogle(env.PEMAIN, padamSemua(env)),
+        await request.text(),
+        (token, nonce) => akaunDaripadaToken(token, { klien, nonce, now: Date.now() }, cariKunci),
+      );
+      return Response.json(isi, { status, headers });
     }
     if (request.method === "POST" && pathname === "/papan") {
       if (limited && !boards.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });

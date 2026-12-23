@@ -1,9 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 import type { LaporanSolo } from "@/bersama/akaun";
+import type { StorGoogle } from "@/bersama/akaun-google";
 import {
   type HasilBeli,
   type HasilSelaras,
   type PadamPemain,
+  type PautanRekod,
   PemainKekal,
   type Profil,
   type RekodPemain,
@@ -14,7 +16,7 @@ import {
 const REKOD = "rekod";
 const PEMILIK = "pemilik";
 
-/** Satu objek bagi setiap pemain. Objek bernama `kod:<hash>` hanya menyimpan pemilik kod pemulihan itu. */
+/** Satu objek bagi setiap pemain. Objek `kod:<hash>` dan `google:<hash>` hanya menyimpan pemilik pautan itu. */
 export class Pemain extends DurableObject<unknown> {
   private readonly rekod: PemainKekal;
 
@@ -41,7 +43,16 @@ export class Pemain extends DurableObject<unknown> {
   pindah(hash: string): Profil | null {
     return this.rekod.pindah(hash);
   }
-  async padam(hash: string): Promise<{ kod?: string } | null> {
+  keadaan(hash: string): { status: "ada" | "tiada" | "salah"; profil: Profil | null } {
+    return { status: this.rekod.keadaan(hash), profil: this.rekod.profil() };
+  }
+  tetapkanGoogle(google: string): string | undefined {
+    return this.rekod.tetapkanGoogle(google);
+  }
+  tambahPeranti(hash: string): Profil | null {
+    return this.rekod.tambahPeranti(hash);
+  }
+  async padam(hash: string): Promise<PautanRekod | null> {
     const hasil = this.rekod.padam(hash);
     if (hasil) await this.ctx.storage.deleteAll();
     return hasil;
@@ -60,7 +71,24 @@ export function padamPemain(ruang: DurableObjectNamespace<Pemain>): PadamPemain 
   return async (id, hash) => {
     const hasil = await ruang.get(ruang.idFromName(id)).padam(hash);
     if (hasil?.kod) await ruang.get(ruang.idFromName(`kod:${hasil.kod}`)).tetapkanPemilik(null);
+    if (hasil?.google) await ruang.get(ruang.idFromName(`google:${hasil.google}`)).tetapkanPemilik(null);
     return hasil !== null;
+  };
+}
+
+export function storGoogle(ruang: DurableObjectNamespace<Pemain>, padam: PadamPemain): StorGoogle {
+  const objek = (nama: string) => ruang.get(ruang.idFromName(nama));
+  return {
+    buka: async (id, hash) => objek(id).buka(hash),
+    pemilik: async (akaun) => objek(`google:${akaun}`).pemilik(),
+    async paut(akaun, id) {
+      const lama = await objek(id).tetapkanGoogle(akaun);
+      await objek(`google:${akaun}`).tetapkanPemilik(id);
+      if (lama) await objek(`google:${lama}`).tetapkanPemilik(null);
+    },
+    keadaan: async (id, hash) => objek(id).keadaan(hash),
+    tambahPeranti: async (id, hash) => objek(id).tambahPeranti(hash),
+    padam,
   };
 }
 

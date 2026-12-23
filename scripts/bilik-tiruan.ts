@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
+import { type StorGoogle, sambungGoogle } from "@/bersama/akaun-google";
 import { type MaklumBalas, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { PapanMemori, bacaMintaPapan } from "@/bersama/papan";
 import { PemainKekal, type StorPemain } from "@/bersama/pemain-kekal";
@@ -50,9 +51,23 @@ const stor: StorPemain | undefined = KEKAL
       },
     }
   : undefined;
+const googlePemilik = new Map<string, string>();
+const storGoogle: StorGoogle = {
+  buka: async (id, hash) => rekod(id).buka(hash),
+  pemilik: async (akaun) => googlePemilik.get(akaun) ?? null,
+  async paut(akaun, id) {
+    const lama = rekod(id).tetapkanGoogle(akaun);
+    googlePemilik.set(akaun, id);
+    if (lama) googlePemilik.delete(lama);
+  },
+  keadaan: async (id, hash) => ({ status: rekod(id).keadaan(hash), profil: rekod(id).profil() }),
+  tambahPeranti: async (id, hash) => rekod(id).tambahPeranti(hash),
+  padam: padamRekod,
+};
 async function padamRekod(id: string, hash: string) {
   const hasil = rekod(id).padam(hash);
   if (hasil?.kod) kodPemilik.delete(hasil.kod);
+  if (hasil?.google) googlePemilik.delete(hasil.google);
   if (hasil) papan.padam(id);
   return hasil !== null;
 }
@@ -119,6 +134,13 @@ const server = createServer(async (request, response) => {
     json(response, hasil ? 200 : 404, hasil ?? { code: "kod-salah" });
   } else if (stor && request.method === "POST" && path === "/pemain/padam") {
     response.writeHead((await padamkan(padamRekod, await bacaBadan(request))) ? 204 : 403).end();
+  } else if (KEKAL && request.method === "POST" && path === "/akaun/google") {
+    // Pengesahan tandatangan diuji berasingan; di sini token ujian ialah `ujian.<nombor akaun>.<nonce>`.
+    const { status, isi } = await sambungGoogle(storGoogle, await bacaBadan(request), async (token, nonce) => {
+      const [jenis, sub, diterima] = String(token).split(".");
+      return jenis === "ujian" && diterima === nonce ? hashSecret(`google:${sub}`) : null;
+    });
+    json(response, status, isi);
   } else if (KEKAL && request.method === "POST" && path === "/papan") {
     const { id, mod } = bacaMintaPapan(await bacaBadan(request));
     json(response, 200, papan.baca(id, Date.now(), mod));
