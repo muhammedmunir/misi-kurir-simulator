@@ -128,7 +128,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
         center.set(
           0,
           (0.95 + 0.13 * k - rendah) * saiz + goyang - 0.22 * lift,
-          0.175 - 1.4 * (1 - saiz) + 0.16 * k + 0.17 * extension + 0.11 * lift,
+          0.175 - 1.4 * (1 - saiz) + 0.16 * k + 0.07 * extension + 0.11 * lift,
         );
       }
       if (set === "mini") {

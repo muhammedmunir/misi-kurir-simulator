@@ -65,11 +65,14 @@ export default function WatakKurier(p: Prop) {
       if (berubah && klip.current === "take") {
         serah.mula = 0;
         selesai.current = kini;
-        w.tahan = 0.42;
+        w.tahan = 0.12;
       } else if (berubah) {
         w.tahan = 0;
       }
     }
+    // Tangan kurier kekal pada kotak sehingga penghuni memegangnya.
+    w.beku = !!p.pickClip && !getOpacity && serah.menunggu && w.laju < 0.3;
+    if (w.beku) selesai.current = kini;
     const sejak = (kini - serah.mula) / 1000;
     const usai = (kini - selesai.current) / 1000;
     const memanggil = clip === "take" && sejak < SERAH.ketuk;

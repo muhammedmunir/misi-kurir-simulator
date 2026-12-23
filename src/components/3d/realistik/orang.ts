@@ -217,6 +217,8 @@ export class Watak {
   kananBebas = false;
   /** Masa (s) tangan kekal di tempatnya sebelum lengan turun; kurier menunggu penerima memegang kotak. */
   tahan = 0;
+  /** Lengan yang baru melepaskan bungkusan belum boleh turun: penerima belum memegangnya. */
+  beku = false;
   /** Ditetapkan oleh pose penunggang motor dan basikal. */
   topi = false;
   /** 0–1: badan membongkok ke peti kenderaan. Ditetapkan setiap bingkai oleh pose parsel. */
@@ -607,7 +609,7 @@ export class Watak {
         for (const [j, q] of l.akhir.entries()) l.dari[j].copy(q);
       }
       if (l.t < 1) {
-        l.t = Math.min(1, l.t + this.dt / 0.32);
+        if (pegang || !this.beku || l.t > 0) l.t = Math.min(1, l.t + this.dt / 0.32);
         const k = lembut(Math.max(0, l.t), 0, 1);
         for (const [j, b] of l.tulang.entries()) b.quaternion.copy(q1.copy(l.dari[j]).slerp(b.quaternion, k));
       }

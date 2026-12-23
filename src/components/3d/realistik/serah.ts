@@ -14,8 +14,12 @@ export const SERAH = {
   reaksi: 6.4,
 };
 
-/** Ditulis oleh kurier apabila serah terima bermula, dibaca oleh penghuni. */
-export const serah = { mula: 0 };
+export const serah = {
+  /** Ditulis oleh kurier apabila serah terima bermula, dibaca oleh penghuni. */
+  mula: 0,
+  /** Ditulis oleh penghuni: kotak masih di tangan kurier sehingga penghuni sampai dan memegangnya. */
+  menunggu: false,
+};
 
 /** Titik penghuni keluar: pintu kedai dan flat, pagar rumah, atau pintu gulung bengkel. */
 export function pintu(id: string, jenis: PremiseKind, x: number, z: number) {
