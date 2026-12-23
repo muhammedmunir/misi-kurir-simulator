@@ -14,6 +14,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Dibaiki
 - Gudang dalam rupa ringan: bumbung kekal kelihatan dari dalam, dan bahagian dalam diterangi semasa hujan dan malam.
+- Rupa ringan: kedai menurunkan pintu gulung pada pukul 8 malam, sama seperti waktu alamatnya tutup.
 - Rupa ringan: kasut tidak lagi tertanam di kaki lima dan jalan, dan pemain, kenderaan serta trafik mempunyai bayang di bawahnya, termasuk pada telefon.
 - Rupa realistik: kedai menurunkan pintu gulung selepas pukul 8 malam dan orang di dalamnya pulang. Kopitiam kejiranan buka lebih lewat.
 - Rupa realistik: koridor flat dan bengkel berlampu waktu malam, pemain dan pekerja tidak lagi gelap di dalam gudang, dan petak palet dicat penuh.
