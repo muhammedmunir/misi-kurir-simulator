@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
 import { useTrafficStep } from "../NPCTraffic";
 import { CAR_MODELS, carModelFor, carModelPath } from "../car-models";
-import { PENGGANTI, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
+import { PENGGANTI, gabungKereta, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
 import { DATA, type NamaModel, bahagian, bahanAsal, bahanKenderaan, seragamKenderaan } from "./kenderaan";
 import { useSediaShader } from "./sedia-shader";
 
@@ -14,6 +14,8 @@ const { clamp, damp } = THREE.MathUtils;
 const NAMA = CAR_MODELS.map((url) => PENGGANTI[carModelPath(url)]);
 /** Ruang tambahan bagi kereta ujian yang ditambah melalui alat pembangun. */
 const LEBIH = 2;
+/** Lebih jauh daripada ini kereta dilukis dengan geometri ringkas; putaran rodanya tidak lagi kelihatan. */
+const JAUH = 45;
 
 /** Cahaya lampu hadapan di atas jalan: dua tompok lembut yang bertindih. */
 function suluhan(muat: number) {
@@ -93,19 +95,22 @@ export default function TrafikBaharu({ count }: { count: number }) {
       const adegan = model[nama] as THREE.Object3D;
       const g = bahagian(adegan);
       const badan = instansKereta(g.badan, nama, adegan, s, muat[j]);
+      const ringan = gabungKereta(nama, adegan, 2);
+      const jauh = instansKereta(ringan, nama, adegan, s, muat[j]);
+      ringan.dispose();
       const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: DATA[nama].cat });
       const roda = new THREE.InstancedMesh(g["roda-depan-kiri"], bahan, muat[j] * 4);
       roda.count = 0;
       roda.frustumCulled = false;
       roda.castShadow = roda.receiveShadow = true;
-      return { nama, badan, roda, kotak: g.badan.boundingBox as THREE.Box3 };
+      return { nama, badan, jauh, roda, kotak: g.badan.boundingBox as THREE.Box3 };
     });
     const jumlah = muat.reduce((a, b) => a + b, 0);
     const plat = instansPlat(jumlah);
     const suluh = suluhan(jumlah);
     const akar = new THREE.Group();
     akar.name = "trafik";
-    akar.add(plat.mesh, suluh, ...kumpulan.flatMap((k) => [k.badan.mesh, k.roda]));
+    akar.add(plat.mesh, suluh, ...kumpulan.flatMap((k) => [k.badan.mesh, k.jauh.mesh, k.roda]));
     return { akar, kumpulan, plat, suluh };
   }, [initial, sedan, teksi, vanKecil, suv, hatchback, van]);
   useEffect(
@@ -115,9 +120,11 @@ export default function TrafikBaharu({ count }: { count: number }) {
       const cahaya = t.suluh.material as THREE.MeshBasicMaterial;
       cahaya.map?.dispose();
       cahaya.dispose();
-      for (const { badan, roda } of t.kumpulan) {
-        badan.mesh.geometry.dispose();
-        (badan.mesh.material as THREE.Material).dispose();
+      for (const { badan, jauh, roda } of t.kumpulan) {
+        for (const { mesh } of [badan, jauh]) {
+          mesh.geometry.dispose();
+          (mesh.material as THREE.Material).dispose();
+        }
         (roda.material as THREE.Material).dispose();
       }
     },
@@ -144,7 +151,7 @@ export default function TrafikBaharu({ count }: { count: number }) {
     camera.updateMatrixWorld();
     pandang.setFromProjectionMatrix(m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     t.plat.mesh.count = t.suluh.count = 0;
-    for (const k of t.kumpulan) k.badan.mesh.count = k.roda.count = 0;
+    for (const k of t.kumpulan) k.badan.mesh.count = k.jauh.mesh.count = k.roda.count = 0;
     now.forEach((npc, i) => {
       const k = t.kumpulan[carModelFor(i)];
       const dahulu = before[i];
@@ -163,17 +170,20 @@ export default function TrafikBaharu({ count }: { count: number }) {
       asas.makeRotationY(npc.heading).setPosition(x, 0, z);
       kotak.copy(k.kotak).applyMatrix4(asas);
       if (!pandang.intersectsBox(kotak) && !sunlightView.intersectsBox(kotak)) return;
-      const { mesh, cat, isyarat } = k.badan;
+      const dekat = Math.hypot(x - camera.position.x, z - camera.position.z) < JAUH;
+      const { mesh, cat, isyarat } = dekat ? k.badan : k.jauh;
       const w = warnaKereta(k.nama, i * 5 + 1);
       cat.setXYZ(mesh.count, w.r, w.g, w.b);
       isyarat.setXY(mesh.count, Number(npc.speed < dahulu.speed || npc.speed < 0.08), Number(malam));
       n.copy(asas).multiply(m.makeRotationFromEuler(e.set(g.angguk, 0, 0)));
       t.plat.tambah(k.nama, n, i);
       mesh.setMatrixAt(mesh.count++, n);
-      for (const [r, hadapan] of [
-        [depan, true],
-        [belakang, false],
-      ] as const)
+      for (const [r, hadapan] of dekat
+        ? ([
+            [depan, true],
+            [belakang, false],
+          ] as const)
+        : [])
         for (const sisi of [1, -1]) {
           n.copy(asas).multiply(
             m.makeRotationFromEuler(e.set(g.sudut, hadapan ? g.kemudi : 0, 0)).setPosition(sisi * r.x, r.y, r.z),
@@ -183,10 +193,13 @@ export default function TrafikBaharu({ count }: { count: number }) {
         }
       if (malam) t.suluh.setMatrixAt(t.suluh.count++, asas.multiply(m.makeTranslation(0, 0, k.kotak.max.z)));
     });
-    for (const { badan, roda } of t.kumpulan) {
-      badan.mesh.visible = roda.visible = badan.mesh.count > 0;
-      badan.mesh.instanceMatrix.needsUpdate = roda.instanceMatrix.needsUpdate = true;
-      badan.cat.needsUpdate = badan.isyarat.needsUpdate = true;
+    for (const { badan, jauh, roda } of t.kumpulan) {
+      for (const { mesh, cat, isyarat } of [badan, jauh]) {
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = cat.needsUpdate = isyarat.needsUpdate = mesh.visible;
+      }
+      roda.visible = roda.count > 0;
+      roda.instanceMatrix.needsUpdate = roda.visible;
     }
     t.suluh.visible = t.suluh.count > 0;
     t.suluh.instanceMatrix.needsUpdate = true;
