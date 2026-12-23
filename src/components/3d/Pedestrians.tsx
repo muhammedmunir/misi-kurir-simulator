@@ -19,7 +19,10 @@ export { livePeds } from "./pedestrian-crowd";
 
 const URLS = [CHARACTER_SETS.mini.urls.receiverF, CHARACTER_SETS.mini.urls.receiverM] as const;
 const REALISTIC_URLS = Array.from({ length: LOOK_COUNT }, (_, i) => `/models/realistik/ped-${i}.glb`);
-daftarPramuat(useCharacterSet.getState().id === "realistik" ? REALISTIC_URLS : URLS);
+const set = useCharacterSet.getState().id;
+// Set lain tidak memaparkan pejalan kaki.
+if (set === "realistik") daftarPramuat(REALISTIC_URLS);
+else if (set === "mini") daftarPramuat(URLS);
 const TEXTURE_WIDTH = 1024;
 const SHADOW_LIFT = 0.015;
 const BLEND_SECONDS = 0.2;

@@ -16,6 +16,10 @@ test("minimap tidak menutup butang", async ({ page, isMobile }) => {
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
 
+  // HUD tersembunyi di sebalik skrin muat sehingga gambar pertama siap dilukis.
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 40_000 })
+    .toBe("siap");
   const map = page.locator(".minimap");
   await expect(map).toBeVisible();
   const m = await map.boundingBox();
