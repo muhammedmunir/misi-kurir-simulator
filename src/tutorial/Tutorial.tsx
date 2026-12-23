@@ -1,4 +1,5 @@
 import { JENIS_NAIK, PERLU_SERVIS, naikTaraf } from "@/bengkel/naik-taraf";
+import { copMenunggu, hariSebenar } from "@/career/hadir";
 import { playerState } from "@/components/3d/PlayerController";
 import { getWorldState } from "@/components/3d/player/world-state";
 import { shouldShowTouchControls } from "@/components/TouchJoystick";
@@ -17,6 +18,7 @@ import { TAHAP_GUDANG, nomborTahap } from "@/warehouse/naik-gudang";
 import { syif } from "@/world/waktu-kerja";
 import { type ReactNode, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { KadHadir } from "./KadHadir";
 import { JUMLAH_LANGKAH, type Keadaan, type Langkah, langkahKini } from "./langkah";
 import { petuaSeterusnya } from "./petua";
 import { petuaDibaca, tamatTutorial, useTutorial } from "./simpanan";
@@ -191,11 +193,49 @@ function Petua() {
   );
 }
 
+/** Cop kehadiran hari sebenar. Menunggu panel ditutup; pemain sendiri menekan untuk mengambilnya. */
+function Kehadiran({ onAmbil }: { onAmbil: () => void }) {
+  const hadir = useGameStateStore((s) => s.career.hadir);
+  const sibuk = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
+  const cop = copMenunggu(hadir, hariSebenar());
+  if (!cop || sibuk) return null;
+  return (
+    <Kad
+      kepala={`Kad kehadiran, cop ke-${cop.ke + 1}`}
+      aksi={
+        <button
+          type="button"
+          className="ajar__tekan"
+          onClick={() => {
+            const upah = useGameStateStore.getState().ambilHadir();
+            if (upah) useGameStateStore.setState({ missionNotice: { text: `Kehadiran +${formatRinggit(upah)}` } });
+            onAmbil();
+          }}
+        >
+          Ambil {formatRinggit(cop.upah)}
+        </button>
+      }
+    >
+      <KadHadir terkumpul={cop.ke} menunggu />
+      <p>Cop tidak hilang jika anda terlepas sehari.</p>
+    </Kad>
+  );
+}
+
 /** Solo sahaja. Kurier baharu mendapat tutorial; selepas itu setiap ciri diterangkan sekali apabila ia muncul. */
 export function Tutorial() {
   const { selesai, ulang } = useTutorial();
   const [baharu] = useState(() => (useGameStateStore.getState().player?.successfulDeliveries ?? 0) === 0);
   const malam = useGameStateStore((s) => syif(s.worldMinutes) === "malam");
+  const [hadir, setHadir] = useState(false);
+  useEffect(() => {
+    const semak = () => setHadir(!!copMenunggu(useGameStateStore.getState().career.hadir, hariSebenar()));
+    semak();
+    // Tab yang dibiarkan terbuka semalaman disemak semula apabila pemain kembali.
+    document.addEventListener("visibilitychange", semak);
+    return () => document.removeEventListener("visibilitychange", semak);
+  }, []);
   if (modPenguji || (malam && !selesai)) return null;
-  return !selesai && (baharu || ulang) ? <Panduan /> : <Petua />;
+  if (!selesai && (baharu || ulang)) return <Panduan />;
+  return hadir ? <Kehadiran onAmbil={() => setHadir(false)} /> : <Petua />;
 }

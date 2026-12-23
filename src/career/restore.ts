@@ -1,5 +1,6 @@
 import { modelOf } from "@/vehicles/catalog";
 import { MINUTES_PER_DAY } from "@/world/daytime";
+import { sahHadir } from "./hadir";
 import { type Career, type Mission, badges, careerForMinutes } from "./missions";
 function count(n: unknown) {
   return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : 0;
@@ -20,6 +21,7 @@ export function restoreCareer(saved: Career | undefined, minutes: number, succes
     ),
   );
   const expressTotal = count(saved?.expressTotal);
+  const hadir = sahHadir(saved?.hadir);
   return {
     ...base,
     missions: saved?.missions ?? base.missions,
@@ -35,6 +37,7 @@ export function restoreCareer(saved: Career | undefined, minutes: number, succes
       semalam: { today: count(saved.semalam.today), earned: wang(saved.semalam.earned) },
     }),
     ...(typeof saved?.kenyang === "number" && { kenyang: count(saved.kenyang) }),
+    ...(hadir && { hadir }),
     late: count(saved?.late),
     damaged: saved?.damaged === true,
   };

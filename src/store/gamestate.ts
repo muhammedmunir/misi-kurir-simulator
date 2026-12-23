@@ -1,5 +1,6 @@
 import { rememberAudio } from "@/audio/preferences";
 import { type JenisNaik, hauskan, kosServis, naikTaraf } from "@/bengkel/naik-taraf";
+import { copMenunggu, hariSebenar } from "@/career/hadir";
 import {
   type Career,
   type MissionEvent,
@@ -195,6 +196,8 @@ interface GameState {
   makan: (harga: number) => boolean;
   /** Solo sahaja: langkau malam ke waktu kerja seterusnya. */
   tidurKePagi: () => void;
+  /** Solo sahaja: ambil cop kehadiran hari sebenar ini. Memulangkan upahnya, atau `null` jika sudah diambil. */
+  ambilHadir: () => number | null;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
   /** Bertambah apabila kemajuan mesti terus disimpan: kenderaan, gudang, makan atau tidur. */
@@ -271,6 +274,14 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     get().advanceWorldClock((START_MINUTES - get().worldMinutes + MINUTES_PER_DAY) % MINUTES_PER_DAY);
     set((s) => ({ vehicleSaveRevision: s.vehicleSaveRevision + 1 }));
   },
+  ambilHadir: () => {
+    const { player, career } = get();
+    const cop = player && copMenunggu(career.hadir, hariSebenar());
+    if (!cop) return null;
+    get().addMoney(cop.upah);
+    set((s) => ({ career: { ...s.career, hadir: cop.hadir }, vehicleSaveRevision: s.vehicleSaveRevision + 1 }));
+    return cop.upah;
+  },
   recordMissionEvents: (events) =>
     set((state) => {
       if (!state.player) return state;
@@ -312,7 +323,8 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       activeDelivery: null,
       settings: { ...createSettings(), rainMode: state.settings.rainMode },
       worldMinutes: START_MINUTES,
-      career: careerForMinutes(START_MINUTES),
+      // Cop pertama menunggu esok; hari ini tutorial didahulukan.
+      career: { ...careerForMinutes(START_MINUTES), hadir: { hari: hariSebenar(), cop: 0 } },
       missionNotice: null,
       isNewGame: false,
     }));

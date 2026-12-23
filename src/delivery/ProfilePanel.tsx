@@ -1,3 +1,4 @@
+import { copKad } from "@/career/hadir";
 import { type Mission, badges, isMissionComplete, missionLabels } from "@/career/missions";
 import { grades, nextStep, rank } from "@/career/ranks";
 import { reputationStars } from "@/career/reputation";
@@ -7,6 +8,7 @@ import { fullMode } from "@/dev/full-mode";
 import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
+import { KadHadir } from "@/tutorial/KadHadir";
 import { modelOf } from "@/vehicles/catalog";
 
 export function ProfilePanel({ onClose }: { onClose: () => void }) {
@@ -105,6 +107,8 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           )}
           <h3>Misi mingguan · Minggu {Math.floor(career.day / 7) + 1}</h3>
           <Goals missions={career.weekly ?? []} />
+          <h3>Kad kehadiran</h3>
+          <KadHadir terkumpul={copKad(career.hadir)} />
           <h3>
             Lencana · {career.badges?.length ?? 0}/{badges.length}
           </h3>

@@ -1,4 +1,5 @@
 import { MINUTES_PER_DAY } from "@/world/daytime";
+import type { Hadir } from "./hadir";
 
 export type MissionEvent = "delivered" | "parkedProper" | "expressOnTime" | "codCollected" | "quick" | "clean" | "late";
 
@@ -28,6 +29,7 @@ export interface Career {
   expressTimely?: number;
   distance?: Record<string, number>;
   damaged?: boolean;
+  hadir?: Hadir;
 }
 
 export const DAILY_MISSION_COUNT = 3;
