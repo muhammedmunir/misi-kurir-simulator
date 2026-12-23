@@ -46,7 +46,7 @@ function activeBody() {
   return kind === "van" || kind === "lori" ? carBody(kind) : undefined;
 }
 
-/** Titik sisi untuk naik/terturun: kereta/van guna pintu kanan, motor guna sebelah kanan biasa. */
+/** Tempat berdiri di luar pintu kereta, van atau lori. */
 function atDoor(point: { x: number; z: number }) {
   const { heading } = playerMutable.motor;
   const { model } = playerCarFit(useGameStateStore.getState().activeVehicleId);
@@ -59,14 +59,11 @@ function atDoor(point: { x: number; z: number }) {
   return { x: stance.x + Math.sin(heading) * offset, z: stance.z + Math.cos(heading) * offset };
 }
 
-function besideSaddle() {
+/** Di sisi pelana basikal atau motosikal: 1 = kiri (tepi jalan, belah tongkat), -1 = kanan. */
+function besideSaddle(side: 1 | -1) {
   const m = playerMutable.motor;
   const step = dismountPosition(m);
-  return { x: m.x + (step.x - m.x) * 0.26, z: m.z + (step.z - m.z) * 0.26 };
-}
-function sidePoint(): { x: number; z: number } {
-  const motor = playerMutable.motor;
-  return isCar() ? atDoor(carExitPosition(motor, activeBody())) : besideSaddle();
+  return { x: m.x - side * (step.x - m.x) * 0.26, z: m.z - side * (step.z - m.z) * 0.26 };
 }
 
 /** Naik atau turun kenderaan; tidak melakukan apa-apa apabila belum boleh. */
@@ -75,10 +72,7 @@ export function toggleMotor(): void {
   const car = isCar();
   if (s.onFoot) {
     if (!dekatKenderaan()) return;
-    const beside = resolveCircle(sidePoint(), PLAYER_RADIUS, COLLIDERS);
-    const side = new Vector3(beside.x, GROUND_Y, beside.z);
     const start = s.pos.clone();
-    // Jika pemain datang dari sebelah bertentangan, kelilingi hujung badan dahulu.
     const { x, z, heading } = s.motor;
     const cos = Math.cos(heading);
     const sin = Math.sin(heading);
@@ -87,14 +81,23 @@ export function toggleMotor(): void {
     const size = car
       ? trafficCarSize(playerCarFit(useGameStateStore.getState().activeVehicleId).model)
       : { w: 0.51, d: 2 };
+    // Kereta hanya mempunyai pintu pemandu di kanan. Pelana dinaiki dari belah yang paling dekat.
+    const belah = car || lateral < 0 ? -1 : 1;
+    const beside = resolveCircle(
+      car ? atDoor(carExitPosition(s.motor, activeBody())) : besideSaddle(belah),
+      PLAYER_RADIUS,
+      COLLIDERS,
+    );
+    const side = new Vector3(beside.x, GROUND_Y, beside.z);
     const route = [start];
-    if (lateral > -size.w / 2 - 0.1) {
+    // Jika pemain datang dari sebelah bertentangan atau dari hujung, kelilingi badan dahulu.
+    if (lateral * belah < size.w / 2 + 0.1) {
       const width = size.w / 2 + 0.33;
       const end = Math.sign(along || 1) * (size.d / 2 + 0.38);
       const corner = (offset: number) =>
         new Vector3(x + cos * offset + sin * end, GROUND_Y, z - sin * offset + cos * end);
-      if (lateral > 0 && Math.abs(along) < Math.abs(end)) route.push(corner(width));
-      route.push(corner(-width));
+      if (car && lateral > 0 && Math.abs(along) < Math.abs(end)) route.push(corner(width));
+      if (car || Math.abs(along) > size.d / 2) route.push(corner(belah * width));
     }
     route.push(side);
     const metres = route.slice(1).reduce((sum, q, i) => sum + q.distanceTo(route[i]), 0);
@@ -164,8 +167,12 @@ export function toggleMotor(): void {
   }
   s.onFoot = true;
   s.motor.speed = 0;
-  const step = besideSaddle();
-  const safe = resolveCircle(step, PLAYER_RADIUS, COLLIDERS);
+  const [kiri, kanan] = ([1, -1] as const).map((belah) => {
+    const step = besideSaddle(belah);
+    const safe = resolveCircle(step, PLAYER_RADIUS, COLLIDERS);
+    return { ...safe, tolak: Math.hypot(safe.x - step.x, safe.z - step.z) };
+  });
+  const safe = kiri.tolak > 1e-3 && kanan.tolak < kiri.tolak ? kanan : kiri;
   s.pos.set(safe.x, GROUND_Y, safe.z);
   s.vel = stopped;
   s.footSpeed = 0;

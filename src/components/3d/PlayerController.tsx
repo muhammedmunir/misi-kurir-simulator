@@ -18,6 +18,7 @@ import { Bicycle } from "./Bicycle";
 import { CharacterGLB } from "./CharacterGLB";
 import { PlayerCar } from "./PlayerCar";
 import { ScooterGLB } from "./ScooterGLB";
+import { trafficCarSize } from "./car-models";
 import { useCharacterSet } from "./character-style";
 import { cabin } from "./driving";
 import { BULK_BOX_SIZE, LUBANG_PUKAL, TIMBUNAN } from "./parcel-pose";
@@ -29,7 +30,7 @@ import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
 import { walkingGesture } from "./player/gesture";
 import { bindKeyboard } from "./player/input";
 import { performInteract, readActionButton } from "./player/interact";
-import { ScooterLights } from "./player/lights";
+import { HeadLights } from "./player/lights";
 import { poseParcel, resetParcel } from "./player/parcel-pose";
 import { pickRiderClip, poseRider, resetIK, setWalkingRoot } from "./player/rider-pose";
 import { playerMutable } from "./player/state";
@@ -267,15 +268,19 @@ export function PlayerController() {
             <Suspense fallback={null}>
               {/* Bina semula bahan agar shader pintu merujuk engsel dan tempat duduk model aktif. */}
               <PlayerCar key={activeId} />
+              {scooterLightsOn && <HeadLights kereta depan={trafficCarSize(playerCarFit(activeId).model).d / 2} />}
             </Suspense>
           ) : bicycle ? (
-            <Bicycle mini={characterSet === "mini"} />
+            <>
+              <Bicycle mini={characterSet === "mini"} />
+              {scooterLightsOn && <HeadLights />}
+            </>
           ) : (
             <>
               <Suspense fallback={null}>
                 <ScooterGLB />
               </Suspense>
-              {scooterLightsOn && <ScooterLights />}
+              {scooterLightsOn && <HeadLights />}
             </>
           )}
           {/* Penunggang (postur duduk), disorok bila berjalan kaki. */}

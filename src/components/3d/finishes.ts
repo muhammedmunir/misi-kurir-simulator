@@ -8,9 +8,8 @@ import {
   type MeshStandardMaterial,
   RepeatWrapping,
 } from "three";
-import { RUPA_BAHARU } from "./rupa";
 
-/** Lepaan rawak berulang; corak sinus lama menjadi belang di bawah cahaya realistik. */
+/** Lepaan rawak berulang; corak yang teratur menjadi belang pada dinding yang dilihat dekat. */
 function roughcast(size: number) {
   const at = (x: number, y: number, cells: number) => {
     const n = Math.sin((x % cells) * 127.1 + (y % cells) * 311.7 + cells) * 43758.5453;
@@ -37,10 +36,7 @@ function roughcast(size: number) {
 function plasterMap() {
   const size = 64;
   const bytes = new Uint8Array(size * size * 4);
-  const height = RUPA_BAHARU
-    ? roughcast(size)
-    : (x: number, y: number) =>
-        Math.sin((x * Math.PI) / 4 + (y * Math.PI) / 2) + 0.6 * Math.cos((y * Math.PI) / 8 - (x * Math.PI * 5) / 8);
+  const height = roughcast(size);
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const u = (height(x - 1, y) - height(x + 1, y)) * 0.085;
