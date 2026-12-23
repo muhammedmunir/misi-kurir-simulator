@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type Aabb, cameraObstacles, clampCamera, containing, occluders } from "./camera-collision";
+import { type Aabb, cameraObstacles, clampCamera, containing, occluders, vehicleCamera } from "./camera-collision";
 import { destinationHouses } from "./kenney-building-model";
 
 const eye = { x: 0, y: 1, z: 0 };
@@ -55,4 +55,23 @@ describe("containing — kamera di dalam bangunan", () => {
     expect(containing({ x: 2, y: 1, z: 2 }, [b, { ...b, minX: 10, maxX: 12 }])).toEqual([0]);
     expect(containing({ x: 2, y: 5, z: 2 }, [b])).toEqual([]);
   });
+});
+
+it("kamera pejalan kaki mengelilingi van sendiri pada sebarang arah", () => {
+  const size = { w: 1.9, h: 1.95, d: 4.8 };
+  for (const heading of [0, 0.7, Math.PI / 2, Math.PI]) {
+    const at = { x: 5, z: -3, heading };
+    const kanan = { x: Math.cos(heading), z: -Math.sin(heading) };
+    const eye = { x: at.x + kanan.x * 1.6, y: 1, z: at.z + kanan.z * 1.6 };
+    const desired = { x: eye.x - kanan.x * 4.7, y: 2.1, z: eye.z - kanan.z * 4.7 };
+    const cam = vehicleCamera(eye, desired, at, size);
+    const dx = cam.x - at.x;
+    const dz = cam.z - at.z;
+    const sisi = Math.abs(dx * Math.cos(heading) - dz * Math.sin(heading));
+    const panjang = Math.abs(dx * Math.sin(heading) + dz * Math.cos(heading));
+    expect(sisi > size.w / 2 || panjang > size.d / 2).toBe(true);
+    expect(Math.hypot(cam.x - eye.x, cam.z - eye.z)).toBeCloseTo(4.7, 5);
+    const jauh = { x: eye.x + kanan.x * 4.7, y: 2.1, z: eye.z + kanan.z * 4.7 };
+    expect(vehicleCamera(eye, jauh, at, size)).toBe(jauh);
+  }
 });

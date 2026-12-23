@@ -196,7 +196,7 @@ export function failHandover(session: DeliverySession, now: number): DeliverySes
     ...session,
     cargo,
     handover: null,
-    interactionMessage: message,
+    interactionMessage: `${message}. Simpan semula dalam motor`,
     interactionMessageTime: now,
   };
 

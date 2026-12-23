@@ -1,4 +1,3 @@
-import { findNearbyInteractable } from "@/lib/delivery-utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
@@ -7,30 +6,13 @@ import { RUPA_BAHARU } from "./rupa";
 
 export function InteractionPrompt() {
   const groupRef = useRef<Group>(null);
-  const currentZoneIdRef = useRef<string | null>(null);
 
   useFrame(() => {
     if (!groupRef.current) return;
 
-    const playerPos = useDeliveryStore.getState().playerPos;
-    if (!playerPos) {
-      groupRef.current.visible = false;
-      currentZoneIdRef.current = null;
-      return;
-    }
-
-    const zones = useDeliveryStore.getState().zones;
-    const zone = findNearbyInteractable(playerPos, zones);
-    useDeliveryStore.getState().setNearbyZone(zone);
-
-    if (!zone) {
-      groupRef.current.visible = false;
-      currentZoneIdRef.current = null;
-      return;
-    }
-
-    groupRef.current.visible = true;
-    currentZoneIdRef.current = zone.id;
+    const zone = useDeliveryStore.getState().session.nearbyZone;
+    groupRef.current.visible = !!zone;
+    if (!zone) return;
 
     groupRef.current.position.x = zone.position.x;
     groupRef.current.position.y = 6;

@@ -68,7 +68,9 @@ export function ChargePanel() {
         </div>
         <p className="wh-panel__note">
           {full
-            ? "Penuh"
+            ? belum > 0
+              ? "Bateri sedang ditukar"
+              : "Penuh"
             : swap
               ? `Tukar bateri hingga penuh · ${formatRinggit(cost)} · serta-merta`
               : `${seconds} s hingga penuh · ${formatRinggit(cost)}`}
@@ -85,7 +87,7 @@ export function ChargePanel() {
           else useCharging.setState({ charging: true });
         }}
       >
-        {swap ? `Tukar bateri · ${formatRinggit(cost)}` : charging ? "Berhenti" : "Mula cas"}
+        {swap ? `Tukar bateri · ${full ? "penuh" : formatRinggit(cost)}` : charging ? "Berhenti" : "Mula cas"}
       </button>
     </section>
   );

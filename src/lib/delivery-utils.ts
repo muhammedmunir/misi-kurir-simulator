@@ -3,16 +3,18 @@ import { isInRect } from "@/vehicles/motor-state";
 
 const INTERACT_RADIUS = 4;
 
+/** `dok`: petak parkir industri turut dikira sebagai alamat (pemandu dan kerja palet, bukan kurier yang membawa parsel). */
 export function findNearbyInteractable(
   playerPos: { x: number; z: number },
   zones: DeliveryZone[],
+  dok = true,
 ): DeliveryZone | null {
   let closest: DeliveryZone | null = null;
   let closestDist = INTERACT_RADIUS;
 
   for (const zone of zones) {
     if (!zone.interactable) continue;
-    if (zone.areaCode === "industri" && zone.parking && isInRect(playerPos, zone.parking)) return zone;
+    if (dok && zone.areaCode === "industri" && zone.parking && isInRect(playerPos, zone.parking)) return zone;
     const dx = playerPos.x - zone.position.x;
     const dz = playerPos.z - zone.position.z;
     const dist = Math.sqrt(dx * dx + dz * dz);

@@ -145,14 +145,17 @@ const halus = (a: number, b: number, v: number) => {
 };
 const bungkus = (m: number) => ((m % 1440) + 1440) % 1440;
 
-/** Arah ke sumber cahaya utama (unit). Matahari terbit di +x, tinggi di tengah hari, terbenam di −x. */
+/**
+ * Arah ke sumber cahaya utama (unit). Matahari terbit di +x, tinggi di tengah hari, terbenam di −x.
+ * Pagi ia condong ke −z, menerangi pintu gudang; dari tengah hari ke +z, menerangi muka semua alamat.
+ */
 export function arahCahaya(minit: number): [number, number, number] {
   const m = bungkus(minit);
   const malam = m < FAJAR || m > SENJA;
   const t = ((m - 415) / (1145 - 415)) * Math.PI;
   const v: [number, number, number] = malam
     ? [0.46, 0.62, 0.5]
-    : [Math.cos(t), Math.max(0.055, Math.sin(t) * 1.15), -0.42];
+    : [Math.cos(t), Math.max(0.055, Math.sin(t) * 1.15), -0.42 + 0.92 * halus(525, 690, m)];
   const p = Math.hypot(...v);
   return [v[0] / p, v[1] / p, v[2] / p];
 }

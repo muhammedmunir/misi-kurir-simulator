@@ -122,6 +122,8 @@ describe("FuelPanel", () => {
     expect(before - money()).toBeCloseTo(2.05, 2);
     // Tangki penuh: semua butang nyahaktif.
     for (const pattern of [/^Isi RM10/, /^Isi RM20/, /^Isi minyak ·/]) expect(button(pattern)?.disabled).toBe(true);
+    expect(container.querySelectorAll(".wh-fuel__reason")).toHaveLength(1);
+    expect(container.textContent).not.toContain("RM0.00");
   });
 
   it("fokus berpindah ke Tutup, dan klik Tutup menutup panel", () => {

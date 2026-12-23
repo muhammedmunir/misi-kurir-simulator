@@ -152,6 +152,35 @@ export function lotCamera(eye: P3, desired: P3, lots: readonly Aabb[]): P3 {
   return desired;
 }
 
+/** Pusingkan orbit supaya kamera pejalan kaki tidak masuk ke dalam badan kenderaannya sendiri atau kabinet stesen. */
+export function vehicleCamera(
+  eye: P3,
+  desired: P3,
+  at: { x: number; z: number; heading: number },
+  size: { w: number; h: number; d: number },
+  ruang = 0.45,
+): P3 {
+  const sin = Math.sin(at.heading);
+  const cos = Math.cos(at.heading);
+  const masuk = (p: P3): P3 => {
+    const x = p.x - at.x;
+    const z = p.z - at.z;
+    return { x: x * cos - z * sin, y: p.y, z: x * sin + z * cos };
+  };
+  const mata = masuk(eye);
+  const jarak = Math.max(Math.abs(mata.x) - size.w / 2, Math.abs(mata.z) - size.d / 2);
+  if (jarak <= 0 || jarak > 12) return desired;
+  // Kelegaan mengecil apabila kurier berdiri rapat, supaya matanya sentiasa di luar kotak.
+  const lega = Math.min(ruang, jarak * 0.9);
+  const x = size.w / 2 + lega;
+  const z = size.d / 2 + lega;
+  const asal = masuk(desired);
+  const kotak = { minX: -x, maxX: x, minY: 0, maxY: size.h + 0.35, minZ: -z, maxZ: z };
+  const cam = lotCamera(mata, asal, [kotak]);
+  if (cam === asal) return desired;
+  return { x: at.x + cam.x * cos + cam.z * sin, y: cam.y, z: at.z - cam.x * sin + cam.z * cos };
+}
+
 /** Indeks kotak yang mengandungi titik `p` (kamera di dalam bangunan). */
 export function containing(p: P3, boxes: readonly Aabb[]): number[] {
   const out: number[] = [];

@@ -96,3 +96,11 @@ it("menilai lebar dan panjang lori apabila pusatnya masih di dalam dok", () => {
   expect(checkParking(motorAt(200, -102), dock, body)).toEqual({ zoneId: "kilang", proper: false });
   expect(checkParking(motorAt(200, -102, Math.PI / 2), dock, body)).toEqual({ zoneId: "kilang", proper: true });
 });
+
+it("lori boleh dinaiki dari tepi ekornya, tetapi tidak dari jauh", () => {
+  const lori = { width: 2.3, length: 6.6 };
+  const motor = { x: 10, z: 5, heading: Math.PI / 2, speed: 0 };
+  expect(canMount({ x: 7.2, z: 7.2 }, motor)).toBe(false);
+  expect(canMount({ x: 7.2, z: 7.2 }, motor, lori)).toBe(true);
+  expect(canMount({ x: 7.2, z: 8.3 }, motor, lori)).toBe(false);
+});

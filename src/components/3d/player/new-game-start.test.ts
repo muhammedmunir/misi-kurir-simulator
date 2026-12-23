@@ -16,12 +16,13 @@ describe("titik mula solo", () => {
     }
   });
 
-  it("pemain dan basikal bebas halangan, menghadap hadapan dan cukup dekat untuk naik", () => {
+  it("pemain dan basikal bebas halangan, kenderaan menghadap jalan dan cukup dekat untuk naik", () => {
     const colliders = worldColliders();
     expect(resolveCircle(SOLO_START.pos, PLAYER_RADIUS, colliders).hit).toBe(false);
     expect(resolveCircle(SOLO_START.motor, MOTOR_RADIUS, colliders).hit).toBe(false);
     expect(canMount(SOLO_START.pos, { ...SOLO_START.motor, speed: 0 })).toBe(true);
     expect(SOLO_START.onFoot).toBe(true);
-    expect(SOLO_START.motor.heading).toBe(0);
+    expect(SOLO_START.motor.heading).toBe(Math.PI);
+    expect(SOLO_START.pandang).toBe(0);
   });
 });

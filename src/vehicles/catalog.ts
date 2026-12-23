@@ -178,6 +178,21 @@ export function modelOf(id: string): VehicleModel | undefined {
   return VEHICLE_CATALOG.find((model) => model.id === id);
 }
 
+export type NamaKenderaan = "basikal" | "motor" | "kereta" | "van" | "lori";
+
+/** Kata yang dilihat pemain untuk kenderaannya. */
+export function namaKenderaan(id = ""): NamaKenderaan {
+  const model = modelOf(id);
+  if (model?.kind === "kereta" || model?.kind === "van" || model?.kind === "lori") return model.kind;
+  return model?.energy === "manusia" ? "basikal" : "motor";
+}
+
+/** Stor menulis "motor" untuk semua kenderaan; "Motor" di tengah ayat ialah nama tempat dan dikekalkan. */
+export function sebutKenderaan(teks: string, id?: string): string {
+  const nama = namaKenderaan(id);
+  return teks.replace(/\bmotor\b/, nama).replace(/^Motor\b/, nama[0].toUpperCase() + nama.slice(1));
+}
+
 /**
  * Kenderaan "serupa kereta" (Pelan 042): casis beroda empat tanpa condong,
  * masuk/keluar pintu pemandu, kamera kereta. Van berkelakuan seperti kereta

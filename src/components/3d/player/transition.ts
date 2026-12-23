@@ -1,17 +1,9 @@
-/**
- * Naik dan turun motor (Pelan 039).
- *
- * Semasa peralihan, kamera bergerak dari kedudukan lama ke tempat duduk (atau
- * sebaliknya) dan pose penunggang dicampurkan dengan pose berjalan. Modul ini
- * memiliki `transition`, `seatBlend` dan `transitionHeading` dalam keadaan
- * pemain, serta `toggleMotor` sebagai satu-satunya tempat naik/turun berlaku.
- */
 import { PARKING_BOXES } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { carBody, carExitPosition, carExitPositionLeft } from "@/vehicles/car";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
-import { canDismount, canMount, checkParking, dismountPosition } from "@/vehicles/motor-state";
+import { canDismount, checkParking, dismountPosition } from "@/vehicles/motor-state";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { Vector3 } from "three";
 import { trafficCarSize } from "../car-models";
@@ -21,12 +13,23 @@ import { playerCarFit } from "../player-car-fit";
 import { PLAYER_RADIUS, angleDelta, resolveCircle } from "../world-collision";
 import { COLLIDERS } from "./colliders";
 import { GROUND_Y, MOTOR_Y } from "./constants";
+/**
+ * Naik dan turun motor (Pelan 039).
+ *
+ * Semasa peralihan, kamera bergerak dari kedudukan lama ke tempat duduk (atau
+ * sebaliknya) dan pose penunggang dicampurkan dengan pose berjalan. Modul ini
+ * memiliki `transition`, `seatBlend` dan `transitionHeading` dalam keadaan
+ * pemain, serta `toggleMotor` sebagai satu-satunya tempat naik/turun berlaku.
+ */
+import { dekatKenderaan } from "./dekat-kenderaan";
 import { clearSprintInput } from "./input";
 import { playerMutable, stopped } from "./state";
 import { flushVehicleDistance } from "./vehicle";
 
-/** Kadar kamera menyusul ke sisi motor semasa naik (m/s). */
+/** Kadar menyusul ke sisi kenderaan semasa naik (m/s): berjalan jika dekat, berlari anak jika perlu mengelilingi badan. */
 const APPROACH_SPEED = 1.46;
+const JOG_SPEED = { motor: 2.5, car: 3.4 };
+const JOG_FROM = 1.8;
 const TRUCK_PARKING_BOXES = [
   ...PARKING_BOXES,
   ...INDUSTRIAL_ZONES.flatMap(({ id, parking }) => (parking ? [{ zoneId: id, box: parking }] : [])),
@@ -71,7 +74,7 @@ export function toggleMotor(): void {
   const s = playerMutable;
   const car = isCar();
   if (s.onFoot) {
-    if (!canMount(s.pos, s.motor)) return;
+    if (!dekatKenderaan()) return;
     const beside = resolveCircle(sidePoint(), PLAYER_RADIUS, COLLIDERS);
     const side = new Vector3(beside.x, GROUND_Y, beside.z);
     const start = s.pos.clone();
@@ -94,7 +97,8 @@ export function toggleMotor(): void {
       route.push(corner(-width));
     }
     route.push(side);
-    const approachTime = route.slice(1).reduce((sum, q, i) => sum + q.distanceTo(route[i]), 0) / APPROACH_SPEED;
+    const metres = route.slice(1).reduce((sum, q, i) => sum + q.distanceTo(route[i]), 0);
+    const approachSpeed = metres > JOG_FROM ? JOG_SPEED[car ? "car" : "motor"] : APPROACH_SPEED;
     s.onFoot = false;
     clearSprintInput();
     s.motor.speed = 0;
@@ -106,7 +110,8 @@ export function toggleMotor(): void {
       start,
       side,
       end: s.pos.clone(),
-      approachTime,
+      approachTime: metres / approachSpeed,
+      approachSpeed,
       route,
     };
     s.transitionPosition.copy(start);
@@ -212,10 +217,11 @@ export function stepTransition(dt: number): TransitionFrame {
   active.elapsed += dt;
   const approachTime = mounting ? active.approachTime : 0;
   const approaching = active.elapsed < approachTime;
+  const approachSpeed = (mounting && active.approachSpeed) || APPROACH_SPEED;
   const progress = motorTransitionProgress(active.elapsed - approachTime, duration);
   if (mounting && approaching) {
     const route = active.route ?? [active.start, active.side];
-    let metres = active.elapsed * APPROACH_SPEED;
+    let metres = active.elapsed * approachSpeed;
     let i = 1;
     while (i < route.length - 1 && metres >= route[i - 1].distanceTo(route[i])) {
       metres -= route[i - 1].distanceTo(route[i]);
@@ -245,6 +251,6 @@ export function stepTransition(dt: number): TransitionFrame {
     s.seatBlend = mounting ? progress : 1 - progress;
   }
   s.lastThrottle = 0;
-  s.footSpeed = approaching ? APPROACH_SPEED : 0;
+  s.footSpeed = approaching ? approachSpeed : 0;
   return { approaching, progress };
 }

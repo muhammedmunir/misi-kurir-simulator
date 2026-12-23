@@ -46,7 +46,7 @@ function bahanDaun(
         transformed.y += sin(masa * 2.3 + f * 2.0) * kuat * 0.5;
         vPudar = smoothstep(${(jarak - 9).toFixed(1)}, ${jarak.toFixed(1)}, distance(instanceMatrix[3].xz, cameraPosition.xz) / dekatPokok); }`,
       atas: `${HERET} ${JALUR_GLSL}`,
-      warna: `if (vPudar > dit(gl_FragCoord.xy) || length(vViewPosition) < 0.7 + dit(gl_FragCoord.yx) * 1.6) discard;
+      warna: `if (vPudar > dit(gl_FragCoord.xy) || length(vViewPosition) < 1.1 + dit(gl_FragCoord.yx) * 1.9) discard;
         float dv = fbm(vW.xz * 0.9 + vW.y); diffuseColor.rgb *= mix(vec3(0.62, 0.72, 0.55), vec3(1.25, 1.16, 0.85), dv);`,
       normal: "normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.35));",
       pancar: `${tembus("vec3(1.5, 1.25, 0.5)", "1.0")} ${PANCAR_LAMPU}`,
@@ -61,7 +61,7 @@ function bahanBatang(map: THREE.Texture | null, normalMap: THREE.Texture | null,
     bucuAtas: HERET,
     bucu: `vPudar = smoothstep(${(jarak - 9).toFixed(1)}, ${jarak.toFixed(1)}, distance(instanceMatrix[3].xz, cameraPosition.xz) / dekatPokok);`,
     atas: `${HERET} ${JALUR_GLSL}`,
-    warna: `if (vPudar > dit(gl_FragCoord.xy)) discard;
+    warna: `if (vPudar > dit(gl_FragCoord.xy) || length(vViewPosition) < 1.1 + dit(gl_FragCoord.yx) * 1.9) discard;
       diffuseColor.rgb *= mix(0.65, 1.25, fbm(vW.xz * 3.0 + vW.y * 2.0));
       ${map ? "" : "{ float gl = fract(vW.y * 6.2 + fbm(vW.xz * 5.0 + vW.y) * 0.7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.175, 0.145) * mix(0.6, 1.3, bunyi(vec2(vW.x + vW.z, vW.y) * 14.0)), 0.75) * mix(0.42, 1.08, smoothstep(0.0, 0.3, gl)); }"}
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.1, 0.14, 0.05), smoothstep(0.5, 0.75, fbm(vW.xz * 2.0 + vW.y * 1.4)) * 0.55 * smoothstep(5.0, 0.5, vW.y));`,

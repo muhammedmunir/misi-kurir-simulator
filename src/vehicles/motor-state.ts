@@ -30,8 +30,23 @@ export function distanceTo(a: { x: number; z: number }, b: { x: number; z: numbe
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
-export function canMount(player: { x: number; z: number }, motor: MotorState): boolean {
-  return distanceTo(player, motor) <= MOUNT_DISTANCE;
+/** Capaian dari sisi badan kenderaan panjang: berdiri di tepi ekor lori tetap boleh naik. */
+const BODY_REACH = 1.5;
+
+export function canMount(
+  player: { x: number; z: number },
+  motor: MotorState,
+  body?: { width: number; length: number },
+): boolean {
+  if (distanceTo(player, motor) <= MOUNT_DISTANCE) return true;
+  if (!body) return false;
+  const dx = player.x - motor.x;
+  const dz = player.z - motor.z;
+  const sin = Math.sin(motor.heading);
+  const cos = Math.cos(motor.heading);
+  const side = Math.max(0, Math.abs(dx * cos - dz * sin) - body.width / 2);
+  const along = Math.max(0, Math.abs(dx * sin + dz * cos) - body.length / 2);
+  return Math.hypot(side, along) <= BODY_REACH;
 }
 
 /** Where the rider stands after getting off: beside the motor, on its right. */

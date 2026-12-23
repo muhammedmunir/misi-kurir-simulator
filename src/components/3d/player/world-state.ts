@@ -1,6 +1,5 @@
 import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
-import { canMount } from "@/vehicles/motor-state";
 import { isIndustrialPosition } from "@/world/industrial";
 import { MathUtils } from "three";
 /**
@@ -13,6 +12,7 @@ import { MathUtils } from "three";
 import { MOTOR_TRANSITION_S } from "../motor-transition";
 import { ROAD_WIDTH, WORLD_RING } from "../road-tiles";
 import { GROUND_Y, MOTOR_START, MOTOR_Y } from "./constants";
+import { dekatKenderaan } from "./dekat-kenderaan";
 import { clearSprintInput } from "./input";
 import { FULL_STAMINA, playerMutable, stopped } from "./state";
 
@@ -20,6 +20,8 @@ export interface WorldState {
   pos: { x: number; z: number };
   onFoot: boolean;
   motor: { x: number; z: number; heading: number };
+  /** Arah kamera semasa berjalan; tanpanya sama dengan arah kenderaan. */
+  pandang?: number;
 }
 
 /** Parkir kenderaan aktif di gudang: kedudukan asal, tanpa stereng atau condong. */
@@ -55,7 +57,7 @@ export function restoreWorld(w: WorldState): void {
   s.motor.speed = 0;
   s.motorSteer = 0;
   s.motorLean = 0;
-  s.viewYaw = w.motor.heading;
+  s.viewYaw = w.pandang ?? w.motor.heading;
   s.vel = stopped;
   s.footSpeed = 0;
   s.stamina = FULL_STAMINA;
@@ -104,5 +106,5 @@ export const playerState = {
   },
   getCameraPosition: () => (playerMutable.transition ? playerMutable.transitionPosition : playerMutable.pos),
   getCameraSeatBlend: () => (playerMutable.transition ? playerMutable.seatBlend : Number(!playerMutable.onFoot)),
-  isNearMotor: () => playerMutable.onFoot && canMount(playerMutable.pos, playerMutable.motor),
+  isNearMotor: () => playerMutable.onFoot && dekatKenderaan(),
 };

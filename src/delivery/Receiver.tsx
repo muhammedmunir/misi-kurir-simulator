@@ -198,6 +198,7 @@ export function useReceivers(reactionMs = 3100) {
         id: z.id,
         x: z.position.x,
         z: z.position.z - 1.5,
+        model: MODELS.l,
       })),
     [],
   );
@@ -252,7 +253,17 @@ export function useReceivers(reactionMs = 3100) {
       reaction: spot.id === reaction?.zone ? reaction.kind : undefined,
     }));
   const workers = workerSpots.filter((s) => workersShown.includes(s.id) && preview?.zone.id !== s.id);
-  return { residents, workers };
+  // Pekerja kekal sehingga kotak terakhir dibawa masuk, walaupun tiada lagi kotak untuk alamat itu.
+  const penyambut = workerSpots
+    .filter((s) => preview?.zone.id !== s.id && (workersShown.includes(s.id) || reaction?.zone === s.id))
+    .map((spot) => ({
+      spot,
+      active: handoverZone === spot.id,
+      receive: handoverZone === spot.id,
+      cash: false,
+      reaction: spot.id === reaction?.zone ? reaction.kind : undefined,
+    }));
+  return { residents, workers, penyambut };
 }
 
 export function Receiver() {

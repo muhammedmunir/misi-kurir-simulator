@@ -11,6 +11,16 @@ import { useSediaShader } from "./sedia-shader";
 
 const { center, width, depth } = WAREHOUSE;
 const JAUH_ISI = 70;
+const RUANG = 1.3;
+type Kotak = { minX: number; maxX: number; minY: number; maxY: number; minZ: number; maxZ: number };
+const lapang = (k: Kotak): Kotak => ({
+  minX: k.minX - RUANG,
+  maxX: k.maxX + RUANG,
+  minY: k.minY,
+  maxY: k.maxY + RUANG,
+  minZ: k.minZ - RUANG,
+  maxZ: k.maxZ + RUANG,
+});
 
 /** Gudang rupa baharu: dinding di antara kamera dan pemain memudar satu demi satu, seperti rupa asas. */
 export default function GudangBaharu() {
@@ -70,13 +80,21 @@ export default function GudangBaharu() {
     // Kamera di dalam sedangkan pemain di belakang gudang: seluruh gudang disorok, seperti bangunan lain.
     const terkurung = diDalam && (Math.abs(mata.x) > width / 2 || Math.abs(mata.z) > depth / 2);
     const jauh = Math.hypot(cam.x, cam.z) > JAUH_ISI;
+    // Kamera pemandu: gelendong pintu dan paip yang hampir menyentuh kanta disorok, bukan dilukis sebesar skrin.
+    const tinggi = cam.y > 3.2;
+    const dekatBumbung = tinggi && cam.y < 8 && Math.abs(cam.x) < width / 2 + 2 && Math.abs(cam.z) < depth / 2 + 4;
     for (const { nama, mesh, keadaan, kotak } of a.bahagian) {
       if (nama === "isi") {
         mesh.visible = !jauh && !terkurung;
         continue;
       }
+      if (nama === "kekuda" || (nama === "pintu" && dekatBumbung)) {
+        mesh.visible = !jauh && !terkurung && !dekatBumbung;
+        continue;
+      }
       const bumbung = nama === "bumbung";
-      mesh.visible = !terkurung && (bumbung ? !diDalam : containing(cam, [kotak]).length === 0);
+      mesh.visible =
+        !terkurung && (bumbung ? !diDalam : containing(cam, [tinggi ? lapang(kotak) : kotak]).length === 0);
       const pudar = a.sedia.pudar && occluders(mata, cam, [kotak]).length ? 1 : 0;
       if (keadaan.getX(0) === pudar) continue;
       keadaan.setX(0, pudar);

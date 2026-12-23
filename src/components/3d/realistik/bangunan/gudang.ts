@@ -235,6 +235,12 @@ function isi(b: Pembina) {
           [-0.75 + j * 0.5, 1.82 + i * 0.16, D / 2 - T - 0.09],
           j ? "#d9d6c4" : KUNING,
         );
+  });
+}
+
+/** Kekuda dan lampu siling: disorok bersama bumbung apabila kamera tinggi berada di dalam. */
+function kekuda(b: Pembina) {
+  b.berlampu(() => {
     for (const x of [-5, 0, 5])
       for (const zz of [-3.6, 1.2]) {
         b.kotak("besi", [1.7, 0.08, 0.24], [x, 4.32, zz], "#d9dcd8");
@@ -268,6 +274,7 @@ export function binaGudang() {
     hadapanKanan: bina((b) => b.dalam(sayapX, 0, -D / 2 - T / 2, Math.PI, () => sayap(b, -1))),
     pintu: bina((b) => b.dalam(0, 0, -D / 2, Math.PI, () => pintuUtama(b))),
     bumbung: bina(bumbung),
+    kekuda: bina(kekuda),
     isi: bina(isi),
   };
 }

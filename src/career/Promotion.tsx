@@ -1,3 +1,4 @@
+import { fullMode } from "@/dev/full-mode";
 import { useGameStateStore } from "@/store/gamestate";
 import { useEffect, useState } from "react";
 import { grades, nextStep, rank } from "./ranks";
@@ -6,7 +7,7 @@ export function Promotion() {
   useEffect(() => {
     let timer: number;
     const off = useGameStateStore.subscribe(({ player }, prev) => {
-      if (!player || player.id !== prev.player?.id || rank(player) <= rank(prev.player)) return;
+      if (!player || fullMode || player.id !== prev.player?.id || rank(player) <= rank(prev.player)) return;
       const grade = grades[rank(player)];
       setMessage(`Naik pangkat · ${grade.name}\nBayaran asas +${grade.bonus}%\n${nextStep(player)}`);
       window.clearTimeout(timer);

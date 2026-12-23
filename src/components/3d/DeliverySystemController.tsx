@@ -1,31 +1,19 @@
+import { isPallet } from "@/delivery/pallet";
+import { pendingCargo } from "@/lib/delivery-system";
 import { findNearbyInteractable } from "@/lib/delivery-utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
+import { playerState } from "./PlayerController";
 
 export function DeliverySystemController() {
-  const prevNearbyIdRef = useRef<string | null>(null);
-
   useFrame(() => {
-    const now = Date.now();
-
     // tick() — auto-reset, message clear
-    useDeliveryStore.getState().tick(now);
+    useDeliveryStore.getState().tick(Date.now());
 
-    const playerPos = useDeliveryStore.getState().playerPos;
+    const { playerPos, zones, session, setNearbyZone } = useDeliveryStore.getState();
     if (!playerPos) return;
-
-    const zones = useDeliveryStore.getState().zones;
-    const nearby = findNearbyInteractable(playerPos, zones);
-
-    // Set nearby zone
-    useDeliveryStore.getState().setNearbyZone(nearby);
-
-    // Update UI with zone info when zone changes
-    const nearbyId = nearby?.id ?? null;
-    if (nearbyId !== prevNearbyIdRef.current) {
-      prevNearbyIdRef.current = nearbyId;
-    }
+    const dok = !playerState.isOnFoot() || pendingCargo(session).some(isPallet);
+    setNearbyZone(findNearbyInteractable(playerPos, zones, dok));
   });
 
   return null;

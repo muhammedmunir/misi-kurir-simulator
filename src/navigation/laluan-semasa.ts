@@ -16,6 +16,8 @@ type Sasaran = { name: string; position: Titik; parking?: Titik; type?: string }
 const PELATARAN = { x: WAREHOUSE.center.x, z: WAREHOUSE.center.z - WAREHOUSE.depth / 2 - 5 };
 /** Lebih dekat daripada ini, anak panah terus lebih berguna daripada laluan jalan. */
 const DEKAT = 24;
+/** Pemandu mengekalkan laluan selagi masih ada selekoh, supaya papan arah tidak menyuruh memotong halaman. */
+const DEKAT_PANDU = 11;
 
 export function sasaranNav(): Sasaran | null {
   const { session } = useDeliveryStore.getState();
@@ -36,11 +38,13 @@ let ingat: { dari: Titik; ke: Titik; titik: Titik[] } | undefined;
 export function laluanSemasa(sasaran = sasaranNav()): Titik[] {
   if (!sasaran) return [];
   const p = playerState.getPosition();
-  if (Math.hypot(sasaran.position.x - p.x, sasaran.position.z - p.z) < DEKAT) return [];
+  const jarak = Math.hypot(sasaran.position.x - p.x, sasaran.position.z - p.z);
   const ke = pintuMasuk(sasaran);
+  if (jarak < DEKAT && (playerState.isOnFoot() || jarak < DEKAT_PANDU)) return [];
   if (!ingat || ingat.ke.x !== ke.x || ingat.ke.z !== ke.z || Math.hypot(ingat.dari.x - p.x, ingat.dari.z - p.z) > 3) {
     const dari = { x: p.x, z: p.z };
     ingat = { dari, ke, titik: cariLaluan(dari, ke) };
   }
-  return ingat.titik;
+  // Selekoh terakhir sudah dilepasi: jalan lurus ke kotak parkir.
+  return jarak < DEKAT && ingat.titik.length <= 2 ? [] : ingat.titik;
 }

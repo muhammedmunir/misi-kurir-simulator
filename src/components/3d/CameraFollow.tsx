@@ -8,21 +8,28 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./PlayerController";
-import { cameraObstacles, containing, lotCamera, occluders } from "./camera-collision";
+import { cameraObstacles, containing, lotCamera, occluders, vehicleCamera } from "./camera-collision";
 import { followFraming, handoverAim, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { bindCameraOrbit, cameraOrbit, orbitCamera, stepCameraOrbit } from "./camera-orbit";
 import { getCameraOverride } from "./camera-override";
+import { trafficCarSize } from "./car-models";
 import { useCharacterSet } from "./character-style";
 import { campurPentas, kameraPentas } from "./kamera-pentas";
+import { playerCarFit } from "./player-car-fit";
 import { playerMutable } from "./player/state";
 import { RUPA_BAHARU } from "./rupa";
+import { kabinetTukar } from "./station-colliders";
 
 /** Berjalan kaki: rendah dan dekat supaya watak dan jalan memenuhi skrin, bukan rumput (Pelan R2). */
 const CAMERA_HEIGHT_FOOT = 2.3;
 const CAMERA_DISTANCE_FOOT = 4.7;
 const OBSTACLES = cameraObstacles();
 const LOTS = cameraObstacles("lots");
+const KABINET = kabinetTukar().map((b) => ({
+  at: { x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2, heading: 0 },
+  size: { w: b.maxX - b.minX, h: b.maxY, d: b.maxZ - b.minZ },
+}));
 const CAMERA_HEIGHT_MOTOR = 3.7;
 const CAMERA_DISTANCE = 8;
 const CAMERA_LERP = 6;
@@ -238,7 +245,7 @@ export function CameraFollow() {
     const dx = desired.x - eye.x;
     const dz = desired.z - eye.z;
     const angle = orbit.current * Math.exp(-dt * 7);
-    const cam = lotCamera(
+    let cam = lotCamera(
       eye,
       {
         x: eye.x + dx * Math.cos(angle) - dz * Math.sin(angle),
@@ -247,6 +254,14 @@ export function CameraFollow() {
       },
       LOTS,
     );
+    if (isOnFoot) for (const k of KABINET) cam = vehicleCamera(eye, cam, k.at, k.size, 1.2);
+    if (isOnFoot && !transition && isCarLike(activeKind))
+      cam = vehicleCamera(
+        eye,
+        cam,
+        m,
+        trafficCarSize(playerCarFit(useGameStateStore.getState().activeVehicleId).model),
+      );
     orbit.current = Math.atan2(
       dx * (cam.z - eye.z) - dz * (cam.x - eye.x),
       dx * (cam.x - eye.x) + dz * (cam.z - eye.z),

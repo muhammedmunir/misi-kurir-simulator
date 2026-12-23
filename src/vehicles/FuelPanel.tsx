@@ -11,8 +11,10 @@ import { useIsian } from "./isian";
 const QUICK_AMOUNTS = [10, 20] as const;
 
 function denyReason(quote: FuelQuote, fullCost: number, capacity: number, fuel: number, choice: FuelChoice) {
-  if (quote.allowed) return null;
-  if (fuel >= capacity || (choice !== "penuh" && fullCost <= choice)) return "Tangki hampir penuh";
+  // Tangki penuh diberitahu sekali di bawah butang utama, bukan di bawah setiap pilihan.
+  if (quote.allowed || (fuel >= capacity && choice !== "penuh")) return null;
+  if (fuel >= capacity) return "Tangki penuh";
+  if (choice !== "penuh" && fullCost <= choice) return "Tangki hampir penuh";
   return "Wang tidak mencukupi";
 }
 
@@ -45,6 +47,7 @@ export function FuelPanel() {
   // Bar dan angka naik bersama minyak yang mengalir; pembaca skrin diberi jumlah akhir terus.
   const kelihatan = Math.max(0, fuel - belum);
   const percent = capacity > 0 ? Math.min(100, (kelihatan / capacity) * 100) : 0;
+  const sebabPenuh = belum > 0 ? "Sedang mengisi" : denyReason(full, fullCost, capacity, fuel, "penuh");
   const buy = (choice: FuelChoice) => {
     const world = getWorldState();
     if (!world.onFoot || stationWithin(world.motor) !== station) return;
@@ -123,11 +126,9 @@ export function FuelPanel() {
                 disabled={!full.allowed}
                 onClick={() => buy("penuh")}
               >
-                Isi minyak · {formatRinggit(full.cost)}
+                Isi minyak · {fuel >= capacity ? "penuh" : formatRinggit(full.cost)}
               </button>
-              {denyReason(full, fullCost, capacity, fuel, "penuh") && (
-                <span className="wh-fuel__reason">{denyReason(full, fullCost, capacity, fuel, "penuh")}</span>
-              )}
+              {sebabPenuh && <span className="wh-fuel__reason">{sebabPenuh}</span>}
             </div>
           </div>
         </>

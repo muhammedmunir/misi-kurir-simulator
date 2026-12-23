@@ -59,7 +59,8 @@ function outcomeOf(handover: { mood?: string; neighbourAvailable?: boolean }): D
 
 /** Tambah maklum balas reputasi pada mesej interaksi/selesai sesi. */
 function withReputationFeedback(session: DeliverySession, delta: number): DeliverySession {
-  const sign = delta >= 0 ? `+${delta}` : `${delta}`;
+  if (delta === 0) return session;
+  const sign = delta > 0 ? `+${delta}` : `${delta}`;
   const feedback = ` · ${sign} reputasi`;
   if (session.interactionMessage) {
     return { ...session, interactionMessage: `${session.interactionMessage}${feedback}` };
