@@ -72,6 +72,9 @@ export function handoverShot(door: { x: number; z: number }, aspect = 1) {
   };
 }
 
+/** Lebih jauh daripada mana-mana bingkai susulan (maksimum 16 m): pemain sudah berpindah, bukan bergerak. */
+const LOMPAT = 25;
+
 /** Third-person follow. Moves R3F's default (rendering) camera. */
 export function CameraFollow() {
   const orbit = useRef(0);
@@ -235,6 +238,9 @@ export function CameraFollow() {
     }
     handoverLock.current = null;
 
+    // Selepas tidur, muat simpanan atau masuk bilik: potong terus ke belakang pemain, bukan terbang merentas bandar.
+    if (Math.hypot(camPos.current.x - target.x, camPos.current.z - target.z) > LOMPAT)
+      camPos.current.set(camTargetX, targetHeight, camTargetZ);
     // Kedudukan: susulan ikut halaju; tinggi kekal kadar CAMERA_LERP (tiada
     // lonjakan menegak semasa memecut).
     camPos.current.x += (camTargetX - camPos.current.x) * trackFactor;
