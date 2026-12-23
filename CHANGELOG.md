@@ -4,6 +4,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Belum terbit]
 
+## [0.13.0] — 2026-12-24
+
 ### Ditambah
 - Log masuk dengan Google (pilihan): wang, tahap dan kenderaan boleh dibuka di telefon atau komputer lain. Hanya hash nombor akaun disimpan. Dasar Privasi dan Terma dikemas kini.
 - Kad kehadiran: satu cop bagi setiap hari sebenar anda bermain solo, dari RM10 hingga RM80 pada cop ketujuh. Cop tidak hilang jika terlepas sehari.
