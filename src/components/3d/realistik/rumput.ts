@@ -139,6 +139,12 @@ interface Lapis {
   petak: THREE.DataTexture;
 }
 
+/** Petak di bawah kamera, atau `null` jika kamera terlalu jauh: di situ `i++` tidak lagi mengubah nombor. */
+export function selDiKeliling(x: number, z: number): [number, number] | null {
+  if (!(Math.abs(x) < 1e6 && Math.abs(z) < 1e6)) return null;
+  return [Math.floor(x / SEL), Math.floor(z / SEL)];
+}
+
 /** Rumput dan bunga hanya wujud dalam petak 8 m di sekeliling kamera; tapaknya dibaca daripada peta tanah. */
 export class Rumput {
   readonly kumpulan = new THREE.Group();
@@ -271,7 +277,9 @@ export class Rumput {
       this.unjur.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse),
     );
     const { x, z } = kamera.position;
-    const [ci, cj] = [Math.floor(x / SEL), Math.floor(z / SEL)];
+    const sel = selDiKeliling(x, z);
+    if (!sel) return;
+    const [ci, cj] = sel;
     for (const l of this.lapis) {
       this.calon.length = 0;
       const n = Math.ceil((l.hingga + SEL) / SEL);
