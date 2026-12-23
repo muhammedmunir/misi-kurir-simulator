@@ -440,16 +440,11 @@ function WarehouseAsas() {
   const contents = useRef<Group>(null);
   useFrame(({ camera }) => {
     if (!contents.current) return;
-    // Di belakang dinding legap, lantai dan rak terlindung sepenuhnya.
+    // Pintu menghadap −z: dari mana-mana titik di belakang garis dinding belakang, lantai dan rak terlindung sepenuhnya.
     // Kekalkan apabila pemain di dalam (dinding boleh pudar) atau kamera tinggi.
     const back = center.z + halfD + WALL_T;
     const p = camera.position;
-    contents.current.visible = !(
-      p.z > back &&
-      playerState.getCameraPosition().z > back &&
-      Math.abs(p.x - center.x) < halfW &&
-      p.y < WALL_H
-    );
+    contents.current.visible = !(p.z > back && playerState.getCameraPosition().z > back && p.y < WALL_H);
     if (entrance.current) entrance.current.visible = contents.current.visible;
   });
   const yardGroup = useRef<Group>(null);
