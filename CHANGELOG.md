@@ -4,6 +4,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Belum terbit]
 
+## [0.12.0] — 2026-12-23
+
 ### Ditambah
 - Petak bertanda di hadapan gudang: petak kecil untuk basikal dan motosikal, petak besar untuk kereta, van dan lori.
 - Tutorial penghantaran pertama dalam 8 langkah untuk kurier baharu, boleh dilangkau dan diulang dari Tetapan.

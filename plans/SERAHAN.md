@@ -43,7 +43,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 - Pelayan online `mks-online` dideploy pada 2026-12-23 (pelan percuma, migrasi v2) dan lulus 5/5 ujian langsung. Laman menyambung melalui pemboleh ubah GitHub `VITE_ONLINE_URL`.
 - 0.11.0 terbit 2026-12-23: polisi, maklum balas, papan pendahulu, satu akaun, waktu kerja dan syif malam. Worker versi `97f1acc0`.
 - Log masuk Google sudah ada dalam `master`. Tersembunyi sehingga pemilik mendaftar ID klien Google.
-- `aksi-watak` - 0.11.1: hasil audit bergambar (lihat CHANGELOG). Seterusnya tutorial berperingkat, bengkel, kemudian naik taraf gudang.
+- 0.11.1 terbit 2026-12-23: hasil audit bergambar.
+- `aksi-watak` - 0.12.0: petak hadapan gudang, tutorial, telefon melintang, waktu malam baharu, bengkel, naik taraf gudang dan pekerja (lihat CHANGELOG). Pelayan `mks-online` mesti dideploy dahulu kerana peraturan malamnya berubah. Seterusnya rupa realistik ringan untuk telefon.
 - O5 (20 hingga 30 orang sebilik) memerlukan pelan Cloudflare berbayar. Jangan mulakan tanpa pemilik.
 
 - codex/057c-kemasan - 057c Gate selesai dengan had pada kod 2abdf09. 1308 unit lulus dua kali, desktop 110, Pixel 95, Pages 2 dan online tempatan 11 lulus. Median desktop -0.31%, Pixel +3.79% berbanding df42a3c. Knip kod 1 kekal. [Laporan](LAPORAN-057c.md) dan [audit](AUDIT-057c.md) merangkumi batas ukuran serta semakan 14 GIF. Menunggu semakan pemilik.

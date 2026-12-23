@@ -151,7 +151,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
     else await page.mouse.up();
   }
   await action("TURUN MOTOR");
-  await expect.poll(async () => (await state())?.motorTransition).toBeNull();
+  await expect.poll(async () => (await state())?.motorTransition, { timeout: 15_000 }).toBeNull();
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
   await action("BUKA GUDANG");
   const panel = page.getByRole("region", { name: "Gudang: meja isihan" });

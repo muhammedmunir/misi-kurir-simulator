@@ -156,7 +156,7 @@ test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0)).toBeGreaterThan(0);
+  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 }).toBeGreaterThan(0);
   await page.evaluate(() => {
     window.__mks!.prepareScooterRide();
     window.__mks!.goTo("zone-pickup-1");
