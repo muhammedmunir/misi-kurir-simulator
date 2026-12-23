@@ -167,7 +167,8 @@ export function CameraFollow() {
 
     // Susulan: kadar bertambah mengikut halaju supaya kamera tidak tertinggal
     // pada laju tinggi (Pelan 041c); pada laju rendah kadar = CAMERA_LERP.
-    const framingDt = aspect < 1 || speed > 0 ? Math.min(delta, 0.25) : dt;
+    // Had 0.25 s: pada kadar bingkai rendah kamera tetap menetap dalam masa sebenar yang sama.
+    const framingDt = Math.min(delta, 0.25);
     const trackFactor = 1 - Math.exp(-trackRate * framingDt);
 
     // Serah terima: kamera sinematik dari sisi jalan membingkai kurier dan
@@ -244,7 +245,7 @@ export function CameraFollow() {
     // Kedudukan: susulan ikut halaju; tinggi kekal kadar CAMERA_LERP (tiada
     // lonjakan menegak semasa memecut).
     camPos.current.x += (camTargetX - camPos.current.x) * trackFactor;
-    camPos.current.y += (targetHeight - camPos.current.y) * (1 - Math.exp(-CAMERA_LERP * 0.5 * dt));
+    camPos.current.y += (targetHeight - camPos.current.y) * (1 - Math.exp(-CAMERA_LERP * 0.5 * framingDt));
     camPos.current.z += (camTargetZ - camPos.current.z) * trackFactor;
 
     const desired = orbitCamera(eye, camPos.current);
