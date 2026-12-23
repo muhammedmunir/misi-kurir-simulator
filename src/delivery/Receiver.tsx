@@ -6,7 +6,7 @@ import { canCollectCustomerCod } from "@/delivery/customer";
 import { DELIVERY_ZONES, pendingCargo } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import type { DeliverySession } from "@/types/delivery";
-import { premiseOf } from "@/world/premises";
+import { type Jantina, jantinaPenerima, premiseOf } from "@/world/premises";
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { Suspense, useEffect, useMemo, useState } from "react";
@@ -17,7 +17,7 @@ import { receiverOutfit } from "./receiver-look";
 
 /** Penerima keluar ke pintu bila pemain berada dalam jarak ini (m). */
 export const RECEIVER_SHOW_RADIUS = 45;
-const MODELS: CharacterKey[] = ["receiverF", "receiverM"];
+const MODELS: Record<Jantina, CharacterKey> = { p: "receiverF", l: "receiverM" };
 
 export type Spot = { id: string; x: number; z: number; model: CharacterKey };
 
@@ -183,11 +183,11 @@ export function useReceivers(reactionMs = 3100) {
   }, [reactionMs]);
   const spots = useMemo<Spot[]>(
     () =>
-      DELIVERY_ZONES.filter((z) => z.type === "delivery" && z.receiverHome !== false).map((z, i) => ({
+      DELIVERY_ZONES.filter((z) => z.type === "delivery" && z.receiverHome !== false).map((z) => ({
         id: z.id,
         x: z.position.x,
         z: z.position.z - 1.5,
-        model: MODELS[i % MODELS.length],
+        model: MODELS[jantinaPenerima(z.id)],
       })),
     [],
   );
@@ -233,7 +233,7 @@ export function useReceivers(reactionMs = 3100) {
     preview && !spots.some((spot) => spot.id === preview.zone.id)
       ? [
           ...spots,
-          { id: preview.zone.id, x: preview.zone.position.x, z: preview.zone.position.z - 1.5, model: MODELS[0] },
+          { id: preview.zone.id, x: preview.zone.position.x, z: preview.zone.position.z - 1.5, model: MODELS.p },
         ]
       : spots;
 

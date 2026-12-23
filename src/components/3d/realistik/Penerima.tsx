@@ -2,7 +2,7 @@ import { type Reaction, type Spot, useReceivers } from "@/delivery/Receiver";
 import { carryKind } from "@/delivery/carry";
 import { receiverOutfit } from "@/delivery/receiver-look";
 import { assetUrl } from "@/lib/asset-url";
-import { type PremiseKind, premiseOf } from "@/world/premises";
+import { type PremiseKind, jantinaPenerima, premiseOf } from "@/world/premises";
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
@@ -286,7 +286,8 @@ export default function Penerima() {
     <group>
       {residents.map(({ preview: _, ...r }) => {
         const jenis = premiseOf(r.spot.id);
-        const pilihan = PAKAIAN[receiverOutfit(jenis)];
+        const jantina = `-${jantinaPenerima(r.spot.id)}`;
+        const pilihan = PAKAIAN[receiverOutfit(jenis)].filter((nama) => nama.includes(jantina));
         const nombor = Number(r.spot.id.replace(/\D/g, "")) || 0;
         return (
           <Suspense key={r.spot.id} fallback={null}>
