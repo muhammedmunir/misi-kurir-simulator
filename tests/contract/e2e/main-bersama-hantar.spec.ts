@@ -25,7 +25,10 @@ const ONLINE = process.env.MKS_ONLINE_URL ?? "http://127.0.0.1:8787";
 const CODE = /^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$/;
 const DESK = "zone-pickup-1";
 const RM = (n: number) => new RegExp(`RM\\s?${n.toFixed(2).replace(".", "\\.")}`);
-const EARNED = /RM\s?50[3-8]\.00/;
+/** RM3 hingga RM8 waktu kerja, atau 1.5 kali ganda pada syif malam: jam pelayan boleh berada di mana-mana. */
+const EARNED = /RM\s?5(?:0[3-8]\.00|0[47]\.50|09\.00|10\.50|12\.00)/;
+/** Premis 24 jam sahaja, supaya hasil ujian tidak bergantung pada jam pelayan. */
+const BUKA_24_JAM = /Kedai Runcit Mak Minah|Klinik Desa Sejahtera|Pasar Mini Pak Din/;
 
 type MksState = {
   phase: string;
@@ -121,8 +124,18 @@ test("penghantaran bersama: muat dari kolam bilik, hantar COD, wang pelayan, pap
     // Gudang: kolam bilik, imbas dan muat satu parsel (disahkan pelayan), bertolak.
     await travelTo(a, DESK);
     await action(a, "BUKA GUDANG");
-    await a.getByRole("button", { name: "Imbas", exact: true }).first().click();
-    await a.getByRole("button", { name: "Muat", exact: true }).first().click();
+    await a
+      .locator(".wh-row")
+      .filter({ hasText: BUKA_24_JAM })
+      .getByRole("button", { name: "Imbas", exact: true })
+      .first()
+      .click();
+    await a
+      .locator(".wh-row")
+      .filter({ hasText: BUKA_24_JAM })
+      .getByRole("button", { name: "Muat", exact: true })
+      .first()
+      .click();
     await a.getByRole("button", { name: "Bertolak (1 parsel)" }).click();
     await expect.poll(async () => (await state(a)).phase).toBe("delivering");
     const [parcel] = (await state(a)).cargo;

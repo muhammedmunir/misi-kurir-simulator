@@ -171,4 +171,4 @@ Latar: Malaysia, RM, teks BM (TPD-016).
 | Stesen minyak dan EV (053) | Tested | Panel minyak: meter "Tangki", butang "Isi RM10", "Isi RM20" dan "Isi minyak · RM…" dengan sebab nyahaktif ("Wang tidak mencukupi", "Tangki hampir penuh"); panel cas/tukar: meter "Bateri", anggaran masa dan kos. Rupa separa realistik: stesen minyak 3 mesh / 2,316 tris, stesen cas 2 mesh / 2,110 tris, stesen tukar 2 mesh / 1,976 tris; ruang parkir kosong, dalam lot; lampu malam melalui `lampsOn`. Kontrak E2E `stesen-rupa` dan `stesen-cas` lulus (desktop), bajet serah terima zon 6 105–108 draw call. Ujian unit: `station-geometry.test.ts` (4) dan `station-panels.test.tsx` (9). Gate penuh 053 F belum dijalankan. |
 
 **Kemas kini terakhir:** 2026-12-17 (Pelan 053: stesen minyak dan EV)
-**Versi:** 0.10.1
+**Versi:** 0.11.0

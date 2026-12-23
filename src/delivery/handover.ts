@@ -11,6 +11,7 @@ import { formatRinggit } from "@/lib/utils";
 import type { DeliveryResult, DeliverySession } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 import type { Deps } from "@/warehouse/warehouse-logic";
+import { GANDA_MALAM } from "@/world/waktu-kerja";
 
 // ── Helpers (pure) ────────────────────────────────────────────────
 
@@ -42,8 +43,12 @@ function deliverPacket(
   const express = expressOutcome(packet, now);
   const reward =
     authoritative?.reward ??
-    rewardWithBonuses(basePay(discounted ? baseReward * 0.8 : baseReward, grade), { express, reputation });
+    rewardWithBonuses(basePay(baseReward * (discounted ? 0.8 : 1) * (deps.malam ? GANDA_MALAM : 1), grade), {
+      express,
+      reputation,
+    });
   const bonuses: string[] = [];
+  if (deps.malam) bonuses.push(`syif malam +${Math.round((GANDA_MALAM - 1) * 100)}%`);
   if (!authoritative && grade) bonuses.push(`pangkat +${grades[grade].bonus}%`);
   const reputationBonus = reputationBonusPercent(reputation);
   if (express === "tepat") bonuses.push(`ekspres +${Math.round((EXPRESS_MULTIPLIER - 1) * 100)}%`);

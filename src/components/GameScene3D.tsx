@@ -5,6 +5,7 @@ import { RenderInfoProbe } from "@/dev/render-info";
 import { startOnlinePresence } from "@/lib/online-client";
 import { langkahJam } from "@/lib/online-jam";
 import { useOnlineWorld } from "@/lib/online-world";
+import { mulaSelaras } from "@/lib/selaras";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
 import { MAX_LABELS } from "@/online/remote-lod";
@@ -49,6 +50,7 @@ const remoteLabelSlots = Array.from({ length: MAX_LABELS }, (_, slot) => slot);
 
 function SoloAutosave() {
   useEffect(() => startAutosave(saveBackends.current), []);
+  useEffect(() => mulaSelaras(), []);
   return null;
 }
 

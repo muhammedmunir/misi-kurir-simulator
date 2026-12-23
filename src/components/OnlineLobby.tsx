@@ -2,6 +2,7 @@ import { courierLookOf, isLookCode, lookCode } from "@/data/courier-look";
 import { createRoom, joinPublic, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
 import { kodDaripadaPautan, pautanWhatsApp } from "@/lib/pautan-bilik";
+import { KUNCI_NAMA, selaraskan } from "@/lib/selaras";
 import { formatRinggit } from "@/lib/utils";
 import { MAX_ROOM_PLAYERS, cleanName, errorText } from "@/online/protocol";
 import { normaliseRoomCode } from "@/online/room-code";
@@ -10,12 +11,12 @@ import { Scene } from "@/types/scene";
 import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
+import { AkaunGoogle } from "./AkaunGoogle";
 import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
 import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan";
 import { Pautan } from "./Pautan";
 import "./online-lobby.css";
 
-const nameKey = "mks-online-nama";
 const lookKey = "mks-online-look";
 /** Ditulis sebaik pemain masuk bilik pertama; selepas itu watak tidak boleh ditukar pada peranti ini. */
 const lockKey = "mks-online-look-kekal";
@@ -25,7 +26,7 @@ export function OnlineLobby() {
   const { status, code, players, you, error, board, reconnecting, profil } = useOnline();
   const [name, setName] = useState(() => {
     try {
-      return localStorage.getItem(nameKey) ?? "";
+      return localStorage.getItem(KUNCI_NAMA) ?? "";
     } catch {
       return "";
     }
@@ -54,11 +55,19 @@ export function OnlineLobby() {
   const [roomCode, setRoomCode] = useState(() => kodDaripadaPautan() ?? "");
   const jemputan = kodDaripadaPautan();
   const [validation, setValidation] = useState<{ field: "name" | "code"; text: string }>();
+  const dipasang = useRef(true);
+  useEffect(() => {
+    dipasang.current = true;
+    return () => {
+      dipasang.current = false;
+    };
+  }, []);
   const heading = useRef<HTMLHeadingElement>(null);
   const nameInput = useRef<HTMLInputElement>(null);
   const codeInput = useRef<HTMLInputElement>(null);
   const inside = status === "dalam-bilik";
-  const connecting = status === "menyambung";
+  const [menyelaras, setMenyelaras] = useState(false);
+  const connecting = status === "menyambung" || menyelaras;
   const alert = validation?.text ?? error;
 
   useEffect(() => {
@@ -68,7 +77,7 @@ export function OnlineLobby() {
     const cleaned = cleanName(name);
     if (inside && cleaned) {
       try {
-        localStorage.setItem(nameKey, cleaned);
+        localStorage.setItem(KUNCI_NAMA, cleaned);
       } catch {
         // Sambungan kekal aktif walaupun pelayar menyekat storan nama.
       }
@@ -91,7 +100,7 @@ export function OnlineLobby() {
     if (watakTetap) setLook(watakTetap);
   }, [watakTetap]);
 
-  function submit(cara: "cipta" | "sertai" | "awam") {
+  async function submit(cara: "cipta" | "sertai" | "awam") {
     const join = cara === "sertai";
     if (connecting) return;
     useOnline.setState({ error: null });
@@ -108,8 +117,26 @@ export function OnlineLobby() {
       return;
     }
     setValidation(undefined);
+    // Wang dan kenderaan solo dibawa masuk sebelum bilik membuka rekod pemain.
+    setMenyelaras(true);
+    await selaraskan(true);
+    setMenyelaras(false);
+    if (!dipasang.current) return;
     if (join && normalized) joinRoom(normalized, cleaned, supportsLook ? look : undefined);
     else void (cara === "awam" ? joinPublic : createRoom)(cleaned, supportsLook ? look : undefined);
+  }
+
+  /** Watak daripada rekod yang baru dibuka pada peranti ini. */
+  function pakaiWatak(pulihan?: string) {
+    if (!pulihan) return;
+    setLook(pulihan);
+    setLocked(true);
+    try {
+      localStorage.setItem(lookKey, pulihan);
+      localStorage.setItem(lockKey, "1");
+    } catch {
+      // Pelayan masih menetapkan watak yang sama semasa masuk bilik.
+    }
   }
 
   async function copyCode() {
@@ -292,24 +319,14 @@ export function OnlineLobby() {
               </div>
             </form>
             {connecting && <output>Menyambung ke pelayan online…</output>}
-            <PulihKemajuan
-              tidakAktif={connecting}
-              onPulih={(pulihan) => {
-                if (!pulihan) return;
-                setLook(pulihan);
-                setLocked(true);
-                try {
-                  localStorage.setItem(lookKey, pulihan);
-                  localStorage.setItem(lockKey, "1");
-                } catch {
-                  // Pelayan masih menetapkan watak yang sama semasa masuk bilik.
-                }
-              }}
-            />
+            {!connecting && <AkaunGoogle onMasuk={pakaiWatak} />}
+            <PulihKemajuan tidakAktif={connecting} onPulih={pakaiWatak} />
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 leaveRoom();
+                // Menu memaparkan baki akaun, tetapi pelayan yang perlahan tidak boleh menahan pemain.
+                await Promise.race([selaraskan(), new Promise((siap) => setTimeout(siap, 1_500))]);
                 navigate(Scene.MENU);
               }}
             >

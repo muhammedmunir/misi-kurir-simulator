@@ -4,6 +4,7 @@ import { type Career, type Mission, badges, careerForMinutes } from "./missions"
 function count(n: unknown) {
   return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : 0;
 }
+const wang = (n: unknown) => (typeof n === "number" && Number.isFinite(n) && n >= 0 ? n : 0);
 export function restoreCareer(saved: Career | undefined, minutes: number, success: number): Career {
   const base = careerForMinutes(saved ? saved.day * MINUTES_PER_DAY : minutes);
   const earned = new Set(Array.isArray(saved?.badges) ? saved.badges : []);
@@ -29,6 +30,11 @@ export function restoreCareer(saved: Career | undefined, minutes: number, succes
     expressTotal,
     expressTimely: Math.min(expressTotal, count(saved?.expressTimely)),
     today: count(saved?.today),
+    earned: wang(saved?.earned),
+    ...(saved?.semalam && {
+      semalam: { today: count(saved.semalam.today), earned: wang(saved.semalam.earned) },
+    }),
+    ...(typeof saved?.pulang === "number" && { pulang: count(saved.pulang) }),
     late: count(saved?.late),
     damaged: saved?.damaged === true,
   };

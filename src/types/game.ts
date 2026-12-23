@@ -143,6 +143,10 @@ export interface Player {
   successfulDeliveries: number;
   failedDeliveries: number;
   totalEarnings: number;
+  /** Wang daripada penghantaran sahaja, tanpa ganjaran misi. */
+  hasilSerahan?: number;
+  /** Jumlah larasan daripada akaun online yang sudah masuk ke dalam `money` dan XP. */
+  akaun?: { salasilah: string; wang: number; xp: number };
   currentVehicleId: string | null;
   unlockedAreas: AreaCode[];
   createdAt: number;

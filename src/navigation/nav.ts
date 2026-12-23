@@ -1,5 +1,5 @@
 import { isPallet } from "@/delivery/pallet";
-import { DELIVERY_ZONES, nextTargetZone, pendingCargo } from "@/lib/delivery-system";
+import { DELIVERY_ZONES, nextPending, nextTargetZone, perluPulang } from "@/lib/delivery-system";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
 
 /**
@@ -59,16 +59,16 @@ export function deliveryNavPosition(zone: DeliveryZone, pallet: boolean): Delive
  *
  * - `complete` → null (tiada sasaran)
  * - `delivering` → zon alamat parsel seterusnya (guna `nextTargetZone`)
- * - `idle` / `loading` → meja gudang (zon `pickup`)
+ * - `idle` / `loading`, atau semua alamat sudah tutup → meja gudang (zon `pickup`)
  */
-export function currentNavTarget(session: DeliverySession): DeliveryZone | null {
+export function currentNavTarget(session: DeliverySession, minit?: number): DeliveryZone | null {
   if (session.phase === "complete") {
     return null;
   }
 
-  if (session.phase === "delivering") {
-    const zone = nextTargetZone(session);
-    const packet = pendingCargo(session)[0];
+  if (session.phase === "delivering" && !perluPulang(session, minit)) {
+    const zone = nextTargetZone(session, minit);
+    const packet = nextPending(session, minit);
     return zone && packet && isPallet(packet) ? { ...zone, position: deliveryNavPosition(zone, true) } : zone;
   }
 

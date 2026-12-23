@@ -22,6 +22,7 @@ import {
   chargeCost,
   upgradeLevel,
 } from "@/vehicles/scooter-economy";
+import { TEKS_TUTUP, menerima, syif } from "@/world/waktu-kerja";
 import { useEffect, useState } from "react";
 import { Dealer } from "./Dealer";
 import { cargoUsage } from "./warehouse-logic";
@@ -39,12 +40,14 @@ function PacketRow({
   action,
   needsVan,
   needsLori,
+  tutup,
 }: {
   packet: Packet;
   zoneName: string;
   action: React.ReactNode;
   needsVan?: boolean;
   needsLori?: boolean;
+  tutup?: boolean;
 }) {
   const receiver = distinctReceiverName(zoneName, packet.receiverName);
   return (
@@ -56,6 +59,7 @@ function PacketRow({
           {packet.priority === "express" && <span className="express-badge">EKSPRES</span>}
           {isPallet(packet) && <span className="bulk-badge">Palet</span>}
           {needsLori && <span className="wh-row__tag">Perlu lori</span>}
+          {tutup && <span className="wh-row__tag">{TEKS_TUTUP}</span>}
           {isBulk(packet) && (
             <>
               <span className="bulk-badge">Pukal</span>
@@ -204,6 +208,7 @@ function WarehouseContents() {
   const { scan, load, dispatch, closePanel } = useDeliveryStore.getState();
   useEsc(closePanel);
 
+  const malam = useGameStateStore((s) => syif(s.worldMinutes) === "malam");
   const zoneName = (p: Packet) => zones.find((z) => z.id === session.targets[p.id])?.name ?? "Alamat tidak diketahui";
   const usage = cargoUsage(session, cargoLimitsOf(vehicle));
   // Kotak pukal hanya muat dalam van (Pelan 042): tanda "Perlu van" bila kenderaan aktif bukan van.
@@ -265,7 +270,11 @@ function WarehouseContents() {
       {!online && page === "pengedar" && <Dealer />}
       <div className="wh-isihan" hidden={page !== "sortir"}>
         <Muatan usage={usage} />
-        <p className="wh-panel__note">Imbas setiap parsel, muat ke kenderaan, kemudian bertolak.</p>
+        <p className="wh-panel__note">
+          {malam
+            ? "Syif malam: kedai, klinik dan kilang masih menerima, dengan bayaran +50%. Alamat lain buka semula 8 pagi."
+            : "Imbas setiap parsel, muat ke kenderaan, kemudian bertolak."}
+        </p>
 
         <ul className="wh-list">
           {session.inbound.map((p) => (
@@ -274,6 +283,7 @@ function WarehouseContents() {
               packet={p}
               zoneName={zoneName(p)}
               needsVan={needsVan(p)}
+              tutup={!menerima(session.targets[p.id], malam ? 0 : undefined)}
               needsLori={isPallet(p) && model?.kind !== "lori"}
               action={
                 p.status === "received" ? (
@@ -299,6 +309,7 @@ function WarehouseContents() {
               packet={p}
               zoneName={zoneName(p)}
               needsVan={needsVan(p)}
+              tutup={!menerima(session.targets[p.id], malam ? 0 : undefined)}
               action={
                 <span className="wh-row__tag wh-row__tag--siap">
                   <Ikon nama="siap" saiz={16} /> Dimuat

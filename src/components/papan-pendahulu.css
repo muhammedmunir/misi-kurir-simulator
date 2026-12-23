@@ -1,6 +1,7 @@
-.pendahulu__tempoh {
+.pendahulu__pilihan {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
   gap: 8px;
   border: 0;
 }
@@ -11,7 +12,7 @@
   height: 1px;
   clip-path: inset(50%);
 }
-.pendahulu__tempoh [aria-pressed="true"] {
+.pendahulu__pilihan [aria-pressed="true"] {
   border-color: #fff;
   background: var(--papan);
   color: #fff;
@@ -56,4 +57,19 @@
   border: 1px solid var(--color-primary);
   border-radius: var(--radius-sm);
   background: var(--color-surface-elevated);
+}
+.pendahulu__sertai {
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--garis);
+}
+.pendahulu__sertai input {
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  color: inherit;
+  font: inherit;
 }

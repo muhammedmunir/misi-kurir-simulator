@@ -39,6 +39,25 @@ export function adoptIdentity(identity: Identity, storage?: Storage): boolean {
   }
 }
 
+const GOOGLE_KEY = "mks-online-google";
+
+/** Peranti ini pernah dipautkan dengan akaun Google. Hanya untuk paparan; pelayan yang menentukan akses. */
+export function terpautGoogle(): boolean {
+  try {
+    return localStorage.getItem(GOOGLE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function tandaGoogle(): void {
+  try {
+    localStorage.setItem(GOOGLE_KEY, "1");
+  } catch {
+    // Tanpa storan, pautan tetap wujud pada pelayan.
+  }
+}
+
 export function adaIdentiti(): boolean {
   try {
     return localStorage.getItem(ONLINE_ID_KEY) !== null;

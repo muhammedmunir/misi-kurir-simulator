@@ -187,6 +187,10 @@ interface GameState {
   missionNotice: { text: string } | null;
   advanceWorldClock: (seconds: number) => void;
   recordMissionEvents: (events: readonly MissionEvent[]) => void;
+  /** Kiraan pendapatan hari ini; wang pemain dikreditkan berasingan oleh `addMoney`. */
+  catatPendapatan: (jumlah: number, pulang?: boolean) => void;
+  /** Solo sahaja: langkau malam ke waktu kerja seterusnya. */
+  tidurKePagi: () => void;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
   vehicleSaveRevision: number;
@@ -204,7 +208,7 @@ interface GameState {
   switchVehicle: (id: string) => ReturnType<typeof canSwitchVehicle>;
   buyScooterUpgrade: (kind: ScooterUpgradeKind) => boolean;
   addXP: (amount: number) => void;
-  recordDeliveryOutcome: (args: { success: boolean; reputation: number }) => void;
+  recordDeliveryOutcome: (args: { success: boolean; reputation: number; hasil?: number }) => void;
 
   // Vehicle
   selectVehicle: (vehicleId: string) => void;
@@ -242,6 +246,11 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       if (Math.floor(absoluteMinutes / MINUTES_PER_DAY) === state.career.day) return { worldMinutes };
       return { worldMinutes, career: nextDay(state.career, absoluteMinutes), missionNotice: null };
     }),
+  catatPendapatan: (jumlah, pulang) =>
+    set(({ career }) => ({
+      career: { ...career, earned: (career.earned ?? 0) + jumlah, ...(pulang ? { pulang: career.day } : {}) },
+    })),
+  tidurKePagi: () => get().advanceWorldClock((START_MINUTES - get().worldMinutes + MINUTES_PER_DAY) % MINUTES_PER_DAY),
   recordMissionEvents: (events) =>
     set((state) => {
       if (!state.player) return state;
@@ -444,10 +453,11 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     return upgrade.ok && get().spendMoney(upgrade.price, upgrade.vehicle);
   },
 
-  recordDeliveryOutcome: ({ success, reputation }) => {
+  recordDeliveryOutcome: ({ success, reputation, hasil = 0 }) => {
     set((state) => {
       if (!state.player) return state;
-      return { player: applyDeliveryOutcome(state.player, { success, reputation }) };
+      const player = applyDeliveryOutcome(state.player, { success, reputation });
+      return { player: hasil ? { ...player, hasilSerahan: (player.hasilSerahan ?? 0) + hasil } : player };
     });
   },
 

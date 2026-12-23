@@ -3,6 +3,7 @@ import {
   BARIS_PAPAN,
   type Catatan,
   type Kedudukan,
+  type Mod,
   type Papan,
   type Skor,
   nomborMinggu,
@@ -26,18 +27,26 @@ export class PapanPendahulu extends DurableObject<unknown> {
     `);
   }
 
-  catat({ id, nama, wang }: Catatan): void {
+  catat({ id, nama, wang, serahan = 1, solo = false }: Catatan): void {
     this.ctx.storage.sql.exec(
-      `INSERT INTO skor (id, nama, wang, serahan, minggu, wang_minggu, serahan_minggu) VALUES (?1, ?2, ?3, 1, ?4, ?3, 1)
+      `INSERT INTO skor (id, nama, wang, serahan, minggu, wang_minggu, serahan_minggu,
+         wang_solo, serahan_solo, wang_minggu_solo, serahan_minggu_solo)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?3, ?4, ?6, ?7, ?6, ?7)
        ON CONFLICT (id) DO UPDATE SET
-         nama = ?2, wang = wang + ?3, serahan = serahan + 1,
-         wang_minggu = CASE WHEN minggu = ?4 THEN wang_minggu + ?3 ELSE ?3 END,
-         serahan_minggu = CASE WHEN minggu = ?4 THEN serahan_minggu + 1 ELSE 1 END,
-         minggu = ?4`,
+         nama = ?2, wang = wang + ?3, serahan = serahan + ?4,
+         wang_solo = wang_solo + ?6, serahan_solo = serahan_solo + ?7,
+         wang_minggu = CASE WHEN minggu = ?5 THEN wang_minggu ELSE 0 END + ?3,
+         serahan_minggu = CASE WHEN minggu = ?5 THEN serahan_minggu ELSE 0 END + ?4,
+         wang_minggu_solo = CASE WHEN minggu = ?5 THEN wang_minggu_solo ELSE 0 END + ?6,
+         serahan_minggu_solo = CASE WHEN minggu = ?5 THEN serahan_minggu_solo ELSE 0 END + ?7,
+         minggu = ?5`,
       id,
       nama,
       wang,
+      serahan,
       nomborMinggu(Date.now()),
+      solo ? wang : 0,
+      solo ? serahan : 0,
     );
   }
 
@@ -45,42 +54,37 @@ export class PapanPendahulu extends DurableObject<unknown> {
     this.ctx.storage.sql.exec("DELETE FROM skor WHERE id = ?", id);
   }
 
-  baca(id: string | null): Papan {
+  baca(id: string | null, mod: Mod = "semua"): Papan {
     const now = Date.now();
-    const minggu = nomborMinggu(now);
     const { sql } = this.ctx.storage;
-    const satu = (baris: Kedudukan[]) => baris[0] ?? null;
-    return {
-      minggu: sql
+    // Nama lajur daripada senarai tetap ini sahaja, tidak pernah daripada permintaan.
+    const lajur = (asas: string) =>
+      mod === "semua" ? asas : mod === "solo" ? `${asas}_solo` : `(${asas} - ${asas}_solo)`;
+    const senarai = (akhiran: "" | "_minggu", syarat: string, ...nilai: number[]) => {
+      const wang = lajur(`wang${akhiran}`);
+      const serahan = lajur(`serahan${akhiran}`);
+      const dari = `FROM skor WHERE ${serahan} > 0${syarat}`;
+      const atas = sql
         .exec<Skor>(
-          "SELECT nama, wang_minggu AS wang, serahan_minggu AS serahan FROM skor WHERE minggu = ? ORDER BY wang_minggu DESC LIMIT ?",
-          minggu,
+          `SELECT nama, ${wang} AS wang, ${serahan} AS serahan ${dari} ORDER BY ${wang} DESC LIMIT ?`,
+          ...nilai,
           BARIS_PAPAN,
         )
-        .toArray(),
-      semua: sql.exec<Skor>("SELECT nama, wang, serahan FROM skor ORDER BY wang DESC LIMIT ?", BARIS_PAPAN).toArray(),
-      saya: {
-        minggu: satu(
-          sql
-            .exec<Kedudukan>(
-              `SELECT nama, wang_minggu AS wang, serahan_minggu AS serahan,
-                 (SELECT COUNT(*) FROM skor b WHERE b.minggu = a.minggu AND b.wang_minggu > a.wang_minggu) + 1 AS tempat
-               FROM skor a WHERE id = ? AND minggu = ?`,
-              id,
-              minggu,
-            )
-            .toArray(),
-        ),
-        semua: satu(
-          sql
-            .exec<Kedudukan>(
-              `SELECT nama, wang, serahan, (SELECT COUNT(*) FROM skor b WHERE b.wang > a.wang) + 1 AS tempat
-               FROM skor a WHERE id = ?`,
-              id,
-            )
-            .toArray(),
-        ),
-      },
+        .toArray();
+      const saya = sql
+        .exec<Skor>(`SELECT nama, ${wang} AS wang, ${serahan} AS serahan ${dari} AND id = ?`, ...nilai, id)
+        .toArray()[0];
+      if (!saya) return { atas, saya: null };
+      const { n } = sql.exec<{ n: number }>(`SELECT COUNT(*) AS n ${dari} AND ${wang} > ?`, ...nilai, saya.wang).one();
+      const kedudukan: Kedudukan = { ...saya, tempat: n + 1 };
+      return { atas, saya: kedudukan };
+    };
+    const minggu = senarai("_minggu", " AND minggu = ?", nomborMinggu(now));
+    const semua = senarai("", "");
+    return {
+      minggu: minggu.atas,
+      semua: semua.atas,
+      saya: { minggu: minggu.saya, semua: semua.saya },
       tamat: tamatMinggu(now),
     };
   }

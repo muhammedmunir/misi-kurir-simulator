@@ -17,6 +17,12 @@ export interface Career {
   challenge?: Mission;
   badges?: string[];
   today?: number;
+  /** Wang penghantaran hari ini. */
+  earned?: number;
+  /** Kiraan hari sebelumnya, supaya ringkasan selepas tengah malam masih lengkap. */
+  semalam?: { today: number; earned: number };
+  /** Hari terakhir bonus membawa balik parsel dituntut. */
+  pulang?: number;
   late?: number;
   expressTotal?: number;
   expressTimely?: number;
@@ -93,6 +99,8 @@ export function nextDay(c: Career, minutes: number): Career {
   return {
     ...c,
     ...fresh,
+    earned: 0,
+    semalam: { today: c.today ?? 0, earned: c.earned ?? 0 },
     weekly: Math.floor(c.day / 7) === Math.floor(fresh.day / 7) ? (c.weekly ?? week()) : fresh.weekly,
     badges: [...earned],
     distance: c.distance,

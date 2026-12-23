@@ -297,3 +297,26 @@
   color: var(--color-text-muted);
   font-size: 0.9375rem;
 }
+
+.online-lobby__google {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--garis);
+}
+.online-lobby__google p {
+  margin: 0;
+}
+/* Ruang butang Google ditempah supaya borang tidak melompat apabila ia siap dimuat. */
+.online-lobby__google-butang {
+  min-height: 44px;
+  color-scheme: light;
+}
+.online-lobby__google [role="alertdialog"] {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+}

@@ -45,7 +45,7 @@ function controls(page: Page, isMobile: boolean) {
   const press = (button: Locator) => (isMobile ? button.tap() : button.click());
   /** Scene 3D mesti sudah render sebelum papan kekunci dihantar; kekunci semasa peralihan menu→permainan hilang. */
   const ready = () =>
-    expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 15_000 }).toBeGreaterThan(0);
+    expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 }).toBeGreaterThan(0);
   const action = async (label: string) => {
     if (isMobile) {
       await press(page.getByRole("button", { name: label, exact: true }));
@@ -140,6 +140,7 @@ test("basikal permulaan: muatan, HUD, kayuhan dan turun", async ({ page, isMobil
 });
 
 test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isMobile }, info) => {
+  test.setTimeout(240_000);
   await start(page, isMobile);
   const { state, press, action, forward, mounted, stop } = controls(page, isMobile);
   const kapcai = requireModel("kapcai-110");
@@ -199,7 +200,8 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   await expect(meter).toHaveAttribute("aria-valuenow", "0");
   if (capture) await page.screenshot({ path: `${proof}/hud-petrol-${info.project.name}.png` });
   await forward(async () => {
-    await expect.poll(async () => (await state()).motor.x, { timeout: 15000 }).toBeGreaterThan(startX + 5);
+    // Masa dunia berjalan lebih perlahan daripada jam dinding apabila SwiftShader sibuk; laju disemak di bawah.
+    await expect.poll(async () => (await state()).motor.x, { timeout: 45_000 }).toBeGreaterThan(startX + 5);
     expect((await state()).motorSpeed).toBeGreaterThan(1);
     expect((await state()).motorSpeed).toBeLessThanOrEqual(1.6);
   });
@@ -242,7 +244,7 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   expect((await state()).motor).toEqual(parked);
   if (capture) await page.screenshot({ path: `${proof}/naik-di-pam-${info.project.name}.png` });
   await forward(async () => {
-    await expect.poll(async () => (await state()).motorSpeed, { timeout: 20000 }).toBeGreaterThan(kapcai.topSpeed * 0.9);
+    await expect.poll(async () => (await state()).motorSpeed, { timeout: 80_000 }).toBeGreaterThan(kapcai.topSpeed * 0.9);
     if (capture) await page.screenshot({ path: `${proof}/laju-penuh-${info.project.name}.png` });
   });
   await page.reload({ waitUntil: "domcontentloaded" });

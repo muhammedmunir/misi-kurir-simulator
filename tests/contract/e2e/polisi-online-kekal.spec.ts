@@ -81,7 +81,7 @@ test("papan pendahulu kosong, terisi, dan gagal dimuat", async ({ page }) => {
   await page.goto("/?touch=0");
   const buka = () => page.getByRole("button", { name: "Papan pendahulu" }).click();
   await buka();
-  await expect(page.getByRole("heading", { name: "Papan pendahulu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Papan pendahulu", exact: true })).toBeVisible();
   await expect(page.getByText(/Tempat pertama masih kosong/)).toBeVisible();
   await page.getByRole("button", { name: "Kembali" }).click();
 

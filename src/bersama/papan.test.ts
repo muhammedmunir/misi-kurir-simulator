@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bacaIdPapan, bacaPapan, nomborMinggu, tamatMinggu } from "./papan";
+import { bacaMintaPapan, bacaPapan, nomborMinggu, tamatMinggu } from "./papan";
 
 const JAM = 3_600_000;
 const MINGGU = 7 * 24 * JAM;
@@ -18,9 +18,9 @@ describe("minggu papan pendahulu", () => {
 
 describe("bacaan papan", () => {
   it("menerima nombor pemain yang sah sahaja", () => {
-    expect(bacaIdPapan(JSON.stringify({ id: id(1) }))).toBe(id(1));
+    expect(bacaMintaPapan(JSON.stringify({ id: id(1), mod: "solo" }))).toEqual({ id: id(1), mod: "solo" });
     for (const badan of ["", "null", "{}", "{", '{"id":"x"}', '{"id":7}', "x".repeat(200)])
-      expect(bacaIdPapan(badan)).toBeNull();
+      expect(bacaMintaPapan(badan)).toEqual({ id: null, mod: "semua" });
   });
 
   it("membuang baris rosak dan menolak jawapan yang bukan papan", () => {

@@ -27,7 +27,7 @@ async function lukisPapan(){
   $("papan").replaceChildren(...(p||[]).map((e)=>{
     const li=document.createElement("li");li.append(buat("strong",e.nama),buat("p","RM"+e.wang+" · "+e.serahan+" penghantaran","nota"));
     li.append(tombolPadam("Padam "+e.nama+" daripada papan",()=>minta("/pemilik/papan/"+e.id,"DELETE"),lukisPapan));return li}));
-  $("tiadapapan").textContent=!p?"Papan pendahulu tidak dapat dimuatkan.":p.length?"":"Belum ada penghantaran online.";
+  $("tiadapapan").textContent=!p?"Papan pendahulu tidak dapat dimuatkan.":p.length?"":"Belum ada penghantaran.";
 }
 function tombolPadam(nama,padam,siap){
   const b=buat("button","Padam");b.type="button";b.setAttribute("aria-label",nama);
