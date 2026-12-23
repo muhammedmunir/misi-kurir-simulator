@@ -18,12 +18,14 @@ import { playerState } from "./PlayerController";
 import { trafficModel } from "./car-geometry";
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-models";
 import { fitMatrix, useMergedModels } from "./merged-model";
+import { daftarPramuat } from "./pramuat";
 import { RUPA_BAHARU } from "./rupa";
 import { VEHICLE_ROOT_Y } from "./scooter-layout";
 import { Segera } from "./segera";
 
 const TrafikBaharu = lazy(() => import("./realistik/TrafikBaharu"));
 const NPC_COUNT = 8;
+daftarPramuat(CAR_MODELS);
 const sizes = CAR_MODELS.map((url) => trafficCarSize(carModelPath(url)));
 
 /** Simulasi trafik satu bingkai, sama bagi kedua-dua rupa. Paparan hanya membaca hasilnya. */

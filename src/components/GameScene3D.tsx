@@ -32,11 +32,13 @@ import { PlayerController, performInteract } from "./3d/PlayerController";
 import { Rain } from "./3d/Rain";
 import { type RemoteLabel, RemotePlayers } from "./3d/RemotePlayers";
 import { StreetProps } from "./3d/StreetProps";
+import { TandaSiap } from "./3d/TandaSiap";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
 import { jamMaju } from "./3d/jam-maju";
 import { bindInteractKey } from "./3d/player/input";
 import { RUPA_BAHARU } from "./3d/rupa";
+export { mulaPramuat } from "./3d/pramuat";
 import { TouchJoystick } from "./TouchJoystick";
 
 const OrangAwam = lazy(() => import("./3d/realistik/OrangAwam"));
@@ -126,6 +128,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           <Physics gravity={[0, -20, 0]}>
             {/* Camera follow player */}
             <CameraFollow />
+            {!RUPA_BAHARU && <TandaSiap />}
 
             {/* Player + Motor */}
             <PlayerController />

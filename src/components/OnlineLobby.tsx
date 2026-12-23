@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
 import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
 import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan";
+import { Pautan } from "./Pautan";
 import "./online-lobby.css";
 
 const nameKey = "mks-online-nama";
@@ -233,6 +234,10 @@ export function OnlineLobby() {
                   <p className="look-kekal">Watak tidak boleh ditukar selepas anda masuk bilik pertama.</p>
                 </fieldset>
               )}
+              <p className="online-lobby__terma">
+                Pemain lain melihat nama samaran anda. Dengan masuk, anda bersetuju dengan{" "}
+                <Pautan ke="terma">Terma Penggunaan</Pautan> dan <Pautan ke="privasi">Dasar Privasi</Pautan>.
+              </p>
               <button
                 type="button"
                 className="online-lobby__primary"

@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import {
   type HasilBeli,
+  type PadamPemain,
   PemainKekal,
   type Profil,
   type RekodPemain,
@@ -35,6 +36,11 @@ export class Pemain extends DurableObject<unknown> {
   pindah(hash: string): Profil | null {
     return this.rekod.pindah(hash);
   }
+  async padam(hash: string): Promise<{ kod?: string } | null> {
+    const hasil = this.rekod.padam(hash);
+    if (hasil) await this.ctx.storage.deleteAll();
+    return hasil;
+  }
 
   tetapkanPemilik(id: string | null): void {
     if (id) this.ctx.storage.kv.put(PEMILIK, id);
@@ -43,6 +49,14 @@ export class Pemain extends DurableObject<unknown> {
   pemilik(): string | null {
     return this.ctx.storage.kv.get<string>(PEMILIK) ?? null;
   }
+}
+
+export function padamPemain(ruang: DurableObjectNamespace<Pemain>): PadamPemain {
+  return async (id, hash) => {
+    const hasil = await ruang.get(ruang.idFromName(id)).padam(hash);
+    if (hasil?.kod) await ruang.get(ruang.idFromName(`kod:${hasil.kod}`)).tetapkanPemilik(null);
+    return hasil !== null;
+  };
 }
 
 export function storPemain(ruang: DurableObjectNamespace<Pemain>): StorPemain {

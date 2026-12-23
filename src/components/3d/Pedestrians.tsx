@@ -6,17 +6,20 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { CHARACTER_SETS } from "./character-style";
+import { useCharacterSet } from "./character-style";
 import { CLIP_GROUND_SPEED } from "./courier-anim";
 import { dressCourier } from "./courier-look-mesh";
 import { type PedestrianBake, bakePedestrian } from "./pedestrian-bake";
 import { MAX_FRAME_DT, useCrowd } from "./pedestrian-crowd";
 import { groundHeight } from "./pedestrian-ground";
 import { SHIRT_BASE_CELL, pedestrianLook } from "./pedestrian-look";
+import { daftarPramuat } from "./pramuat";
 
 export { livePeds } from "./pedestrian-crowd";
 
 const URLS = [CHARACTER_SETS.mini.urls.receiverF, CHARACTER_SETS.mini.urls.receiverM] as const;
 const REALISTIC_URLS = Array.from({ length: LOOK_COUNT }, (_, i) => `/models/realistik/ped-${i}.glb`);
+daftarPramuat(useCharacterSet.getState().id === "realistik" ? REALISTIC_URLS : URLS);
 const TEXTURE_WIDTH = 1024;
 const SHADOW_LIFT = 0.015;
 const BLEND_SECONDS = 0.2;

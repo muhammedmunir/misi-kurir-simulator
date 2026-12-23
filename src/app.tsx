@@ -22,7 +22,24 @@ import { FeedbackForm } from "./feedback/FeedbackForm";
 
 // Pelan 046 langkah 5: chunk rapier/three hanya dimuat apabila Scene.GAME —
 // menu utama tidak perlu memuat kod fizik. Rupa baharu memuatkannya di belakang menu (Pakej UI).
-const GameScene3D = lazy(() => import("./components/GameScene3D").then((m) => ({ default: m.GameScene3D })));
+const muatAdegan = () => import("./components/GameScene3D");
+const GameScene3D = lazy(() => muatAdegan().then((m) => ({ default: m.GameScene3D })));
+
+/** Rupa ringan: kod dan model dimuat selepas menu dilukis, kecuali pemain meminta jimat data. */
+function usePramuatRingan() {
+  useEffect(() => {
+    const sambungan = (navigator as { connection?: { saveData?: boolean } }).connection;
+    if (RUPA_BAHARU || sambungan?.saveData) return;
+    const id = window.setTimeout(() => {
+      // Kegagalan di sini tidak dilaporkan: permainan memuat fail yang sama apabila bermula.
+      muatAdegan().then(
+        (m) => m.mulaPramuat(),
+        () => {},
+      );
+    }, 300);
+    return () => window.clearTimeout(id);
+  }, []);
+}
 
 const TestPanel = import.meta.env.DEV && fullMode ? lazy(() => import("./dev/FullPanel")) : null;
 
@@ -56,6 +73,7 @@ function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
 export function App() {
   useEffect(listenForSound, []);
   useTetapanPaparan();
+  usePramuatRingan();
   const { currentScene, nextScene, confirmScene } = useSceneStore();
   const online = useOnlineWorld((s) => s.active);
   const siap = useMuat((s) => s.siap);
@@ -72,7 +90,7 @@ export function App() {
   return (
     <div className="app-root" data-bermain={bermain || undefined}>
       {pasang && (
-        <Suspense fallback={bermain && !RUPA_BAHARU ? <SkrinMuat /> : null}>
+        <Suspense fallback={null}>
           <GameScene3D key={online ? "online" : "solo"} bermain={bermain} />
         </Suspense>
       )}
@@ -83,7 +101,7 @@ export function App() {
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
-      {bermain && RUPA_BAHARU && <SkrinMuat siap={siap} />}
+      {bermain && <SkrinMuat siap={siap} />}
       {TestPanel && (
         <Suspense fallback={null}>
           <TestPanel />

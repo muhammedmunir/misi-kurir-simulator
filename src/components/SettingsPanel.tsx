@@ -1,6 +1,8 @@
 import { SOLO_START } from "@/components/3d/player/new-game-start";
 import { restoreWorld } from "@/components/3d/player/world-state";
 import { RUPA_BAHARU, type Rupa, bacaPilihanRupa, simpanPilihanRupa } from "@/components/3d/rupa";
+import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
+import { adaIdentiti } from "@/lib/online-identity";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
@@ -11,6 +13,7 @@ import { Scene } from "@/types/scene";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Helaian } from "./Helaian";
+import { Pautan } from "./Pautan";
 
 function Suis({
   label,
@@ -118,13 +121,48 @@ function PilihRupa() {
   );
 }
 
+function TanyaPadam({
+  tajuk,
+  isi,
+  onBatal,
+  onPadam,
+}: { tajuk: string; isi: string; onBatal: () => void; onPadam: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const batal = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!dialog.current || dialog.current.open) return;
+    dialog.current.showModal();
+    batal.current?.focus();
+  }, []);
+  return createPortal(
+    <dialog
+      ref={dialog}
+      className="replace-confirm"
+      role="alertdialog"
+      aria-labelledby="padam-tajuk"
+      aria-describedby="padam-isi"
+      onClose={onBatal}
+    >
+      <h2 id="padam-tajuk">{tajuk}</h2>
+      <p id="padam-isi">{isi}</p>
+      <div className="replace-confirm__actions">
+        <button ref={batal} type="button" className="wh-btn" onClick={onBatal}>
+          Batal
+        </button>
+        <button type="button" className="wh-btn wh-btn--bahaya" onClick={onPadam}>
+          Padam
+        </button>
+      </div>
+    </dialog>,
+    document.body,
+  );
+}
+
 function PadamData() {
   const adaMemori = useGameStateStore((s) => s.player !== null);
   const [ada, setAda] = useState(adaMemori);
   const [tanya, setTanya] = useState(false);
   const [mesej, setMesej] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null);
-  const batal = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     let hidup = true;
     saveBackends.current.read().then(
@@ -135,11 +173,6 @@ function PadamData() {
       hidup = false;
     };
   }, []);
-  useEffect(() => {
-    if (!tanya || !dialog.current || dialog.current.open) return;
-    dialog.current.showModal();
-    batal.current?.focus();
-  }, [tanya]);
   return (
     <>
       <p className="nota">
@@ -151,42 +184,66 @@ function PadamData() {
         Padam data permainan
       </button>
       {mesej && <output className="wh-panel__msg">{mesej}</output>}
-      {tanya &&
-        createPortal(
-          <dialog
-            ref={dialog}
-            className="replace-confirm"
-            role="alertdialog"
-            aria-labelledby="padam-tajuk"
-            aria-describedby="padam-isi"
-            onClose={() => setTanya(false)}
-          >
-            <h2 id="padam-tajuk">Padam permainan ini?</h2>
-            <p id="padam-isi">Kurier, wang, kenderaan dan kemajuan akan hilang. Ini tidak boleh dibatalkan.</p>
-            <div className="replace-confirm__actions">
-              <button ref={batal} type="button" className="wh-btn" onClick={() => setTanya(false)}>
-                Batal
-              </button>
-              <button
-                type="button"
-                className="wh-btn wh-btn--bahaya"
-                onClick={() => {
-                  setTanya(false);
-                  padamPermainan().then(
-                    () => {
-                      setAda(false);
-                      setMesej("Data permainan dipadam.");
-                    },
-                    () => setMesej("Data tidak dapat dipadam. Tutup tab permainan lain dan cuba lagi."),
-                  );
-                }}
-              >
-                Padam
-              </button>
-            </div>
-          </dialog>,
-          document.body,
-        )}
+      {tanya && (
+        <TanyaPadam
+          tajuk="Padam permainan ini?"
+          isi="Kurier, wang, kenderaan dan kemajuan akan hilang. Ini tidak boleh dibatalkan."
+          onBatal={() => setTanya(false)}
+          onPadam={() => {
+            setTanya(false);
+            padamPermainan().then(
+              () => {
+                setAda(false);
+                setMesej("Data permainan dipadam.");
+              },
+              () => setMesej("Data tidak dapat dipadam. Tutup tab permainan lain dan cuba lagi."),
+            );
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+/** Rekod pada pelayan; hanya muncul apabila peranti ini pernah bermain online. */
+function PadamOnline() {
+  const [ada, setAda] = useState(adaIdentiti);
+  const [tanya, setTanya] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
+  const [mesej, setMesej] = useState("");
+  if (!onlineUrl() || (!ada && !mesej)) return null;
+  return (
+    <>
+      <p className="nota">
+        Memadam wang, tahap, kenderaan dan kod pemulihan online anda daripada pelayan. Permainan solo tidak terjejas.
+      </p>
+      <button
+        type="button"
+        className="wh-btn wh-btn--bahaya"
+        disabled={!ada || sibuk}
+        onClick={() => {
+          setMesej("");
+          setTanya(true);
+        }}
+      >
+        {sibuk ? "Memadam…" : "Padam kemajuan online"}
+      </button>
+      {mesej && <output className="wh-panel__msg">{mesej}</output>}
+      {tanya && (
+        <TanyaPadam
+          tajuk="Padam kemajuan online?"
+          isi="Rekod anda pada pelayan akan hilang dan kod pemulihan tidak lagi berfungsi. Ini tidak boleh dibatalkan."
+          onBatal={() => setTanya(false)}
+          onPadam={async () => {
+            setTanya(false);
+            setSibuk(true);
+            const ralat = await padamKemajuanOnline();
+            setSibuk(false);
+            if (!ralat) setAda(false);
+            setMesej(ralat ?? "Kemajuan online dipadam daripada pelayan.");
+          }}
+        />
+      )}
     </>
   );
 }
@@ -280,6 +337,7 @@ export function SettingsPanel() {
 
       <Bahagian tajuk="Data">
         <PadamData />
+        <PadamOnline />
       </Bahagian>
 
       <Bahagian tajuk="Kredit">
@@ -293,6 +351,11 @@ export function SettingsPanel() {
           <li>Pilihan watak lain: Quaternius (CC0) dan Adobe Mixamo (aset tempatan)</li>
           <li>Jalan dan bandar: Kenney (kenney.nl), CC0</li>
         </ul>
+        <p className="tetap__pautan">
+          <Pautan ke="kredit">Kredit dan lesen penuh</Pautan>
+          <Pautan ke="privasi">Dasar Privasi</Pautan>
+          <Pautan ke="terma">Terma Penggunaan</Pautan>
+        </p>
       </Bahagian>
     </Helaian>
   );

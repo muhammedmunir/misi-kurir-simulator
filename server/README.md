@@ -40,6 +40,19 @@ Selepas merge, pemilik perlu deploy semula Worker sebelum menerbitkan binaan Pag
 
 Ujian tempatan: `npm run test:online-kekal` (pelayan tiruan dengan `BILIK_KEKAL=1`). `kekal-worker.spec.ts` juga berjalan terhadap Worker sebenar di Actions.
 
+## Maklum balas dan pemadaman rekod
+
+- `POST /maklum-balas` menyimpan borang maklum balas dalam Durable Object `Maklum` selama 12 bulan, sehingga 5,000 entri. Nombor pemain dan alamat IP tidak disimpan. Had: 10 sejam bagi setiap IP.
+- `GET /pemilik` ialah halaman peribadi untuk membaca, memuat turun dan memadam maklum balas. Ia memerlukan rahsia Worker `KUNCI_PEMILIK` (sekurang-kurangnya 12 aksara; ayat panjang lebih baik). Tanpa rahsia itu, maklum balas tetap diterima tetapi tidak boleh dibaca. Had kunci salah: 10 sejam bagi setiap IP.
+- Pemilik menetapkan rahsia itu sendiri dalam terminal, dan tidak menulisnya di mana-mana fail repo:
+
+  ```sh
+  npx wrangler secret put KUNCI_PEMILIK --config server/wrangler.jsonc
+  ```
+
+- `POST /pemain/padam` memadam rekod pemain dan membatalkan kod pemulihannya. Ia memerlukan kunci peranti pemain itu. Had: 10 sejam bagi setiap IP.
+- Janji kepada pemain ditulis dalam `public/privasi.html`. Kemas kini halaman itu sebelum menukar data yang disimpan, tempohnya, atau `observability` dalam `wrangler.jsonc`.
+
 ## Deploy oleh pemilik
 
 1. Pastikan `ALLOWED_ORIGINS` dalam `server/wrangler.jsonc` sepadan dengan origin laman Pages (tanpa sublaluan).

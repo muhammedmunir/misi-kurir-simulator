@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { StreetLightPools } from "./StreetLightPools";
 import { fitMatrix, useMergedModels } from "./merged-model";
+import { daftarPramuat } from "./pramuat";
 import { type RoadTile, roadTiles } from "./road-tiles";
 import { RUPA_BAHARU, pelukisPerisian } from "./rupa";
 import { useStaticVisibility } from "./static-visibility";
@@ -15,6 +16,7 @@ import { worldLamps } from "./world-lamps";
 
 const BASE = "/models/city-kit-roads";
 const URLS = [`${BASE}/road-straight.glb`, `${BASE}/road-crossroad.glb`];
+daftarPramuat(URLS);
 
 /**
  * Orientasi jubin Kenney: jubin lurus menghala paksi x setempat (disahkan secara

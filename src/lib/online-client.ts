@@ -23,7 +23,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { create } from "zustand";
-import { adoptIdentity, createSecret, onlineIdentity } from "./online-identity";
+import { adoptIdentity, createSecret, lupakanIdentiti, onlineIdentity } from "./online-identity";
 import { padamJam, terimaJam } from "./online-jam";
 import { receiveSnapshot, remoteTracks } from "./online-remotes";
 import { returnToOnlineLobby, useOnlineWorld } from "./online-world";
@@ -191,6 +191,26 @@ export async function pulihKemajuan(kod: string): Promise<{ look?: string } | { 
   } catch {
     return { ralat: networkError };
   }
+}
+
+/** Padam rekod online pemain ini pada pelayan, kemudian identitinya pada peranti. `null` = berjaya. */
+export async function padamKemajuanOnline(): Promise<string | null> {
+  leaveRoom();
+  try {
+    const response = await fetch(onlineEndpoint("/pemain/padam"), {
+      method: "POST",
+      body: JSON.stringify(onlineIdentity()),
+      signal: AbortSignal.timeout(12_000),
+    });
+    if (response.status === 429) return errorText("kadar");
+    if (response.status === 403)
+      return "Kemajuan ini sudah dipindahkan ke peranti lain. Padamkannya daripada peranti itu.";
+    if (!response.ok) return errorText("pelayan");
+  } catch {
+    return networkError;
+  }
+  lupakanIdentiti();
+  return null;
 }
 
 async function mintaBilik(laluan: "/bilik" | "/awam", name: string, look?: string) {

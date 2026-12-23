@@ -7,13 +7,17 @@
     "bindings": [
       { "name": "BILIK", "class_name": "Bilik" },
       { "name": "PEMAIN", "class_name": "Pemain" },
-      { "name": "SENARAI", "class_name": "Senarai" }
+      { "name": "SENARAI", "class_name": "Senarai" },
+      { "name": "MAKLUM", "class_name": "Maklum" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Bilik"] },
-    { "tag": "v2", "new_sqlite_classes": ["Pemain", "Senarai"] }
+    { "tag": "v2", "new_sqlite_classes": ["Pemain", "Senarai"] },
+    { "tag": "v3", "new_sqlite_classes": ["Maklum"] }
   ],
+  // Tiada log permintaan disimpan, seperti yang dijanjikan dalam Dasar Privasi.
+  "observability": { "enabled": false },
   "vars": { "ALLOWED_ORIGINS": "https://muhammedmunir.github.io" },
   "env": {
     "dev": {
@@ -21,7 +25,8 @@
         "bindings": [
           { "name": "BILIK", "class_name": "Bilik" },
           { "name": "PEMAIN", "class_name": "Pemain" },
-          { "name": "SENARAI", "class_name": "Senarai" }
+          { "name": "SENARAI", "class_name": "Senarai" },
+          { "name": "MAKLUM", "class_name": "Maklum" }
         ]
       },
       "vars": { "ALLOWED_ORIGINS": "https://muhammedmunir.github.io", "DEV_ORIGINS": "1", "IP_LIMITS": "0" }

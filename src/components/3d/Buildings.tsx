@@ -5,6 +5,7 @@ import { useOccludedInstances } from "./camera-occlusion";
 import { type BuildingLot, buildingLayout } from "./city-layout";
 import { commercialBuildingModel } from "./kenney-building-model";
 import { type MergedModel, fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
+import { daftarPramuat } from "./pramuat";
 import { RUPA_BAHARU } from "./rupa";
 import { Segera } from "./segera";
 import { useStaticVisibility } from "./static-visibility";
@@ -21,6 +22,8 @@ const batches = Array.from(lotsByModel);
 const obstacles = batches.map(([, lots]) => lots.map(({ obstacle }) => obstacle));
 const urls = batches.map(([name]) => `/models/city-kit-commercial/${name}.glb`);
 const skylineUrls = ["/models/city-kit-commercial/low-detail-building-j.glb"];
+daftarPramuat(urls);
+daftarPramuat(skylineUrls);
 
 const NEAR = 78;
 const FAR = 85;

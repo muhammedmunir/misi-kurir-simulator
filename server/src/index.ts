@@ -1,12 +1,15 @@
-import { pulihkan } from "@/bersama/urus-kekal";
+import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
+import { padamkan, pulihkan } from "@/bersama/urus-kekal";
 import { createLimiter } from "@/online/limiter";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Bilik } from "./bilik";
-
-import { type Pemain, storPemain } from "./pemain";
+import { halamanPemilik } from "./halaman-pemilik";
+import { type Maklum, storMaklum } from "./maklum";
+import { type Pemain, padamPemain, storPemain } from "./pemain";
 import { type Senarai, senaraiAwam } from "./senarai";
 
 export { Bilik } from "./bilik";
+export { Maklum } from "./maklum";
 export { Pemain } from "./pemain";
 export { Senarai } from "./senarai";
 
@@ -14,6 +17,9 @@ type Env = {
   BILIK: DurableObjectNamespace<Bilik>;
   PEMAIN: DurableObjectNamespace<Pemain>;
   SENARAI: DurableObjectNamespace<Senarai>;
+  MAKLUM: DurableObjectNamespace<Maklum>;
+  /** Rahsia Worker yang ditetapkan oleh pemilik; tanpanya maklum balas diterima tetapi tidak boleh dibaca. */
+  KUNCI_PEMILIK?: string;
   ALLOWED_ORIGINS: string;
   DEV_ORIGINS?: string;
   IP_LIMITS?: string;
@@ -23,6 +29,28 @@ const creations = createLimiter({ limit: 5, windowMs: HOUR_MS });
 const wrongCodes = createLimiter({ limit: 20, windowMs: HOUR_MS });
 const entries = createLimiter({ limit: 60, windowMs: HOUR_MS });
 const recoveries = createLimiter({ limit: 10, windowMs: HOUR_MS });
+const feedbacks = createLimiter({ limit: 10, windowMs: HOUR_MS });
+const deletions = createLimiter({ limit: 10, windowMs: HOUR_MS });
+const ownerKeys = createLimiter({ limit: 10, windowMs: HOUR_MS });
+
+/** Laluan pemilik berada pada origin Worker sendiri, jadi ia tidak melalui senarai origin permainan. */
+async function pemilik(request: Request, env: Env, pathname: string): Promise<Response> {
+  if (request.method === "GET" && pathname === "/pemilik") return halamanPemilik();
+  const headers = { "Cache-Control": "no-store" };
+  if (!env.KUNCI_PEMILIK) return new Response(null, { status: 503, headers });
+  if (!(await kunciPemilikSah(env.KUNCI_PEMILIK, request.headers.get("Authorization")))) {
+    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
+    return new Response(null, { status: ownerKeys.hit(ip, Date.now()) ? 401 : 429, headers });
+  }
+  if (request.method === "GET" && pathname === "/pemilik/maklum-balas")
+    return Response.json(await storMaklum(env).senarai(), { headers });
+  const id = /^\/pemilik\/maklum-balas\/([\w.+-]{1,40})$/.exec(pathname)?.[1];
+  if (request.method === "DELETE" && id) {
+    await storMaklum(env).padam(id);
+    return new Response(null, { status: 204, headers });
+  }
+  return new Response(null, { status: 404, headers });
+}
 
 function allowedOrigin(origin: string, env: Env): boolean {
   if (!origin) return false;
@@ -48,6 +76,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (request.method === "GET" && pathname === "/sihat") return Response.json({ ok: true });
+    if (pathname === "/pemilik" || pathname.startsWith("/pemilik/")) return pemilik(request, env, pathname);
     const origin = request.headers.get("Origin") ?? "";
     if (!allowedOrigin(origin, env)) return new Response(null, { status: 403 });
     const headers = {
@@ -98,6 +127,20 @@ export default {
       return hasil
         ? Response.json(hasil, { status: 200, headers })
         : Response.json({ code: "kod-salah" }, { status: 404, headers });
+    }
+    if (request.method === "POST" && pathname === "/pemain/padam") {
+      if (limited && !deletions.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+      const dipadam = await padamkan(padamPemain(env.PEMAIN), await request.text());
+      return dipadam
+        ? new Response(null, { status: 204, headers })
+        : Response.json({ code: "kunci-salah" }, { status: 403, headers });
+    }
+    if (request.method === "POST" && pathname === "/maklum-balas") {
+      if (limited && !feedbacks.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+      const entri = bacaMaklum(await request.text(), Date.now());
+      if (!entri) return Response.json({ code: "mesej" }, { status: 400, headers });
+      await storMaklum(env).tambah(entri);
+      return new Response(null, { status: 204, headers });
     }
     const match = /^\/bilik\/([^/]+)$/.exec(pathname);
     if (request.method === "GET" && match && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {

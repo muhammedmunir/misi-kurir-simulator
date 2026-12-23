@@ -2,14 +2,16 @@
  * Pelan 040 — borang maklum balas dalam permainan.
  *
  * Dibuka hanya dari menu utama supaya fizik permainan tidak berhenti di tengah
- * jalan. Semua maklum balas kekal pada peranti pemain: tiada permintaan keluar.
- * Pemain memuat turun .json dan menghantarnya sendiri kepada pemilik.
+ * jalan. Dengan pelayan online, entri dihantar kepada pemilik; tanpanya, entri
+ * kekal pada peranti dan pemain boleh memuat turun .json.
  */
 import { Helaian } from "@/components/Helaian";
+import { Pautan } from "@/components/Pautan";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
 import { useEffect, useMemo, useState } from "react";
+import { adaPelayanMaklum } from "./hantar";
 import { APP_VERSION, summarize, useFeedbackStore } from "./store";
 import { CONFUSION_LABELS, CONFUSION_TAGS, type ConfusionTag, NOTE_MAX, RATE_MAX, RATE_MIN, TAG_MAX } from "./types";
 
@@ -78,7 +80,15 @@ export function FeedbackForm() {
     );
     setBusy(false);
     if (result.ok) {
-      setStatus({ kind: "ok", text: "Terima kasih. Maklum balas disimpan pada peranti ini." });
+      setStatus({
+        kind: "ok",
+        text:
+          result.dihantar === undefined
+            ? "Terima kasih. Maklum balas disimpan pada peranti ini."
+            : result.dihantar
+              ? "Terima kasih. Maklum balas sudah dihantar kepada pembangun."
+              : "Terima kasih. Pelayan tidak dapat dihubungi, jadi maklum balas disimpan dan dihantar apabila borang ini dibuka semula.",
+      });
       setRating(0);
       setTags([]);
       setNote("");
@@ -90,7 +100,14 @@ export function FeedbackForm() {
   return (
     <Helaian tajuk="Maklum balas" kelas="maklum" onKembali={() => navigate(Scene.MENU)}>
       <p className="nota">
-        Versi {APP_VERSION}. Maklum balas kekal pada peranti ini sahaja dan tidak dihantar ke mana-mana.
+        {adaPelayanMaklum() ? (
+          <>
+            Dihantar kepada pembangun bersama versi {APP_VERSION}, waktu permainan dan bilangan penghantaran anda.
+            Jangan tulis maklumat peribadi. <Pautan ke="privasi">Dasar Privasi</Pautan>
+          </>
+        ) : (
+          <>Versi {APP_VERSION}. Maklum balas kekal pada peranti ini sahaja dan tidak dihantar ke mana-mana.</>
+        )}
       </p>
 
       <fieldset className="kumpulan">

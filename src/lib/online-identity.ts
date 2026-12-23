@@ -39,6 +39,25 @@ export function adoptIdentity(identity: Identity, storage?: Storage): boolean {
   }
 }
 
+export function adaIdentiti(): boolean {
+  try {
+    return localStorage.getItem(ONLINE_ID_KEY) !== null;
+  } catch {
+    return temporaryIdentity !== undefined;
+  }
+}
+
+/** Lupakan identiti, nama samaran dan watak online pada peranti ini. */
+export function lupakanIdentiti(storage?: Storage): void {
+  temporaryIdentity = undefined;
+  try {
+    const target = storage ?? localStorage;
+    for (const kunci of Object.keys(target)) if (kunci.startsWith("mks-online-")) target.removeItem(kunci);
+  } catch {
+    // Pelayar menyekat storan, jadi tiada apa yang disimpan.
+  }
+}
+
 export const createSecret = (): string => hex(crypto.getRandomValues(new Uint8Array(16)));
 
 function createIdentity(): Identity {

@@ -1,7 +1,14 @@
 /** Mesej bilik yang memerlukan storan pemain; aliran yang sama dalam Worker dan pelayan tiruan. */
-import { type ActMessage, type HelloMessage, type KekalMessage, hashSecret, isSecret } from "@/online/protocol";
+import {
+  type ActMessage,
+  type HelloMessage,
+  type KekalMessage,
+  hashSecret,
+  isPlayerId,
+  isSecret,
+} from "@/online/protocol";
 import type { Outbound } from "@/online/room-core";
-import { type Serahan, type StorPemain, buatKod, kemasKod } from "./pemain-kekal";
+import { type PadamPemain, type Serahan, type StorPemain, buatKod, kemasKod } from "./pemain-kekal";
 import type { RoomHost } from "./room-host";
 
 export type HasilAct = { out: Outbound[]; changed: boolean };
@@ -44,16 +51,24 @@ export async function urusAct(
   return { out: [{ to: [socket], msg: { t: "kod", kod } }], changed: false };
 }
 
-/** `POST /pemain/pulih` dengan badan `{ kod, secret }`: peranti ini mengambil alih rekod pemilik kod. */
-export async function pulihkan(stor: StorPemain, badan: string) {
+function objek(badan: string): Record<string, unknown> | null {
   if (badan.length > 512) return null;
-  let isi: unknown;
   try {
-    isi = JSON.parse(badan);
+    return JSON.parse(badan) ?? {};
   } catch {
     return null;
   }
-  const { kod, secret } = (isi ?? {}) as Record<string, unknown>;
+}
+
+/** `POST /pemain/padam` dengan badan `{ playerId, secret }`: pemain memadam rekodnya sendiri. */
+export async function padamkan(padam: PadamPemain, badan: string): Promise<boolean> {
+  const { playerId, secret } = objek(badan) ?? {};
+  return isPlayerId(playerId) && isSecret(secret) && padam(playerId, await hashSecret(secret));
+}
+
+/** `POST /pemain/pulih` dengan badan `{ kod, secret }`: peranti ini mengambil alih rekod pemilik kod. */
+export async function pulihkan(stor: StorPemain, badan: string) {
+  const { kod, secret } = objek(badan) ?? {};
   const kemas = kemasKod(kod);
   if (!kemas || !isSecret(secret)) return null;
   return stor.pulih(await hashSecret(kemas), await hashSecret(secret));

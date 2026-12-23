@@ -10,5 +10,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "../src/online", "../src/bersama"]
+  "include": ["src", "../src/online", "../src/bersama", "../src/feedback/types.ts", "../src/feedback/validate.ts"]
 }
