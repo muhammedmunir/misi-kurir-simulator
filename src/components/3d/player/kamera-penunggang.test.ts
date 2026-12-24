@@ -1,3 +1,4 @@
+import { useGameStateStore } from "@/store/gamestate";
 import {
   Bone,
   BufferGeometry,
@@ -14,7 +15,7 @@ import {
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { cameraOrbit, resetCameraOrbit } from "../camera-orbit";
 import { rideFit } from "../ride-fit";
-import { kameraPenunggang, penunggang, tukarPandangan, usePandanganPenunggang } from "./kamera-penunggang";
+import { kameraPenunggang, penunggang, tukarPandangan, tundukMaks, usePandanganPenunggang } from "./kamera-penunggang";
 import { playerMutable } from "./state";
 
 const adegan = (z = -0.1) => {
@@ -127,4 +128,27 @@ it.each([-0.1, 0.05])("hendal basikal kekal dalam gambar bersama jalan di hadapa
   const jalan = new Vector3(10, 0, 45).project(kamera);
   expect(jalan.y).toBeGreaterThan(0);
   expect(jalan.y).toBeLessThan(0.95);
+});
+
+it("ufuk pada telefon melintang berada di bawah papan arah", () => {
+  const ufuk = (nisbah: number, fov: number) =>
+    Math.tan(tundukMaks(nisbah, fov)) / Math.tan(((fov / 2) * Math.PI) / 180);
+  // Papan arah dan notis menutup kira-kira 15% teratas skrin telefon (0.7 di atas tengah).
+  expect(ufuk(863 / 360, 59.7)).toBeLessThan(0.55);
+  expect(ufuk(823 / 309, 54)).toBeLessThan(0.55);
+  expect((tundukMaks(16 / 9, 75.5) * 180) / Math.PI).toBeCloseTo(26, 0);
+});
+
+it("meter kabin van kekal dalam gambar walaupun tempat duduknya tinggi", () => {
+  const asal = rideFit.current;
+  const aktif = useGameStateStore.getState().activeVehicleId;
+  useGameStateStore.setState({ activeVehicleId: "van-kargo" });
+  rideFit.current = { cabin: { wheelY: 1.2, wheelZ: 1.24 } } as typeof asal;
+  const kamera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
+  kameraPenunggang(kamera, adegan(0.72), 0, 0.016);
+  rideFit.current = asal;
+  useGameStateStore.setState({ activeVehicleId: aktif });
+  kamera.updateMatrixWorld(true);
+  const bawahMeter = new Vector3(10, 1.19, 6.33).project(kamera);
+  expect(bawahMeter.y).toBeGreaterThan(-1);
 });

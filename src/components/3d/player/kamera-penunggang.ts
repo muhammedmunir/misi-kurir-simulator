@@ -23,17 +23,32 @@ const KUNCI = "mks.pandangan.v1";
 const HADAPAN_MUKA = 0.17;
 const PANDANG_MAKS = MathUtils.degToRad(100);
 /** Pandangan rehat dalam kabin: jalan di tengah, papan pemuka dan stereng di bawah. */
-const KABIN = { tunduk: MathUtils.degToRad(8), fov: 64 };
+const KABIN = { tunduk: MathUtils.degToRad(8), tundukMaks: MathUtils.degToRad(18), fov: 64 };
+/** Pusat meter kabin duduk pada bahagian ini di bawah tengah skrin. */
+const ARAS_METER = 0.74;
 const FOV_HENDAL = 76;
 /** Hendal duduk pada bahagian ini di bawah tengah skrin (1 = tepi bawah). */
 const ARAS_HENDAL = 0.88;
 const TUNDUK_MAKS = MathUtils.degToRad(26);
 /** Penunggang tegak (basikal) memandang hampir tepat ke bawah pada hendal: mata diturunkan paling banyak sejauh ini. */
 const TURUN_MAKS = 0.34;
+/** Skrin telefon kurang menunduk, jadi mata turun lebih jauh supaya hendal basikal kekal dalam gambar. */
+const TURUN_TELEFON = 0.18;
 /** Mata sekurang-kurangnya sejauh ini di belakang hendal; penunggang yang berhenti condong ke atasnya. */
 const JARAK_HENDAL = 0.24;
 const UNDUR_MAKS = 0.16;
+const TURUN_MOTOR = 0.34;
+/** Beza tunduk antara komputer 16:9 dengan telefon melintang. */
+const TUNDUK_TELEFON = MathUtils.degToRad(11);
 const NEAR = 0.06;
+/**
+ * Had tunduk mengikut bentuk skrin: skrin telefon yang rendah meletakkan ufuk di belakang papan arah jika
+ * kamera menunduk sejauh pada komputer. Ufuk berada pada bahagian ini di atas tengah skrin (1 = tepi atas).
+ */
+export function tundukMaks(nisbah: number, fov: number): number {
+  const ufuk = MathUtils.clamp(0.64 - (nisbah - 16 / 9) * 0.26, 0.46, 0.64);
+  return Math.min(TUNDUK_MAKS, Math.atan(ufuk * Math.tan(MathUtils.degToRad(fov) / 2)));
+}
 /** Aras mata lebih tinggi daripada pangkal tengkorak. */
 const NAIK_MATA = 0.09;
 
@@ -189,11 +204,20 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
   const yaw = cameraOrbit.yaw;
   sorokKepala(true);
   const genggam = rideFit.current?.grip;
-  const kereta = isCarLike(modelOf(useGameStateStore.getState().activeVehicleId)?.kind);
+  const jenis = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
+  const kereta = isCarLike(jenis);
   // Skrin lebar pada telefon: sudut mendatar dihadkan supaya tepi gambar tidak terherot.
   const tegak = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(54)) / kamera.aspect));
   const fovRehat = Math.min(kereta ? KABIN.fov : FOV_HENDAL, tegak);
   let rehat = KABIN.tunduk;
+  const kabin = rideFit.current?.cabin;
+  if (kabin) {
+    // Tempat duduk van lebih tinggi daripada sterengnya, jadi kamera menunduk sehingga seluruh meter kelihatan.
+    const bawah = tempat.y + NAIK_MATA - kabin.wheelY - 0.05;
+    const jarak = kabin.wheelZ + 0.12 - tempat.z - HADAPAN_MUKA;
+    const meter = Math.atan(ARAS_METER * Math.tan(MathUtils.degToRad(fovRehat) / 2));
+    rehat = MathUtils.clamp(Math.atan2(bawah, jarak) - meter, KABIN.tunduk, KABIN.tundukMaks);
+  }
   let turun = 0;
   let undur = 0;
   if (!kereta) {
@@ -203,9 +227,16 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
     const jarak = z - tempat.z - HADAPAN_MUKA;
     undur = MathUtils.clamp(JARAK_HENDAL - jarak, 0, UNDUR_MAKS);
     const depan = Math.max(0.15, jarak + undur);
+    const had = tundukMaks(kamera.aspect, fovRehat);
     const tepi = Math.atan(ARAS_HENDAL * Math.tan(MathUtils.degToRad(fovRehat) / 2));
-    turun = MathUtils.clamp(bawah - depan * Math.tan(TUNDUK_MAKS + tepi), 0, TURUN_MAKS);
-    rehat = MathUtils.clamp(Math.atan2(bawah - turun, depan) - tepi, MathUtils.degToRad(10), TUNDUK_MAKS);
+    // Hanya basikal: cermin angin dan kepala skuter menutup jalan jika mata turun serendah itu.
+    const lebih = jenis === "basikal" ? (TURUN_TELEFON * (TUNDUK_MAKS - had)) / TUNDUK_TELEFON : 0;
+    turun = MathUtils.clamp(
+      bawah - depan * Math.tan(had + tepi),
+      0,
+      jenis === "basikal" ? TURUN_MAKS + lebih : TURUN_MOTOR,
+    );
+    rehat = MathUtils.clamp(Math.atan2(bawah - turun, depan) - tepi, MathUtils.degToRad(10), had);
   }
   const lembut = baharu ? 1 : 1 - Math.exp(-3 * dt);
   tundukRehat += (rehat - tundukRehat) * lembut;

@@ -99,6 +99,32 @@ export const seragamKenderaan = (): SeragamKenderaan => ({
 });
 
 /**
+ * Bukaan cermin dilihat dari dalam kabin, diukur pada model: [bawah, atas, separuh lebar bawah, separuh lebar atas]
+ * cermin depan, [bawah di hadapan, bawah di belakang, atas, tepi belakang] tingkap pintu, dan [z, cerun] tiang depan.
+ * Topeng tekstur bergerigi apabila tepinya hanya sejengkal dari mata, jadi permukaan dalam memakai bentuk licin ini.
+ */
+type Bukaan = { depan: number[]; sisi: number[]; tiang: number[] };
+export const BUKAAN: Record<string, Bukaan> = {
+  hatchback: { depan: [1, 1.36, 0.56, 0.465], sisi: [0.96, 1.0, 1.33, -0.3], tiang: [0.68, -1.5] },
+  sedan: { depan: [0.96, 1.315, 0.61, 0.5], sisi: [0.96, 0.96, 1.3, -0.14], tiang: [0.8, -1.25] },
+  van: { depan: [1.15, 1.65, 0.69, 0.645], sisi: [1.08, 1.2, 1.63, 0.73], tiang: [1.5, -0.97] },
+  lori: { depan: [1.42, 2.25, 0.735, 0.67], sisi: [1.52, 1.64, 2.24, 1.8], tiang: [3.0, -0.52] },
+};
+const BUKAAN_GLSL = `
+  uniform vec4 bukaDepan, bukaSisi; uniform vec2 bukaTiang;
+  float bulat(vec2 d, float r) { d += r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
+  /** Negatif di dalam bukaan. */
+  float bukaan(vec3 p) {
+    float x = abs(p.x), tiang = bukaTiang.x + bukaTiang.y * (p.y - bukaDepan.x);
+    float lebar = mix(bukaDepan.z, bukaDepan.w, (p.y - bukaDepan.x) / (bukaDepan.y - bukaDepan.x));
+    float depan = bulat(vec2(x - lebar, max(bukaDepan.x - p.y, p.y - bukaDepan.y)), 0.05);
+    float bawah = mix(bukaSisi.y, bukaSisi.x, clamp((p.z - bukaSisi.w) / (tiang - bukaSisi.w), 0.0, 1.0));
+    float serong = (p.z - tiang) / length(vec2(1.0, bukaTiang.y));
+    float sisi = bulat(vec2(max(serong, bukaSisi.w - p.z), max(bawah - p.y, p.y - bukaSisi.z)), 0.04);
+    return x < lebar + 0.02 && p.z > tiang - 0.06 ? depan : x > lebar ? sisi : 1.0;
+  }`;
+
+/**
  * badan   cat, dengan lubang di tempat kaca dan pintu terbuka
  * pintu   hanya panel pintu di sisi yang terbuka
  * pejal   seluruh badan dengan kaca gelap; untuk trafik dan kereta parkir
@@ -120,7 +146,7 @@ export function bahanKenderaan(
   asal: THREE.MeshStandardMaterial,
   mod: Mod,
   s: SeragamKenderaan,
-  { catAsal, cat, instans = false }: { catAsal: number[]; cat?: THREE.Color; instans?: boolean },
+  { catAsal, cat, instans = false, buka }: { catAsal: number[]; cat?: THREE.Color; instans?: boolean; buka?: Bukaan },
 ): THREE.MeshPhysicalMaterial {
   const licin = mod !== "pejal";
   const tukar = instans || !!cat;
@@ -146,6 +172,11 @@ export function bahanKenderaan(
       sisi: s.sisi,
       catAsal: { value: new THREE.Vector3(...catAsal) },
       cat: { value: cat ?? new THREE.Color(...(catAsal as [number, number, number])) },
+      ...(buka && {
+        bukaDepan: { value: new THREE.Vector4(...buka.depan) },
+        bukaSisi: { value: new THREE.Vector4(...buka.sisi) },
+        bukaTiang: { value: new THREE.Vector2(...buka.tiang) },
+      }),
     },
     bucuAtas: BUCU_ATAS,
     bucu: `vP = position;
@@ -154,7 +185,7 @@ export function bahanKenderaan(
       #else
         vCat = cat; vIsyarat = vec2(brek, malam);
       #endif`,
-    atas: ATAS,
+    atas: buka ? ATAS + BUKAAN_GLSL : ATAS,
     warna: `
       tp = texture2D(topeng, vMapUv);
       ${
@@ -163,6 +194,7 @@ export function bahanKenderaan(
           ? ""
           : "float kacaDalam = texture2D(topeng, vMapUv, 3.0).r; if (!gl_FrontFacing) tp.r = kacaDalam;"
       }
+      ${buka ? "if (!gl_FrontFacing && vP.z > bukaSisi.w) tp.r = bukaan(vP) < 0.0 ? 1.0 : 0.0;" : ""}
       kKaca = smoothstep(0.35, 0.65, tp.r); kLampu = smoothstep(0.35, 0.65, tp.b); kCat = clamp((tp.a - 0.25) / 0.75, 0.0, 1.0);
       ${mod === "badan" ? "if (kKaca > 0.5 || (tp.g > 0.5 && vP.x * sisi > 0.0)) discard;" : ""}
       ${mod === "pintu" ? "if (kKaca > 0.5 || tp.g < 0.5 || vP.x * sisi <= 0.0) discard;" : ""}
@@ -208,7 +240,7 @@ export function bahanKenderaan(
       #endif`,
     );
   };
-  const kunci = `${b.customProgramCacheKey()}|${mod}|${instans}|${tukar}`;
+  const kunci = `${b.customProgramCacheKey()}|${mod}|${instans}|${tukar}|${!!buka}`;
   b.customProgramCacheKey = () => kunci;
   return b;
 }

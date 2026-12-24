@@ -144,7 +144,11 @@ export function MeterKenderaan() {
         steerPoint(
           ukur.axis,
           playerMutable.motorSteer,
-          titik.set(0, ukur.grip.y + (ukur.stepThrough ? 0.1 : 0.07), ukur.grip.z + 0.08),
+          titik.set(
+            0,
+            ukur.grip.y + (ukur.meter?.y ?? (ukur.stepThrough ? 0.1 : 0.07)),
+            ukur.grip.z + (ukur.meter?.z ?? 0.08),
+          ),
         ),
       );
       m.rotation.set(-0.85, Math.PI, 0, "YXZ");

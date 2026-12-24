@@ -23,6 +23,8 @@ export interface RideFit {
   topi?: "basikal" | "terbuka" | "penuh";
   /** Titik tertinggi buku lali semasa kaki melangkah naik. */
   lintas?: { y: number; z: number };
+  /** Kedudukan meter bulat dari genggaman, bagi badan yang melindungi kedudukan biasa. */
+  meter?: { y: number; z: number };
   /** Skrin digital segi empat pada hendal, menggantikan meter bulat. */
   skrin?: { y: number; z: number; condong: number; lebar: number; tinggi: number };
   bicycle?: BicycleSet;

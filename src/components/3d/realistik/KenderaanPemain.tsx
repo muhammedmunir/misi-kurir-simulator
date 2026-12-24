@@ -22,6 +22,7 @@ import type { BadanDua } from "./bentuk";
 import { Gantungan } from "./gantungan";
 import { buatKapcai } from "./kapcai";
 import {
+  BUKAAN,
   DATA,
   MODEL,
   bahagian,
@@ -66,6 +67,8 @@ const LUKIS: Partial<Record<string, () => BadanDua>> = {
 
 /** Separuh lebar model papan pemuka (m) selepas hujungnya diratakan. */
 const HUJUNG_PAPAN = 0.62;
+/** Jalur bergerigi pada tepi jauhnya (m). */
+const TEPI_PAPAN = 0.05;
 
 /** Kabin: tempat duduk, papan pemuka dan stereng yang berpusing. */
 function buatKabin(
@@ -98,8 +101,12 @@ function buatKabin(
   plastik.envMapIntensity = 0.35;
   // Hujung model papan pemuka bergerigi; bucunya ditarik ke satu satah supaya rata dilihat dari tempat duduk.
   const titik = g.papan.attributes.position;
+  g.papan.computeBoundingBox();
+  const depan = (g.papan.boundingBox as THREE.Box3).max.z;
   for (let i = 0; i < titik.count; i++) {
     titik.setX(i, THREE.MathUtils.clamp(titik.getX(i), -HUJUNG_PAPAN, HUJUNG_PAPAN));
+    // Tepi jauh di bawah cermin depan turut diluruskan.
+    if (titik.getZ(i) > depan - TEPI_PAPAN) titik.setZ(i, depan);
   }
   titik.needsUpdate = true;
   const papan = new THREE.Mesh(g.papan, plastik);
@@ -126,7 +133,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   const cat = WARNA[nama] ? new THREE.Color(WARNA[nama]) : undefined;
   const akar = new THREE.Group();
   akar.name = "player-vehicle";
-  const badan = bahanKenderaan(asal, "badan", s, { catAsal: d.cat, cat });
+  const badan = bahanKenderaan(asal, "badan", s, { catAsal: d.cat, cat, buka: BUKAAN[nama] });
   const kod = LUKIS[nama]?.() ?? null;
   akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
   const plat = buatPlat(d, "MKS 2057", !kereta);
@@ -139,7 +146,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     kabin = buatKabin(kabinAdegan, ukur.cabin, nama);
     const kaca = bahanKaca(asal, s, false);
     const kacaPintu = bahanKaca(asal, s, true);
-    const panel = bahanKenderaan(asal, "pintu", s, { catAsal: d.cat });
+    const panel = bahanKenderaan(asal, "pintu", s, { catAsal: d.cat, buka: BUKAAN[nama] });
     pintu = new THREE.Group();
     pintu.add(kapKelas(g.badan, panel), kapKelas(g.badan, kacaPintu, false));
     pintu.visible = false;
