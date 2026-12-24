@@ -2,6 +2,15 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [Belum terbit]
+
+### Dibaiki
+
+- Telefon melintang: kad tutorial duduk di sebelah peta kecil dan tidak lagi menutup pemain atau kenderaannya.
+- Main bersama: nama pemain tidak lagi tersembunyi di bawah peta kecil.
+- Rupa ringan: pemain lain dan penerima parsel mempunyai bayang di kaki.
+- Bengkel di telefon: arahan membawa kenderaan memenuhi lebar panel.
+
 ## [0.16.0] — 2026-12-24
 
 ### Diubah
