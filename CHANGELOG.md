@@ -24,6 +24,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Akaun yang dipindahkan ke peranti lain boleh dilupakan di peranti lama, dan akaun yang dipadam tidak dicipta semula.
 - Telefon: butang naik kenderaan berfungsi semasa ibu jari satu lagi memegang kayu bedik, dan butang menyebut kenderaan sebenar.
 - Setiap palet lori dikira sebagai satu serahan. Lori tidak lagi hilang seketika semasa palet dimuat.
+- Rupa ringan: dinding kilang tidak lagi menutup lori semasa anda mengundur ke dok.
 - Tutorial bersambung selepas profil, menu atau muat semula, dan arahannya betul apabila pelanggan menolak atau alamat sudah tutup.
 - Peta dan ringkasan 9 malam tidak lagi tertutup bersama. Esc menutup panel stesen minyak.
 - Skrin pembuka dan ralat grafik sentiasa menunjukkan sebab serta butang Muat semula, termasuk pada telefon melintang.

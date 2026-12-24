@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 // SwiftShader eksplisit menstabilkan WebGL dalam Chromium headless:
 // kegagalan garis dasar turun daripada 11 ke 3 (desktop) dan 1 ke 0 (Pixel 7).
-const launchOptions = { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] };
+const launchOptions = { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--no-proxy-server"] };
 
 export default defineConfig({
   testDir: "tests",
@@ -24,7 +24,10 @@ export default defineConfig({
           localStorage: [
             {
               name: "mks-tutorial",
-              value: JSON.stringify({ selesai: true, petua: ["tenaga", "van", "lori", "ekspres", "beli", "naik", "servis", "gudang"] }),
+              value: JSON.stringify({
+                selesai: true,
+                petua: ["tenaga", "van", "lori", "ekspres", "beli", "naik", "servis", "gudang"],
+              }),
             },
           ],
         },
