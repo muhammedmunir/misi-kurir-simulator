@@ -2,6 +2,39 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.16.1] — 2026-12-25
+
+### Dibaiki
+
+- Permainan yang dibuka dalam dua tab: tab yang menunggu di menu mengambil kemajuan terkini dan tidak lagi menindihnya, dan amaran "dibuka di tab lain" kekal kelihatan semasa menghantar.
+- "Log masuk Google semula" dengan akaun Google yang salah ditolak dengan sebabnya dan tidak lagi memindahkan pautan kemajuan.
+- Notis pelanggan tetap tidak lagi menggantikan notis ganjaran misi.
+- Telefon: notis ganjaran misi dan naik level yang tiba semasa serah terima kekal sehingga panel ditutup dan sempat dibaca.
+- Rupa realistik: tekstur yang gagal dimuat dicuba semula, dan geometri kenderaan lama dilepaskan apabila kenderaan ditukar.
+- Kereta di jalan memintas kenderaan yang anda parkir semasa menghantar, dan tidak lagi melaluinya.
+- Kedai, klinik dan kilang tidak lagi menulis "Tiada orang di rumah" apabila penerima tiada.
+- Telefon melintang: kad tutorial duduk di sebelah peta kecil dan tidak lagi menutup pemain atau kenderaannya.
+- Main bersama: nama pemain tidak lagi tersembunyi di bawah peta kecil.
+- Rupa ringan: pemain lain dan penerima parsel mempunyai bayang di kaki.
+- Bengkel di telefon: arahan membawa kenderaan memenuhi lebar panel.
+- Memulangkan parsel gagal terus dari tangan tidak lagi merosakkan simpanan, dan simpanan yang sudah terjejas boleh dibuka semula.
+- Kenderaan elektrik boleh dinaiki semula di stesen cas walaupun bateri belum penuh atau wang tidak cukup.
+- Kenderaan dan pemain berhenti apabila anda bertukar tetingkap (Alt+Tab), dan tidak lagi bergerak sendiri.
+- Solo: jam permainan dan masa parsel ekspres berhenti semasa tab tersembunyi, telefon dikunci, menu dibuka atau permainan ditutup.
+- Bayaran tunai bagi beberapa parsel sentiasa menunjukkan baki yang betul antara tiga pilihan.
+- Bermain di dua tab: tab lama tidak lagi menindih kemajuan tab baharu.
+- Kedudukan pemain tidak lagi berubah ke gudang apabila akaun diselaraskan di menu.
+- Main bersama: masuk semula ke bilik tidak lagi meninggalkan parsel hantu, dan parsel yang belum bertolak pada 9 malam kembali ke rak.
+- Main bersama: sambungan yang tersekat seketika tidak lagi mengundurkan kenderaan atau mengeluarkan pemain dari bilik.
+- Akaun yang dipindahkan ke peranti lain boleh dilupakan di peranti lama, dan akaun yang dipadam tidak dicipta semula.
+- Telefon: butang naik kenderaan berfungsi semasa ibu jari satu lagi memegang kayu bedik, dan butang menyebut kenderaan sebenar.
+- Setiap palet lori dikira sebagai satu serahan. Lori tidak lagi hilang seketika semasa palet dimuat.
+- Rupa ringan: dinding kilang tidak lagi menutup lori semasa anda mengundur ke dok.
+- Tutorial bersambung selepas profil, menu atau muat semula, dan arahannya betul apabila pelanggan menolak atau alamat sudah tutup.
+- Peta dan ringkasan 9 malam tidak lagi tertutup bersama. Esc menutup panel stesen minyak.
+- Skrin pembuka dan ralat grafik sentiasa menunjukkan sebab serta butang Muat semula, termasuk pada telefon melintang.
+- Rupa ringan: langit dan cahaya terus bergerak selepas kembali dari menu.
+
 ## [0.16.0] — 2026-12-24
 
 ### Diubah

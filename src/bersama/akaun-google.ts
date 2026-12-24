@@ -4,8 +4,8 @@ import type { PadamPemain, Profil, StorPemain } from "./pemain-kekal";
 
 export type StorGoogle = Pick<StorPemain, "buka"> & {
   pemilik(akaun: string): Promise<string | null>;
-  /** Pautkan akaun kepada pemain dan buang pautan pemain itu yang lama. */
-  paut(akaun: string, id: string): Promise<void>;
+  /** Pautkan akaun kepada pemain. `false` apabila pemain itu sudah dipautkan dengan akaun Google lain. */
+  paut(akaun: string, id: string): Promise<boolean>;
   keadaan(id: string, hash: string): Promise<{ status: "ada" | "tiada" | "salah"; profil: Profil | null }>;
   tambahPeranti(id: string, hash: string): Promise<Profil | null>;
   padam: PadamPemain;
@@ -13,7 +13,7 @@ export type StorGoogle = Pick<StorPemain, "buka"> & {
 export type HasilGoogle =
   | { status: 200; isi: { hasil: "dipaut" } | { hasil: "masuk"; playerId: string; look?: string } }
   | { status: 409; isi: { code: "ganti"; akaun: Ringkas; peranti: Ringkas } }
-  | { status: 401 | 403; isi: { code: "token" | "kunci-salah" } };
+  | { status: 401 | 403 | 422; isi: { code: "token" | "kunci-salah" | "akaun-lain" } };
 type Ringkas = { money: number; xp: number; vehicles: number };
 
 const ringkas = ({ money, xp, vehicles }: Profil): Ringkas => ({ money, xp, vehicles: vehicles.length });
@@ -58,6 +58,6 @@ export async function sambungGoogle(
   }
   // Akaun baharu, atau rekodnya sudah dipadam: pautkan kemajuan peranti ini.
   if (!(await stor.buka(playerId, hash))) return { status: 403, isi: { code: "kunci-salah" } };
-  await stor.paut(akaun, playerId);
+  if (!(await stor.paut(akaun, playerId))) return { status: 422, isi: { code: "akaun-lain" } };
   return { status: 200, isi: { hasil: "dipaut" } };
 }

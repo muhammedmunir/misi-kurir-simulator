@@ -7,8 +7,10 @@ import { useOnlineWorld } from "@/lib/online-world";
 import type { SaveBackend } from "@/save/backend";
 import { migrate } from "@/save/migrate";
 import { buildSave, validateSave } from "@/save/save-schema";
+import { TAB_LAIN, ambilSimpanan, diambilTabLain, ingatTanda, tandaTab } from "@/save/tab";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { usePentas } from "@/store/pentas";
 import { bacaPaparan } from "@/store/settings";
 import { migrateVehicles } from "@/vehicles/garage";
 
@@ -21,9 +23,17 @@ export async function saveNow(backend: SaveBackend, now: number, senyap = false)
     return false;
   }
 
+  if (diambilTabLain()) {
+    useDeliveryStore.getState().notify(TAB_LAIN, now);
+    return false;
+  }
+
   try {
     flushVehicleDistance();
     const save = buildSave(now);
+    // Tab lain yang membuka menu sebelum simpanan ini memegang keadaan lama; tanda baharu memaksanya memuat semula.
+    // Simpanan dari menu tidak menukar tanda, supaya ia tidak menyekat tab yang sedang bermain.
+    if (!usePentas.getState().aktif) ambilSimpanan();
     await backend.write(save);
     if (!senyap) useDeliveryStore.getState().notify("Tersimpan", now);
     return true;
@@ -63,6 +73,7 @@ export function saveSummary(raw: unknown) {
 }
 
 export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { ok: false; error: string }> {
+  const tanda = tandaTab();
   let raw: unknown;
   try {
     raw = await backend.read();
@@ -106,6 +117,8 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
     worldMinutes: save.worldMinutes,
     career: restoreCareer(save.career, save.worldMinutes, player.successfulDeliveries),
     missionNotice: null,
+    // Simpanan lama tidak mencatat bila jam berhenti; ia ditulis semasa jam masih berjalan.
+    jamAkhir: save.jamAkhir ?? save.savedAt,
     isNewGame: false,
   }));
 
@@ -129,6 +142,7 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
 
   // 3. Restore world state
   restoreWorld(save.world);
+  ingatTanda(tanda);
 
   return { ok: true };
 }

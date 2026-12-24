@@ -9,7 +9,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession } from "@/types/delivery";
 import { modelOf } from "@/vehicles/catalog";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
-import { syif } from "@/world/waktu-kerja";
+import { kerjaMalam, syif } from "@/world/waktu-kerja";
 import { create } from "zustand";
 
 export interface Ringkasan {
@@ -33,12 +33,30 @@ export function diGudang({ x, z }: { x: number; z: number }): boolean {
   return Math.abs(x - center.x) <= width / 2 + 4 && z >= center.z - depth / 2 - 9 && z <= center.z + depth / 2 + 1;
 }
 
+function kembaliKeRak({ phase }: DeliverySession, bilangan: number, now: number): Ringkasan {
+  if (phase === "idle") sendOnlineAct({ t: "act", a: "drop" });
+  useDeliveryStore.getState().notify(`Pukul 9 malam. ${bilangan} parsel kembali ke rak gudang untuk kurier lain`, now);
+  return { ...KOSONG, hilang: bilangan };
+}
+
+/** Pelayan mengambil balik parsel siang walaupun pemain belum bertolak. Manifest kekal jika ada muatan kilang. */
+function lepasMuatan(session: DeliverySession, jenis: string | undefined, now: number): Ringkasan {
+  const parsel = session.cargo.filter((p) => !kerjaMalam(session.targets[p.id], jenis));
+  if (parsel.length === 0) return KOSONG;
+  const baki = serahKurierLain(session, parsel);
+  const lepas: DeliverySession = baki.cargo.length ? baki : { ...baki, phase: "idle", manifest: null };
+  useDeliveryStore.setState({ session: lepas });
+  return kembaliKeRak(lepas, parsel.length, now);
+}
+
 function kiraParsel(): Ringkasan {
   const now = Date.now();
   const online = useOnlineWorld.getState().active;
   const { session } = useDeliveryStore.getState();
   const { activeVehicleId, career, player, recordDeliveryOutcome } = useGameStateStore.getState();
-  const parsel = parselHarian(session, modelOf(activeVehicleId)?.kind);
+  const jenis = modelOf(activeVehicleId)?.kind;
+  if (online && session.phase === "loading") return lepasMuatan(session, jenis, now);
+  const parsel = parselHarian(session, jenis);
   if (parsel.length === 0) return KOSONG;
   const sempat = diGudang(playerState.getPosition());
   const amaran = !online && !sempat && career.day === 0;
@@ -47,13 +65,7 @@ function kiraParsel(): Ringkasan {
   const lepas = selesai(simpan ? simpanUntukEsok(session, parsel) : serahKurierLain(session, parsel));
   useDeliveryStore.setState({ session: lepas });
   if (simpan) return { ...KOSONG, disimpan: parsel.length, amaran };
-  if (online) {
-    if (lepas.phase === "idle") sendOnlineAct({ t: "act", a: "drop" });
-    useDeliveryStore
-      .getState()
-      .notify(`Pukul 9 malam. ${parsel.length} parsel kembali ke rak gudang untuk kurier lain`, now);
-    return { ...KOSONG, hilang: parsel.length };
-  }
+  if (online) return kembaliKeRak(lepas, parsel.length, now);
   const denda = Math.min(dendaLewat(parsel.length), player?.reputation ?? 0);
   for (const i of parsel.keys()) recordDeliveryOutcome({ success: false, reputation: i ? 0 : -denda });
   useGameStateStore.setState((s) => ({ career: { ...s.career, late: (s.career.late ?? 0) + parsel.length } }));

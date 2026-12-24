@@ -1,6 +1,6 @@
 import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
-import { pengurus, suntik } from "../bahan";
+import { muatGambar, suntik } from "../bahan";
 import { WAKTU_KEDAI } from "../tempat-orang";
 import { BIDAI_PENUH, BIT_BIDAI } from "./pembina";
 
@@ -8,6 +8,7 @@ const SISI = 512;
 /** Turutan mengikut LAPIS 0 hingga 4; lapisan lain dilukis oleh shader. */
 const FOTO = ["painted_plaster_wall", "white_plaster_02", "clay_roof_tiles_02", "corrugated_iron", "concrete_pavement"];
 
+/** Pemuat gambar memakai <img>, jadi cuba semula pada `fetch` tidak melindunginya. */
 /** Satu tekstur bertingkat bagi semua permukaan, supaya sebuah bangunan hanya memerlukan satu lukisan. */
 function tekstur(akhiran: string, warna: boolean) {
   const data = new Uint8Array(SISI * SISI * 4 * FOTO.length).fill(128);
@@ -18,18 +19,30 @@ function tekstur(akhiran: string, warna: boolean) {
   t.generateMipmaps = true;
   t.anisotropy = 4;
   if (warna) t.colorSpace = THREE.SRGBColorSpace;
-  const pemuat = new THREE.ImageLoader(pengurus);
   let belum = FOTO.length;
+  const selesai = () => {
+    if (--belum === 0) t.needsUpdate = true;
+  };
   FOTO.forEach((nama, i) => {
-    pemuat.load(assetUrl(`aset/tex/${nama}_${akhiran}.webp`), (gambar) => {
-      const kanvas = document.createElement("canvas");
-      kanvas.width = kanvas.height = SISI;
-      const c = kanvas.getContext("2d", { willReadFrequently: true });
-      if (!c) return;
-      c.drawImage(gambar, 0, 0, SISI, SISI);
-      data.set(c.getImageData(0, 0, SISI, SISI).data, i * SISI * SISI * 4);
-      if (--belum === 0) t.needsUpdate = true;
-    });
+    const url = assetUrl(`aset/tex/${nama}_${akhiran}.webp`);
+    const mula = i * SISI * SISI * 4;
+    muatGambar(
+      url,
+      (gambar) => {
+        const kanvas = document.createElement("canvas");
+        kanvas.width = kanvas.height = SISI;
+        const c = kanvas.getContext("2d", { willReadFrequently: true });
+        if (!c) return;
+        c.drawImage(gambar, 0, 0, SISI, SISI);
+        data.set(c.getImageData(0, 0, SISI, SISI).data, mula);
+        selesai();
+      },
+      () => {
+        // Lapisan lain tetap dimuat naik. Warna kekal kelabu; normal yang rata menghala tegak keluar.
+        if (!warna) for (let p = mula; p < mula + SISI * SISI * 4; p += 4) data[p + 2] = 255;
+        selesai();
+      },
+    );
   });
   return t;
 }

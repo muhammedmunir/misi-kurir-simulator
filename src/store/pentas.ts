@@ -28,6 +28,9 @@ export const usePentas = create<Pentas>(() => ({ aktif: false, sudut: "menu" }))
 /** Kedudukan sebenar pemain, dipulangkan apabila permainan disambung. */
 let asal: WorldState | null = null;
 
+/** Dunia untuk simpanan: pentas menu memindahkan pemain, jadi tempat asalnya dipakai semasa menu dibuka. */
+export const duniaSebenar = (): WorldState => asal ?? getWorldState();
+
 export function naikPentas(): void {
   if (usePentas.getState().aktif) return;
   asal = useGameStateStore.getState().player ? getWorldState() : null;

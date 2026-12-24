@@ -307,7 +307,7 @@ function WarehouseContents() {
                   <button
                     type="button"
                     className="wh-btn wh-btn--terang"
-                    disabled={pending || tutup(p) || (isPallet(p) && model?.kind !== "lori")}
+                    disabled={pending || tutup(p) || needsVan(p) || (isPallet(p) && model?.kind !== "lori")}
                     onClick={() => load(p.id, Date.now())}
                   >
                     Muat

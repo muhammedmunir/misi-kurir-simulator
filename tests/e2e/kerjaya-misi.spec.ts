@@ -4,16 +4,19 @@ import type { Player } from "../../src/types/game";
 
 test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, isMobile }, info) => {
   test.setTimeout(120_000);
-  await page.addInitScript(() => { Math.random = () => 0.1; });
+  await page.addInitScript(() => {
+    Math.random = () => 0.1;
+  });
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   const state = () => page.evaluate(() => window.__mks?.state());
-  const read = () => page.evaluate(() => {
-    const { player, career } = window.__mks!.store!.getState() as { player: Player; career: Career };
-    return { player, career };
-  });
+  const read = () =>
+    page.evaluate(() => {
+      const { player, career } = window.__mks!.store!.getState() as { player: Player; career: Career };
+      return { player, career };
+    });
   await expect
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
     .toBeGreaterThan(0);
@@ -22,13 +25,15 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     game.updatePlayer(() => ({ reputation: 20 }));
     window.__mks!.goTo("zone-pickup-1");
   });
-  const act = async (label: string) => {
+  // Butang sentuh menyebut kenderaan sebenar; label dalaman kekal.
+  const act = async (label: string, butang = label) => {
     await expect.poll(async () => (await state())?.actionLabel, { timeout: 15_000 }).toBe(label);
-    if (isMobile) await page.getByRole("button", { name: label, exact: true }).tap();
+    if (isMobile) await page.getByRole("button", { name: butang, exact: true }).tap();
     else await page.keyboard.press("KeyE");
   };
   const shot = async (name: string) => {
-    if (process.env.CAPTURE_034 === "1") await page.screenshot({ path: `.playwright-mcp/plan-034/${name}-${info.project.name}.png` });
+    if (process.env.CAPTURE_034 === "1")
+      await page.screenshot({ path: `.playwright-mcp/plan-034/${name}-${info.project.name}.png` });
   };
   // 041b E: parkAt mengekalkan heading motor (0 sejak a85a94f), jadi pemain
   // berdiri menghadap +Z: KeyW/joystick atas membawa ke motor (+Z),
@@ -73,7 +78,7 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   expect(calls).toBeLessThanOrEqual(isMobile ? 80 : 110);
   console.log(`[${info.project.name}] calls=${calls}`);
   await page.evaluate(() => window.__mks!.goToMotor());
-  await act("LETAK DALAM MOTOR");
+  await act("LETAK DALAM MOTOR", "LETAK DALAM BASIKAL");
   await page.evaluate((id) => window.__mks!.parkAt(id), first.target);
   // Pakej UI: dua parsel ke alamat yang sama diambil dan diserahkan dalam satu lawatan.
   await act("AMBIL PARSEL");
@@ -95,15 +100,14 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await press(`Baki ${(banknote - cod).toFixed(2)}`);
   await expect(handover.getByText(/^COD diterima:/)).toBeVisible();
   await press("Serahkan parsel");
-  await expect
-    .poll(async () => (await state())?.cargo.map((p) => p.status))
-    .toEqual(["delivered", "delivered"]);
+  // Telefon menyorokkan notis di belakang panel; masa 5.5 s bermula selepas panel ditutup.
+  await expect(page.getByRole("status").filter({ hasText: /Misi selesai: Kutip bayaran COD/ })).toBeVisible();
+  await shot("notis-misi");
+  await expect.poll(async () => (await state())?.cargo.map((p) => p.status)).toEqual(["delivered", "delivered"]);
   const { player, career } = await read();
   // Ganjaran setiap parsel (4.73) dan bonus misi (8) sama seperti dua serahan berasingan.
   expect(player.money).toBeCloseTo(before + 4.73 * 2 + 8, 2);
   expect(career.missions.find((m) => m.kind === "delivered")?.progress).toBe(2);
-  await expect(page.getByRole("status").filter({ hasText: /Misi selesai: Kutip bayaran COD/ })).toBeVisible();
-  await shot("notis-misi");
   const completed = await read();
   await page.getByRole("button", { name: "Profil kurier" }).click();
   await expect(page.getByText("Siap · 2/2", { exact: true })).toBeVisible();
@@ -116,11 +120,12 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await shot("ringkasan-manifest");
   await test.step("Simpanan manual kelihatan serentak dengan notis serahan", async () => {
     const saveModule = "/src/save/backend.ts";
-    const savedAt = () => page.evaluate(async (path) => {
-      const { saveBackends } = await import(path) as typeof import("../../src/save/backend");
-      const record = await saveBackends.current.read() as { savedAt: number } | null;
-      return record?.savedAt ?? 0;
-    }, saveModule);
+    const savedAt = () =>
+      page.evaluate(async (path) => {
+        const { saveBackends } = (await import(path)) as typeof import("../../src/save/backend");
+        const record = (await saveBackends.current.read()) as { savedAt: number } | null;
+        return record?.savedAt ?? 0;
+      }, saveModule);
     // Bacaan IndexedDB menunggu tulisan autosimpan sedia ada selesai.
     const autosavedAt = await savedAt();
     expect(autosavedAt).toBeGreaterThan(0);
@@ -156,7 +161,9 @@ test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 }).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
+    .toBeGreaterThan(0);
   await page.evaluate(() => {
     window.__mks!.prepareScooterRide();
     window.__mks!.goTo("zone-pickup-1");
@@ -164,14 +171,20 @@ test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page
   await page.getByRole("button", { name: "BUKA GUDANG", exact: true }).tap();
   const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   const header = panel.locator(".wh-panel__head");
+  // Panel meluncur masuk; kedudukannya diukur selepas ia berhenti.
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const top = (await header.boundingBox())!.y;
-  await panel.evaluate((el) => { el.scrollTop = 120; });
+  await panel.evaluate((el) => {
+    el.scrollTop = 120;
+  });
   expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect((await header.boundingBox())!.y).toBeCloseTo(top, 0);
-  expect(await header.evaluate((el) => {
-    const title = el.querySelector(".wh-panel__title")!.getBoundingClientRect();
-    return el.contains(document.elementFromPoint(title.x + title.width / 2, title.y + title.height / 2));
-  })).toBe(true);
+  expect(
+    await header.evaluate((el) => {
+      const title = el.querySelector(".wh-panel__title")!.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(title.x + title.width / 2, title.y + title.height / 2));
+    }),
+  ).toBe(true);
   if (process.env.CAPTURE_034 === "1") {
     await page.screenshot({ path: ".playwright-mcp/plan-034/gudang-360-selepas.png" });
   }

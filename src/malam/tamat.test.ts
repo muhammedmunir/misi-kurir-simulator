@@ -1,4 +1,5 @@
 import { restoreWorld } from "@/components/3d/player/world-state";
+import { useOnlineWorld } from "@/lib/online-world";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { CAFE, INDUSTRI, SHOP, deliveringTo } from "@/test/delivery-fixtures";
@@ -28,6 +29,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   henti();
+  useOnlineWorld.setState({ active: false });
   useDeliveryStore.getState().reset();
   game().resetGame();
 });
@@ -99,6 +101,37 @@ describe("kerja tamat pukul 9 malam", () => {
     useDeliveryStore.setState({ session: { ...session(), handover: null } });
     jam(TUTUP + 6);
     expect(session().cargo).toHaveLength(0);
+  });
+
+  describe("online: muatan yang belum bertolak", () => {
+    const muat = (zon: (typeof SHOP)[]) => {
+      const s = deliveringTo(zon);
+      const cargo = s.cargo.map((p) => ({ ...p, status: "loaded" as const }));
+      useOnlineWorld.setState({ active: true });
+      useDeliveryStore.setState({ session: { ...s, phase: "loading", cargo, carry: [] } });
+      jam(TUTUP - 1);
+      henti = pantauTamat();
+      expect(session().cargo).toHaveLength(zon.length);
+      jam(TUTUP);
+    };
+
+    it("parsel siang kembali ke rak seperti pada pelayan", () => {
+      muat([SHOP, CAFE]);
+      expect(session()).toMatchObject({ phase: "idle", manifest: null, cargo: [] });
+    });
+
+    it("muatan kilang di dalam van kekal dalam manifest terbuka", () => {
+      useGameStateStore.setState(({ vehicles }) => ({
+        vehicles: vehicles.map((v) => (v.id === "van-kargo" ? { ...v, owned: true } : v)),
+        activeVehicleId: "van-kargo",
+      }));
+      muat([SHOP, INDUSTRI]);
+      expect(session()).toMatchObject({
+        phase: "loading",
+        cargo: [{ id: "pkt-1", status: "loaded" }],
+        manifest: { status: "open", packets: ["pkt-1"], totalPackets: 1 },
+      });
+    });
   });
 
   it("memuat simpanan pada waktu malam tidak memaparkan ringkasan semula", () => {

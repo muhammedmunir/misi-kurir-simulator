@@ -1,7 +1,7 @@
 import { hex, isPlayerId, isSecret } from "@/online/protocol";
 
 export const ONLINE_ID_KEY = "mks-online-id";
-type Identity = { playerId: string; secret: string };
+export type Identity = { playerId: string; secret: string };
 let temporaryIdentity: Identity | undefined;
 
 export function onlineIdentity(storage?: Storage): Identity {
@@ -58,6 +58,14 @@ export function tandaGoogle(): void {
   }
 }
 
+export function lupaGoogle(): void {
+  try {
+    localStorage.removeItem(GOOGLE_KEY);
+  } catch {
+    // Pelayar menyekat storan, jadi tiada tanda yang disimpan.
+  }
+}
+
 export function adaIdentiti(): boolean {
   try {
     return localStorage.getItem(ONLINE_ID_KEY) !== null;
@@ -79,6 +87,6 @@ export function lupakanIdentiti(storage?: Storage): void {
 
 export const createSecret = (): string => hex(crypto.getRandomValues(new Uint8Array(16)));
 
-function createIdentity(): Identity {
+export function createIdentity(): Identity {
   return { playerId: crypto.randomUUID(), secret: createSecret() };
 }

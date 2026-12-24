@@ -49,7 +49,7 @@ export function restoreWorld(w: WorldState): void {
   s.miniPickupStarted = Number.NEGATIVE_INFINITY;
   useFuelStation.setState({ station: null });
   useTempat.setState({ buka: null, tuju: null });
-  useCharging.setState({ station: null, charging: false, spent: false });
+  useCharging.setState({ station: null, charging: false, spent: false, ditolak: null });
   s.vehicleMetres = 0;
   s.transition = null;
   s.onFoot = w.onFoot;

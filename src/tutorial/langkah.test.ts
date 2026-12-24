@@ -64,6 +64,15 @@ describe("langkah tutorial", () => {
     expect(van).toMatch(/dalam van/);
     expect(van).not.toMatch(/basikal|bakul/);
   });
+
+  it("parsel ditolak, parsel gagal dan alamat tutup mempunyai arahan yang boleh diikuti", () => {
+    const tolak = { cod: false, bukti: false, terima: false, tolak: true };
+    expect(teks({ serahan: tolak })).toMatch(/Tekan Pelanggan menolak.*bakul/);
+    for (const phase of ["delivering", "returning"] as const)
+      expect(teks({ phase, tangan: true, gagal: true })).toMatch(/menyimpannya semula/);
+    expect(teks({ phase: "delivering", pulang: { dekat: true } })).toMatch(/meja isihan/);
+    expect(teks({ phase: "delivering", pulang: { dekat: false } })).toMatch(/Naik basikal dan pulang/);
+  });
 });
 
 describe("petua sekali sahaja", () => {

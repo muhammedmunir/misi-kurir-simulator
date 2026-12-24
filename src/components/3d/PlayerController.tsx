@@ -120,6 +120,7 @@ export function PlayerController() {
   const activeId = useGameStateStore((s) => s.activeVehicleId);
   const bicycle = activeId === STARTER_VEHICLE_ID;
   const car = isCarLike(modelOf(activeId)?.kind);
+  const kenderaanBaharu = RUPA_BAHARU && characterSet === "realistik";
   const driver = useMemo(() => (car ? cabin(playerCarFit(activeId).model) : null), [activeId, car]);
   const riderOffset = riderOffsetFor(quaternius, bicycle, characterSet === "mini");
   const boxRefs = useRef<(Group | null)[]>([]);
@@ -263,7 +264,7 @@ export function PlayerController() {
       {/* ── Kenderaan ── */}
       <group ref={motorRef} position={[MOTOR_START.x, MOTOR_Y, MOTOR_START.z]}>
         <group name="motor">
-          {RUPA_BAHARU && characterSet === "realistik" ? (
+          {kenderaanBaharu ? (
             <Segera>
               <KenderaanPemain key={activeId} id={activeId ?? STARTER_VEHICLE_ID} />
             </Segera>
@@ -271,20 +272,22 @@ export function PlayerController() {
             <Suspense fallback={null}>
               {/* Bina semula bahan agar shader pintu merujuk engsel dan tempat duduk model aktif. */}
               <PlayerCar key={activeId} />
-              {scooterLightsOn && <HeadLights kereta depan={trafficCarSize(playerCarFit(activeId).model).d / 2} />}
             </Suspense>
           ) : bicycle ? (
-            <>
-              <Bicycle mini={characterSet === "mini"} />
-              {scooterLightsOn && <HeadLights />}
-            </>
+            <Bicycle mini={characterSet === "mini"} />
           ) : (
-            <>
-              <Suspense fallback={null}>
-                <ScooterGLB />
-              </Suspense>
-              {scooterLightsOn && <HeadLights />}
-            </>
+            <Suspense fallback={null}>
+              <ScooterGLB />
+            </Suspense>
+          )}
+          {/* Di luar Suspense: model yang masih dimuat tidak menukar bilangan lampu dan menyusun semula setiap shader. */}
+          {!kenderaanBaharu && (
+            <HeadLights
+              key={activeId}
+              nyala={scooterLightsOn}
+              kereta={car}
+              depan={car ? trafficCarSize(playerCarFit(activeId).model).d / 2 : undefined}
+            />
           )}
           {/* Penunggang (postur duduk), disorok bila berjalan kaki. */}
 

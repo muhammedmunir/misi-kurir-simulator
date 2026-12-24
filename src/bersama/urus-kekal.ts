@@ -74,12 +74,13 @@ export async function padamkan(padam: PadamPemain, badan: string): Promise<boole
   return isPlayerId(playerId) && isSecret(secret) && padam(playerId, await hashSecret(secret));
 }
 
-/** `POST /pemain/selaras`. `"kunci"` = akaun ini sudah dipindahkan ke peranti lain. */
+/** `POST /pemain/selaras`. `"kunci"` = akaun ini sudah dipindahkan ke peranti lain; `"dipadam"` = pemain sudah memadamnya. */
 export async function selaraskanSolo(stor: StorPemain, badan: string, catat: (c: Catatan) => Promise<void>) {
   const minta = bacaSelaras(badan);
   if (!minta) return null;
   const hasil = await stor.selaras(minta.playerId, await hashSecret(minta.secret), minta.solo);
   if (!hasil) return "kunci";
+  if (hasil === "dipadam") return hasil;
   if (hasil.papan && minta.nama)
     await catat({ id: minta.playerId, nama: minta.nama, ...hasil.papan, solo: true }).catch(() => {});
   const { money, xp, vehicles } = hasil.profil;

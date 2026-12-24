@@ -1,4 +1,5 @@
 import { worldAudio } from "@/audio/sound";
+import { type KenderaanBerhenti, denganSisi, langkahElak } from "@/lib/elak-parkir";
 import {
   type NPCTrafficVehicle,
   applyLaneClear,
@@ -10,6 +11,9 @@ import {
 } from "@/lib/npc-traffic";
 import { saatBersama } from "@/lib/online-jam";
 import { trafikBersama } from "@/lib/trafik-bersama";
+import { useGameStateStore } from "@/store/gamestate";
+import { carBody } from "@/vehicles/car";
+import { modelOf } from "@/vehicles/catalog";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box3, Frustum, type InstancedMesh, Matrix4, type MeshStandardMaterial, Sphere } from "three";
@@ -18,6 +22,7 @@ import { playerState } from "./PlayerController";
 import { trafficModel } from "./car-geometry";
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-models";
 import { fitMatrix, useMergedModels } from "./merged-model";
+import { playerMutable } from "./player/state";
 import { daftarPramuat } from "./pramuat";
 import { RUPA_BAHARU } from "./rupa";
 import { VEHICLE_ROOT_Y } from "./scooter-layout";
@@ -28,10 +33,20 @@ const NPC_COUNT = 8;
 daftarPramuat(CAR_MODELS);
 const sizes = CAR_MODELS.map((url) => trafficCarSize(carModelPath(url)));
 
+/** Kenderaan pemain, supaya trafik mengelilinginya semasa kurier menghantar. */
+function kenderaanPemain(): KenderaanBerhenti {
+  const { motor, onFoot } = playerMutable;
+  const kind = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
+  const badan = kind === "kereta" || kind === "van" || kind === "lori" ? carBody(kind) : { length: 2, width: 0.9 };
+  const bergerak = !onFoot && Math.abs(motor.speed) > 1;
+  return { x: motor.x, z: motor.z, heading: motor.heading, ...badan, dinaiki: !onFoot, bergerak };
+}
+
 /** Simulasi trafik satu bingkai, sama bagi kedua-dua rupa. Paparan hanya membaca hasilnya. */
 export function useTrafficStep(count: number) {
   const [initial] = useState(() => generateNPCTraffic(count));
   const dataRef = useRef(initial);
+  const paparRef = useRef(initial);
   const nextHorn = useRef(0);
   const bersama = useRef<ReturnType<typeof trafikBersama> | null>(null);
   const step = useCallback(
@@ -57,6 +72,8 @@ export function useTrafficStep(count: number) {
               waitLeft: 0,
               lastStop: null,
               turn: undefined,
+              sisi: 0,
+              serong: 0,
               direction: m.direction,
             });
           } else if (m.spawn) {
@@ -81,10 +98,15 @@ export function useTrafficStep(count: number) {
       // Dalam bilik online semua pemain melihat kereta yang sama; jalan yang dikosongkan ujian kekal tempatan.
       const saat = saatBersama();
       const parked = parkedTrafficIds();
+      const kenderaan = kenderaanPemain();
       let updated: NPCTrafficVehicle[];
       if (saat !== null && !parked.size && list.length === count) {
         bersama.current ??= trafikBersama(count);
-        updated = bersama.current(saat, { player: playerState.getPosition(), pedestrians: livePeds.current });
+        updated = bersama.current(saat, {
+          player: playerState.getPosition(),
+          pedestrians: livePeds.current,
+          kenderaan,
+        });
       } else {
         // Kereta berjadual tidak membawa laju jelajah; selepas keluar bilik, trafik solo bermula semula.
         if (bersama.current && !parked.size) list = initial;
@@ -94,10 +116,22 @@ export function useTrafficStep(count: number) {
           parked,
           pedestrians: livePeds.current,
           signalTime: saat ?? elapsed,
+          kenderaan,
         });
       }
+      updated.forEach((v, i) => {
+        const lalu = list[i]?.position;
+        const gerak = lalu ? Math.hypot(v.position.x - lalu.x, v.position.z - lalu.z) : 0;
+        if (gerak < 3) langkahElak(v, gerak, kenderaan);
+        else v.sisi = v.serong = 0;
+      });
       dataRef.current = updated;
-      setLiveTraffic(updated);
+      const papar = updated.map(denganSisi);
+      const before = moves.length || paparRef.current.length !== papar.length ? papar : paparRef.current;
+      paparRef.current = papar;
+      setLiveTraffic(papar);
+      // Jam kanvas bermula semula daripada sifar selepas menu rupa ringan.
+      if (nextHorn.current - elapsed > 22) nextHorn.current = 0;
       for (const npc of updated) {
         if ((npc.blocked ?? 0) > 2.2 && elapsed > nextHorn.current) {
           nextHorn.current = elapsed + 12 + Math.random() * 10;
@@ -105,7 +139,7 @@ export function useTrafficStep(count: number) {
           worldAudio()?.note(493, 0.19, 0.045, 0.018);
         }
       }
-      return { before: list, now: updated };
+      return { before, now: papar };
     },
     [count, initial],
   );

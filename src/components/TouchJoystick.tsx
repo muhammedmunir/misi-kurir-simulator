@@ -4,6 +4,8 @@ import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { namaKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -72,14 +74,17 @@ function TouchControls() {
     const overlay = overlayRef.current;
     const panel = document.querySelector(".hud-bottom");
     if (!overlay || !panel) return;
+    const tugas = panel.querySelector(".hud-bottom__task");
 
     // Panel bertambah tinggi apabila arahan atau maklumat misi membalut.
     const update = () => {
       overlay.style.setProperty("--hud-bottom-height", `${panel.getBoundingClientRect().height}px`);
+      if (tugas) overlay.style.setProperty("--hud-task-height", `${tugas.getBoundingClientRect().height}px`);
     };
     update();
     const observer = new ResizeObserver(update);
     observer.observe(panel, { box: "border-box" });
+    if (tugas) observer.observe(tugas, { box: "border-box" });
     return () => observer.disconnect();
   }, []);
 
@@ -195,6 +200,12 @@ function TouchControls() {
   // Naik/turun motor bermula semasa ditekan; panel dibuka selepas ketikan selesai.
   const motorAction = /^(NAIK|TURUN) (MOTOR|BASIKAL|KERETA)$|^(MASUK|KELUAR) KERETA$/.test(action.label);
   const pressedMotor = useRef(false);
+  /** Jari kedua (jari pertama pada kayu bedik): pelayar tidak menghantar `click` untuknya. */
+  const jariKedua = useRef<number | null>(null);
+
+  // Label asal tetap menyebut motor; papan kekunci sudah melihat nama kenderaan sebenar melalui HUD.
+  const kenderaan = useGameStateStore((s) => namaKenderaan(s.activeVehicleId));
+  const label = action.label.replace(/^(LETAK DALAM|AMBIL DI) MOTOR$/, `$1 ${kenderaan.toUpperCase()}`);
 
   const setBrake = (on: boolean) => {
     touchInput.brake = on;
@@ -217,17 +228,30 @@ function TouchControls() {
           className="touch-btn touch-btn--action"
           disabled={!action.enabled}
           onPointerDown={(e) => {
-            pressedMotor.current = motorAction && e.button === 0 && e.isPrimary;
+            pressedMotor.current = motorAction && e.button === 0;
+            jariKedua.current = !pressedMotor.current && !e.isPrimary ? e.pointerId : null;
             if (!pressedMotor.current) return;
             e.preventDefault();
             performInteract();
+          }}
+          onPointerUp={(e) => {
+            if (jariKedua.current !== e.pointerId) return;
+            jariKedua.current = null;
+            const r = e.currentTarget.getBoundingClientRect();
+            if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+            // Jika pelayar tetap menghantar `click`, ia tidak dikira dua kali.
+            pressedMotor.current = true;
+            performInteract();
+          }}
+          onPointerCancel={() => {
+            jariKedua.current = null;
           }}
           onClick={(e) => {
             if (e.detail === 0 || !pressedMotor.current) performInteract();
             pressedMotor.current = false;
           }}
         >
-          {action.label}
+          {label}
         </button>
         {onFoot && !paused && (
           <button

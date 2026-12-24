@@ -100,9 +100,9 @@ describe("sambung akaun", () => {
       buka: async (x, h) => r(x).buka(h),
       pemilik: async (a) => google.get(a) ?? null,
       async paut(a, x) {
-        const lama = r(x).tetapkanGoogle(a);
+        if (!r(x).tetapkanGoogle(a)) return false;
         google.set(a, x);
-        if (lama) google.delete(lama);
+        return true;
       },
       keadaan: async (x, h) => ({ status: r(x).keadaan(h), profil: r(x).profil() }),
       tambahPeranti: async (x, h) => r(x).tambahPeranti(h),
@@ -133,6 +133,15 @@ describe("sambung akaun", () => {
     expect(await d.masuk(2, "g")).toEqual({ status: 200, isi: { hasil: "masuk", playerId: id(1) } });
     for (const n of [1, 2]) expect(d.r(id(1)).buka(await d.hash(n))?.delivered).toBe(1);
     expect(d.r(id(1)).buka(await d.hash(3))).toBeNull();
+  });
+
+  it("log masuk semula dengan akaun Google lain tidak memindahkan pautan", async () => {
+    const d = dunia();
+    await d.main(1);
+    await d.masuk(1, "g");
+    expect(await d.masuk(1, "lain")).toEqual({ status: 422, isi: { code: "akaun-lain" } });
+    expect([...d.google]).toEqual([["g", id(1)]]);
+    expect((await d.masuk(1, "g")).status).toBe(200);
   });
 
   it("bertanya sebelum membuang kemajuan peranti, kemudian membuangnya", async () => {

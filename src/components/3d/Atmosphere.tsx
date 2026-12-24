@@ -9,6 +9,7 @@ import { NightBloom } from "./NightBloom";
 import { playerState } from "./PlayerController";
 import { arasAsas } from "./aras-asas";
 import { pasangAwan } from "./awan";
+import { sudahTiba } from "./jam-maju";
 import { setWindowNight } from "./merged-model";
 import { RUPA_BAHARU } from "./rupa";
 import { Segera } from "./segera";
@@ -169,7 +170,7 @@ function AtmosphereAsas() {
     // Bumbung menghalang matahari: mata menyesuaikan diri sebaik kurier melangkah masuk ke gudang.
     if (hemisphere.current) hemisphere.current.intensity = langit.current + dalamGudang(p.x, p.z) * CAHAYA_GUDANG;
 
-    if (clock.elapsedTime - lastTint.current < 0.5) return;
+    if (!sudahTiba(clock.elapsedTime, lastTint.current, 0.5)) return;
     lastTint.current = clock.elapsedTime;
     // Model yang siap dimuat kemudian turut membuang bayang.
     markShadows(scene, shadows, marked.current);

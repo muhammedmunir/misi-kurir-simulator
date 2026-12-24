@@ -33,6 +33,25 @@ function kanvas(w: number, h: number, lukis: (c: CanvasRenderingContext2D) => vo
   return t;
 }
 
+let tandaKotak: THREE.Texture | undefined;
+/** Nama pada tiga sisi kotak kurier, dikongsi semua kotak. */
+const teksturTanda = () => {
+  tandaKotak ??= kanvas(256, 224, (c) => {
+    c.fillStyle = "#1b1c1e";
+    c.textAlign = "center";
+    c.font = "italic 900 35px Verdana, sans-serif";
+    c.fillText("MISI KURIR", 128, 90);
+    c.font = "700 21px Verdana, sans-serif";
+    c.fillText("SAMPAI SELAMAT", 128, 126);
+  });
+  return tandaKotak;
+};
+
+/** Lepaskan geometri bahagian yang dibina bagi satu kenderaan. Bahan dan tekstur dikongsi, jadi kekal. */
+export function buangGeometri(...bahagian: (THREE.Object3D | null | undefined)[]) {
+  for (const b of bahagian) b?.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+}
+
 const lapik = new THREE.MeshStandardMaterial({ color: "#26282a", roughness: 0.9, side: THREE.BackSide });
 
 /** Buang muka atas supaya peti berongga apabila tudungnya dibuka. */
@@ -98,14 +117,7 @@ export function buatKotak(nama: string): THREE.Object3D | null {
     hitam,
   );
   const muka = new THREE.MeshStandardMaterial({
-    map: kanvas(256, 224, (c) => {
-      c.fillStyle = "#1b1c1e";
-      c.textAlign = "center";
-      c.font = "italic 900 35px Verdana, sans-serif";
-      c.fillText("MISI KURIR", 128, 90);
-      c.font = "700 21px Verdana, sans-serif";
-      c.fillText("SAMPAI SELAMAT", 128, 126);
-    }),
+    map: teksturTanda(),
     transparent: true,
     roughness: 0.55,
     polygonOffset: true,

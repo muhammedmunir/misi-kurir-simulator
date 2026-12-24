@@ -1,4 +1,5 @@
 import { ROAD_LINES } from "@/components/3d/road-tiles";
+import type { KenderaanBerhenti } from "./elak-parkir";
 import {
   ACCEL,
   BRAKE,
@@ -94,7 +95,11 @@ export function keretaBerjadual(i: number, saat: number): NPCTrafficVehicle {
   };
 }
 
-type Sekitar = { player?: { x: number; z: number }; pedestrians?: readonly { x: number; z: number; fade?: number }[] };
+type Sekitar = {
+  player?: { x: number; z: number };
+  pedestrians?: readonly { x: number; z: number; fade?: number }[];
+  kenderaan?: KenderaanBerhenti;
+};
 
 /**
  * Trafik yang sama untuk semua pemain. Kereta mengikut jadual masa pelayan, berhenti untuk pemain
@@ -143,6 +148,8 @@ export function trafikBersama(bilangan: number) {
         }
       }
       baharu.speed *= Math.min(1.2, ds > 0 ? maju / ds : 0);
+      baharu.sisi = v.sisi;
+      baharu.serong = v.serong;
       baharu.blocked = orang.pemain && baharu.speed < 0.2 ? (v.blocked ?? 0) + ds : 0;
       return baharu;
     });

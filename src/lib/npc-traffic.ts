@@ -1,6 +1,7 @@
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "@/components/3d/car-models";
 
 import { ROAD_LINES, WORLD_RING } from "@/components/3d/road-tiles";
+import { type KenderaanBerhenti, halanganParkir, sedangMemintas } from "./elak-parkir";
 
 const NPC_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#8b5cf6", "#06b6d4", "#f97316"];
 
@@ -35,6 +36,9 @@ export interface NPCTrafficVehicle {
   lastStop?: number | null;
   turn?: number;
   blocked?: number;
+  /** Anjakan sisi (m, + ke tepi jalan) dan cerunnya semasa mengelak kenderaan yang diparkir. */
+  sisi?: number;
+  serong?: number;
 }
 
 export function generateNPCTraffic(count: number, rng: () => number = Math.random): NPCTrafficVehicle[] {
@@ -83,7 +87,11 @@ function setAxisPos(v: NPCTrafficVehicle, value: number): void {
 /** Jarak bebas (m) ke pemain atau pejalan kaki di hadapan; `pemain` benar apabila pemain menghalang rapat. */
 export function jarakKeOrang(
   v: NPCTrafficVehicle,
-  ctx?: { player?: { x: number; z: number }; pedestrians?: readonly { x: number; z: number; fade?: number }[] },
+  ctx?: {
+    player?: { x: number; z: number };
+    pedestrians?: readonly { x: number; z: number; fade?: number }[];
+    kenderaan?: KenderaanBerhenti;
+  },
 ): { bebas: number; pemain: boolean } {
   const dir = v.direction;
   const s = axisPos(v);
@@ -91,9 +99,11 @@ export function jarakKeOrang(
   let pemain = false;
   const player = ctx?.player;
   if (player) {
-    const lateral = v.roadAxis === "z" ? Math.abs(player.x - v.position.x) : Math.abs(player.z - v.position.z);
+    const sisi = dir * (v.sisi ?? 0);
+    const lateral =
+      v.roadAxis === "z" ? Math.abs(player.x - v.position.x - sisi) : Math.abs(player.z - v.position.z + sisi);
     const ahead = v.roadAxis === "z" ? dir * (player.z - s) : dir * (player.x - s);
-    if (lateral < 2 && ahead >= 0 && ahead <= 25) {
+    if (lateral < 2 && ahead >= 0 && ahead <= 25 && !sedangMemintas(v, ctx?.kenderaan)) {
       pemain = ahead <= FOLLOW_GAP + 0.1;
       bebas = ahead - FOLLOW_GAP;
     }
@@ -109,6 +119,8 @@ export function jarakKeOrang(
     const ahead = v.roadAxis === "z" ? dir * (ped.z - s) : dir * (ped.x - s);
     if (ahead >= 1.2) bebas = Math.min(bebas, ahead - 3.6);
   }
+  const h = ctx?.kenderaan?.bergerak ? null : halanganParkir(v, ctx?.kenderaan);
+  if (h && h.sasar === null && h.depan > 0) bebas = Math.min(bebas, h.depan - h.sentuh);
   return { bebas, pemain };
 }
 
@@ -127,6 +139,7 @@ export function updateNPCTraffic(
     parked?: ReadonlySet<string>;
     signalTime?: number;
     pedestrians?: readonly { x: number; z: number; fade?: number }[];
+    kenderaan?: KenderaanBerhenti;
   },
 ): NPCTrafficVehicle[] {
   return vehicles.map((src) => {

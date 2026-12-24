@@ -138,7 +138,7 @@ export function completeHandover(
     return { result: { action: "nothing", message: "Pelanggan menolak parsel" }, session };
   }
   if (mood === "absent" && !titip) {
-    return { result: { action: "nothing", message: "Tiada orang di rumah" }, session };
+    return { result: { action: "nothing", message: "Tiada orang menjawab" }, session };
   }
 
   if (!titip && !h.proofTaken) {
@@ -196,7 +196,7 @@ export function failHandover(session: DeliverySession, now: number): DeliverySes
     ...session,
     cargo,
     handover: null,
-    interactionMessage: `${message}. Simpan semula dalam motor`,
+    interactionMessage: `${refused ? message : "Penerima tiada"}. Simpan semula dalam motor`,
     interactionMessageTime: now,
   };
 
@@ -249,6 +249,7 @@ export function returnFailedPackets(session: DeliverySession, now: number): Deli
     phase: "complete",
     manifest,
     cargo,
+    carry: [],
     summary,
     completedAt: now,
   };

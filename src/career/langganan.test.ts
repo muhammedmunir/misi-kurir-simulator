@@ -38,6 +38,19 @@ it("tip masuk ke wang dan pendapatan hari ini, tetapi bukan ke papan pendahulu",
   expect(g().missionNotice?.text).toBe("Ah Seng: Pelanggan tetap. Tip RM1.00 setiap kunjungan");
 });
 
+it("notis pelanggan tetap tidak menggantikan notis ganjaran misi", () => {
+  const g = useGameStateStore.getState;
+  g().createNewGame("Notis");
+  useGameStateStore.setState((s) => ({
+    career: { ...s.career, langganan: { [ID]: 4 } },
+    missionNotice: { text: "Misi selesai: Hantar parsel" },
+  }));
+  g().catatKunjungan(ID);
+  expect(g().missionNotice?.text).toBe(
+    "Misi selesai: Hantar parsel · Ah Seng: Pelanggan tetap. Tip RM1.00 setiap kunjungan",
+  );
+});
+
 it("setiap alamat mempunyai nama penghuni sendiri", () => {
   const alamat = DELIVERY_ZONES.filter((z) => z.type === "delivery");
   expect(new Set(alamat.map((z) => namaPenerima(z.id))).size).toBe(alamat.length);

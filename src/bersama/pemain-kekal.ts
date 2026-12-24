@@ -18,6 +18,7 @@ export type RekodPemain = Profil & {
   kod?: string;
   resit?: string[];
   solo?: JejakSolo[];
+  kreditPapan?: number;
 };
 export type HasilSelaras = { profil: Profil; papan: { serahan: number; wang: number } | null };
 export type RalatBeli = Exclude<RalatKekal, "tetamu">;
@@ -65,6 +66,8 @@ export class PemainKekal {
   constructor(
     private rekod: RekodPemain | undefined,
     private readonly simpan: (rekod: RekodPemain) => void,
+    /** Rekod ini pernah dipadam oleh pemain; peranti lain yang masih memegang nombornya tidak boleh menciptanya semula. */
+    private dipadam = false,
   ) {}
 
   private tulis(baharu: RekodPemain) {
@@ -87,10 +90,10 @@ export class PemainKekal {
     return !this.rekod ? "tiada" : this.kenal(hash) ? "ada" : "salah";
   }
 
-  /** Buka rekod, atau cipta apabila pemain pertama kali masuk. `null` = kunci peranti tidak sepadan. */
+  /** Buka rekod, atau cipta apabila pemain pertama kali masuk. `null` = kunci tidak sepadan atau rekod sudah dipadam. */
   buka(hash: string, look?: string): Profil | null {
     const r = this.rekod;
-    if (r && !this.kenal(hash)) return null;
+    if (this.dipadam || (r && !this.kenal(hash))) return null;
     if (!r)
       this.tulis({
         hash,
@@ -106,7 +109,8 @@ export class PemainKekal {
   }
 
   /** Serapkan kemajuan solo. `null` = kunci peranti tidak sepadan. */
-  selaras(hash: string, solo: LaporanSolo, now: number): HasilSelaras | null {
+  selaras(hash: string, solo: LaporanSolo, now: number): HasilSelaras | "dipadam" | null {
+    if (this.dipadam) return "dipadam";
     if (!this.buka(hash)) return null;
     const { akaun, papan } = gabungSolo(this.rekod as RekodPemain, solo, now);
     this.tulis({ ...(this.rekod as RekodPemain), ...akaun });
@@ -143,11 +147,12 @@ export class PemainKekal {
     return r?.kod;
   }
 
-  /** Pautkan akaun Google; pulangkan akaun lama supaya pautannya dibuang. */
-  tetapkanGoogle(google: string): string | undefined {
+  /** Pautkan akaun Google. `false` apabila rekod sudah dipautkan dengan akaun lain; pautan itu tidak pernah diganti. */
+  tetapkanGoogle(google: string): boolean {
     const r = this.rekod;
-    if (r && r.google !== google) this.tulis({ ...r, google });
-    return r?.google === google ? undefined : r?.google;
+    if (!r || (r.google && r.google !== google)) return false;
+    if (!r.google) this.tulis({ ...r, google });
+    return true;
   }
 
   /** Benarkan satu lagi peranti membuka rekod ini tanpa mengeluarkan peranti yang sedia ada. */
@@ -163,6 +168,7 @@ export class PemainKekal {
     if (!r) return {};
     if (!this.kenal(hash)) return null;
     this.rekod = undefined;
+    this.dipadam = true;
     return { ...(r.kod ? { kod: r.kod } : {}), ...(r.google ? { google: r.google } : {}) };
   }
 
@@ -184,7 +190,7 @@ export type PadamPemain = (id: string, hash: string) => Promise<boolean>;
 /** Storan semua pemain, seperti yang dilihat oleh bilik dan laluan pemulihan. */
 export interface StorPemain {
   buka(id: string, hash: string, look?: string): Promise<Profil | null>;
-  selaras(id: string, hash: string, solo: LaporanSolo): Promise<HasilSelaras | null>;
+  selaras(id: string, hash: string, solo: LaporanSolo): Promise<HasilSelaras | "dipadam" | null>;
   kredit(id: string, serahan: Serahan): Promise<void>;
   beli(id: string, kenderaan: string): Promise<HasilBeli>;
   tetapkanKod(id: string, kodHash: string): Promise<void>;

@@ -530,7 +530,7 @@ export function createTestApi(): MksTestApi {
     spawnTraffic({ roadAxis, roadValue, direction, along, speed = 4 }) {
       // Lorong memandu: sebelah kiri jalan mengikut arah (Malaysia), sama seperti
       // generateNPCTraffic — supaya kereta benar-benar "melawan arus" pemain.
-      const lane = roadValue + LANE_OFFSET * direction;
+      const lane = roadValue + (roadAxis === "z" ? LANE_OFFSET : -LANE_OFFSET) * direction;
       const id = `npc-ujian-${spawnCounter++}`;
       const heading = roadAxis === "z" ? (direction === 1 ? 0 : Math.PI) : direction === 1 ? Math.PI / 2 : -Math.PI / 2;
       const position = roadAxis === "z" ? { x: lane, z: along } : { x: along, z: lane };

@@ -1,3 +1,4 @@
+import { modelBermuatan } from "@/bengkel/naik-taraf";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
 import { assetUrl } from "@/lib/asset-url";
 import { formatRinggit } from "@/lib/utils";
@@ -5,6 +6,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import type { VehicleModel } from "@/vehicles/catalog";
 import { PETROL_PRICE_PER_L, VEHICLE_CATALOG, modelOf } from "@/vehicles/catalog";
 import { rangeKm } from "@/vehicles/energy";
+import { activeVehicleOf } from "@/vehicles/garage";
 import { inboundBatchFor } from "@/warehouse/warehouse-logic";
 import { useState } from "react";
 
@@ -41,7 +43,7 @@ export function Dealer() {
   const money = useGameStateStore((s) => s.player?.money ?? 0);
   const level = useGameStateStore((s) => s.player?.level ?? 1);
   const [message, setMessage] = useState("");
-  const kini = modelOf(active);
+  const kini = modelBermuatan(activeVehicleOf(vehicles, active)) ?? modelOf(active);
   const { buyVehicle, switchVehicle } = useGameStateStore.getState();
 
   return (

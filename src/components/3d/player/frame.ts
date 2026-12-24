@@ -22,6 +22,7 @@ import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
 import { aksi, stepAksiStesen } from "./aksi-stesen";
 import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
+import { dekatKenderaan } from "./dekat-kenderaan";
 import { stepFoot } from "./foot";
 import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
 import { parselDiTangan, pusingKe, stepMuatan } from "./muatan";
@@ -186,6 +187,8 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
 
   // ── ON FOOT ───────────────────────────────────────────────
   if (s.onFoot) {
+    // Menjauh dari kenderaan: stesen cas ditawarkan semula apabila pemain kembali.
+    if (useCharging.getState().ditolak && !dekatKenderaan()) useCharging.setState({ ditolak: null });
     const { session, handoverPreview } = useDeliveryStore.getState();
     const held = inHand(session).length;
     const hadap = stepMuatan(dt);

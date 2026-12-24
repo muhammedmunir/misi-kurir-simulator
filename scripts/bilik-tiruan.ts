@@ -59,9 +59,9 @@ const storGoogle: StorGoogle = {
   buka: async (id, hash) => rekod(id).buka(hash),
   pemilik: async (akaun) => googlePemilik.get(akaun) ?? null,
   async paut(akaun, id) {
-    const lama = rekod(id).tetapkanGoogle(akaun);
+    if (!rekod(id).tetapkanGoogle(akaun)) return false;
     googlePemilik.set(akaun, id);
-    if (lama) googlePemilik.delete(lama);
+    return true;
   },
   keadaan: async (id, hash) => ({ status: rekod(id).keadaan(hash), profil: rekod(id).profil() }),
   tambahPeranti: async (id, hash) => rekod(id).tambahPeranti(hash),
@@ -149,8 +149,10 @@ const server = createServer(async (request, response) => {
     json(response, 200, papan.baca(id, kini(), mod));
   } else if (stor && request.method === "POST" && path === "/pemain/selaras") {
     const hasil = await selaraskanSolo(stor, await bacaBadan(request), async (c) => papan.catat(c, kini()));
-    if (hasil && hasil !== "kunci") json(response, 200, hasil);
-    else response.writeHead(hasil ? 403 : 400).end();
+    if (hasil === "dipadam" || hasil === "kunci")
+      json(response, 403, { code: hasil === "dipadam" ? hasil : "kunci-salah" });
+    else if (hasil) json(response, 200, hasil);
+    else response.writeHead(400).end();
   } else if (KEKAL && request.method === "POST" && path === "/maklum-balas") {
     const entri = bacaMaklum(await bacaBadan(request), kini());
     if (entri && !maklum.has(entri.id)) maklum.set(entri.id, entri);

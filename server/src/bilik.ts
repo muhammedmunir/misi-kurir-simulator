@@ -3,6 +3,7 @@ import type { Catatan } from "@/bersama/papan";
 import type { RoomDeliverySnapshot } from "@/bersama/room-delivery";
 import { type AwayEntry, RoomHost } from "@/bersama/room-host";
 import { bukaProfil, urusAct } from "@/bersama/urus-kekal";
+import { createLimiter } from "@/online/limiter";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
 import { type Outbound, ROOM_TTL_MS, type RoomSnapshot, type StoredPos } from "@/online/room-core";
 
@@ -34,6 +35,8 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
   private room?: RoomHost;
   private createdAt = 0;
   private awam = false;
+  /** Setiap kod baharu menulis beberapa objek storan. */
+  private readonly kod = createLimiter({ limit: 5, windowMs: 60_000 });
   private readonly stor: StorPemain | undefined;
   private readonly catat: ((c: Catatan) => Promise<void>) | undefined;
 
@@ -148,6 +151,7 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
       return;
     }
     if (msg.t === "act" || msg.t === "kekal") {
+      if (msg.t === "kekal" && msg.a === "kod" && !this.kod.hit(room.playerOf(socket) ?? socket, now)) return;
       const result = await urusAct(room, this.stor, socket, msg, now, this.catat);
       if (!result) return this.reject(ws, "mesej");
       if (msg.t === "act" && msg.a === "lobi") ws.serializeAttachment({ socket } satisfies SocketAttachment);

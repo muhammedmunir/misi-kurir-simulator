@@ -1,5 +1,5 @@
 import { FACTORY_BODY, INDUSTRIAL_ZONES } from "@/world/industrial";
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -7,10 +7,15 @@ import {
   Color,
   CylinderGeometry,
   Float32BufferAttribute,
+  type Mesh,
+  type MeshStandardMaterial,
   PlaneGeometry,
   SRGBColorSpace,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { onCameraOcclusion } from "./camera-occlusion";
+import { buildingLayout } from "./city-layout";
+import { destinationHouses } from "./kenney-building-model";
 
 const zinc = "#aab4af";
 const steel = "#405451";
@@ -22,6 +27,9 @@ const cream = "#e3e1ce";
 const amber = "#dba44c";
 const trim = ["#744733", "#28617a", "#296359"];
 const { width, height, depth } = FACTORY_BODY;
+
+/** Indeks kilang pertama dalam `buildingObstacles()`: selepas bangunan bandar dan rumah alamat. */
+export const factoryObstacleStart = () => buildingLayout().length + destinationHouses().length;
 
 function lettering() {
   const canvas = document.createElement("canvas");
@@ -228,6 +236,34 @@ export function Factories() {
       }),
     [],
   );
+  const meshes = useRef<(Mesh | null)[]>([]);
+  // Lori yang mengundur ke dok meletakkan kamera di dalam kilang: sorokkan kilang itu, atau lutsinarkan jika ia hanya melintang.
+  useLayoutEffect(() => {
+    const start = factoryObstacleStart();
+    const solid = meshes.current.map((mesh) => mesh?.material as MeshStandardMaterial);
+    const glassy = solid.map((material) => {
+      const copy = material.clone();
+      copy.onBeforeCompile = material.onBeforeCompile;
+      copy.transparent = true;
+      copy.opacity = 0.22;
+      copy.depthWrite = false;
+      return copy;
+    });
+    const stop = onCameraOcclusion((hits, hidden) => {
+      meshes.current.forEach((mesh, i) => {
+        if (!mesh) return;
+        mesh.visible = !hidden.has(start + i);
+        mesh.material = hits.has(start + i) ? glassy[i] : solid[i];
+      });
+    });
+    return () => {
+      stop();
+      meshes.current.forEach((mesh, i) => {
+        if (mesh) mesh.material = solid[i];
+      });
+      for (const material of glassy) material.dispose();
+    };
+  }, []);
   useEffect(
     () => () => {
       map.dispose();
@@ -238,7 +274,15 @@ export function Factories() {
   return (
     <>
       {buildings.map((g, i) => (
-        <mesh key={g.uuid} name={INDUSTRIAL_ZONES[i].id} geometry={g} receiveShadow>
+        <mesh
+          key={g.uuid}
+          ref={(mesh) => {
+            meshes.current[i] = mesh;
+          }}
+          name={INDUSTRIAL_ZONES[i].id}
+          geometry={g}
+          receiveShadow
+        >
           <meshStandardMaterial
             vertexColors
             map={map}

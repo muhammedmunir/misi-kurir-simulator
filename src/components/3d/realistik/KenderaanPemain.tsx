@@ -20,7 +20,15 @@ import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { Gantungan } from "./gantungan";
 import { buatKapcai } from "./kapcai";
 import { DATA, MODEL, bahagian, bahanAsal, bahanKaca, bahanKenderaan, failJalan, seragamKenderaan } from "./kenderaan";
-import { buatEkor, buatEngkol, buatKotak, buatLampuLori, buatPalet, buatPlat } from "./kenderaan-bahagian";
+import {
+  buangGeometri,
+  buatEkor,
+  buatEngkol,
+  buatKotak,
+  buatLampuLori,
+  buatPalet,
+  buatPlat,
+} from "./kenderaan-bahagian";
 import { KABIN, ukuranTunggang } from "./kenderaan-ukuran";
 import { lampuDepan } from "./lampu-depan";
 import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
@@ -69,7 +77,7 @@ function buatKabin(
   return { akar, roda };
 }
 
-function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D, palet: number) {
+function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   const nama = MODEL[id];
   const d = DATA[nama];
   const ukur = ukuranTunggang(id);
@@ -82,7 +90,8 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D, p
   akar.name = "player-vehicle";
   const badan = bahanKenderaan(asal, "badan", s, { catAsal: d.cat, cat });
   akar.add(kapKelas(g.badan, badan));
-  akar.add(buatPlat(d, "MKS 2057", !kereta));
+  const plat = buatPlat(d, "MKS 2057", !kereta);
+  akar.add(plat);
   const buang: THREE.Material[] = [badan];
 
   let pintu: THREE.Group | null = null;
@@ -129,12 +138,10 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D, p
   if (ekor) akar.add(ekor.akar);
   const kotak = buatKotak(nama);
   if (kotak) akar.add(kotak);
-  const muatan = d.lantai ? buatPalet(palet, d.lantai) : null;
-  if (muatan) akar.add(muatan);
   akar.traverse((o) => {
     if ((o as THREE.Mesh).isMesh && o.userData.noShadow !== true) o.castShadow = o.receiveShadow = true;
   });
-  return { akar, d, ukur, s, hendal, roda, engkol, pintu, kabin, ekor, buang, peti: kotak };
+  return { akar, d, ukur, s, hendal, roda, engkol, pintu, kabin, ekor, buang, plat, peti: kotak };
 }
 
 const paksi = new THREE.Vector3();
@@ -163,7 +170,20 @@ export default function KenderaanPemain({ id }: { id: string }) {
     return v?.id === id ? tahapKini(v, "kapasiti") : 0;
   });
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
-  const k = useMemo(() => bina(id, model.scene, kabin.scene, palet), [id, model, kabin, palet]);
+  const k = useMemo(() => bina(id, model.scene, kabin.scene), [id, model, kabin]);
+  // Palet dibina berasingan: seluruh lori yang dibina semula hilang sementara shadernya disediakan.
+  const muatanPalet = useMemo(() => {
+    const g = (k.d.lantai && buatPalet(Math.max(0, palet), k.d.lantai)) || new THREE.Group();
+    for (const o of g.children) o.castShadow = o.receiveShadow = true;
+    return g;
+  }, [k, palet]);
+  useLayoutEffect(() => {
+    k.akar.add(muatanPalet);
+    return () => {
+      k.akar.remove(muatanPalet);
+    };
+  }, [k, muatanPalet]);
+  useEffect(() => () => buangKumpulan(muatanPalet), [muatanPalet]);
   // Pintu belakang terbuka selagi pekerja memuat.
   useEffect(() => {
     if (!memuat) return;
@@ -177,6 +197,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
   }, [memuat, id, k]);
   const topi = useGLTF(assetUrl(failJalan("topi")));
   useSediaShader(k.akar, { tambahan: () => topi.scene });
+  useSediaShader(muatanPalet);
   const gantungan = useMemo(() => new Gantungan(!!k.ukur.cabin), [k]);
   useLayoutEffect(() => {
     rideFit.current = k.ukur;
@@ -194,6 +215,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
     () => () => {
       lampuDepan.intensity = 0;
       for (const b of k.buang) b.dispose();
+      buangGeometri(k.plat, k.ekor?.akar, k.engkol?.akar, k.peti);
     },
     [k],
   );

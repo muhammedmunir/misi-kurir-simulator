@@ -1,6 +1,6 @@
 # 0.16.0: kotak kuning dan slip penghantaran
 
-**Status: sedang dibina pada `ui-slip`.** Diluluskan pemilik pada 2026-12-24 selepas melihat gambar contoh.
+**Status: terbit dalam 0.16.0 pada 2026-12-24.** Diluluskan pemilik pada hari yang sama selepas melihat gambar contoh.
 
 Sebab: menu lama (papan hijau lebuh raya, butang ambar, pautan di bawah) sama dengan game lain, https://kgbakarbatu.naimlud.workers.dev/. Arah ini menggantikan papan lebuh raya dalam [UI-moden.md](UI-moden.md) untuk menu dan panel.
 

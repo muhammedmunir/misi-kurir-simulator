@@ -1,6 +1,8 @@
 import { playerMutable } from "@/components/3d/player/state";
+import { RUPA_BAHARU } from "@/components/3d/rupa";
 import { onGrass } from "@/components/3d/surface-lift";
 import { useGameStateStore } from "@/store/gamestate";
+import { usePentas } from "@/store/pentas";
 import { modelOf } from "@/vehicles/catalog";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { dayPhase, isRaining } from "@/world/daytime";
@@ -15,6 +17,8 @@ export function EngineAudio() {
   useFrame(() => {
     const audio = worldAudio();
     if (!audio || document.hidden) return;
+    // Rupa ringan berhenti melukis di belakang menu, jadi bunyi yang dimulakan di sini tidak akan dihentikan.
+    if (!RUPA_BAHARU && usePentas.getState().aktif) return;
     const { activeVehicleId, worldMinutes, settings } = useGameStateStore.getState();
     const v = modelOf(activeVehicleId);
     const s = playerMutable;

@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { buangBarang, buatTimbunan, buatTroli, gabung } from "./barang-gudang";
-import { tambahPelanggar } from "./player/colliders";
+import { buangPelanggar, tambahPelanggar } from "./player/colliders";
 import { playerMutable } from "./player/state";
 import type { Rect } from "./world-collision";
 
@@ -17,7 +17,7 @@ const TALI = { x: 4.7, dari: -4.6, ke: 1.2 };
 const TINGGI_TALI = 0.78;
 const TROLI = { x: 6, z: -5.2 };
 
-/** Pelanggar bagi perabot setiap tahap; ia kekal selepas dipasang. */
+/** Pelanggar bagi perabot setiap tahap; ia dibuang bersama perabot apabila bertukar simpanan atau masuk online. */
 const PELANGGAR: readonly (readonly Rect[])[] = (
   [
     [RAK.x, RAK.z, 0.8, RAK.d],
@@ -120,7 +120,9 @@ export function AlatGudang({ tahap }: { tahap: number }) {
     return { akar, bergerak, bahan };
   }, [tahap]);
   useEffect(() => {
-    for (const p of PELANGGAR.slice(0, tahap)) tambahPelanggar(p);
+    const kotak = PELANGGAR.slice(0, tahap).flat();
+    tambahPelanggar(kotak);
+    return () => buangPelanggar(kotak);
   }, [tahap]);
   useEffect(
     () => () => {

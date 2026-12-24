@@ -9,7 +9,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { type Jawapan, laporan, serap } from "./akaun-solo";
 import { onlineEndpoint, onlineUrl } from "./online-client";
-import { adaIdentiti, onlineIdentity } from "./online-identity";
+import { adaIdentiti, lupakanIdentiti, onlineIdentity } from "./online-identity";
 import { useOnlineWorld } from "./online-world";
 
 export const KUNCI_NAMA = "mks-online-nama";
@@ -24,11 +24,18 @@ export function namaSamaran(): string {
 }
 
 async function hantar(solo: LaporanSolo): Promise<Jawapan | null> {
+  const identiti = onlineIdentity();
   const response = await fetch(onlineEndpoint("/pemain/selaras"), {
     method: "POST",
-    body: JSON.stringify({ ...onlineIdentity(), nama: namaSamaran() || undefined, solo }),
+    body: JSON.stringify({ ...identiti, nama: namaSamaran() || undefined, solo }),
     signal: AbortSignal.timeout(6_000),
   });
+  if (response.status === 403) {
+    // Rekod ini dipadam dari peranti lain. Akaun yang sekadar dipindahkan (`kunci-salah`) tidak dilupakan di sini.
+    const { code } = ((await response.json().catch(() => null)) ?? {}) as { code?: unknown };
+    // Pemain mungkin sudah log masuk ke akaun lain sementara jawapan ini ditunggu.
+    if (code === "dipadam" && onlineIdentity().playerId === identiti.playerId) lupakanIdentiti();
+  }
   if (!response.ok) return null;
   const { money, xp, vehicles } = (await response.json()) as Record<string, unknown>;
   return Number.isFinite(money) && Number.isFinite(xp) && Array.isArray(vehicles)
@@ -47,9 +54,12 @@ async function selarasStor(): Promise<boolean> {
   const kini = useGameStateStore.getState();
   // Bandar online meminjam stor yang sama. Pelayan sudah merekodkan laporan ini, jadi penyelarasan seterusnya memadai.
   if (!jawapan || useOnlineWorld.getState().active || kini.player?.id !== player.id) return false;
+  // Simpanan tab lain dimuat semasa menunggu: jawapan ini dikira daripada keadaan lama.
+  if (kini.player.akaun !== player.akaun) return false;
   useGameStateStore.setState(serap(kini.player, kini.vehicles, solo, jawapan));
   await saveNow(saveBackends.current, Date.now(), true);
-  if (jawapan.money !== solo.wang) useDeliveryStore.getState().notify("Akaun diselaraskan dengan online", Date.now());
+  if (Math.abs(jawapan.money - solo.wang) >= 0.005)
+    useDeliveryStore.getState().notify("Akaun diselaraskan dengan online", Date.now());
   return true;
 }
 

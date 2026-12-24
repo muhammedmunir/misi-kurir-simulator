@@ -17,6 +17,7 @@ import { flushVehicleDistance, parkActiveAtWarehouse, playerState } from "@/comp
 import { isLookCode } from "@/data/courier-look";
 import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
 import { inHand } from "@/delivery/carry";
+import { jedaMasa } from "@/delivery/express";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit, generateId } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
@@ -188,6 +189,8 @@ interface GameState {
   activeDelivery: Delivery | null;
   settings: GameSettings;
   worldMinutes: number;
+  /** Date.now() kali terakhir jam solo bergerak; `null` sebelum permainan baharu berjalan. */
+  jamAkhir: number | null;
   career: Career;
   missionNotice: { text: string } | null;
   advanceWorldClock: (seconds: number) => void;
@@ -247,6 +250,9 @@ interface GameState {
   resetGame: () => void;
 }
 
+/** Beza kecil antara `performance.now()` dan `Date.now()` bukan jeda. */
+const JEDA_MIN_MS = 1000;
+
 export const useGameStateStore = create<GameState>((set, get) => ({
   player: null,
   ...newGameVehicles(),
@@ -256,13 +262,25 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   worldMinutes: START_MINUTES,
   career: careerForMinutes(START_MINUTES),
   missionNotice: null,
-  advanceWorldClock: (seconds) =>
+  jamAkhir: null,
+  advanceWorldClock: (seconds) => {
+    if (!useOnlineWorld.getState().active) {
+      // Tempoh yang tidak dilalui jam (menu, telefon menegak, permainan ditutup) tidak dikira sebagai masa parsel.
+      const kini = Date.now();
+      const mula = kini - seconds * 1000;
+      const { jamAkhir } = get();
+      const { session } = useDeliveryStore.getState();
+      if (jamAkhir !== null && mula - jamAkhir > JEDA_MIN_MS && session.manifest?.status === "open")
+        useDeliveryStore.setState({ session: jedaMasa(session, jamAkhir, mula) });
+      set({ jamAkhir: kini });
+    }
     set((state) => {
       const absoluteMinutes = state.career.day * MINUTES_PER_DAY + state.worldMinutes + seconds;
       const worldMinutes = advanceTime(state.worldMinutes, seconds);
       if (Math.floor(absoluteMinutes / MINUTES_PER_DAY) === state.career.day) return { worldMinutes };
       return { worldMinutes, career: nextDay(state.career, absoluteMinutes), missionNotice: null };
-    }),
+    });
+  },
   catatPendapatan: (jumlah) =>
     set(({ career }) => ({
       career: { ...career, earned: (career.earned ?? 0) + jumlah },
@@ -311,7 +329,13 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       career: { ...s.career, langganan: k.langganan },
       ...(k.naik && {
         missionNotice: {
-          text: `${namaPenerima(zoneId)}: ${k.naik.nama}. Tip ${formatRinggit(k.naik.tip)} setiap kunjungan`,
+          // Ganjaran misi daripada serahan yang sama masih dipaparkan: tambah, jangan gantikan.
+          text: [
+            s.missionNotice?.text,
+            `${namaPenerima(zoneId)}: ${k.naik.nama}. Tip ${formatRinggit(k.naik.tip)} setiap kunjungan`,
+          ]
+            .filter(Boolean)
+            .join(" · "),
         },
       }),
     }));
@@ -358,6 +382,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       activeDelivery: null,
       settings: { ...createSettings(), rainMode: state.settings.rainMode },
       worldMinutes: START_MINUTES,
+      jamAkhir: null,
       // Cop pertama menunggu esok; hari ini tutorial didahulukan.
       career: { ...careerForMinutes(START_MINUTES), hadir: { hari: hariSebenar(), cop: 0 } },
       missionNotice: null,
@@ -640,6 +665,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       activeDelivery: null,
       settings: createSettings(),
       worldMinutes: START_MINUTES,
+      jamAkhir: null,
       career: careerForMinutes(START_MINUTES),
       missionNotice: null,
       rainModeOverride: null,

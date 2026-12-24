@@ -164,6 +164,21 @@ describe("foto bukti serahan", () => {
     expect(kamera.position.x).toBeCloseTo(s.pos.x + 4);
   });
 
+  it("serahan yang dibatalkan dan dibuka semula boleh difoto sekali lagi", () => {
+    bidikFoto("p1");
+    for (let i = 0; i < 17; i++) kameraFoto(asalKamera(), document.createElement("canvas"), penerima(), 0.1);
+    // Gambar pertama siap; kamera serahan masih aktif semasa panel dibuka semula.
+    useFoto.setState({ membidik: false, gambar: "data:," });
+    kameraFoto(asalKamera(), document.createElement("canvas"), penerima(), 0.1);
+    bidikFoto("p1");
+    let kamera = asalKamera();
+    for (let i = 0; i < 5; i++) {
+      kamera = asalKamera();
+      kameraFoto(kamera, document.createElement("canvas"), penerima(), 0.1);
+    }
+    expect(Math.hypot(kamera.position.x - s.pos.x, kamera.position.z - s.pos.z)).toBeLessThan(0.1);
+  });
+
   it("menyerahkan parsel serta-merta membatalkan foto", () => {
     bidikFoto("p1");
     hentiFoto();

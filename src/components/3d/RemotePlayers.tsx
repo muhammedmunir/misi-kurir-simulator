@@ -98,7 +98,9 @@ function placeLabels(
 ) {
   const occupied: LabelBox[] = [];
   if (candidates.some(Boolean)) {
-    for (const hud of document.querySelectorAll(".online-room-bar, .online-room-board:not([hidden]), .nav-hud")) {
+    for (const hud of document.querySelectorAll(
+      ".online-room-bar, .online-room-board:not([hidden]), .nav-hud, .minimap",
+    )) {
       occupied.push(hud.getBoundingClientRect());
     }
   }
@@ -233,7 +235,7 @@ export function RemotePlayers({
       const label = lod.labels.indexOf(pose.id);
       const { id, x, z, h, vk, opacity } = pose;
       const color = remoteColor(id);
-      view.push({ id, name, x, z, vk, opacity, look, lod: full >= 0 ? "penuh" : "penanda", label: label >= 0 });
+      view.push({ id, name, x, z, h, vk, opacity, look, lod: full >= 0 ? "penuh" : "penanda", label: label >= 0 });
       const slot = assigned.get(pose.id);
 
       if (slot !== undefined && (vk === "kaki" || RUPA_BAHARU)) {
@@ -267,7 +269,9 @@ export function RemotePlayers({
       if (label >= 0) {
         names[label] = { name, grade: useOnline.getState().grades?.[id] ?? "Kurier Pelatih" };
         const p = assets.point.set(x, vk === "lori" || vk === "van" ? 2.65 : 1.9, z).project(camera);
-        candidates[label] = { x: (p.x * 0.5 + 0.5) * size.width, y: (0.5 - p.y * 0.5) * size.height, opacity };
+        // Titik di belakang kamera diunjurkan terbalik ke hadapan.
+        if (p.z <= 1)
+          candidates[label] = { x: (p.x * 0.5 + 0.5) * size.width, y: (0.5 - p.y * 0.5) * size.height, opacity };
       }
     }
     // Pemain yang hilang seketika (jeda rangkaian, halaman tersekat, melepasi jejari) menyimpan wataknya yang tersembunyi

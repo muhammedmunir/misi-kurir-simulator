@@ -13,6 +13,7 @@ import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
 import { adaIdentiti } from "@/lib/online-identity";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
+import { diambilTabLain } from "@/save/tab";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -86,10 +87,12 @@ const NOTA_AUTOMATIK = {
   lambat: "Automatik memilih Ringan kerana Realistik tersekat kali terakhir dicuba.",
 };
 
+/** Pilihan yang berkuat kuasa pada halaman ini; dibaca sebelum pemain sempat menukarnya. */
+const PILIHAN_ASAL = bacaPilihanRupa();
+
 /** Rupa dunia hanya berubah semasa halaman dimuat, jadi permainan disimpan dahulu. */
 function PilihRupa() {
   const [pilihan, setPilihan] = useState(bacaPilihanRupa);
-  const [asal] = useState(pilihan);
   const [ralat, setRalat] = useState(false);
   const [sebab] = useState(() => sebabRingan(bacaPeranti()));
   const [dialog, setDialog] = useState<"amaran" | "panduan" | null>(null);
@@ -100,8 +103,9 @@ function PilihRupa() {
   async function muatSemula() {
     // Kedudukan sebenar pemain dipulangkan daripada pentas menu sebelum disimpan.
     turunPentas();
-    if (useGameStateStore.getState().player && !(await saveNow(saveBackends.current, Date.now(), true)))
-      return setRalat(true);
+    // Simpanan milik tab lain tidak ditulis; muat semula mengambil kemajuan terkininya.
+    const perluSimpan = useGameStateStore.getState().player && !diambilTabLain();
+    if (perluSimpan && !(await saveNow(saveBackends.current, Date.now(), true))) return setRalat(true);
     const alamat = new URL(window.location.href);
     alamat.searchParams.delete("rupa");
     window.location.replace(alamat);
@@ -141,7 +145,7 @@ function PilihRupa() {
         />
       )}
       {dialog === "panduan" && <PanduanGrafik onTutup={() => setDialog(null)} />}
-      {pilihan !== asal && (
+      {pilihan !== PILIHAN_ASAL && (
         <div className="tetap">
           <span>
             Muat semula untuk menukar rupa
@@ -281,7 +285,7 @@ function PadamOnline() {
             setSibuk(true);
             const ralat = await padamKemajuanOnline();
             setSibuk(false);
-            if (!ralat) setAda(false);
+            setAda(adaIdentiti());
             setMesej(ralat ?? "Kemajuan online dipadam daripada pelayan.");
           }}
         />

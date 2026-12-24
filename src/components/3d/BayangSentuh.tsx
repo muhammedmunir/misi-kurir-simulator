@@ -1,4 +1,5 @@
 import { liveTraffic } from "@/lib/npc-traffic";
+import { remoteView } from "@/lib/online-remotes";
 import { useGameStateStore } from "@/store/gamestate";
 import { carBody } from "@/vehicles/car-body";
 import { modelOf } from "@/vehicles/catalog";
@@ -8,7 +9,10 @@ import * as THREE from "three";
 import { arasAsas } from "./aras-asas";
 import { playerMutable } from "./player/state";
 
-const MAKS = 24;
+const MAKS = 40;
+
+/** Kumpulan watak lain yang berdiri di atas tanah, seperti penerima di pintu. */
+export const orangBerbayang = new Set<THREE.Object3D>();
 /** Di atas cat jalan, di bawah tayar. */
 const ANGKAT = 0.014;
 const SISI = 64;
@@ -67,14 +71,23 @@ export function BayangSentuh() {
       objek.updateMatrix();
       mesh.setMatrixAt(n++, objek.matrix);
     };
+    const letakKenderaan = (jenis: string | undefined, x: number, z: number, arah: number) => {
+      if (jenis === "kereta" || jenis === "van" || jenis === "lori") {
+        const { width, length } = carBody(jenis);
+        letak(x, z, width * 1.5, length * 1.25, arah);
+      } else letak(x, z, 0.78, 2.35, arah);
+    };
     const s = playerMutable;
     const jenis = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
-    if (jenis === "kereta" || jenis === "van" || jenis === "lori") {
-      const { width, length } = carBody(jenis);
-      letak(s.motor.x, s.motor.z, width * 1.5, length * 1.25, s.motor.heading);
-    } else letak(s.motor.x, s.motor.z, 0.78, 2.35, s.motor.heading);
+    letakKenderaan(jenis, s.motor.x, s.motor.z, s.motor.heading);
     const kaki = s.transition ? s.transitionPosition : s.pos;
     if (s.onFoot || s.transition) letak(kaki.x, kaki.z, 0.78, 0.78, 0);
+    for (const o of orangBerbayang) if (o.visible) letak(o.position.x, o.position.z, 0.78, 0.78, 0);
+    for (const r of remoteView.current) {
+      if (r.lod !== "penuh" || r.opacity < 0.5) continue;
+      if (r.vk === "kaki") letak(r.x, r.z, 0.78, 0.78, 0);
+      else letakKenderaan(r.vk, r.x, r.z, r.h);
+    }
     const { width, length } = carBody();
     for (const t of liveTraffic()) letak(t.position.x, t.position.z, width * 1.5, length * 1.25, t.heading);
     mesh.count = n;

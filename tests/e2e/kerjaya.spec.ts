@@ -48,7 +48,7 @@ async function completeHandover(page: Page, packet: { cod: number }) {
   // Absent mood
   if (
     await page
-      .locator("dialog:has-text('Tiada orang di rumah')")
+      .locator("dialog:has-text('Tiada orang menjawab')")
       .isVisible({ timeout: 2_000 })
       .catch(() => false)
   ) {

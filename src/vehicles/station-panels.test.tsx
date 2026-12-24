@@ -135,6 +135,14 @@ describe("FuelPanel", () => {
     expect(useFuelStation.getState().station).toBeNull();
   });
 
+  it("Escape menutup panel", () => {
+    own(CAR, 5);
+    atPump();
+    act(() => root.render(<FuelPanel />));
+    act(() => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
+    expect(useFuelStation.getState().station).toBeNull();
+  });
+
   it("eletrik dan pemain bukan berjalan kaki tidak melihat butang isi", () => {
     own(MOTO, 2);
     atPump();

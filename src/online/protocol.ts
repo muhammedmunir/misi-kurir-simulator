@@ -75,7 +75,8 @@ const errors = {
   nama: "Nama samaran mesti 3–16 aksara: huruf, nombor, ruang, sempang atau garis bawah.",
   "bilik-penuh": "Bilik ini sudah penuh.",
   "bilik-tiada": "Bilik tidak ditemui. Semak kod bilik.",
-  "kunci-salah": "Identiti peranti tidak sepadan dengan rekod bilik.",
+  "kunci-salah":
+    "Akaun online ini sudah dipindahkan atau dipadam. Tekan Padam kemajuan online di Tetapan untuk bermula semula.",
   diganti: "Sambungan ini diganti oleh tab lain.",
   kadar: "Terlalu banyak cubaan. Cuba lagi kemudian.",
   pelayan: "Pelayan bilik mencapai had harian. Cuba lagi selepas 8:00 pagi, atau main solo.",

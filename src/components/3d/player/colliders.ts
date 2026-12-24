@@ -18,3 +18,12 @@ export function tambahPelanggar(kotak: readonly Rect[]) {
   COLLIDERS.push(...kotak);
   indexColliders(COLLIDERS);
 }
+
+/** Perabot yang tidak lagi dilukis. Tatasusunan yang sama dikekalkan kerana grid dan pengimport terikat padanya. */
+export function buangPelanggar(kotak: readonly Rect[]) {
+  for (const k of kotak) {
+    const i = COLLIDERS.indexOf(k);
+    if (i >= 0) COLLIDERS.splice(i, 1);
+  }
+  indexColliders(COLLIDERS);
+}

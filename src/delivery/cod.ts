@@ -29,7 +29,7 @@ export function codChange(amount: number): number {
 export function codChangeOptions(amount: number): number[] {
   const change = codChange(amount);
   const k = Math.round(amount * 2) % 3;
-  const mula = Math.max(0, change - k);
+  const mula = change - Math.min(k, Math.floor(change));
   return [sen(mula), sen(mula + 1), sen(mula + 2)];
 }
 

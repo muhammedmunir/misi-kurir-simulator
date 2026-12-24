@@ -226,6 +226,15 @@
     opacity: 0;
   }
 }
+/* Animasi 1ms terus tamat pada lutsinar. Tanpa pudar, tirai kekal hingga React membuangnya. */
+:root[data-tenang="true"] .tirai-pagi {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tirai-pagi {
+    animation: none;
+  }
+}
 .hud-notis {
   position: absolute;
   top: calc(84px + env(safe-area-inset-top));
@@ -742,6 +751,17 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
   }
 }
 
+/* Teks besar melebarkan bar atas hingga ke bawah papan arah: ikon sahaja sehingga kedua-duanya muat. */
+@media (max-width: 1699px) {
+  :root[data-teks-besar="true"] .hud-top__actions button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 @media (max-width: 1099px), (pointer: coarse) {
   .hud-top__actions button span {
     position: absolute;
@@ -939,6 +959,14 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
   }
   .hud-notis {
     top: calc(56px + env(safe-area-inset-top));
+  }
+  /* Kad tutorial atau petua duduk di kiri (tutorial.css): notis bermula di sebelahnya, bukan di bawahnya. */
+  .hud-notis:has(.ajar:not(.ajar--hadir)):not(:has(.notis--waktu)) {
+    right: max(8px, env(safe-area-inset-right));
+    left: calc(max(8px, env(safe-area-inset-left)) + 88px + min(260px, 50vw - 160px));
+    width: auto;
+    max-width: 420px;
+    margin-inline: 0 auto;
   }
   .peta {
     grid-template: 100% / minmax(0, 1fr) 238px;

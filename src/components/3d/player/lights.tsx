@@ -1,9 +1,9 @@
 /**
  * Lampu depan kenderaan pemain, rupa ringan (Pelan 039).
  *
- * Lampu hanya menyala ketika ditunggang: motor diparkir = lampu padam.
- * Intensiti 0 (bukan unmount/`visible`) supaya bilangan lampu adegan tetap —
- * elak kompil semula shader setiap kali pemain naik atau turun.
+ * Lampu hanya menyala ketika ditunggang pada waktu gelap atau hujan.
+ * Naik dan turun hanya menukar intensiti, jadi bilangan lampu adegan tetap dan shader tidak disusun semula.
+ * Pada siang yang kering lampu ini disorokkan: lampu berintensiti 0 pun dikira bagi setiap piksel, dan peranti lemah merasainya.
  */
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
@@ -14,11 +14,15 @@ import { playerMutable } from "./state";
  * Punca cahaya diangkat melebihi kanta sebenar: dari aras kanta, cahaya mengiringi jalan dan hampir tidak menerangi aspal.
  * `depan` ialah jarak hidung kenderaan dari pusatnya.
  */
-export function HeadLights({ depan = 0.84, kereta = false }: { depan?: number; kereta?: boolean }) {
+export function HeadLights({
+  nyala,
+  depan = 0.84,
+  kereta = false,
+}: { nyala: boolean; depan?: number; kereta?: boolean }) {
   const spot = useRef<SpotLight>(null);
   const cone = useRef<Mesh>(null);
   useFrame(() => {
-    const on = !playerMutable.onFoot;
+    const on = nyala && !playerMutable.onFoot;
     if (spot.current) spot.current.intensity = on ? (kereta ? 420 : 260) : 0;
     if (cone.current) cone.current.visible = on;
   });
@@ -34,6 +38,7 @@ export function HeadLights({ depan = 0.84, kereta = false }: { depan?: number; k
       <spotLight
         ref={spot}
         name="scooter-headlight"
+        visible={nyala}
         position={[0, 1.7, depan]}
         target={target}
         color="#ffe3b5"

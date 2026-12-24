@@ -11,7 +11,7 @@ import { energyStationFor } from "@/vehicles/charge-stations";
 import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
-import { syif } from "@/world/waktu-kerja";
+import { kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { type Titik, cariLaluan } from "./laluan";
 import { currentNavTarget } from "./nav";
 
@@ -37,7 +37,9 @@ export function sasaranNav(): Sasaran | null {
   const low = vehicle && vehicle.fuel < vehicle.specs.fuelCapacity * STATION_GUIDANCE_FRACTION;
   const lapang = session.phase === "idle" || session.phase === "complete";
   if (low && lapang) return energyStationFor(modelOf(activeVehicleId), playerState.getPosition());
-  if (lapang && !online && syif(worldMinutes) === "malam") return keTempat(RUMAH);
+  // Van dan lori masih mengambil kerja malam di gudang.
+  if (lapang && !online && syif(worldMinutes) === "malam" && !kenderaanMalam(modelOf(activeVehicleId)?.kind))
+    return keTempat(RUMAH);
   // Masa pulang sudah suntuk: gudang didahulukan walaupun alamat seterusnya masih buka.
   if (kiraPulang()?.tahap === "merah" && !session.carry?.length) return MEJA;
   return currentNavTarget(session, worldMinutes);

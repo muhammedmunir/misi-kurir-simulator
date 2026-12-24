@@ -1,7 +1,14 @@
 import { isLookCode } from "@/data/courier-look";
 import { errorText, hashSecret, isPlayerId } from "@/online/protocol";
 import { onlineEndpoint, onlineUrl } from "./online-client";
-import { adoptIdentity, onlineIdentity, tandaGoogle } from "./online-identity";
+import {
+  type Identity,
+  adaIdentiti,
+  adoptIdentity,
+  createIdentity,
+  onlineIdentity,
+  tandaGoogle,
+} from "./online-identity";
 
 type Ringkas = { money: number; xp: number; vehicles: number };
 export type HasilMasuk =
@@ -45,12 +52,28 @@ function muatGoogle(): Promise<ButangGoogle> {
   return memuat;
 }
 
+/**
+ * Identiti yang belum disimpan. Ia hanya ditulis selepas log masuk diterima, supaya membuka butang Google kemudian
+ * membatalkannya tidak mencipta akaun atau menghantar kemajuan solo.
+ */
+let calon: Identity | undefined;
+function identitiPeranti(): Identity {
+  if (adaIdentiti()) return onlineIdentity();
+  calon ??= createIdentity();
+  return calon;
+}
+function terimaIdentiti(identiti: Identity) {
+  adoptIdentity(identiti);
+  calon = undefined;
+  tandaGoogle();
+}
+
 export async function lukisButangGoogle(tempat: HTMLElement, onToken: (token: string) => void): Promise<void> {
   const klien = idKlienGoogle();
   if (!klien) return;
   const google = await muatGoogle();
   // Token diikat kepada kunci peranti ini; pelayan menolak token yang dibawa bersama kunci lain.
-  const nonce = await hashSecret(onlineIdentity().secret);
+  const nonce = await hashSecret(identitiPeranti().secret);
   google.initialize({ client_id: klien, nonce, callback: ({ credential }) => credential && onToken(credential) });
   google.renderButton(tempat, {
     theme: "filled_black",
@@ -65,7 +88,7 @@ const ringkas = (v: unknown): v is Ringkas =>
   !!v && ["money", "xp", "vehicles"].every((k) => typeof (v as Record<string, unknown>)[k] === "number");
 
 export async function masukGoogle(token: string, ganti = false): Promise<HasilMasuk> {
-  const { playerId, secret } = onlineIdentity();
+  const { playerId, secret } = identitiPeranti();
   try {
     const jawapan = await fetch(onlineEndpoint("/akaun/google"), {
       method: "POST",
@@ -78,7 +101,12 @@ export async function masukGoogle(token: string, ganti = false): Promise<HasilMa
     if (jawapan.status === 403)
       return {
         jenis: "ralat",
-        teks: "Kemajuan pada peranti ini sudah dipindahkan ke peranti lain. Padam data online di Tetapan, kemudian cuba lagi.",
+        teks: "Kemajuan pada peranti ini sudah dipindahkan ke peranti lain. Tekan Padam kemajuan online di Tetapan, kemudian cuba lagi.",
+      };
+    if (jawapan.status === 422)
+      return {
+        jenis: "ralat",
+        teks: "Kemajuan ini sudah dipautkan dengan akaun Google lain. Log masuk dengan akaun yang anda guna sebelum ini.",
       };
     if (jawapan.status !== 200 && jawapan.status !== 409) return { jenis: "ralat", teks: errorText("pelayan") };
     const isi = ((await jawapan.json()) ?? {}) as Record<string, unknown>;
@@ -88,11 +116,10 @@ export async function masukGoogle(token: string, ganti = false): Promise<HasilMa
         : { jenis: "ralat", teks: errorText("pelayan") };
     if (isi.hasil === "masuk") {
       if (!isPlayerId(isi.playerId)) return { jenis: "ralat", teks: errorText("pelayan") };
-      adoptIdentity({ playerId: isi.playerId, secret });
-      tandaGoogle();
+      terimaIdentiti({ playerId: isi.playerId, secret });
       return { jenis: "masuk", ...(isLookCode(isi.look) ? { look: isi.look } : {}) };
     }
-    tandaGoogle();
+    terimaIdentiti({ playerId, secret });
     return { jenis: "dipaut" };
   } catch {
     return { jenis: "ralat", teks: "Pelayan online tidak dapat dihubungi. Semak sambungan internet anda." };

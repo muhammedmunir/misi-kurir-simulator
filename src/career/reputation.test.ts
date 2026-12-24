@@ -5,6 +5,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { SHOP, deliveringTo, testDeps } from "@/test/delivery-fixtures";
 import type { DeliverySession } from "@/types/delivery";
+import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
 function makeBackend(): SaveBackend {
@@ -290,4 +291,40 @@ it("serahan parkir luar kotak + simpanan: reputasi 0 dalam simpanan", async () =
   } finally {
     stop();
   }
+});
+
+it.each([
+  ["home", 0.9],
+  ["absent", 0.2],
+] as const)("reportAbsent semasa %s dengan orang menunggu: gagal tanpa ganjaran reputasi", (mood, rng) => {
+  const before = player();
+  setupDelivery(SHOP, [rng], mood);
+  const store = useDeliveryStore.getState();
+  store.interact(1000, { onFoot: true });
+  store.reportAbsent(1000);
+  expect(player()).toMatchObject({ failedDeliveries: before.failedDeliveries + 1, reputation: before.reputation });
+  expect(useDeliveryStore.getState().session.interactionMessage).not.toContain("reputasi");
+});
+
+it("punggah palet: setiap palet satu serahan, hasil sekali, dan rekod parkir lama tidak menghukum", () => {
+  const before = player();
+  const [kilang] = INDUSTRIAL_ZONES;
+  const session = deliveringTo([kilang, kilang, kilang]);
+  useDeliveryStore.setState({
+    deps: testDeps([0]),
+    session: {
+      ...session,
+      cargo: session.cargo.map((p) => ({ ...p, pallet: true })),
+      carry: [],
+      nearbyZone: kilang,
+      lastParking: { zoneId: kilang.id, proper: false },
+    },
+  });
+  const { result } = useDeliveryStore.getState().interact(3000, { onFoot: false, vehicle: "lori" });
+  expect(result?.action).toBe("deliver");
+  const after = player();
+  expect(after.successfulDeliveries).toBe(before.successfulDeliveries + 3);
+  expect(after.totalDeliveries).toBe(before.totalDeliveries + 3);
+  expect(after.hasilSerahan).toBeCloseTo(result?.reward ?? 0);
+  expect(after.reputation).toBe(before.reputation + 2);
 });

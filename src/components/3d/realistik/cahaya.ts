@@ -1,6 +1,5 @@
-import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
-import { pengurus, seragam } from "./bahan";
+import { muatTekstur, seragam } from "./bahan";
 import { lampuDepan } from "./lampu-depan";
 import type { Aras } from "./mutu";
 import { type NamaLangit, type Suasana, arahCahaya } from "./waktu";
@@ -127,9 +126,8 @@ export class Cahaya {
     private readonly scene: THREE.Scene,
     private readonly tiang: readonly Tiang[],
   ) {
-    const pemuat = new THREE.TextureLoader(pengurus);
     for (const n of NAMA) {
-      const t = pemuat.load(assetUrl(`aset/langit/langit-${n}.jpg`));
+      const t = muatTekstur(`aset/langit/langit-${n}.jpg`);
       t.colorSpace = THREE.NoColorSpace;
       t.wrapS = THREE.RepeatWrapping;
       this.peta[n] = t;
