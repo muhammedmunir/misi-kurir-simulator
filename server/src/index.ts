@@ -1,5 +1,6 @@
 import { sambungGoogle } from "@/bersama/akaun-google";
 import { akaunDaripadaToken, kunciGoogle } from "@/bersama/google";
+import { bacaDenyut } from "@/bersama/kiraan";
 import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { bacaMintaPapan } from "@/bersama/papan";
 import type { PadamPemain } from "@/bersama/pemain-kekal";
@@ -8,12 +9,14 @@ import { createLimiter, kunciIp } from "@/online/limiter";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Bilik } from "./bilik";
 import { halamanPemilik } from "./halaman-pemilik";
+import { type Kiraan, storKiraan } from "./kiraan";
 import { type Maklum, storMaklum } from "./maklum";
 import { type PapanPendahulu, storPapan } from "./papan";
 import { type Pemain, padamPemain, storGoogle, storPemain } from "./pemain";
 import { type Senarai, senaraiAwam } from "./senarai";
 
 export { Bilik } from "./bilik";
+export { Kiraan } from "./kiraan";
 export { Maklum } from "./maklum";
 export { PapanPendahulu } from "./papan";
 export { Pemain } from "./pemain";
@@ -25,6 +28,7 @@ type Env = {
   SENARAI: DurableObjectNamespace<Senarai>;
   MAKLUM: DurableObjectNamespace<Maklum>;
   PAPAN: DurableObjectNamespace<PapanPendahulu>;
+  KIRAAN: DurableObjectNamespace<Kiraan>;
   /** Rahsia Worker yang ditetapkan oleh pemilik; tanpanya maklum balas diterima tetapi tidak boleh dibaca. */
   KUNCI_PEMILIK?: string;
   /** ID klien OAuth yang didaftarkan oleh pemilik; tanpanya log masuk Google ditutup. */
@@ -39,6 +43,8 @@ const wrongCodes = createLimiter({ limit: 20, windowMs: HOUR_MS });
 const entries = createLimiter({ limit: 60, windowMs: HOUR_MS });
 const recoveries = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const feedbacks = createLimiter({ limit: 10, windowMs: HOUR_MS });
+/** Satu denyut setiap lima minit; beberapa pemain boleh berkongsi satu alamat. */
+const denyut = createLimiter({ limit: 240, windowMs: HOUR_MS });
 const boards = createLimiter({ limit: 240, windowMs: HOUR_MS });
 const syncs = createLimiter({ limit: 240, windowMs: HOUR_MS });
 const logins = createLimiter({ limit: 20, windowMs: HOUR_MS });
@@ -68,6 +74,14 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
     ownerKeys.hit(ip, Date.now());
     return new Response(null, { status: 401, headers });
   }
+  if (request.method === "GET" && pathname === "/pemilik/ringkasan") {
+    const [kiraan, papan, awam] = await Promise.all([
+      storKiraan(env).ringkas(),
+      storPapan(env).ringkas(),
+      senaraiAwam(env).ringkas(),
+    ]);
+    return Response.json({ kiraan, papan, awam }, { headers });
+  }
   if (request.method === "GET" && pathname === "/pemilik/maklum-balas")
     return Response.json(await storMaklum(env).senarai(), { headers });
   if (request.method === "GET" && pathname === "/pemilik/papan")
@@ -80,6 +94,11 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
   const id = /^\/pemilik\/maklum-balas\/([\w.+-]{1,40})$/.exec(pathname)?.[1];
   if (request.method === "DELETE" && id) {
     await storMaklum(env).padam(id);
+    return new Response(null, { status: 204, headers });
+  }
+  const tanda = /^\/pemilik\/maklum-balas\/([\w.+-]{1,40})\/selesai$/.exec(pathname)?.[1];
+  if ((request.method === "PUT" || request.method === "DELETE") && tanda) {
+    await storMaklum(env).tandakan(tanda, request.method === "PUT");
     return new Response(null, { status: 204, headers });
   }
   return new Response(null, { status: 404, headers });
@@ -177,6 +196,13 @@ async function laluan(
     if (limited && !boards.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
     const { id, mod } = bacaMintaPapan(await request.text());
     return Response.json(await storPapan(env).baca(id, mod), { headers });
+  }
+  if (request.method === "POST" && pathname === "/kiraan") {
+    if (limited && !denyut.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const d = bacaDenyut(await request.text());
+    if (!d) return new Response(null, { status: 400, headers });
+    await storKiraan(env).catat(d);
+    return new Response(null, { status: 204, headers });
   }
   if (request.method === "POST" && pathname === "/maklum-balas") {
     if (limited && !feedbacks.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });

@@ -8,6 +8,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 - Kedai topi keledar di bengkel: tujuh warna, lima corak (jalur, petak, songket, bunga raya) dan empat visor. Gaya dicuba terus pada kurier sebelum dibeli, dan pemain lain nampak topi itu dalam main bersama. Topi asas kekal percuma; gaya tidak memberi kelebihan.
 - Rupa ringan: kurier kini memakai topi keledar semasa menunggang basikal dan motor.
+- Kiraan pemain tanpa nama: permainan memberitahu pelayan bahawa seorang pemain sedang bermain, tanpa nama, nombor pemain atau kemajuan. Butirannya dalam Dasar Privasi.
+- Papan pemuka pemilik di `/pemilik`: bilangan pemain sekarang, hari ini, minggu ini dan bulan ini, carta harian, waktu paling ramai, maklum balas yang boleh ditapis dan ditanda selesai, serta jadual kedudukan.
 
 ### Diubah
 

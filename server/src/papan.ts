@@ -5,7 +5,9 @@ import {
   type Kedudukan,
   type Mod,
   type Papan,
+  type RingkasanPapan,
   type Skor,
+  type SkorPemilik,
   nomborMinggu,
   tamatMinggu,
 } from "@/bersama/papan";
@@ -90,10 +92,28 @@ export class PapanPendahulu extends DurableObject<unknown> {
   }
 
   /** Untuk halaman pemilik: nama yang melanggar terma boleh dibuang. */
-  senaraiPemilik(): (Skor & { id: string })[] {
+  senaraiPemilik(): SkorPemilik[] {
     return this.ctx.storage.sql
-      .exec<Skor & { id: string }>("SELECT id, nama, wang, serahan FROM skor ORDER BY wang DESC LIMIT 200")
+      .exec<SkorPemilik>(
+        `SELECT id, nama, wang, serahan,
+           CASE WHEN minggu = ?1 THEN wang_minggu ELSE 0 END AS wangMinggu,
+           CASE WHEN minggu = ?1 THEN serahan_minggu ELSE 0 END AS serahanMinggu
+         FROM skor ORDER BY wang DESC LIMIT 200`,
+        nomborMinggu(Date.now()),
+      )
       .toArray();
+  }
+
+  ringkas(): RingkasanPapan {
+    return this.ctx.storage.sql
+      .exec<RingkasanPapan>(
+        `SELECT COUNT(*) AS akaun, COALESCE(SUM(minggu = ?1 AND serahan_minggu > 0), 0) AS aktif,
+           COALESCE(SUM(serahan), 0) AS serahan,
+           COALESCE(SUM(CASE WHEN minggu = ?1 THEN serahan_minggu ELSE 0 END), 0) AS serahanMinggu
+         FROM skor`,
+        nomborMinggu(Date.now()),
+      )
+      .one();
   }
 }
 

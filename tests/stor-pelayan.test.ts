@@ -1,8 +1,18 @@
 /** SQL pelayan (papan pendahulu dan maklum balas) dijalankan pada SQLite sebenar daripada Node. */
+import { type Denyut, HARI_MS, KiraanMemori, type RingkasanKiraan, SELANG_DENYUT_MS } from "@/bersama/kiraan";
 import { HAD_MAKLUM, type MaklumBalas, SIMPAN_MAKLUM_MS } from "@/bersama/maklum-kekal";
-import { BARIS_PAPAN, type Catatan, type Mod, type Papan, PapanMemori } from "@/bersama/papan";
+import {
+  BARIS_PAPAN,
+  type Catatan,
+  type Mod,
+  type Papan,
+  PapanMemori,
+  type RingkasanPapan,
+  type SkorPemilik,
+} from "@/bersama/papan";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import pelayan from "../server/src/index";
+import { Kiraan } from "../server/src/kiraan";
 import { Maklum } from "../server/src/maklum";
 import { PapanPendahulu } from "../server/src/papan";
 import { Pemain } from "../server/src/pemain";
@@ -37,7 +47,13 @@ function konteks() {
   };
 }
 
-type Uji = { catat(c: Catatan): void; padam(id: string): void; baca(id: string | null, mod?: Mod): Papan };
+type Uji = {
+  catat(c: Catatan): void;
+  padam(id: string): void;
+  baca(id: string | null, mod?: Mod): Papan;
+  senaraiPemilik(): SkorPemilik[];
+  ringkas(): RingkasanPapan;
+};
 
 function memori(): Uji {
   const papan = new PapanMemori();
@@ -45,6 +61,8 @@ function memori(): Uji {
     catat: (c) => papan.catat(c, Date.now()),
     padam: (x) => papan.padam(x),
     baca: (x, mod) => papan.baca(x, Date.now(), mod),
+    senaraiPemilik: () => papan.senaraiPemilik(Date.now()),
+    ringkas: () => papan.ringkas(Date.now()),
   };
 }
 
@@ -85,6 +103,13 @@ describe.each([
       ["Aina", 25],
       ["Mei", 20],
     ]);
+
+    expect(papan.senaraiPemilik().map((s) => [s.nama, s.wang, s.wangMinggu, s.serahanMinggu])).toEqual([
+      ["Zul Baru", 30, 0, 0],
+      ["Aina", 25, 5, 1],
+      ["Mei", 20, 0, 0],
+    ]);
+    expect(papan.ringkas()).toEqual({ akaun: 3, aktif: 1, serahan: 5, serahanMinggu: 1 });
 
     papan.padam(id(2));
     expect(papan.baca(id(2)).saya.semua).toBeNull();
@@ -127,6 +152,81 @@ describe.each([
   });
 });
 
+describe.each<[string, () => { catat(d: Denyut): void; ringkas(): RingkasanKiraan }]>([
+  [
+    "pelayan tiruan",
+    () => {
+      const k = new KiraanMemori();
+      return { catat: (d) => k.catat(d, Date.now()), ringkas: () => k.ringkas(Date.now()) };
+    },
+  ],
+  ["Worker", () => new Kiraan(konteks() as never, {})],
+])("kiraan pemain pada %s", (_nama, bina) => {
+  const denyut = (d: Partial<Denyut> = {}): Denyut => ({
+    mod: "solo",
+    telefon: false,
+    hari: false,
+    minggu: false,
+    bulan: false,
+    baharu: false,
+    ...d,
+  });
+  const pertama = denyut({ hari: true, minggu: true, bulan: true, baharu: true });
+
+  it("mengira pemain sekali sehari, seminggu dan sebulan, dan yang sedang bermain", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: ISNIN + 9 * JAM });
+    const k = bina();
+    expect(k.ringkas()).toMatchObject({ mula: null, jumlah: 0, siri: [], telefon: null, minitPurata: null });
+    k.catat(pertama);
+    k.catat({ ...pertama, telefon: true, mod: "bersama" });
+    vi.setSystemTime(Date.now() + SELANG_DENYUT_MS);
+    k.catat(denyut());
+    // Petak baharu baru bermula, jadi kedua-dua pemain petak lalu masih dikira.
+    expect(k.ringkas()).toMatchObject({
+      sekarang: { solo: 1, bersama: 1 },
+      hariIni: 2,
+      semalam: 0,
+      mingguIni: 2,
+      jumlah: 2,
+      telefon: 50,
+      // Tiga denyut lima minit dikongsi oleh dua pemain.
+      minitPurata: 8,
+    });
+    expect(k.ringkas().jam[9]).toBeCloseTo(3 / 12);
+
+    vi.setSystemTime(ISNIN + HARI_MS + 20 * JAM);
+    k.catat(denyut({ hari: true }));
+    const esok = k.ringkas();
+    expect(esok).toMatchObject({ hariIni: 1, semalam: 2, mingguIni: 2, bulanIni: 2, jumlah: 2, baharuHariIni: 0 });
+    expect(esok.siri.map((s) => [s.hari, s.pemain, s.baharu])).toEqual([
+      [ISNIN, 2, 2],
+      [ISNIN + HARI_MS, 1, 0],
+    ]);
+
+    vi.setSystemTime(ISNIN + MINGGU);
+    expect(k.ringkas()).toMatchObject({
+      sekarang: { solo: 0, bersama: 0 },
+      hariIni: 0,
+      mingguIni: 0,
+      mingguLepas: 2,
+      bulanIni: 2,
+    });
+  });
+
+  it("membuang petak lama tetapi mengekalkan jumlah pemain", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: ISNIN });
+    const k = bina();
+    k.catat(pertama);
+    vi.setSystemTime(ISNIN + 100 * HARI_MS);
+    k.catat(pertama);
+    const r = k.ringkas();
+    expect(r.jumlah).toBe(2);
+    expect(r.siri).toHaveLength(90);
+    expect(r.siri[0].minit).toBeNull();
+    expect(r.siri.at(-1)).toMatchObject({ pemain: 1, minit: 5 });
+  });
+});
+
 describe("maklum balas pada Worker", () => {
   const entri = (n: number, createdAt: number): MaklumBalas => ({
     id: `m${n}`,
@@ -149,10 +249,16 @@ describe("maklum balas pada Worker", () => {
     await maklum.tambah(entri(2, ISNIN + JAM));
     expect(maklum.senarai().map((e) => e.note)).toEqual(["Nota 2", "Nota 1"]);
     expect(ctx.penggera.masa).toBe(ISNIN + SIMPAN_MAKLUM_MS);
+    maklum.tandakan("m1", true);
+    maklum.tandakan("m2", true);
+    maklum.tandakan("m2", false);
+    maklum.tandakan("tiada", true);
+    expect(maklum.senarai().map((e) => e.selesai)).toEqual([false, true]);
 
     vi.setSystemTime(ISNIN + SIMPAN_MAKLUM_MS);
     await maklum.alarm();
     expect(maklum.senarai().map((e) => e.id)).toEqual(["m2"]);
+    expect(ctx.storage.sql.exec("SELECT id FROM selesai WHERE id <> ?", "")?.toArray()).toEqual([]);
     expect(ctx.penggera.masa).toBe(ISNIN + JAM + SIMPAN_MAKLUM_MS);
     await maklum.padam("m2");
     expect(maklum.senarai()).toEqual([]);
@@ -217,6 +323,29 @@ describe("laluan Worker", () => {
     expect(jawapan.status).toBe(503);
     expect(jawapan.headers.get("Access-Control-Allow-Origin")).toBe("https://laman.test");
     vi.restoreAllMocks();
+  });
+
+  it("kiraan pemain menolak badan rosak dan ringkasannya memerlukan kunci pemilik", async () => {
+    const diterima: Denyut[] = [];
+    const objek = (isi: object) => ({ idFromName: () => "x", get: () => isi });
+    const env = {
+      KUNCI_PEMILIK: "ayat rahsia pemilik",
+      KIRAAN: objek({ catat: async (d: Denyut) => diterima.push(d), ringkas: async () => "kiraan" }),
+      PAPAN: objek({ ringkas: async () => "papan" }),
+      SENARAI: objek({ ringkas: async () => "awam" }),
+    };
+    const hantar = async (body: string) =>
+      (await minta("/kiraan", env, { method: "POST", headers: { Origin: "https://laman.test" }, body })).status;
+    expect(await hantar("{")).toBe(400);
+    expect(await hantar('{"mod":"lain"}')).toBe(400);
+    expect(await hantar('{"mod":"solo","baharu":true,"id":"x"}')).toBe(204);
+    expect(diterima).toEqual([
+      { mod: "solo", telefon: false, hari: false, minggu: false, bulan: false, baharu: false },
+    ]);
+    const baca = (kunci: string) =>
+      minta("/pemilik/ringkasan", env, { headers: { Authorization: `Bearer ${encodeURIComponent(kunci)}` } });
+    expect((await baca("salah")).status).toBe(401);
+    expect(await (await baca(env.KUNCI_PEMILIK)).json()).toEqual({ kiraan: "kiraan", papan: "papan", awam: "awam" });
   });
 
   it("kunci pemilik yang betul ditolak selepas 10 tekaan salah, merentas alamat dalam /64 yang sama", async () => {

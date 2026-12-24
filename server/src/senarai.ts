@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { type BilikAwam, SenaraiAwam } from "@/bersama/senarai-awam";
+import { type BilikAwam, type RingkasanAwam, SenaraiAwam } from "@/bersama/senarai-awam";
 
 const KUNCI = "senarai";
 
@@ -28,6 +28,9 @@ export class Senarai extends DurableObject<unknown> {
   lapor(code: string, pemain: number): void {
     this.senarai.lapor(code, pemain, Date.now());
     this.simpan();
+  }
+  ringkas(): RingkasanAwam {
+    return this.senarai.ringkas(Date.now());
   }
   buang(code: string): void {
     this.senarai.buang(code);

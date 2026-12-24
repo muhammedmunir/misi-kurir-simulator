@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import { type StorGoogle, sambungGoogle } from "@/bersama/akaun-google";
-import { type MaklumBalas, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
+import { KiraanMemori, bacaDenyut } from "@/bersama/kiraan";
+import { type MaklumPemilik, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { PapanMemori, bacaMintaPapan } from "@/bersama/papan";
 import { PemainKekal, type StorPemain } from "@/bersama/pemain-kekal";
 import { RoomHost } from "@/bersama/room-host";
@@ -75,7 +76,8 @@ async function padamRekod(id: string, hash: string) {
   return hasil !== null;
 }
 const papan = new PapanMemori();
-const maklum = new Map<string, MaklumBalas>();
+const maklum = new Map<string, MaklumPemilik>();
+const kiraan = new KiraanMemori();
 const awam = new SenaraiAwam();
 type Room = {
   core: RoomHost;
@@ -155,16 +157,32 @@ const server = createServer(async (request, response) => {
     else response.writeHead(400).end();
   } else if (KEKAL && request.method === "POST" && path === "/maklum-balas") {
     const entri = bacaMaklum(await bacaBadan(request), kini());
-    if (entri && !maklum.has(entri.id)) maklum.set(entri.id, entri);
+    if (entri && !maklum.has(entri.id)) maklum.set(entri.id, { ...entri, selesai: false });
     response.writeHead(entri ? 204 : 400).end();
   } else if (KEKAL && request.method === "GET" && path === "/pemilik") {
     const halaman = halamanPemilik();
     response.writeHead(200, Object.fromEntries(halaman.headers)).end(await halaman.text());
-  } else if (KEKAL && path?.startsWith("/pemilik/maklum-balas")) {
+  } else if (request.method === "POST" && path === "/kiraan") {
+    const denyut = bacaDenyut(await bacaBadan(request));
+    if (denyut) kiraan.catat(denyut, Date.now());
+    response.writeHead(denyut ? 204 : 400).end();
+  } else if (KEKAL && path?.startsWith("/pemilik/")) {
     if (!(await kunciPemilikSah(process.env.BILIK_KUNCI_PEMILIK, request.headers.authorization ?? null)))
       return response.writeHead(401).end();
-    if (request.method === "GET") return json(response, 200, [...maklum.values()].reverse());
-    maklum.delete(decodeURIComponent(path.split("/")[3] ?? ""));
+    const [, , bahagian, id = "", tanda] = path.split("/").map(decodeURIComponent);
+    if (request.method === "GET") {
+      if (bahagian === "maklum-balas") return json(response, 200, [...maklum.values()].reverse());
+      if (bahagian === "papan") return json(response, 200, papan.senaraiPemilik(kini()));
+      return json(response, 200, {
+        kiraan: kiraan.ringkas(Date.now()),
+        papan: papan.ringkas(kini()),
+        awam: awam.ringkas(kini()),
+      });
+    }
+    const entri = maklum.get(id);
+    if (bahagian === "papan") papan.padam(id);
+    else if (tanda && entri) entri.selesai = request.method === "PUT";
+    else maklum.delete(id);
     response.writeHead(204).end();
   } else {
     response.writeHead(404).end();
