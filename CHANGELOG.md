@@ -6,6 +6,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Ditambah
 
+- Peta dibuka pada telefon di tangan kurier.
+- Stesen minyak dan stesen cas: kamera mendekati pam dan kenderaan semasa anda mengisi atau mengecas.
 - Bunyi kampung: ayam berkokok pada waktu pagi, ayam berketak di kebun, dan air mengalir berhampiran sungai.
 
 ### Diubah

@@ -11,6 +11,10 @@ export function setMapOpen(value: boolean): void {
   map = value;
 }
 
+export function isMapOpen(): boolean {
+  return map;
+}
+
 /** Menu utama di hadapan dunia hidup: kawalan, peta mini dan papan arah berhenti. */
 export function setStaged(value: boolean): void {
   staged = value;

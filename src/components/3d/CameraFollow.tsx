@@ -20,6 +20,7 @@ import { tetapkanPandangan } from "./pandangan";
 import { playerCarFit } from "./player-car-fit";
 import { hentiFoto, kameraFoto } from "./player/foto-bukti";
 import { kameraBengkel } from "./player/kamera-bengkel";
+import { kameraStesen } from "./player/kamera-stesen";
 import { hentiWang, kameraWang } from "./player/kamera-wang";
 import { playerMutable } from "./player/state";
 import { kameraTelefon, pulihKameraTelefon } from "./player/telefon";
@@ -306,7 +307,9 @@ export function CameraFollow() {
     }
     campurPentas(lens, eye, lookAt.current, delta);
     kameraTelefon(lens);
-    kameraBengkel(lens, isCarLike(activeKind) ? saizAktif() : MOTOR_SAIZ, dt);
+    const saiz = isCarLike(activeKind) ? saizAktif() : MOTOR_SAIZ;
+    kameraBengkel(lens, saiz, dt);
+    kameraStesen(lens, saiz, dt);
   });
 
   return null;
