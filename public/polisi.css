@@ -1,13 +1,13 @@
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;
 }
 body {
   margin: 0;
-  background: #0e1f1b;
-  color: #f2f1ec;
+  background: #fff;
+  color: #151515;
   font: 400 1.0625rem / 1.65 "Barlow", system-ui, -apple-system, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
@@ -18,23 +18,23 @@ footer {
   margin: 0 auto;
   padding: 0 20px;
 }
+/* Sisi kotak kurier, sama seperti menu permainan. */
 header {
-  padding-top: 32px;
+  max-width: none;
+  padding: 8px max(20px, 50% - 21.75rem);
+  border-bottom: 9px solid #a97800;
+  background: #ffc21a;
 }
 nav {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
-  padding: 8px 20px;
-  border-radius: 6px;
-  background: #00603c;
-  box-shadow: inset 0 0 0 3px #00603c, inset 0 0 0 5px #fff;
 }
 nav a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: #fff;
+  color: #151515;
   font-weight: 600;
   text-decoration: none;
 }
@@ -52,7 +52,9 @@ h2 {
 }
 h1 {
   margin: 40px 0 8px;
-  font-size: clamp(2.25rem, 7vw, 3.25rem);
+  font-weight: 800;
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  text-transform: uppercase;
 }
 h2 {
   margin: 44px 0 10px;
@@ -77,23 +79,23 @@ dd {
   margin: 2px 0 0;
 }
 a {
-  color: #ffc55c;
+  color: #1f49b6;
 }
 a:active {
-  color: #fff;
+  color: #151515;
 }
 :focus-visible {
-  outline: 2px solid #f59e0b;
+  outline: 3px solid #1f49b6;
   outline-offset: 3px;
 }
 .tarikh,
 footer {
-  color: #becfc6;
+  color: #555;
 }
 pre {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-  color: #becfc6;
+  color: #555;
   font-family: inherit;
   font-size: 0.9375rem;
 }
