@@ -42,7 +42,8 @@ test("kad kehadiran: ganjaran hari keempat diambil sekali sahaja dan tercatat da
 
   // Kad mengecil sebaik pemain membuat perkara lain, dan butang di bar atas membukanya semula.
   const butang = page.getByRole("button", { name: "Bonus", exact: true });
-  await page.mouse.click(300, (page.viewportSize()?.height ?? 720) - 160);
+  const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
+  await page.mouse.click(width / 2, height * 0.72);
   await expect(ambil).toHaveCount(0);
   await expect(butang).toHaveAttribute("aria-expanded", "false");
   await butang.click();
