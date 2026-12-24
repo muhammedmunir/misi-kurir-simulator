@@ -47,6 +47,8 @@ test("7 pemain lain: ≤ 3 penuh + penanda, nama 3 terdekat, bajet draw call, ti
   for (const n of [4, 5, 6, 7])
     expect(byName.get(`Demo ${n}`), `Demo ${n}`).toMatchObject({ lod: "penanda", label: false });
 
+  // Sebelum skrin pembuka hilang, kamera belum berada di belakang pemain, jadi nama belum mempunyai tempat pada skrin.
+  await expect(page.locator('html[data-dunia="siap"]')).toBeAttached({ timeout: 30_000 });
   for (const n of [1, 2, 3]) await expect(page.getByText(`Demo ${n}`, { exact: true })).toBeVisible();
   for (const n of [4, 5, 6, 7]) await expect(page.getByText(`Demo ${n}`, { exact: true })).toHaveCount(0);
   await expect(page.getByText(/RM\s?\d/)).toHaveCount(0);
