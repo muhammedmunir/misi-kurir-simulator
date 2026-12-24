@@ -1,8 +1,10 @@
+import { KOD_ASAL } from "@/online/gaya-topi";
 import * as THREE from "three";
 import { clone as klonKulit } from "three/examples/jsm/utils/SkeletonUtils.js";
+import type { JenisTopi } from "../jenis-topi";
 import { buatCawan, buatTelefon, geometriBertopi } from "./barang-watak";
 import { KunciKaki, type NamaKlip, type TulangWatak, agihPuntiran } from "./gerak";
-import { type JenisTopi, buatTopi } from "./topi";
+import { buatTopi } from "./topi";
 
 export type WarnaSeragam = "biru" | "hijau" | "merah";
 const SERAGAM = { biru: 0x235ca1, hijau: 0x116356, merah: 0xb52c38 } satisfies Record<WarnaSeragam, number>;
@@ -226,6 +228,8 @@ export class Watak {
   beku = false;
   /** Ditetapkan oleh pose penunggang motor dan basikal. */
   topi: JenisTopi | false = false;
+  /** Kod gaya topi; "asal" bagi watak yang bukan pemain. */
+  gayaTopi: string = KOD_ASAL;
   /** 0–1: badan membongkok ke peti kenderaan. Ditetapkan setiap bingkai oleh pose parsel. */
   tunduk = 0;
   private bongkok = 0;
@@ -277,6 +281,7 @@ export class Watak {
   private cawan?: THREE.Object3D;
   private topiMesh?: THREE.Object3D;
   private topiKini: JenisTopi | false = false;
+  private gayaKini = "";
   private geometriAsal = new Map<THREE.SkinnedMesh, THREE.BufferGeometry>();
 
   constructor(sumber: THREE.Object3D, gerak: Gerak, pilihan: Pilihan = {}) {
@@ -635,7 +640,7 @@ export class Watak {
         .setFromAxisAngle(X, -0.35 * g)
         .multiply(q1.setFromAxisAngle(Z, -s * 0.5 * g));
     }
-    if (this.topi !== this.topiKini) this.pakaiTopi(this.topi);
+    if (this.topi !== this.topiKini || (this.topi && this.gayaTopi !== this.gayaKini)) this.pakaiTopi(this.topi);
   }
 
   private barang(aksi: NamaKlip | null) {
@@ -654,8 +659,9 @@ export class Watak {
 
   private pakaiTopi(pakai: JenisTopi | false) {
     this.topiKini = pakai;
+    this.gayaKini = this.gayaTopi;
     this.topiMesh?.removeFromParent();
-    this.topiMesh = pakai ? buatTopi(pakai) : undefined;
+    this.topiMesh = pakai ? buatTopi(pakai, this.gayaTopi) : undefined;
     if (this.topiMesh) this.tulang.head.add(this.topiMesh);
     for (const m of this.kulit) {
       const asal = this.geometriAsal.get(m) ?? m.geometry;

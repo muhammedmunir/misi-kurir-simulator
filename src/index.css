@@ -618,7 +618,7 @@ button svg {
     transform: none;
   }
   .wh-tempat > .wh-list,
-  .wh-tempat > .wh-panel__head + output + p:last-child,
+  .wh-tempat > output + p:last-child,
   .wh-tempat > .wh-panel__msg:not([data-empty="true"]) {
     grid-column: 1 / -1;
   }

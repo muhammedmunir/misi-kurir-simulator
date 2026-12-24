@@ -66,7 +66,12 @@ export class RoomCore {
   players(): RoomPlayer[] {
     return Array.from(this.sockets.values(), (id) => {
       const player = this.known.get(id);
-      return { id, name: player?.name ?? "", ...(player?.look ? { look: player.look } : {}) };
+      return {
+        id,
+        name: player?.name ?? "",
+        ...(player?.look ? { look: player.look } : {}),
+        ...(player?.topi ? { topi: player.topi } : {}),
+      };
     });
   }
 
@@ -95,7 +100,8 @@ export class RoomCore {
     if (!previous && this.sockets.size >= MAX_ROOM_PLAYERS) return reject("bilik-penuh");
     // Watak dipilih sekali bagi setiap bilik; nilai yang dihantar semula tidak menggantikannya.
     const look = known?.look ?? msg.look;
-    const player = { id, name, ...(look ? { look } : {}) };
+    const { topi } = msg;
+    const player = { id, name, ...(look ? { look } : {}), ...(topi ? { topi } : {}) };
     this.known.set(id, { ...player, hash });
     this.emptySince = null;
     if (previous) {
@@ -111,7 +117,7 @@ export class RoomCore {
     ];
     const others = [...this.sockets.keys()].filter((key) => key !== socket);
     if (previous) out.push({ to: [previous], msg: { t: "err", code: "diganti" } });
-    if (others.length && (!previous || known?.name !== name || known?.look !== look)) {
+    if (others.length && (!previous || known?.name !== name || known?.look !== look || known?.topi !== topi)) {
       out.push({ to: others, msg: { t: "join", player } });
     }
     return { ok: true, out, close: previous ? [previous] : [] };

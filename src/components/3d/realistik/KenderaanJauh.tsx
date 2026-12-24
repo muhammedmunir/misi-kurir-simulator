@@ -79,11 +79,13 @@ const m = new THREE.Matrix4();
 export default function KenderaanJauh({
   kind,
   look,
+  topi,
   getOpacity,
   getSpeed,
 }: {
   kind: Exclude<RemoteKind, "kaki">;
   look?: string;
+  topi?: string;
   getOpacity: () => number;
   getSpeed: () => number;
 }) {
@@ -153,7 +155,12 @@ export default function KenderaanJauh({
             kurier.current = root;
             const { steer, engkol } = gerak.current;
             if (motor.current)
-              poseJauh(root.userData.watak as Watak, root, motor.current, k.ukur, { laju: getSpeed(), steer, engkol });
+              poseJauh(root.userData.watak as Watak, root, motor.current, k.ukur, {
+                laju: getSpeed(),
+                steer,
+                engkol,
+                topi,
+              });
           }}
         />
       )}

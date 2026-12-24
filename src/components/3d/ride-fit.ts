@@ -1,12 +1,13 @@
+import { Quaternion, Vector3 } from "three";
+import type { BicycleSet } from "./bicycle-motion";
+import type { Cabin } from "./driving";
 /**
  * Ukuran tunggangan bagi model kenderaan yang sedang dilukis.
  *
  * `null` bermaksud model asas, jadi pose menggunakan pemalar asal. Kedudukan turun, pelanggar dan
  * kelajuan tidak pernah membaca nilai ini.
  */
-import { Quaternion, Vector3 } from "three";
-import type { BicycleSet } from "./bicycle-motion";
-import type { Cabin } from "./driving";
+import type { JenisTopi } from "./jenis-topi";
 import { RIDER_STEER_ANGLE } from "./rider-ik";
 
 export interface RideFit {
@@ -20,7 +21,7 @@ export interface RideFit {
   /** Lantai rata: kaki melintas di antara pelana dan perisai. */
   stepThrough?: boolean;
   /** Topi keledar yang sesuai; tanpa nilai, topi muka penuh. */
-  topi?: "basikal" | "terbuka" | "penuh";
+  topi?: JenisTopi;
   /** Titik tertinggi buku lali semasa kaki melangkah naik. */
   lintas?: { y: number; z: number };
   /** Kedudukan meter bulat dari genggaman, bagi badan yang melindungi kedudukan biasa. */

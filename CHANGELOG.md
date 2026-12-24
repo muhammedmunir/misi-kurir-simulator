@@ -2,6 +2,13 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [Belum terbit]
+
+### Ditambah
+
+- Kedai topi keledar di bengkel: tujuh warna, lima corak (jalur, petak, songket, bunga raya) dan empat visor. Gaya dicuba terus pada kurier sebelum dibeli, dan pemain lain nampak topi itu dalam main bersama. Topi asas kekal percuma; gaya tidak memberi kelebihan.
+- Rupa ringan: kurier kini memakai topi keledar semasa menunggang basikal dan motor.
+
 ## [0.17.0] — 2026-12-25
 
 ### Ditambah

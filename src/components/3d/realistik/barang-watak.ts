@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { JenisTopi } from "./topi";
+import type { JenisTopi } from "../jenis-topi";
 
 /** Pusat tempurung kepala relatif kepada tulang `head`. */
 const TENGKORAK = new THREE.Vector3(0, 0.108, 0.004);

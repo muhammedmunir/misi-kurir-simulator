@@ -1,8 +1,12 @@
 /** Topi keledar mengikut kenderaan: basikal berlubang angin, muka terbuka untuk kapcai dan skuter, penuh untuk motor besar. */
+import { KOD_ASAL, gayaTopiDari } from "@/online/gaya-topi";
 import * as THREE from "three";
+import { HEX_VISOR, pasangCat } from "../cat-topi";
+import type { JenisTopi } from "../jenis-topi";
 import { helaian, jahit, satu, v3 } from "./bentuk";
 
-export type JenisTopi = "basikal" | "terbuka" | "penuh";
+/** Cat asal setiap jenis; topi penuh memakai kelabu teksturnya. */
+const ASAL: Record<JenisTopi, string> = { basikal: "#ebe7dc", terbuka: "#e0a312", penuh: "#b9bfc3" };
 
 const { degToRad, lerp, smoothstep } = THREE.MathUtils;
 /** Titik pada bujur telur; az 0 ialah hadapan muka, el 90 ialah ubun-ubun (darjah). */
@@ -21,18 +25,15 @@ const bibir = (az: number) => lerp(24, -44, smoothstep(Math.abs(((az + 540) % 36
 function terbuka() {
   const R = [0.127, 0.142, 0.152] as const;
   const cat = new THREE.MeshPhysicalMaterial({
-    color: "#e0a312",
+    name: "cat",
     roughness: 0.32,
     clearcoat: 1,
     clearcoatRoughness: 0.06,
   });
   const hitam = new THREE.MeshStandardMaterial({ color: "#151617", roughness: 0.7, side: THREE.DoubleSide });
   const visor = new THREE.MeshStandardMaterial({
-    color: "#1b2226",
-    roughness: 0.06,
-    metalness: 0.3,
+    name: "visor",
     transparent: true,
-    opacity: 0.42,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
@@ -76,7 +77,7 @@ function terbuka() {
 function basikal() {
   const R = [0.105, 0.132, 0.146] as const;
   const cat = new THREE.MeshPhysicalMaterial({
-    color: "#ebe7dc",
+    name: "cat",
     roughness: 0.38,
     clearcoat: 0.6,
     clearcoatRoughness: 0.2,
@@ -147,28 +148,56 @@ function basikal() {
   return g;
 }
 
-const siap = new Map<JenisTopi, THREE.Object3D>();
+/** Bentuk asas setiap jenis, dan salinan yang sudah dicat bagi setiap gaya. */
+const bentuk = new Map<JenisTopi, THREE.Object3D>();
+const siap = new Map<string, THREE.Object3D>();
 
 /** Terima model topi penuh yang sudah dimuat; dipanggil sebelum penunggang pertama dibina. */
 export function sediaTopi(adegan: THREE.Object3D) {
-  if (siap.has("penuh")) return;
+  if (bentuk.has("penuh")) return;
   const penuh = adegan.clone();
   penuh.position.set(0, 0.098, 0.012);
   penuh.rotation.x = 0.05;
-  siap.set("penuh", penuh);
+  bentuk.set("penuh", penuh);
 }
 
-/** Topi yang sedia dipasang pada tulang kepala; geometri dan bahan dikongsi semua penunggang. */
-export function buatTopi(jenis: JenisTopi): THREE.Object3D {
-  if (jenis !== "penuh" && !siap.has(jenis)) {
+function warnakan(asas: THREE.Object3D, jenis: JenisTopi, kod: string): THREE.Object3D {
+  const topi = asas.clone();
+  const visor = HEX_VISOR[gayaTopiDari(kod).visor];
+  topi.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh) return;
+    const bahan = m.material as THREE.MeshStandardMaterial;
+    if (bahan.name === "visor") {
+      const v = bahan.clone();
+      v.color.set(visor.warna);
+      v.opacity = visor.legap;
+      v.metalness = visor.logam;
+      v.roughness = visor.kasar;
+      m.material = v;
+    } else if (bahan.name === "cat" || jenis === "penuh") {
+      const c = bahan.clone();
+      pasangCat(c, kod, ASAL[jenis], jenis === "penuh" ? "penuh" : "semua");
+      m.material = c;
+    }
+  });
+  return topi;
+}
+
+/** Topi yang sedia dipasang pada tulang kepala; geometri dan bahan dikongsi semua penunggang yang memakai gaya sama. */
+export function buatTopi(jenis: JenisTopi, gaya: string = KOD_ASAL): THREE.Object3D {
+  const kunci = `${jenis}:${gaya}`;
+  if (!bentuk.has(jenis) && jenis !== "penuh") {
     const t = jenis === "basikal" ? basikal() : terbuka();
     t.position.set(0, 0.108, 0.006);
     t.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) o.castShadow = true;
     });
-    siap.set(jenis, t);
+    bentuk.set(jenis, t);
   }
-  const topi = siap.get(jenis)?.clone() ?? new THREE.Group();
+  const asas = bentuk.get(jenis);
+  if (asas && !siap.has(kunci)) siap.set(kunci, warnakan(asas, jenis, gaya));
+  const topi = siap.get(kunci)?.clone() ?? new THREE.Group();
   topi.name = "topi";
   return topi;
 }

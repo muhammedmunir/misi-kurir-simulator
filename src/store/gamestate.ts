@@ -1,4 +1,5 @@
 import { rememberAudio } from "@/audio/preferences";
+import { ingatTopi, kosTopi } from "@/bengkel/kedai-topi";
 import { type JenisNaik, hauskan, kosServis, naikTaraf } from "@/bengkel/naik-taraf";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
 import { kunjungan } from "@/career/langganan";
@@ -20,6 +21,7 @@ import { inHand } from "@/delivery/carry";
 import { jedaMasa } from "@/delivery/express";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit, generateId } from "@/lib/utils";
+import { type GayaTopi, kodTopi } from "@/online/gaya-topi";
 import { useDeliveryStore } from "@/store/delivery";
 import { createSettings, ingatPaparan } from "@/store/settings";
 import type { Delivery, GameSettings, Manifest, Player, Vehicle } from "@/types/game";
@@ -227,6 +229,8 @@ interface GameState {
   naikTarafAktif: (jenis: JenisNaik) => boolean;
   servisAktif: () => boolean;
   naikGudang: () => boolean;
+  /** Beli bahagian yang belum dimiliki dan pakai gaya itu. */
+  pakaiTopi: (gaya: GayaTopi) => boolean;
   addXP: (amount: number) => void;
   recordDeliveryOutcome: (args: { success: boolean; reputation: number; hasil?: number }) => void;
 
@@ -567,6 +571,22 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     set(({ player, vehicleSaveRevision }) =>
       player ? { player: { ...player, gudang: nombor }, vehicleSaveRevision: vehicleSaveRevision + 1 } : {},
     );
+    return true;
+  },
+
+  pakaiTopi: (gaya) => {
+    const { harga, baharu } = kosTopi(get().player?.topi, gaya);
+    if (!get().spendMoney(harga)) return false;
+    const kod = kodTopi(gaya);
+    set(({ player, vehicleSaveRevision }) =>
+      player
+        ? {
+            player: { ...player, topi: { gaya: kod, milik: [...(player.topi?.milik ?? []), ...baharu] } },
+            vehicleSaveRevision: vehicleSaveRevision + 1,
+          }
+        : {},
+    );
+    ingatTopi(kod);
     return true;
   },
 

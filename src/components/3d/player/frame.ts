@@ -1,3 +1,4 @@
+import { cubaTopi } from "@/bengkel/cuba-topi";
 import { isBulk } from "@/delivery/bulk";
 import { carryKind, inHand } from "@/delivery/carry";
 import { isProfileOpen } from "@/lib/profile-panel";
@@ -174,7 +175,8 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     if (beraksi) {
       s.footSpeed = aksi.laju;
       group.rotation.y = pusingKe(group.rotation.y, aksi.arah, dt);
-    }
+      // Mencuba topi: kurier menghadap jalan, tempat kamera berada.
+    } else if (cubaTopi.gaya !== null) group.rotation.y = pusingKe(group.rotation.y, 0, dt);
     group.visible = s.onFoot;
     // Pentas menu memindahkan kurier dan kenderaan sementara simulasi beku.
     if (motorGroup) {

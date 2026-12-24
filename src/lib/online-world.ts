@@ -1,3 +1,4 @@
+import { topiPeranti } from "@/bengkel/kedai-topi";
 import { mergePool } from "@/bersama/online-parcel";
 import { careerForMinutes } from "@/career/missions";
 import { mulaOnline } from "@/components/3d/player/new-game-start";
@@ -36,6 +37,8 @@ export function enterOnlineWorld(vehicleId: string, name = "Pemain online", look
   solo = { game: useGameStateStore.getState(), delivery: useDeliveryStore.getState(), world: getWorldState() };
   useOnlineWorld.setState({ active: true, vehicleId });
   solo.game.createNewGame(name, look);
+  const gaya = topiPeranti();
+  if (gaya) solo.game.updatePlayer(() => ({ topi: { gaya, milik: [] } }));
   const minit = minitBersama();
   useGameStateStore.setState({
     vehicles: [{ ...vehicle, owned: true }],

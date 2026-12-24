@@ -1,4 +1,6 @@
+import { ingatTopi } from "@/bengkel/kedai-topi";
 import { courierLookOf, lookCode } from "@/data/courier-look";
+import { KOD_ASAL } from "@/online/gaya-topi";
 import { saveBackends } from "@/save/backend";
 import { inspectSave } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
@@ -103,6 +105,7 @@ export function LoadSavePanel() {
     lupakanAsal();
     restoreWorld(SOLO_START);
     createNewGame(name, supportsLook ? look : undefined);
+    ingatTopi(KOD_ASAL);
     navigate(Scene.GAME);
   }
 

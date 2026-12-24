@@ -6,6 +6,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { useState } from "react";
+import { KedaiTopi } from "./KedaiTopi";
 import { SenaraiNaik, namaNaik } from "./SenaraiNaik";
 import { PERLU_SERVIS, kosServis } from "./naik-taraf";
 
@@ -13,17 +14,40 @@ export function BengkelPanel() {
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const money = useGameStateStore((s) => s.player?.money ?? 0);
   const [mesej, setMesej] = useState("");
+  const [topi, setTopi] = useState(false);
   const model = vehicle && modelOf(vehicle.id);
   const ada = kenderaanDiBengkel(getWorldState().motor);
   const { naikTarafAktif, servisAktif } = useGameStateStore.getState();
   const kos = vehicle ? kosServis(vehicle) : 0;
   const keadaan = Math.round(vehicle?.condition ?? 100);
   return (
-    <Rangka bengkel={ada} tajuk={BENGKEL.nama} anak={`${model?.name ?? "Kenderaan"} · Baki ${formatRinggit(money)}`}>
+    <Rangka
+      bengkel={ada || topi}
+      tajuk={BENGKEL.nama}
+      anak={`${model?.name ?? "Kenderaan"} · Baki ${formatRinggit(money)}`}
+    >
+      <nav className="wh-panel__row wh-tab" aria-label="Bahagian bengkel">
+        {[false, true].map((t) => (
+          <button
+            key={String(t)}
+            type="button"
+            className="wh-btn"
+            aria-pressed={topi === t}
+            onClick={() => {
+              setTopi(t);
+              setMesej("");
+            }}
+          >
+            {t ? "Topi keledar" : "Kenderaan"}
+          </button>
+        ))}
+      </nav>
       <output className="wh-panel__msg" data-empty={!mesej}>
         {mesej}
       </output>
-      {!vehicle || !model || !ada ? (
+      {topi ? (
+        <KedaiTopi money={money} beritahu={setMesej} />
+      ) : !vehicle || !model || !ada ? (
         <p>Bawa kenderaan anda ke hadapan bengkel untuk naik taraf atau servis.</p>
       ) : (
         <>

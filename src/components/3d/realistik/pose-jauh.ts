@@ -1,4 +1,5 @@
 /** Pose menunggang bagi pemain dalam talian: sama seperti pemain tempatan, tanpa membaca keadaan pemain. */
+import { KOD_ASAL } from "@/online/gaya-topi";
 import * as THREE from "three";
 import { leanToGrip, reachPalm, turnPalm } from "../player/rider-pose";
 import { type RideFit, steerPoint } from "../ride-fit";
@@ -17,7 +18,7 @@ export function poseJauh(
   akar: THREE.Object3D,
   motor: THREE.Object3D,
   fit: RideFit,
-  { laju, steer, engkol }: { laju: number; steer: number; engkol: number },
+  { laju, steer, engkol, topi = KOD_ASAL }: { laju: number; steer: number; engkol: number; topi?: string },
 ) {
   if (!fit.seat || !fit.grip || !fit.axis) return;
   const t = w.tulang;
@@ -35,6 +36,7 @@ export function poseJauh(
   const rightLeg = rantai("hip", "knee", "ankle", -1);
   w.genggam.fill(0.85);
   w.topi = fit.topi ?? "penuh";
+  w.gayaTopi = topi;
   rig.spine.rotateX(THREE.MathUtils.degToRad(14) + (basikal ? 0.2 : 0) + (fit.lean ?? 0));
   rig.spine.rotateZ(tongkat * 0.115);
   rig.head.rotateX(basikal ? -0.26 : -0.16);

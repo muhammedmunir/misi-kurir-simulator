@@ -1,6 +1,7 @@
 import { isLookCode } from "@/data/courier-look";
 import { useOnline } from "@/lib/online-client";
 import { type VisibleRemote, remoteColor, remoteTracks, remoteView } from "@/lib/online-remotes";
+import { isKodTopi } from "@/online/gaya-topi";
 import { REMOTE_KINDS, type RemoteKind } from "@/online/presence";
 import { MAX_FULL, MAX_LABELS, pickLod } from "@/online/remote-lod";
 import { sampleTrack } from "@/online/remote-track";
@@ -82,7 +83,7 @@ function model(kind: RemoteKind) {
 }
 
 const KenderaanJauh = lazy(() => import("./realistik/KenderaanJauh"));
-type Courier = Pick<VisibleRemote, "id" | "look" | "vk">;
+type Courier = Pick<VisibleRemote, "id" | "look" | "vk"> & { topi?: string };
 
 const slots = Array.from({ length: MAX_FULL }, (_, i) => i);
 const labelSlots = Array.from({ length: MAX_LABELS }, (_, i) => i);
@@ -232,6 +233,7 @@ export function RemotePlayers({
       if (!player?.name) continue;
       const { name } = player;
       const look = isLookCode(player.look) ? player.look : undefined;
+      const topi = isKodTopi(player.topi) ? player.topi : undefined;
       const label = lod.labels.indexOf(pose.id);
       const { id, x, z, h, vk, opacity } = pose;
       const color = remoteColor(id);
@@ -239,7 +241,7 @@ export function RemotePlayers({
       const slot = assigned.get(pose.id);
 
       if (slot !== undefined && (vk === "kaki" || RUPA_BAHARU)) {
-        nextCouriers[slot] = { id, look, vk };
+        nextCouriers[slot] = { id, look, vk, topi };
         motions.current[slot] = { s: Math.abs(pose.s), opacity };
         const group = groups.current[slot];
         const shown = couriers[slot];
@@ -285,7 +287,7 @@ export function RemotePlayers({
     if (
       nextCouriers.some((next, i) => {
         const old = couriers[i];
-        return next?.id !== old?.id || next?.look !== old?.look || next?.vk !== old?.vk;
+        return next?.id !== old?.id || next?.look !== old?.look || next?.vk !== old?.vk || next?.topi !== old?.topi;
       })
     ) {
       setCouriers(nextCouriers);
@@ -338,6 +340,7 @@ export function RemotePlayers({
                   <KenderaanJauh
                     kind={courier.vk}
                     look={courier.look}
+                    topi={courier.topi}
                     getOpacity={slotFns.current[slot].getOpacity}
                     getSpeed={slotFns.current[slot].getSpeed}
                   />
