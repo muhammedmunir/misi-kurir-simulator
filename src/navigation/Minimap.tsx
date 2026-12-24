@@ -14,7 +14,7 @@ import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { isIndustrialPosition } from "@/world/industrial";
 import { useEffect, useRef } from "react";
 import { laluanSemasa } from "./laluan-semasa";
-import { SEMPADAN, gambarBandar, lukisIkon, lukisLaluan, lukisPemain } from "./lukis-bandar";
+import { SEMPADAN, WARNA, gambarBandar, lukisIkon, lukisLaluan, lukisPemain } from "./lukis-bandar";
 import { MINIMAP_RANGE, clampToRadius, toMinimap } from "./minimap-math";
 import { deliveryNavPosition } from "./nav";
 
@@ -69,7 +69,7 @@ export function Minimap() {
       ctx.beginPath();
       ctx.arc(r, r, r, 0, Math.PI * 2);
       ctx.clip();
-      ctx.fillStyle = "#2c4537";
+      ctx.fillStyle = WARNA.tanah;
       ctx.fillRect(0, 0, size, size);
 
       // Bandar yang sudah dilukis, dipusing supaya arah hadapan ke atas (matriks sama dengan `toMinimap`).
@@ -88,26 +88,26 @@ export function Minimap() {
       // Gudang.
       const wh = skrin(WAREHOUSE.center.x, WAREHOUSE.center.z);
       ctx.fillStyle = "#22c55e";
-      ctx.strokeStyle = "#0e1f1b";
+      ctx.strokeStyle = "#151515";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(wh.x, wh.y, 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      lukisIkon(ctx, "gudang", wh.x, wh.y, 16, settings.colorblindMode ? "#8cc4ff" : "#8fe0b5", "#0e1f1b");
+      lukisIkon(ctx, "gudang", wh.x, wh.y, 16, settings.colorblindMode ? "#8cc4ff" : "#8fe0b5", "#151515");
 
       for (const { position } of FUEL_STATIONS) {
         const q = skrin(position.x, position.z);
-        lukisIkon(ctx, "minyak", q.x, q.y, 16, "#f2f1ec", "#0e1f1b");
+        lukisIkon(ctx, "minyak", q.x, q.y, 16, "#ffffff", "#151515");
       }
       for (const { position } of CHARGE_STATIONS) {
         const q = skrin(position.x, position.z);
-        lukisIkon(ctx, "bateri", q.x, q.y, 16, "#f2f1ec", "#0e1f1b");
+        lukisIkon(ctx, "bateri", q.x, q.y, 16, "#ffffff", "#151515");
       }
 
       for (const { jenis, position } of tempatTerbuka(useOnlineWorld.getState().active)) {
         const q = skrin(position.x, position.z);
-        lukisIkon(ctx, IKON_TEMPAT[jenis], q.x, q.y, 16, "#f2f1ec", "#0e1f1b");
+        lukisIkon(ctx, IKON_TEMPAT[jenis], q.x, q.y, 16, "#ffffff", "#151515");
       }
 
       // Alamat: amber jika ada parsel menunggu, kelabu jika tidak.
@@ -120,7 +120,7 @@ export function Minimap() {
         const { x, z: targetZ } = deliveryNavPosition(z, palletTargets.has(z.id));
         const q = proj(x, targetZ);
         if (!active) {
-          ctx.fillStyle = "#c3cfc8";
+          ctx.fillStyle = "#5c5c5c";
           ctx.beginPath();
           if (z.areaCode === "industri") {
             ctx.rect(r + q.x * k - 3, r + q.y * k - 3, 6, 6);
@@ -131,7 +131,7 @@ export function Minimap() {
           continue;
         }
         const c = clampToRadius({ x: q.x * k, y: q.y * k }, r - 7);
-        ctx.fillStyle = "#f59e0b";
+        ctx.fillStyle = "#ffc21a";
         ctx.strokeStyle = "#0b0b10";
         ctx.lineWidth = 1.5;
         ctx.beginPath();

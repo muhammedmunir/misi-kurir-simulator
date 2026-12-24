@@ -67,7 +67,7 @@ export function Logo({ lebar = 88 }: { lebar?: number }) {
       aria-hidden="true"
     >
       <path d="M25 18 54 5l28 13v31L54 63 25 49V18Zm0 0 29 14 28-14M54 32v31" />
-      <path stroke="var(--color-primary)" d="m40 12 28 13v13M2 28h15M7 39h10" />
+      <path d="m40 12 28 13v13M2 28h15M7 39h10" />
     </svg>
   );
 }

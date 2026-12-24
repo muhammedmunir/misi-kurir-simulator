@@ -139,9 +139,9 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
       const tebal = Math.min(9, Math.max(4, v.k * 3));
       lukisLaluan(ctx, laluanSemasa().map(skrin), tebal);
       if (dipilih && dipilih.id !== hantar[0]?.id) {
-        // Laluan ke tempat yang dilihat: putih putus-putus, supaya tidak dikelirukan dengan laluan tugas.
+        // Laluan ke tempat yang dilihat: putus-putus, supaya tidak dikelirukan dengan laluan tugas.
         ctx.setLineDash([2, tebal * 1.6]);
-        ctx.strokeStyle = "#fff";
+        ctx.strokeStyle = "#151515";
         ctx.lineWidth = tebal * 0.7;
         ctx.lineCap = "round";
         ctx.beginPath();
@@ -167,8 +167,8 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
           q.x,
           q.y,
           saiz,
-          kini ? "#f59e0b" : t.ikon === "gudang" ? hijau : t.ikon === "pin" ? "#c3cfc8" : "#f2f1ec",
-          "#0e1f1b",
+          kini ? "#ffc21a" : t.ikon === "gudang" ? hijau : t.ikon === "pin" ? "#c6c6c6" : "#ffffff",
+          "#151515",
         );
       }
 
@@ -186,17 +186,17 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
         const kotak: (typeof guna)[number] = [q.x - l, y, q.x + l, y + 18];
         if (guna.some((g) => kotak[0] < g[2] && g[0] < kotak[2] && kotak[1] < g[3] && g[1] < kotak[3])) continue;
         guna.push(kotak);
-        ctx.strokeStyle = "#0e1f1b";
+        ctx.strokeStyle = "#fff";
         ctx.lineWidth = 4;
         ctx.strokeText(t.nama, q.x, y);
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = "#151515";
         ctx.fillText(t.nama, q.x, y);
       }
 
       for (const r of remoteView.current) {
         const q = skrin(r);
         ctx.fillStyle = remoteColor(r.id);
-        ctx.strokeStyle = "#0e1f1b";
+        ctx.strokeStyle = "#151515";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(q.x, q.y, 6, 0, Math.PI * 2);

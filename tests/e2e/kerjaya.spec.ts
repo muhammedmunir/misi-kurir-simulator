@@ -187,7 +187,7 @@ test("bar XP dan nilai reputasi berubah selepas serahan", async ({ page, isMobil
     })
     .toBeGreaterThan(0);
   await expect(reputation).toHaveAttribute("aria-label", "Reputasi 21 daripada 100");
-  await expect(firstStar).toHaveCSS("color", "rgb(245, 158, 11)");
+  await expect(firstStar).toHaveCSS("color", "rgb(255, 194, 26)");
   await expect(reputation.locator("span").nth(1)).toHaveCSS("text-shadow", "none");
 });
 

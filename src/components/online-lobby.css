@@ -6,7 +6,8 @@
   display: block;
 }
 .online-lobby h1 {
-  font: 700 1.5rem / 1.2 var(--font-display);
+  font: 800 2rem / 1.1 var(--font-cetak);
+  text-transform: uppercase;
 }
 .online-lobby h1:first-child {
   padding: 6px 8px;
@@ -51,7 +52,7 @@
   background: var(--color-surface-elevated);
 }
 .online-lobby button.online-lobby__primary:enabled:hover {
-  background: #ffb83b;
+  background: #ffd35c;
 }
 .online-lobby button:enabled:active {
   box-shadow: inset 0 0 0 1px currentColor;
@@ -62,15 +63,15 @@
   color: var(--color-text-muted);
 }
 .online-lobby :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 3px solid var(--fokus);
   outline-offset: 3px;
 }
 .online-lobby button.online-lobby__primary {
   width: 100%;
   margin-top: 0.75rem;
-  border-color: var(--color-primary);
+  border: 2px solid var(--dakwat);
   background: var(--color-primary);
-  color: #14110a;
+  color: var(--dakwat);
 }
 
 .online-lobby__join,
@@ -107,18 +108,17 @@
   min-height: 48px;
   margin-top: 0.75rem;
   padding: 8px 14px;
-  border: 1px solid #fff;
   border-radius: var(--radius-sm);
-  background: var(--papan);
+  background: var(--dakwat);
   color: #fff;
   font: 600 1.0625rem / 1.25 var(--font-display);
   text-decoration: none;
 }
 .online-lobby__ajak:hover {
-  background: #0a7a4b;
+  background: #333;
 }
 .online-lobby__ajak:active {
-  background: #033f26;
+  background: #000;
 }
 .online-lobby__jemputan {
   margin: 0 0 1rem;
@@ -134,7 +134,6 @@
   margin: 1rem 0 0;
   padding: 0;
   border: 0;
-  color-scheme: dark;
 }
 
 /* Pemilih watak: tanpa sempadan lalai fieldset, jarak 14 px dari medan nama. */
@@ -143,7 +142,6 @@
   margin: 14px 0 0;
   padding: 0;
   border: 0;
-  color-scheme: dark;
 }
 
 .online-lobby__vehicles legend {
@@ -176,13 +174,13 @@
 }
 
 .online-lobby__vehicles label:has(:checked) {
-  border-color: var(--color-text);
-  background: var(--color-surface-elevated);
-  box-shadow: inset 0 0 0 1px var(--color-text);
+  border-color: var(--dakwat);
+  background: var(--kuning);
+  box-shadow: inset 0 0 0 1px var(--dakwat);
 }
 
 .online-lobby__vehicles label:has(:focus-visible) {
-  outline: 3px solid var(--color-primary);
+  outline: 3px solid var(--fokus);
   outline-offset: 2px;
 }
 
@@ -191,7 +189,7 @@
   height: 62px;
   border-radius: var(--radius-sm);
   object-fit: contain;
-  background: #c4ccc6;
+  background: #dedede;
 }
 
 /* Bulatan radio meliputi seluruh kad supaya papan kekunci dan sentuhan kekal asli. */
@@ -249,7 +247,7 @@
   height: 48px;
   border-radius: var(--radius-sm);
   object-fit: contain;
-  background: #c4ccc6;
+  background: #dedede;
 }
 
 .online-lobby__jualan button {
@@ -306,18 +304,20 @@
 /* Ruang butang Google ditempah supaya borang tidak melompat apabila ia siap dimuat. */
 .online-lobby__google-butang {
   min-height: 44px;
-  color-scheme: light;
 }
 .online-lobby__google [role="alertdialog"] {
   display: grid;
   gap: 0.75rem;
   padding: 1rem;
-  border: 1px solid var(--color-primary);
+  border: 2px solid var(--dakwat);
   border-radius: var(--radius-md);
 }
 
 /* Telefon melintang: pilihan watak di kiri, butang masuk di kanan, tanpa skrol. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 640px) {
+  .layar.online-lobby {
+    --isi: min(780px, 100vw - 2 * var(--tepi) - 60px);
+  }
   .helaian.online-lobby__panel {
     width: min(100%, 780px);
   }

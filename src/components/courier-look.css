@@ -13,7 +13,6 @@
 .look-options {
   min-width: 0;
   border: 0;
-  color-scheme: dark;
 }
 
 .look-options legend {
@@ -46,13 +45,14 @@
 
 .look-choice input {
   flex: none;
-  accent-color: var(--color-primary);
+  accent-color: var(--dakwat);
   cursor: pointer;
 }
 
 .look-choice:has(input:checked) {
-  border-color: var(--color-primary);
-  background: var(--color-brand);
+  border-color: var(--dakwat);
+  background: var(--kuning);
+  color: var(--dakwat);
   font-weight: 700;
 }
 .look-choice:hover {
@@ -64,7 +64,7 @@
 .look-choice:has(input:focus-visible),
 .new-courier button:focus-visible,
 .new-courier input:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 3px solid var(--fokus);
   outline-offset: 2px;
 }
 
@@ -151,12 +151,12 @@
   padding: 20px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-  background: var(--color-surface-elevated);
+  background: var(--color-bg);
   color: var(--color-text);
 }
 
 .replace-confirm::backdrop {
-  background: rgba(6, 17, 14, 0.74);
+  background: rgba(0, 0, 0, 0.74);
 }
 
 .replace-confirm h2 {
@@ -224,5 +224,11 @@
   }
   .new-courier__start {
     grid-column: 2;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .layar:has(.courier-preview) {
+    --isi: 720px;
   }
 }

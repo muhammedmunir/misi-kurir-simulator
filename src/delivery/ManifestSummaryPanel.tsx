@@ -1,6 +1,7 @@
 import { isMissionComplete } from "@/career/missions";
 import { reputationStars } from "@/career/reputation";
 import { Ikon } from "@/components/Ikon";
+import { Cop } from "@/components/KodBar";
 import { formatDuration, formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -22,6 +23,7 @@ export function ManifestSummaryPanel() {
       <p className="wh-summary__upah">
         <span>Pendapatan</span>
         <strong>{formatRinggit(earned)}</strong>
+        <Cop>Diterima</Cop>
       </p>
       <dl className="wh-summary__grid">
         <div className="wh-summary__row">

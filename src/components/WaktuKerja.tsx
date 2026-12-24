@@ -11,6 +11,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { BUKA, type Syif, type TahapPulang, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Cop } from "./KodBar";
 
 const useSyif = () => useGameStateStore((s) => syif(s.worldMinutes));
 const TEKS_PULANG: Record<TahapPulang, string> = {
@@ -149,6 +150,7 @@ function Ringkasan() {
       <p className="wh-summary__upah">
         <span>Pendapatan</span>
         <strong>{formatRinggit((career.earned ?? 0) + (semalam?.earned ?? 0))}</strong>
+        <Cop>Hari {career.day + (semalam ? 0 : 1)}</Cop>
       </p>
       <dl className="wh-summary__grid">
         <div className="wh-summary__row">

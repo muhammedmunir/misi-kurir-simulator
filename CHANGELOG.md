@@ -2,6 +2,17 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.16.0] — 2026-12-24
+
+### Diubah
+
+- Rupa baharu: menu ialah sisi kotak kurier kuning, dan setiap pilihan ialah petak pada label penghantaran.
+- Skrin pembuka mencetak kod bar dari kiri ke kanan semasa bandar dimuat.
+- Panel gudang, serah terima, stesen, bengkel dan profil dicetak atas kertas putih. Setiap parsel mempunyai kod bar nombor penjejakannya.
+- Ringkasan manifest dan tamat hari menjadi resit bercop.
+- Peta terang seperti peta telefon biasa. Papan hijau kini untuk arah jalan sahaja.
+- Kad kongsi pautan memakai rupa yang sama.
+
 ## [0.15.0] — 2026-12-24
 
 ### Ditambah

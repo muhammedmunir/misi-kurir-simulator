@@ -23,7 +23,7 @@ function paparKemajuan(): Promise<void> {
     const kemas = ({ siap: tamat, bahagian, langkah }: ReturnType<typeof useMuat.getState>) => {
       const semua = tamat ? 1 : BAHAGIAN_KOD + (1 - BAHAGIAN_KOD) * bahagian;
       const [bar, peratus, teks, lambat] = ["bar", "peratus", "langkah", "lambat"].map((n) => elemen(`mula-${n}`));
-      if (bar) bar.style.transform = `scaleX(${semua})`;
+      if (bar) bar.style.clipPath = `inset(0 ${100 - 100 * semua}% 0 0)`;
       if (peratus) peratus.textContent = `${Math.round(semua * 100)}%`;
       if (teks) teks.textContent = tamat ? "Bandar siap" : langkah;
       if (semua > terakhir) {
@@ -49,6 +49,7 @@ function mintaFailKecil() {
   for (const berat of [400, 500, 600, 700]) void document.fonts?.load(`${berat} 1em Barlow`).catch(() => {});
   for (const berat of [500, 600, 700])
     void document.fonts?.load(`${berat} 1em "Barlow Semi Condensed"`).catch(() => {});
+  void document.fonts?.load('800 1em "Barlow Condensed"').catch(() => {});
   // Hanya rupa realistik memaparkan gambar kenderaan di Pengedar.
   for (const { id } of RUPA_BAHARU ? VEHICLE_CATALOG : []) new Image().src = assetUrl(`aset/kenderaan/kad/${id}.webp`);
 }

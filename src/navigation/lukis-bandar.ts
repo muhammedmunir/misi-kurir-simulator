@@ -9,16 +9,16 @@ import { JALAN } from "./laluan";
 /** Kawasan yang dilukis; di luarnya hanya warna tanah. */
 export const SEMPADAN = { x: -190, z: -190, w: 500, d: 380 } as const;
 
-const WARNA = {
-  tanah: "#2c4537",
-  blok: "#385543",
-  sungai: "#3a7189",
-  industri: "#4a554f",
-  tepiJalan: "#1c2f27",
-  jalan: "#98a39d",
-  garis: "#e9ece8",
-  bangunan: "#20352c",
-  gudang: "#1f7a4f",
+export const WARNA = {
+  tanah: "#cfdcc6",
+  blok: "#e8ebe4",
+  sungai: "#9cc9e2",
+  industri: "#dcdcdc",
+  tepiJalan: "#b9bdb6",
+  jalan: "#ffffff",
+  garis: "#c2c2c2",
+  bangunan: "#c3c7c0",
+  gudang: "#6fcf9f",
 } as const;
 
 const lebar = (v: { ax: string; v: number; a: number }) =>
@@ -97,10 +97,10 @@ export function lukisLaluan(ctx: CanvasRenderingContext2D, titik: readonly { x: 
   titik.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.strokeStyle = "#14110a";
+  ctx.strokeStyle = "#151515";
   ctx.lineWidth = tebal + 3;
   ctx.stroke();
-  ctx.strokeStyle = "#f59e0b";
+  ctx.strokeStyle = "#ffc21a";
   ctx.lineWidth = tebal;
   ctx.stroke();
 }
@@ -122,7 +122,7 @@ export function lukisIkon(
     laluanIkon.set(nama, p);
   }
   ctx.fillStyle = latar;
-  ctx.strokeStyle = "#0e1f1b";
+  ctx.strokeStyle = "#151515";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(x, y, saiz / 2, 0, Math.PI * 2);
@@ -143,9 +143,9 @@ export function lukisPemain(ctx: CanvasRenderingContext2D, x: number, y: number,
   ctx.translate(x, y);
   ctx.rotate(arah);
   ctx.scale(skala, skala);
-  ctx.fillStyle = "#fff";
-  ctx.strokeStyle = "#0e1f1b";
-  ctx.lineWidth = 2;
+  ctx.fillStyle = "#1f49b6";
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 3;
   ctx.lineJoin = "round";
   ctx.beginPath();
   ctx.moveTo(0, -10);
