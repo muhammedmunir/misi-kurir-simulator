@@ -89,6 +89,11 @@ test.beforeAll(async ({ request }) => {
   expect(res.status(), `Pelayan bilik tidak hidup di ${ONLINE}`).toBe(200);
 });
 
+// Halaman yang tertinggal terus melukis bandar dan memperlahankan ujian seterusnya dalam pelayar yang sama.
+test.afterEach(async ({ browser }) => {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+});
+
 test("penghantaran bersama: muat dari kolam bilik, hantar COD, wang pelayan, papan dan lobi dikemas kini", async ({
   browser,
   playwright,
