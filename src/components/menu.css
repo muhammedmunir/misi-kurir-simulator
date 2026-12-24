@@ -50,7 +50,7 @@
 
 .menu {
   display: grid;
-  grid-template: "jenama" auto "papan" auto "muat" auto "ralat" auto "kaki" 1fr / minmax(0, 420px);
+  grid-template: "jenama" auto "papan" auto "ralat" auto "kaki" 1fr / minmax(0, 420px);
   align-content: start;
   gap: 24px;
 }
@@ -70,10 +70,6 @@
 }
 .menu__papan {
   grid-area: papan;
-}
-.menu__muat {
-  grid-area: muat;
-  font-variant-numeric: tabular-nums;
 }
 .menu__ralat {
   grid-area: ralat;
@@ -358,6 +354,17 @@
   opacity: 0;
   pointer-events: none;
 }
+/* Bandar sudah siap: gambar menu pudar terus ke permainan. */
+.muat--buka {
+  opacity: 0;
+  pointer-events: none;
+  animation: muat-buka 600ms ease-out;
+}
+@keyframes muat-buka {
+  from {
+    opacity: 1;
+  }
+}
 /* Di bawah teks petua; hanya jenama, tiada kawalan. */
 .muat__jenama {
   overflow: hidden;
@@ -423,7 +430,7 @@
     background: linear-gradient(rgba(8, 20, 17, 0.72), transparent 34%, transparent 46%, rgba(8, 20, 17, 0.8));
   }
   .menu {
-    grid-template: "jenama" 1fr "ralat" auto "papan" auto "muat" auto "kaki" auto / minmax(0, 520px);
+    grid-template: "jenama" 1fr "ralat" auto "papan" auto "kaki" auto / minmax(0, 520px);
     align-content: stretch;
     gap: 12px;
     min-height: 100%;
@@ -450,7 +457,7 @@
     padding-block: 10px;
   }
   .menu {
-    grid-template: "jenama" auto "papan" auto "muat" auto "ralat" auto "kaki" 1fr / minmax(0, 360px);
+    grid-template: "jenama" auto "papan" auto "ralat" auto "kaki" 1fr / minmax(0, 360px);
     gap: 8px;
   }
   .menu__jenama {

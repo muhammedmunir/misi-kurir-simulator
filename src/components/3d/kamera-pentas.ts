@@ -5,6 +5,7 @@
 import { useGameStateStore } from "@/store/gamestate";
 import { type Sudut, TEMPAT_PENTAS, usePentas } from "@/store/pentas";
 import { MathUtils, type PerspectiveCamera, Vector3 } from "three";
+import { RUPA_BAHARU } from "./rupa";
 
 interface Bingkai {
   /** Sudut mengelilingi kurier (rad): 0 = di belakangnya, π = di hadapannya. */
@@ -58,7 +59,8 @@ export function kameraPentas(camera: PerspectiveCamera, masa: number, dt: number
   if (!aktif) {
     if (hidup) {
       hidup = false;
-      campur = senyap() ? 1 : 0;
+      // Rupa ringan: gambar menu pudar terus ke permainan, jadi kamera sudah berada di tempatnya.
+      campur = senyap() || !RUPA_BAHARU ? 1 : 0;
       mula = null;
     }
     return false;

@@ -8,6 +8,7 @@ import type { CharacterGLB } from "../CharacterGLB";
 import type { Clip } from "../character-style";
 import { aksi } from "../player/aksi-stesen";
 import { playerMutable } from "../player/state";
+import { pegangTelefon } from "../player/telefon";
 import { surfaceLift } from "../surface-lift";
 import { sediaTopi } from "./barang-watak";
 import { Watak } from "./orang";
@@ -96,7 +97,11 @@ export default function WatakKurier(p: Prop) {
     if (root.current) p.afterAnimate?.(root.current, dt);
     const pegang = pandu || bawa || !!playerMutable.transition;
     const alat = !!p.pickClip && !pandu && !getOpacity && aksi.pegang;
-    w.siapkanTangan(pegang || (alat && aksi.alat?.jenis === "bateri"), (pegang && !memanggil) || alat);
+    const skrin = !!p.pickClip && !pandu && !getOpacity && pegangTelefon();
+    w.siapkanTangan(
+      pegang || skrin || (alat && aksi.alat?.jenis === "bateri"),
+      (pegang && !memanggil) || skrin || alat,
+    );
   });
   return (
     <group ref={root} name={`character-${p.model}`} userData={{ characterModel: p.model, watak: w }}>

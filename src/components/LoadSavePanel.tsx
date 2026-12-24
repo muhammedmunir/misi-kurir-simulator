@@ -13,7 +13,10 @@ import { RUPA_BAHARU } from "./3d/rupa";
 import { CourierLookPicker } from "./CourierLookPicker";
 import { Helaian } from "./Helaian";
 
-const CourierPreview = lazy(() => import("./CourierPreview"));
+const muatPratonton = () => import("./CourierPreview");
+const CourierPreview = lazy(muatPratonton);
+// Pratonton hanya untuk rupa ringan; rupa realistik menunjukkan kurier di dunia sebenar.
+if (!RUPA_BAHARU) void muatPratonton().catch(() => {});
 
 /** Keadaan dialog pengesahan ganti permainan; oldName undefined bila nama lama tidak diketahui
  *  (simpanan rosak atau bacaan gagal tanpa permainan dalam memori). */

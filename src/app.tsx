@@ -1,18 +1,17 @@
 import { listenForSound } from "@/audio/sound";
 import { fullMode } from "@/dev/full-mode";
 import { onlineUrl } from "@/lib/online-client";
-import { useOnlineWorld } from "@/lib/online-world";
 import { kodDaripadaPautan } from "@/lib/pautan-bilik";
 import { kunciMelintang, useTegak } from "@/lib/skrin-melintang";
 import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
-import { useMuat } from "@/store/muat";
+import { siapMuat, useMuat } from "@/store/muat";
 import { type Sudut, naikPentas, turunPentas, usePentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
 import { Suspense, lazy, useEffect, useLayoutEffect, useState } from "react";
-import { RUPA_BAHARU } from "./components/3d/rupa";
+import { RUPA_BAHARU, bacaPeranti } from "./components/3d/rupa";
 import { HUD } from "./components/HUD";
 import { Latar, SkrinMuat } from "./components/Latar";
 import { LoadSavePanel } from "./components/LoadSavePanel";
@@ -30,31 +29,33 @@ import { FeedbackForm } from "./feedback/FeedbackForm";
 const muatAdegan = () => import("./components/GameScene3D");
 const GameScene3D = lazy(() => muatAdegan().then((m) => ({ default: m.GameScene3D })));
 
-/** Rupa ringan: kod dan model dimuat selepas menu dilukis, kecuali pemain meminta jimat data. */
+/** Rupa ringan: semua model diminta serentak sebaik kodnya tiba, bukan satu demi satu semasa bandar dipasang. */
 function usePramuatRingan() {
   useEffect(() => {
-    const sambungan = (navigator as { connection?: { saveData?: boolean } }).connection;
-    if (RUPA_BAHARU || sambungan?.saveData) return;
-    const id = window.setTimeout(() => {
-      // Kegagalan di sini tidak dilaporkan: permainan memuat fail yang sama apabila bermula.
-      muatAdegan().then(
-        (m) => m.mulaPramuat(),
-        () => {},
-      );
-    }, 300);
-    return () => window.clearTimeout(id);
+    if (RUPA_BAHARU || !ADA_WEBGL) return;
+    // Kegagalan dilaporkan oleh bandar yang meminta fail yang sama.
+    muatAdegan().then(
+      (m) => m.mulaPramuat(),
+      () => {},
+    );
   }, []);
 }
+
+const ADA_WEBGL = bacaPeranti().pelukis !== "";
 
 const TestPanel = fullMode ? lazy(() => import("./dev/FullPanel")) : null;
 
 const SUDUT: Partial<Record<Scene, Sudut>> = { [Scene.MENU]: "menu", [Scene.LOAD_SAVE]: "watak" };
 
-/** Rupa baharu: simpanan dibaca dan dunia dimuat sementara pemain melihat menu. Benar apabila dunia boleh dipasang. */
+/** Simpanan dibaca dan bandar disiapkan di belakang skrin pembuka. Benar apabila bandar boleh dipasang. */
 function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
   const [sedia, setSedia] = useState(false);
   useEffect(() => {
-    if (!RUPA_BAHARU) return;
+    if (!ADA_WEBGL) {
+      // Tiada apa-apa untuk disiapkan: menu dibuka, dan permainan menerangkan masalahnya.
+      siapMuat();
+      return;
+    }
     let hidup = true;
     const pasang = () => hidup && setSedia(true);
     // Simpanan rosak dilaporkan apabila pemain menekan Teruskan, bukan di sini.
@@ -65,7 +66,7 @@ function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
     };
   }, []);
   useLayoutEffect(() => {
-    if (!RUPA_BAHARU || !sedia) return;
+    if (!sedia) return;
     if (bermain) turunPentas();
     else naikPentas();
   }, [bermain, sedia]);
@@ -80,7 +81,6 @@ export function App() {
   useTetapanPaparan();
   usePramuatRingan();
   const { currentScene, nextScene, confirmScene } = useSceneStore();
-  const online = useOnlineWorld((s) => s.active);
   useEffect(() => {
     if (onlineUrl() && kodDaripadaPautan()) useSceneStore.getState().navigate(Scene.ONLINE);
   }, []);
@@ -100,11 +100,19 @@ export function App() {
     return () => clearTimeout(timer);
   }, [nextScene, confirmScene]);
 
+  // Tanda untuk ujian dan alat tangkapan: bandar siap dan pemain sudah berada di dalamnya.
+  useEffect(() => {
+    if (!bermain || !siap) return;
+    document.documentElement.dataset.dunia = "siap";
+    return () => {
+      delete document.documentElement.dataset.dunia;
+    };
+  }, [bermain, siap]);
   return (
     <div className="app-root" data-bermain={bermain || undefined}>
       {pasang && (
         <Suspense fallback={null}>
-          <GameScene3D key={online ? "online" : "solo"} bermain={bermain} />
+          <GameScene3D bermain={bermain} />
         </Suspense>
       )}
       {!bermain && <Latar />}

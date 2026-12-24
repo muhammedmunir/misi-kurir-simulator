@@ -4,6 +4,24 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Belum terbit]
 
+## [0.14.0] — 2026-12-24
+
+### Ditambah
+
+- Di meja isihan kurier mengangkat telefon dan memilih parsel pada skrinnya. Setiap imbasan berbunyi.
+- Telefon berdering apabila pelanggan menelefon.
+- "Ambil bukti" membuka kamera telefon dan menyimpan foto sebenar penerima bersama parsel dalam panel serah terima.
+- COD: pelanggan menghulur wang kertas RM20, RM50 atau RM100, dan kamera melihat ke tangannya sebentar.
+- Bengkel: kamera mengelilingi kenderaan semasa anda memilih naik taraf.
+
+### Diubah
+
+- Skrin pembuka memuat seluruh permainan. Menu, Permainan Baru dan Main bersama tidak lagi memuat apa-apa selepas itu.
+
+### Dibaiki
+
+- Membuka laman tepat semasa versi baharu diterbitkan tidak lagi memaparkan "Permainan tidak dapat dimuatkan"; laman memuat semula sendiri.
+
 ## [0.13.2] — 2026-12-24
 
 ### Diubah

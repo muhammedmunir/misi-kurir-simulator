@@ -1,3 +1,4 @@
+import { deringTelefon } from "@/audio/sound";
 import { dahulukan, panggilanAktif, pilihPanggilan } from "@/career/panggilan";
 import { playerState } from "@/components/3d/player/world-state";
 import { zoneById } from "@/lib/delivery-system";
@@ -30,6 +31,7 @@ export function NotisPanggilan() {
       if (!p) return;
       useGameStateStore.setState((s) => ({ career: { ...s.career, panggilan: p } }));
       useDeliveryStore.setState({ session: dahulukan(session, p.zoneId) });
+      deringTelefon();
       setTeks(
         `${namaPenerima(p.zoneId)} menelefon: “Boleh sampai sebelum ${formatJam(p.hingga)}?” Bonus ${formatRinggit(p.bonus)}.`,
       );

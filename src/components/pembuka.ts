@@ -1,0 +1,82 @@
+/** Skrin pembuka dalam index.html: kekal sehingga seluruh bandar siap, jadi tiada lagi muat turun selepas menu dibuka. */
+import { assetUrl } from "@/lib/asset-url";
+import { useMuat } from "@/store/muat";
+import { VEHICLE_CATALOG } from "@/vehicles/catalog";
+import { RUPA_BAHARU } from "./3d/rupa";
+
+/** Skrin pembuka terpapar sekurang-kurangnya selama ini, supaya ia tidak berkelip apabila semua fail sudah disimpan. */
+const LIHAT_MS = 900;
+/** Kod dan gambar mengisi bahagian pertama bar (index.html); bandar mengisi bakinya. */
+const BAHAGIAN_KOD = 0.15;
+/** Tiada kemajuan selama ini bermakna sambungan perlahan atau terputus. */
+const TERSEKAT_MS = 30_000;
+
+const tunggu = (ms: number) => new Promise<void>((siap) => window.setTimeout(siap, ms));
+const elemen = (id: string) => document.getElementById(id);
+
+function paparKemajuan(): Promise<void> {
+  window.clearInterval((window as { __mulaBar?: number }).__mulaBar);
+  return new Promise((siap) => {
+    let terakhir = -1;
+    let jam = 0;
+    let henti = () => {};
+    const kemas = ({ siap: tamat, bahagian, langkah }: ReturnType<typeof useMuat.getState>) => {
+      const semua = tamat ? 1 : BAHAGIAN_KOD + (1 - BAHAGIAN_KOD) * bahagian;
+      const [bar, peratus, teks, lambat] = ["bar", "peratus", "langkah", "lambat"].map((n) => elemen(`mula-${n}`));
+      if (bar) bar.style.transform = `scaleX(${semua})`;
+      if (peratus) peratus.textContent = `${Math.round(semua * 100)}%`;
+      if (teks) teks.textContent = tamat ? "Bandar siap" : langkah;
+      if (semua > terakhir) {
+        terakhir = semua;
+        if (lambat) lambat.hidden = true;
+        window.clearTimeout(jam);
+        if (!tamat)
+          jam = window.setTimeout(() => {
+            if (lambat) lambat.hidden = false;
+          }, TERSEKAT_MS);
+      }
+      if (!tamat) return;
+      henti();
+      siap();
+    };
+    henti = useMuat.subscribe(kemas);
+    kemas(useMuat.getState());
+  });
+}
+
+/** Fail kecil yang pelayar hanya minta apabila ia pertama kali dilukis: fon panel dan gambar kad kenderaan. */
+function mintaFailKecil() {
+  for (const berat of [400, 500, 600, 700]) void document.fonts?.load(`${berat} 1em Barlow`).catch(() => {});
+  for (const berat of [500, 600, 700])
+    void document.fonts?.load(`${berat} 1em "Barlow Semi Condensed"`).catch(() => {});
+  // Hanya rupa realistik memaparkan gambar kenderaan di Pengedar.
+  for (const { id } of RUPA_BAHARU ? VEHICLE_CATALOG : []) new Image().src = assetUrl(`aset/kenderaan/kad/${id}.webp`);
+}
+
+let ditutup: Promise<void> | undefined;
+
+async function tutup(serta_merta: boolean) {
+  const pembuka = elemen("mula");
+  const menu = elemen("root");
+  if (!pembuka) return;
+  if (!serta_merta) {
+    // Menu di bawah belum boleh ditekan atau difokus sehingga ia kelihatan.
+    menu?.setAttribute("inert", "");
+    mintaFailKecil();
+    await Promise.all([paparKemajuan(), tunggu(LIHAT_MS)]);
+  }
+  menu?.removeAttribute("inert");
+  pembuka.removeAttribute("role");
+  pembuka.setAttribute("aria-hidden", "true");
+  pembuka.dataset.siap = "";
+  delete document.documentElement.dataset.buka;
+  await tunggu(650);
+  pembuka.remove();
+}
+
+/** `ralat`: tutup terus supaya mesej ralat di bawahnya kelihatan. */
+export function tutupPembuka(ralat = false): Promise<void> {
+  if (ralat) return tutup(true);
+  ditutup ??= tutup(false);
+  return ditutup;
+}

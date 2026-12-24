@@ -2,6 +2,23 @@
 <html lang="ms">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Terbitan baharu menggantikan fail kod yang disebut oleh halaman dalam cache: muat semula sekali, hanya di skrin pembuka.
+      (function () {
+        function pulih() {
+          if (document.readyState === "complete" && !document.getElementById("mula")) return;
+          try {
+            if (Date.now() - Number(sessionStorage.getItem("mks-pulih") || 0) < 60000) return;
+            sessionStorage.setItem("mks-pulih", String(Date.now()));
+          } catch (_) {
+            return;
+          }
+          location.reload();
+        }
+        addEventListener("vite:preloadError", pulih);
+        addEventListener("error", function (e) { if (/^(SCRIPT|LINK)$/.test(e.target && e.target.tagName)) pulih(); }, true);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -42,12 +59,12 @@
       /* Skrin pembuka: gambar, logo dan jarak sama tepat dengan menu (menu.css), jadi menu muncul di tempatnya. */
       .mula {
         position: fixed; inset: 0; z-index: 3000; overflow: hidden; color: #f2f1ec; background: #0e1f1b;
-        font: 400 1rem/1.5 Barlow, system-ui, -apple-system, sans-serif; pointer-events: none;
+        font: 400 1rem/1.5 Barlow, system-ui, -apple-system, sans-serif; 
         transition: opacity 600ms ease-out;
         padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
           max(20px, env(safe-area-inset-bottom)) max(clamp(16px, 5vw, 72px), env(safe-area-inset-left));
       }
-      .mula[data-siap], .mula[data-siap] .mula__kaki { opacity: 0; }
+      .mula[data-siap], .mula[data-siap] .mula__kaki { opacity: 0; pointer-events: none; }
       .mula__seni { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: url("data:image/webp;base64,UklGRsIAAABXRUJQVlA4ILYAAACQBACdASoYAA4APt1apkyopSOiMAgBEBuJQBOmUDX/26ACJEBkj8C42rSWuJAA/ug+xKHfqxR7VtHFtjWEH1ntgthnyNwC0Tv1cAR7LzrpS435n+nZyONbW7V9TW1Lfa7kpcjTM5N7B3EpQqBdPuCffYt5CL5zJDf0lq0Iiedyizvj2CD+TKrYOwQNsJq1zoQiGIhUxR0y/7vxl+JmBrD6TG/NjltJ3JQYm4xqEbdg6QEiJw+AAA==") 72% 50% / cover; }
       .mula__seni img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; }
       .mula::before {
@@ -63,6 +80,15 @@
         padding: 96px max(clamp(16px, 5vw, 72px), env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(clamp(16px, 5vw, 72px), env(safe-area-inset-left));
         background: linear-gradient(transparent, rgba(8, 20, 17, .88) 45%);
       }
+      .mula__baris { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+      .mula__lambat { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
+      .mula__lambat[hidden] { display: none; }
+      .mula__lambat button {
+        min-height: 44px; padding: 0 18px; border: 1px solid #f2f1ec; border-radius: 6px; background: none;
+        color: inherit; font: inherit; font-weight: 600; cursor: pointer;
+      }
+      .mula__lambat button:hover { background: rgba(242, 241, 236, .14); }
+      .mula__lambat button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
       .mula__jalan {
         display: block; height: 10px; margin-top: 8px; overflow: hidden; border-radius: 2px;
         background: repeating-linear-gradient(90deg, #f2f1ec 0 18px, transparent 18px 36px) 0 50% / 100% 2px no-repeat #2b3331;
@@ -110,13 +136,17 @@
         <p>Simulator penghantaran bandar</p>
       </div>
       <div class="mula__kaki">
-        <p>Memuatkan permainan</p>
+        <div class="mula__baris"><p id="mula-langkah">Memuatkan permainan</p><span id="mula-peratus">0%</span></div>
         <span class="mula__jalan" aria-hidden="true"><span id="mula-bar"></span></span>
+        <div class="mula__lambat" id="mula-lambat" hidden>
+          <p>Sambungan internet perlahan. Muat turun masih berjalan.</p>
+          <button type="button" onclick="location.reload()">Muat semula</button>
+        </div>
         <noscript>Permainan ini memerlukan JavaScript. Hidupkan JavaScript dalam pelayar, kemudian muat semula.</noscript>
       </div>
     </div>
     <script>
-      // Kemajuan sebenar: bahagian fail permulaan (kod, gaya, gambar) yang sudah sampai.
+      // Kemajuan sebenar: kod, gaya dan gambar mengisi 15% pertama. main.tsx mengambil alih untuk bandar.
       (function () {
         var bar = document.getElementById("mula-bar");
         var img = document.querySelector(".mula__seni img");
@@ -124,7 +154,9 @@
         var id = setInterval(function () {
           if (!document.getElementById("mula")) return clearInterval(id);
           var tiba = fail.filter(function (u) { return performance.getEntriesByName(u).length; }).length + (img.complete ? 1 : 0);
-          bar.style.transform = "scaleX(" + Math.max(0.04, 0.95 * tiba / (fail.length + 1)) + ")";
+          var bahagian = 0.15 * tiba / (fail.length + 1);
+          bar.style.transform = "scaleX(" + Math.max(0.04, bahagian) + ")";
+          document.getElementById("mula-peratus").textContent = Math.round(100 * bahagian) + "%";
         }, 80);
         window.__mulaBar = id;
       })();

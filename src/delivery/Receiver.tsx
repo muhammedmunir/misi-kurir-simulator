@@ -15,6 +15,7 @@ import { type Group, MathUtils, type Object3D, Vector3 } from "three";
 import { ReceiverClothes } from "./ReceiverClothes";
 import { expressOutcome } from "./express";
 import { receiverOutfit } from "./receiver-look";
+import { buatWang, isiWang } from "./wang-kertas";
 
 /** Penerima keluar ke pintu bila pemain berada dalam jarak ini (m). */
 export const RECEIVER_SHOW_RADIUS = 45;
@@ -83,6 +84,10 @@ function Resident({
   const kotak = useRef<Group>(null);
   const parsel = useMemo(parcelGeometry, []);
   useEffect(() => () => parsel.dispose(), [parsel]);
+  const wang = useMemo(buatWang, []);
+  useEffect(() => {
+    if (cash) isiWang(wang);
+  }, [cash, wang]);
   const age = useRef(0);
   const done = useRef(0);
   // Sekali sahaja: kedudukan baharu selepas serahan akan melompatkan penerima kembali ke pintu.
@@ -126,7 +131,12 @@ function Resident({
       if (!arm || !elbow || !hand) continue;
       remember(arm);
       remember(elbow);
-      if (box?.visible) {
+      if (cash && side === -1) {
+        // Tangan kanan menghulur wang; tangan kiri menunggu parsel.
+        root.localToWorld(grip.point.set(-0.32, 1.17, 0.4));
+        root.localToWorld(grip.pole.set(-0.6, 0.7, -0.1));
+        solveTwoBoneIK(arm, elbow, hand, grip.point, grip.pole);
+      } else if (box?.visible) {
         box.localToWorld(grip.point.set(-side * 0.19, -0.055, 0.14));
         root.localToWorld(grip.pole.set(side * 0.6, 0.64, 0));
         solveTwoBoneIK(arm, elbow, hand, grip.point, grip.pole);
@@ -159,12 +169,7 @@ function Resident({
           </mesh>
         ))}
       </group>
-      {cash && (
-        <mesh position={[-0.17, 1.05, 0.38]} rotation={[-0.4, 0.3, 0]}>
-          <boxGeometry args={[0.24, 0.015, 0.12]} />
-          <meshStandardMaterial color="#5fae6e" />
-        </mesh>
-      )}
+      {cash && <primitive object={wang} position={[-0.32, 1.16, 0.56]} rotation={[0.35, Math.PI / 2 + 0.35, 0]} />}
     </group>
   );
 }

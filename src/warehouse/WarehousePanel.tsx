@@ -177,6 +177,21 @@ export function WarehousePanel() {
   return open ? <WarehouseContents /> : null;
 }
 
+/** Bar status telefon: jam dan hari permainan. HUD di belakangnya menunjukkan perkara yang sama kepada pembaca skrin. */
+function BarStatus() {
+  const jam = useGameStateStore((s) => Math.floor(s.worldMinutes) % 1440);
+  const hari = useGameStateStore((s) => s.career.day + 1);
+  const dua = (n: number) => String(n).padStart(2, "0");
+  return (
+    <div className="wh-telefon" aria-hidden="true">
+      <span>
+        {dua(Math.floor(jam / 60))}:{dua(jam % 60)}
+      </span>
+      <span>Hari {hari}</span>
+    </div>
+  );
+}
+
 function WarehouseContents() {
   const online = useOnlineWorld((s) => s.active);
   const pending = useOnline((s) => s.pending === "load") && online;
@@ -199,6 +214,7 @@ function WarehouseContents() {
 
   return (
     <section className="wh-panel" aria-label="Gudang: meja isihan">
+      <BarStatus />
       <header className="wh-panel__head">
         <div>
           <h2 className="wh-panel__title">Meja Isihan</h2>

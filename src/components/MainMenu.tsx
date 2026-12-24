@@ -9,7 +9,6 @@ import { loadSaved, saveSummary } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
-import { useMuat } from "@/store/muat";
 import { Scene } from "@/types/scene";
 import { modelOf } from "@/vehicles/catalog";
 import { useEffect, useState } from "react";
@@ -34,20 +33,6 @@ function Ringkas({ player, worldMinutes, activeVehicleId, day }: Ringkasan) {
         {jam(worldMinutes)}
       </span>
     </span>
-  );
-}
-
-/** Dunia dimuat di belakang menu. Pemain boleh terus bermula; bakinya ditunjukkan pada skrin muat. */
-function MuatMenu() {
-  const { siap, bahagian } = useMuat();
-  if (siap || bahagian <= 0 || bahagian >= 0.9) return null;
-  return (
-    <p className="menu__muat">
-      <span>Menyediakan bandar {Math.round(bahagian * 100)}%</span>
-      <span className="muat__jalan" aria-hidden="true">
-        <span style={{ transform: `scaleX(${bahagian})` }} />
-      </span>
-    </p>
   );
 }
 
@@ -147,8 +132,6 @@ export function MainMenu() {
           <span>Maklum balas</span>
         </button>
       </nav>
-
-      <MuatMenu />
 
       {(error || saveFailed) && (
         <div role="alert" className="menu__ralat">

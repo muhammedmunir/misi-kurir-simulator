@@ -136,6 +136,14 @@ export function worldAudio() {
   return sound;
 }
 
+/** Telefon kurier berdering dua kali. */
+export function deringTelefon() {
+  for (const mula of [0, 1.1]) for (let i = 0; i < 8; i++) sound?.note(i % 2 ? 660 : 880, 0.07, 0.05, mula + i * 0.075);
+}
+
+const diimbas = (senarai: readonly { status: string }[]) =>
+  senarai.filter((p) => p.status === "ready_to_dispatch").length;
+
 export function listenForSound() {
   function unlock() {
     if (document.hidden || !window.AudioContext) return;
@@ -158,7 +166,10 @@ export function listenForSound() {
     }
   });
   const delivery = useDeliveryStore.subscribe(({ session: s }, { session: p }) => {
-    if (!sound || s.cargo === p.cargo) return;
+    if (!sound) return;
+    // Telefon di meja isihan membaca kod bar.
+    if (s.inbound !== p.inbound && s.panelOpen && diimbas(s.inbound) > diimbas(p.inbound)) sound.note(2050, 0.11, 0.07);
+    if (s.cargo === p.cargo) return;
     if (s.cargo.length > p.cargo.length) {
       sound.rustle(960, 0.2, 0.19);
       sound.note(740, 0.12, 0.06, 0.08);

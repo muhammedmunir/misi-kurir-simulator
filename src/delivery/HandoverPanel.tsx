@@ -10,13 +10,25 @@ import { useOnlineWorld } from "@/lib/online-world";
 import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
+import { bidikFoto, useFoto } from "@/store/foto";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession } from "@/types/delivery";
+import { createPortal } from "react-dom";
 
 /** Read-only helper so we can type-check without running the game. */
 function getHandoverPacket(session: DeliverySession) {
   if (!session.handover) return null;
   return session.cargo.find((p) => p.id === session.handover?.packetId) ?? null;
+}
+
+/** Pemidang tilik kamera telefon, kemudian foto sebenar serahan ini. */
+function FotoBukti({ kunci }: { kunci: string }) {
+  const foto = useFoto();
+  if (foto.kunci !== kunci) return null;
+  if (foto.membidik) return createPortal(<div className="bidik" aria-hidden="true" />, document.body);
+  return (
+    foto.gambar && <img className="serah__foto" src={foto.gambar} width={480} height={360} alt="Foto bukti serahan" />
+  );
 }
 
 /** Handover panel rendered inside the HUD overlay. */
@@ -127,11 +139,13 @@ export function HandoverPanel() {
           )}
           {isCod && codDone && <p className="wh-panel__note">COD diterima: {formatRinggit(amount)}</p>}
 
+          {hasProof && <FotoBukti kunci={packet.id} />}
           <button
             type="button"
             className={`wh-btn ${codDone ? "wh-btn--primary" : ""}`}
             onClick={() => {
               takeProof();
+              bidikFoto(packet.id);
             }}
             disabled={!!preview || hasProof}
           >

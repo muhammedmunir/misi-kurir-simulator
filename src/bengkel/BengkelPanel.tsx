@@ -19,7 +19,7 @@ export function BengkelPanel() {
   const kos = vehicle ? kosServis(vehicle) : 0;
   const keadaan = Math.round(vehicle?.condition ?? 100);
   return (
-    <Rangka tajuk={BENGKEL.nama} anak={`${model?.name ?? "Kenderaan"} · Baki ${formatRinggit(money)}`}>
+    <Rangka bengkel={ada} tajuk={BENGKEL.nama} anak={`${model?.name ?? "Kenderaan"} · Baki ${formatRinggit(money)}`}>
       <output className="wh-panel__msg" data-empty={!mesej}>
         {mesej}
       </output>

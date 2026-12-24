@@ -1,4 +1,5 @@
 import { EngineAudio } from "@/audio/EngineAudio";
+import { worldAudio } from "@/audio/sound";
 import { Receiver } from "@/delivery/Receiver";
 import { FpsOverlay, shouldShowFps } from "@/dev/fps";
 import { RenderInfoProbe } from "@/dev/render-info";
@@ -15,6 +16,7 @@ import { MAX_LABELS } from "@/online/remote-lod";
 import { startAutosave } from "@/save/autosave";
 import { saveBackends } from "@/save/backend";
 import { useGameStateStore } from "@/store/gamestate";
+import { siapMuat, useMuat } from "@/store/muat";
 import { ChargePanel } from "@/vehicles/ChargePanel";
 import { FuelPanel } from "@/vehicles/FuelPanel";
 import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
@@ -39,6 +41,7 @@ import { Rain } from "./3d/Rain";
 import { type RemoteLabel, RemotePlayers } from "./3d/RemotePlayers";
 import { StreetProps } from "./3d/StreetProps";
 import { TandaSiap } from "./3d/TandaSiap";
+import { TelefonTangan } from "./3d/TelefonTangan";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
 import { jamMaju } from "./3d/jam-maju";
@@ -59,9 +62,13 @@ function SoloAutosave() {
   return null;
 }
 
-/** `bermain` palsu: dunia hidup sebagai latar menu, tanpa HUD, input, jam atau autosave. */
+/**
+ * `bermain` palsu: dunia sedia di belakang menu, tanpa HUD, input, jam atau autosave. Rupa ringan tidak kelihatan
+ * di situ, jadi ia berhenti melukis sebaik siap.
+ */
 export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const online = useOnlineWorld((state) => state.active);
+  const siap = useMuat((s) => s.siap);
   const characterSet = useCharacterSet((state) => state.id);
   useEffect(() => (online && bermain ? startOnlinePresence() : undefined), [online, bermain]);
   const [contextLost, setContextLost] = useState(false);
@@ -79,6 +86,8 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
     // Muat semula selepas ini memakai rupa ringan, bukan mengulang kegagalan yang sama.
     if (RUPA_BAHARU && TELEFON) tandaLambat();
     setContextLost(true);
+    // Skrin pembuka tidak boleh menunggu bandar yang sudah hilang.
+    siapMuat();
   }, []);
 
   useEffect(() => {
@@ -97,6 +106,11 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
 
   useEffect(() => {
     if (bermain) return pantauTamat();
+  }, [bermain]);
+
+  // Kembali ke menu: tiada bingkai lagi untuk menghentikan bunyi enjin dan hujan.
+  useEffect(() => {
+    if (bermain && !RUPA_BAHARU) return () => worldAudio()?.stopWorld();
   }, [bermain]);
 
   useEffect(() => {
@@ -121,10 +135,13 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
     );
   }
 
+  // Rupa ringan: gambar menu menutup bandar, jadi pelayar tidak perlu menggubahnya.
+  const nampak = bermain || RUPA_BAHARU ? undefined : "hidden";
   return (
-    <div style={{ height: "100%", width: "100%", position: "relative" }}>
+    <div style={{ height: "100%", width: "100%", position: "relative", visibility: nampak }}>
       <Canvas
         shadows={false}
+        frameloop={bermain || RUPA_BAHARU || !siap ? "always" : "never"}
         dpr={[1, 1.5]}
         camera={{ position: [0, 5, 10], fov: 60, far: 900 }}
         style={{ background: "#cfe0ee" }}
@@ -147,6 +164,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
 
             {/* Player + Motor */}
             <PlayerController />
+            <TelefonTangan />
             <EngineAudio />
             {!RUPA_BAHARU && <BayangSentuh />}
 

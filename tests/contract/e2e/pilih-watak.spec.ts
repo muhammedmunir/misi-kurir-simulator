@@ -161,7 +161,7 @@ test("Permainan Baru: lalai lelaki biru, pilihan berlabel dan boleh disentuh, pr
   const box = await preview.boundingBox();
   expect(box?.width ?? 0).toBeGreaterThanOrEqual(120);
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(120);
-  await expect(page.locator("canvas[data-engine]")).toHaveCount(0);
+  await expect(page.locator("[data-bermain]"), "permainan belum bermula").toHaveCount(0);
   const start = page.getByRole("button", { name: "Mula Misi" });
   await start.scrollIntoViewIfNeeded();
   await expect(start).toBeInViewport({ ratio: 1 });

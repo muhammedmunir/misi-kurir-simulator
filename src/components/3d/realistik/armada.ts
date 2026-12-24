@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
   DATA,
+  MODEL,
   type NamaModel,
   type SeragamKenderaan,
   bahagian,
@@ -27,10 +28,14 @@ export const PENGGANTI: Record<string, NamaModel> = {
 };
 
 export const useModelJalan = (nama: NamaModel) => useGLTF(assetUrl(failJalan(nama))).scene;
-// Tanpa ini setiap model menunggu yang sebelumnya selesai dimuat turun.
-for (const nama of new Set(Object.values(PENGGANTI))) useGLTF.preload(assetUrl(failJalan(nama)));
-// Kurier juga wajib ada sebelum tirai dibuka, tetapi modulnya hanya sampai selepas dunia dibina.
-for (const n of ["orang/kurier-l", "orang/gerak-l", "jalan/topi"]) useGLTF.preload(assetUrl(`/aset/${n}.glb`));
+// Tanpa ini setiap model menunggu yang sebelumnya selesai dimuat turun. Kenderaan yang belum dimiliki turut disertakan,
+// supaya membeli, bertukar kenderaan atau bertemu pemain lain tidak memerlukan muat turun lagi.
+for (const nama of new Set([...Object.values(PENGGANTI), ...Object.values(MODEL), "topi"]))
+  useGLTF.preload(assetUrl(failJalan(nama)));
+// Kurier wajib ada sebelum tirai dibuka, tetapi modulnya hanya sampai selepas dunia dibina. Yang lain hanya muncul
+// di alamat, gudang atau taraf tertentu.
+for (const n of ["kurier-l", "kurier-p", "gerak-l", "gerak-p", "dok", "kerja-l", "kerja-p", "doktor-l", "doktor-p"])
+  useGLTF.preload(assetUrl(`/aset/orang/${n}.glb`));
 
 const WARNA = ["#e4e5e2", "#a9adb0", "#54595d", "#141618", "#5b1218", "#1c3158", "#8f1418", "#9c9584"].map(
   (w) => new THREE.Color(w),
