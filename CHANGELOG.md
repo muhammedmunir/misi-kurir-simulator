@@ -6,6 +6,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Dibaiki
 
+- Kereta di jalan memintas kenderaan yang anda parkir semasa menghantar, dan tidak lagi melaluinya.
 - Telefon melintang: kad tutorial duduk di sebelah peta kecil dan tidak lagi menutup pemain atau kenderaannya.
 - Main bersama: nama pemain tidak lagi tersembunyi di bawah peta kecil.
 - Rupa ringan: pemain lain dan penerima parsel mempunyai bayang di kaki.
