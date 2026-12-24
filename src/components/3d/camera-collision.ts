@@ -225,8 +225,13 @@ const SISI_PANDANG = 0.28;
  * walaupun pemain kelihatan, jadi selekoh menjadi titik buta. Suku terakhir berhampiran pemain diabaikan
  * supaya bangunan tidak menjadi lutsinar hanya kerana pemain berjalan di tepinya.
  */
-export function viewBlockers(eye: P3, cam: P3, boxes: readonly Aabb[]): number[] {
-  const hits = new Set(occluders(eye, cam, boxes));
+export function viewBlockers(
+  eye: P3,
+  cam: P3,
+  boxes: readonly Aabb[],
+  terus: readonly number[] = occluders(eye, cam, boxes),
+): number[] {
+  const hits = new Set(terus);
   const [dx, dz] = [cam.x - eye.x, cam.z - eye.z];
   for (const s of [-SISI_PANDANG, SISI_PANDANG]) {
     const tepi = { x: eye.x + dz * s, z: eye.z - dx * s };

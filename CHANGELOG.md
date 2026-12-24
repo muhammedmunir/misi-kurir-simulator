@@ -2,7 +2,7 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
-## [Belum terbit]
+## [0.15.0] — 2026-12-24
 
 ### Ditambah
 
