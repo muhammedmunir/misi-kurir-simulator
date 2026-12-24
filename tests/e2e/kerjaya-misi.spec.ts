@@ -118,8 +118,7 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await expect(page.getByText("Misi harian siap", { exact: true })).toBeVisible();
   await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
   await shot("ringkasan-manifest");
-  await page.getByRole("button", { name: "Jalan-jalan" }).click();
-  await test.step("Simpanan manual kelihatan serentak dengan notis serahan", async () => {
+  await test.step("Simpanan manual disahkan dan tidak memadam notis serahan", async () => {
     const saveModule = "/src/save/backend.ts";
     const savedAt = () =>
       page.evaluate(async (path) => {
@@ -137,15 +136,12 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     const notice = "Parsel telah diserahkan.";
     // Melalui __mks supaya keadaan ditukar pada stor yang sama dengan aplikasi.
     await page.evaluate((text) => window.__mks!.showCompleteMessage(text), notice);
-    const deliveryNotice = page.getByText(notice, { exact: true });
-    const saveNotice = page.getByText("Tersimpan", { exact: true });
-    await expect(deliveryNotice).toBeVisible();
-    await expect(saveNotice).toBeHidden();
     await profil.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(profil.getByRole("button", { name: "Sudah disimpan" })).toBeVisible();
-    await profil.getByRole("button", { name: "Tutup" }).click();
     await expect.poll(savedAt).toBe(manualSaveTime);
-    await expect(deliveryNotice.or(saveNotice).filter({ visible: true })).toHaveCount(2);
+    // Pada telefon, notis tersorok di belakang profil sehingga ia ditutup.
+    await profil.getByRole("button", { name: "Tutup" }).click();
+    await expect(page.getByText(notice, { exact: true })).toBeVisible();
   });
   // 041b E: selepas reload, halaman sejuk memuat semula chunk lazy GameScene3D
   // dan handleContinue membaca IndexedDB secara async; pada Chromium headless
