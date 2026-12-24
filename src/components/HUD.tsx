@@ -147,7 +147,11 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   return (
     <>
       {prompt && !touch && !panelTerbuka && (
-        <p className="hud-gesaan" data-mati={!prompt.enabled || undefined}>
+        <p
+          className="hud-gesaan"
+          data-mati={!prompt.enabled || undefined}
+          data-penunggang={(!isOnFoot && dariMata && RUPA_BAHARU) || undefined}
+        >
           {prompt.enabled && <kbd>E</kbd>}
           {ayat(prompt.label).replace("motor", vehicleLabel)}
         </p>

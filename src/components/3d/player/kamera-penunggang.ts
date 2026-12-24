@@ -1,7 +1,18 @@
 /** Pandangan mata penunggang (Pelan 017): kamera di hadapan muka kurier, bergerak bersama kenderaan. */
 import { useGameStateStore } from "@/store/gamestate";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
-import { MathUtils, type Object3D, type PerspectiveCamera, Quaternion, Vector3 } from "three";
+import {
+  type Bone,
+  BufferGeometry,
+  MathUtils,
+  type Mesh,
+  MeshBasicMaterial,
+  type Object3D,
+  type PerspectiveCamera,
+  Quaternion,
+  type SkinnedMesh,
+  Vector3,
+} from "three";
 import { create } from "zustand";
 import { cameraOrbit } from "../camera-orbit";
 import { rideFit } from "../ride-fit";
@@ -59,6 +70,7 @@ const kepala = new Vector3();
 const tempat = new Vector3();
 let tulang: Object3D | null = null;
 let motor: Object3D | null = null;
+let kulit: SkinnedMesh[] = [];
 let nearAsal = 0;
 let tundukRehat = 0;
 let turunRehat = 0;
@@ -69,21 +81,90 @@ function cariTulang(adegan: Object3D): boolean {
   while (akar?.parent) akar = akar.parent;
   if (tulang && akar === adegan) return true;
   tulang = null;
+  kulit = [];
   motor = adegan.getObjectByName("motor") ?? null;
   motor?.getObjectByName("rider")?.traverse((o) => {
     if (!tulang && /head$/i.test(o.name) && (o as { isBone?: boolean }).isBone) tulang = o;
+    if ((o as SkinnedMesh).isSkinnedMesh) kulit.push(o as SkinnedMesh);
   });
   return !!tulang;
 }
 
-/** Visor topi keledar masuk ke dalam gambar apabila motor condong. Lapisan dipakai kerana `visible` ditulis oleh watak. */
-function sorokTopi(sorok: boolean) {
-  tulang?.getObjectByName("topi")?.traverse((o) => (sorok ? o.layers.disable(0) : o.layers.enable(0)));
+/** Tidak menulis warna atau kedalaman, tetapi masih menghasilkan bayang di jalan. */
+const HALIMUNAN = new MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+type Asal = { bahan: Mesh["material"]; geometri: BufferGeometry; belah?: BufferGeometry };
+const tersorok = new Map<Mesh, Asal>();
+const terbelah = new WeakMap<BufferGeometry, BufferGeometry>();
+
+/** Geometri watak yang sama, dengan segi tiga kepala dikumpulkan berasingan supaya boleh memakai bahan lain. */
+export function belahKepala(m: SkinnedMesh, kepala: Object3D): BufferGeometry {
+  const asal = m.geometry;
+  const sudah = terbelah.get(asal);
+  if (sudah) return sudah;
+  const milik = new Set<number>();
+  kepala.traverse((o) => milik.add(m.skeleton.bones.indexOf(o as Bone)));
+  const { skinIndex, skinWeight, position } = asal.attributes;
+  const diKepala = (i: number) => {
+    let berat = 0;
+    for (let k = 0; k < 4; k++) if (milik.has(skinIndex.getComponent(i, k))) berat += skinWeight.getComponent(i, k);
+    return berat > 0.5;
+  };
+  const badan: number[] = [];
+  const muka: number[] = [];
+  const jumlah = asal.index?.count ?? position.count;
+  const ke = (i: number) => asal.index?.getX(i) ?? i;
+  for (let i = 0; i < jumlah; i += 3) {
+    const tiga = [ke(i), ke(i + 1), ke(i + 2)];
+    (tiga.some(diKepala) ? muka : badan).push(...tiga);
+  }
+  // Titik dikongsi dengan geometri asal, jadi hanya senarai segi tiga yang baharu dihantar ke kad grafik.
+  const g = new BufferGeometry();
+  g.attributes = asal.attributes;
+  g.morphAttributes = asal.morphAttributes;
+  g.morphTargetsRelative = asal.morphTargetsRelative;
+  g.boundingBox = asal.boundingBox;
+  g.boundingSphere = asal.boundingSphere;
+  g.setIndex(badan.concat(muka));
+  g.addGroup(0, badan.length, 0);
+  g.addGroup(badan.length, muka.length, 1);
+  terbelah.set(asal, g);
+  return g;
+}
+
+/** Muka, rambut dan topi sendiri tidak dilukis dari mata penunggang; bulu mata dan visor boleh masuk ke dalam gambar. */
+function sorokKepala(sorok: boolean) {
+  if (!sorok) {
+    for (const [m, asal] of tersorok) {
+      m.material = asal.bahan;
+      // Watak menukar geometrinya sendiri apabila topi berubah; hanya geometri belahan yang dipulangkan.
+      if (m.geometry === asal.belah) m.geometry = asal.geometri;
+    }
+    tersorok.clear();
+    return;
+  }
+  const kepala = tulang as Object3D;
+  for (const m of kulit) {
+    const kini = tersorok.get(m);
+    if (kini && m.geometry === kini.belah) continue;
+    const bahan = kini?.bahan ?? m.material;
+    if (Array.isArray(bahan)) continue;
+    const geometri = m.geometry;
+    const belah = belahKepala(m, kepala);
+    tersorok.set(m, { bahan, geometri, belah });
+    m.geometry = belah;
+    m.material = [bahan, HALIMUNAN];
+  }
+  kepala.getObjectByName("topi")?.traverse((o) => {
+    const m = o as Mesh;
+    if (!m.isMesh || m.material === HALIMUNAN) return;
+    tersorok.set(m, { bahan: m.material, geometri: m.geometry });
+    m.material = HALIMUNAN;
+  });
 }
 
 function henti(kamera: PerspectiveCamera): false {
   if (penunggang.aktif) {
-    sorokTopi(false);
+    sorokKepala(false);
     penunggang.aktif = false;
     kamera.near = nearAsal;
     kamera.updateProjectionMatrix();
@@ -106,7 +187,7 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
 
   cameraOrbit.yaw = MathUtils.clamp(cameraOrbit.yaw, -PANDANG_MAKS, PANDANG_MAKS);
   const yaw = cameraOrbit.yaw;
-  sorokTopi(true);
+  sorokKepala(true);
   const genggam = rideFit.current?.grip;
   const kereta = isCarLike(modelOf(useGameStateStore.getState().activeVehicleId)?.kind);
   // Skrin lebar pada telefon: sudut mendatar dihadkan supaya tepi gambar tidak terherot.

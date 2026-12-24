@@ -308,6 +308,12 @@
   font-weight: 600;
   transform: translateX(-50%);
 }
+/* Dari mata penunggang, tengah bawah ialah tempat meter; gesaan duduk di atas butang pandangan. */
+.hud-gesaan[data-penunggang] {
+  bottom: 112px;
+  left: max(18px, env(safe-area-inset-left));
+  transform: none;
+}
 .hud-gesaan[data-mati] {
   padding-left: 16px;
   color: var(--color-text-muted);

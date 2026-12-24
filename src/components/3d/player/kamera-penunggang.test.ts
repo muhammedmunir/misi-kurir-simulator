@@ -1,4 +1,16 @@
-import { Bone, Group, PerspectiveCamera, Scene, Vector3 } from "three";
+import {
+  Bone,
+  BufferGeometry,
+  Float32BufferAttribute,
+  Group,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
+  Skeleton,
+  SkinnedMesh,
+  Uint16BufferAttribute,
+  Vector3,
+} from "three";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { cameraOrbit, resetCameraOrbit } from "../camera-orbit";
 import { rideFit } from "../ride-fit";
@@ -59,6 +71,40 @@ it("turun dari kenderaan memulangkan kanta asal", () => {
   expect(kameraPenunggang(kamera, scene, 0, 0.016)).toBe(false);
   expect(kamera.near).toBe(0.1);
   expect(penunggang.aktif).toBe(false);
+});
+
+it("kepala penunggang tidak dilukis dalam pandangan ini dan dipulangkan selepasnya", () => {
+  const scene = adegan();
+  const kepala = scene.getObjectByName("Bip01_Head") as Bone;
+  const dada = new Bone();
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(new Array(18).fill(0), 3));
+  g.setAttribute(
+    "skinIndex",
+    new Uint16BufferAttribute(
+      [0, 1].flatMap((t) => [0, 1, 2].flatMap(() => [t, 0, 0, 0])),
+      4,
+    ),
+  );
+  g.setAttribute("skinWeight", new Float32BufferAttribute(new Array(6).fill([1, 0, 0, 0]).flat(), 4));
+  const bahan = new MeshStandardMaterial();
+  const kulit = new SkinnedMesh(g, bahan);
+  kulit.bind(new Skeleton([dada, kepala]));
+  scene.getObjectByName("rider")?.add(kulit);
+
+  const kamera = new PerspectiveCamera();
+  kameraPenunggang(kamera, scene, 0, 0.016);
+  const [badan, muka] = kulit.material as unknown as MeshStandardMaterial[];
+  expect(badan).toBe(bahan);
+  expect(muka.colorWrite).toBe(false);
+  expect(kulit.geometry.groups).toEqual([
+    { start: 0, count: 3, materialIndex: 0 },
+    { start: 3, count: 3, materialIndex: 1 },
+  ]);
+  playerMutable.onFoot = true;
+  kameraPenunggang(kamera, scene, 0, 0.016);
+  expect(kulit.material).toBe(bahan);
+  expect(kulit.geometry).toBe(g);
 });
 
 it("pilihan pandangan diingat oleh peranti", () => {
