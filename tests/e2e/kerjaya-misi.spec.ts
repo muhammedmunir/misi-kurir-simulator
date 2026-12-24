@@ -171,6 +171,8 @@ test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page
   await page.getByRole("button", { name: "BUKA GUDANG", exact: true }).tap();
   const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   const header = panel.locator(".wh-panel__head");
+  // Panel meluncur masuk; kedudukannya diukur selepas ia berhenti.
+  await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const top = (await header.boundingBox())!.y;
   await panel.evaluate((el) => {
     el.scrollTop = 120;
