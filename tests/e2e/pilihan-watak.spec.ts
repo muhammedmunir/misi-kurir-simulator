@@ -37,6 +37,10 @@ test("tanpa parameter watak, permainan memuat kurier Realistik sahaja", async ({
   const courier = page.waitForResponse(
     (r) => r.request().method() === "GET" && r.url().endsWith("/models/realistik/courier.glb"),
   );
+  // Pekerja dok dimuat bersama skrin pembuka sejak 0.14.0, jadi pendengar dipasang sebelum laman dibuka.
+  const worker = page.waitForResponse(
+    (r) => r.url().endsWith("/realistik/dock-worker.glb") && r.request().method() === "GET",
+  );
   const otherSets: string[] = [];
   page.on("response", (r) => {
     if (/\/models\/(mini-characters|quaternius|mixamo)\//.test(r.url())) otherSets.push(r.url());
@@ -54,9 +58,6 @@ test("tanpa parameter watak, permainan memuat kurier Realistik sahaja", async ({
     await page.evaluate((id) => window.__mks?.goTo(id), zone);
     await expect.poll(() => page.evaluate(() => window.__mks?.state().nearbyZoneId)).toBe(zone);
   }
-  const worker = page.waitForResponse(
-    (r) => r.url().endsWith("/realistik/dock-worker.glb") && r.request().method() === "GET",
-  );
   for (const id of ["zone-industri-1", "zone-industri-2", "zone-industri-3"]) {
     await page.evaluate((zone) => window.__mks?.preparePallets(zone, 2), id);
     expect((await worker).ok()).toBe(true);
