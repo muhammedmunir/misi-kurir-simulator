@@ -208,7 +208,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     } else if (angle !== null) {
       // Face movement
       const curRot = group.rotation.y;
-      group.rotation.y = curRot + angleDelta(angle, curRot) * (1 - Math.exp(-12 * dt));
+      group.rotation.y = curRot + angleDelta(angle, curRot) * (1 - Math.exp(-18 * dt));
     }
     group.rotation.z = 0;
 

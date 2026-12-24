@@ -1,6 +1,7 @@
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { createEngineSound } from "./engine-sound";
+import { createKampung } from "./kampung";
 import { createRainSound } from "./rain-sound";
 
 function mix(ctx: AudioContext) {
@@ -27,6 +28,7 @@ function mix(ctx: AudioContext) {
   street.gain.value = 0;
   city.connect(traffic).connect(street);
   city.start();
+  const kampung = createKampung(ctx, ambient, buffer);
   function volume() {
     const { settings: s } = useGameStateStore.getState();
     const now = ctx.currentTime;
@@ -78,11 +80,12 @@ function mix(ctx: AudioContext) {
     throttle: number,
     night: boolean,
     wet: boolean,
-    { grass = false, sheltered = false } = {},
+    { grass = false, sheltered = false, x = 0, z = 0, minit = 720 } = {},
   ) {
     const t = ctx.currentTime;
     engine.update(mode === "car" || mode === "electric" || mode === "motor", ratio, throttle, mode);
     rain.update(wet, sheltered);
+    kampung.update({ x, z, minit, hujan: wet });
     traffic.frequency.setTargetAtTime(night ? 180 : 470, t, 0.35);
     street.gain.setTargetAtTime(night ? 0.09 : 0.16, t, 0.3);
     if (t > nextBird) {
@@ -125,6 +128,7 @@ function mix(ctx: AudioContext) {
   function stopWorld() {
     engine.update(false, 0, 0, "foot");
     rain.update(false);
+    kampung.senyap();
     street.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
     cycling = false;
   }

@@ -28,6 +28,7 @@ export function EngineAudio() {
             : v?.kind === "motor"
               ? "motor"
               : "car";
+    const { x, z } = mode === "foot" ? s.pos : s.motor;
     const speed = mode === "foot" ? s.footSpeed : Math.abs(s.motor.speed);
     audio.update(
       mode,
@@ -37,6 +38,9 @@ export function EngineAudio() {
       dayPhase(worldMinutes).lampsOn,
       isRaining(settings.rainMode, worldMinutes),
       {
+        x,
+        z,
+        minit: worldMinutes,
         grass: mode === "foot" && onGrass(s.pos.x, s.pos.z),
         sheltered: Math.abs(s.pos.x - center.x) < width / 2 && Math.abs(s.pos.z - center.z) < depth / 2,
       },

@@ -4,6 +4,19 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Belum terbit]
 
+### Ditambah
+
+- Bunyi kampung: ayam berkokok pada waktu pagi, ayam berketak di kebun, dan air mengalir berhampiran sungai.
+
+### Diubah
+
+- Kemudi kenderaan bertindak balas lebih cepat. Semasa berlari, kurier dan kamera membelok lebih cepat.
+
+### Dibaiki
+
+- Pokok di antara kamera dan pemain menjadi lutsinar, jadi daun tidak lagi menutup jalan.
+- Dinding di sebelah kamera menjadi lutsinar di selekoh dan lorong, jadi titik buta berkurang.
+
 ## [0.14.0] — 2026-12-24
 
 ### Ditambah

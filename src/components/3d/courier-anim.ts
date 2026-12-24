@@ -45,7 +45,7 @@ export function footTargetSpeed(magnitude: number, sprint: boolean, carrying: bo
 type GroundVelocity = { x: number; z: number };
 
 export function stepFootVelocity(current: GroundVelocity, target: GroundVelocity, dt: number): GroundVelocity {
-  const alpha = 1 - Math.exp(-10 * dt);
+  const alpha = 1 - Math.exp(-14 * dt);
   return {
     x: current.x + (target.x - current.x) * alpha,
     z: current.z + (target.z - current.z) * alpha,
