@@ -1,6 +1,6 @@
 # 019: Pelanggaran yang ada akibat, dan penunggang boleh jatuh
 
-Status: **pelan sahaja**. Jangan bina sebelum pemilik memberi kebenaran (2026-12-25: "sekarang tak nak buat lagi hanya pelan").
+Status: **diluluskan** oleh pemilik pada 2026-12-25 ("buat semuanya ... dan buat dari pelan"). Dibina selepas 0.18.0 terbit, dengan tiga cadangan di bahagian akhir sebagai keputusan.
 
 ## Permintaan pemilik
 
