@@ -14,6 +14,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Ikon, Logo } from "./Ikon";
+import { KodBar } from "./KodBar";
 import { PanduanGrafik } from "./PanduanGrafik";
 import { Pautan } from "./Pautan";
 
@@ -22,19 +23,8 @@ type Ringkasan = NonNullable<ReturnType<typeof saveSummary>>;
 const jam = (minit: number) =>
   `${String(Math.floor(minit / 60)).padStart(2, "0")}:${String(Math.floor(minit) % 60).padStart(2, "0")}`;
 
-function Ringkas({ player, worldMinutes, activeVehicleId, day }: Ringkasan) {
-  return (
-    <span className="papan__butir">
-      <span>
-        {player.name} · {grades[rank(player)].name} Lv.{player.level}
-      </span>
-      <span>
-        {formatRinggit(player.money)} · {modelOf(activeVehicleId ?? "")?.name ?? "Basikal"} · Hari {day + 1},{" "}
-        {jam(worldMinutes)}
-      </span>
-    </span>
-  );
-}
+const ringkasan = ({ player, worldMinutes, activeVehicleId, day }: Ringkasan) =>
+  `Hari ${day + 1}, ${jam(worldMinutes)} · ${formatRinggit(player.money)} · ${modelOf(activeVehicleId ?? "")?.name ?? "Basikal"}`;
 
 export function MainMenu() {
   const navigate = useSceneStore((s) => s.navigate);
@@ -92,44 +82,51 @@ export function MainMenu() {
   return (
     <main className="layar menu">
       <header className="menu__jenama">
-        <Logo lebar={76} />
         <h1>MISI KURIR</h1>
-        <p>{modPenguji ? "Mod penguji: semua dibuka, simpanan berasingan" : "Simulator penghantaran bandar"}</p>
+        <p>{modPenguji ? "Mod penguji" : "Sampai selamat"}</p>
+        <Logo lebar={76} />
       </header>
 
-      <nav className="papan menu__papan" aria-label="Menu utama">
+      <nav className="menu__label kertas" aria-label="Menu utama">
+        <div className="menu__slip">
+          <div>
+            <small>Kurier</small>
+            <strong>
+              {ringkas
+                ? `${ringkas.player.name}, ${grades[rank(ringkas.player)].name} Lv.${ringkas.player.level}`
+                : "Belum berdaftar"}
+            </strong>
+          </div>
+          <KodBar teks={ringkas?.player.name ?? "MISI KURIR"} />
+        </div>
         {boleh && (
-          <button type="button" className="papan__utama" onClick={handleContinue}>
-            <Ikon nama="main" saiz={26} />
+          <button type="button" className="menu__utama" onClick={handleContinue}>
             <span>
-              <span className="papan__tajuk">Teruskan</span>
-              {ringkas && <Ringkas {...ringkas} />}
+              <span className="menu__tajuk">Teruskan</span>
+              {ringkas && <span className="menu__butir">{ringkasan(ringkas)}</span>}
             </span>
+            <Ikon nama="main" saiz={40} />
           </button>
         )}
-        <button type="button" className={boleh ? undefined : "papan__utama"} onClick={() => navigate(Scene.LOAD_SAVE)}>
-          <Ikon nama={boleh ? "tambah" : "main"} saiz={boleh ? 20 : 26} />
-          <span className={boleh ? undefined : "papan__tajuk"}>Permainan Baru</span>
+        <button type="button" className={boleh ? undefined : "menu__utama"} onClick={() => navigate(Scene.LOAD_SAVE)}>
+          <span className={boleh ? undefined : "menu__tajuk"}>Permainan Baru</span>
+          {!boleh && <Ikon nama="main" saiz={40} />}
         </button>
         {onlineUrl() && !modPenguji && (
           <>
             <button type="button" onClick={() => navigate(Scene.ONLINE)}>
-              <Ikon nama="ramai" />
-              <span>Main bersama</span>
+              Main bersama
             </button>
             <button type="button" onClick={() => navigate(Scene.PAPAN)}>
-              <Ikon nama="piala" />
-              <span>Papan pendahulu</span>
+              Papan pendahulu
             </button>
           </>
         )}
         <button type="button" onClick={() => navigate(Scene.SETTINGS)}>
-          <Ikon nama="tetapan" />
-          <span>Tetapan</span>
+          Tetapan
         </button>
         <button type="button" onClick={() => navigate(Scene.FEEDBACK)}>
-          <Ikon nama="mesej" />
-          <span>Maklum balas</span>
+          Maklum balas
         </button>
       </nav>
 

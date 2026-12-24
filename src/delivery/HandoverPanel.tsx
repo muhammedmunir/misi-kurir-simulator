@@ -1,5 +1,6 @@
 import { tahapLangganan } from "@/career/langganan";
 import { Ikon } from "@/components/Ikon";
+import { Cop, KodBar } from "@/components/KodBar";
 import { isBulk } from "@/delivery/bulk";
 import { COD_WRONG_CHANGE, codChangeOptions, codNote } from "@/delivery/cod";
 import { canCollectCustomerCod } from "@/delivery/customer";
@@ -77,6 +78,10 @@ export function HandoverPanel() {
         <p>{zone?.name ?? "Alamat tidak diketahui"}</p>
       </header>
 
+      <div className="serah__kod">
+        <KodBar teks={packet.trackingNumber} />
+      </div>
+
       {receiver && (
         <div className="wh-panel__row">
           <span className="wh-panel__label">Penerima:</span>
@@ -137,7 +142,11 @@ export function HandoverPanel() {
               </div>
             </>
           )}
-          {isCod && codDone && <p className="wh-panel__note">COD diterima: {formatRinggit(amount)}</p>}
+          {isCod && codDone && (
+            <p className="serah__terima">
+              COD diterima: {formatRinggit(amount)} <Cop>Dibayar</Cop>
+            </p>
+          )}
 
           {hasProof && <FotoBukti kunci={packet.id} />}
           <button

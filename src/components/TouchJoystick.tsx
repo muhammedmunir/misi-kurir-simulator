@@ -136,7 +136,7 @@ function TouchControls() {
 
         ctx.beginPath();
         ctx.arc(knob.x, knob.y, KNOB_RADIUS, 0, Math.PI * 2);
-        ctx.fillStyle = "#f59e0b";
+        ctx.fillStyle = "#ffc21a";
         ctx.fill();
       }
       raf = requestAnimationFrame(draw);

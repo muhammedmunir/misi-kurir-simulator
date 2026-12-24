@@ -11,13 +11,13 @@ function pin(warna: string): THREE.SpriteMaterial {
   c.height = 160;
   const ctx = c.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#0e1f1b";
+    ctx.fillStyle = "#151515";
     ctx.beginPath();
     ctx.moveTo(34, 104);
     ctx.lineTo(64, 156);
     ctx.lineTo(94, 104);
     ctx.fill();
-    lukisIkon(ctx, "parsel", 64, 62, 108, warna, "#0e1f1b");
+    lukisIkon(ctx, "parsel", 64, 62, 108, warna, "#151515");
   }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -27,7 +27,7 @@ function pin(warna: string): THREE.SpriteMaterial {
 /** Pin yang sama dengan peta, terapung di atas alamat. Ia hilang dari dekat; gelang di tanah sudah memadai. */
 export function PinDestinasi({ utama }: { utama: boolean }) {
   const b = useMemo(() => {
-    bahan ??= { utama: pin("#f59e0b"), biasa: pin("#c3cfc8") };
+    bahan ??= { utama: pin("#ffc21a"), biasa: pin("#c6c6c6") };
     return bahan;
   }, []);
   const sprite = useRef<THREE.Sprite>(null);

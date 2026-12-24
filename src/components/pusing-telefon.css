@@ -13,7 +13,8 @@
   text-align: center;
 }
 .pusing h2 {
-  font: 700 1.75rem / 1.1 var(--font-display);
+  font: 800 2.25rem / 1 var(--font-cetak);
+  text-transform: uppercase;
 }
 .pusing p {
   max-width: 30ch;

@@ -22,7 +22,7 @@ import { saveNow } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
-import { Tutorial } from "@/tutorial/Tutorial";
+import { ButangBonus, Tutorial } from "@/tutorial/Tutorial";
 import { Scene } from "@/types/scene";
 import { isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
@@ -34,6 +34,7 @@ import { MINIT_SYIF, TEKS_TUTUP, kenderaanMalam, syif } from "@/world/waktu-kerj
 import { useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
 import { Ikon } from "./Ikon";
+import { Meter } from "./Meter";
 import { BarisPanggilan, NotisPanggilan } from "./PanggilanPelanggan";
 import { shouldShowTouchControls } from "./TouchJoystick";
 import { CipSyif, NotisSyif, TamatKerja } from "./WaktuKerja";
@@ -129,8 +130,6 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
     return () => window.clearInterval(id);
   }, []);
 
-  const nisbahLaju = Math.min(1, speed / speedKmh((vehicle && modelOf(vehicle.id)?.topSpeed) || 14));
-
   return (
     <>
       {prompt && !touch && !panelTerbuka && (
@@ -141,7 +140,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
       )}
 
       <div className="hud-bottom">
-        <div className="hud-bottom__status">
+        <div className="hud-bottom__status" data-tunggang={!isOnFoot || undefined}>
           <p className="hud-bottom__mode">
             {isOnFoot
               ? "Berjalan"
@@ -149,17 +148,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                 ? "Mengayuh basikal"
                 : `Memandu ${vehicleLabel[0].toUpperCase()}${vehicleLabel.slice(1)}`}
           </p>
-          {!isOnFoot && (
-            <div className="hud-laju">
-              <svg viewBox="0 0 100 62" aria-hidden="true">
-                <path d="M10 56a40 40 0 0 1 80 0" pathLength={100} />
-                <path d="M10 56a40 40 0 0 1 80 0" pathLength={100} strokeDasharray={`${nisbahLaju * 100} 200`} />
-              </svg>
-              <p>
-                <b>{speed}</b> km/j
-              </p>
-            </div>
-          )}
+          {!isOnFoot && <Meter laju={speed} had={speedKmh((vehicle && modelOf(vehicle.id)?.topSpeed) || 14)} />}
           {isOnFoot && (
             <div className="hud-stamina">
               <span id="stamina-label">Tenaga</span>
@@ -358,6 +347,7 @@ function SoloHUD() {
         </div>
 
         <div className="hud-top__actions">
+          <ButangBonus disabled={otherPanelOpen} />
           <ButangPeta disabled={otherPanelOpen} />
           <button type="button" onClick={handleSave} title="Simpan">
             <Ikon nama="simpan" />

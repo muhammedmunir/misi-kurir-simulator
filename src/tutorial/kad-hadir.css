@@ -17,10 +17,11 @@
   font: 600 0.8125rem / 1 var(--font-display);
 }
 .kad-hadir li[data-cop="ada"] {
-  border: 1px solid var(--color-success);
-  color: var(--color-success);
+  border: 2px solid var(--color-info);
+  color: var(--color-info);
 }
 .kad-hadir li[data-cop="kini"] {
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--dakwat);
+  background: var(--kuning);
   color: var(--color-text);
 }

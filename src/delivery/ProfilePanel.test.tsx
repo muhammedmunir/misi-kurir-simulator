@@ -107,7 +107,7 @@ describe("ProfilePanel", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("renders 5 reputation stars with correct colors for reputation 60", () => {
+  it("renders 5 reputation stars filled for reputation 60", () => {
     const player60 = { ...mockPlayer, reputation: 60 };
     renderPanel(player60);
 
@@ -116,15 +116,10 @@ describe("ProfilePanel", () => {
     ) as HTMLSpanElement[];
 
     expect(stars).toHaveLength(5);
-    // First 3 should be gold (rgb(245, 158, 11) = #f59e0b), last 2 should be dim
-    expect(stars[0].style.color).toBe("rgb(245, 158, 11)");
-    expect(stars[1].style.color).toBe("rgb(245, 158, 11)");
-    expect(stars[2].style.color).toBe("rgb(245, 158, 11)");
-    expect(stars[3].style.color).toBe("rgba(255, 255, 255, 0.25)");
-    expect(stars[4].style.color).toBe("rgba(255, 255, 255, 0.25)");
+    expect(stars.map((s) => s.hasAttribute("data-isi"))).toEqual([true, true, true, false, false]);
   });
 
-  it("renders 5 reputation stars with correct colors for reputation 100", () => {
+  it("renders 5 reputation stars filled for reputation 100", () => {
     const player100 = { ...mockPlayer, reputation: 100 };
     renderPanel(player100);
 
@@ -133,9 +128,6 @@ describe("ProfilePanel", () => {
     ) as HTMLSpanElement[];
 
     expect(stars).toHaveLength(5);
-    // All 5 should be gold
-    for (const star of stars) {
-      expect(star.style.color).toBe("rgb(245, 158, 11)");
-    }
+    expect(stars.every((s) => s.hasAttribute("data-isi"))).toBe(true);
   });
 });

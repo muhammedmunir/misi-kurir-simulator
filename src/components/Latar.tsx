@@ -3,6 +3,7 @@ import { useMuat } from "@/store/muat";
 import { useEffect, useState } from "react";
 import { RUPA_BAHARU } from "./3d/rupa";
 import { Logo } from "./Ikon";
+import { KodBar } from "./KodBar";
 
 /** Gambar utama yang sama dengan skrin pembuka (index.html); pudar apabila dunia sebenar siap di belakangnya. */
 export function Latar() {
@@ -40,13 +41,18 @@ export function SkrinMuat({ siap = false }: { siap?: boolean }) {
     const id = window.setTimeout(() => setHilang(true), 600);
     return () => window.clearTimeout(id);
   }, [siap]);
-  // Rupa realistik: menu itu sendiri ialah bandar, dan kamera berayun ke dalam permainan.
-  if (hilang || (terus && siap && RUPA_BAHARU)) return null;
+  if (hilang) return null;
+  // Kotak menu ditolak ke tepi. Dalam rupa realistik bandar sudah kelihatan di belakangnya.
   if (terus && siap)
     return (
-      <div className="muat muat--buka">
-        <Latar />
-      </div>
+      <>
+        {!RUPA_BAHARU && (
+          <div className="muat muat--buka">
+            <Latar />
+          </div>
+        )}
+        <div className="layar muat__kotak" />
+      </>
     );
   const peratus = Math.round(bahagian * 100);
   return (
@@ -54,19 +60,25 @@ export function SkrinMuat({ siap = false }: { siap?: boolean }) {
       <Latar />
       <div className="layar muat__jenama" aria-hidden="true">
         <div className="menu__jenama">
-          <Logo lebar={76} />
           <strong>MISI KURIR</strong>
+          <p>Sampai selamat</p>
+          <Logo lebar={76} />
         </div>
       </div>
       <div className="muat__isi">
+        <div className="muat__slip">
+          <div className="muat__kod" aria-hidden="true">
+            <KodBar teks="MISI KURIR" />
+            <span style={{ clipPath: `inset(0 ${100 - peratus}% 0 0)` }}>
+              <KodBar teks="MISI KURIR" />
+            </span>
+          </div>
+          <div className="muat__baris">
+            <output>{langkah}</output>
+            <span>{peratus}%</span>
+          </div>
+        </div>
         <p className="muat__petua">{petua}</p>
-        <div className="muat__baris">
-          <output>{langkah}</output>
-          <span>{peratus}%</span>
-        </div>
-        <div className="muat__jalan" aria-hidden="true">
-          <span style={{ transform: `scaleX(${bahagian})` }} />
-        </div>
       </div>
     </div>
   );

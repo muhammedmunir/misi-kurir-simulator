@@ -1,5 +1,6 @@
 import { SenaraiNaik } from "@/bengkel/SenaraiNaik";
 import { Ikon } from "@/components/Ikon";
+import { KodBar } from "@/components/KodBar";
 import { isBulk } from "@/delivery/bulk";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
@@ -78,6 +79,9 @@ function PacketRow({
         </span>
         <span className="wh-row__status" data-status={packet.status}>
           {sebutKenderaan(STATUS_LABEL[packet.status] ?? packet.status, kenderaan)}
+        </span>
+        <span className="wh-row__kod">
+          <KodBar teks={packet.trackingNumber} />
         </span>
       </div>
       {action}

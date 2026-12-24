@@ -25,6 +25,9 @@ function baca(): Rekod {
 
 export const useTutorial = create<Rekod>(baca);
 
+/** Bonus harian yang belum diambil, dan sama ada kadnya sedang terbuka. */
+export const useBonus = create<{ ada: boolean; buka: boolean }>(() => ({ ada: false, buka: false }));
+
 function simpan(ubah: Partial<Rekod>) {
   useTutorial.setState(ubah);
   const { selesai, ulang, petua } = useTutorial.getState();

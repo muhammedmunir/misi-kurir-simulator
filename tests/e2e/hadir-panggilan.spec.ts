@@ -39,9 +39,19 @@ test("kad kehadiran: ganjaran hari keempat diambil sekali sahaja dan tercatat da
   expect((await ambil.boundingBox())?.height).toBeGreaterThanOrEqual(isMobile ? 44 : 32);
   const upah = Number((await ambil.innerText()).replace(/[^\d.]/g, ""));
   expect(upah).toBeGreaterThan(0);
+
+  // Kad mengecil sebaik pemain membuat perkara lain, dan butang di bar atas membukanya semula.
+  const butang = page.getByRole("button", { name: "Bonus", exact: true });
+  const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
+  await page.mouse.click(width / 2, height * 0.72);
+  await expect(ambil).toHaveCount(0);
+  await expect(butang).toHaveAttribute("aria-expanded", "false");
+  await butang.click();
+  await expect(ambil).toBeInViewport({ ratio: 1 });
   const wang = (await state(page))?.money ?? 0;
   await ambil.click();
   await expect(ambil).toHaveCount(0);
+  await expect(butang).toHaveCount(0);
   expect((await state(page))?.money).toBe(wang + upah);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await page.waitForTimeout(500);

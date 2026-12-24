@@ -22,7 +22,6 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
-  color-scheme: dark;
   cursor: pointer;
 }
 .panduan__alamat {

@@ -63,14 +63,9 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           <progress aria-label="Kemajuan tahap" value={player.xp} max={player.xpToNext} />
           <p>
             Reputasi {player.reputation} / 100{" "}
-            <span aria-hidden="true">
+            <span className="bintang" aria-hidden="true">
               {["star-0", "star-1", "star-2", "star-3", "star-4"].map((key, i) => (
-                <span
-                  key={key}
-                  style={{
-                    color: i < stars ? "#f59e0b" : "rgba(255,255,255,0.25)",
-                  }}
-                >
+                <span key={key} data-isi={i < stars || undefined}>
                   ★
                 </span>
               ))}
