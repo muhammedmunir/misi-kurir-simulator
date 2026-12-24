@@ -82,10 +82,36 @@ const KEPALA = `
 `;
 
 export const pengurus = new THREE.LoadingManager();
-const pemuat = new THREE.TextureLoader(pengurus);
+
+const SELA_CUBA_MS = [400, 1_200, 3_000];
+
+/** Muat gambar dengan cubaan semula: pemuat memakai <img>, jadi cuba semula pada `fetch` tidak melindunginya. */
+export function muatGambar(url: string, siap: (gambar: HTMLImageElement) => void, gagal?: () => void) {
+  const pemuat = new THREE.ImageLoader(pengurus);
+  const muat = (cubaan: number) =>
+    pemuat.load(url, siap, undefined, () => {
+      if (cubaan >= SELA_CUBA_MS.length) return gagal?.();
+      // Skrin pembuka terus menunggu gambar ini semasa sela.
+      pengurus.itemStart(url);
+      setTimeout(() => {
+        muat(cubaan + 1);
+        pengurus.itemEnd(url);
+      }, SELA_CUBA_MS[cubaan]);
+    });
+  muat(0);
+}
+
+export function muatTekstur(url: string) {
+  const t = new THREE.Texture();
+  muatGambar(assetUrl(url), (gambar) => {
+    t.image = gambar;
+    t.needsUpdate = true;
+  });
+  return t;
+}
 
 export function tekstur(url: string, warna = false) {
-  const t = pemuat.load(assetUrl(url));
+  const t = muatTekstur(url);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = TELEFON ? 4 : 12;
   if (warna) t.colorSpace = THREE.SRGBColorSpace;

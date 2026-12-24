@@ -1,6 +1,6 @@
 import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
-import { pengurus, suntik } from "../bahan";
+import { muatGambar, suntik } from "../bahan";
 import { WAKTU_KEDAI } from "../tempat-orang";
 import { BIDAI_PENUH, BIT_BIDAI } from "./pembina";
 
@@ -9,8 +9,6 @@ const SISI = 512;
 const FOTO = ["painted_plaster_wall", "white_plaster_02", "clay_roof_tiles_02", "corrugated_iron", "concrete_pavement"];
 
 /** Pemuat gambar memakai <img>, jadi cuba semula pada `fetch` tidak melindunginya. */
-const SELA_CUBA_MS = [400, 1_200, 3_000];
-
 /** Satu tekstur bertingkat bagi semua permukaan, supaya sebuah bangunan hanya memerlukan satu lukisan. */
 function tekstur(akhiran: string, warna: boolean) {
   const data = new Uint8Array(SISI * SISI * 4 * FOTO.length).fill(128);
@@ -21,7 +19,6 @@ function tekstur(akhiran: string, warna: boolean) {
   t.generateMipmaps = true;
   t.anisotropy = 4;
   if (warna) t.colorSpace = THREE.SRGBColorSpace;
-  const pemuat = new THREE.ImageLoader(pengurus);
   let belum = FOTO.length;
   const selesai = () => {
     if (--belum === 0) t.needsUpdate = true;
@@ -29,35 +26,23 @@ function tekstur(akhiran: string, warna: boolean) {
   FOTO.forEach((nama, i) => {
     const url = assetUrl(`aset/tex/${nama}_${akhiran}.webp`);
     const mula = i * SISI * SISI * 4;
-    const muat = (cubaan: number) =>
-      pemuat.load(
-        url,
-        (gambar) => {
-          const kanvas = document.createElement("canvas");
-          kanvas.width = kanvas.height = SISI;
-          const c = kanvas.getContext("2d", { willReadFrequently: true });
-          if (!c) return;
-          c.drawImage(gambar, 0, 0, SISI, SISI);
-          data.set(c.getImageData(0, 0, SISI, SISI).data, mula);
-          selesai();
-        },
-        undefined,
-        () => {
-          if (cubaan < SELA_CUBA_MS.length) {
-            // Skrin pembuka terus menunggu gambar ini semasa sela.
-            pengurus.itemStart(url);
-            setTimeout(() => {
-              muat(cubaan + 1);
-              pengurus.itemEnd(url);
-            }, SELA_CUBA_MS[cubaan]);
-            return;
-          }
-          // Lapisan lain tetap dimuat naik. Warna kekal kelabu; normal yang rata menghala tegak keluar.
-          if (!warna) for (let p = mula; p < mula + SISI * SISI * 4; p += 4) data[p + 2] = 255;
-          selesai();
-        },
-      );
-    muat(0);
+    muatGambar(
+      url,
+      (gambar) => {
+        const kanvas = document.createElement("canvas");
+        kanvas.width = kanvas.height = SISI;
+        const c = kanvas.getContext("2d", { willReadFrequently: true });
+        if (!c) return;
+        c.drawImage(gambar, 0, 0, SISI, SISI);
+        data.set(c.getImageData(0, 0, SISI, SISI).data, mula);
+        selesai();
+      },
+      () => {
+        // Lapisan lain tetap dimuat naik. Warna kekal kelabu; normal yang rata menghala tegak keluar.
+        if (!warna) for (let p = mula; p < mula + SISI * SISI * 4; p += 4) data[p + 2] = 255;
+        selesai();
+      },
+    );
   });
   return t;
 }

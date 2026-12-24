@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import WatakKurier from "./WatakKurier";
 import { DATA, MODEL, bahagian, bahanAsal, bahanKenderaan, failJalan, seragamKenderaan } from "./kenderaan";
-import { buatEngkol, buatKotak, buatPlat } from "./kenderaan-bahagian";
+import { buangGeometri, buatEngkol, buatKotak, buatPlat } from "./kenderaan-bahagian";
 import { ukuranTunggang } from "./kenderaan-ukuran";
 import type { Watak } from "./orang";
 import { poseJauh } from "./pose-jauh";
@@ -33,7 +33,8 @@ function bina(id: string, adegan: THREE.Object3D) {
   const s = seragamKenderaan();
   const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: d.cat });
   const akar = new THREE.Group();
-  akar.add(new THREE.Mesh(g.badan, bahan), buatPlat(d, "MKS 2057", !d.pintu));
+  const plat = buatPlat(d, "MKS 2057", !d.pintu);
+  akar.add(new THREE.Mesh(g.badan, bahan), plat);
   const hendal = new THREE.Group();
   hendal.matrixAutoUpdate = false;
   if (g.stereng) hendal.add(new THREE.Mesh(g.stereng, bahan));
@@ -54,7 +55,7 @@ function bina(id: string, adegan: THREE.Object3D) {
   if (engkol) akar.add(engkol.akar);
   const kotak = buatKotak(nama);
   if (kotak) akar.add(kotak);
-  return { akar, bahan, s, hendal, roda, engkol, ukur: ukuranTunggang(id) };
+  return { akar, bahan, s, hendal, roda, engkol, plat, kotak, ukur: ukuranTunggang(id) };
 }
 
 const paksi = new THREE.Vector3();
@@ -79,7 +80,13 @@ export default function KenderaanJauh({
   const gerak = useRef({ jarak: 0, engkol: 0, steer: 0, arah: Number.NaN });
   const kurier = useRef<THREE.Object3D | null>(null);
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
-  useEffect(() => () => k.bahan.dispose(), [k]);
+  useEffect(
+    () => () => {
+      k.bahan.dispose();
+      buangGeometri(k.plat, k.engkol?.akar, k.kotak);
+    },
+    [k],
+  );
   useFrame((_, delta) => {
     const g = gerak.current;
     const dt = THREE.MathUtils.clamp(delta, 1e-3, 0.1);

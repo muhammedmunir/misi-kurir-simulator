@@ -20,7 +20,15 @@ import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { Gantungan } from "./gantungan";
 import { buatKapcai } from "./kapcai";
 import { DATA, MODEL, bahagian, bahanAsal, bahanKaca, bahanKenderaan, failJalan, seragamKenderaan } from "./kenderaan";
-import { buatEkor, buatEngkol, buatKotak, buatLampuLori, buatPalet, buatPlat } from "./kenderaan-bahagian";
+import {
+  buangGeometri,
+  buatEkor,
+  buatEngkol,
+  buatKotak,
+  buatLampuLori,
+  buatPalet,
+  buatPlat,
+} from "./kenderaan-bahagian";
 import { KABIN, ukuranTunggang } from "./kenderaan-ukuran";
 import { lampuDepan } from "./lampu-depan";
 import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
@@ -82,7 +90,8 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   akar.name = "player-vehicle";
   const badan = bahanKenderaan(asal, "badan", s, { catAsal: d.cat, cat });
   akar.add(kapKelas(g.badan, badan));
-  akar.add(buatPlat(d, "MKS 2057", !kereta));
+  const plat = buatPlat(d, "MKS 2057", !kereta);
+  akar.add(plat);
   const buang: THREE.Material[] = [badan];
 
   let pintu: THREE.Group | null = null;
@@ -132,7 +141,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   akar.traverse((o) => {
     if ((o as THREE.Mesh).isMesh && o.userData.noShadow !== true) o.castShadow = o.receiveShadow = true;
   });
-  return { akar, d, ukur, s, hendal, roda, engkol, pintu, kabin, ekor, buang, peti: kotak };
+  return { akar, d, ukur, s, hendal, roda, engkol, pintu, kabin, ekor, buang, plat, peti: kotak };
 }
 
 const paksi = new THREE.Vector3();
@@ -206,6 +215,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
     () => () => {
       lampuDepan.intensity = 0;
       for (const b of k.buang) b.dispose();
+      buangGeometri(k.plat, k.ekor?.akar, k.engkol?.akar, k.peti);
     },
     [k],
   );
