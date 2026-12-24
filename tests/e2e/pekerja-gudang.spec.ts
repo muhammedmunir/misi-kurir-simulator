@@ -1,0 +1,52 @@
+import { type Page, expect, test } from "@playwright/test";
+
+const state = (page: Page) =>
+  page.evaluate(() => {
+    if (!window.__mks) throw new Error("window.__mks tidak tersedia");
+    return window.__mks.state();
+  });
+
+test("gudang tahap 1: pekerja memuat kereta di petak, dan kurier menunggu sehingga siap", async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(180_000);
+  await page.goto(`/?touch=${isMobile ? 1 : 0}`);
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurier...").fill("Gudang");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 60_000 })
+    .toBe("siap");
+  await page.evaluate(async (fail) => {
+    const { useGameStateStore: g } = await import(fail);
+    const mks = window.__mks;
+    if (!mks) throw new Error("window.__mks tidak tersedia");
+    mks.setMoney(999_999);
+    mks.goTo("zone-pickup-1");
+    mks.beliKenderaan("hatchback-13");
+    mks.gunaKenderaan("hatchback-13");
+    g.setState({ player: { ...g.getState().player, gudang: 1 } });
+  }, "/src/store/gamestate.ts");
+
+  await expect.poll(async () => (await state(page)).actionLabel).toBe("BUKA GUDANG");
+  if (isMobile) await page.getByRole("button", { name: "BUKA GUDANG", exact: true }).tap();
+  else await page.keyboard.press("KeyE");
+  const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
+  await expect(panel).toBeVisible();
+  // Tahap 1 mengimbas sendiri; tahap yang belum mengimbas menunjukkan butang Imbas dahulu.
+  const imbas = panel.getByRole("button", { name: "Imbas", exact: true }).first();
+  if (await imbas.isVisible()) await imbas.click();
+  await panel.getByRole("button", { name: "Muat", exact: true }).first().click();
+  await expect(panel.getByText(/pekerja akan memasukkan barang ini ke dalam kereta/)).toBeVisible();
+  await panel.getByRole("button", { name: /^Bertolak \(1 parsel\)/ }).click();
+  await expect(panel).toHaveCount(0);
+
+  expect(await state(page)).toMatchObject({ phase: "delivering", onFoot: true });
+  // Di sebelah kereta, butang naik menunggu pekerja.
+  await page.evaluate(() => window.__mks?.goToMotor());
+  await expect.poll(async () => (await state(page)).actionLabel).toBe("Pekerja memuat");
+  // Masa dunia berjalan lebih perlahan daripada jam dinding dalam pelukis perisian.
+  await expect.poll(async () => (await state(page)).actionLabel, { timeout: 110_000 }).toBe("MASUK KERETA");
+  expect((await state(page)).cargo).toHaveLength(1);
+});
