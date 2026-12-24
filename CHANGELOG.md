@@ -2,6 +2,14 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.17.0] — belum terbit
+
+### Ditambah
+
+- Pandangan penunggang: lihat jalan dari mata kurier semasa memandu. Tukar dengan kekunci V atau butang mata pada skrin. Pilihan diingat oleh peranti.
+- Rupa realistik: meter sebenar pada hendal motor dan papan pemuka kereta, van dan lori semasa pandangan penunggang.
+- Permainan baharu dibuka dengan kamera turun dari atas bandar ke gudang. Ketik skrin atau tekan mana-mana kekunci untuk melangkaunya. Tetapan "Kurangkan pergerakan" mematikannya.
+
 ## [0.16.1] — 2026-12-24
 
 ### Dibaiki

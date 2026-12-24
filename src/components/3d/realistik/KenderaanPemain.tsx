@@ -44,6 +44,9 @@ const kapKelas = (g: THREE.BufferGeometry, m: THREE.Material, bayang = true) => 
 /** Cat yang ditukar daripada warna asal model. */
 const WARNA: Partial<Record<string, string>> = { "gen-2-matic": "#126a66" };
 
+/** Separuh lebar model papan pemuka (m) selepas hujungnya diratakan. */
+const HUJUNG_PAPAN = 0.62;
+
 /** Kabin: tempat duduk, papan pemuka dan stereng yang berpusing. */
 function buatKabin(
   adegan: THREE.Object3D,
@@ -73,10 +76,16 @@ function buatKabin(
   // Matahari menembusi bumbung kerana kabin tidak menerima bayang, jadi warnanya digelapkan.
   plastik.color.multiplyScalar(0.22);
   plastik.envMapIntensity = 0.35;
+  // Hujung model papan pemuka bergerigi; bucunya ditarik ke satu satah supaya rata dilihat dari tempat duduk.
+  const titik = g.papan.attributes.position;
+  for (let i = 0; i < titik.count; i++) {
+    titik.setX(i, THREE.MathUtils.clamp(titik.getX(i), -HUJUNG_PAPAN, HUJUNG_PAPAN));
+  }
+  titik.needsUpdate = true;
   const papan = new THREE.Mesh(g.papan, plastik);
   // Bahagian atas papan pemuka separas bawah stereng; hujungnya berhenti di pangkal cermin depan.
   papan.position.set(0, kabin.wheelY - 0.38, kabin.wheelZ - 0.05);
-  papan.scale.set((kabin.edge * 2 - 0.26) / 1.344, 0.92, (KABIN[nama].kaca - kabin.wheelZ) / 0.7);
+  papan.scale.set((kabin.edge * 2 - 0.26) / (HUJUNG_PAPAN * 2), 0.92, (KABIN[nama].kaca - kabin.wheelZ) / 0.7);
   const stereng = new THREE.Group();
   stereng.position.set(kabin.x, kabin.wheelY, kabin.wheelZ);
   stereng.rotation.x = 0.49;

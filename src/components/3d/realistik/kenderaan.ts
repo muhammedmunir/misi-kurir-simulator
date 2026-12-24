@@ -153,6 +153,12 @@ export function bahanKenderaan(
     atas: ATAS,
     warna: `
       tp = texture2D(topeng, vMapUv);
+      ${
+        // Dari tempat duduk pemandu, tepi cermin sangat dekat: topeng yang lebih kabur menghilangkan geriginya.
+        mod === "pejal"
+          ? ""
+          : "float kacaDalam = texture2D(topeng, vMapUv, 3.0).r; if (!gl_FrontFacing) tp.r = kacaDalam;"
+      }
       kKaca = smoothstep(0.35, 0.65, tp.r); kLampu = smoothstep(0.35, 0.65, tp.b); kCat = clamp((tp.a - 0.25) / 0.75, 0.0, 1.0);
       ${mod === "badan" ? "if (kKaca > 0.5 || (tp.g > 0.5 && vP.x * sisi > 0.0)) discard;" : ""}
       ${mod === "pintu" ? "if (kKaca > 0.5 || tp.g < 0.5 || vP.x * sisi <= 0.0) discard;" : ""}
