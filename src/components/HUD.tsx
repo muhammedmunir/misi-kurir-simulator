@@ -19,6 +19,7 @@ import { useTempat } from "@/malam/tempat";
 import { ButangPeta } from "@/navigation/PetaPenuh";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
+import { TAB_LAIN } from "@/save/tab";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -397,7 +398,7 @@ function SoloHUD() {
         {/* Panel gudang memaparkan mesejnya sendiri. */}
         {interactionMessage &&
           !session.panelOpen &&
-          (!completeMessage || interactionMessage === "Tersimpan" || interactionMessage === "Gagal menyimpan") && (
+          (!completeMessage || ["Tersimpan", "Gagal menyimpan", TAB_LAIN].includes(interactionMessage)) && (
             <output className="notis">{interactionMessage}</output>
           )}
       </div>

@@ -147,11 +147,12 @@ export class PemainKekal {
     return r?.kod;
   }
 
-  /** Pautkan akaun Google; pulangkan akaun lama supaya pautannya dibuang. */
-  tetapkanGoogle(google: string): string | undefined {
+  /** Pautkan akaun Google. `false` apabila rekod sudah dipautkan dengan akaun lain; pautan itu tidak pernah diganti. */
+  tetapkanGoogle(google: string): boolean {
     const r = this.rekod;
-    if (r && r.google !== google) this.tulis({ ...r, google });
-    return r?.google === google ? undefined : r?.google;
+    if (!r || (r.google && r.google !== google)) return false;
+    if (!r.google) this.tulis({ ...r, google });
+    return true;
   }
 
   /** Benarkan satu lagi peranti membuka rekod ini tanpa mengeluarkan peranti yang sedia ada. */

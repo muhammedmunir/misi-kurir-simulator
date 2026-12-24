@@ -59,9 +59,9 @@ const storGoogle: StorGoogle = {
   buka: async (id, hash) => rekod(id).buka(hash),
   pemilik: async (akaun) => googlePemilik.get(akaun) ?? null,
   async paut(akaun, id) {
-    const lama = rekod(id).tetapkanGoogle(akaun);
+    if (!rekod(id).tetapkanGoogle(akaun)) return false;
     googlePemilik.set(akaun, id);
-    if (lama) googlePemilik.delete(lama);
+    return true;
   },
   keadaan: async (id, hash) => ({ status: rekod(id).keadaan(hash), profil: rekod(id).profil() }),
   tambahPeranti: async (id, hash) => rekod(id).tambahPeranti(hash),

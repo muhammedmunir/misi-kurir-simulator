@@ -48,3 +48,8 @@ it("ralat akaun yang dipindahkan menyebut nama butang sebenar", async () => {
   vi.stubGlobal("fetch", async () => Response.json({ code: "kunci-salah" }, { status: 403 }));
   expect(await masukGoogle("t")).toMatchObject({ teks: expect.stringContaining("Padam kemajuan online di Tetapan") });
 });
+
+it("akaun Google lain ditolak dengan sebab yang jelas", async () => {
+  vi.stubGlobal("fetch", async () => Response.json({ code: "akaun-lain" }, { status: 422 }));
+  expect(await masukGoogle("t")).toMatchObject({ jenis: "ralat", teks: expect.stringContaining("akaun Google lain") });
+});

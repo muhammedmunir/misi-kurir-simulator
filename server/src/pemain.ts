@@ -24,7 +24,9 @@ export class Pemain extends DurableObject<unknown> {
   constructor(ctx: DurableObjectState, env: unknown) {
     super(ctx, env);
     const { kv } = ctx.storage;
-    this.rekod = new PemainKekal(kv.get<RekodPemain>(REKOD), (r) => kv.put(REKOD, r), kv.get<boolean>(DIPADAM));
+    const rekod = kv.get<RekodPemain>(REKOD);
+    // Rekod yang wujud mengatasi tanda: ia hanya boleh dicipta semula oleh versi pelayan yang belum mengenal tanda itu.
+    this.rekod = new PemainKekal(rekod, (r) => kv.put(REKOD, r), !rekod && kv.get<boolean>(DIPADAM));
   }
 
   buka(hash: string, look?: string): Profil | null {
@@ -48,7 +50,7 @@ export class Pemain extends DurableObject<unknown> {
   keadaan(hash: string): { status: "ada" | "tiada" | "salah"; profil: Profil | null } {
     return { status: this.rekod.keadaan(hash), profil: this.rekod.profil() };
   }
-  tetapkanGoogle(google: string): string | undefined {
+  tetapkanGoogle(google: string): boolean {
     return this.rekod.tetapkanGoogle(google);
   }
   tambahPeranti(hash: string): Profil | null {
@@ -89,9 +91,9 @@ export function storGoogle(ruang: DurableObjectNamespace<Pemain>, padam: PadamPe
     buka: async (id, hash) => objek(id).buka(hash),
     pemilik: async (akaun) => objek(`google:${akaun}`).pemilik(),
     async paut(akaun, id) {
-      const lama = await objek(id).tetapkanGoogle(akaun);
+      if (!(await objek(id).tetapkanGoogle(akaun))) return false;
       await objek(`google:${akaun}`).tetapkanPemilik(id);
-      if (lama) await objek(`google:${lama}`).tetapkanPemilik(null);
+      return true;
     },
     keadaan: async (id, hash) => objek(id).keadaan(hash),
     tambahPeranti: async (id, hash) => objek(id).tambahPeranti(hash),

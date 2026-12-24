@@ -42,7 +42,7 @@ Ujian tempatan: `npm run test:online-kekal` (pelayan tiruan dengan `BILIK_KEKAL=
 
 ## Maklum balas dan pemadaman rekod
 
-- `POST /maklum-balas` menyimpan borang maklum balas dalam Durable Object `Maklum` selama 12 bulan, sehingga 5,000 entri dan paling banyak 200 entri baharu sehari. Nombor pemain dan alamat IP tidak disimpan. Had: 10 sejam bagi setiap IP.
+- `POST /maklum-balas` menyimpan borang maklum balas dalam Durable Object `Maklum` selama 12 bulan, sehingga 5,000 entri dan kira-kira 200 entri baharu sehari (kiraan harian berada dalam memori dan bermula semula apabila objek dimuat semula). Nombor pemain dan alamat IP tidak disimpan. Had: 10 sejam bagi setiap IP.
 - `GET /pemilik` ialah halaman peribadi untuk membaca, memuat turun dan memadam maklum balas. Ia memerlukan rahsia Worker `KUNCI_PEMILIK` (sekurang-kurangnya 12 aksara; ayat panjang lebih baik). Tanpa rahsia itu, maklum balas tetap diterima tetapi tidak boleh dibaca. Had kunci salah: 10 sejam bagi setiap IP.
 - Pemilik menetapkan rahsia itu sendiri dalam terminal, dan tidak menulisnya di mana-mana fail repo:
 

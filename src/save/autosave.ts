@@ -17,7 +17,10 @@ export function startAutosave(backend: SaveBackend): () => void {
   // Tab lain bermain selepas keadaan ini dimuat: sambung daripada simpanan terkini.
   // Permainan yang baru dicipta belum mempunyai `jamAkhir` dan memang menggantikan simpanan itu.
   if (diambilTabLain() && useGameStateStore.getState().jamAkhir !== null) {
-    void loadSaved(backend).finally(ambilSimpanan);
+    // Bacaan yang gagal tidak mengambil alih: keadaan lama tab ini tidak boleh menindih simpanan itu.
+    void loadSaved(backend).then((hasil) => {
+      if (hasil.ok) ambilSimpanan();
+    });
   } else ambilSimpanan();
 
   const unsub = useDeliveryStore.subscribe((state, prev) => {

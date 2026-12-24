@@ -32,7 +32,11 @@ function paparKemajuan(): Promise<void> {
         window.clearTimeout(jam);
         if (!tamat)
           jam = window.setTimeout(() => {
-            if (lambat) lambat.hidden = false;
+            if (!lambat) return;
+            // Cubaan memuat yang gagal lebih awal mungkin meninggalkan teks "tidak dapat dimuatkan".
+            const nota = lambat.querySelector("p");
+            if (nota) nota.textContent = "Sambungan internet perlahan. Muat turun masih berjalan.";
+            lambat.hidden = false;
           }, TERSEKAT_MS);
       }
       if (!tamat) return;

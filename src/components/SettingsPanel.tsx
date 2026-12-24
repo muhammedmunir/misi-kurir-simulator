@@ -13,6 +13,7 @@ import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
 import { adaIdentiti } from "@/lib/online-identity";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
+import { diambilTabLain } from "@/save/tab";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -102,8 +103,9 @@ function PilihRupa() {
   async function muatSemula() {
     // Kedudukan sebenar pemain dipulangkan daripada pentas menu sebelum disimpan.
     turunPentas();
-    if (useGameStateStore.getState().player && !(await saveNow(saveBackends.current, Date.now(), true)))
-      return setRalat(true);
+    // Simpanan milik tab lain tidak ditulis; muat semula mengambil kemajuan terkininya.
+    const perluSimpan = useGameStateStore.getState().player && !diambilTabLain();
+    if (perluSimpan && !(await saveNow(saveBackends.current, Date.now(), true))) return setRalat(true);
     const alamat = new URL(window.location.href);
     alamat.searchParams.delete("rupa");
     window.location.replace(alamat);

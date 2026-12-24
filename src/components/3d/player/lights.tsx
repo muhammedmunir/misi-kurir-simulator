@@ -2,8 +2,8 @@
  * Lampu depan kenderaan pemain, rupa ringan (Pelan 039).
  *
  * Lampu hanya menyala ketika ditunggang pada waktu gelap atau hujan.
- * Intensiti 0 (bukan unmount/`visible`) supaya bilangan lampu adegan tetap —
- * elak kompil semula shader setiap kali pemain naik atau turun, atau apabila malam dan hujan tiba.
+ * Naik dan turun hanya menukar intensiti, jadi bilangan lampu adegan tetap dan shader tidak disusun semula.
+ * Pada siang yang kering lampu ini disorokkan: lampu berintensiti 0 pun dikira bagi setiap piksel, dan peranti lemah merasainya.
  */
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
@@ -38,6 +38,7 @@ export function HeadLights({
       <spotLight
         ref={spot}
         name="scooter-headlight"
+        visible={nyala}
         position={[0, 1.7, depan]}
         target={target}
         color="#ffe3b5"

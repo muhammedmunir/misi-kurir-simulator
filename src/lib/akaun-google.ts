@@ -103,6 +103,11 @@ export async function masukGoogle(token: string, ganti = false): Promise<HasilMa
         jenis: "ralat",
         teks: "Kemajuan pada peranti ini sudah dipindahkan ke peranti lain. Tekan Padam kemajuan online di Tetapan, kemudian cuba lagi.",
       };
+    if (jawapan.status === 422)
+      return {
+        jenis: "ralat",
+        teks: "Kemajuan ini sudah dipautkan dengan akaun Google lain. Log masuk dengan akaun yang anda guna sebelum ini.",
+      };
     if (jawapan.status !== 200 && jawapan.status !== 409) return { jenis: "ralat", teks: errorText("pelayan") };
     const isi = ((await jawapan.json()) ?? {}) as Record<string, unknown>;
     if (jawapan.status === 409)

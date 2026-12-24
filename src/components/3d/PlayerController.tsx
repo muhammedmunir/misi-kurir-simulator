@@ -280,7 +280,7 @@ export function PlayerController() {
               <ScooterGLB />
             </Suspense>
           )}
-          {/* Di luar Suspense dan sentiasa dipasang: bilangan lampu yang berubah menyusun semula setiap shader. */}
+          {/* Di luar Suspense: model yang masih dimuat tidak menukar bilangan lampu dan menyusun semula setiap shader. */}
           {!kenderaanBaharu && (
             <HeadLights
               key={activeId}

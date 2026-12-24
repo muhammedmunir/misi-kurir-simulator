@@ -7,9 +7,10 @@ import { useOnlineWorld } from "@/lib/online-world";
 import type { SaveBackend } from "@/save/backend";
 import { migrate } from "@/save/migrate";
 import { buildSave, validateSave } from "@/save/save-schema";
-import { TAB_LAIN, diambilTabLain, ingatTanda, tandaTab } from "@/save/tab";
+import { TAB_LAIN, ambilSimpanan, diambilTabLain, ingatTanda, tandaTab } from "@/save/tab";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { usePentas } from "@/store/pentas";
 import { bacaPaparan } from "@/store/settings";
 import { migrateVehicles } from "@/vehicles/garage";
 
@@ -30,6 +31,9 @@ export async function saveNow(backend: SaveBackend, now: number, senyap = false)
   try {
     flushVehicleDistance();
     const save = buildSave(now);
+    // Tab lain yang membuka menu sebelum simpanan ini memegang keadaan lama; tanda baharu memaksanya memuat semula.
+    // Simpanan dari menu tidak menukar tanda, supaya ia tidak menyekat tab yang sedang bermain.
+    if (!usePentas.getState().aktif) ambilSimpanan();
     await backend.write(save);
     if (!senyap) useDeliveryStore.getState().notify("Tersimpan", now);
     return true;

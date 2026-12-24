@@ -1,5 +1,6 @@
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { usePentas } from "@/store/pentas";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { startAutosave } from "./autosave";
 import type { SaveBackend } from "./backend";
@@ -55,6 +56,31 @@ it("menyambung di tab lama mengambil simpanan terkini, kemudian boleh menyimpan 
   henti = startAutosave(backend);
   await vi.waitFor(() => expect(game().player?.money).toBe(999));
   await vi.waitFor(async () => expect(await saveNow(backend, 3)).toBe(true));
+});
+
+it("menu yang dibuka semasa tab lain bermain mengambil kemajuan yang disimpan selepas itu", async () => {
+  // Tab menu memuat simpanan ketika tab lain sudah bermain, kemudian tab lain menyimpan sekali lagi.
+  expect(await saveNow(backend, 1)).toBe(true);
+  henti();
+  expect(await loadSaved(backend)).toEqual({ ok: true });
+  const dilihat = localStorage.getItem("mks-tab");
+  vi.spyOn(usePentas, "getState").mockReturnValue({ aktif: true, sudut: "menu" });
+  expect(await saveNow(backend, 2)).toBe(true);
+  expect(localStorage.getItem("mks-tab")).toBe(dilihat);
+  vi.restoreAllMocks();
+  expect(await saveNow(backend, 3)).toBe(true);
+  expect(localStorage.getItem("mks-tab")).not.toBe(dilihat);
+});
+
+it("bacaan yang gagal tidak membenarkan tab lama menindih simpanan", async () => {
+  mainDiTabLain(999);
+  henti();
+  const baca = vi.spyOn(backend, "read").mockRejectedValue(new Error("IndexedDB"));
+  henti = startAutosave(backend);
+  await vi.waitFor(() => expect(baca).toHaveBeenCalled());
+  await Promise.resolve();
+  expect(await saveNow(backend, 4)).toBe(false);
+  expect(simpanan?.player.money).toBe(999);
 });
 
 it("permainan baharu di tab ini tetap menggantikan simpanan tab lain", async () => {
