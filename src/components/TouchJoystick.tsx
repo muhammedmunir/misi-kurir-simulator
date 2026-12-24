@@ -10,6 +10,8 @@ import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { performInteract, playerState, readActionButton } from "./3d/PlayerController";
+import { bolehTukarPandangan, tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
+import { Ikon } from "./Ikon";
 
 const JOYSTICK_RADIUS = 60;
 const KNOB_RADIUS = 25;
@@ -207,6 +209,8 @@ function TouchControls() {
   const kenderaan = useGameStateStore((s) => namaKenderaan(s.activeVehicleId));
   const label = action.label.replace(/^(LETAK DALAM|AMBIL DI) MOTOR$/, `$1 ${kenderaan.toUpperCase()}`);
 
+  const dariMata = usePandanganPenunggang((s) => s.pilih);
+
   const setBrake = (on: boolean) => {
     touchInput.brake = on;
     setBraking(on);
@@ -291,6 +295,17 @@ function TouchControls() {
             }}
           >
             Lari
+          </button>
+        )}
+        {!onFoot && (
+          <button
+            type="button"
+            className="touch-btn touch-btn--pandangan"
+            aria-label="Pandangan penunggang"
+            aria-pressed={dariMata}
+            onClick={() => bolehTukarPandangan() && tukarPandangan()}
+          >
+            <Ikon nama="mata" saiz={24} />
           </button>
         )}
         <button

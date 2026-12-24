@@ -64,7 +64,16 @@ function buatKabin(
   const tempat = baris.flatMap((dz) => [kabin.x, -kabin.x].map((x) => [x, kabin.seatZ - 0.06 + dz]));
   const kerusi = new THREE.InstancedMesh(g.kerusi, bahan.kerusi, tempat.length);
   tempat.forEach(([x, z], i) => kerusi.setMatrixAt(i, new THREE.Matrix4().setPosition(x, y, z)));
-  const papan = new THREE.Mesh(g.papan, bahan.papan);
+  // Plastik pudar: pantulan langit pada papan pemuka memutihkannya dari tempat duduk pemandu.
+  const plastik = (bahan.papan as THREE.MeshStandardMaterial).clone();
+  plastik.roughness = 1;
+  plastik.roughnessMap = null;
+  plastik.metalness = 0;
+  plastik.metalnessMap = null;
+  // Matahari menembusi bumbung kerana kabin tidak menerima bayang, jadi warnanya digelapkan.
+  plastik.color.multiplyScalar(0.22);
+  plastik.envMapIntensity = 0.35;
+  const papan = new THREE.Mesh(g.papan, plastik);
   // Bahagian atas papan pemuka separas bawah stereng; hujungnya berhenti di pangkal cermin depan.
   papan.position.set(0, kabin.wheelY - 0.38, kabin.wheelZ - 0.05);
   papan.scale.set((kabin.edge * 2 - 0.26) / 1.344, 0.92, (KABIN[nama].kaca - kabin.wheelZ) / 0.7);
@@ -74,7 +83,7 @@ function buatKabin(
   const roda = new THREE.Mesh(g.stereng, bahan.stereng);
   stereng.add(roda);
   akar.add(kerusi, papan, stereng);
-  return { akar, roda };
+  return { akar, roda, plastik };
 }
 
 function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
@@ -104,6 +113,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     pintu = new THREE.Group();
     pintu.add(kapKelas(g.badan, panel), kapKelas(g.badan, kacaPintu, false));
     pintu.visible = false;
+    buang.push(kabin.plastik);
     akar.add(kabin.akar, kapKelas(g.badan, kaca, false), pintu);
     buang.push(kaca, kacaPintu, panel);
   }

@@ -25,7 +25,7 @@ import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { ButangBonus, Tutorial } from "@/tutorial/Tutorial";
 import { Scene } from "@/types/scene";
-import { isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
+import { STARTER_VEHICLE_ID, isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
 import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
@@ -34,6 +34,8 @@ import { speedKmh } from "@/vehicles/motor-physics";
 import { MINIT_SYIF, TEKS_TUTUP, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
+import { tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
+import { RUPA_BAHARU } from "./3d/rupa";
 import { Ikon } from "./Ikon";
 import { Meter } from "./Meter";
 import { BarisPanggilan, NotisPanggilan } from "./PanggilanPelanggan";
@@ -123,6 +125,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const [stamina, setStamina] = useState(() => Math.ceil(playerState.getStamina().value));
   const [exhausted, setExhausted] = useState(() => playerState.getStamina().exhausted);
   const [prompt, setPrompt] = useState(gesaan);
+  const dariMata = usePandanganPenunggang((s) => s.pilih);
 
   // Poll game state at 10 Hz so the status card tracks mounting/dismounting and
   // live speed without subscribing to the render loop.
@@ -151,7 +154,11 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
       )}
 
       <div className="hud-bottom">
-        <div className="hud-bottom__status" data-tunggang={!isOnFoot || undefined}>
+        <div
+          className="hud-bottom__status"
+          data-tunggang={!isOnFoot || undefined}
+          data-penunggang={(dariMata && RUPA_BAHARU && vehicle?.id !== STARTER_VEHICLE_ID) || undefined}
+        >
           <p className="hud-bottom__mode">
             {isOnFoot
               ? "Berjalan"
@@ -160,6 +167,24 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                 : `Memandu ${vehicleLabel[0].toUpperCase()}${vehicleLabel.slice(1)}`}
           </p>
           {!isOnFoot && <Meter laju={speed} had={speedKmh((vehicle && modelOf(vehicle.id)?.topSpeed) || 14)} />}
+          {!isOnFoot && !touch && (
+            <button
+              type="button"
+              className="hud-pandangan"
+              aria-label="Pandangan penunggang"
+              aria-keyshortcuts="v"
+              aria-pressed={dariMata}
+              title={dariMata ? "Pandangan dari belakang (V)" : "Pandangan penunggang (V)"}
+              onClick={(e) => {
+                tukarPandangan();
+                e.currentTarget.blur();
+              }}
+            >
+              <Ikon nama="mata" />
+
+              <kbd>V</kbd>
+            </button>
+          )}
           {isOnFoot && (
             <div className="hud-stamina">
               <span id="stamina-label">Tenaga</span>

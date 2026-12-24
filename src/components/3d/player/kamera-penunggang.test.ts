@@ -1,0 +1,68 @@
+import { Bone, Group, PerspectiveCamera, Scene, Vector3 } from "three";
+import { afterEach, beforeEach, expect, it } from "vitest";
+import { cameraOrbit, resetCameraOrbit } from "../camera-orbit";
+import { kameraPenunggang, penunggang, tukarPandangan, usePandanganPenunggang } from "./kamera-penunggang";
+import { playerMutable } from "./state";
+
+const adegan = () => {
+  const scene = new Scene();
+  const motor = new Group();
+  motor.name = "motor";
+  motor.position.set(10, 0, 5);
+  const rider = new Group();
+  rider.name = "rider";
+  const kepala = new Bone();
+  kepala.name = "Bip01_Head";
+  kepala.position.set(0, 1.5, -0.1);
+  scene.add(motor.add(rider.add(kepala)));
+  scene.updateMatrixWorld(true);
+  return scene;
+};
+
+beforeEach(() => {
+  playerMutable.onFoot = false;
+  playerMutable.transition = null;
+  playerMutable.motor.heading = 0;
+  usePandanganPenunggang.setState({ pilih: true });
+});
+afterEach(() => {
+  playerMutable.onFoot = true;
+  kameraPenunggang(new PerspectiveCamera(), new Scene(), 0, 0.016);
+  usePandanganPenunggang.setState({ pilih: false });
+  resetCameraOrbit();
+  localStorage.clear();
+});
+
+it("kamera berada di hadapan muka penunggang dan memandang ke hadapan kenderaan", () => {
+  const kamera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
+  expect(kameraPenunggang(kamera, adegan(), 0, 0.016)).toBe(true);
+  expect(kamera.position.z).toBeGreaterThan(5);
+  expect(kamera.position.y).toBeGreaterThan(1.5);
+  const arah = kamera.getWorldDirection(new Vector3());
+  expect(arah.z).toBeGreaterThan(0.8);
+  expect(arah.y).toBeLessThan(0);
+});
+
+it("menoleh dihadkan kepada 100 darjah", () => {
+  cameraOrbit.yaw = 3;
+  kameraPenunggang(new PerspectiveCamera(), adegan(), 0, 0.016);
+  expect(cameraOrbit.yaw).toBeCloseTo((100 * Math.PI) / 180);
+});
+
+it("turun dari kenderaan memulangkan kanta asal", () => {
+  const kamera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
+  const scene = adegan();
+  kameraPenunggang(kamera, scene, 0, 0.016);
+  expect(kamera.near).toBeLessThan(0.1);
+  playerMutable.onFoot = true;
+  expect(kameraPenunggang(kamera, scene, 0, 0.016)).toBe(false);
+  expect(kamera.near).toBe(0.1);
+  expect(penunggang.aktif).toBe(false);
+});
+
+it("pilihan pandangan diingat oleh peranti", () => {
+  tukarPandangan();
+  expect(localStorage.getItem("mks.pandangan.v1")).toBe("susulan");
+  tukarPandangan();
+  expect(localStorage.getItem("mks.pandangan.v1")).toBe("penunggang");
+});

@@ -10,6 +10,7 @@ import { touchInput } from "@/lib/touch";
 import { useDeliveryStore } from "@/store/delivery";
 import { stopCharging, useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
+import { bolehTukarPandangan, tukarPandangan } from "./kamera-penunggang";
 import { playerMutable } from "./state";
 
 const keysDown = new Set<string>();
@@ -46,6 +47,8 @@ export function bindKeyboard(): () => void {
       )
         return;
     }
+    if (e.code === "KeyV" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && bolehTukarPandangan())
+      tukarPandangan();
     keysDown.add(e.code);
   };
   const onKeyUp = (e: KeyboardEvent) => {

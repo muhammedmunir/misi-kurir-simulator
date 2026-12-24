@@ -306,6 +306,20 @@ button svg {
   box-shadow: 0 0 0 6px var(--color-bg);
 }
 
+.touch-btn--pandangan {
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.touch-btn--pandangan[aria-pressed="true"] {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--dakwat);
+}
+
 .touch-btn--brake:enabled {
   background: var(--color-surface-elevated);
   border: 2px solid var(--color-error);

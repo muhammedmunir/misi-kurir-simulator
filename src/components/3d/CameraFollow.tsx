@@ -20,6 +20,7 @@ import { tetapkanPandangan } from "./pandangan";
 import { playerCarFit } from "./player-car-fit";
 import { hentiFoto, kameraFoto } from "./player/foto-bukti";
 import { kameraBengkel } from "./player/kamera-bengkel";
+import { kameraPenunggang } from "./player/kamera-penunggang";
 import { kameraStesen } from "./player/kamera-stesen";
 import { hentiWang, kameraWang } from "./player/kamera-wang";
 import { playerMutable } from "./player/state";
@@ -255,6 +256,13 @@ export function CameraFollow() {
     handoverLock.current = null;
     hentiFoto();
     hentiWang();
+
+    if (kameraPenunggang(lens, state.scene, speed, dt)) {
+      setCameraOcclusion();
+      // Kamera susulan menunggu di belakang kenderaan, jadi pertukaran pandangan tidak terbang merentas jalan.
+      camPos.current.set(camTargetX, targetHeight, camTargetZ);
+      return;
+    }
 
     // Selepas tidur, muat simpanan atau masuk bilik: potong terus ke belakang pemain, bukan terbang merentas bandar.
     if (Math.hypot(camPos.current.x - target.x, camPos.current.z - target.z) > LOMPAT)
