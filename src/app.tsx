@@ -100,6 +100,14 @@ export function App() {
     return () => clearTimeout(timer);
   }, [nextScene, confirmScene]);
 
+  // Tanda untuk ujian dan alat tangkapan: bandar siap dan pemain sudah berada di dalamnya.
+  useEffect(() => {
+    if (!bermain || !siap) return;
+    document.documentElement.dataset.dunia = "siap";
+    return () => {
+      delete document.documentElement.dataset.dunia;
+    };
+  }, [bermain, siap]);
   return (
     <div className="app-root" data-bermain={bermain || undefined}>
       {pasang && (

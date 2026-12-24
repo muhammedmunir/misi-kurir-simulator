@@ -15,10 +15,8 @@ export function maju(bahagian: number, langkah?: string): void {
 /** Kemajuan yang dikumpul di belakang menu dikekalkan; hanya dunia yang sudah siap bermula semula daripada kosong. */
 export function mulaMuat(): void {
   useMuat.setState((s) => ({ siap: false, bahagian: s.siap ? 0 : s.bahagian, langkah: "Memuat bandar" }));
-  delete document.documentElement.dataset.dunia;
 }
 
 export function siapMuat(): void {
   useMuat.setState({ siap: true, bahagian: 1 });
-  document.documentElement.dataset.dunia = "siap";
 }

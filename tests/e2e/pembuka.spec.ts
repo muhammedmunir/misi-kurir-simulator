@@ -56,7 +56,6 @@ test("seluruh bandar dimuat di skrin pembuka; menu dan permainan tidak memuat ap
   await expect(page.locator("#root")).toHaveAttribute("inert", "");
   await expect(page.locator("#mula")).toHaveCount(0, { timeout: 60_000 });
   terbuka = true;
-  expect(await page.evaluate(() => document.documentElement.dataset.dunia)).toBe("siap");
   await expect(page.locator("#root")).not.toHaveAttribute("inert");
   const peratus = await page.evaluate(() => (window as unknown as { __peratus: number[] }).__peratus);
   expect(peratus).toEqual([...peratus].sort((a, b) => a - b));
@@ -67,6 +66,7 @@ test("seluruh bandar dimuat di skrin pembuka; menu dan permainan tidak memuat ap
   await page.getByPlaceholder("Nama kurier...").fill("Pembuka");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator(".app-root[data-bermain]")).toBeVisible();
+  await expect(page.locator("html[data-dunia=siap]")).toHaveCount(1, { timeout: 5000 });
   await expect(page.locator(".muat__isi")).toHaveCount(0);
   await page.waitForTimeout(3000);
   expect(lewat).toEqual([]);

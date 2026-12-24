@@ -729,7 +729,8 @@ export function createTestApi(): MksTestApi {
     pedalGap: readPedalGap,
     rigProportions: readRigProportions,
     renderInfo() {
-      return readRenderInfo();
+      // Bandar juga dilukis di belakang menu; ukuran hanya bermakna semasa bermain.
+      return document.querySelector(".app-root:not([data-bermain])") ? null : readRenderInfo();
     },
     npcTraffic() {
       return liveTraffic().map((v) => ({

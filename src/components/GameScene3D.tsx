@@ -135,8 +135,10 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
     );
   }
 
+  // Rupa ringan: gambar menu menutup bandar, jadi pelayar tidak perlu menggubahnya.
+  const nampak = bermain || RUPA_BAHARU ? undefined : "hidden";
   return (
-    <div style={{ height: "100%", width: "100%", position: "relative" }}>
+    <div style={{ height: "100%", width: "100%", position: "relative", visibility: nampak }}>
       <Canvas
         shadows={false}
         frameloop={bermain || RUPA_BAHARU || !siap ? "always" : "never"}
