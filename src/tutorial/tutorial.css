@@ -119,7 +119,7 @@
   body:has(.wh-panel[aria-label="Gudang: meja isihan"]) .ajar--panel {
     --tepi: calc(50% - var(--telefon-melintang) / 2);
     top: 14px;
-    right: calc(var(--tepi) + 96px);
+    right: calc(var(--tepi) + 104px);
     left: calc(var(--tepi) + 176px);
     max-width: none;
     padding: 5px 10px;
