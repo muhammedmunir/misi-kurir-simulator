@@ -17,9 +17,21 @@ import { muatan } from "../player/muatan";
 import { playerMutable } from "../player/state";
 import { rideFit } from "../ride-fit";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
+import { buatBasikal } from "./basikal-moden";
+import type { BadanDua } from "./bentuk";
 import { Gantungan } from "./gantungan";
 import { buatKapcai } from "./kapcai";
-import { DATA, MODEL, bahagian, bahanAsal, bahanKaca, bahanKenderaan, failJalan, seragamKenderaan } from "./kenderaan";
+import {
+  DATA,
+  MODEL,
+  bahagian,
+  bahanAsal,
+  bahanKaca,
+  bahanKenderaan,
+  failBadan,
+  failJalan,
+  seragamKenderaan,
+} from "./kenderaan";
 import {
   buangGeometri,
   buatEkor,
@@ -31,6 +43,7 @@ import {
 } from "./kenderaan-bahagian";
 import { KABIN, ukuranTunggang } from "./kenderaan-ukuran";
 import { lampuDepan } from "./lampu-depan";
+import { buatMotoElektrik } from "./moto-elektrik";
 import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
 import { buatRodaDua } from "./roda-dua";
 import { useSediaShader } from "./sedia-shader";
@@ -43,6 +56,13 @@ const kapKelas = (g: THREE.BufferGeometry, m: THREE.Material, bayang = true) => 
 
 /** Cat yang ditukar daripada warna asal model. */
 const WARNA: Partial<Record<string, string>> = { "gen-2-matic": "#126a66" };
+
+/** Badan yang dilukis dengan kod, menggantikan model yang dimuat turun. */
+const LUKIS: Partial<Record<string, () => BadanDua>> = {
+  basikal: () => buatBasikal(),
+  "kapcai-110": () => buatKapcai(),
+  "e-moto-prestasi": () => buatMotoElektrik(),
+};
 
 /** Separuh lebar model papan pemuka (m) selepas hujungnya diratakan. */
 const HUJUNG_PAPAN = 0.62;
@@ -107,7 +127,8 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   const akar = new THREE.Group();
   akar.name = "player-vehicle";
   const badan = bahanKenderaan(asal, "badan", s, { catAsal: d.cat, cat });
-  akar.add(kapKelas(g.badan, badan));
+  const kod = LUKIS[nama]?.() ?? null;
+  akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
   const plat = buatPlat(d, "MKS 2057", !kereta);
   akar.add(plat);
   const buang: THREE.Material[] = [badan];
@@ -129,13 +150,10 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
 
   // Hendal, garpu dan roda hadapan motor membelok pada paksi kemudi yang condong.
   const hendal = new THREE.Group();
-  if (g.stereng) hendal.add(kapKelas(g.stereng, badan));
-  if (nama === "kapcai-110") {
-    const kapcai = buatKapcai();
-    akar.add(kapcai.tetap);
-    hendal.add(kapcai.hendal);
-    buang.push(...kapcai.bahan);
-  }
+  if (kod) {
+    hendal.add(kod.hendal);
+    buang.push(...kod.bahan);
+  } else if (g.stereng) hendal.add(kapKelas(g.stereng, badan));
   hendal.matrixAutoUpdate = false;
   akar.add(hendal);
   const roda = (
@@ -160,7 +178,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   akar.traverse((o) => {
     if ((o as THREE.Mesh).isMesh && o.userData.noShadow !== true) o.castShadow = o.receiveShadow = true;
   });
-  return { akar, d, ukur, s, hendal, roda, engkol, pintu, kabin, ekor, buang, plat, peti: kotak };
+  return { akar, d, ukur, s, hendal, roda, engkol, pintu, kabin, ekor, kod, buang, plat, peti: kotak };
 }
 
 const paksi = new THREE.Vector3();
@@ -178,7 +196,7 @@ function keSedia(sudut: number, dt: number) {
 
 /** Kenderaan pemain dalam rupa baharu; fizik, bateri dan muatan kekal milik modul permainan. */
 export default function KenderaanPemain({ id }: { id: string }) {
-  const model = useGLTF(assetUrl(failJalan(MODEL[id])));
+  const model = useGLTF(assetUrl(failBadan(MODEL[id])));
   const kabin = useGLTF(assetUrl(failJalan("kabin")));
   const belumMasuk = useMuat((s) => s.palet);
   const palet =
@@ -234,7 +252,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
     () => () => {
       lampuDepan.intensity = 0;
       for (const b of k.buang) b.dispose();
-      buangGeometri(k.plat, k.ekor?.akar, k.engkol?.akar, k.peti);
+      buangGeometri(k.plat, k.ekor?.akar, k.engkol?.akar, k.peti, k.kod?.tetap, k.kod?.hendal);
     },
     [k],
   );
@@ -252,6 +270,10 @@ export default function KenderaanPemain({ id }: { id: string }) {
     );
     s.malam.value = Number(memandu && malam);
     if (k.ekor) k.ekor.bahan.emissiveIntensity = s.malam.value * 0.7 + s.brek.value * 2.6;
+    if (k.kod) {
+      k.kod.depan.emissiveIntensity = s.malam.value * 3;
+      k.kod.ekor.emissiveIntensity = s.malam.value * 0.7 + s.brek.value * 2.6;
+    }
     lampuDepan.intensity = s.malam.value * (ukur.cabin ? 620 : 380);
     // Punca diangkat melebihi kanta: dari aras kanta, cahaya mengiringi jalan dan hampir tidak menerangi aspal.
     if (s.malam.value) {

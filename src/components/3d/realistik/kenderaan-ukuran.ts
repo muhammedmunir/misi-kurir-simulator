@@ -1,6 +1,8 @@
 /** Ukuran tunggangan setiap kenderaan rupa baharu, dikira daripada titik yang diukur pada model. */
 import type { RideFit } from "../ride-fit";
+import { SKRIN_BASIKAL } from "./basikal-moden";
 import { DATA, MODEL } from "./kenderaan";
+import { SKRIN_MOTO } from "./moto-elektrik";
 
 /** Kabin: pinggul, tempat duduk dan stereng diukur di dalam cengkerang model, bukan pada model asas. */
 export const KABIN: Record<
@@ -13,14 +15,18 @@ export const KABIN: Record<
   lori: { hip: 1.12, seatZ: 2.15, belt: 1.55, edge: 0.98, wheelY: 1.55, wheelZ: 2.58, kaca: 2.88 },
 };
 
-const DUA: Record<string, { lean: number; stepThrough?: boolean }> = {
-  "gen-2-matic": { lean: -0.1, stepThrough: true },
-  "e-moto-pantas": { lean: -0.1, stepThrough: true },
-  "e-moto-prestasi": { lean: 0.22 },
-  "kapcai-110": { lean: -0.04, stepThrough: true },
-  "motor-150": { lean: 0.1 },
-  "sport-250": { lean: 0.3 },
-  basikal: { lean: -0.08, stepThrough: true },
+/**
+ * `lintas` ialah titik tertinggi buku lali semasa kaki melangkah naik: di hadapan pelana bagi badan rendah,
+ * atau di atas pelana dan di hadapan peti bagi motor bertangki.
+ */
+const DUA: Record<string, Pick<RideFit, "lean" | "stepThrough" | "lintas" | "skrin" | "topi">> = {
+  "gen-2-matic": { lean: -0.1, topi: "terbuka", stepThrough: true, lintas: { y: 0.6, z: 0.12 } },
+  "e-moto-pantas": { lean: -0.1, topi: "terbuka", stepThrough: true, lintas: { y: 0.6, z: 0.12 } },
+  "e-moto-prestasi": { lean: 0.12, lintas: { y: 1, z: -0.3 }, skrin: SKRIN_MOTO },
+  "kapcai-110": { lean: -0.04, topi: "terbuka", stepThrough: true, lintas: { y: 0.73, z: 0.12 } },
+  "motor-150": { lean: 0.1, lintas: { y: 1.02, z: -0.3 } },
+  "sport-250": { lean: 0.3, lintas: { y: 1.02, z: -0.3 } },
+  basikal: { lean: -0.08, topi: "basikal", stepThrough: true, lintas: { y: 0.65, z: 0.13 }, skrin: SKRIN_BASIKAL },
 };
 
 export function ukuranTunggang(id: string): RideFit {

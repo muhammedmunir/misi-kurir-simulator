@@ -34,7 +34,7 @@ export function poseJauh(
   const leftLeg = rantai("hip", "knee", "ankle", 1);
   const rightLeg = rantai("hip", "knee", "ankle", -1);
   w.genggam.fill(0.85);
-  w.topi = true;
+  w.topi = fit.topi ?? "penuh";
   rig.spine.rotateX(THREE.MathUtils.degToRad(14) + (basikal ? 0.2 : 0) + (fit.lean ?? 0));
   rig.spine.rotateZ(tongkat * 0.115);
   rig.head.rotateX(basikal ? -0.26 : -0.16);

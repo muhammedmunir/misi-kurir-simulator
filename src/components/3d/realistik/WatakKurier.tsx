@@ -10,11 +10,11 @@ import { aksi } from "../player/aksi-stesen";
 import { playerMutable } from "../player/state";
 import { pegangTelefon } from "../player/telefon";
 import { surfaceLift } from "../surface-lift";
-import { sediaTopi } from "./barang-watak";
 import { Watak } from "./orang";
 import { useSediaShader } from "./sedia-shader";
 import { SERAH, serah } from "./serah";
 import { terangGudang } from "./terang-gudang";
+import { sediaTopi } from "./topi";
 
 /** Muatkan setiap fail dengan `useGLTF` berasingan: tatasusunan dicache sebagai satu, jadi klip akan dimuat turun berulang. */
 export const failOrang = (nama: string) => `/aset/orang/${nama}.glb`;

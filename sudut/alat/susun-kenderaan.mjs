@@ -969,6 +969,8 @@ async function susunBarang(nama, senarai) {
   console.log(nama.padEnd(16), `${(p.tulis(`${SASAR}${nama}.glb`) / 1024).toFixed(0)} KB`);
 }
 
+/** Badan yang kini dilukis dengan kod (realistik/kenderaan.ts, DILUKIS): ukurannya ditulis tangan dan tidak disentuh. */
+const DILUKIS = ["basikal", "kapcai-110", "e-moto-prestasi"];
 const pilihan = process.argv.slice(2);
 let data = {};
 try {
@@ -976,7 +978,7 @@ try {
 } catch {}
 await Promise.all(
   [...Object.entries(KERETA).map((e) => [...e, false]), ...Object.entries(DUA).map((e) => [...e, true])]
-    .filter(([id]) => !pilihan.length || pilihan.includes(id))
+    .filter(([id]) => !DILUKIS.includes(id) && (!pilihan.length || pilihan.includes(id)))
     .map(async ([id, k, dua]) => {
       data[id] = await susun(id, k, dua);
     }),

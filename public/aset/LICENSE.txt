@@ -6,7 +6,7 @@ orang/                  Watak dan gerakan daripada Microsoft Rocketbox Avatar Li
                         dan tekstur dikecilkan oleh sudut/alat/susun-watak.mjs. Klip lari dan berpeluk tubuh:
                         Quaternius Universal Animation Library 1 dan 2, CC0 1.0, disasarkan semula.
 jalan/                  Mint, model dijana AI, CC0 1.0. Dipecah kepada badan, roda, pintu, kaca dan lampu oleh
-                        sudut/alat/susun-kenderaan.mjs. Roda motor, badan kapcai, kotak dan plat nombor rekaan
+                        sudut/alat/susun-kenderaan.mjs. Roda motor, badan basikal, kapcai dan motor elektrik prestasi, topi basikal dan topi muka terbuka, kotak dan plat nombor rekaan
                         dibina dengan kod untuk projek ini.
 pokok/                  Tekstur kulit dan daun daripada EZ-Tree 1.1.0, Daniel Greenheck, lesen MIT.
 src/components/3d/realistik/vendor/ez-tree.js EZ-Tree 1.1.0, Daniel Greenheck, lesen MIT.

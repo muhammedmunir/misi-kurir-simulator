@@ -49,6 +49,10 @@ export const MODEL: Record<string, NamaModel> = {
   "lori-kargo": "lori",
 };
 export const failJalan = (nama: string) => `/aset/jalan/${nama}.glb`;
+/** Kenderaan yang badannya dilukis dengan kod; model asalnya tidak dimuat turun. */
+export const DILUKIS: ReadonlySet<string> = new Set(["basikal", "kapcai-110", "e-moto-prestasi"]);
+/** Topi keledar sentiasa dimuat, jadi ia mengisi tempat model yang tidak diperlukan. */
+export const failBadan = (nama: string) => failJalan(DILUKIS.has(nama) ? "topi" : nama);
 
 /** GLB menyimpan bucu sebagai integer dengan skala pada nod; permainan memerlukan geometri dalam meter. */
 const dibaca = new WeakMap<THREE.Object3D, Record<string, THREE.BufferGeometry>>();

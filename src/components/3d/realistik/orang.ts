@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { clone as klonKulit } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { buatCawan, buatTelefon, buatTopi, geometriBertopi } from "./barang-watak";
+import { buatCawan, buatTelefon, geometriBertopi } from "./barang-watak";
 import { KunciKaki, type NamaKlip, type TulangWatak, agihPuntiran } from "./gerak";
+import { type JenisTopi, buatTopi } from "./topi";
 
 export type WarnaSeragam = "biru" | "hijau" | "merah";
 const SERAGAM = { biru: 0x235ca1, hijau: 0x116356, merah: 0xb52c38 } satisfies Record<WarnaSeragam, number>;
@@ -224,7 +225,7 @@ export class Watak {
   /** Lengan yang baru melepaskan bungkusan belum boleh turun: penerima belum memegangnya. */
   beku = false;
   /** Ditetapkan oleh pose penunggang motor dan basikal. */
-  topi = false;
+  topi: JenisTopi | false = false;
   /** 0–1: badan membongkok ke peti kenderaan. Ditetapkan setiap bingkai oleh pose parsel. */
   tunduk = 0;
   private bongkok = 0;
@@ -275,6 +276,7 @@ export class Watak {
   private telefon?: THREE.Object3D;
   private cawan?: THREE.Object3D;
   private topiMesh?: THREE.Object3D;
+  private topiKini: JenisTopi | false = false;
   private geometriAsal = new Map<THREE.SkinnedMesh, THREE.BufferGeometry>();
 
   constructor(sumber: THREE.Object3D, gerak: Gerak, pilihan: Pilihan = {}) {
@@ -633,8 +635,7 @@ export class Watak {
         .setFromAxisAngle(X, -0.35 * g)
         .multiply(q1.setFromAxisAngle(Z, -s * 0.5 * g));
     }
-    const pakai = this.topi;
-    if (pakai !== !!this.topiMesh?.visible) this.pakaiTopi(pakai);
+    if (this.topi !== this.topiKini) this.pakaiTopi(this.topi);
   }
 
   private barang(aksi: NamaKlip | null) {
@@ -651,16 +652,15 @@ export class Watak {
     if (this.cawan) this.cawan.visible = (this.berat.get("minum") ?? 0) > 0.3;
   }
 
-  private pakaiTopi(pakai: boolean) {
-    if (pakai && !this.topiMesh) {
-      this.topiMesh = buatTopi();
-      this.tulang.head.add(this.topiMesh);
-    }
-    if (this.topiMesh) this.topiMesh.visible = pakai;
+  private pakaiTopi(pakai: JenisTopi | false) {
+    this.topiKini = pakai;
+    this.topiMesh?.removeFromParent();
+    this.topiMesh = pakai ? buatTopi(pakai) : undefined;
+    if (this.topiMesh) this.tulang.head.add(this.topiMesh);
     for (const m of this.kulit) {
       const asal = this.geometriAsal.get(m) ?? m.geometry;
       this.geometriAsal.set(m, asal);
-      m.geometry = pakai ? geometriBertopi(m, asal) : asal;
+      m.geometry = pakai ? geometriBertopi(m, asal, pakai) : asal;
     }
   }
 

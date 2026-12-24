@@ -4,11 +4,20 @@ import { modelOf } from "@/vehicles/catalog";
 import { speedKmh } from "@/vehicles/motor-physics";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { CanvasTexture, CircleGeometry, type Mesh, MeshBasicMaterial, SRGBColorSpace, Vector3 } from "three";
+import {
+  CanvasTexture,
+  CircleGeometry,
+  type Mesh,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
+  Vector3,
+} from "three";
 import { SAPU, skalaMeter } from "../Meter";
 import { penunggang } from "./player/kamera-penunggang";
 import { playerMutable } from "./player/state";
 import { rideFit, steerPoint } from "./ride-fit";
+import { RIDER_STEER_ANGLE } from "./rider-ik";
 
 const SAIZ = 256;
 const TENGAH = SAIZ / 2;
@@ -54,6 +63,33 @@ function lukis(c: CanvasRenderingContext2D, laju: number, had: number) {
   c.fill();
 }
 
+/** Skrin digital basikal: laju besar, jam dan jalur kelajuan. Kanvas segi empat sama diregang pada muka skrin. */
+function lukisSkrin(c: CanvasRenderingContext2D, laju: number, had: number, jam: string) {
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = "#07090b";
+  c.fillRect(0, 0, SAIZ, SAIZ);
+  // Nisbah skrin 62:92, jadi lukisan dibuat dalam 256 x 380 kemudian dimampatkan.
+  c.setTransform(1, 0, 0, SAIZ / 380, 0, 0);
+  c.textAlign = "left";
+  c.textBaseline = "alphabetic";
+  c.fillStyle = "#c9ced1";
+  c.font = '600 44px "Barlow Semi Condensed", sans-serif';
+  c.fillText(jam, 22, 58);
+  c.textAlign = "center";
+  c.fillStyle = "#fff";
+  c.font = '800 190px "Barlow Condensed", "Barlow Semi Condensed", sans-serif';
+  c.fillText(String(laju), TENGAH, 232);
+  c.fillStyle = "#c9ced1";
+  c.font = '500 42px "Barlow Semi Condensed", sans-serif';
+  c.fillText("km/j", TENGAH, 284);
+  const bilang = 10;
+  const penuh = Math.round(Math.min(1, laju / Math.max(1, had)) * bilang);
+  for (let i = 0; i < bilang; i++) {
+    c.fillStyle = i < penuh ? "#ffc21a" : "#2b3034";
+    c.fillRect(22 + i * 21.4, 318, 17, 36);
+  }
+}
+
 const titik = new Vector3();
 
 export function MeterKenderaan() {
@@ -69,6 +105,7 @@ export function MeterKenderaan() {
       c: kanvas.getContext("2d"),
       peta,
       geometri: new CircleGeometry(1, 40),
+      skrin: new PlaneGeometry(1, 1),
       // Muka bercahaya sendiri, jadi angka terbaca pada waktu malam tanpa lampu tambahan.
       bahan: new MeshBasicMaterial({ map: peta, color: "#d6d6d6" }),
     };
@@ -77,19 +114,28 @@ export function MeterKenderaan() {
     () => () => {
       alat.peta.dispose();
       alat.geometri.dispose();
+      alat.skrin.dispose();
       alat.bahan.dispose();
     },
     [alat],
   );
-  const lalu = useRef({ laju: -1, had: 0, masa: 0 });
+  const lalu = useRef({ laju: -1, had: 0, masa: 0, jam: "" });
 
   useFrame((state) => {
     const m = mesh.current;
     const ukur = rideFit.current;
     if (!m) return;
-    m.visible = penunggang.aktif && !!ukur;
+    // Skrin basikal sentiasa menyala; meter bulat hanya untuk mata penunggang kerana motor sudah ada meternya sendiri.
+    m.visible = !!ukur && (penunggang.aktif || !!ukur.skrin);
     if (!m.visible || !ukur) return;
-    if (ukur.cabin) {
+    const { skrin } = ukur;
+    m.geometry = skrin ? alat.skrin : alat.geometri;
+    if (skrin && ukur.axis) {
+      const steer = playerMutable.onFoot ? 0 : playerMutable.motorSteer;
+      m.position.copy(steerPoint(ukur.axis, steer, titik.set(0, skrin.y, skrin.z)));
+      m.rotation.set(skrin.condong - Math.PI / 2, Math.PI - steer * RIDER_STEER_ANGLE, 0, "YXZ");
+      m.scale.set(skrin.lebar, skrin.tinggi, 1);
+    } else if (ukur.cabin) {
       m.position.set(ukur.cabin.x, ukur.cabin.wheelY + 0.05, ukur.cabin.wheelZ + 0.12);
       m.rotation.set(-0.42, Math.PI, 0, "YXZ");
       m.scale.setScalar(0.074);
@@ -102,14 +148,22 @@ export function MeterKenderaan() {
         ),
       );
       m.rotation.set(-0.85, Math.PI, 0, "YXZ");
-      m.scale.setScalar(ukur.bicycle ? 0.042 : 0.058);
+      m.scale.setScalar(0.058);
     }
     const kini = state.clock.elapsedTime;
     const laju = speedKmh(playerMutable.motor.speed);
     const l = lalu.current;
-    if ((laju === l.laju && had === l.had) || Math.abs(kini - l.masa) < SELANG || !alat.c) return;
-    lalu.current = { laju, had, masa: kini };
-    lukis(alat.c, laju, had);
+    const minit = Math.floor(useGameStateStore.getState().worldMinutes);
+    const jam = skrin
+      ? `${String(Math.floor(minit / 60) % 24).padStart(2, "0")}:${String(minit % 60).padStart(2, "0")}`
+      : "";
+    if ((laju === l.laju && had === l.had && jam === l.jam) || Math.abs(kini - l.masa) < SELANG || !alat.c) return;
+    lalu.current = { laju, had, masa: kini, jam };
+    if (skrin) lukisSkrin(alat.c, laju, had, jam);
+    else {
+      alat.c.setTransform(1, 0, 0, 1, 0, 0);
+      lukis(alat.c, laju, had);
+    }
     alat.peta.needsUpdate = true;
   });
 

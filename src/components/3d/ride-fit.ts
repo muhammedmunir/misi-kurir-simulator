@@ -19,6 +19,12 @@ export interface RideFit {
   lean?: number;
   /** Lantai rata: kaki melintas di antara pelana dan perisai. */
   stepThrough?: boolean;
+  /** Topi keledar yang sesuai; tanpa nilai, topi muka penuh. */
+  topi?: "basikal" | "terbuka" | "penuh";
+  /** Titik tertinggi buku lali semasa kaki melangkah naik. */
+  lintas?: { y: number; z: number };
+  /** Skrin digital segi empat pada hendal, menggantikan meter bulat. */
+  skrin?: { y: number; z: number; condong: number; lebar: number; tinggi: number };
   bicycle?: BicycleSet;
   /** `swing` ialah nisbah bukaan pintu berbanding pintu asas. */
   cabin?: Cabin & { hinge: number; door: number; swing: number };

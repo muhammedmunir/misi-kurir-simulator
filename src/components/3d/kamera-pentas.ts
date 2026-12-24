@@ -56,7 +56,7 @@ function mulaSinematik() {
   window.addEventListener("keydown", langkau);
   window.addEventListener("pointerdown", langkau);
   jangan = () => {
-    delete dataset.sinematik;
+    document.documentElement.removeAttribute("data-sinematik");
     window.removeEventListener("keydown", langkau);
     window.removeEventListener("pointerdown", langkau);
     jangan = null;
