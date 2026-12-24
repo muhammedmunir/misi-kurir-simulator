@@ -72,8 +72,8 @@ const TEMPAT_KOTAK: Record<string, [y: number, z: number]> = {
   basikal: [0.745, -0.625],
   "gen-2-matic": [0.87, -0.7],
   "e-moto-pantas": [0.9, -0.72],
-  "e-moto-prestasi": [0.96, -0.66],
-  "kapcai-110": [0.85, -0.76],
+  "e-moto-prestasi": [0.95, -0.7],
+  "kapcai-110": [0.87, -0.72],
   "motor-150": [0.96, -0.72],
   "sport-250": [0.98, -0.68],
 };
@@ -109,7 +109,7 @@ export function buatKotak(nama: string): THREE.Object3D | null {
         tiub(new THREE.Vector3(x, -0.012, -0.1), new THREE.Vector3(x * 0.9, -0.14, 0.02), 0.008),
       ),
       // Dua tali pengikat ke rak
-      ...[-0.13, 0.13].flatMap((x) => [
+      ...[-0.178, 0.178].flatMap((x) => [
         kotak(0.024, 0.4, 0.006, 0.002).translate(x, 0.2, -0.202),
         kotak(0.024, 0.4, 0.006, 0.002).translate(x, 0.2, 0.202),
       ]),
@@ -228,7 +228,13 @@ export function buatLampuLori(kotakLori: number[]) {
   const z = kotakLori[2] - 0.006;
   g.add(
     new THREE.Mesh(
-      gabung([-1, 1].map((s) => kotak(0.34, 0.12, 0.05, 0.012).translate(s * 0.74, 0.66, z + 0.02))),
+      gabung([
+        ...[-1, 1].map((s) => kotak(0.34, 0.12, 0.05, 0.012).translate(s * 0.74, 0.66, z + 0.02)),
+        // Palang pelindung merentangi casis memegang kedua-dua lampu; dua pendakap menyambungnya ke lantai.
+        kotak(1.84, 0.07, 0.045, 0.012).translate(0, 0.66, z + 0.055),
+        ...[-1, 1].map((s) => kotak(0.05, 0.26, 0.05, 0.008).translate(s * 0.42, 0.76, z + 0.085)),
+        ...[-1, 1].map((s) => kotak(0.04, 0.2, 0.05, 0.008).translate(s * 0.74, 0.76, z + 0.07)),
+      ]),
       hitam,
     ),
     new THREE.Mesh(

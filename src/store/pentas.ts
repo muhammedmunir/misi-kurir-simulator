@@ -50,4 +50,13 @@ export function turunPentas(): void {
 /** Permainan baharu bermula di pentas itu sendiri, jadi kedudukan lama tidak dipulangkan. */
 export function lupakanAsal(): void {
   asal = null;
+  pembukaan = true;
+}
+
+let pembukaan = false;
+/** Benar sekali sahaja bagi setiap permainan baharu: kamera melayang turun dari atas bandar. */
+export function ambilPembukaan(): boolean {
+  const ya = pembukaan;
+  pembukaan = false;
+  return ya;
 }

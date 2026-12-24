@@ -107,7 +107,7 @@ function aloi(reka: Reka, dalam: number, luar: number, lebar: number) {
 }
 
 /** Cakera brek berlubang pada satah tegak. */
-function cakera(luar: number, x: number) {
+export function cakera(luar: number, x: number) {
   const s = new THREE.Shape().absarc(0, 0, luar, 0, Math.PI * 2);
   s.holes.push(new THREE.Path().absarc(0, 0, luar * 0.62, 0, Math.PI * 2, true));
   for (let i = 0; i < 24; i++) {

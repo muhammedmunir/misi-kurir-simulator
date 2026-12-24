@@ -3,8 +3,9 @@
  * mengayun ke belakang kurier; jika kurier berada di tempat lain, ia turun dari atas bandar.
  */
 import { useGameStateStore } from "@/store/gamestate";
-import { type Sudut, TEMPAT_PENTAS, usePentas } from "@/store/pentas";
+import { type Sudut, TEMPAT_PENTAS, ambilPembukaan, usePentas } from "@/store/pentas";
 import { MathUtils, type PerspectiveCamera, Vector3 } from "three";
+import { cameraObstacles, containing, occluders } from "./camera-collision";
 import { RUPA_BAHARU } from "./rupa";
 
 interface Bingkai {
@@ -33,6 +34,8 @@ const TEGAK: Record<Sudut, Bingkai> = {
 
 const AYUN = 1.9;
 const TURUN = 2.4;
+/** Permainan baharu: kamera melayang turun dari atas bandar. Mana-mana kekunci atau ketikan melangkaunya. */
+const SINEMATIK = 4;
 const DEKAT = 6;
 
 const kini: Bingkai = { ...LEBAR.menu };
@@ -42,7 +45,29 @@ const arah = new Vector3();
 let hidup = false;
 let campur = 1;
 let tempoh = AYUN;
+let jangan: (() => void) | null = null;
 let mula: { sudut: number; jejari: number; tinggi: number; pandang: Vector3; fov: number } | null = null;
+
+/** HUD memudar semasa pembukaan (`hud.css`); ia kekal dalam DOM. */
+function mulaSinematik() {
+  const { dataset } = document.documentElement;
+  dataset.sinematik = "";
+  const langkau = () => tamatCampur();
+  window.addEventListener("keydown", langkau);
+  window.addEventListener("pointerdown", langkau);
+  jangan = () => {
+    document.documentElement.removeAttribute("data-sinematik");
+    window.removeEventListener("keydown", langkau);
+    window.removeEventListener("pointerdown", langkau);
+    jangan = null;
+  };
+}
+
+/** Kamera terus berada di tempat permainannya. */
+export function tamatCampur(): void {
+  campur = 1;
+  jangan?.();
+}
 
 const senyap = () =>
   useGameStateStore.getState().settings.reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -56,6 +81,7 @@ function tetapFov(camera: PerspectiveCamera, fov: number) {
 /** Benar apabila menu memegang kamera; `CameraFollow` melangkau susulannya. */
 export function kameraPentas(camera: PerspectiveCamera, masa: number, dt: number): boolean {
   const { aktif, sudut } = usePentas.getState();
+  if (aktif) jangan?.();
   if (!aktif) {
     if (hidup) {
       hidup = false;
@@ -85,6 +111,35 @@ export function kameraPentas(camera: PerspectiveCamera, masa: number, dt: number
   return true;
 }
 
+interface Silinder {
+  sudut: number;
+  jejari: number;
+  tinggi: number;
+}
+const ATAS_BANDAR = { jejari: 95, tinggi: 62 };
+
+/** Pusingan mula (rad) yang membawa kamera turun tanpa menembusi bangunan, dan paling jarang terlindung olehnya. */
+export function arahTerbang(kurier: { x: number; y: number; z: number }, akhir: Silinder, kotak = cameraObstacles()) {
+  let baik = { pusing: 1.2, kos: Number.POSITIVE_INFINITY };
+  for (let i = 0; i < 26; i++) {
+    const pusing = (i % 2 ? -1 : 1) * (0.5 + 0.1 * (i >> 1));
+    let kos = 0;
+    for (let j = 0; j <= 40; j++) {
+      const t = j / 40;
+      const a = akhir.sudut + pusing * (1 - t);
+      const jejari = MathUtils.lerp(ATAS_BANDAR.jejari, akhir.jejari, t);
+      const p = {
+        x: kurier.x + Math.sin(a) * jejari,
+        y: MathUtils.lerp(ATAS_BANDAR.tinggi, akhir.tinggi, t),
+        z: kurier.z + Math.cos(a) * jejari,
+      };
+      kos += containing(p, kotak).length * 50 + occluders(kurier, p, kotak).length;
+    }
+    if (kos < baik.kos) baik = { pusing, kos };
+  }
+  return baik.pusing;
+}
+
 /** Selepas `CameraFollow` meletakkan kamera: campurkan dari bingkai menu dalam koordinat silinder kurier. */
 export function campurPentas(
   camera: PerspectiveCamera,
@@ -102,8 +157,13 @@ export function campurPentas(
   if (!mula) {
     const { x, z } = TEMPAT_PENTAS.pos;
     const jauh = Math.hypot(kurier.x - x, kurier.z - z) > DEKAT;
-    tempoh = jauh ? TURUN : AYUN;
-    if (jauh) mula = { sudut: akhir.sudut - 0.5, jejari: 24, tinggi: 34, pandang: lihat.clone(), fov: 46 };
+    const baharu = ambilPembukaan();
+    tempoh = baharu ? SINEMATIK : jauh ? TURUN : AYUN;
+    if (baharu) {
+      const sudut = akhir.sudut + arahTerbang(kurier, akhir);
+      mula = { sudut, ...ATAS_BANDAR, pandang: lihat.clone(), fov: 40 };
+      mulaSinematik();
+    } else if (jauh) mula = { sudut: akhir.sudut - 0.5, jejari: 24, tinggi: 34, pandang: lihat.clone(), fov: 46 };
     else {
       dari.set(x - Math.sin(kini.sudut) * kini.jejari, kini.tinggi, z - Math.cos(kini.sudut) * kini.jejari);
       mula = { ...keliling(dari), pandang: pandang.clone(), fov: kini.fov };
@@ -123,4 +183,5 @@ export function campurPentas(
   arah.lerpVectors(mula.pandang, lihat, t);
   camera.lookAt(arah);
   tetapFov(camera, MathUtils.lerp(mula.fov, camera.fov, t));
+  if (campur >= 1) jangan?.();
 }

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
-const SAPU = 240;
+/** Sapuan jarum (darjah), sama pada HUD dan pada kenderaan. */
+export const SAPU = 240;
 /** Titik pada dail 200×200; 0° di atas, ikut arah jam. */
 const titik = (sudut: number, r: number) => {
   const a = (sudut * Math.PI) / 180;

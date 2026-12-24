@@ -2,6 +2,27 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.17.0] — 2026-12-25
+
+### Ditambah
+
+- Pandangan penunggang: lihat jalan dari mata kurier semasa memandu. Tukar dengan kekunci V atau butang mata pada skrin. Pilihan diingat oleh peranti.
+- Rupa realistik: meter sebenar pada hendal motor dan papan pemuka kereta, van dan lori semasa pandangan penunggang.
+- Permainan baharu dibuka dengan kamera turun dari atas bandar ke gudang. Ketik skrin atau tekan mana-mana kekunci untuk melangkaunya. Tetapan "Kurangkan pergerakan" mematikannya.
+- Basikal elektrik moden dengan skrin digital: jam, kelajuan dan bar. Motor elektrik prestasi turut mendapat skrin yang sama.
+- Topi keledar mengikut kenderaan: topi berlubang angin untuk basikal, muka terbuka untuk kapcai dan skuter, muka penuh untuk motor besar.
+- Rupa realistik: jalan di hadapan gudang kini ada bunting, daun kering di tepi bebendul dan poster pada tiang lampu.
+
+### Diubah
+
+- Kapcai dan motor elektrik prestasi dibentuk semula. Gambar pembuka, gambar kongsi dan kad kenderaan memakai model baharu.
+
+### Dibaiki
+
+- Kaki tidak lagi melipat seperti patah semasa naik dan turun basikal atau motor.
+- Rambut ekor kuda tidak lagi menembusi topi keledar.
+- Lampu belakang lori tidak lagi terapung, dan tulisan pada belakang peti tidak lagi terlindung tali.
+
 ## [0.16.1] — 2026-12-25
 
 ### Dibaiki

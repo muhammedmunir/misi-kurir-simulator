@@ -78,7 +78,8 @@ interface Helai {
   laju: number;
 }
 
-function buatDaun() {
+/** `bilangan` helai daun kering melengkung; letaknya ditulis oleh pemanggil. */
+export function buatDaun(bilangan = DAUN) {
   const g = new THREE.CircleGeometry(0.5, 8).scale(0.036, 0.075, 1);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, Math.abs(p.getX(i)) * 0.5 - p.getY(i) ** 2 * 5);
@@ -86,10 +87,10 @@ function buatDaun() {
   const mesh = new THREE.InstancedMesh(
     g,
     new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide }),
-    DAUN,
+    bilangan,
   );
   const c = new THREE.Color();
-  for (let i = 0; i < DAUN; i++) mesh.setColorAt(i, c.set(WARNA_DAUN[i % WARNA_DAUN.length]));
+  for (let i = 0; i < bilangan; i++) mesh.setColorAt(i, c.set(WARNA_DAUN[i % WARNA_DAUN.length]));
   mesh.name = "daun-gugur";
   mesh.frustumCulled = false;
   mesh.userData.noCastShadow = true;

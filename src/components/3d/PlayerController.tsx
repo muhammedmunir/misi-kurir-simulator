@@ -16,6 +16,7 @@ import { BoxGeometry, Color, Float32BufferAttribute, type Group, type Object3D }
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Bicycle } from "./Bicycle";
 import { CharacterGLB } from "./CharacterGLB";
+import { MeterKenderaan } from "./MeterKenderaan";
 import { PlayerCar } from "./PlayerCar";
 import { ScooterGLB } from "./ScooterGLB";
 import { trafficCarSize } from "./car-models";
@@ -289,6 +290,7 @@ export function PlayerController() {
               depan={car ? trafficCarSize(playerCarFit(activeId).model).d / 2 : undefined}
             />
           )}
+          {kenderaanBaharu && <MeterKenderaan />}
           {/* Penunggang (postur duduk), disorok bila berjalan kaki. */}
 
           <group ref={riderRef} name="rider" position={riderOffset} visible={false}>

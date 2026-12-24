@@ -14,7 +14,7 @@ import { courierClip } from "../courier-anim";
  */
 import { type Cabin, drivingTargets } from "../driving";
 import { boarding } from "../motor-transition";
-import { rideFit, steerPoint } from "../ride-fit";
+import { type RideFit, rideFit, steerPoint } from "../ride-fit";
 import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "../rider-ik";
 import { RIDER_PEG, SCOOTER_SEAT } from "../scooter-layout";
 import { GROUND_Y } from "./constants";
@@ -64,7 +64,7 @@ function findRiderRig(root: Object3D) {
 }
 
 /** Watak rupa baharu: tapak tangan sebenar, jari dan topi keledar. */
-type Person = { genggam: [number | null, number | null]; topi: boolean };
+type Person = { genggam: [number | null, number | null]; topi: false | NonNullable<RideFit["topi"]> };
 const personOf = (root: Object3D) => root.userData.watak as Person | undefined;
 
 /** Pergelangan diletakkan supaya hendal berada di pangkal jari, bukan di dalam tulang tangan. */
@@ -82,6 +82,9 @@ function gripFit(left: Vector3, right: Vector3, steer: number): void {
   steerPoint(fit.axis, steer, right.set(-fit.grip.x, fit.grip.y, fit.grip.z));
 }
 
+/** Basikal rupa ringan: buku lali melepasi pelana, di hadapan peti. */
+const LINTAS_BASIKAL_ASAS = { y: 1, z: -0.24 };
+const kutubLutut = new Vector3();
 const shoulder = new Vector3();
 const wrist = new Vector3();
 /** Condongkan badan setakat yang perlu supaya kedua-dua tangan sampai dengan siku masih bengkok. */
@@ -229,7 +232,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
   const person = personOf(root);
   if (person) {
     person.genggam.fill(driver ? 0.75 : 0.85);
-    person.topi = !driver;
+    person.topi = !driver && (fit?.topi ?? "penuh");
   }
   const support = realistic && !driver ? 1 - MathUtils.smoothstep(Math.abs(playerMutable.motor.speed), 0.05, 1.25) : 0;
   const solvePose = () => {
@@ -389,6 +392,10 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     // Penunggang menolak dari kaki luar. Pemandu merendah di bawah bingkai sebelum duduk.
     const dip = up ? phase(0, 0.15) - phase(0.24, 0.38) : phase(0.62, 0.81) - phase(0.86, 1);
     const arc = Math.sin(Math.PI * push);
+    // Pinggul menjauh daripada titik lintasan supaya lutut tidak terlipat habis di bawah badan.
+    const lintas = !driver && (fit ? fit.lintas : bicycle && LINTAS_BASIKAL_ASAS);
+    const angkat = lintas ? MathUtils.smoothstep(Math.sin(Math.PI * lead), 0, 0.7) : 0;
+    const undur = through ? -0.27 : 0.13;
     pelvis.x += (seated.x - origin.x) * push;
     pelvis.z += (seated.z - origin.z) * push + advance;
     pelvis.y += (seated.y - pelvis.y) * push;
@@ -403,7 +410,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       rig.head?.rotateX(0.23 * arc);
     } else {
       pelvis.y -= 0.058 * arc + 0.021 * (up ? phase(0, 0.18) - phase(0.35, 0.5) : phase(0.53, 0.68) - phase(0.83, 1));
-      pelvis.z += 0.078 * arc;
+      pelvis.z += lintas ? undur * angkat : 0.078 * arc;
       rig.spine.rotateX(0.44 * Math.sin(Math.PI * lead));
       rig.spine1.rotateZ(-0.22 * arc);
       rig.spine.rotateY(-sign * 0.4 * grip * (1 - push));
@@ -433,15 +440,18 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       }
       if (!driver && !first) {
         const plant = up ? phase(0, 0.2) : 1 - phase(0.82, 1);
-        start.x += 0.16 * plant;
+        start.x += (lintas ? sign * 0.05 : 0.16) * plant;
         start.y += 0.06 * Math.sin(Math.PI * plant);
-        start.z -= 0.045 * plant;
+        start.z += (lintas ? undur * 0.62 : -0.045) * plant;
       }
       const swing = Math.sin(Math.PI * step);
       if (!driver && first) {
         // Lintas hanya setelah kasut melepasi pelana.
         const foot = start.lerp(goal, MathUtils.smoothstep(step, 0.18, 0.82));
-        if (through) {
+        if (lintas) {
+          foot.y = MathUtils.lerp(foot.y, lintas.y, angkat);
+          foot.z = MathUtils.lerp(foot.z, lintas.z, angkat);
+        } else if (through) {
           // Lintasi lantai rata di antara pangkal pelana dan perisai depan.
           const clearance = MathUtils.smoothstep(swing, 0, 0.78);
           foot.y += 0.617 * clearance;
@@ -517,9 +527,16 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
         pole.x += sign * 0.54 * (1 - push);
         pole.z += 1.05 * (1 - push);
       }
-      if (through && !driver && (fit ? !arm && side !== sign : i === 0))
-        pole.x += (fit ? side : 1) * 0.58 * Math.sin(Math.PI * lead);
-      if (i === 0 && !driver && !through) pole.x -= 2.15 * (1 - MathUtils.smoothstep(lead, 0.23, 0.61));
+      if (lintas && !arm) {
+        // Lutut ke hadapan dan ke atas; menjelang duduk ia menghala ke kutub pose menunggang.
+        pole.copy(target).add(kutubLutut.set(side * (through ? 0.1 : 0.4), through ? 0.55 : 0.2, 0.55));
+        pole.lerp(
+          kutubLutut.set(side * (bicycle ? 0.24 : 0.425), 0.68, 0.62),
+          up ? phase(0.66, 1) : 1 - phase(0, 0.34),
+        );
+      }
+      if (!fit && through && !driver && i === 0) pole.x += 0.58 * Math.sin(Math.PI * lead);
+      if (!lintas && i === 0 && !driver && !through) pole.x -= 2.15 * (1 - MathUtils.smoothstep(lead, 0.23, 0.61));
       if (i === 0 && driver) pole.y += 0.7 * Math.sin(Math.PI * (up ? phase(0.46, 0.84) : phase(0.16, 0.54)));
       if (driver && i === 0) pole.z -= 0.28 * dip;
       if (driver && i === 2) pole.x -= 0.53 * (1 - push);

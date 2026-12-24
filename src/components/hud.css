@@ -308,6 +308,12 @@
   font-weight: 600;
   transform: translateX(-50%);
 }
+/* Dari mata penunggang, tengah bawah ialah tempat meter; gesaan duduk di atas butang pandangan. */
+.hud-gesaan[data-penunggang] {
+  bottom: 112px;
+  left: max(18px, env(safe-area-inset-left));
+  transform: none;
+}
 .hud-gesaan[data-mati] {
   padding-left: 16px;
   color: var(--color-text-muted);
@@ -441,6 +447,27 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+.hud-pandangan {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: #fff;
+}
+.hud-pandangan:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.hud-pandangan[aria-pressed="true"] {
+  background: var(--kuning);
+  color: var(--dakwat);
+}
+.hud-pandangan kbd {
+  font: 600 0.75rem / 1 var(--font-display);
 }
 .hud-stamina {
   display: grid;
@@ -1007,6 +1034,27 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     padding: 0;
     background: none;
   }
+  .hud-bottom__status[data-tunggang] {
+    position: relative;
+  }
+  .hud-pandangan {
+    position: absolute;
+    top: 0;
+    right: -34px;
+    min-height: 40px;
+    background: var(--dakwat);
+  }
+  .hud-pandangan:hover:not([aria-pressed="true"]) {
+    background: #3a3f42;
+  }
+  /* Jarum sebenar berada pada hendal atau papan pemuka. */
+  .hud-bottom__status[data-tunggang][data-penunggang] .meter {
+    display: none;
+  }
+  .hud-bottom__status[data-tunggang][data-penunggang] .hud-pandangan {
+    position: static;
+    margin: 0 auto 12px;
+  }
   .hud-bottom__status[data-tunggang] .hud-stamina {
     position: relative;
     width: 132px;
@@ -1014,5 +1062,16 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     padding: 5px 10px;
     border-radius: var(--radius-lg);
     background: var(--dakwat);
+  }
+}
+
+/* Pembukaan permainan baharu: bandar memenuhi skrin, kemudian HUD muncul. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.hud-top, .hud-bottom, .minimap, .nav-hud, .hud-notis, .hud-gesaan, .touch-controls) {
+    transition: opacity 500ms ease-out;
+  }
+  :root[data-sinematik] :is(.hud-top, .hud-bottom, .minimap, .nav-hud, .hud-notis, .hud-gesaan, .touch-controls) {
+    opacity: 0;
+    transition-duration: 0s;
   }
 }

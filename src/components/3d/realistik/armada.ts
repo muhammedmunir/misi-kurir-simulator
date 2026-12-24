@@ -11,6 +11,7 @@ import {
   bahagian,
   bahanAsal,
   bahanKenderaan,
+  failBadan,
   failJalan,
   teksturPlat,
 } from "./kenderaan";
@@ -31,7 +32,7 @@ export const useModelJalan = (nama: NamaModel) => useGLTF(assetUrl(failJalan(nam
 // Tanpa ini setiap model menunggu yang sebelumnya selesai dimuat turun. Kenderaan yang belum dimiliki turut disertakan,
 // supaya membeli, bertukar kenderaan atau bertemu pemain lain tidak memerlukan muat turun lagi.
 for (const nama of new Set([...Object.values(PENGGANTI), ...Object.values(MODEL), "topi"]))
-  useGLTF.preload(assetUrl(failJalan(nama)));
+  useGLTF.preload(assetUrl(failBadan(nama)));
 // Kurier wajib ada sebelum tirai dibuka, tetapi modulnya hanya sampai selepas dunia dibina. Yang lain hanya muncul
 // di alamat, gudang atau taraf tertentu.
 for (const n of ["kurier-l", "kurier-p", "gerak-l", "gerak-p", "dok", "kerja-l", "kerja-p", "doktor-l", "doktor-p"])

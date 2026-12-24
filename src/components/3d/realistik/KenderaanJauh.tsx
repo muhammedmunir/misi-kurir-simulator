@@ -8,7 +8,8 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import WatakKurier from "./WatakKurier";
-import { DATA, MODEL, bahagian, bahanAsal, bahanKenderaan, failJalan, seragamKenderaan } from "./kenderaan";
+import { buatBasikal } from "./basikal-moden";
+import { DATA, MODEL, bahagian, bahanAsal, bahanKenderaan, failBadan, seragamKenderaan } from "./kenderaan";
 import { buangGeometri, buatEngkol, buatKotak, buatPlat } from "./kenderaan-bahagian";
 import { ukuranTunggang } from "./kenderaan-ukuran";
 import type { Watak } from "./orang";
@@ -34,10 +35,12 @@ function bina(id: string, adegan: THREE.Object3D) {
   const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: d.cat });
   const akar = new THREE.Group();
   const plat = buatPlat(d, "MKS 2057", !d.pintu);
-  akar.add(new THREE.Mesh(g.badan, bahan), plat);
+  const kod = nama === "basikal" ? buatBasikal() : null;
+  akar.add(kod ? kod.tetap : new THREE.Mesh(g.badan, bahan), plat);
   const hendal = new THREE.Group();
   hendal.matrixAutoUpdate = false;
-  if (g.stereng) hendal.add(new THREE.Mesh(g.stereng, bahan));
+  if (kod) hendal.add(kod.hendal);
+  else if (g.stereng) hendal.add(new THREE.Mesh(g.stereng, bahan));
   akar.add(hendal);
   const roda = (d.pintu ? ["depan-kiri", "depan-kanan", "belakang-kiri", "belakang-kanan"] : ["depan", "belakang"]).map(
     (n) => {
@@ -55,7 +58,18 @@ function bina(id: string, adegan: THREE.Object3D) {
   if (engkol) akar.add(engkol.akar);
   const kotak = buatKotak(nama);
   if (kotak) akar.add(kotak);
-  return { akar, bahan, s, hendal, roda, engkol, plat, kotak, ukur: ukuranTunggang(id) };
+  return {
+    akar,
+    kod,
+    bahan: [bahan, ...(kod?.bahan ?? [])],
+    s,
+    hendal,
+    roda,
+    engkol,
+    plat,
+    kotak,
+    ukur: ukuranTunggang(id),
+  };
 }
 
 const paksi = new THREE.Vector3();
@@ -73,17 +87,18 @@ export default function KenderaanJauh({
   getOpacity: () => number;
   getSpeed: () => number;
 }) {
-  const model = useGLTF(assetUrl(failJalan(MODEL[ID[kind]]))).scene;
+  const model = useGLTF(assetUrl(failBadan(MODEL[ID[kind]]))).scene;
   const k = useMemo(() => bina(ID[kind], model), [kind, model]);
   useSediaShader(k.akar);
   const motor = useRef<THREE.Group>(null);
   const gerak = useRef({ jarak: 0, engkol: 0, steer: 0, arah: Number.NaN });
   const kurier = useRef<THREE.Object3D | null>(null);
+  const badan = useRef<THREE.Group>(null);
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
   useEffect(
     () => () => {
-      k.bahan.dispose();
-      buangGeometri(k.plat, k.engkol?.akar, k.kotak);
+      for (const b of k.bahan) b.dispose();
+      buangGeometri(k.plat, k.engkol?.akar, k.kotak, k.kod?.tetap, k.kod?.hendal);
     },
     [k],
   );
@@ -99,6 +114,8 @@ export default function KenderaanJauh({
     g.jarak += laju * dt;
     g.engkol = ((g.jarak / GEAR) * Math.PI * 2) % (Math.PI * 2);
     k.s.malam.value = Number(malam);
+    // Watak disediakan berasingan daripada kenderaan; motor tanpa penunggang tidak ditunjukkan sementara menunggu.
+    if (badan.current && k.ukur.seat) badan.current.visible = !!kurier.current?.children[0]?.visible;
     const a = k.ukur.axis;
     if (a) {
       paksi.set(0, a.ya - a.y, a.za - a.z).normalize();
@@ -110,15 +127,20 @@ export default function KenderaanJauh({
     for (const r of k.roda) r.k.rotation.set((g.jarak / r.r) % (Math.PI * 2), r.depan && !a ? -g.steer * 0.45 : 0, 0);
     k.engkol?.putar(g.engkol);
     const legap = getOpacity();
-    k.bahan.opacity = legap;
-    if (k.bahan.transparent !== legap < 1) {
-      k.bahan.transparent = legap < 1;
-      k.bahan.needsUpdate = true;
+    if (k.kod) k.kod.depan.emissiveIntensity = k.s.malam.value * 3;
+    if (k.kod) k.kod.ekor.emissiveIntensity = k.s.malam.value * 0.7;
+    for (const b of k.bahan) {
+      b.opacity = legap;
+      if (b.transparent === legap < 1) continue;
+      b.transparent = legap < 1;
+      b.needsUpdate = true;
     }
   });
   return (
     <group ref={motor}>
-      <primitive object={k.akar} />
+      <group ref={badan}>
+        <primitive object={k.akar} />
+      </group>
       {k.ukur.seat && (
         <WatakKurier
           model="courier"

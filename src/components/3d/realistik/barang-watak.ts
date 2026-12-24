@@ -1,12 +1,29 @@
 import * as THREE from "three";
+import type { JenisTopi } from "./topi";
 
 /** Pusat tempurung kepala relatif kepada tulang `head`. */
 const TENGKORAK = new THREE.Vector3(0, 0.108, 0.004);
-const bertopi = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+const bertopi = new WeakMap<THREE.BufferGeometry, Map<JenisTopi, THREE.BufferGeometry>>();
+/** Rambut di belakang tempurung yang lebih jauh daripada ini ialah ikatan ekor kuda. */
+const EKOR_KUDA = -0.085;
+/** Separuh paksi ruang dalam setiap topi, dari TENGKORAK; rambut yang melebihinya dimampatkan ke situ. */
+const RUANG: Record<JenisTopi, readonly [number, number, number]> = {
+  basikal: [0.098, 0.124, 0.132],
+  terbuka: [0.108, 0.124, 0.134],
+  penuh: [0.088, 0.1, 0.112],
+};
+/** Bibir belakang topi basikal: di atasnya rambut mesti berada di dalam, di bawahnya ia bebas terurai. */
+const BIBIR_BELAKANG = -0.02;
 
 /** Rambut dan topi kain dimampatkan ke dalam topi keledar supaya tidak menembusinya. */
-export function geometriBertopi(m: THREE.SkinnedMesh, asal: THREE.BufferGeometry): THREE.BufferGeometry {
-  const sudah = bertopi.get(asal);
+export function geometriBertopi(
+  m: THREE.SkinnedMesh,
+  asal: THREE.BufferGeometry,
+  jenis: JenisTopi,
+): THREE.BufferGeometry {
+  const semua = bertopi.get(asal) ?? new Map<JenisTopi, THREE.BufferGeometry>();
+  bertopi.set(asal, semua);
+  const sudah = semua.get(jenis);
   if (sudah) return sudah;
   const g = asal.clone();
   const p = g.attributes.position;
@@ -20,27 +37,25 @@ export function geometriBertopi(m: THREE.SkinnedMesh, asal: THREE.BufferGeometry
     for (let k = 0; k < 4; k++) if (skinIndex.getComponent(i, k) === kepala) berat += skinWeight.getComponent(i, k);
     if (berat < 0.5) continue;
     v.fromBufferAttribute(p, i).applyMatrix4(keTulang).sub(TENGKORAK);
+    if (v.z < EKOR_KUDA && v.y < 0.03) {
+      // Ikatan ekor kuda diselit ke bawah bibir topi, kemudian terurai di tengkuk.
+      if (jenis === "basikal") {
+        const bebas = THREE.MathUtils.smoothstep(-v.y, -BIBIR_BELAKANG, 0.1) * 0.06;
+        v.z = Math.max(v.z, -RUANG.basikal[2] - bebas);
+      } else v.z = Math.min(EKOR_KUDA + 0.02, v.z + 0.052);
+      p.setXYZ(i, ...v.add(TENGKORAK).applyMatrix4(kembali).toArray());
+      continue;
+    }
     if (v.y < -0.01) continue;
-    const k = 0.1 / Math.max(Math.hypot(v.x / 0.88, v.y, v.z / 1.12), 1e-3);
+    const [rx, ry, rz] = RUANG[jenis];
+    const k = 1 / Math.max(Math.hypot(v.x / rx, v.y / ry, v.z / rz), 1e-3);
     if (k >= 1) continue;
     v.multiplyScalar(k).add(TENGKORAK).applyMatrix4(kembali);
     p.setXYZ(i, v.x, v.y, v.z);
   }
-  bertopi.set(asal, g);
+  semua.set(jenis, g);
   return g;
 }
-
-let topi: THREE.Object3D | undefined;
-/** Terima model topi keledar yang sudah dimuat; dipanggil sebelum penunggang pertama dibina. */
-export function sediaTopi(adegan: THREE.Object3D) {
-  if (topi) return;
-  topi = adegan.clone();
-  topi.position.set(0, 0.098, 0.012);
-  topi.rotation.x = 0.05;
-}
-
-/** Topi keledar penuh dengan visor gelap; geometri dan bahan dikongsi semua penunggang. */
-export const buatTopi = (): THREE.Object3D => topi?.clone() ?? new THREE.Group();
 
 let telefon: THREE.Mesh | undefined;
 /** Telefon dalam tapak tangan kanan. */
