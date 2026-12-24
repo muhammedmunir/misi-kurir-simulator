@@ -16,6 +16,12 @@ const KABIN = { tunduk: MathUtils.degToRad(8), fov: 64 };
 const FOV_HENDAL = 76;
 /** Hendal duduk pada bahagian ini di bawah tengah skrin (1 = tepi bawah). */
 const ARAS_HENDAL = 0.88;
+const TUNDUK_MAKS = MathUtils.degToRad(26);
+/** Penunggang tegak (basikal) memandang hampir tepat ke bawah pada hendal: mata diturunkan paling banyak sejauh ini. */
+const TURUN_MAKS = 0.34;
+/** Mata sekurang-kurangnya sejauh ini di belakang hendal; penunggang yang berhenti condong ke atasnya. */
+const JARAK_HENDAL = 0.24;
+const UNDUR_MAKS = 0.16;
 const NEAR = 0.06;
 /** Aras mata lebih tinggi daripada pangkal tengkorak. */
 const NAIK_MATA = 0.09;
@@ -55,6 +61,8 @@ let tulang: Object3D | null = null;
 let motor: Object3D | null = null;
 let nearAsal = 0;
 let tundukRehat = 0;
+let turunRehat = 0;
+let undurRehat = 0;
 
 function cariTulang(adegan: Object3D): boolean {
   let akar = tulang;
@@ -68,8 +76,14 @@ function cariTulang(adegan: Object3D): boolean {
   return !!tulang;
 }
 
+/** Visor topi keledar masuk ke dalam gambar apabila motor condong. Lapisan dipakai kerana `visible` ditulis oleh watak. */
+function sorokTopi(sorok: boolean) {
+  tulang?.getObjectByName("topi")?.traverse((o) => (sorok ? o.layers.disable(0) : o.layers.enable(0)));
+}
+
 function henti(kamera: PerspectiveCamera): false {
   if (penunggang.aktif) {
+    sorokTopi(false);
     penunggang.aktif = false;
     kamera.near = nearAsal;
     kamera.updateProjectionMatrix();
@@ -92,28 +106,38 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
 
   cameraOrbit.yaw = MathUtils.clamp(cameraOrbit.yaw, -PANDANG_MAKS, PANDANG_MAKS);
   const yaw = cameraOrbit.yaw;
+  sorokTopi(true);
   const genggam = rideFit.current?.grip;
   const kereta = isCarLike(modelOf(useGameStateStore.getState().activeVehicleId)?.kind);
   // Skrin lebar pada telefon: sudut mendatar dihadkan supaya tepi gambar tidak terherot.
   const tegak = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(54)) / kamera.aspect));
   const fovRehat = Math.min(kereta ? KABIN.fov : FOV_HENDAL, tegak);
   let rehat = KABIN.tunduk;
+  let turun = 0;
+  let undur = 0;
   if (!kereta) {
     // Setiap motor mempunyai hendal dan badan penunggang yang berbeza, jadi sudutnya dikira daripada kedudukan sebenar.
     const [y, z] = genggam ? [genggam.y, genggam.z] : [1, 0.45];
-    const kepadaHendal = Math.atan2(tempat.y + NAIK_MATA - y, Math.max(0.15, z - tempat.z - HADAPAN_MUKA));
-    const sasaran = kepadaHendal - Math.atan(ARAS_HENDAL * Math.tan(MathUtils.degToRad(fovRehat) / 2));
-    rehat = MathUtils.clamp(sasaran, MathUtils.degToRad(10), MathUtils.degToRad(30));
+    const bawah = tempat.y + NAIK_MATA - y;
+    const jarak = z - tempat.z - HADAPAN_MUKA;
+    undur = MathUtils.clamp(JARAK_HENDAL - jarak, 0, UNDUR_MAKS);
+    const depan = Math.max(0.15, jarak + undur);
+    const tepi = Math.atan(ARAS_HENDAL * Math.tan(MathUtils.degToRad(fovRehat) / 2));
+    turun = MathUtils.clamp(bawah - depan * Math.tan(TUNDUK_MAKS + tepi), 0, TURUN_MAKS);
+    rehat = MathUtils.clamp(Math.atan2(bawah - turun, depan) - tepi, MathUtils.degToRad(10), TUNDUK_MAKS);
   }
-  tundukRehat = baharu ? rehat : tundukRehat + (rehat - tundukRehat) * (1 - Math.exp(-3 * dt));
+  const lembut = baharu ? 1 : 1 - Math.exp(-3 * dt);
+  tundukRehat += (rehat - tundukRehat) * lembut;
+  turunRehat += (turun - turunRehat) * lembut;
+  undurRehat += (undur - undurRehat) * lembut;
   const tunduk = MathUtils.clamp(tundukRehat + cameraOrbit.pitch, -0.45, 1);
   arah.set(Math.sin(yaw) * Math.cos(tunduk), -Math.sin(tunduk), Math.cos(yaw) * Math.cos(tunduk));
 
   m.updateWorldMatrix(true, false);
   mata.copy(tempat);
   mata.x += Math.sin(yaw) * HADAPAN_MUKA;
-  mata.z += Math.cos(yaw) * HADAPAN_MUKA;
-  mata.y += NAIK_MATA;
+  mata.z += Math.cos(yaw) * HADAPAN_MUKA - undurRehat;
+  mata.y += NAIK_MATA - turunRehat;
   m.localToWorld(mata);
   const tenang = useGameStateStore.getState().settings.reducedMotion;
   if (!tenang) mata.y += Math.min(0.006, Math.max(0, laju - 6) * 0.0006) * Math.sin(performance.now() * 0.023);

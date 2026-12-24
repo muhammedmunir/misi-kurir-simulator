@@ -1,10 +1,11 @@
 import { Bone, Group, PerspectiveCamera, Scene, Vector3 } from "three";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { cameraOrbit, resetCameraOrbit } from "../camera-orbit";
+import { rideFit } from "../ride-fit";
 import { kameraPenunggang, penunggang, tukarPandangan, usePandanganPenunggang } from "./kamera-penunggang";
 import { playerMutable } from "./state";
 
-const adegan = () => {
+const adegan = (z = -0.1) => {
   const scene = new Scene();
   const motor = new Group();
   motor.name = "motor";
@@ -13,7 +14,7 @@ const adegan = () => {
   rider.name = "rider";
   const kepala = new Bone();
   kepala.name = "Bip01_Head";
-  kepala.position.set(0, 1.5, -0.1);
+  kepala.position.set(0, 1.6, z);
   scene.add(motor.add(rider.add(kepala)));
   scene.updateMatrixWorld(true);
   return scene;
@@ -37,7 +38,7 @@ it("kamera berada di hadapan muka penunggang dan memandang ke hadapan kenderaan"
   const kamera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
   expect(kameraPenunggang(kamera, adegan(), 0, 0.016)).toBe(true);
   expect(kamera.position.z).toBeGreaterThan(5);
-  expect(kamera.position.y).toBeGreaterThan(1.5);
+  expect(kamera.position.y).toBeGreaterThan(1.6);
   const arah = kamera.getWorldDirection(new Vector3());
   expect(arah.z).toBeGreaterThan(0.8);
   expect(arah.y).toBeLessThan(0);
@@ -65,4 +66,19 @@ it("pilihan pandangan diingat oleh peranti", () => {
   expect(localStorage.getItem("mks.pandangan.v1")).toBe("susulan");
   tukarPandangan();
   expect(localStorage.getItem("mks.pandangan.v1")).toBe("penunggang");
+});
+
+it.each([-0.1, 0.05])("hendal basikal kekal dalam gambar bersama jalan di hadapan (kepala z = %s)", (z) => {
+  const asal = rideFit.current;
+  rideFit.current = { grip: { x: 0.27, y: 1.078, z: 0.23 } } as typeof asal;
+  const kamera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
+  kameraPenunggang(kamera, adegan(z), 0, 0.016);
+  rideFit.current = asal;
+  kamera.updateMatrixWorld(true);
+  const hendal = new Vector3(10, 1.078, 5.23).project(kamera);
+  expect(hendal.y).toBeGreaterThan(-0.97);
+  expect(hendal.y).toBeLessThan(-0.4);
+  const jalan = new Vector3(10, 0, 45).project(kamera);
+  expect(jalan.y).toBeGreaterThan(0);
+  expect(jalan.y).toBeLessThan(0.95);
 });

@@ -87,8 +87,7 @@ export function MeterKenderaan() {
     const m = mesh.current;
     const ukur = rideFit.current;
     if (!m) return;
-    // Hendal basikal berada di luar pandangan; meter HUD kekal untuknya.
-    m.visible = penunggang.aktif && !!ukur && !ukur.bicycle;
+    m.visible = penunggang.aktif && !!ukur;
     if (!m.visible || !ukur) return;
     if (ukur.cabin) {
       m.position.set(ukur.cabin.x, ukur.cabin.wheelY + 0.05, ukur.cabin.wheelZ + 0.12);
@@ -103,7 +102,7 @@ export function MeterKenderaan() {
         ),
       );
       m.rotation.set(-0.85, Math.PI, 0, "YXZ");
-      m.scale.setScalar(0.058);
+      m.scale.setScalar(ukur.bicycle ? 0.042 : 0.058);
     }
     const kini = state.clock.elapsedTime;
     const laju = speedKmh(playerMutable.motor.speed);

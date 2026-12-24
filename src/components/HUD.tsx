@@ -25,7 +25,7 @@ import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { ButangBonus, Tutorial } from "@/tutorial/Tutorial";
 import { Scene } from "@/types/scene";
-import { STARTER_VEHICLE_ID, isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
+import { isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
 import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
@@ -157,7 +157,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
         <div
           className="hud-bottom__status"
           data-tunggang={!isOnFoot || undefined}
-          data-penunggang={(dariMata && RUPA_BAHARU && vehicle?.id !== STARTER_VEHICLE_ID) || undefined}
+          data-penunggang={(dariMata && RUPA_BAHARU) || undefined}
         >
           <p className="hud-bottom__mode">
             {isOnFoot
