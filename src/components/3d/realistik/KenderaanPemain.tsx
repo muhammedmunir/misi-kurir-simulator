@@ -211,13 +211,14 @@ export default function KenderaanPemain({ id }: { id: string }) {
     );
     s.malam.value = Number(memandu && malam);
     if (k.ekor) k.ekor.bahan.emissiveIntensity = s.malam.value * 0.7 + s.brek.value * 2.6;
-    lampuDepan.intensity = s.malam.value * (ukur.cabin ? 150 : 90);
+    lampuDepan.intensity = s.malam.value * (ukur.cabin ? 620 : 380);
+    // Punca diangkat melebihi kanta: dari aras kanta, cahaya mengiringi jalan dan hampir tidak menerangi aspal.
     if (s.malam.value) {
-      const { y, z } = d.lampu.depan;
+      const { z } = d.lampu.depan;
       lampuDepan.angle = ukur.cabin ? 0.5 : 0.36;
       k.akar.updateWorldMatrix(true, false);
-      k.akar.localToWorld(lampuDepan.position.set(0, y, z + 0.12));
-      k.akar.localToWorld(lampuDepan.target.position.set(0, 0, z + 9));
+      k.akar.localToWorld(lampuDepan.position.set(0, 1.7, z + 0.12));
+      k.akar.localToWorld(lampuDepan.target.position.set(0, 0, z + 13));
     }
 
     gantungan.kemas(Math.min(dt, 0.05), motor.speed, memandu ? p.motorSteer : 0);

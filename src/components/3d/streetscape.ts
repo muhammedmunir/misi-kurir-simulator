@@ -312,7 +312,9 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
       s.fragmentShader = `varying float lit;\n${s.fragmentShader}`.replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
-   totalEmissiveRadiance+=diffuseColor.rgb*4.*lit;
+   // Warna tepu pada keamatan sederhana: ACES memutihkan lampu yang terlalu terang.
+   vec3 kanta=diffuseColor.rgb/max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b));
+   totalEmissiveRadiance+=kanta*sqrt(kanta)*.6*lit;
    diffuseColor.rgb*=.32+.68*lit;`,
       );
     };
