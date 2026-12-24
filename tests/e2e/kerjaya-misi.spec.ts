@@ -4,16 +4,19 @@ import type { Player } from "../../src/types/game";
 
 test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, isMobile }, info) => {
   test.setTimeout(120_000);
-  await page.addInitScript(() => { Math.random = () => 0.1; });
+  await page.addInitScript(() => {
+    Math.random = () => 0.1;
+  });
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   const state = () => page.evaluate(() => window.__mks?.state());
-  const read = () => page.evaluate(() => {
-    const { player, career } = window.__mks!.store!.getState() as { player: Player; career: Career };
-    return { player, career };
-  });
+  const read = () =>
+    page.evaluate(() => {
+      const { player, career } = window.__mks!.store!.getState() as { player: Player; career: Career };
+      return { player, career };
+    });
   await expect
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
     .toBeGreaterThan(0);
@@ -29,7 +32,8 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     else await page.keyboard.press("KeyE");
   };
   const shot = async (name: string) => {
-    if (process.env.CAPTURE_034 === "1") await page.screenshot({ path: `.playwright-mcp/plan-034/${name}-${info.project.name}.png` });
+    if (process.env.CAPTURE_034 === "1")
+      await page.screenshot({ path: `.playwright-mcp/plan-034/${name}-${info.project.name}.png` });
   };
   // 041b E: parkAt mengekalkan heading motor (0 sejak a85a94f), jadi pemain
   // berdiri menghadap +Z: KeyW/joystick atas membawa ke motor (+Z),
@@ -95,16 +99,15 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   const banknote = cod <= 20 ? 20 : cod <= 50 ? 50 : 100;
   await press(`Baki ${(banknote - cod).toFixed(2)}`);
   await expect(handover.getByText(/^COD diterima:/)).toBeVisible();
+  // Notis bermula apabila COD dikutip dan hilang selepas 5.5 s, jadi ia disemak sebelum serahan.
+  await expect(page.getByRole("status").filter({ hasText: /Misi selesai: Kutip bayaran COD/ })).toBeVisible();
+  await shot("notis-misi");
   await press("Serahkan parsel");
-  await expect
-    .poll(async () => (await state())?.cargo.map((p) => p.status))
-    .toEqual(["delivered", "delivered"]);
+  await expect.poll(async () => (await state())?.cargo.map((p) => p.status)).toEqual(["delivered", "delivered"]);
   const { player, career } = await read();
   // Ganjaran setiap parsel (4.73) dan bonus misi (8) sama seperti dua serahan berasingan.
   expect(player.money).toBeCloseTo(before + 4.73 * 2 + 8, 2);
   expect(career.missions.find((m) => m.kind === "delivered")?.progress).toBe(2);
-  await expect(page.getByRole("status").filter({ hasText: /Misi selesai: Kutip bayaran COD/ })).toBeVisible();
-  await shot("notis-misi");
   const completed = await read();
   await page.getByRole("button", { name: "Profil kurier" }).click();
   await expect(page.getByText("Siap · 2/2", { exact: true })).toBeVisible();
@@ -117,11 +120,12 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await shot("ringkasan-manifest");
   await test.step("Simpanan manual kelihatan serentak dengan notis serahan", async () => {
     const saveModule = "/src/save/backend.ts";
-    const savedAt = () => page.evaluate(async (path) => {
-      const { saveBackends } = await import(path) as typeof import("../../src/save/backend");
-      const record = await saveBackends.current.read() as { savedAt: number } | null;
-      return record?.savedAt ?? 0;
-    }, saveModule);
+    const savedAt = () =>
+      page.evaluate(async (path) => {
+        const { saveBackends } = (await import(path)) as typeof import("../../src/save/backend");
+        const record = (await saveBackends.current.read()) as { savedAt: number } | null;
+        return record?.savedAt ?? 0;
+      }, saveModule);
     // Bacaan IndexedDB menunggu tulisan autosimpan sedia ada selesai.
     const autosavedAt = await savedAt();
     expect(autosavedAt).toBeGreaterThan(0);
@@ -157,7 +161,9 @@ test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 }).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
+    .toBeGreaterThan(0);
   await page.evaluate(() => {
     window.__mks!.prepareScooterRide();
     window.__mks!.goTo("zone-pickup-1");
@@ -166,13 +172,17 @@ test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page
   const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
   const header = panel.locator(".wh-panel__head");
   const top = (await header.boundingBox())!.y;
-  await panel.evaluate((el) => { el.scrollTop = 120; });
+  await panel.evaluate((el) => {
+    el.scrollTop = 120;
+  });
   expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect((await header.boundingBox())!.y).toBeCloseTo(top, 0);
-  expect(await header.evaluate((el) => {
-    const title = el.querySelector(".wh-panel__title")!.getBoundingClientRect();
-    return el.contains(document.elementFromPoint(title.x + title.width / 2, title.y + title.height / 2));
-  })).toBe(true);
+  expect(
+    await header.evaluate((el) => {
+      const title = el.querySelector(".wh-panel__title")!.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(title.x + title.width / 2, title.y + title.height / 2));
+    }),
+  ).toBe(true);
   if (process.env.CAPTURE_034 === "1") {
     await page.screenshot({ path: ".playwright-mcp/plan-034/gudang-360-selepas.png" });
   }

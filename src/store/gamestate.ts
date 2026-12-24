@@ -329,7 +329,13 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       career: { ...s.career, langganan: k.langganan },
       ...(k.naik && {
         missionNotice: {
-          text: `${namaPenerima(zoneId)}: ${k.naik.nama}. Tip ${formatRinggit(k.naik.tip)} setiap kunjungan`,
+          // Ganjaran misi daripada serahan yang sama masih dipaparkan: tambah, jangan gantikan.
+          text: [
+            s.missionNotice?.text,
+            `${namaPenerima(zoneId)}: ${k.naik.nama}. Tip ${formatRinggit(k.naik.tip)} setiap kunjungan`,
+          ]
+            .filter(Boolean)
+            .join(" · "),
         },
       }),
     }));
