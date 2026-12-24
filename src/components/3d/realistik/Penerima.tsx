@@ -2,6 +2,7 @@ import { type Reaction, type Spot, useReceivers } from "@/delivery/Receiver";
 import { isBulk } from "@/delivery/bulk";
 import { carryKind, inHand } from "@/delivery/carry";
 import { receiverOutfit } from "@/delivery/receiver-look";
+import { buatWang, isiWang } from "@/delivery/wang-kertas";
 import { assetUrl } from "@/lib/asset-url";
 import { useDeliveryStore } from "@/store/delivery";
 import { type PremiseKind, jantinaPenerima, premiseOf } from "@/world/premises";
@@ -49,8 +50,6 @@ const q = new THREE.Quaternion();
 const qi = new THREE.Quaternion();
 const tapak = new THREE.Quaternion();
 const PUSING = new THREE.Quaternion(0, 1, 0, 0);
-const wang = new THREE.BoxGeometry(0.155, 0.003, 0.069).translate(0, -0.105, 0.03);
-const bahanWang = new THREE.MeshStandardMaterial({ color: 0x5b8f6a, roughness: 0.8 });
 
 interface Prop {
   spot: Spot;
@@ -77,7 +76,8 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
   const w = useMemo(() => new Watak(orang.scene, gerak, { lutsinar: true }), [orang, gerak]);
   useSediaShader(w.akar);
   const wangRef = useMemo(() => {
-    const m = new THREE.Mesh(wang, bahanWang);
+    const m = buatWang();
+    m.position.set(0, -0.105, 0.03);
     m.visible = false;
     w.tulang["wrist-1"].add(m);
     return m;
@@ -271,6 +271,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
       kanan = true;
     }
     wangRef.visible = cash && jumpa;
+    if (wangRef.visible) isiWang(wangRef);
     w.siapkanTangan(memegang, kanan);
     w.kelegapan(k.tampak);
     if (kotak.current && !k.punya) kotak.current.visible = false;

@@ -19,6 +19,7 @@ import { campurPentas, kameraPentas } from "./kamera-pentas";
 import { playerCarFit } from "./player-car-fit";
 import { hentiFoto, kameraFoto } from "./player/foto-bukti";
 import { kameraBengkel } from "./player/kamera-bengkel";
+import { hentiWang, kameraWang } from "./player/kamera-wang";
 import { playerMutable } from "./player/state";
 import { kameraTelefon, pulihKameraTelefon } from "./player/telefon";
 import { RUPA_BAHARU } from "./rupa";
@@ -244,11 +245,13 @@ export function CameraFollow() {
         state.camera.fov = shotFov;
         state.camera.updateProjectionMatrix();
       }
+      if (session.handover) kameraWang(lens, state.scene, lockKey, dt);
       kameraFoto(lens, state.gl.domElement, penerima.current.set(receiverX, shotLantai, receiverZ), dt);
       return;
     }
     handoverLock.current = null;
     hentiFoto();
+    hentiWang();
 
     // Selepas tidur, muat simpanan atau masuk bilik: potong terus ke belakang pemain, bukan terbang merentas bandar.
     if (Math.hypot(camPos.current.x - target.x, camPos.current.z - target.z) > LOMPAT)
