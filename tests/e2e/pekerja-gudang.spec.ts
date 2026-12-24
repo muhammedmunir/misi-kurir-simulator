@@ -38,7 +38,8 @@ test("gudang tahap 1: pekerja memuat kereta di petak, dan kurier menunggu sehing
   const imbas = panel.getByRole("button", { name: "Imbas", exact: true }).first();
   if (await imbas.isVisible()) await imbas.click();
   await panel.getByRole("button", { name: "Muat", exact: true }).first().click();
-  await expect(panel.getByText(/pekerja akan memasukkan barang ini ke dalam kereta/)).toBeVisible();
+  // Telefon melintang menyembunyikan nota panel supaya lebih banyak parsel kelihatan.
+  if (!isMobile) await expect(panel.getByText(/pekerja akan memasukkan barang ini ke dalam kereta/)).toBeVisible();
   await panel.getByRole("button", { name: /^Bertolak \(1 parsel\)/ }).click();
   await expect(panel).toHaveCount(0);
 
