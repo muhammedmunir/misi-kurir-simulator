@@ -21,6 +21,31 @@
   border-radius: var(--radius-lg);
   background: var(--hud-bg);
 }
+/* Seluruh kad membuka profil; lencana orang di kiri menandakan kad boleh ditekan. */
+.hud-top__status[data-profil] {
+  position: relative;
+  padding-left: 58px;
+}
+.hud-top__profil {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  border-radius: inherit;
+  pointer-events: auto;
+}
+.hud-top__profil svg {
+  box-sizing: border-box;
+  width: 38px;
+  height: 38px;
+  padding: 8px;
+  border-radius: var(--radius-md);
+  background: #3a3f42;
+}
+.hud-top__profil:enabled:hover svg {
+  background: var(--color-brand);
+}
 .hud-top__balance {
   display: flex;
   flex-wrap: wrap;
@@ -167,15 +192,38 @@
   z-index: 1001;
   width: 164px;
   height: 164px;
-  overflow: hidden;
+  pointer-events: none;
+}
+.minimap__butang {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
   border: 3px solid var(--color-bg);
   border-radius: 50%;
-  pointer-events: none;
+  pointer-events: auto;
+}
+.minimap__butang:hover {
+  border-color: #fff;
 }
 .minimap__canvas {
   display: block;
   width: 100%;
   height: 100%;
+}
+.minimap__tanda {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 7px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+}
+.minimap__tanda kbd {
+  font: 600 0.75rem / 1 var(--font-display);
 }
 
 .hud-syif {
@@ -392,28 +440,22 @@
   white-space: nowrap;
 }
 
-.meter {
-  position: relative;
-  width: 168px;
-  border: 3px solid #4a4a4a;
-  border-radius: 50%;
-  background: rgba(21, 21, 21, 0.94);
-}
 .meter svg {
   display: block;
   width: 100%;
 }
 .meter path {
-  stroke: #9a9a9a;
-  stroke-width: 1.5;
-}
-.meter .meter__kasar {
+  fill: none;
   stroke: #fff;
-  stroke-width: 3.5;
+  stroke-width: 4;
+}
+.meter .meter__lengkung {
+  stroke: #6d7376;
+  stroke-width: 2;
 }
 .meter text {
   fill: #fff;
-  font: 600 17px / 1 var(--font-display);
+  font: 600 20px / 1 var(--font-display);
   dominant-baseline: central;
   text-anchor: middle;
 }
@@ -424,22 +466,25 @@
   transition: transform 120ms linear;
 }
 .meter circle {
-  fill: #4a4a4a;
+  fill: #6d7376;
+}
+.meter__jalur {
+  display: block;
+  height: 12px;
+  background: linear-gradient(90deg, var(--kuning) calc(var(--isi) * 10%), #43494c 0);
+  mask: repeating-linear-gradient(90deg, #000 0 calc(10% - 3px), transparent 0 10%);
 }
 .meter p {
-  position: absolute;
-  inset: auto 0 10%;
   color: var(--color-text-muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   line-height: 1;
-  text-align: center;
 }
 .meter b {
-  display: block;
+  margin-right: 3px;
   color: #fff;
-  font: 800 2.125rem / 0.95 var(--font-cetak);
+  font: 800 2.25rem / 1 var(--font-cetak);
 }
-/* Semasa menunggang, dail menggantikan kad; tahap tenaga duduk pada plat di bawahnya. */
+/* Semasa menunggang, meter sudah menunjukkan keadaan; ayat mod hanya untuk pembaca skrin. */
 .hud-bottom__status[data-tunggang] .hud-bottom__mode {
   position: absolute;
   width: 1px;
@@ -759,22 +804,10 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
   background: var(--color-primary);
 }
 
-/* Papan arah berhenti sebelum bar atas; butang bonus menjadi ikon sahaja sehingga skrin cukup lebar. */
+/* Papan arah berhenti sebelum kad di kiri dan butang di kanan. */
 @media (min-width: 1100px) {
   .nav-hud {
-    max-width: min(460px, calc(100vw - 800px));
-  }
-  body:has(.hud-bonus) .nav-hud {
-    max-width: min(460px, calc(100vw - 890px));
-  }
-}
-@media (max-width: 1499px) {
-  .hud-top__actions .hud-bonus span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    max-width: min(460px, calc(100vw - 600px));
   }
 }
 
@@ -818,6 +851,17 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     padding: 6px 9px;
     gap: 3px;
   }
+  .hud-top__status[data-profil] {
+    padding-left: 45px;
+  }
+  .hud-top__profil {
+    padding-left: 6px;
+  }
+  .hud-top__profil svg {
+    width: 32px;
+    height: 32px;
+    padding: 7px;
+  }
   .hud-top__balance {
     gap: 0 8px;
     font-size: 1.0625rem;
@@ -859,7 +903,17 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     right: max(8px, env(safe-area-inset-right));
     width: 84px;
     height: 84px;
+  }
+  .minimap__butang {
     border-width: 2px;
+  }
+  .minimap__tanda {
+    right: -4px;
+    bottom: -4px;
+    padding: 4px;
+  }
+  .minimap__tanda kbd {
+    display: none;
   }
   .nav-hud {
     gap: 8px;
@@ -928,19 +982,10 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
   .hud-stamina meter {
     width: 56px;
   }
-  .meter {
-    width: auto;
-    border: 0;
-    background: none;
-  }
-  .meter svg {
+  .meter :is(svg, .meter__jalur) {
     display: none;
   }
-  .meter p {
-    position: static;
-  }
   .meter b {
-    display: inline;
     font-size: 1.625rem;
   }
   .peta {
@@ -1008,10 +1053,6 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     border-top: 0;
     border-left: 1px solid var(--garis);
   }
-  /* Bar atas bertambah satu butang selagi bonus harian menunggu. */
-  body:has(.hud-bonus) .nav-hud {
-    max-width: min(320px, calc(100vw - 498px));
-  }
   .peta__sisi header {
     padding-block: 0;
   }
@@ -1030,38 +1071,27 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
   }
 }
 @media (min-width: 960px) and (min-height: 501px) {
+  /* Laju di kiri, butang pandangan di kanannya, tenaga di bawah: satu plat, bukan dail terapung. */
   .hud-bottom__status[data-tunggang] {
-    padding: 0;
-    background: none;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 6px 4px;
+    width: 178px;
+    padding: 12px 14px;
   }
-  .hud-bottom__status[data-tunggang] {
-    position: relative;
+  .hud-bottom__status[data-tunggang] .meter {
+    display: contents;
   }
-  .hud-pandangan {
-    position: absolute;
-    top: 0;
-    right: -34px;
-    min-height: 40px;
-    background: var(--dakwat);
-  }
-  .hud-pandangan:hover:not([aria-pressed="true"]) {
-    background: #3a3f42;
+  .hud-bottom__status[data-tunggang] :is(.meter svg, .meter__jalur, .hud-stamina) {
+    grid-column: 1 / -1;
   }
   /* Jarum sebenar berada pada hendal atau papan pemuka. */
+  .hud-bottom__status[data-tunggang][data-penunggang] {
+    width: auto;
+  }
   .hud-bottom__status[data-tunggang][data-penunggang] .meter {
     display: none;
-  }
-  .hud-bottom__status[data-tunggang][data-penunggang] .hud-pandangan {
-    position: static;
-    margin: 0 auto 12px;
-  }
-  .hud-bottom__status[data-tunggang] .hud-stamina {
-    position: relative;
-    width: 132px;
-    margin: -8px auto 0;
-    padding: 5px 10px;
-    border-radius: var(--radius-lg);
-    background: var(--dakwat);
   }
 }
 

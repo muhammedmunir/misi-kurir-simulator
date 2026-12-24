@@ -35,6 +35,8 @@ test("minimap tidak menutup butang", async ({ page, isMobile }) => {
   for (let i = 0; i < n; i++) {
     const b = buttons.nth(i);
     if (!(await b.isVisible())) continue;
+    // Peta mini itu sendiri ialah butang peta penuh.
+    if (await b.evaluate((el) => !!el.closest(".minimap"))) continue;
     const r = await b.boundingBox();
     if (!r) continue;
     const overlap = m.x < r.x + r.width && m.x + m.width > r.x && m.y < r.y + r.height && m.y + m.height > r.y;

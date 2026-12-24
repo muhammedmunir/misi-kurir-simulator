@@ -136,7 +136,7 @@ for (const [lebar, tinggi] of [[568, 320], [640, 360], [863, 360]] as const) {
     }
     await ringkasan.getByRole("button", { name: "Jalan-jalan" }).tap();
     await expect(ringkasan).toBeHidden();
-    await expect(page.locator(".hud-syif")).toBeVisible();
+    await expect(page.locator(".hud-bottom__kira")).toHaveText("Gudang buka 8 pagi");
     await expect(page.locator(".nav-hud")).toContainText("Bilik sewa");
     const tindih = await page.evaluate(() => {
       const kotak = [".hud-top__status", ".nav-hud", ".minimap"].map(

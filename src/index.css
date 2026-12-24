@@ -1511,6 +1511,10 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
 .career h3:first-child {
   margin-top: 6px;
 }
+.career-butang {
+  display: flex;
+  gap: 8px;
+}
 .career-body {
   overflow: auto;
   display: grid;

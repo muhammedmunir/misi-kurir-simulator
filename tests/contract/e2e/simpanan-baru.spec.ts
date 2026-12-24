@@ -70,7 +70,7 @@ async function aliWithSave(page: Page, isMobile: boolean) {
   await world(page);
   await page.evaluate(() => (window as Any).__mks.prepareCarry(1));
   await addMoney(page, 77);
-  await page.getByRole("button", { name: /Simpan/ }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await expect.poll(() => saved(page)).toMatchObject({ name: "Ali", cargo: 1 });
 }
 
@@ -131,12 +131,11 @@ test("Ganti dan mula: kurier baharu tanpa wang atau parsel lama, termasuk dari p
   isMobile,
 }) => {
   await aliWithSave(page, isMobile);
-  await page.getByRole("button", { name: /Menu/ }).first().click();
   await fill(page, "Budi");
   await dialog(page).getByRole("button", { name: "Ganti dan mula" }).click();
   await world(page);
   expect(await memory(page)).toEqual({ name: "Budi", money: 500, cargo: 0 });
-  await page.getByRole("button", { name: /Simpan/ }).click();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await expect.poll(() => saved(page)).toEqual({ name: "Budi", money: 500, cargo: 0 });
 });
 

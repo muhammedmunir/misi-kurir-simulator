@@ -17,8 +17,9 @@ test("lori aktif, palet dan kedudukan di dok kekal selepas muat semula", async (
   expect(before.cargo).toHaveLength(3);
   expect(before.cargo.every((p) => p.pallet && p.target === FACTORY && p.status === "out_for_delivery")).toBe(true);
   await page.evaluate(() => window.__mks?.hentiAutosave());
-  await page.getByRole("button", { name: "Simpan", exact: true }).click();
-  await expect(page.getByText("Tersimpan", { exact: true })).toBeVisible();
+  // Menu menyimpan dahulu, kemudian keluar.
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Teruskan/ })).toBeVisible({ timeout: 30_000 });
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Teruskan/ }).click();
 

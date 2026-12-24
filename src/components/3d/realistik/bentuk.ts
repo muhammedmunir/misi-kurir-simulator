@@ -87,6 +87,45 @@ export function helaian(f: (u: number, v: number) => THREE.Vector3, tebal: numbe
   return g;
 }
 
+/** Garis tepi panel dalam ruang; titik pertama di hadapan. */
+export const garis = (titik: [x: number, y: number, z: number][]) =>
+  new THREE.CatmullRomCurve3(
+    titik.map((t) => new THREE.Vector3(...t)),
+    false,
+    "centripetal",
+  );
+
+/**
+ * Titik pada panel di antara dua garis tepi. Panel berasingan yang berkongsi satu garis bertemu pada lipatan yang tajam.
+ * `kembung` menolak tengah panel ke luar (m).
+ */
+export const antara =
+  (a: THREE.Curve<THREE.Vector3>, b: THREE.Curve<THREE.Vector3>, kembung = 0) =>
+  (u: number, v: number) => {
+    const p = a.getPoint(u).lerp(b.getPoint(u), v);
+    p.x += kembung * Math.sin(Math.PI * v);
+    return p;
+  };
+
+/**
+ * Panel plastik: permukaan `f` ialah muka luarnya, dan ketebalan menuju ke dalam. Muka luar, muka dalam dan bibirnya
+ * tidak berkongsi arah cahaya, jadi lipatan di antara dua panel kekal tajam tanpa garis gelap.
+ * `balik` bagi panel yang garisnya disusun ke arah bertentangan (du × dv menghala ke dalam).
+ */
+export function panel(f: (u: number, v: number) => THREE.Vector3, balik = false, nu = 30, nv = 8, tebal = 0.004) {
+  const g = helaian(balik ? (u, v) => f(1 - u, v) : f, tebal, nu, nv);
+  const i = Array.from(g.index?.array ?? []);
+  const n = nu * nv * 6;
+  const bahagian = [i.slice(0, n), i.slice(n, n * 2), i.slice(n * 2)].map((x) => {
+    const h = new THREE.BufferGeometry();
+    h.setAttribute("position", g.attributes.position);
+    h.setIndex(x);
+    h.computeVertexNormals();
+    return h;
+  });
+  return satu(bahagian);
+}
+
 export const cermin = (g: THREE.BufferGeometry) => {
   const h = g.clone().scale(-1, 1, 1);
   const i = h.index;

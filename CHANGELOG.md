@@ -9,6 +9,19 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Kedai topi keledar di bengkel: tujuh warna, lima corak (jalur, petak, songket, bunga raya) dan empat visor. Gaya dicuba terus pada kurier sebelum dibeli, dan pemain lain nampak topi itu dalam main bersama. Topi asas kekal percuma; gaya tidak memberi kelebihan.
 - Rupa ringan: kurier kini memakai topi keledar semasa menunggang basikal dan motor.
 
+### Diubah
+
+- Meter laju bulat yang besar diganti dengan meter kecil yang mengikut kenderaan: digital untuk basikal dan motor elektrik, jarum untuk kenderaan petrol. Motor elektrik turut mendapat meter digital pada hendalnya.
+- Skrin permainan lebih lapang: tekan peta mini untuk membuka peta penuh, dan tekan kad wang untuk membuka profil. Butang Simpan kini berada dalam profil, dan Menu tetap menyimpan sebelum keluar.
+- Selepas 9 malam, waktu gudang dibuka hanya ditulis sekali, pada kad tugasan.
+- Peta dibuka terus pada skrin semasa berjalan, sama seperti di atas kenderaan.
+- Rupa realistik: badan kapcai dibina semula dengan panel berlipat dua warna, rim sukan, brek cakera hadapan dan pelekat.
+
+### Dibaiki
+
+- Cara berjalan: lutut kini lurus semasa memijak dan tumit mendarat dahulu. Larian lebih melantun.
+- Genggaman telefon di meja isihan: tapak tangan berada di belakang telefon, bukan terbuka di sebelahnya.
+
 ## [0.17.0] — 2026-12-25
 
 ### Ditambah

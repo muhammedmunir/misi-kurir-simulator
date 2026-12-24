@@ -100,7 +100,9 @@ test("simpanan permainan v1 masih dibaca selepas DB_VERSION naik ke 2", async ({
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
 
   // Simpan melalui UI dan tunggu rekod boleh dibaca sebelum meninggalkan halaman.
-  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  // Menu menyimpan dahulu, kemudian keluar.
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Teruskan/ })).toBeVisible({ timeout: 30_000 });
   const readSlots = () =>
     page.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {

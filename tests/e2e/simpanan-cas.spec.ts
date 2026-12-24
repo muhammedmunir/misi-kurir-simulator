@@ -33,8 +33,9 @@ test("cas separa dan baki wang kekal selepas simpan dan muat semula", async ({ p
   expect(before.vehicle!.fuel).toBeLessThan(before.vehicle!.fuelCapacity);
 
   await page.evaluate(() => window.__mks?.hentiAutosave());
-  await page.getByRole("button", { name: "Simpan", exact: true }).click();
-  await expect(page.getByText("Tersimpan", { exact: true })).toBeVisible();
+  // Menu menyimpan dahulu, kemudian keluar.
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Teruskan/ })).toBeVisible({ timeout: 30_000 });
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Teruskan/ }).click();
   await expect.poll(async () => (await page.evaluate(readState))?.vehicle?.fuel, { timeout: 60_000 }).toBeCloseTo(before.vehicle!.fuel, 5);

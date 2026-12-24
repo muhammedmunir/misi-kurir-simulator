@@ -12,7 +12,7 @@ import { useCharging } from "@/vehicles/charge-session";
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type Titik, cariLaluan, panjang } from "./laluan";
 import { laluanSemasa, pintuMasuk } from "./laluan-semasa";
@@ -434,8 +434,8 @@ function bolehBuka(): boolean {
   );
 }
 
-/** Butang "Peta" dan kekunci M; dipakai oleh HUD solo dan bar bilik online. */
-export function ButangPeta({ className, disabled }: { className?: string; disabled?: boolean }) {
+/** Peta mini itu sendiri ialah butang peta penuh; kekunci M membuka peta yang sama. */
+export function ButangPeta({ children }: { children: ReactNode }) {
   const [buka, setBuka] = useState(false);
   useEffect(() => {
     const tekan = (e: KeyboardEvent) => {
@@ -450,13 +450,21 @@ export function ButangPeta({ className, disabled }: { className?: string; disabl
     <>
       <button
         type="button"
-        className={className}
-        disabled={disabled}
-        title="Peta (M)"
-        onClick={() => bolehBuka() && setBuka(true)}
+        className="minimap__butang"
+        aria-label="Buka peta"
+        aria-keyshortcuts="m"
+        title="Buka peta (M)"
+        onClick={(e) => {
+          // Fokus yang kembali ke sini akan membuka peta semula apabila pemain menekan Space.
+          e.currentTarget.blur();
+          if (bolehBuka()) setBuka(true);
+        }}
       >
-        <Ikon nama="peta" />
-        <span>Peta</span>
+        {children}
+        <span className="minimap__tanda" aria-hidden="true">
+          <Ikon nama="peta" saiz={14} />
+          <kbd>M</kbd>
+        </span>
       </button>
       {buka && createPortal(<PetaPenuh onTutup={() => setBuka(false)} />, document.body)}
     </>

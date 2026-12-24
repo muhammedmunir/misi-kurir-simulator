@@ -28,7 +28,7 @@ import { stepFoot } from "./foot";
 import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
 import { parselDiTangan, pusingKe, stepMuatan } from "./muatan";
 import { playerMutable, stopped } from "./state";
-import { arahTelefon, telefon } from "./telefon";
+import { arahMeja, telefon } from "./telefon";
 import { finishMotorTransition, stepTransition } from "./transition";
 import { stepVehicle } from "./vehicle";
 
@@ -209,7 +209,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
       s.footSpeed = langkah;
       group.rotation.y = pusingKe(group.rotation.y, hadap, dt);
     } else if ((session.panelOpen && !held) || telefon.t > 0) {
-      group.rotation.y = pusingKe(group.rotation.y, arahTelefon(), dt);
+      group.rotation.y = pusingKe(group.rotation.y, arahMeja(), dt);
     } else if (angle !== null) {
       // Face movement
       const curRot = group.rotation.y;

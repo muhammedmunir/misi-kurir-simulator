@@ -34,10 +34,9 @@ test("kedai topi: cuba, beli, pakai dan kekal selepas halaman dimuat semula", as
   await expect(panel).toContainText("RM140.00");
 
   await panel.getByRole("button", { name: "Tutup" }).click();
-  await page
-    .getByRole("button", { name: /Simpan/ })
-    .first()
-    .click();
+  // Menu menyimpan dahulu, kemudian keluar.
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Teruskan/ })).toBeVisible({ timeout: 30_000 });
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Teruskan/ }).click();
   await page.waitForFunction(() => document.documentElement.dataset.dunia === "siap");

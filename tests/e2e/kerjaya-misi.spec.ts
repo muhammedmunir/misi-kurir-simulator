@@ -131,6 +131,8 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     expect(autosavedAt).toBeGreaterThan(0);
     const manualSaveTime = await page.evaluate((previous) => Math.max(Date.now(), previous + 1), autosavedAt);
     await page.clock.setFixedTime(manualSaveTime);
+    const profil = page.getByRole("region", { name: "Profil Kurier" });
+    await page.getByRole("button", { name: "Profil kurier" }).click();
     const notice = "Parsel telah diserahkan.";
     // Melalui __mks supaya keadaan ditukar pada stor yang sama dengan aplikasi.
     await page.evaluate((text) => window.__mks!.showCompleteMessage(text), notice);
@@ -138,7 +140,9 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     const saveNotice = page.getByText("Tersimpan", { exact: true });
     await expect(deliveryNotice).toBeVisible();
     await expect(saveNotice).toBeHidden();
-    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await profil.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(profil.getByRole("button", { name: "Sudah disimpan" })).toBeVisible();
+    await profil.getByRole("button", { name: "Tutup" }).click();
     await expect.poll(savedAt).toBe(manualSaveTime);
     await expect(deliveryNotice.or(saveNotice).filter({ visible: true })).toHaveCount(2);
   });

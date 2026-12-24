@@ -13,6 +13,7 @@ import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { isIndustrialPosition } from "@/world/industrial";
 import { useEffect, useRef } from "react";
+import { ButangPeta } from "./PetaPenuh";
 import { laluanSemasa } from "./laluan-semasa";
 import { SEMPADAN, WARNA, gambarBandar, lukisIkon, lukisLaluan, lukisPemain } from "./lukis-bandar";
 import { MINIMAP_RANGE, clampToRadius, toMinimap } from "./minimap-math";
@@ -165,8 +166,10 @@ export function Minimap() {
   }, []);
 
   return (
-    <div className="minimap" ref={wrapRef} aria-hidden="true">
-      <canvas ref={canvasRef} className="minimap__canvas" />
+    <div className="minimap" ref={wrapRef}>
+      <ButangPeta>
+        <canvas ref={canvasRef} className="minimap__canvas" />
+      </ButangPeta>
     </div>
   );
 }

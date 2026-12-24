@@ -107,8 +107,9 @@ test("Langkau menamatkan tutorial dan Tetapan boleh mengulanginya", async ({ pag
   });
 
   // Simpanan semasa menutup halaman tidak dijamin sempat; di sini simpanan mesti wujud sebelum muat semula.
-  await page.getByTitle("Simpan", { exact: true }).click();
-  await expect(page.getByText("Tersimpan")).toBeVisible();
+  // Menu menyimpan dahulu, kemudian keluar.
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Teruskan/ })).toBeVisible({ timeout: 30_000 });
   await page.reload();
   await page.getByRole("button", { name: "Tetapan" }).click();
   await page.getByRole("button", { name: "Ulang tutorial" }).click();
