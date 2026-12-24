@@ -22,7 +22,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Rambut ekor kuda tidak lagi menembusi topi keledar.
 - Lampu belakang lori tidak lagi terapung, dan tulisan pada belakang peti tidak lagi terlindung tali.
 
-## [0.16.1] — 2026-12-24
+## [0.16.1] — 2026-12-25
 
 ### Dibaiki
 
