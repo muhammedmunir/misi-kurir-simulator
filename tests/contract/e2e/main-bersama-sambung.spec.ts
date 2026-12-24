@@ -176,6 +176,11 @@ test.beforeAll(async ({ request }) => {
   expect(res.status(), `Pelayan bilik tidak hidup di ${ONLINE}`).toBe(200);
 });
 
+// Halaman yang tertinggal terus melukis bandar dan memperlahankan ujian seterusnya dalam pelayar yang sama.
+test.afterEach(async ({ browser }) => {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+});
+
 test("sambung semula: kekal di bandar, muatan dikekalkan, serahan diteruskan; lobi → masuk semula tanpa fix", async ({
   browser,
   playwright,

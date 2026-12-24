@@ -270,6 +270,14 @@ export function RemotePlayers({
         candidates[label] = { x: (p.x * 0.5 + 0.5) * size.width, y: (0.5 - p.y * 0.5) * size.height, opacity };
       }
     }
+    // Pemain yang hilang seketika (jeda rangkaian, halaman tersekat, melepasi jejari) menyimpan wataknya yang tersembunyi
+    // selagi slotnya tidak diperlukan, jadi model tidak dibina semula apabila mereka muncul lagi.
+    for (const slot of slots) {
+      const old = couriers[slot];
+      if (nextCouriers[slot] || !old || assigned.has(old.id) || !players.some(({ id }) => id === old.id)) continue;
+      nextCouriers[slot] = old;
+      assigned.set(old.id, slot);
+    }
     if (
       nextCouriers.some((next, i) => {
         const old = couriers[i];

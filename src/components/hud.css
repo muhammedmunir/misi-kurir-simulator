@@ -523,29 +523,36 @@
   inset: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 340px;
-  width: min(100vw - 48px, 1280px);
+  width: min(100vw - 120px, 1240px);
   max-width: none;
-  height: min(100dvh - 48px, 860px);
+  height: min(100dvh - 72px, 760px);
   max-height: none;
   margin: auto;
   overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  /* Skrin telefon kurier yang dipegang melintang: bingkai kaca gelap dengan tepi logam nipis. */
+  border: 11px solid #0b0e10;
+  border-radius: 34px;
+  outline: 1px solid #4b5558;
+  outline-offset: -1px;
   background: var(--color-bg);
   color: var(--color-text);
-  animation: peta 180ms ease-out;
+  animation: peta 420ms cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 .peta:not([open]) {
   display: none;
 }
 .peta::backdrop {
-  background: rgba(6, 17, 14, 0.62);
+  background: rgba(6, 17, 14, 0.28);
 }
 @keyframes peta {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    transform: translateY(38%) scale(0.86);
   }
+}
+/* HUD di belakang telefon bersepah di tepi bingkainya. */
+body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
+  opacity: 0;
 }
 .peta__kanvas {
   position: relative;
@@ -837,6 +844,7 @@
     height: 100dvh;
     border: 0;
     border-radius: 0;
+    outline: 0;
   }
 }
 

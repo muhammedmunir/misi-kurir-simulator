@@ -26,10 +26,10 @@ export const MOTOR_PHYS = {
   /** Bahagian kadar belok yang hilang pada laju maksimum (stabil di laju tinggi). */
   turnHighSpeedLoss: 0.5,
   /** Kadar stereng papan kekunci mencapai sasaran (1/s). */
-  steerResponse: 7,
+  steerResponse: 13,
   /** Condongan maksimum (rad) dan kelajuannya mengikut (1/s). */
   maxLean: 0.42,
-  leanResponse: 6,
+  leanResponse: 8,
 } as const;
 
 export type MotorPhysState = { speed: number; heading: number; steer: number; lean: number };

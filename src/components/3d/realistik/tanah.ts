@@ -1,3 +1,4 @@
+import { alam } from "@/audio/kampung";
 import { INDUSTRIAL_ACCESS_Z } from "@/world/industrial";
 import * as THREE from "three";
 import { gabung, pbr, seragam, suntik, tekstur, uvDunia } from "./bahan";
@@ -132,6 +133,9 @@ export function buatTanah(): THREE.Group {
     }),
   );
   air.name = "sungai";
+  // Sungai terputus di kawasan kilang yang rata.
+  alam.jarakSungai = (x, z) =>
+    tinggiBentuk(SUNGAI.x, z) < -0.6 ? Math.abs(x - SUNGAI.x) - SUNGAI.separuh : Number.POSITIVE_INFINITY;
   kumpulan.add(air);
   return kumpulan;
 }

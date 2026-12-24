@@ -14,6 +14,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { MergedModel } from "./merged-model";
+import { PANDANGAN_GLSL, pandangan } from "./pandangan";
 import { CABLE_ANCHORS } from "./power-lines";
 
 type XYZ = [number, number, number];
@@ -23,23 +24,26 @@ export const breeze = { value: 0 };
 function vegetation(shader: Parameters<MeshStandardMaterial["onBeforeCompile"]>[0]) {
   shader.uniforms.windTime = breeze;
   shader.uniforms.gust = gust;
-  shader.fragmentShader = `varying vec3 canopy;\n${shader.fragmentShader.replace(
+  shader.uniforms.pandangan = pandangan;
+  shader.fragmentShader = `varying vec3 canopy,duniaDaun;\n${PANDANGAN_GLSL}\n${shader.fragmentShader.replace(
     "#include <color_fragment>",
     `#include <color_fragment>
+ if(tutupPandangan(duniaDaun)>fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))))discard;
  if(diffuseColor.g>diffuseColor.r*1.14){
  vec3 cells=floor(canopy*vec3(7.,13.,9.));
  float shade=fract(52.982*fract(dot(cells,vec3(.06711,.005837,.04167))));
  diffuseColor.rgb*=1.05+.39*(shade-.5)*(1.-smoothstep(.06,.23,length(fwidth(canopy))));
  }`,
   )}`;
-  shader.vertexShader = `varying vec3 canopy; uniform float windTime,gust;
+  shader.vertexShader = `varying vec3 canopy,duniaDaun; uniform float windTime,gust;
  ${shader.vertexShader.replace(
    "#include <begin_vertex>",
    `#include <begin_vertex>
  canopy=position;
  float phase=windTime+instanceMatrix[3].x*.68+instanceMatrix[3].z;
  float wave=sin(phase+position.y*.6)+.42*sin(phase*2.31+position.x*1.43);
- transformed.xz+=vec2(.048,.023)*wave*uv.x*gust;`,
+ transformed.xz+=vec2(.048,.023)*wave*uv.x*gust;
+ duniaDaun=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;`,
  )}`;
 }
 // Setiap gugus dibalut jejaring jarang. Potong bucu luarnya mengikut

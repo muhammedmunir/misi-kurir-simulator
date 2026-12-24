@@ -1,3 +1,4 @@
+import { alam } from "@/audio/kampung";
 import * as THREE from "three";
 import { COLLIDERS } from "../player/colliders";
 import { playerMutable } from "../player/state";
@@ -172,7 +173,10 @@ export class Haiwan {
   kemas(dt: number, siap: boolean) {
     if (siap && this.bingkai < this.tunda.length * JEDA && ++this.bingkai % JEDA === 0) this.binaSatu();
     // Tempat orang diisi apabila bangunan siap dibina.
-    if (!this.senarai && tempatOrang.length) this.senarai = semaiHaiwan();
+    if (!this.senarai && tempatOrang.length) {
+      this.senarai = semaiHaiwan();
+      alam.ayam = this.senarai.filter((h) => h.jenis === "ayam");
+    }
     if (!this.senarai) return;
     const p = playerMutable;
     const pemain = { x: p.pos.x, z: p.pos.z, laju: p.onFoot ? p.footSpeed : Math.abs(p.motor.speed) };

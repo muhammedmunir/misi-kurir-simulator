@@ -8,7 +8,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./PlayerController";
-import { cameraObstacles, containing, lotCamera, occluders, vehicleCamera } from "./camera-collision";
+import { cameraObstacles, containing, lotCamera, occluders, vehicleCamera, viewBlockers } from "./camera-collision";
 import { followFraming, handoverAim, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { bindCameraOrbit, cameraOrbit, orbitCamera, stepCameraOrbit } from "./camera-orbit";
@@ -16,9 +16,11 @@ import { getCameraOverride } from "./camera-override";
 import { trafficCarSize } from "./car-models";
 import { useCharacterSet } from "./character-style";
 import { campurPentas, kameraPentas } from "./kamera-pentas";
+import { tetapkanPandangan } from "./pandangan";
 import { playerCarFit } from "./player-car-fit";
 import { hentiFoto, kameraFoto } from "./player/foto-bukti";
 import { kameraBengkel } from "./player/kamera-bengkel";
+import { kameraStesen } from "./player/kamera-stesen";
 import { hentiWang, kameraWang } from "./player/kamera-wang";
 import { playerMutable } from "./player/state";
 import { kameraTelefon, pulihKameraTelefon } from "./player/telefon";
@@ -98,6 +100,7 @@ export function CameraFollow() {
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
+    tetapkanPandangan();
 
     // Override dev (tangkapan): kamera ditulis ke kedudukan tetap dan logik
     // susulan dilangkau. Override kosong = laluan produksi biasa.
@@ -283,7 +286,9 @@ export function CameraFollow() {
     );
     const amplitude = isOnFoot ? Math.max(0, playerMutable.footSpeed - 2.6) * 0.011 : Math.max(0, speed - 10) * 0.0017;
     cam.y += amplitude * Math.sin(state.clock.elapsedTime * (isOnFoot ? 17 : 24));
-    setCameraOcclusion(occluders(eye, cam, OBSTACLES), containing(cam, OBSTACLES));
+    const terus = occluders(eye, cam, OBSTACLES);
+    setCameraOcclusion(viewBlockers(eye, cam, OBSTACLES, terus), containing(cam, OBSTACLES));
+    tetapkanPandangan(eye);
     lookAt.current.set(eye.x, eye.y + 0.35 - 0.45 * seat, eye.z);
     const horizontal = Math.hypot(cam.x - eye.x, cam.z - eye.z);
     lookAt.current.y = Math.max(
@@ -303,7 +308,9 @@ export function CameraFollow() {
     }
     campurPentas(lens, eye, lookAt.current, delta);
     kameraTelefon(lens);
-    kameraBengkel(lens, isCarLike(activeKind) ? saizAktif() : MOTOR_SAIZ, dt);
+    const saiz = isCarLike(activeKind) ? saizAktif() : MOTOR_SAIZ;
+    kameraBengkel(lens, saiz, dt);
+    kameraStesen(lens, saiz, dt);
   });
 
   return null;

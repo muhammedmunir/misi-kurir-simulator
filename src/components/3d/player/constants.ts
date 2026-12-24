@@ -40,7 +40,10 @@ export const QUATERNIUS_RIDER_OFFSET: [number, number, number] = [0, 0.29, 0.155
 export const MINI_SEAT_DROP = 0.36;
 
 /** Kecepatan kamera mengikuti pemain (konstanta pelinciran eksponen). */
-export const VIEW_FOLLOW = 2.5;
+export const VIEW_FOLLOW = 3.4;
+
+/** Berlari ke sisi: kamera menyusul perlahan supaya jalan di hadapan kekal kelihatan. */
+export const VIEW_FOLLOW_SISI = 0.2;
 
 /** Keutamaan `useFrame` pemain: mesti sebelum kamera (keutamaan 0). */
 export const PLAYER_FRAME_PRIORITY = -1;

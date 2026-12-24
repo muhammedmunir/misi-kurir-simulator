@@ -109,6 +109,11 @@ test.beforeAll(async ({ request }) => {
   expect(res.status(), `Worker tempatan tidak hidup di ${ONLINE}`).toBe(200);
 });
 
+// Halaman yang tertinggal terus melukis bandar dan memperlahankan ujian seterusnya dalam pelayar yang sama.
+test.afterEach(async ({ browser }) => {
+  await Promise.all(browser.contexts().map((context) => context.close()));
+});
+
 test("dua pemain: nampak, bergerak, lompatan ditolak, keluar memudar", async ({ browser, playwright, isMobile }) => {
   test.skip(isMobile, "kawalan papan kekunci: desktop sahaja");
   test.setTimeout(180_000);

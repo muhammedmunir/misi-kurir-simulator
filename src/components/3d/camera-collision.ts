@@ -216,3 +216,27 @@ export function clampCamera(eye: P3, desired: P3, boxes: Aabb[]): P3 {
     z: eye.z + d.z * t,
   };
 }
+
+/** Lebar setiap sisi garis pandang yang mesti lapang, sebagai pecahan jarak kamera. */
+const SISI_PANDANG = 0.28;
+
+/**
+ * Halangan pada garis pandang DAN di kiri atau kanannya. Dinding di sebelah kamera boleh menutup separuh skrin
+ * walaupun pemain kelihatan, jadi selekoh menjadi titik buta. Suku terakhir berhampiran pemain diabaikan
+ * supaya bangunan tidak menjadi lutsinar hanya kerana pemain berjalan di tepinya.
+ */
+export function viewBlockers(
+  eye: P3,
+  cam: P3,
+  boxes: readonly Aabb[],
+  terus: readonly number[] = occluders(eye, cam, boxes),
+): number[] {
+  const hits = new Set(terus);
+  const [dx, dz] = [cam.x - eye.x, cam.z - eye.z];
+  for (const s of [-SISI_PANDANG, SISI_PANDANG]) {
+    const tepi = { x: eye.x + dz * s, z: eye.z - dx * s };
+    const mula = { x: tepi.x + (cam.x - tepi.x) / 4, y: eye.y + (cam.y - eye.y) / 4, z: tepi.z + (cam.z - tepi.z) / 4 };
+    for (const i of occluders(mula, cam, boxes)) hits.add(i);
+  }
+  return [...hits].sort((a, b) => a - b);
+}

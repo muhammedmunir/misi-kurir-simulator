@@ -202,4 +202,12 @@ test("online: pemain baharu yang lebih dekat tidak membina semula watak sedia ad
   const before = await at(44, ["3", "4", "5"]);
   const after = await at(60, ["4", "5", "6"]);
   expect([after[4], after[5]], "Demo 4 dan 5 kekal model yang sama").toEqual([before[4], before[5]]);
+
+  // Halaman tersekat lebih lama daripada REMOVE_AFTER_MS: pemain lain hilang seketika, tetapi model mereka disimpan.
+  await page.evaluate(() => {
+    const start = performance.now();
+    while (performance.now() - start < 5000);
+  });
+  await page.waitForTimeout(1000);
+  await expect.poll(bodies, { timeout: 20_000 }).toEqual(after);
 });

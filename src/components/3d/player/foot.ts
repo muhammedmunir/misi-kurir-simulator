@@ -10,7 +10,7 @@ import { SPRINT_FROM, footTargetSpeed, stepFootVelocity } from "../courier-anim"
 import { canSprint, stepStamina } from "../stamina";
 import { PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle } from "../world-collision";
 import { COLLIDERS } from "./colliders";
-import { GROUND_Y, VIEW_FOLLOW } from "./constants";
+import { GROUND_Y, VIEW_FOLLOW, VIEW_FOLLOW_SISI } from "./constants";
 import { playerMutable, stopped } from "./state";
 
 /** Hasil satu langkah kaki; jenis ini tidak dieksport kerana hanya digunakan di sini. */
@@ -54,10 +54,11 @@ export function stepFoot(
   if (angle !== null) {
     const speed = footTargetSpeed(Math.hypot(forward, right), running, held > 0, heavy);
     target = { x: Math.sin(angle) * speed, z: Math.cos(angle) * speed };
-    // Kamera menyusul perlahan hanya bila bergerak ke hadapan, supaya A/D bergerak ke sisi tanpa kamera berpusing.
-    if (forward > 0.2) {
+    // Kamera menyusul perlahan hanya bila bergerak ke hadapan, supaya A/D berjalan ke sisi tanpa kamera berpusing.
+    const susul = Math.max(forward > 0.2 ? forward : 0, running && forward > -0.2 ? VIEW_FOLLOW_SISI : 0);
+    if (susul > 0) {
       const d = angleDelta(angle, s.viewYaw);
-      s.viewYaw += Math.max(-1, Math.min(1, d)) * VIEW_FOLLOW * forward * dt;
+      s.viewYaw += Math.max(-1, Math.min(1, d)) * VIEW_FOLLOW * susul * dt;
     }
   }
   playerMutable.vel = stepFootVelocity(playerMutable.vel, target, dt);
