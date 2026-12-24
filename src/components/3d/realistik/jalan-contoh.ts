@@ -152,7 +152,7 @@ const POSTER = [
     latar: "#f2c230",
     tinta: "#1c2320",
   },
-  { tajuk: "BILIK SEWA", isi: ["Berdekatan gudang", "Tanya di kedai runcit"], latar: "#f4f1e6", tinta: "#a3202a" },
+  { tajuk: "BILIK SEWA", isi: ["Berdekatan gudang", "Tanya di kedai runcit"], latar: "#cfcabb", tinta: "#8c1a22" },
   { tajuk: "PASAR MALAM", isi: ["Setiap Khamis", "6 petang hingga 10 malam"], latar: "#a3202a", tinta: "#f7f2e2" },
 ];
 
@@ -181,7 +181,7 @@ function buatPoster() {
   const tiang = [
     { x: 30, z: -5.4 + 0.12, putar: 0, y: 1.55 },
     { x: 30 + 0.12, z: -5.4, putar: Math.PI / 2, y: 1.7 },
-    { x: 5.4 + 0.12, z: -10, putar: Math.PI / 2, y: 1.6 },
+    { x: 5.4 - 0.12, z: -10, putar: -Math.PI / 2, y: 1.6 },
   ];
   const bahagian = tiang.map(({ x, y, z, putar }, i) => {
     const g = new THREE.PlaneGeometry(0.21, 0.297);

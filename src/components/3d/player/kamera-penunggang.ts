@@ -247,9 +247,11 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
 
   m.updateWorldMatrix(true, false);
   mata.copy(tempat);
+  // Mata diturunkan untuk melihat hendal sahaja. Semasa menoleh ia kembali ke aras kepala, jauh daripada bahu.
+  const hadapan = 1 - MathUtils.smoothstep(Math.abs(yaw), 0.3, 0.95);
   mata.x += Math.sin(yaw) * HADAPAN_MUKA;
-  mata.z += Math.cos(yaw) * HADAPAN_MUKA - undurRehat;
-  mata.y += NAIK_MATA - turunRehat;
+  mata.z += Math.cos(yaw) * HADAPAN_MUKA - undurRehat * hadapan;
+  mata.y += NAIK_MATA - turunRehat * hadapan;
   m.localToWorld(mata);
   const tenang = useGameStateStore.getState().settings.reducedMotion;
   if (!tenang) mata.y += Math.min(0.006, Math.max(0, laju - 6) * 0.0006) * Math.sin(performance.now() * 0.023);
