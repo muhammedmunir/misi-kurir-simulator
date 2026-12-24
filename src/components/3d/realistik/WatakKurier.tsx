@@ -77,17 +77,21 @@ export default function WatakKurier(p: Prop) {
     if (w.beku) selesai.current = kini;
     const sejak = (kini - serah.mula) / 1000;
     const usai = (kini - selesai.current) / 1000;
-    const memanggil = clip === "take" && sejak < SERAH.ketuk;
+    const memanggil = clip === "take" && sejak < SERAH.salam;
     const melambai = usai > SERAH.lambai && usai < SERAH.lambai + 2.2 && w.laju < 0.3 && clip === "idle";
     klip.current = clip;
+    const berhadapan =
+      !!p.pickClip && !getOpacity && (clip === "take" || w.beku || melambai) && kini - serah.masaMata < 200;
     const pandu = clip === "drive";
     const bawa = clip === "carry" || clip === "carryWalk" || clip === "pickup" || clip === "take";
     w.kemas(p.timeScale === 0 ? 0 : dt, {
       mod: pandu ? "duduk" : "kaki",
-      aksi: memanggil ? "ketuk" : melambai ? "lambai" : null,
+      // Kurier berdiri di laman, jauh dari pintu: ia melambai memberi salam, bukan mengetuk.
+      aksi: memanggil || melambai ? "lambai" : null,
       bawa,
       bercakap: memanggil || (clip === "take" && sejak % 6.4 > 3.6) || melambai,
       senyum: clip === "take" || melambai ? 0.6 : 0.12,
+      pandang: berhadapan ? serah.mata : null,
       tanah: permukaan,
       pentas: !p.pickClip && !!noShadow,
     });

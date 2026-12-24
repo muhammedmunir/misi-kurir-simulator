@@ -121,7 +121,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
     };
     if (active && (k.babak === "dalam" || k.babak === "balik") && !reaction) {
       if (k.babak === "dalam") {
-        if (k.t < SERAH.ketuk || !g.visible) g.position.set(tunggu.x, tunggu.y, tunggu.z);
+        if (k.t < SERAH.salam || !g.visible) g.position.set(tunggu.x, tunggu.y, tunggu.z);
         k.arah = 0;
       }
       if (serah.mula > 0 && performance.now() - serah.mula < SERAH.buka * 1000) k.t = 0;
@@ -204,6 +204,10 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
     k.arah += THREE.MathUtils.clamp(beza * (1 - Math.exp(-dt * 7)), -4.5 * dt, 4.5 * dt);
     g.rotation.y = k.arah;
     g.position.y = depan.aras(g.position.x, g.position.z);
+    if (active || reaction) {
+      serah.mata.set(g.position.x, g.position.y + 1.6, g.position.z);
+      serah.masaMata = performance.now();
+    }
 
     const dekatPintu = Math.hypot(g.position.x - depan.x, g.position.z - depan.z);
     const hilang = luar ? pulang && k.punya && dekatPintu < 0.6 : k.babak === "dalam" || (pulang && dekatPintu < 0.6);

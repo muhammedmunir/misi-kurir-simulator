@@ -21,6 +21,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 - Cara berjalan: lutut kini lurus semasa memijak dan tumit mendarat dahulu. Larian lebih melantun.
 - Genggaman telefon di meja isihan: tapak tangan berada di belakang telefon, bukan terbuka di sebelahnya.
+- Serah terima: kurier melambai memberi salam dari laman, bukan mengetuk udara, dan memandang penerima sehingga kotak bertukar tangan.
 
 ## [0.17.0] — 2026-12-25
 
