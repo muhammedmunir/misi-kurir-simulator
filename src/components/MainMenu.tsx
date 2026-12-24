@@ -6,6 +6,7 @@ import { onlineUrl } from "@/lib/online-client";
 import { formatRinggit } from "@/lib/utils";
 import { saveBackends } from "@/save/backend";
 import { loadSaved, saveSummary } from "@/save/save-game";
+import { TAB_LAIN } from "@/save/tab";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -40,7 +41,13 @@ export function MainMenu() {
   );
   // Simpanan gagal semasa keluar ke menu: di maklumkan di sini kerana toast
   // dalam permainan sudah tidak kelihatan di skrin menu.
-  const saveFailed = useDeliveryStore((s) => s.session.interactionMessage === "Gagal menyimpan");
+  // Mesej itu dipadam selepas 3 saat, tetapi amaran ini kekal selagi menu dibuka.
+  const gagalKini = useDeliveryStore(({ session: { interactionMessage: m } }) =>
+    m === "Gagal menyimpan" || m === TAB_LAIN ? m : null,
+  );
+  const [saveFailed, setSaveFailed] = useState(gagalKini);
+  if (gagalKini && gagalKini !== saveFailed) setSaveFailed(gagalKini);
+  const tabLain = saveFailed === TAB_LAIN;
   const [saved, setSaved] = useState<{ ada: boolean; ringkas: Ringkasan | null }>({ ada: false, ringkas: null });
   const [error, setError] = useState<string | null>(null);
   const [tanpaKad] = useState(() => sebabRingan(bacaPeranti()) === "perisian");
@@ -132,14 +139,29 @@ export function MainMenu() {
 
       {(error || saveFailed) && (
         <div role="alert" className="menu__ralat">
-          <p>{error ?? "Simpanan terakhir gagal. Permainan masih dalam memori."}</p>
-          <p>{error ? "Mulakan Permainan Baru untuk bermain semula." : "Teruskan untuk bermain semula."}</p>
+          <p>
+            {error ??
+              (tabLain
+                ? "Permainan dibuka di tab lain, jadi kemajuan terakhir di tab ini tidak disimpan."
+                : "Simpanan terakhir gagal. Permainan masih dalam memori.")}
+          </p>
+          <p>
+            {error
+              ? "Mulakan Permainan Baru untuk bermain semula."
+              : tabLain
+                ? "Teruskan untuk menyambung simpanan terkini."
+                : "Teruskan untuk bermain semula."}
+          </p>
         </div>
       )}
 
       {tanpaKad && !error && !saveFailed && (
         <div className="menu__ralat menu__grafik">
-          <p>Pelayar ini tidak memakai kad grafik, jadi permainan akan sangat tersekat.</p>
+          <p>
+            {bacaPeranti().pelukis
+              ? "Pelayar ini tidak memakai kad grafik, jadi permainan akan sangat tersekat."
+              : "Pelayar ini tidak menyokong WebGL 2, jadi permainan tidak boleh dimulakan."}
+          </p>
           <button type="button" className="wh-btn" onClick={() => setPanduan(true)}>
             Cara membaikinya
           </button>

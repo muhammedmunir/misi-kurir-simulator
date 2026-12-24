@@ -21,6 +21,12 @@ export function clearSprintInput(): void {
   touchInput.sprint = false;
 }
 
+/** Pelayar tidak menghantar keyup kepada tetingkap yang hilang fokus, jadi semua kekunci dianggap dilepaskan. */
+function lepasSemua(): void {
+  keysDown.clear();
+  clearSprintInput();
+}
+
 /** Pasang pendengar papan kekunci; pulangkan fungsi nyahpasang. */
 export function bindKeyboard(): () => void {
   const onKeyDown = (e: KeyboardEvent) => {
@@ -47,14 +53,14 @@ export function bindKeyboard(): () => void {
   };
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
-  window.addEventListener("blur", clearSprintInput);
-  document.addEventListener("visibilitychange", clearSprintInput);
+  window.addEventListener("blur", lepasSemua);
+  document.addEventListener("visibilitychange", lepasSemua);
   return () => {
-    clearSprintInput();
+    lepasSemua();
     window.removeEventListener("keydown", onKeyDown);
     window.removeEventListener("keyup", onKeyUp);
-    window.removeEventListener("blur", clearSprintInput);
-    document.removeEventListener("visibilitychange", clearSprintInput);
+    window.removeEventListener("blur", lepasSemua);
+    document.removeEventListener("visibilitychange", lepasSemua);
   };
 }
 
@@ -109,8 +115,7 @@ export function readInput(): PlayerInput {
 
 /** Panel terbuka: kosongkan semua input dan hentikan setiap gerakan. */
 export function freezeInput(): void {
-  keysDown.clear();
-  clearSprintInput();
+  lepasSemua();
   touchInput.joystick.forward = 0;
   touchInput.joystick.right = 0;
   touchInput.joystick.active = false;

@@ -6,6 +6,7 @@ import { useIsian } from "@/vehicles/isian";
 import { afterEach, describe, expect, it } from "vitest";
 import { PUNCA, aksi, stepAksiStesen } from "./aksi-stesen";
 import { playerMutable as s } from "./state";
+import { restoreWorld } from "./world-state";
 
 const DT = 1 / 30;
 const awal = useGameStateStore.getState().vehicles;
@@ -104,6 +105,19 @@ describe("aksi stesen", () => {
     const { alat } = jalankan(45);
     expect([...alat]).toEqual(["bateri"]);
     expect(useIsian.getState().belum).toBe(0);
+  });
+
+  it("dunia dipulihkan di tengah aksi: kurier tidak ditarik balik ke pam", () => {
+    sedia("kapcai-110", FUEL_STATIONS[0], 0, 0);
+    useFuelStation.setState({ station: FUEL_STATIONS[0] });
+    stepAksiStesen(DT, 0);
+    isi("kapcai-110", 2);
+    for (let i = 0; i < 60; i++) stepAksiStesen(DT, 0);
+    expect(aksi.hidup).toBe(true);
+    restoreWorld({ pos: { x: 19, z: 10 }, onFoot: true, motor: { x: 21, z: 10, heading: 0 } });
+    expect(stepAksiStesen(DT, 0)).toBe(false);
+    expect(aksi.hidup).toBe(false);
+    expect(s.pos).toMatchObject({ x: 19, z: 10 });
   });
 
   it("panel ditutup di tengah aksi: kurier kekal di tempat ia kelihatan dan meter penuh", () => {

@@ -1,5 +1,6 @@
+import { generateBulkInbound } from "@/delivery/bulk";
 import { DELIVERY_ZONES, STARTER_CARGO, createSession } from "@/lib/delivery-system";
-import { testDeps } from "@/test/delivery-fixtures";
+import { INDUSTRI, testDeps } from "@/test/delivery-fixtures";
 import type { DeliverySession } from "@/types/delivery";
 import { namaPenerima } from "@/world/premises";
 import { describe, expect, it } from "vitest";
@@ -100,6 +101,28 @@ describe("loadOntoVehicle", () => {
     const s2 = scanAll(withInbound([1]));
     const after = ok(loadOntoVehicle(s2, s2.inbound[0].id, limits, testDeps().createId, 5, "van"));
     expect(after.cargo).toHaveLength(1);
+  });
+
+  it("ruang penuh menyebut kenderaan yang dipakai, bukan kotak motor", () => {
+    const s = scanAll(withInbound([1], 13));
+    const mesej = (jenis?: string) => {
+      const o = loadOntoVehicle(s, s.inbound[0].id, { maxVolume: 12, maxWeight: 10 }, testDeps().createId, 5, jenis);
+      return o.ok ? null : o.error;
+    };
+    expect(mesej("basikal")).toBe("Tiada ruang dalam bakul basikal");
+    expect(mesej("kereta")).toBe("Tiada ruang dalam kereta");
+    expect(mesej("lori")).toBe("Tiada ruang dalam lori");
+    expect(mesej("motor")).toBe("Tiada ruang dalam kotak motor");
+  });
+
+  it("kotak pukal hanya untuk van walaupun kereta sudah cukup besar", () => {
+    const { packets, targets } = generateBulkInbound(1, [INDUSTRI], "Gudang", testDeps(), 0);
+    const s = scanAll({ ...createSession(), inbound: packets, targets });
+    const muat = (jenis: string) =>
+      loadOntoVehicle(s, packets[0].id, { maxVolume: 400, maxWeight: 250 }, testDeps().createId, 5, jenis);
+    for (const jenis of ["kereta", "motor", "basikal", "lori"])
+      expect(muat(jenis)).toEqual({ ok: false, error: "Perlu van" });
+    expect(muat("van").ok).toBe(true);
   });
 
   it("penunjuk kapasiti", () => {

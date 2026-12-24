@@ -2,6 +2,7 @@ import { isMissionComplete } from "@/career/missions";
 import { reputationStars } from "@/career/reputation";
 import { Ikon } from "@/components/Ikon";
 import { Cop } from "@/components/KodBar";
+import { useOnlineWorld } from "@/lib/online-world";
 import { formatDuration, formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -11,6 +12,8 @@ export function ManifestSummaryPanel() {
   const acknowledgeSummary = useDeliveryStore((s) => s.acknowledgeSummary);
   const player = useGameStateStore((s) => s.player);
   const missions = useGameStateStore((s) => s.career.missions);
+  // Misi dan reputasi hanya wujud dalam permainan solo.
+  const online = useOnlineWorld((s) => s.active);
 
   if (!summary) return null;
 
@@ -56,13 +59,15 @@ export function ManifestSummaryPanel() {
           <dt>Masa</dt>
           <dd>{formatDuration(durationMs)}</dd>
         </div>
-        <div className="wh-summary__row">
-          <dt>Misi harian siap</dt>
-          <dd>
-            {missions.filter(isMissionComplete).length} / {missions.length}
-          </dd>
-        </div>
-        {player && (
+        {!online && (
+          <div className="wh-summary__row">
+            <dt>Misi harian siap</dt>
+            <dd>
+              {missions.filter(isMissionComplete).length} / {missions.length}
+            </dd>
+          </div>
+        )}
+        {!online && player && (
           <div className="wh-summary__row">
             <dt>Reputasi</dt>
             <dd>

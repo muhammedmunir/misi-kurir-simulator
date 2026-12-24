@@ -57,6 +57,21 @@ describe("loadPacket — kapasiti dan berat (seksyen H.3)", () => {
     expect(loadPacket(createManifest("m1", 0), ready("a", 5, 10), limits, 10).ok).toBe(true);
   });
 
+  it("jumlah titik apung tepat pada had dibenarkan, lebih 0.1 kg ditolak", () => {
+    const had = { maxVolume: 12, maxWeight: 10 };
+    let m = createManifest("m1", 0);
+    for (const [id, berat] of [
+      ["a", 3.2],
+      ["b", 4.9],
+    ] as const) {
+      const r = loadPacket(m, ready(id, berat), had, 10);
+      if (!r.ok) throw new Error(r.error);
+      m = r.manifest;
+    }
+    expect(loadPacket(m, ready("c", 1.9), had, 10).ok).toBe(true);
+    expect(loadPacket(m, ready("c", 2), had, 10)).toEqual({ ok: false, error: "over_weight" });
+  });
+
   it("tolak paket yang belum disortir", () => {
     expect(loadPacket(createManifest("m1", 0), raw("x"), limits, 10)).toEqual({ ok: false, error: "not_ready" });
   });

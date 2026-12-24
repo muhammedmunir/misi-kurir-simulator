@@ -2,8 +2,10 @@
 import { HAD_MAKLUM, type MaklumBalas, SIMPAN_MAKLUM_MS } from "@/bersama/maklum-kekal";
 import { BARIS_PAPAN, type Catatan, type Mod, type Papan, PapanMemori } from "@/bersama/papan";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import pelayan from "../server/src/index";
 import { Maklum } from "../server/src/maklum";
 import { PapanPendahulu } from "../server/src/papan";
+import { Pemain } from "../server/src/pemain";
 
 const JAM = 3_600_000;
 const MINGGU = 7 * 24 * JAM;
@@ -166,5 +168,72 @@ describe("maklum balas pada Worker", () => {
     await maklum.tambah(entri(9, ISNIN + HAD_MAKLUM));
     expect(maklum.senarai()).toHaveLength(HAD_MAKLUM);
     expect(ctx.storage.sql.exec("SELECT id FROM maklum WHERE id = ?", "x0")?.toArray()).toEqual([]);
+  });
+});
+
+it("banjir maklum balas ditolak tanpa menolak keluar entri lama; ulangan id tidak dikira", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: ISNIN });
+  const maklum = new Maklum(konteks() as never, {});
+  const entri = (n: number) => ({ id: `b${n}`, createdAt: Date.now() }) as MaklumBalas;
+  for (let i = 0; i < 200; i++) expect(await maklum.tambah(entri(i))).toBe(true);
+  expect(await maklum.tambah(entri(200))).toBe(false);
+  expect(await maklum.tambah(entri(0))).toBe(true);
+  expect(maklum.senarai()).toHaveLength(200);
+  vi.setSystemTime(ISNIN + 24 * JAM);
+  expect(await maklum.tambah(entri(200))).toBe(true);
+});
+
+it("rekod pemain yang dipadam meninggalkan tanda; nombor tanpa rekod tidak boleh disekat", () => {
+  const data = new Map<string, unknown>();
+  const kv = {
+    get: (k: string) => data.get(k),
+    put: (k: string, v: unknown) => data.set(k, v),
+    delete: (k: string) => data.delete(k),
+  };
+  const objek = () => new Pemain({ storage: { kv } } as never, {});
+  expect(objek().padam("orang-lain")).toEqual({});
+  expect(objek().buka("a")?.money).toBe(500);
+  expect(objek().padam("b")).toBeNull();
+  expect(objek().padam("a")).toEqual({});
+  expect(objek().padam("a"), "boleh diulang").toEqual({});
+  expect([...data.keys()]).toEqual(["dipadam"]);
+  expect(objek().buka("a")).toBeNull();
+});
+
+describe("laluan Worker", () => {
+  const minta = (laluan: string, env: object, init: RequestInit = {}) =>
+    pelayan.fetch(
+      new Request(`https://pelayan.test${laluan}`, init) as never,
+      { ALLOWED_ORIGINS: "https://laman.test", ...env } as never,
+    );
+
+  it("kegagalan storan memberi 503 yang boleh dibaca oleh laman", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const BILIK = {
+      idFromName: () => "x",
+      get: () => ({ init: async () => Promise.reject(new Error("had harian")) }),
+    };
+    const jawapan = await minta("/bilik", { BILIK }, { method: "POST", headers: { Origin: "https://laman.test" } });
+    expect(jawapan.status).toBe(503);
+    expect(jawapan.headers.get("Access-Control-Allow-Origin")).toBe("https://laman.test");
+    vi.restoreAllMocks();
+  });
+
+  it("kunci pemilik yang betul ditolak selepas 10 tekaan salah, merentas alamat dalam /64 yang sama", async () => {
+    const KUNCI_PEMILIK = "ayat rahsia pemilik";
+    const PAPAN = { idFromName: () => "x", get: () => ({ senaraiPemilik: async () => [] }) };
+    const cuba = async (kunci: string, ip: string) =>
+      (
+        await minta(
+          "/pemilik/papan",
+          { KUNCI_PEMILIK, PAPAN },
+          { headers: { Authorization: `Bearer ${encodeURIComponent(kunci)}`, "CF-Connecting-IP": ip } },
+        )
+      ).status;
+    expect(await cuba(KUNCI_PEMILIK, "2001:db8::1")).toBe(200);
+    for (let i = 0; i < 10; i++) expect(await cuba("salah", `2001:db8::${i + 1}`)).toBe(401);
+    expect(await cuba("salah", "2001:db8::99")).toBe(429);
+    expect(await cuba(KUNCI_PEMILIK, "2001:db8::1")).toBe(429);
+    expect(await cuba(KUNCI_PEMILIK, "2001:db8:1::1")).toBe(200);
   });
 });

@@ -1,5 +1,6 @@
 import type { SaveBackend } from "@/save/backend";
-import { saveNow } from "@/save/save-game";
+import { loadSaved, saveNow } from "@/save/save-game";
+import { TAB_LAIN, ambilSimpanan, diambilTabLain } from "@/save/tab";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession } from "@/types/delivery";
@@ -12,6 +13,12 @@ export function startAutosave(backend: SaveBackend): () => void {
   let pending = false;
   // Dihentikan: `saveBeforeLeaving` tidak lagi menulis (dipasang semasa unmount).
   let stopped = false;
+
+  // Tab lain bermain selepas keadaan ini dimuat: sambung daripada simpanan terkini.
+  // Permainan yang baru dicipta belum mempunyai `jamAkhir` dan memang menggantikan simpanan itu.
+  if (diambilTabLain() && useGameStateStore.getState().jamAkhir !== null) {
+    void loadSaved(backend).finally(ambilSimpanan);
+  } else ambilSimpanan();
 
   const unsub = useDeliveryStore.subscribe((state, prev) => {
     // Jika sudah ada simpanan yang menunggu, skip perubahan lain
@@ -72,6 +79,7 @@ export function startAutosave(backend: SaveBackend): () => void {
   });
   const saveWhenHidden = () => {
     if (document.visibilityState === "hidden") saveBeforeLeaving();
+    else if (diambilTabLain()) useDeliveryStore.getState().notify(TAB_LAIN, Date.now());
   };
   document.addEventListener("visibilitychange", saveWhenHidden);
   window.addEventListener("pagehide", saveBeforeLeaving);

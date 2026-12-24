@@ -10,11 +10,13 @@ export const useCharging = create<{
   station: ChargeStation | null;
   charging: boolean;
   spent: boolean;
-}>(() => ({ station: null, charging: false, spent: false }));
+  /** Stesen yang panelnya baru ditutup; pemain boleh naik kenderaannya walaupun bateri belum penuh. */
+  ditolak: ChargeStation | null;
+}>(() => ({ station: null, charging: false, spent: false, ditolak: null }));
 
 export function stopCharging(close = false) {
-  const { spent } = useCharging.getState();
-  useCharging.setState({ charging: false, spent: false, ...(close && { station: null }) });
+  const { spent, station } = useCharging.getState();
+  useCharging.setState({ charging: false, spent: false, ...(close && { station: null, ditolak: station }) });
   // Satu titik simpan selepas sesi, bukan satu tulisan IndexedDB setiap bingkai.
   if (spent) useGameStateStore.setState((s) => ({ vehicleSaveRevision: s.vehicleSaveRevision + 1 }));
 }

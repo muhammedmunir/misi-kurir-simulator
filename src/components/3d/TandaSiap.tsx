@@ -11,8 +11,8 @@ export function TandaSiap() {
   const keadaan = useRef({ siap: false, dilukis: false, senyap: 0, tiba: -1, bergerak: 0 });
   useEffect(() => {
     keadaan.current = { siap: false, dilukis: false, senyap: 0, tiba: -1, bergerak: performance.now() };
+    // Tiada pembersihan: kanvas yang hilang konteks tidak boleh membuka semula skrin muat di atas mesej ralat.
     mulaMuat();
-    return mulaMuat;
   }, []);
   useFrame(({ gl }) => {
     const k = keadaan.current;

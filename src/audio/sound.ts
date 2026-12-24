@@ -148,16 +148,19 @@ export function deringTelefon() {
 const diimbas = (senarai: readonly { status: string }[]) =>
   senarai.filter((p) => p.status === "ready_to_dispatch").length;
 
+const GERAK_ISYARAT = ["pointerdown", "pointerup", "keydown", "click"] as const;
+
 export function listenForSound() {
   function unlock() {
     if (document.hidden || !window.AudioContext) return;
     sound ??= mix(new AudioContext());
-    if (sound.ctx.state === "suspended") void sound.ctx.resume();
+    // Safari juga mempunyai keadaan "interrupted" selepas panggilan telefon.
+    if (sound.ctx.state !== "running") void sound.ctx.resume().catch(() => {});
   }
   function visibility() {
     if (!sound) return;
     if (document.hidden) void sound.ctx.suspend();
-    else void sound.ctx.resume();
+    else void sound.ctx.resume().catch(() => {});
   }
   function click(e: MouseEvent) {
     if (e.target instanceof Element && e.target.closest("button")) sound?.note(670, 0.069, 0.055, 0, undefined, 420);
@@ -188,15 +191,14 @@ export function listenForSound() {
       sound.note(784, 0.28, 0.06, 0.095);
     }
   });
-  window.addEventListener("pointerdown", unlock, true);
-  window.addEventListener("keydown", unlock, true);
+  // Ketikan jari hanya dikira gerak isyarat pengguna semasa dilepaskan.
+  for (const jenis of GERAK_ISYARAT) window.addEventListener(jenis, unlock, true);
   window.addEventListener("click", click, true);
   document.addEventListener("visibilitychange", visibility);
   return () => {
     game();
     delivery();
-    window.removeEventListener("pointerdown", unlock, true);
-    window.removeEventListener("keydown", unlock, true);
+    for (const jenis of GERAK_ISYARAT) window.removeEventListener(jenis, unlock, true);
     window.removeEventListener("click", click, true);
     document.removeEventListener("visibilitychange", visibility);
     void sound?.ctx.close();

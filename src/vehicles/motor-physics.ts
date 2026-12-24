@@ -19,6 +19,8 @@ export const MOTOR_PHYS = {
   /** Geseran luncur: tetap + bergantung laju (m/s²). */
   rollDrag: 1.2,
   airDrag: 0.012,
+  /** Nyahpecutan apabila laju melebihi had semasa, contohnya minyak habis (m/s²). */
+  limitDrag: 6,
   /** Kadar belok maksimum (rad/s) pada laju sederhana. */
   turnRate: 1.9,
   /** Laju (m/s) untuk kadar belok penuh; di bawahnya belok lebih perlahan. */
@@ -94,7 +96,9 @@ export function stepMotor(
   } else {
     speed = towardZero(speed, (P.rollDrag + P.airDrag * speed * speed) * dt);
   }
-  speed = Math.max(-maxReverse * speedFactor, Math.min(maxSpeed, speed));
+  // Had yang jatuh mendadak (tangki kosong) memperlahankan kenderaan beransur-ansur, bukan dalam satu langkah.
+  const had = s.speed > maxSpeed ? Math.max(maxSpeed, s.speed - P.limitDrag * dt) : maxSpeed;
+  speed = Math.max(-maxReverse * speedFactor, Math.min(had, speed));
 
   // ── Stereng: ditapis supaya papan kekunci (0/1) terasa seperti memusing hendal ──
   const steer = approach(s.steer, Math.max(-1, Math.min(1, input.steer)), P.steerResponse, dt);

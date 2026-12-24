@@ -1,14 +1,14 @@
 import { isMissionComplete } from "@/career/missions";
 import { playerState } from "@/components/3d/player/world-state";
 import { DENDA_LEWAT, DENDA_SEHARI } from "@/delivery/tamat-hari";
-import { setProfileOpen } from "@/lib/profile-panel";
+import { isMapOpen, setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
 import { kiraPulang } from "@/malam/pulang";
 import { useTamat } from "@/malam/tamat";
 import { BENGKEL, RUMAH, type Tempat, geraiTerdekat, useTempat } from "@/malam/tempat";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
-import { BUKA, type Syif, type TahapPulang, kenderaanMalam, syif } from "@/world/waktu-kerja";
+import { type Syif, TUTUP, type TahapPulang, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Cop } from "./KodBar";
@@ -87,8 +87,9 @@ export function TamatKerja({ halang }: { halang: boolean }) {
       setBuka(false);
       return;
     }
+    // Di belakang peta, ringkasan tidak kelihatan dan Escape akan menutup kedua-duanya.
     const id = window.setInterval(
-      () => setBerhenti(playerState.isOnFoot() || Math.abs(playerState.getSpeed()) < 0.5),
+      () => setBerhenti(!isMapOpen() && (playerState.isOnFoot() || Math.abs(playerState.getSpeed()) < 0.5)),
       200,
     );
     return () => window.clearInterval(id);
@@ -116,8 +117,10 @@ export function TamatKerja({ halang }: { halang: boolean }) {
 
 function Ringkasan() {
   const career = useGameStateStore((s) => s.career);
-  const lepasTengahMalam = useGameStateStore((s) => s.worldMinutes < BUKA);
-  const bekerja = useGameStateStore((s) => kenderaanMalam(modelOf(s.activeVehicleId)?.kind));
+  // Hari yang diringkaskan kekal walaupun panel dibiarkan terbuka melepasi 8 pagi.
+  const hariBertukar = useGameStateStore((s) => s.worldMinutes < TUTUP);
+  const malam = useSyif() === "malam";
+  const bekerja = useGameStateStore((s) => kenderaanMalam(modelOf(s.activeVehicleId)?.kind)) && malam;
   const r = useTamat((s) => s.ringkasan);
   const utama = useRef<HTMLButtonElement>(null);
   // Dipasang bersama dialog: Escape yang ditekan sebaik ia muncul tidak boleh hilang.
@@ -136,7 +139,7 @@ function Ringkasan() {
     useTempat.setState({ tuju });
     useTamat.setState({ ringkasan: null });
   };
-  const semalam = lepasTengahMalam ? career.semalam : undefined;
+  const semalam = hariBertukar ? career.semalam : undefined;
   return (
     <dialog
       open

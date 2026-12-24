@@ -74,6 +74,17 @@ describe("MainMenu — kegagalan simpanan dan Teruskan", () => {
     expect(button("Teruskan")).not.toBeNull();
   });
 
+  it("amaran kekal di menu selepas mesej permainan dipadam sendiri", () => {
+    useGameStateStore.getState().createNewGame("Ali");
+    useDeliveryStore.getState().notify("Gagal menyimpan", 1);
+    saveBackends.current = memory();
+    freshMenu();
+    act(() => root.render(<MainMenu />));
+    act(() => useDeliveryStore.getState().tick(5_000));
+    expect(useDeliveryStore.getState().session.interactionMessage).toBeNull();
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain("Simpanan terakhir gagal");
+  });
+
   it("tiada kegagalan simpanan → tiada mesej ralat", async () => {
     useGameStateStore.getState().createNewGame("Ali");
     saveBackends.current = memory();

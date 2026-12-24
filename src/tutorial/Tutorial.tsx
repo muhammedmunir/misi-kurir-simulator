@@ -4,10 +4,12 @@ import { playerState } from "@/components/3d/PlayerController";
 import { getWorldState } from "@/components/3d/player/world-state";
 import { Ikon } from "@/components/Ikon";
 import { shouldShowTouchControls } from "@/components/TouchJoystick";
-import { inHand } from "@/delivery/carry";
+import { inHand, takeableFromMotor } from "@/delivery/carry";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { EXPRESS_MIN_REPUTATION } from "@/delivery/express";
+import { visitCod, visitPackets } from "@/delivery/visit";
 import { modPenguji } from "@/dev/full-mode";
+import { DELIVERY_ZONES, perluPulang, zoneById } from "@/lib/delivery-system";
 import { formatRinggit } from "@/lib/utils";
 import { sasaranNav } from "@/navigation/laluan-semasa";
 import { useDeliveryStore } from "@/store/delivery";
@@ -22,33 +24,47 @@ import { createPortal } from "react-dom";
 import { KadHadir } from "./KadHadir";
 import { JUMLAH_LANGKAH, type Keadaan, type Langkah, langkahKini } from "./langkah";
 import { petuaSeterusnya } from "./petua";
-import { petuaDibaca, tamatTutorial, useBonus, useTutorial } from "./simpanan";
+import { mulaTutorial, petuaDibaca, tamatTutorial, useBonus, useTutorial } from "./simpanan";
 import "./tutorial.css";
 
 const jarak = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+/** Pelataran tempat kenderaan diletak masih dikira gudang. */
+const DEKAT_MEJA = 20;
 
 function baca(mula: { x: number; z: number }): Keadaan {
   const { session: s } = useDeliveryStore.getState();
-  const { activeVehicleId } = useGameStateStore.getState();
+  const { activeVehicleId, worldMinutes } = useGameStateStore.getState();
   const { motor } = getWorldState();
   const h = s.handover;
   const sasaran = sasaranNav();
-  const paket = h && s.cargo.find((p) => p.id === h.packetId);
+  const tangan = s.cargo.filter((p) => inHand(s).includes(p.id));
+  const dipegang = tangan.filter((p) => p.status === "out_for_delivery");
+  const boleh = tangan.length > 0 ? null : takeableFromMotor(s, motor, worldMinutes);
+  // Pemain boleh ke mana-mana alamat dahulu, jadi jarak diukur ke parsel sebenar dan bukan ke sasaran papan arah.
+  const kePintu = (boleh ? [boleh] : dipegang).map((p) => {
+    const zon = zoneById(s.targets[p.id]);
+    return zon ? jarak(motor, zon.position) : Number.POSITIVE_INFINITY;
+  });
   return {
     phase: s.phase,
     bergerak: jarak(playerState.getPosition(), mula) > 2.5,
     meja: s.panelOpen
       ? { diimbas: s.inbound.filter((p) => p.status !== "received").length, dimuat: s.cargo.length }
       : null,
-    tangan: inHand(s).length > 0,
+    tangan: tangan.length > 0,
+    gagal: tangan.length > 0 && dipegang.length === 0,
+    pulang: perluPulang(s, worldMinutes)
+      ? { dekat: jarak(playerState.getPosition(), DELIVERY_ZONES[0].position) < DEKAT_MEJA }
+      : undefined,
     menunggang: !playerState.isOnFoot(),
     keParkir: sasaran?.parking ? jarak(motor, sasaran.parking) : Number.POSITIVE_INFINITY,
-    kePintu: sasaran?.type === "delivery" ? jarak(motor, sasaran.position) : Number.POSITIVE_INFINITY,
+    kePintu: Math.min(...kePintu),
     serahan: h
       ? {
-          cod: paket?.paymentMethod === "cod" && !h.codCollected,
+          cod: visitCod(visitPackets(s)) > 0 && !h.codCollected,
           bukti: h.proofTaken,
           terima: canCollectCustomerCod(h.mood) || h.mood === "neighbour",
+          tolak: h.mood === "refuse",
         }
       : null,
     ringkasan: !!s.summary,
@@ -80,9 +96,11 @@ function Panduan() {
   const [mula] = useState(() => ({ ...playerState.getPosition() }));
   const [asal] = useState(() => useGameStateStore.getState().player?.successfulDeliveries ?? 0);
   const serahan = useGameStateStore((s) => s.player?.successfulDeliveries ?? 0);
-  const [faham, setFaham] = useState(false);
+  // Tutorial yang bersambung selepas serahan pertama tidak mengulang kad ganjaran.
+  const [faham, setFaham] = useState(() => asal > 0 && !useTutorial.getState().ulang);
   const [langkah, setLangkah] = useState<Langkah | null>(null);
   const [sudahPulang, setSudahPulang] = useState(false);
+  useEffect(mulaTutorial, []);
   useEffect(() => {
     const kira = () => {
       const k = langkahKini(baca(mula), shouldShowTouchControls());
@@ -137,7 +155,8 @@ function Petua() {
   const [papar, setPapar] = useState<{ id: string; teks: string } | null>(null);
   const sibuk = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
   useEffect(() => {
-    if (papar) return;
+    // Petua disemak semula selepas panel ditutup: nasihatnya mungkin sudah diikuti di situ.
+    if (sibuk) return setPapar(null);
     const id = window.setInterval(() => {
       const { player, vehicles, activeVehicleId } = useGameStateStore.getState();
       const { session } = useDeliveryStore.getState();
@@ -156,27 +175,25 @@ function Petua() {
       const naik = JENIS_NAIK.map((jenis) => naikTaraf(v, jenis))
         .flatMap((n) => (n.ok ? [n.price] : []))
         .sort((a, b) => a - b)[0];
-      setPapar(
-        petuaSeterusnya(
-          {
-            ekspres: player.reputation >= EXPRESS_MIN_REPUTATION,
-            jenis: model?.kind,
-            tenagaRendah: model?.energy !== "manusia" && v.fuel < v.specs.fuelCapacity * STATION_GUIDANCE_FRACTION,
-            elektrik: model?.energy === "elektrik",
-            naik: naik && naik <= player.money ? formatRinggit(naik) : null,
-            gudang: nomborTahap(player),
-            naikGudang:
-              gudang && gudang.harga <= player.money ? { nama: gudang.nama, harga: formatRinggit(gudang.harga) } : null,
-            perluServis: v.condition < PERLU_SERVIS,
-            mampu: mampu ? { nama: mampu.name, harga: formatRinggit(mampu.price) } : null,
-          },
-          useTutorial.getState().petua,
-        ),
+      const petua = petuaSeterusnya(
+        {
+          ekspres: player.reputation >= EXPRESS_MIN_REPUTATION,
+          jenis: model?.kind,
+          tenagaRendah: model?.energy !== "manusia" && v.fuel < v.specs.fuelCapacity * STATION_GUIDANCE_FRACTION,
+          elektrik: model?.energy === "elektrik",
+          naik: naik && naik <= player.money ? formatRinggit(naik) : null,
+          gudang: nomborTahap(player),
+          naikGudang:
+            gudang && gudang.harga <= player.money ? { nama: gudang.nama, harga: formatRinggit(gudang.harga) } : null,
+          perluServis: v.condition < PERLU_SERVIS,
+          mampu: mampu ? { nama: mampu.name, harga: formatRinggit(mampu.price) } : null,
+        },
+        useTutorial.getState().petua,
       );
+      setPapar((l) => (l?.id === petua?.id && l?.teks === petua?.teks ? l : petua));
     }, 1500);
     return () => window.clearInterval(id);
-  }, [papar]);
-  // Petua yang muncul sebelum panel dibuka menunggu; ia tidak menutup tab atau butang panel itu.
+  }, [sibuk]);
   if (!papar || sibuk) return null;
   return (
     <Kad
@@ -233,6 +250,8 @@ function Kehadiran({ onAmbil }: { onAmbil: () => void }) {
     const lain = (e: Event) => {
       const t = e.target instanceof Element ? e.target : null;
       if (t?.closest(".ajar--hadir, .hud-bonus")) return;
+      // Pemain papan kekunci sedang menuju ke butang Ambil.
+      if (e instanceof KeyboardEvent && (e.key === "Tab" || e.key === "Shift")) return;
       if (e.type === "pointerdown" || performance.now() - mula > MASA_BACA) tutup();
     };
     window.addEventListener("pointerdown", lain, true);
@@ -269,7 +288,7 @@ function Kehadiran({ onAmbil }: { onAmbil: () => void }) {
 
 /** Solo sahaja. Kurier baharu mendapat tutorial; selepas itu setiap ciri diterangkan sekali apabila ia muncul. */
 export function Tutorial() {
-  const { selesai, ulang } = useTutorial();
+  const { selesai, mula, ulang } = useTutorial();
   const [baharu] = useState(() => (useGameStateStore.getState().player?.successfulDeliveries ?? 0) === 0);
   const malam = useGameStateStore((s) => syif(s.worldMinutes) === "malam");
   const [hadir, setHadir] = useState(false);
@@ -281,13 +300,13 @@ export function Tutorial() {
     return () => document.removeEventListener("visibilitychange", semak);
   }, []);
   const buka = useBonus((s) => s.buka);
-  const panduan = !selesai && (baharu || ulang);
-  const ada = hadir && !modPenguji && !panduan && !(malam && !selesai);
+  const panduan = !selesai && (baharu || mula || ulang);
+  const ada = hadir && !modPenguji && !panduan;
   useEffect(() => {
     useBonus.setState({ ada, buka: ada });
     return () => useBonus.setState({ ada: false });
   }, [ada]);
-  if (modPenguji || (malam && !selesai)) return null;
+  if (modPenguji || (malam && panduan)) return null;
   if (panduan) return <Panduan />;
   return ada && buka ? <Kehadiran onAmbil={() => setHadir(false)} /> : <Petua />;
 }

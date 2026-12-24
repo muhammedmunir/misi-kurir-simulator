@@ -60,3 +60,9 @@ it("tamat apabila masa lepas, manifest bertukar atau hari berganti; kekal selepa
   expect(nextDay(career, 1500).panggilan).toBeUndefined();
   expect(sahPanggilan({ ...p, bonus: 1e6 })).toBeUndefined();
 });
+
+it("alamat yang tidak pernah ada penerima tidak menelefon", () => {
+  expect(pilihPanggilan(sesi(genap, ["zone-delivery-1", "zone-delivery-3"]), keadaan)).toBeNull();
+  // Hentian pertama tanpa penerima tidak menggugurkan alamat kedua yang sah.
+  expect(pilihPanggilan(sesi(genap, ["zone-delivery-3", "zone-delivery-4"]), keadaan)?.zoneId).toBe("zone-delivery-4");
+});

@@ -20,9 +20,10 @@ test("Mini Characters: gudang, ambil parsel, serah dan kredit ganjaran", async (
   expect((await courier).ok()).toBe(true);
   expect((await atlas).ok()).toBe(true);
   const state = () => page.evaluate(() => window.__mks?.state());
-  const act = async (label: string) => {
+  // Butang sentuh menyebut kenderaan sebenar; label dalaman kekal.
+  const act = async (label: string, butang = label) => {
     await expect.poll(async () => (await state())?.actionLabel).toBe(label);
-    if (isMobile) await page.getByRole("button", { name: label, exact: true }).click();
+    if (isMobile) await page.getByRole("button", { name: butang, exact: true }).click();
     else await page.keyboard.press("KeyE");
   };
   // 041b E: pada boot sejuk (resolveInitialCharacterSet + preload 3 GLB Mini +
@@ -46,7 +47,7 @@ test("Mini Characters: gudang, ambil parsel, serah dan kredit ganjaran", async (
   const target = (await state())?.cargo[0]?.target ?? "";
   expect(target).toBe("zone-delivery-9");
   await page.evaluate(() => window.__mks?.goToMotor());
-  await act("LETAK DALAM MOTOR");
+  await act("LETAK DALAM MOTOR", "LETAK DALAM BASIKAL");
   await expect.poll(async () => (await state())?.carry).toEqual([]);
   await page.evaluate((id) => window.__mks?.parkAt(id), target);
   await act("AMBIL PARSEL");

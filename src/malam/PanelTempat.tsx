@@ -6,8 +6,8 @@ import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { START_MINUTES } from "@/world/daytime";
 import { syif } from "@/world/waktu-kerja";
-import { useState } from "react";
 import { Rangka } from "./Rangka";
 import { useTamat } from "./tamat";
 import { type Tempat, useTempat } from "./tempat";
@@ -54,7 +54,10 @@ function Rumah() {
 function Gerai({ tempat }: { tempat: Tempat }) {
   const online = useOnlineWorld((s) => s.active);
   const money = useGameStateStore((s) => s.player?.money ?? 0);
-  const [sudah, setSudah] = useState(false);
+  // Syarat yang sama dengan makan() dalam stor: makan semula tidak memanjangkan kesan.
+  const sudah = useGameStateStore(
+    ({ career, worldMinutes }) => (career.kenyang ?? -1) >= career.day + (worldMinutes >= START_MINUTES ? 1 : 0),
+  );
   const harga = online ? 0 : HARGA_MAKAN;
   return (
     <Rangka tajuk={tempat.nama} anak={online ? "Percuma dalam main bersama" : `Baki ${formatRinggit(money)}`}>
@@ -66,7 +69,7 @@ function Gerai({ tempat }: { tempat: Tempat }) {
         type="button"
         className="wh-btn wh-btn--primary wh-btn--wide"
         disabled={sudah || money < harga}
-        onClick={() => setSudah(useGameStateStore.getState().makan(harga))}
+        onClick={() => useGameStateStore.getState().makan(harga)}
       >
         {online ? "Makan" : `Makan · ${formatRinggit(harga)}`}
       </button>

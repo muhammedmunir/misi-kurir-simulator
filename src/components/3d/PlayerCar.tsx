@@ -2,6 +2,7 @@ import { isPallet } from "@/delivery/pallet";
 import { assetUrl } from "@/lib/asset-url";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { useMuat } from "@/warehouse/muat-gudang";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -24,12 +25,15 @@ for (const id of ["hatchback-13", "sedan-16", "van-kargo", "lori-kargo"]) {
 export function PlayerCar() {
   const activeId = useGameStateStore((s) => s.activeVehicleId);
   const count = useDeliveryStore((s) => s.session.cargo.filter((p) => isPallet(p) && p.status !== "delivered").length);
+  // Palet yang masih dibawa pekerja gudang belum berada di atas lori.
+  const belumMasuk = useMuat((s) => s.palet);
+  const palet = Math.max(0, count - belumMasuk);
   const { model } = useMemo(() => playerCarFit(activeId), [activeId]);
   const { scene } = useGLTF(assetUrl(carFitModelUrl(model)));
   // Atlas asal dikongsi dengan trafik. Panel baharu menggunakan saiz dunia dalam meter.
   const original = scene.getObjectByName("body") as Mesh;
   const atlas = (original.material as MeshStandardMaterial).map;
-  const car = useMemo(() => buildCar(model, true, count), [model, count]);
+  const car = useMemo(() => buildCar(model, true, palet), [model, palet]);
   const wheels = useRef<InstancedMesh>(null);
   const pivot = useMemo(() => new Object3D(), []);
   const spin = useRef(0);

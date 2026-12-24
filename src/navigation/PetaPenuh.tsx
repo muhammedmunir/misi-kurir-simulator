@@ -59,9 +59,13 @@ const JENIS: Record<JenisTempat, string> = {
   bengkel: "Naik taraf dan servis",
   gerai: "Makan untuk tenaga lebih tahan",
 };
+/** Main bersama tidak mempunyai pengedar, minyak atau cas. */
+const TEMPAT_ONLINE = TEMPAT.filter((t) => t.ikon !== "minyak" && t.ikon !== "bateri").map((t) =>
+  t.ikon === "gudang" ? { ...t, jenis: "Ambil parsel" } : t,
+);
 /** Bilik sewa dan bengkel solo sahaja; gerai terbuka dalam kedua-dua mod. */
 const semuaTempat = (online: boolean): Tempat[] => [
-  ...TEMPAT,
+  ...(online ? TEMPAT_ONLINE : TEMPAT),
   ...tempatTerbuka(online).map((t) => ({
     ...stesen(t.nama, t.position, IKON_TEMPAT[t.jenis], JENIS[t.jenis]),
     id: `lawat-${t.nama}`,
@@ -84,8 +88,9 @@ function giliran(session: DeliverySession) {
   });
 }
 
-/** Semua parsel ke alamat ini dihantar dahulu; susunan yang lain kekal. */
+/** Semua parsel ke alamat ini dihantar dahulu; susunan yang lain kekal. Papan arah kembali kepada penghantaran. */
 function dahulukan(id: string) {
+  useTempat.setState({ tuju: null });
   useDeliveryStore.setState(({ session }) => {
     const ke = (p: { id: string }) => session.targets[p.id] === id;
     return { session: { ...session, cargo: [...session.cargo.filter(ke), ...session.cargo.filter((p) => !ke(p))] } };
@@ -138,7 +143,7 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
 
       const tebal = Math.min(9, Math.max(4, v.k * 3));
       lukisLaluan(ctx, laluanSemasa().map(skrin), tebal);
-      if (dipilih && dipilih.id !== hantar[0]?.id) {
+      if (dipilih && (tuju || dipilih.id !== hantar[0]?.id)) {
         // Laluan ke tempat yang dilihat: putus-putus, supaya tidak dikelirukan dengan laluan tugas.
         ctx.setLineDash([2, tebal * 1.6]);
         ctx.strokeStyle = "#151515";
@@ -314,8 +319,10 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
       onClose={onTutup}
       onKeyDown={(e) => {
         const langkah = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key];
-        if (e.code === "KeyM") dialog.current?.close();
-        else if (langkah && e.target === kanvas.current) anjak(langkah[0], langkah[1]);
+        if (e.code === "KeyM") {
+          // Kekunci yang masih ditahan selepas membuka peta tidak menutupnya.
+          if (!e.repeat) dialog.current?.close();
+        } else if (langkah && e.target === kanvas.current) anjak(langkah[0], langkah[1]);
         else if (e.key === "+" || e.key === "=") zum(1.35);
         else if (e.key === "-") zum(1 / 1.35);
         else return;
@@ -380,7 +387,7 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
             <p>
               {dipilih.jenis}. {jarak(dipilih)} ikut jalan.
             </p>
-            {!online && hantar.some((t, i) => i > 0 && t.id === dipilih.id) && (
+            {!online && hantar.some((t, i) => (i > 0 || tuju) && t.id === dipilih.id) && (
               <button type="button" className="wh-btn wh-btn--primary" onClick={() => dahulukan(dipilih.id)}>
                 Hantar ke sini dahulu
               </button>

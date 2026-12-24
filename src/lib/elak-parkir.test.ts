@@ -103,4 +103,63 @@ describe("trafik mengelilingi kenderaan yang diparkir", () => {
     expect(v.sisi ?? 0).toBe(0);
     expect(v.position.z).toBeLessThanOrEqual(-27 + 1e-6);
   });
+
+  /** Kereta yang sudah menyerong melepasi kenderaan, dengan pusatnya `belakang` meter di belakang. */
+  const sedangMemintas = (k: KenderaanBerhenti, belakang: number) => {
+    let v = kereta("z", 1, -48, 5);
+    while (v.position.z < k.z - belakang) {
+      const z = v.position.z;
+      [v] = updateNPCTraffic([v], 1 / 60, { kenderaan: k });
+      langkahElak(v, v.position.z - z, k);
+    }
+    expect(v.sisi).toBeLessThan(-1);
+    return v;
+  };
+
+  it.each([6, 4, 2, 0.5])("kereta %s m di belakang yang sedang memintas terus lalu apabila pemain naik motor", (b) => {
+    const k = { x: 2, z: -20, heading: 0, ...MOTOR, dinaiki: false };
+    let v = sedangMemintas(k, b);
+    const naik = { ...k, dinaiki: true };
+    let sempit = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < 480; i++) {
+      const z = v.position.z;
+      [v] = updateNPCTraffic([v], 1 / 60, { player: naik, kenderaan: naik });
+      langkahElak(v, v.position.z - z, naik);
+      const p = denganSisi(v);
+      sempit = Math.min(sempit, jurang({ ...p.position, heading: p.heading, width: 1.9, length: 4.6 }, naik));
+    }
+    expect(v.position.z).toBeGreaterThan(-10);
+    expect(sempit).toBeGreaterThan(0.1);
+  });
+
+  it("kereta perlahan di sebelah tidak memotong balik ke arah pemain yang mula bergerak", () => {
+    /** Jurang paling sempit; `kesan` ialah keadaan kenderaan yang diberitahu kepada trafik semasa pemain memandu. */
+    const pandu = (kesan: (k: KenderaanBerhenti) => KenderaanBerhenti | undefined) => {
+      let k: KenderaanBerhenti = { x: 2, z: -20, heading: 0, ...CAR_BODIES.kereta, dinaiki: false };
+      let v: NPCTrafficVehicle = { ...sedangMemintas(k, 1), speed: 3, cruise: 3 };
+      let sempit = Number.POSITIVE_INFINITY;
+      let laju = 0;
+      for (let i = 0; i < 90; i++) {
+        laju = Math.min(8, laju + 5 / 60);
+        k = { ...k, z: k.z + laju / 60, dinaiki: true };
+        const kenderaan = laju > 1 ? kesan(k) : k;
+        const z = v.position.z;
+        [v] = updateNPCTraffic([v], 1 / 60, { player: k, kenderaan });
+        langkahElak(v, v.position.z - z, kenderaan);
+        const p = denganSisi(v);
+        sempit = Math.min(sempit, jurang({ ...p.position, heading: p.heading, width: 1.9, length: 4.6 }, k));
+      }
+      return sempit;
+    };
+    // Tanpa maklumat kenderaan, kereta itu kembali ke lorong dan bergesel.
+    expect(pandu(() => undefined)).toBeLessThan(0);
+    expect(pandu((k) => ({ ...k, bergerak: true }))).toBeGreaterThan(0.1);
+  });
+
+  it("kereta di lorongnya tidak mula mengelak kenderaan yang sedang dipandu", () => {
+    const k = { x: 2, z: -20, heading: 0, ...MOTOR, dinaiki: true, bergerak: true };
+    const v = kereta("z", 1, -27, 5);
+    langkahElak(v, 0.1, k);
+    expect(v.sisi ?? 0).toBe(0);
+  });
 });

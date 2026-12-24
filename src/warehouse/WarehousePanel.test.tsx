@@ -157,6 +157,19 @@ it("membeli di Pengedar tanpa menukar kenderaan dan menerangkan penolakan pertuk
   expect(game().activeVehicleId).toBe("gen-2-matic");
 });
 
+it("Pengedar membandingkan dengan muatan kenderaan yang sudah dinaik taraf", () => {
+  act(() =>
+    useGameStateStore.setState(({ vehicles }) => ({
+      vehicles: vehicles.map((v) =>
+        v.id === "gen-2-matic" ? { ...v, specs: { ...v.specs, cargoCapacity: 40, cargoWeight: 32 } } : v,
+      ),
+    })),
+  );
+  act(() => button("Pengedar").click());
+  const kad = [...container.querySelectorAll(".wh-row")].find((row) => row.textContent?.includes("E-Moto Pantas"));
+  expect(kad?.textContent).toContain("Muatan 40 → 28 L");
+});
+
 it("kad van di Pengedar: kumpulan Van, muatan 400 L / 250 kg, Kerja pukal dan kos sekilometer", () => {
   act(() => button("Pengedar").click());
   expect(container.textContent).toContain("Van");

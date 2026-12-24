@@ -69,26 +69,42 @@ export function bacaSelaras(badan: string): PermintaanSelaras | null {
   };
 }
 
-type Akaun = { money: number; xp: number; vehicles: string[]; solo?: JejakSolo[] };
-export type HasilGabung = { akaun: Akaun & { solo: JejakSolo[] }; papan: { serahan: number; wang: number } | null };
+type Akaun = {
+  money: number;
+  xp: number;
+  vehicles: string[];
+  solo?: JejakSolo[];
+  /** Masa yang sudah digunakan oleh serahan solo pada papan, bagi semua peranti dan permainan solo akaun ini. */
+  kreditPapan?: number;
+};
+export type HasilGabung = {
+  akaun: Akaun & { solo: JejakSolo[]; kreditPapan: number };
+  papan: { serahan: number; wang: number } | null;
+};
 
 const had = (v: number, maks: number) => Math.min(maks, Math.max(0, v));
+const sen = (v: number) => Math.round(v * 100) / 100;
 
 /** Gabung laporan solo ke dalam akaun. Permainan solo yang belum dikenali memakai nilai yang lebih tinggi. */
 export function gabungSolo(akaun: Akaun, solo: LaporanSolo, now: number): HasilGabung {
   const jejak = akaun.solo?.find((j) => j.salasilah === solo.salasilah);
   const lain = (akaun.solo ?? []).filter((j) => j !== jejak);
   const { salasilah, bersihWang, bersihXp, serahan, hasil } = solo;
+  // Kelonggaran ialah baki yang dihabiskan; permintaan berulang atau permainan solo baharu tidak mengisinya semula.
+  const kredit = akaun.kreditPapan ?? (jejak?.pada ?? now) - LONGGAR * SELA_SERAHAN_MS;
   const n = jejak
-    ? had(serahan - jejak.serahan, Math.min(SERAHAN_MAKS, LONGGAR + Math.floor((now - jejak.pada) / SELA_SERAHAN_MS)))
+    ? had(serahan - jejak.serahan, Math.min(SERAHAN_MAKS, Math.max(0, Math.floor((now - kredit) / SELA_SERAHAN_MS))))
     : 0;
   const wang = jejak ? had(hasil - jejak.hasil, n * BAYARAN_MAKS) : 0;
   return {
     akaun: {
-      money: had(jejak ? akaun.money + bersihWang - jejak.bersihWang : Math.max(akaun.money, solo.wang), WANG_MAKS),
+      money: sen(
+        had(jejak ? akaun.money + bersihWang - jejak.bersihWang : Math.max(akaun.money, solo.wang), WANG_MAKS),
+      ),
       xp: had(jejak ? akaun.xp + bersihXp - jejak.bersihXp : Math.max(akaun.xp, solo.xp), XP_MAKS),
       vehicles: [...new Set([...akaun.vehicles, ...solo.kenderaan])],
       solo: [...lain, { salasilah, bersihWang, bersihXp, serahan, hasil, pada: now }].slice(-JEJAK_MAKS),
+      kreditPapan: n > 0 ? Math.max(kredit + n * SELA_SERAHAN_MS, now - LONGGAR * SELA_SERAHAN_MS) : kredit,
     },
     papan: n > 0 ? { serahan: n, wang } : null,
   };

@@ -125,7 +125,7 @@ export function PapanPendahulu() {
   const navigate = useSceneStore((s) => s.navigate);
   const [tempoh, setTempoh] = useState<"minggu" | "semua">("minggu");
   const [mod, setMod] = useState<Mod>("semua");
-  const [ahli, setAhli] = useState(adaIdentiti);
+  const [ahli, setAhli] = useState(() => adaIdentiti() && namaSamaran() !== "");
   const [papan, setPapan] = useState<Papan | "memuat" | "ralat">("memuat");
   const muat = useCallback(() => {
     const batal = new AbortController();

@@ -9,6 +9,8 @@ export interface KenderaanBerhenti {
   length: number;
   /** Pemain masih di atasnya: hanya kereta yang sudah di sebelah meneruskan elakan. */
   dinaiki: boolean;
+  /** Sedang dipandu: trafik tidak memulakan elakan baharu, tetapi tidak memotong balik ke arahnya. */
+  bergerak?: boolean;
 }
 
 const LORONG = 3;
@@ -39,15 +41,28 @@ export function halanganParkir(v: NPCTrafficVehicle, k?: KenderaanBerhenti): Hal
   return { depan, sentuh: memanjang + SEPARUH_PANJANG + 0.4, sasar: pilihan[0] ?? null };
 }
 
+/** Anjakan sisi sudah cukup untuk melepasi kenderaan itu. */
+const sudahMenyerong = (kini: number, sasar: number) => Math.abs(kini) > 0.5 && Math.abs(kini - sasar) <= 0.2;
+
+/** Kereta sudah menyerong ketika pemain naik semula: ia meneruskan elakan, bukan berhenti di tengah jalan. */
+export function sedangMemintas(v: NPCTrafficVehicle, k?: KenderaanBerhenti): boolean {
+  if (!k?.dinaiki || k.bergerak) return false;
+  const h = halanganParkir(v, k);
+  return !!h && h.sasar !== null && sudahMenyerong(v.sisi ?? 0, h.sasar);
+}
+
 /** Kemas kini anjakan sisi kereta selepas ia bergerak sejauh `gerak` meter. */
 export function langkahElak(v: NPCTrafficVehicle, gerak: number, k?: KenderaanBerhenti): void {
   const kini = v.sisi ?? 0;
   const h = halanganParkir(v, k);
   let sasar = 0;
   let had = 0.32;
-  if (h && h.sasar !== null && h.depan > -h.sentuh) {
+  if (k?.bergerak) {
+    if (h && Math.abs(h.depan) < h.sentuh && Math.abs(kini) > 0.5) sasar = kini;
+  } else if (h && h.sasar !== null && h.depan > -h.sentuh) {
     const jauh = h.depan - h.sentuh;
-    if (k?.dinaiki ? jauh < 1 && Math.abs(kini) > 0.5 : h.depan < MULA_ELAK) {
+    const teruskan = (jauh < 1 && Math.abs(kini) > 0.5) || sudahMenyerong(kini, h.sasar);
+    if (k?.dinaiki ? teruskan : h.depan < MULA_ELAK) {
       sasar = h.sasar;
       had = Math.min(1.3, Math.max(0.2, (1.35 * Math.abs(sasar - kini)) / Math.max(0.3, jauh - 0.6)));
     }

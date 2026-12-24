@@ -29,14 +29,17 @@ test("tutorial membimbing penghantaran pertama hingga manifest ditutup", async (
     // Kad mesti benar-benar di hadapan, termasuk semasa panel gudang atau dialog serahan terbuka.
     const nampak = await kad(page).evaluate((el) => {
       const k = el.getBoundingClientRect();
-      return [0.03, 0.5, 0.97].every((f) => el.contains(document.elementFromPoint(k.x + k.width * f, k.y + k.height / 2)));
+      return [0.03, 0.5, 0.97].every((f) =>
+        el.contains(document.elementFromPoint(k.x + k.width * f, k.y + k.height / 2)),
+      );
     });
     expect(nampak, `kad langkah ${nombor} tidak terlindung`).toBe(true);
     if (gambar) await page.screenshot({ path: `${gambar}/${info.project.name}-${nombor}-${Date.now()}.png` });
   };
-  const buat = async (label: string) => {
+  // Butang sentuh menyebut kenderaan sebenar; label dalaman kekal.
+  const buat = async (label: string, butang = label) => {
     await expect.poll(async () => (await state(page))?.actionLabel, { timeout: 15_000 }).toBe(label);
-    if (isMobile) await page.getByRole("button", { name: label, exact: true }).click();
+    if (isMobile) await page.getByRole("button", { name: butang, exact: true }).click();
     else await page.keyboard.press("KeyE");
   };
   const ke = (id: string) => page.evaluate((z) => window.__mks?.goTo(z), id);
@@ -54,7 +57,7 @@ test("tutorial membimbing penghantaran pertama hingga manifest ditutup", async (
   await page.getByRole("button", { name: "Bertolak (1 parsel)" }).click();
   await langkah(4, /Bawa parsel ke basikal/);
   await page.evaluate(() => window.__mks?.goToMotor());
-  await buat("LETAK DALAM MOTOR");
+  await buat("LETAK DALAM MOTOR", "LETAK DALAM BASIKAL");
   await langkah(5, /untuk naik/);
   await buat("NAIK BASIKAL");
   await langkah(5, /papan hijau/);

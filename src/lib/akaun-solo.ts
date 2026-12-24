@@ -45,7 +45,8 @@ export function laporan(player: Player, vehicles: readonly Vehicle[], salasilah:
 
 /** Pemain mungkin terus mendapat atau membelanjakan wang semasa menunggu, jadi hanya bezanya dilaraskan. */
 export function serap(player: Player, vehicles: readonly Vehicle[], dihantar: LaporanSolo, jawapan: Jawapan) {
-  const bezaWang = jawapan.money - dihantar.wang;
+  // Baki berpecahan sen berbeza sedikit selepas dikira dalam titik apung.
+  const bezaWang = Math.round((jawapan.money - dihantar.wang) * 100) / 100;
   const bezaXp = jawapan.xp - dihantar.xp;
   const wang = Math.max(0, player.money + bezaWang);
   return {

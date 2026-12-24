@@ -247,6 +247,13 @@ button svg {
   pointer-events: auto;
 }
 
+/* Tablet: kad tugasan di kanan bawah meninggi apabila alamat atau panggilan membalut (TouchJoystick mengukurnya). */
+@media (min-width: 960px) and (min-height: 501px) {
+  .touch-controls .touch-buttons {
+    bottom: calc(max(120px, var(--hud-task-height, 0px) + 26px) + env(safe-area-inset-bottom));
+  }
+}
+
 .touch-btn {
   min-width: 128px;
   min-height: 48px;

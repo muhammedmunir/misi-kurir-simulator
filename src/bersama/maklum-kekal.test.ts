@@ -69,6 +69,26 @@ describe("padam rekod pemain", () => {
     for (const salah of ["", "null", "{}", JSON.stringify({ playerId, secret: "x" })])
       expect(await padamkan(padam, salah)).toBe(false);
   });
+  it("nombor yang rekodnya dipadam tidak boleh dicipta semula oleh peranti lain", () => {
+    const solo = {
+      salasilah: playerId,
+      wang: 900,
+      xp: 0,
+      bersihWang: 900,
+      bersihXp: 0,
+      serahan: 0,
+      hasil: 0,
+      kenderaan: [],
+    };
+    const rekod = new PemainKekal({ hash: "a", money: 5, xp: 0, delivered: 0, vehicles: [], lain: ["b"] }, () => {});
+    rekod.padam("a");
+    expect(rekod.buka("b")).toBeNull();
+    expect(rekod.selaras("b", solo, 0)).toBe("dipadam");
+    expect(rekod.profil()).toBeNull();
+    const kosong = new PemainKekal(undefined, () => {});
+    expect(kosong.padam("x")).toEqual({});
+    expect(kosong.buka("a")?.money).toBe(500);
+  });
   it("menolak kunci peranti lain dan mengekalkan rekod", () => {
     const rekod = new PemainKekal({ hash: "a", money: 5, xp: 0, delivered: 0, vehicles: [], kod: "k" }, () => {});
     expect(rekod.padam("b")).toBeNull();

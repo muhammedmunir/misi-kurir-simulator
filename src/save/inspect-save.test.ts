@@ -4,9 +4,11 @@
  */
 import { restoreWorld } from "@/components/3d/player/world-state";
 import type { SaveBackend } from "@/save/backend";
-import { inspectSave } from "@/save/save-game";
-import { buildSave } from "@/save/save-schema";
+import { inspectSave, loadSaved } from "@/save/save-game";
+import { buildSave, validateSave } from "@/save/save-schema";
+import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { DESK, SHOP, deliveringTo } from "@/test/delivery-fixtures";
 import { afterEach, describe, expect, it } from "vitest";
 
 function validSave() {
@@ -24,6 +26,7 @@ function backendWith(data: unknown): SaveBackend {
 }
 
 afterEach(() => {
+  useDeliveryStore.getState().reset();
   useGameStateStore.setState({ player: null });
 });
 
@@ -50,5 +53,38 @@ describe("inspectSave", () => {
       clear: async () => {},
     };
     expect(await inspectSave(broken)).toEqual({ kind: "ralat" });
+  });
+});
+
+describe("parsel gagal yang dipulangkan terus dari tangan", () => {
+  const pulangkan = () => {
+    useDeliveryStore.setState({ session: { ...deliveringTo([SHOP]), nearbyZone: SHOP }, nextCustomer: "refuse" });
+    const store = useDeliveryStore.getState();
+    store.interact(5000, { onFoot: true });
+    store.reportAbsent(5000);
+    expect(useDeliveryStore.getState().session.carry).toEqual(["pkt-0"]);
+    store.setNearbyZone(DESK);
+    expect(store.interact(9000, { onFoot: true }).result?.action).toBe("return_packets");
+  };
+
+  it("tangan kosong, dan simpanan selepas ringkasan ditutup boleh dibuka", () => {
+    useGameStateStore.getState().createNewGame("Aminah");
+    pulangkan();
+    expect(useDeliveryStore.getState().session.carry).toEqual([]);
+    useDeliveryStore.getState().acknowledgeSummary();
+    const { session } = buildSave(1);
+    expect(session.carry).toEqual([]);
+    expect(validateSave(buildSave(1)).ok).toBe(true);
+  });
+
+  it("simpanan yang sudah rosak dipulihkan: hanya id tanpa kargo dibuang", async () => {
+    useGameStateStore.getState().createNewGame("Aminah");
+    useDeliveryStore.setState({ session: { ...deliveringTo([SHOP]), carry: ["pkt-lama", "pkt-0"] } });
+    const save = structuredClone(buildSave(1));
+    const semak = validateSave(save);
+    expect(semak.ok && semak.save.session.carry).toEqual(["pkt-0"]);
+    expect(await loadSaved(backendWith(save))).toEqual({ ok: true });
+    expect(useDeliveryStore.getState().session.carry).toEqual(["pkt-0"]);
+    expect(validateSave({ ...save, session: { ...save.session, carry: "pkt-0" } }).ok).toBe(false);
   });
 });

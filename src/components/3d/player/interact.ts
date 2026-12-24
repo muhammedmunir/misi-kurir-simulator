@@ -66,7 +66,8 @@ function availableCharger() {
   const vehicle = activeVehicleOf(vehicles, activeVehicleId);
   if (modelOf(activeVehicleId)?.energy !== "elektrik" || !vehicle || vehicle.fuel >= vehicle.specs.fuelCapacity)
     return undefined;
-  return chargeStationAt(playerMutable.motor);
+  const station = chargeStationAt(playerMutable.motor);
+  return station === useCharging.getState().ditolak ? undefined : station;
 }
 
 const tempatDiSini = () =>

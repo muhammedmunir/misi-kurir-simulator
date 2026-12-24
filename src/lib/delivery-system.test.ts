@@ -80,6 +80,13 @@ describe("interact — hantar", () => {
     expect(nextTargetZone(session)?.id).toBe(CAFE.id);
   });
 
+  it("parsel di tangan menjadi sasaran walaupun bukan yang pertama dalam giliran", () => {
+    const s = deliveringTo([SHOP, CAFE]);
+    expect(nextTargetZone(s)?.id).toBe(SHOP.id);
+    expect(nextTargetZone({ ...s, carry: ["pkt-1"] })?.id).toBe(CAFE.id);
+    expect(nextTargetZone({ ...s, carry: [] })?.id).toBe(SHOP.id);
+  });
+
   it("paket terakhir: manifest ditutup, fasa complete", () => {
     const deps = testDeps();
     // Deliver pkt-0 at SHOP, then pkt-1 at CAFE in one chain.

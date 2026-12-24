@@ -1,5 +1,5 @@
 import { type Career, dailyMissions } from "@/career/missions";
-import { type WorldState, getWorldState } from "@/components/3d/PlayerController";
+import type { WorldState } from "@/components/3d/PlayerController";
 import { isLookCode } from "@/data/courier-look";
 import { PACKET_TRANSITIONS } from "@/delivery/packet";
 import { zoneById } from "@/lib/delivery-system";
@@ -8,6 +8,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession } from "@/types/delivery";
 import type { GameSettings, Manifest, Packet, PacketStatus, Player, Vehicle } from "@/types/game";
 
+import { duniaSebenar } from "@/store/pentas";
 import { MINUTES_PER_DAY, START_MINUTES } from "@/world/daytime";
 
 export const SAVE_VERSION = 1;
@@ -21,6 +22,8 @@ export type PersistedSession = Pick<
 export interface SaveV1 {
   version: 1;
   savedAt: number;
+  /** Kali terakhir jam permainan bergerak; tiada dalam simpanan lama. */
+  jamAkhir?: number;
   worldMinutes: number;
   career?: Career;
   player: Player;
@@ -34,7 +37,7 @@ export interface SaveV1 {
 export function buildSave(now: number): SaveV1 {
   const gameState = useGameStateStore.getState();
   const deliveryState = useDeliveryStore.getState();
-  const world = getWorldState();
+  const world = duniaSebenar();
 
   const session: PersistedSession = {
     phase: deliveryState.session.phase,
@@ -56,6 +59,7 @@ export function buildSave(now: number): SaveV1 {
   return {
     version: SAVE_VERSION,
     savedAt: now,
+    ...(gameState.jamAkhir !== null && { jamAkhir: gameState.jamAkhir }),
     worldMinutes: gameState.worldMinutes,
     career: gameState.career,
     player: gameState.player,
@@ -215,11 +219,12 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
     return { ok: false, error: "Tally tidak sah" };
   }
 
+  let carry: string[] | undefined;
   if (session.carry !== undefined) {
-    const ids = new Set((session.cargo as Packet[]).map((p) => p.id));
-    if (!Array.isArray(session.carry) || !session.carry.every((id) => typeof id === "string" && ids.has(id))) {
-      return { ok: false, error: "Parsel di tangan tidak sah" };
-    }
+    if (!Array.isArray(session.carry)) return { ok: false, error: "Parsel di tangan tidak sah" };
+    // Versi lama meninggalkan parsel yang sudah dipulangkan di tangan: buang id itu, bukan seluruh simpanan.
+    const ids = new Set<unknown>((session.cargo as Packet[]).map((p) => p.id));
+    carry = session.carry.filter((id) => ids.has(id));
   }
 
   if (!isArray(raw.vehicles)) return { ok: false, error: "Kenderaan tidak sah" };
@@ -245,6 +250,7 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
       player: isLookCode(look) ? { ...player, look } : player,
       career,
       worldMinutes,
+      ...(carry && { session: { ...save.session, carry } }),
       settings: { ...save.settings, rainMode },
     },
   };

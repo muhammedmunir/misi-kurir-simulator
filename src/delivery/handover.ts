@@ -249,6 +249,7 @@ export function returnFailedPackets(session: DeliverySession, now: number): Deli
     phase: "complete",
     manifest,
     cargo,
+    carry: [],
     summary,
     completedAt: now,
   };

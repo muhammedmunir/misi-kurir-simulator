@@ -2,6 +2,7 @@ import { createLimiter } from "./limiter";
 import {
   FIX_INTERVAL_MS,
   INTEREST_RADIUS,
+  KIND_MAX_SPEED,
   ONLINE_SPAWN,
   type PosMessage,
   SPAWN_RADIUS,
@@ -21,10 +22,20 @@ import {
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 export const MESSAGE_LIMIT = { count: 45, windowMs: 3000 };
 export type Outbound = { to: string[]; msg: ServerMessage };
-export type StoredPos = Omit<PosMessage, "t"> & { at: number };
+/** `kredit` = masa yang sudah digunakan oleh jarak yang diterima; tiada dalam kedudukan yang disimpan sebelum ini. */
+export type StoredPos = Omit<PosMessage, "t"> & { at: number; kredit?: number };
+/** Mesej yang tersekat pada rangkaian tiba serentak, jadi masa perjalanannya boleh dituntut selama ini sahaja. */
+const KREDIT_MAKS_MS = 3000;
 type KnownPlayer = RoomPlayer & { hash: string };
 export type RoomSnapshot = { known: KnownPlayer[]; sockets: [string, string][]; emptySince: number | null };
 type HelloResult = { ok: boolean; out: Outbound[]; close: string[] };
+
+/** Jarak yang diterima menghabiskan masa pada had laju, supaya purata laju tidak melebihi had walaupun mesej berkelompok. */
+function kreditSelepas(prev: StoredPos, next: PosMessage, now: number): number {
+  const had = Math.max(KIND_MAX_SPEED[prev.vk], KIND_MAX_SPEED[next.vk]) * 1.5;
+  const guna = (Math.hypot(next.x - prev.x, next.z - prev.z) / had) * 1000;
+  return Math.min(now, Math.max((prev.kredit ?? prev.at) + guna, now - KREDIT_MAKS_MS));
+}
 
 export class RoomCore {
   private readonly known: Map<string, KnownPlayer>;
@@ -137,7 +148,7 @@ export class RoomCore {
     const prev = this.posOf(socket);
     if (id === undefined || (prev && msg.seq <= prev.seq)) return [];
     const valid = prev
-      ? plausibleMove(prev, msg, now)
+      ? plausibleMove({ ...prev, at: prev.kredit ?? prev.at }, msg, now)
       : Math.hypot(msg.x - ONLINE_SPAWN.x, msg.z - ONLINE_SPAWN.z) <= SPAWN_RADIUS;
     if (!valid) {
       const lastFix = this.fixes.get(socket);
@@ -148,7 +159,7 @@ export class RoomCore {
     }
     const { x, z, h, s } = roundPresence(msg);
     const { vk, seq } = msg;
-    this.positions.set(socket, { x, z, h, s, vk, seq, at: now });
+    this.positions.set(socket, { x, z, h, s, vk, seq, at: now, kredit: prev ? kreditSelepas(prev, msg, now) : now });
     const to = [...this.positions]
       .filter(([key, p]) => key !== socket && Math.hypot(p.x - x, p.z - z) <= INTEREST_RADIUS)
       .map(([key]) => key);

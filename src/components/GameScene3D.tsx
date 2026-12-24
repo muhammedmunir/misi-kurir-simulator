@@ -44,7 +44,7 @@ import { TandaSiap } from "./3d/TandaSiap";
 import { TelefonTangan } from "./3d/TelefonTangan";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
-import { jamMaju } from "./3d/jam-maju";
+import { detikDunia, jamMaju } from "./3d/jam-maju";
 import { bindInteractKey } from "./3d/player/input";
 import { RUPA_BAHARU, TELEFON, tandaLambat } from "./3d/rupa";
 export { mulaPramuat } from "./3d/pramuat";
@@ -93,15 +93,10 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   useEffect(() => {
     // Solo berhenti seketika di belakang skrin "Pusingkan telefon"; jam online milik pelayan.
     if (contextLost || !bermain || (tegak && !online)) return;
-    let last = performance.now();
-    const timer = window.setInterval(() => {
-      const now = performance.now();
-      const seconds = (now - last) / 1000;
-      last = now;
+    return detikDunia((saat) => {
       const { advanceWorldClock, worldMinutes } = useGameStateStore.getState();
-      advanceWorldClock(online ? langkahJam(worldMinutes, seconds) : seconds);
-    }, 500);
-    return () => window.clearInterval(timer);
+      advanceWorldClock(online ? langkahJam(worldMinutes, saat) : saat);
+    }, online);
   }, [contextLost, bermain, online, tegak]);
 
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "@/components/3d/car-models";
 
 import { ROAD_LINES, WORLD_RING } from "@/components/3d/road-tiles";
-import { type KenderaanBerhenti, halanganParkir } from "./elak-parkir";
+import { type KenderaanBerhenti, halanganParkir, sedangMemintas } from "./elak-parkir";
 
 const NPC_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#8b5cf6", "#06b6d4", "#f97316"];
 
@@ -103,7 +103,7 @@ export function jarakKeOrang(
     const lateral =
       v.roadAxis === "z" ? Math.abs(player.x - v.position.x - sisi) : Math.abs(player.z - v.position.z + sisi);
     const ahead = v.roadAxis === "z" ? dir * (player.z - s) : dir * (player.x - s);
-    if (lateral < 2 && ahead >= 0 && ahead <= 25) {
+    if (lateral < 2 && ahead >= 0 && ahead <= 25 && !sedangMemintas(v, ctx?.kenderaan)) {
       pemain = ahead <= FOLLOW_GAP + 0.1;
       bebas = ahead - FOLLOW_GAP;
     }
@@ -119,7 +119,7 @@ export function jarakKeOrang(
     const ahead = v.roadAxis === "z" ? dir * (ped.z - s) : dir * (ped.x - s);
     if (ahead >= 1.2) bebas = Math.min(bebas, ahead - 3.6);
   }
-  const h = halanganParkir(v, ctx?.kenderaan);
+  const h = ctx?.kenderaan?.bergerak ? null : halanganParkir(v, ctx?.kenderaan);
   if (h && h.sasar === null && h.depan > 0) bebas = Math.min(bebas, h.depan - h.sentuh);
   return { bebas, pemain };
 }

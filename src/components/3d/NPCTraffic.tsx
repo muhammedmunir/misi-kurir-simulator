@@ -33,13 +33,13 @@ const NPC_COUNT = 8;
 daftarPramuat(CAR_MODELS);
 const sizes = CAR_MODELS.map((url) => trafficCarSize(carModelPath(url)));
 
-/** Kenderaan pemain yang tidak bergerak, supaya trafik mengelilinginya semasa kurier menghantar. */
-function kenderaanBerhenti(): KenderaanBerhenti | undefined {
+/** Kenderaan pemain, supaya trafik mengelilinginya semasa kurier menghantar. */
+function kenderaanPemain(): KenderaanBerhenti {
   const { motor, onFoot } = playerMutable;
-  if (!onFoot && Math.abs(motor.speed) > 1) return undefined;
   const kind = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
   const badan = kind === "kereta" || kind === "van" || kind === "lori" ? carBody(kind) : { length: 2, width: 0.9 };
-  return { x: motor.x, z: motor.z, heading: motor.heading, ...badan, dinaiki: !onFoot };
+  const bergerak = !onFoot && Math.abs(motor.speed) > 1;
+  return { x: motor.x, z: motor.z, heading: motor.heading, ...badan, dinaiki: !onFoot, bergerak };
 }
 
 /** Simulasi trafik satu bingkai, sama bagi kedua-dua rupa. Paparan hanya membaca hasilnya. */
@@ -98,7 +98,7 @@ export function useTrafficStep(count: number) {
       // Dalam bilik online semua pemain melihat kereta yang sama; jalan yang dikosongkan ujian kekal tempatan.
       const saat = saatBersama();
       const parked = parkedTrafficIds();
-      const kenderaan = kenderaanBerhenti();
+      const kenderaan = kenderaanPemain();
       let updated: NPCTrafficVehicle[];
       if (saat !== null && !parked.size && list.length === count) {
         bersama.current ??= trafikBersama(count);
@@ -130,6 +130,8 @@ export function useTrafficStep(count: number) {
       const before = moves.length || paparRef.current.length !== papar.length ? papar : paparRef.current;
       paparRef.current = papar;
       setLiveTraffic(papar);
+      // Jam kanvas bermula semula daripada sifar selepas menu rupa ringan.
+      if (nextHorn.current - elapsed > 22) nextHorn.current = 0;
       for (const npc of updated) {
         if ((npc.blocked ?? 0) > 2.2 && elapsed > nextHorn.current) {
           nextHorn.current = elapsed + 12 + Math.random() * 10;

@@ -22,9 +22,10 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
     game.updatePlayer(() => ({ reputation: 20 }));
     window.__mks!.goTo("zone-pickup-1");
   });
-  const act = async (label: string) => {
+  // Butang sentuh menyebut kenderaan sebenar; label dalaman kekal.
+  const act = async (label: string, butang = label) => {
     await expect.poll(async () => (await state())?.actionLabel, { timeout: 15_000 }).toBe(label);
-    if (isMobile) await page.getByRole("button", { name: label, exact: true }).tap();
+    if (isMobile) await page.getByRole("button", { name: butang, exact: true }).tap();
     else await page.keyboard.press("KeyE");
   };
   const shot = async (name: string) => {
@@ -73,7 +74,7 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   expect(calls).toBeLessThanOrEqual(isMobile ? 80 : 110);
   console.log(`[${info.project.name}] calls=${calls}`);
   await page.evaluate(() => window.__mks!.goToMotor());
-  await act("LETAK DALAM MOTOR");
+  await act("LETAK DALAM MOTOR", "LETAK DALAM BASIKAL");
   await page.evaluate((id) => window.__mks!.parkAt(id), first.target);
   // Pakej UI: dua parsel ke alamat yang sama diambil dan diserahkan dalam satu lawatan.
   await act("AMBIL PARSEL");

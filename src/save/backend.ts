@@ -1,5 +1,6 @@
 import { fullMode } from "@/dev/full-mode";
 import { openDB } from "@/lib/idb";
+import { ambilSimpanan } from "@/save/tab";
 
 export interface SaveBackend {
   read(): Promise<unknown>;
@@ -75,6 +76,8 @@ const idbBackend: SaveBackend = {
   },
 
   clear() {
+    // Tab lain yang masih terbuka tidak boleh menulis semula permainan yang dipadam.
+    ambilSimpanan();
     return mutate((store) => store.delete(KEY));
   },
 };

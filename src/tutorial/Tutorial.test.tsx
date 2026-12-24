@@ -1,0 +1,164 @@
+import type { Hadir } from "@/career/hadir";
+import { restoreWorld } from "@/components/3d/player/world-state";
+import type { CustomerMood } from "@/delivery/customer";
+import { createSession } from "@/lib/delivery-system";
+import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { CAFE, SHOP, deliveringTo, testDeps } from "@/test/delivery-fixtures";
+import type { DeliverySession } from "@/types/delivery";
+import { type ReactNode, act } from "react";
+import { type Root, createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ButangBonus, Tutorial } from "./Tutorial";
+import { KUNCI_TUTORIAL, useTutorial } from "./simpanan";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let root: Root;
+const render = (isi: ReactNode) => {
+  root = createRoot(document.body.appendChild(document.createElement("div")));
+  act(() => root.render(isi));
+};
+const cleanup = () => {
+  act(() => root.unmount());
+  document.body.innerHTML = "";
+};
+const tekan = (key: string) =>
+  act(() => void document.body.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+
+const SIANG = 10 * 60;
+const AKHIR = 20 * 60 + 30;
+const MALAM = 22 * 60;
+
+const sesi = (session: DeliverySession) => useDeliveryStore.setState({ session });
+const serahan = (successfulDeliveries: number) =>
+  useGameStateStore.getState().updatePlayer(() => ({ successfulDeliveries }));
+const hadir = (h?: Hadir) => useGameStateStore.setState((s) => ({ career: { ...s.career, hadir: h } }));
+const jam = (worldMinutes: number) => useGameStateStore.setState({ worldMinutes });
+/** Kenderaan diletak di `motor`, kurier berdiri di `pos`. */
+const di = (motor: { x: number; z: number }, pos = motor) =>
+  restoreWorld({ pos: { x: pos.x, z: pos.z }, onFoot: true, motor: { x: motor.x, z: motor.z, heading: 0 } });
+const teks = () => document.querySelector(".ajar")?.textContent ?? "";
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  window.history.replaceState(null, "", "?touch=0");
+  useTutorial.setState({ selesai: false, mula: false, ulang: false, petua: [] });
+  useGameStateStore.getState().createNewGame("Ujian");
+  jam(SIANG);
+  hadir();
+  useDeliveryStore.setState({ session: createSession(), deps: testDeps(), nextCustomer: undefined });
+  di({ x: 20, z: 8 });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+it("tutorial bersambung selepas serahan pertama walaupun HUD dipasang semula atau halaman dimuat semula", () => {
+  render(<Tutorial />);
+  expect(teks()).toContain("Tutorial 1/8");
+  cleanup();
+  serahan(1);
+  sesi({ ...createSession(), phase: "returning" });
+  render(<Tutorial />);
+  expect(teks()).toContain("Tutorial 8/8");
+  expect(JSON.parse(localStorage.getItem(KUNCI_TUTORIAL) ?? "{}")).toMatchObject({ mula: true, selesai: false });
+
+  act(() => document.querySelector<HTMLElement>(".ajar__langkau")?.click());
+  expect(teks()).not.toContain("Tutorial");
+  expect(useTutorial.getState()).toMatchObject({ selesai: true, mula: false });
+});
+
+it("pemain lama tanpa rekod tutorial tetap mendapat butang Bonus pada waktu malam", () => {
+  serahan(5);
+  jam(MALAM);
+  render(
+    <>
+      <ButangBonus disabled={false} />
+      <Tutorial />
+    </>,
+  );
+  expect(document.querySelector(".hud-bonus")).not.toBeNull();
+  expect(teks()).toContain("Kad kehadiran");
+});
+
+it("Tab menuju ke butang Ambil tanpa menutup kad kehadiran; kekunci lain menutupnya", () => {
+  serahan(5);
+  render(<Tutorial />);
+  act(() => vi.advanceTimersByTime(2000));
+  tekan("Shift");
+  tekan("Tab");
+  expect(teks()).toContain("Kad kehadiran");
+  tekan("w");
+  expect(teks()).not.toContain("Kad kehadiran");
+});
+
+function diPintu(cod: number[], mood: CustomerMood) {
+  const s = deliveringTo([SHOP, SHOP]);
+  const cargo = s.cargo.map((p, i) =>
+    cod[i]
+      ? { ...p, paymentMethod: "cod" as const, codAmount: cod[i] }
+      : { ...p, paymentMethod: "prepaid" as const, codAmount: 0 },
+  );
+  sesi({ ...s, cargo, nearbyZone: SHOP });
+  useDeliveryStore.setState({ nextCustomer: mood });
+  useDeliveryStore.getState().interact(10_000, { onFoot: true });
+}
+
+it("baki tunai disebut walaupun hanya parsel kedua bagi alamat itu COD", () => {
+  diPintu([0, 24], "home");
+  render(<Tutorial />);
+  expect(teks()).toMatch(/Pilih baki/);
+});
+
+it("pelanggan menolak: kad menyebut butang yang benar-benar ada", () => {
+  diPintu([0, 0], "refuse");
+  render(<Tutorial />);
+  expect(teks()).toMatch(/Tekan Pelanggan menolak/);
+  expect(teks()).not.toMatch(/jiran/);
+});
+
+it("pemain ke alamat kedua dahulu: arahan mengikut parsel di situ, bukan sasaran papan arah", () => {
+  const s = deliveringTo([SHOP, CAFE]);
+  di(CAFE.position);
+  sesi({ ...s, carry: [] });
+  render(<Tutorial />);
+  expect(teks()).toMatch(/mengambil parsel/);
+  sesi({ ...s, carry: [s.cargo[1].id] });
+  act(() => vi.advanceTimersByTime(300));
+  expect(teks()).toMatch(/bulatan kuning/);
+});
+
+it("parsel gagal di tangan disimpan semula sebelum perkara lain", () => {
+  const s = deliveringTo([SHOP, CAFE]);
+  di(SHOP.position);
+  sesi({ ...s, cargo: [{ ...s.cargo[0], status: "failed" }, s.cargo[1]], carry: [s.cargo[0].id] });
+  render(<Tutorial />);
+  expect(teks()).toMatch(/Tutorial 7\/8.*menyimpannya semula/);
+});
+
+it("selepas 8 malam pemain di gudang dihantar ke meja isihan, bukan ke basikal", () => {
+  jam(AKHIR);
+  sesi({ ...deliveringTo([SHOP]), carry: [] });
+  render(<Tutorial />);
+  expect(teks()).toMatch(/meja isihan.*memulangkan parsel/);
+  di({ x: -100, z: 20 });
+  act(() => vi.advanceTimersByTime(300));
+  expect(teks()).toMatch(/pulang ke gudang sebelum 9 malam/);
+});
+
+it("petua hilang sebaik nasihatnya diikuti", () => {
+  useTutorial.setState({ selesai: true });
+  hadir({ hari: 99_999_999, cop: 1 });
+  const haus = (condition: number) =>
+    useGameStateStore.setState((s) => ({ vehicles: s.vehicles.map((v) => ({ ...v, condition })) }));
+  haus(5);
+  render(<Tutorial />);
+  act(() => vi.advanceTimersByTime(1600));
+  expect(teks()).toMatch(/Servis/);
+  haus(100);
+  act(() => vi.advanceTimersByTime(1600));
+  expect(teks()).not.toMatch(/Servis/);
+});

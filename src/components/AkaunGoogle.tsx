@@ -60,9 +60,9 @@ export function AkaunGoogle({ onMasuk }: { onMasuk: (look?: string) => void }) {
           ? "Peranti ini dipautkan dengan akaun Google. Wang, tahap dan kenderaan anda boleh dibuka di peranti lain."
           : "Pilihan sahaja. Wang, tahap dan kenderaan anda boleh dibuka di telefon atau komputer lain. Kami tidak menyimpan e-mel atau nama sebenar anda."}
       </p>
-      {!terpaut && !buka && (
+      {!buka && (
         <button type="button" onClick={() => setBuka(true)}>
-          Sambung akaun Google
+          {terpaut ? "Log masuk Google semula" : "Sambung akaun Google"}
         </button>
       )}
       {buka && <div ref={tempat} className="online-lobby__google-butang" hidden={sibuk || !!tanya} />}

@@ -35,7 +35,13 @@ export function pilihPanggilan(
     dari,
     laju,
     zon,
-  }: { kini: number; minit: number; dari: Titik; laju: number; zon: (id: string) => { position: Titik } | undefined },
+  }: {
+    kini: number;
+    minit: number;
+    dari: Titik;
+    laju: number;
+    zon: (id: string) => { position: Titik; receiverHome?: boolean } | undefined;
+  },
 ): Panggilan | null {
   if (s.phase !== "delivering" || !s.manifest || s.handover || s.carry?.length) return null;
   const nombor = cincang(s.manifest.id);
@@ -44,8 +50,8 @@ export function pilihPanggilan(
   const bertolak = menunggu[0]?.history.find((h) => h.status === "out_for_delivery")?.timestamp;
   if (bertolak === undefined || kini - bertolak < SELEPAS_MS) return null;
   const alamat = [...new Set(menunggu.map((p) => s.targets[p.id]))].filter((id) => Object.hasOwn(PREMISES, id));
-  // Alamat pertama memang sedang dituju.
-  const pilihan = alamat.slice(1);
+  // Alamat pertama memang sedang dituju; alamat yang tidak pernah ada penerima tidak menelefon.
+  const pilihan = alamat.slice(1).filter((id) => zon(id)?.receiverHome !== false);
   const zoneId = pilihan[(nombor >>> 1) % pilihan.length];
   const sasaran = zoneId && zon(zoneId)?.position;
   if (!sasaran) return null;

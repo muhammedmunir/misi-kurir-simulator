@@ -269,7 +269,9 @@ export function RemotePlayers({
       if (label >= 0) {
         names[label] = { name, grade: useOnline.getState().grades?.[id] ?? "Kurier Pelatih" };
         const p = assets.point.set(x, vk === "lori" || vk === "van" ? 2.65 : 1.9, z).project(camera);
-        candidates[label] = { x: (p.x * 0.5 + 0.5) * size.width, y: (0.5 - p.y * 0.5) * size.height, opacity };
+        // Titik di belakang kamera diunjurkan terbalik ke hadapan.
+        if (p.z <= 1)
+          candidates[label] = { x: (p.x * 0.5 + 0.5) * size.width, y: (0.5 - p.y * 0.5) * size.height, opacity };
       }
     }
     // Pemain yang hilang seketika (jeda rangkaian, halaman tersekat, melepasi jejari) menyimpan wataknya yang tersembunyi

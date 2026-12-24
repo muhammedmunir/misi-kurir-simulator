@@ -1,4 +1,5 @@
 import { reputationStars } from "@/career/reputation";
+import type { DeliverySession } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 
 export const EXPRESS_WINDOW_MS = 240_000;
@@ -14,6 +15,25 @@ export function expressDeadline(packet: Packet): number | null {
 export function expressOutcome(packet: Packet, deliveredAt: number): "tepat" | "lewat" | null {
   const deadline = expressDeadline(packet);
   return deadline === null ? null : deliveredAt <= deadline ? "tepat" : "lewat";
+}
+
+/** Jam permainan berhenti antara `dari` dan `hingga`: masa manifest dan parsel yang belum dihantar turut berhenti. */
+export function jedaMasa(s: DeliverySession, dari: number, hingga: number): DeliverySession {
+  const anjak = (t: number) => t + Math.max(0, hingga - Math.max(dari, t));
+  return {
+    ...s,
+    manifest: s.manifest && { ...s.manifest, createdAt: anjak(s.manifest.createdAt) },
+    cargo: s.cargo.map((p) =>
+      p.status === "out_for_delivery"
+        ? {
+            ...p,
+            history: p.history.map((h) =>
+              h.status === "out_for_delivery" ? { ...h, timestamp: anjak(h.timestamp) } : h,
+            ),
+          }
+        : p,
+    ),
+  };
 }
 
 export function reputationBonusPercent(reputation: number): number {

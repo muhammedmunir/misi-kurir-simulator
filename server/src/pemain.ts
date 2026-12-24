@@ -14,6 +14,7 @@ import {
 } from "@/bersama/pemain-kekal";
 
 const REKOD = "rekod";
+const DIPADAM = "dipadam";
 const PEMILIK = "pemilik";
 
 /** Satu objek bagi setiap pemain. Objek `kod:<hash>` dan `google:<hash>` hanya menyimpan pemilik pautan itu. */
@@ -22,13 +23,14 @@ export class Pemain extends DurableObject<unknown> {
 
   constructor(ctx: DurableObjectState, env: unknown) {
     super(ctx, env);
-    this.rekod = new PemainKekal(ctx.storage.kv.get<RekodPemain>(REKOD), (r) => ctx.storage.kv.put(REKOD, r));
+    const { kv } = ctx.storage;
+    this.rekod = new PemainKekal(kv.get<RekodPemain>(REKOD), (r) => kv.put(REKOD, r), kv.get<boolean>(DIPADAM));
   }
 
   buka(hash: string, look?: string): Profil | null {
     return this.rekod.buka(hash, look);
   }
-  selaras(hash: string, solo: LaporanSolo): HasilSelaras | null {
+  selaras(hash: string, solo: LaporanSolo): HasilSelaras | "dipadam" | null {
     return this.rekod.selaras(hash, solo, Date.now());
   }
   kredit(serahan: Serahan): void {
@@ -52,9 +54,14 @@ export class Pemain extends DurableObject<unknown> {
   tambahPeranti(hash: string): Profil | null {
     return this.rekod.tambahPeranti(hash);
   }
-  async padam(hash: string): Promise<PautanRekod | null> {
+  padam(hash: string): PautanRekod | null {
+    const ada = this.rekod.keadaan(hash) === "ada";
     const hasil = this.rekod.padam(hash);
-    if (hasil) await this.ctx.storage.deleteAll();
+    // Hanya rekod sebenar meninggalkan tanda; jika tidak, sesiapa boleh menyekat nombor pemain yang belum berekod.
+    if (ada) {
+      this.ctx.storage.kv.delete(REKOD);
+      this.ctx.storage.kv.put(DIPADAM, true);
+    }
     return hasil;
   }
 

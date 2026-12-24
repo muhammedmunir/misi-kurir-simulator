@@ -1,4 +1,5 @@
 import { getWorldState } from "@/components/3d/PlayerController";
+import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
 import { useEffect, useRef } from "react";
@@ -18,6 +19,8 @@ function denyReason(quote: FuelQuote, fullCost: number, capacity: number, fuel: 
   return "Wang tidak mencukupi";
 }
 
+const tutup = () => useFuelStation.setState({ station: null });
+
 export function FuelPanel() {
   const station = useFuelStation((s) => s.station);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
@@ -32,6 +35,7 @@ export function FuelPanel() {
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
     };
   }, [station]);
+  useEsc(station ? tutup : null);
   if (!station) return null;
   const model = vehicle && modelOf(vehicle.id);
   const parked = stationWithin(getWorldState().motor) === station;
@@ -64,12 +68,7 @@ export function FuelPanel() {
             {station.name} · Baki {formatRinggit(money)}
           </p>
         </div>
-        <button
-          ref={close}
-          type="button"
-          className="wh-btn wh-btn--ghost"
-          onClick={() => useFuelStation.setState({ station: null })}
-        >
+        <button ref={close} type="button" className="wh-btn wh-btn--ghost" onClick={tutup}>
           Tutup
         </button>
       </header>

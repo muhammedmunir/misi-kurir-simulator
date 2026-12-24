@@ -309,8 +309,12 @@ function pilihPunca(jenis: JenisAlat): Punca | null {
   return dekat;
 }
 
+/** Kedudukan pemain semasa aksi bermula. */
+const mula = new Vector3();
+
 function tamat() {
-  if (aksi.hidup) {
+  // Kedudukan yang sudah berubah bermakna dunia dipulihkan (menu atau permainan baharu) semasa aksi berjalan.
+  if (aksi.hidup && s.pos.equals(mula)) {
     // Kurier kekal di tempat ia kelihatan apabila panel ditutup di tengah aksi.
     const p = resolveCircle({ x: aksi.pos.x, z: aksi.pos.z }, PLAYER_RADIUS, COLLIDERS);
     s.pos.set(p.x, s.pos.y, p.z);
@@ -346,6 +350,7 @@ export function stepAksiStesen(dt: number, arahBadan: number): boolean {
     }
     if (!aksi.hidup) {
       aksi.pos.copy(s.pos);
+      mula.copy(s.pos);
       aksi.arah = arahBadan;
     }
     Object.assign(aksi, { hidup: true, punca: p });

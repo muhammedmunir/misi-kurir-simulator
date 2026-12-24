@@ -1,3 +1,4 @@
+import { completeHandover } from "@/delivery/handover";
 import { useDeliveryStore } from "@/store/delivery";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -6,11 +7,12 @@ import {
   joinRoom,
   leaveRoom,
   mintaKekal,
+  padamKemajuanOnline,
   pulihKemajuan,
   sendOnlinePosition,
   useOnline,
 } from "./online-client";
-import { onlineIdentity } from "./online-identity";
+import { adaIdentiti, onlineIdentity, tandaGoogle, terpautGoogle } from "./online-identity";
 import { enterOnlineWorld } from "./online-world";
 
 class FakeSocket extends EventTarget {
@@ -79,9 +81,10 @@ describe("klien online", () => {
     vi.useFakeTimers();
     joinRoom("ABCDEF", "Ali");
     const first = openLatest();
+    expect(first.sent.slice(1), "kedudukan dan muatan sesi lama dilepaskan").toEqual([{ t: "act", a: "lobi" }]);
     expect(enterOnlineWorld("gen-2-matic")).toBe(true);
     expect(sendOnlinePosition()).toBe(true);
-    expect(first.sent[1]).toMatchObject({ t: "pos", seq: 0 });
+    expect(first.sent[2]).toMatchObject({ t: "pos", seq: 0 });
     first.receive({ t: "held", p: [parcel] });
     const session = useDeliveryStore.getState().session;
     expect(session.phase).toBe("delivering");
@@ -99,6 +102,33 @@ describe("klien online", () => {
     next.receive({ t: "held", p: [] });
     expect(useDeliveryStore.getState().session).toMatchObject({ phase: "returning", cargo: [], carry: [] });
   });
+  it("had kadar di dalam bilik menyambung semula; sebelum masuk ia ralat muktamad", () => {
+    vi.useFakeTimers();
+    joinRoom("ABCDEF", "Ali");
+    const pertama = openLatest();
+    enterOnlineWorld("gen-2-matic");
+    pertama.receive({ t: "err", code: "kadar" });
+    expect(useOnline.getState()).toMatchObject({ status: "dalam-bilik", reconnecting: true, error: null });
+    vi.advanceTimersByTime(1_000);
+    expect(FakeSocket.latest).not.toBe(pertama);
+    openLatest();
+    expect(useOnline.getState().reconnecting).toBe(false);
+    joinRoom("ABCDEF", "Ali");
+    FakeSocket.latest.receive({ t: "err", code: "kadar" });
+    expect(useOnline.getState()).toMatchObject({ status: "luar", error: expect.stringContaining("Terlalu banyak") });
+  });
+
+  it("parsel yang jawapan muatnya hilang masuk ke manifest dan boleh diserahkan", () => {
+    joinRoom("ABCDEF", "Ali");
+    const socket = openLatest();
+    enterOnlineWorld("gen-2-matic");
+    socket.receive({ t: "held", p: [{ ...parcel, w: 2, cod: 15 }] });
+    const { session, deps } = useDeliveryStore.getState();
+    expect(session.manifest).toMatchObject({ status: "open", packets: [parcel.id], totalPackets: 1, totalWeight: 2 });
+    const handover = { packetId: parcel.id, startedAt: 1, step: "proof", customer: "home" } as never;
+    expect(() => completeHandover({ ...session, handover }, 2, deps, 0, { reward: 5, xpReward: 25 })).not.toThrow();
+  });
+
   it("membuat POST dan menyambung ke kod yang diterima melalui WSS", async () => {
     vi.stubEnv("VITE_ONLINE_URL", "https://example.test/base///");
     const fetchRoom = vi.fn().mockResolvedValue(new Response(JSON.stringify({ code: "ABCDEF" }), { status: 201 }));
@@ -188,6 +218,24 @@ describe("kemajuan kekal (O3)", () => {
     expect(await pulihKemajuan("ABCD-EFGH-JKMN-PQRS")).toEqual({ look: "perempuan-merah" });
     expect(onlineIdentity().playerId).toBe(playerId);
     expect(onlineIdentity().secret).not.toBe(asal.secret);
+  });
+
+  it("kod pemulihan membuang tanda Google akaun lama", async () => {
+    tandaGoogle();
+    const playerId = "00000000-0000-4000-8000-000000000009";
+    vi.stubGlobal("fetch", async () => Response.json({ playerId }));
+    await pulihKemajuan("ABCD-EFGH-JKMN-PQRS");
+    expect(terpautGoogle()).toBe(false);
+  });
+
+  it("peranti yang akaunnya sudah dipindahkan melupakan identiti lama tanpa mendakwa rekod dipadam", async () => {
+    const lama = onlineIdentity();
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 500 }));
+    expect(await padamKemajuanOnline()).toEqual(expect.any(String));
+    expect(onlineIdentity()).toEqual(lama);
+    vi.stubGlobal("fetch", async () => Response.json({ code: "kunci-salah" }, { status: 403 }));
+    expect(await padamKemajuanOnline()).toContain("tidak dipadam");
+    expect(adaIdentiti()).toBe(false);
   });
 
   it("menerangkan bandar awam yang belum ada pada pelayan lama", async () => {

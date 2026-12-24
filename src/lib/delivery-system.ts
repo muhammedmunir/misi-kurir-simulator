@@ -149,9 +149,12 @@ export function deliverableAt(s: DeliverySession, zone: DeliveryZone): Packet | 
   return matching.find((p) => s.carry?.includes(p.id)) ?? matching[0] ?? null;
 }
 
-/** Parsel seterusnya yang alamatnya masih menerima. */
+/** Parsel di tangan dahulu, kemudian parsel seterusnya yang alamatnya masih menerima. */
 export function nextPending(s: DeliverySession, minit?: number): Packet | null {
-  return pendingCargo(s).find((p) => menerima(s.targets[p.id], minit, 0) || s.carry?.includes(p.id)) ?? null;
+  const menunggu = pendingCargo(s);
+  return (
+    menunggu.find((p) => s.carry?.includes(p.id)) ?? menunggu.find((p) => menerima(s.targets[p.id], minit, 0)) ?? null
+  );
 }
 
 /** Ada alamat yang sudah tutup: kembali ke gudang didahulukan daripada muatan kilang. Parsel di tangan disiapkan dahulu. */
@@ -449,6 +452,7 @@ export function acknowledgeSummary(session: DeliverySession): DeliverySession {
     phase: "idle",
     manifest: null,
     cargo: [],
+    carry: [],
     completedAt: null,
     cooldownUntil: 0,
     summary: null,

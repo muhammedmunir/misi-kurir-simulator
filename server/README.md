@@ -42,7 +42,7 @@ Ujian tempatan: `npm run test:online-kekal` (pelayan tiruan dengan `BILIK_KEKAL=
 
 ## Maklum balas dan pemadaman rekod
 
-- `POST /maklum-balas` menyimpan borang maklum balas dalam Durable Object `Maklum` selama 12 bulan, sehingga 5,000 entri. Nombor pemain dan alamat IP tidak disimpan. Had: 10 sejam bagi setiap IP.
+- `POST /maklum-balas` menyimpan borang maklum balas dalam Durable Object `Maklum` selama 12 bulan, sehingga 5,000 entri dan paling banyak 200 entri baharu sehari. Nombor pemain dan alamat IP tidak disimpan. Had: 10 sejam bagi setiap IP.
 - `GET /pemilik` ialah halaman peribadi untuk membaca, memuat turun dan memadam maklum balas. Ia memerlukan rahsia Worker `KUNCI_PEMILIK` (sekurang-kurangnya 12 aksara; ayat panjang lebih baik). Tanpa rahsia itu, maklum balas tetap diterima tetapi tidak boleh dibaca. Had kunci salah: 10 sejam bagi setiap IP.
 - Pemilik menetapkan rahsia itu sendiri dalam terminal, dan tidak menulisnya di mana-mana fail repo:
 
@@ -50,7 +50,7 @@ Ujian tempatan: `npm run test:online-kekal` (pelayan tiruan dengan `BILIK_KEKAL=
   npx wrangler secret put KUNCI_PEMILIK --config server/wrangler.jsonc
   ```
 
-- `POST /pemain/padam` memadam rekod pemain dan membatalkan kod pemulihannya. Ia memerlukan kunci peranti pemain itu. Had: 10 sejam bagi setiap IP.
+- `POST /pemain/padam` memadam rekod pemain dan membatalkan kod pemulihannya. Ia memerlukan kunci peranti pemain itu. Had: 10 sejam bagi setiap IP. Nombor pemain yang rekodnya dipadam tidak boleh dicipta semula: `POST /pemain/selaras` memberi 403 `dipadam`, dan peranti lain yang berkongsi akaun itu melupakan identitinya.
 - `POST /papan` memberi papan pendahulu merentas bilik (minggu ini dan sepanjang masa) daripada Durable Object `PapanPendahulu`. Hanya serahan yang dibayar oleh pelayan dikira. Papan mingguan bermula semula pada Isnin 00:00 waktu Malaysia. Pemilik boleh membuang nama melalui `/pemilik`.
 - Janji kepada pemain ditulis dalam `public/privasi.html`. Kemas kini halaman itu sebelum menukar data yang disimpan, tempohnya, atau `observability` dalam `wrangler.jsonc`.
 

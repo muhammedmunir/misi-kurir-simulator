@@ -35,7 +35,8 @@ export function loadPacket(manifest: Manifest, packet: Packet, limits: CargoLimi
   if (manifest.status !== "open") return { ok: false, error: "manifest_closed" };
   if (manifest.packets.includes(packet.id)) return { ok: false, error: "already_loaded" };
   if (packet.status !== "ready_to_dispatch") return { ok: false, error: "not_ready" };
-  if (manifest.totalWeight + packet.weight > limits.maxWeight) return { ok: false, error: "over_weight" };
+  // Toleransi titik apung yang sama dengan pelayan (room-delivery).
+  if (manifest.totalWeight + packet.weight > limits.maxWeight + 1e-9) return { ok: false, error: "over_weight" };
   if (manifest.totalVolume + packet.volume > limits.maxVolume) return { ok: false, error: "over_volume" };
 
   return {

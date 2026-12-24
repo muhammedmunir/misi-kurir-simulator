@@ -20,6 +20,7 @@ const putar = new Quaternion();
 
 let masa = -1;
 let kunci: string | null = null;
+let membidikDahulu = false;
 
 /** Potong 4:3 dari tengah kanvas. Dipanggil sebaik bingkai dilukis, sementara penimbalnya masih ada. */
 function rakam(kanvas: HTMLCanvasElement) {
@@ -44,10 +45,12 @@ function rakam(kanvas: HTMLCanvasElement) {
 /** Selepas kamera serah terima diletakkan. `penerima` ialah tapak penerima di dunia. */
 export function kameraFoto(kamera: PerspectiveCamera, kanvas: HTMLCanvasElement, penerima: Vector3, dt: number) {
   const foto = useFoto.getState();
-  if (foto.membidik && foto.kunci !== kunci) {
+  // Serahan yang dibatalkan lalu dibuka semula memakai kunci parsel yang sama.
+  if (foto.membidik && (foto.kunci !== kunci || !membidikDahulu)) {
     kunci = foto.kunci;
     masa = 0;
   }
+  membidikDahulu = foto.membidik;
   if (foto.kunci === null) kunci = null;
   if (masa < 0) return;
   const sebelum = masa;
@@ -77,5 +80,6 @@ export function kameraFoto(kamera: PerspectiveCamera, kanvas: HTMLCanvasElement,
 /** Serahan selesai atau dibatalkan. */
 export const hentiFoto = () => {
   masa = -1;
+  membidikDahulu = false;
   lupakanFoto();
 };

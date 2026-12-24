@@ -2,6 +2,7 @@ import { Component, type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
 import { resolveInitialCharacterSet } from "./components/3d/character-style";
+import { bacaPeranti } from "./components/3d/rupa";
 import { tutupPembuka } from "./components/pembuka";
 import { denganCubaSemula } from "./lib/cuba-semula";
 import "./index.css";
@@ -23,7 +24,12 @@ class SkrinRalat extends Component<{ children: ReactNode }> {
     return this.state.failed ? (
       <main className="skrin-ralat" role="alert">
         <h1>Permainan tidak dapat dimuatkan</h1>
-        <p>Semak sambungan internet anda, kemudian muat semula. Kemajuan yang sudah disimpan tidak terjejas.</p>
+        <p>
+          {bacaPeranti().pelukis
+            ? "Semak sambungan internet anda, kemudian muat semula."
+            : "Pelayar ini tidak menyokong WebGL 2. Hidupkan pecutan perkakasan dalam tetapan pelayar, atau guna pelayar lain."}{" "}
+          Kemajuan yang sudah disimpan tidak terjejas.
+        </p>
         <button type="button" className="wh-btn wh-btn--primary" onClick={() => window.location.reload()}>
           Muat semula
         </button>

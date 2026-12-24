@@ -88,7 +88,8 @@ function deliveryCredit(before: DeliverySession, after: DeliverySession, now: nu
     reputationDelta({
       outcome: outcomeOf(before.handover ?? { mood: "home" }),
       zoneId: before.handover?.zoneId ?? before.nearbyZone?.id ?? "",
-      parking: before.lastParking,
+      // Palet dipunggah dari dalam lori: rekod parkir ialah milik kali terakhir pemain turun, bukan dok ini.
+      parking: before.handover ? before.lastParking : null,
     }) - (express === "lewat" ? 1 : 0);
   const goals: import("@/career/missions").MissionEvent[] = [];
   if (express === "tepat") goals.push("expressOnTime");
@@ -248,13 +249,15 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (result.action === "deliver") {
         const { delta, goals } = deliveryCredit(s, session, now);
         const game = useGameStateStore.getState();
-        game.recordDeliveryOutcome({ success: true, reputation: delta, hasil: result.reward });
-        game.addMoney(result.reward ?? 0);
-        game.catatPendapatan(result.reward ?? 0);
-        game.addXP(result.xpReward ?? 0);
         const events = session.cargo.flatMap((p, i) =>
           p.status === "delivered" && s.cargo[i]?.status !== "delivered" ? ["delivered" as const] : [],
         );
+        // Setiap palet ialah satu serahan; reputasi dan jumlah hasil punggahan dikira sekali.
+        for (const i of events.keys())
+          game.recordDeliveryOutcome({ success: true, reputation: i ? 0 : delta, hasil: i ? 0 : result.reward });
+        game.addMoney(result.reward ?? 0);
+        game.catatPendapatan(result.reward ?? 0);
+        game.addXP(result.xpReward ?? 0);
         game.recordMissionEvents([...events, ...goals]);
         set({ session: withReputationFeedback(session, delta), nextCustomer: undefined });
         return { result };
@@ -433,7 +436,8 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const { handover } = before;
       if (!handover || handoverPreview || !before.cargo.some((packet) => packet.id === handover.packetId)) return;
       // Satu lawatan ke rumah kosong: setiap parsel gagal, tetapi reputasi dikira sekali.
-      const outcome = outcomeOf(handover);
+      // Butang ini juga ada apabila pelanggan atau jiran menunggu; serahan tetap gagal.
+      const outcome: DeliveryOutcome = handover.mood === "refuse" ? "refuse" : "absent";
       const delta = reputationDelta({ outcome, zoneId: handover.zoneId, parking: before.lastParking });
       let session = before;
       for (const [i, { id }] of visitPackets(before).entries()) {

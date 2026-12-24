@@ -64,6 +64,37 @@ describe("satu akaun: gabungan solo dan online", () => {
     expect(papan).toEqual({ serahan: 22, wang: 22 * 330 });
   });
 
+  it("kelonggaran papan tidak diisi semula oleh permintaan berulang atau permainan solo baharu", () => {
+    let a = gabungSolo(akaun, solo(), 0).akaun;
+    let jumlah = 0;
+    const lapor = (x: Partial<LaporanSolo>, now: number) => {
+      const hasil = gabungSolo(a, solo(x), now);
+      a = hasil.akaun;
+      jumlah += hasil.papan?.serahan ?? 0;
+    };
+    for (let i = 1; i <= 10; i++) lapor({ serahan: 10 + 20 * i, hasil: 60 + 6_600 * i }, i);
+    expect(jumlah).toBe(20);
+    lapor({ salasilah: B, serahan: 0, hasil: 0 }, 20);
+    lapor({ salasilah: B, serahan: 20, hasil: 6_600 }, 21);
+    expect(jumlah).toBe(20);
+    lapor({ salasilah: B, serahan: 23, hasil: 7_000 }, 15_021);
+    expect(jumlah).toBe(23);
+  });
+
+  it("rekod sebelum had akaun mendapat masa sejak laporan terakhirnya", () => {
+    const { kreditPapan: _, ...lama } = gabungSolo(akaun, solo(), 0).akaun;
+    expect(gabungSolo(lama, solo({ serahan: 110, hasil: 1_000 }), 500_000).papan?.serahan).toBe(100);
+  });
+
+  it("baki dibundarkan kepada sen", () => {
+    const a = {
+      ...akaun,
+      money: 0.1,
+      solo: [{ salasilah: A, bersihWang: 0, bersihXp: 0, serahan: 0, hasil: 0, pada: 0 }],
+    };
+    expect(gabungSolo(a, solo({ bersihWang: 0.2 }), 0).akaun.money).toBe(0.3);
+  });
+
   it("badan yang rosak ditolak dan kenderaan yang tidak wujud dibuang", () => {
     const badan = (s: object) => JSON.stringify({ playerId: A, secret: "a".repeat(32), nama: " Ali ", solo: s });
     expect(bacaSelaras(badan(solo({ kenderaan: ["basikal", "roket"] })))?.solo.kenderaan).toEqual(["basikal"]);

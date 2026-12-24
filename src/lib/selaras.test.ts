@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { saveBackends } from "@/save/backend";
 import { buildSave } from "@/save/save-schema";
+import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { onlineIdentity } from "./online-identity";
+import { adaIdentiti, onlineIdentity } from "./online-identity";
 import { useOnlineWorld } from "./online-world";
 import { selaraskan } from "./selaras";
 
@@ -50,6 +51,31 @@ describe("selaraskan akaun solo", () => {
     expect(player).toMatchObject({ money: 900, level: 2, xp: 30, akaun: { wang: 400, xp: 130 } });
     expect(vehicles.filter((v) => v.owned).map((v) => v.id)).toContain("gen-2-matic");
     expect(simpanan).toMatchObject({ player: { money: 900 } });
+  });
+
+  it("beza titik apung tidak memaparkan notis atau mengubah baki", async () => {
+    onlineIdentity();
+    useGameStateStore.getState().updatePlayer(() => ({ money: 612.37 }));
+    useDeliveryStore.setState({ message: undefined } as never);
+    hantar.mockImplementation(async () => Response.json({ money: 612.3700000000001, xp: 0, vehicles: [] }));
+    const notis = vi.spyOn(useDeliveryStore.getState(), "notify");
+    expect(await selaraskan()).toBe(true);
+    expect(notis).not.toHaveBeenCalled();
+    expect(useGameStateStore.getState().player?.money).toBe(612.37);
+    hantar.mockImplementation(async () => Response.json({ money: 612.38, xp: 0, vehicles: [] }));
+    await selaraskan();
+    expect(notis).toHaveBeenCalledOnce();
+    notis.mockRestore();
+  });
+
+  it("melupakan identiti hanya apabila rekod sudah dipadam oleh pemain", async () => {
+    onlineIdentity();
+    hantar.mockImplementation(async () => Response.json({ code: "kunci-salah" }, { status: 403 }));
+    expect(await selaraskan()).toBe(false);
+    expect(adaIdentiti()).toBe(true);
+    hantar.mockImplementation(async () => Response.json({ code: "dipadam" }, { status: 403 }));
+    expect(await selaraskan()).toBe(false);
+    expect(adaIdentiti()).toBe(false);
   });
 
   it("mengemas kini simpanan apabila permainan belum dibuka", async () => {

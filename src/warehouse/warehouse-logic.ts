@@ -111,26 +111,29 @@ const LOAD_ERRORS: Record<string, string> = {
 };
 
 /** Mesej muatan ikut kenderaan (Pelan 042): van menyebut van, bukan kotak motor. */
-function loadErrorsFor(vehicleName: string): Record<string, string> {
-  if (vehicleName === "lori")
-    return { ...LOAD_ERRORS, over_weight: "Melebihi had berat lori", over_volume: "Tiada ruang dalam lori" };
-  if (vehicleName !== "van") return LOAD_ERRORS;
-  return { ...LOAD_ERRORS, over_weight: "Melebihi had berat van", over_volume: "Tiada ruang dalam van" };
+function loadErrorsFor(vehicleName = "motor"): Record<string, string> {
+  if (vehicleName === "motor") return LOAD_ERRORS;
+  return {
+    ...LOAD_ERRORS,
+    over_weight: `Melebihi had berat ${vehicleName}`,
+    over_volume: `Tiada ruang dalam ${vehicleName === "basikal" ? "bakul basikal" : vehicleName}`,
+  };
 }
 
-/** Load one scanned packet; opens a manifest on the first load. */
+/** Load one scanned packet; opens a manifest on the first load. Tanpa `vehicleName`, hanya had muatan disemak. */
 export function loadOntoVehicle(
   s: DeliverySession,
   packetId: string,
   limits: CargoLimits,
   createId: () => string,
   now: number,
-  vehicleName = "motor",
+  vehicleName?: string,
 ): Outcome {
   if (!canEditLoad(s)) return { ok: false, error: "Tidak boleh memuat semasa penghantaran" };
   const p = s.inbound.find((x) => x.id === packetId);
   if (!p) return { ok: false, error: "Parsel tiada di gudang" };
-  if (isBulk(p) && vehicleName === "lori") return { ok: false, error: "Perlu van" };
+  // Isi padu sahaja tidak memadai: kereta yang dinaik taraf cukup besar untuk kotak pukal.
+  if (isBulk(p) && vehicleName && vehicleName !== "van") return { ok: false, error: "Perlu van" };
   const manifest = s.manifest ?? createManifest(createId(), now);
   const r = loadPacket(manifest, p, limits, now);
   if (!r.ok) return { ok: false, error: loadErrorsFor(vehicleName)[r.error] };

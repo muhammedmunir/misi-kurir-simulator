@@ -1,0 +1,99 @@
+import { HUD } from "@/components/HUD";
+import { isPallet } from "@/delivery/pallet";
+import { createSession } from "@/lib/delivery-system";
+import { useOnlineWorld } from "@/lib/online-world";
+import { useTamat } from "@/malam/tamat";
+import { type SaveBackend, saveBackends } from "@/save/backend";
+import { useDeliveryStore } from "@/store/delivery";
+import { useSceneStore } from "@/store/game";
+import { useGameStateStore } from "@/store/gamestate";
+import { CAFE, SHOP, deliveringTo } from "@/test/delivery-fixtures";
+import type { DeliverySession } from "@/types/delivery";
+import { Scene } from "@/types/scene";
+import { act } from "react";
+import { type Root, createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+let root: Root;
+let container: HTMLDivElement;
+const asal = saveBackends.current;
+const senyap: SaveBackend = { read: async () => null, write: async () => {}, clear: async () => {} };
+const butang = (teks: string) => [...container.querySelectorAll("button")].find((b) => b.textContent === teks);
+const tugasan = () => container.querySelector(".hud-bottom__kira")?.textContent;
+const sesi = (session: DeliverySession) => act(() => useDeliveryStore.setState({ session }));
+
+/** Muatan lori: `palet` yang pertama ialah palet, selebihnya parsel biasa. */
+function muatan(jumlah: number, palet: number): DeliverySession {
+  const s = deliveringTo(Array.from({ length: jumlah }, (_, i) => (i % 2 ? CAFE : SHOP)));
+  const cargo = s.cargo.map((p, i) => (i < palet ? { ...p, pallet: true as const } : p));
+  expect(cargo.filter(isPallet)).toHaveLength(palet);
+  return { ...s, cargo, carry: [] };
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  saveBackends.current = senyap;
+  useGameStateStore.getState().createNewGame("Kurier Ujian");
+  useSceneStore.setState({ currentScene: Scene.GAME, nextScene: null, isTransitioning: false });
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  act(() => root.render(<HUD />));
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  saveBackends.current = asal;
+  useOnlineWorld.setState({ active: false });
+  useTamat.setState({ ringkasan: null });
+  useDeliveryStore.getState().reset();
+  useGameStateStore.getState().resetGame();
+  vi.unstubAllGlobals();
+});
+
+it("lori: hanya palet sebenar disebut palet, dan parsel biasa turut dikira", () => {
+  act(() => useGameStateStore.setState({ activeVehicleId: "lori-kargo" }));
+  const memuat = (s: DeliverySession): DeliverySession => ({
+    ...s,
+    phase: "loading",
+    cargo: s.cargo.map((p) => ({ ...p, status: "loaded" })),
+  });
+  sesi(memuat(muatan(3, 0)));
+  expect(tugasan()).toBe("Memuat: 3 parsel");
+  sesi(memuat(muatan(3, 3)));
+  expect(tugasan()).toBe("Memuat: 3 palet");
+  sesi(memuat(muatan(5, 2)));
+  expect(tugasan()).toBe("Memuat: 5 muatan (2 palet)");
+  sesi(muatan(5, 2));
+  expect(tugasan()).toBe("5 muatan untuk dihantar (2 palet)");
+  sesi(muatan(2, 2));
+  expect(tugasan()).toBe("2 palet untuk dihantar");
+});
+
+it("butang Profil dimatikan semasa ringkasan 9 malam menunggu atau terbuka", () => {
+  expect(butang("Profil")?.disabled).toBe(false);
+  act(() => useTamat.setState({ ringkasan: { disimpan: 0, hilang: 0, denda: 0, amaran: false } }));
+  expect(butang("Profil")?.disabled).toBe(true);
+});
+
+it("Profil yang terbuka ditutup apabila keluar ke Menu", async () => {
+  const profil = () => container.querySelector("section.career");
+  act(() => butang("Profil")?.click());
+  expect(profil()).not.toBeNull();
+  await act(async () => butang("Menu")?.click());
+  act(() => useSceneStore.setState({ currentScene: Scene.MENU, nextScene: null, isTransitioning: false }));
+  act(() => useSceneStore.setState({ currentScene: Scene.GAME }));
+  expect(container.querySelector(".hud")).not.toBeNull();
+  expect(profil()).toBeNull();
+});
+
+it("main bersama: notis menyebut kenderaan yang dipandu", () => {
+  act(() => {
+    useGameStateStore.setState({ activeVehicleId: "van-kargo" });
+    useOnlineWorld.setState({ active: true });
+  });
+  sesi({ ...createSession(), interactionMessage: "Motor diparkir dalam kotak" });
+  expect(container.textContent).toContain("Van diparkir dalam kotak");
+});

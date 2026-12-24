@@ -49,7 +49,7 @@ export function stepFoot(
   const running = canSprint(playerMutable.stamina, sprint, held > 0);
 
   // Arah relatif kepada kamera: D/joystick kanan = kanan skrin.
-  const angle = moveHeading(s.viewYaw, forward, right);
+  const angle = paused ? null : moveHeading(s.viewYaw, forward, right);
   let target = stopped;
   if (angle !== null) {
     const speed = footTargetSpeed(Math.hypot(forward, right), running, held > 0, heavy);

@@ -7,6 +7,7 @@ import { useOnlineWorld } from "@/lib/online-world";
 import type { SaveBackend } from "@/save/backend";
 import { migrate } from "@/save/migrate";
 import { buildSave, validateSave } from "@/save/save-schema";
+import { TAB_LAIN, diambilTabLain, ingatTanda, tandaTab } from "@/save/tab";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { bacaPaparan } from "@/store/settings";
@@ -18,6 +19,11 @@ export async function saveNow(backend: SaveBackend, now: number, senyap = false)
   const gameState = useGameStateStore.getState();
 
   if (!gameState.player) {
+    return false;
+  }
+
+  if (diambilTabLain()) {
+    useDeliveryStore.getState().notify(TAB_LAIN, now);
     return false;
   }
 
@@ -63,6 +69,7 @@ export function saveSummary(raw: unknown) {
 }
 
 export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { ok: false; error: string }> {
+  const tanda = tandaTab();
   let raw: unknown;
   try {
     raw = await backend.read();
@@ -106,6 +113,8 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
     worldMinutes: save.worldMinutes,
     career: restoreCareer(save.career, save.worldMinutes, player.successfulDeliveries),
     missionNotice: null,
+    // Simpanan lama tidak mencatat bila jam berhenti; ia ditulis semasa jam masih berjalan.
+    jamAkhir: save.jamAkhir ?? save.savedAt,
     isNewGame: false,
   }));
 
@@ -129,6 +138,7 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
 
   // 3. Restore world state
   restoreWorld(save.world);
+  ingatTanda(tanda);
 
   return { ok: true };
 }

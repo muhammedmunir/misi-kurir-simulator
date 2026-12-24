@@ -2,6 +2,7 @@ import { mergePool, parcelToPacket, sameHeld } from "@/bersama/online-parcel";
 import { roomGrade } from "@/career/ranks";
 import { getWorldState, playerState, restoreWorld } from "@/components/3d/player/world-state";
 import { isLookCode } from "@/data/courier-look";
+import { createManifest } from "@/delivery/manifest";
 import { type PosMessage, roundPresence, wrapHeading } from "@/online/presence";
 import {
   type ActMessage,
@@ -21,9 +22,10 @@ import { reconnectDelay } from "@/online/reconnect";
 import { normaliseRoomCode } from "@/online/room-code";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import type { Packet } from "@/types/game";
 import { modelOf } from "@/vehicles/catalog";
 import { create } from "zustand";
-import { adoptIdentity, createSecret, lupakanIdentiti, onlineIdentity } from "./online-identity";
+import { adoptIdentity, createSecret, lupaGoogle, lupakanIdentiti, onlineIdentity } from "./online-identity";
 import { padamJam, terimaJam } from "./online-jam";
 import { receiveSnapshot, remoteTracks } from "./online-remotes";
 import { returnToOnlineLobby, useOnlineWorld } from "./online-world";
@@ -187,13 +189,18 @@ export async function pulihKemajuan(kod: string): Promise<{ look?: string } | { 
     const { playerId, look } = (await response.json()) as { playerId?: unknown; look?: unknown };
     if (!isPlayerId(playerId)) return { ralat: networkError };
     adoptIdentity({ playerId, secret });
+    // Rekod yang dipulihkan mungkin tidak dipautkan dengan akaun Google yang pernah dipakai di sini.
+    lupaGoogle();
     return typeof look === "string" && isLookCode(look) ? { look } : {};
   } catch {
     return { ralat: networkError };
   }
 }
 
-/** Padam rekod online pemain ini pada pelayan, kemudian identitinya pada peranti. `null` = berjaya. */
+/**
+ * Padam rekod online pemain ini pada pelayan, kemudian identitinya pada peranti. `null` = berjaya. Rekod yang sudah
+ * menjadi milik peranti lain tidak disentuh, tetapi identiti lama tetap dilupakan supaya peranti ini boleh bermula semula.
+ */
 export async function padamKemajuanOnline(): Promise<string | null> {
   leaveRoom();
   try {
@@ -203,8 +210,10 @@ export async function padamKemajuanOnline(): Promise<string | null> {
       signal: AbortSignal.timeout(12_000),
     });
     if (response.status === 429) return errorText("kadar");
-    if (response.status === 403)
-      return "Kemajuan ini sudah dipindahkan ke peranti lain. Padamkannya daripada peranti itu.";
+    if (response.status === 403) {
+      lupakanIdentiti();
+      return "Kemajuan itu kini milik peranti lain dan tidak dipadam. Peranti ini sudah melupakannya dan boleh bermula semula.";
+    }
     if (!response.ok) return errorText("pelayan");
   } catch {
     return networkError;
@@ -242,7 +251,7 @@ export function joinRoom(code: string, name: string, look?: string) {
 
 function reconcileHeld(held: readonly Parcel[]) {
   if (!useOnlineWorld.getState().active) return;
-  useDeliveryStore.setState(({ session }) => {
+  useDeliveryStore.setState(({ session, deps }) => {
     if (sameHeld(session, held)) return { session };
     const now = Date.now();
     const cargo = session.cargo.filter((p) => p.status === "delivered");
@@ -251,11 +260,24 @@ function reconcileHeld(held: readonly Parcel[]) {
       cargo.push({ ...parcelToPacket(p, now), status: "out_for_delivery" });
       targets[p.id] = p.zone;
     }
+    // Jawapan `load` yang hilang semasa putus meninggalkan parsel di luar manifest, dan serahannya akan ditolak.
+    const manifest = session.manifest?.status === "open" ? session.manifest : createManifest(deps.createId(), now);
+    const jumlah = (nilai: (p: Packet) => number) => cargo.reduce((n, p) => n + nilai(p), 0);
     return {
       session: {
         ...session,
         cargo,
         targets,
+        ...(cargo.length > 0 && {
+          manifest: {
+            ...manifest,
+            packets: cargo.map((p) => p.id),
+            totalPackets: cargo.length,
+            totalWeight: jumlah((p) => p.weight),
+            totalVolume: jumlah((p) => p.volume),
+            codTotal: jumlah((p) => p.codAmount),
+          },
+        }),
         phase: held.length ? "delivering" : "returning",
         panelOpen: false,
         handover: null,
@@ -327,6 +349,9 @@ function connect(active: AbortController, code: string, name: string, look?: str
       if (!current()) return;
       try {
         const message = JSON.parse(event.data) as ServerMessage;
+        // Kedudukan yang tertunggak semasa rangkaian tersekat boleh melepasi had kadar; pemain tidak perlu keluar bilik.
+        if (message.t === "err" && message.code === "kadar" && useOnline.getState().status === "dalam-bilik")
+          return disconnected();
         if (message.t === "err") return fail(active, errorText(message.code as ErrorCode) ?? networkError);
         if (message.t === "welcome") {
           if (message.v !== PROTOCOL_VERSION) return fail(active, errorText("versi"));
@@ -342,7 +367,8 @@ function connect(active: AbortController, code: string, name: string, look?: str
             players: message.players,
             reconnecting: false,
           });
-          if (resetOnWelcome) {
+          // Masuk dari lobi: pelayan mungkin masih memegang kedudukan, seq dan muatan daripada sesi yang terputus.
+          if (resetOnWelcome || !useOnlineWorld.getState().active) {
             resetOnWelcome = false;
             sendOnlineAct({ t: "act", a: "lobi" });
           }

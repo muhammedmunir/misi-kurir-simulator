@@ -73,6 +73,7 @@ export function OnlineLobby() {
   const codeInput = useRef<HTMLInputElement>(null);
   const inside = status === "dalam-bilik";
   const [menyelaras, setMenyelaras] = useState(false);
+  const [pulihan, setPulihan] = useState(0);
   const connecting = status === "menyambung" || menyelaras;
   const alert = validation?.text ?? error;
 
@@ -171,6 +172,8 @@ export function OnlineLobby() {
   }
 
   async function kembali() {
+    // Penyertaan yang masih menunggu penyelarasan akaun dibatalkan.
+    dipasang.current = false;
     leaveRoom();
     // Menu memaparkan baki akaun, tetapi pelayan yang perlahan tidak boleh menahan pemain.
     await Promise.race([selaraskan(), new Promise((siap) => setTimeout(siap, 1_500))]);
@@ -361,8 +364,15 @@ export function OnlineLobby() {
                 </div>
               </form>
               {connecting && <output>Menyambung ke pelayan online…</output>}
-              {!connecting && <AkaunGoogle onMasuk={pakaiWatak} />}
-              <PulihKemajuan tidakAktif={connecting} onPulih={pakaiWatak} />
+              {/* Butang Google terikat kepada kunci peranti, dan kod pemulihan menukar kunci itu. */}
+              {!connecting && <AkaunGoogle key={pulihan} onMasuk={pakaiWatak} />}
+              <PulihKemajuan
+                tidakAktif={connecting}
+                onPulih={(look) => {
+                  setPulihan((n) => n + 1);
+                  pakaiWatak(look);
+                }}
+              />
             </>
           )}
         </div>

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
+import { onlineIdentity, tandaGoogle } from "@/lib/online-identity";
 import { enterOnlineWorld, leaveOnlineWorld, returnToOnlineLobby } from "@/lib/online-world";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -59,6 +60,55 @@ describe("lobi online", () => {
     expect(host.querySelector('[role="alert"]')?.textContent).toContain("6 aksara");
     expect(fetchRoom).not.toHaveBeenCalled();
     expect(socket).not.toHaveBeenCalled();
+  });
+
+  it("Kembali semasa akaun diselaraskan membatalkan penyertaan bilik", async () => {
+    const jawab: ((r: Response) => void)[] = [];
+    const fetchRoom = vi.fn((_url: string) => new Promise<Response>((siap) => jawab.push(siap)));
+    vi.stubGlobal("fetch", fetchRoom);
+    const previousGame = useGameStateStore.getState();
+    const previousScene = useSceneStore.getState();
+    previousGame.createNewGame("Solo");
+    localStorage.setItem("mks-online-nama", "Ali");
+    try {
+      act(() => root.render(<OnlineLobby />));
+      click("Cipta bilik");
+      await tunggu(() => jawab.length);
+      act(() => host.querySelector<HTMLButtonElement>('[aria-label="Kembali"]')?.click());
+      await act(async () => {
+        jawab[0](Response.json({ money: 500, xp: 0, vehicles: [] }));
+        await new Promise((siap) => setTimeout(siap, 50));
+      });
+      expect(fetchRoom.mock.calls.map(([url]) => url)).toEqual(["https://example.test/pemain/selaras"]);
+      expect(useOnline.getState().status).toBe("luar");
+    } finally {
+      act(() => {
+        useGameStateStore.setState(previousGame, true);
+        useSceneStore.setState(previousScene, true);
+      });
+    }
+  });
+
+  it("peranti yang pernah terpaut boleh log masuk Google semula, dan kod pemulihan memasang semula butangnya", async () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "klien");
+    onlineIdentity();
+    tandaGoogle();
+    act(() => root.render(<OnlineLobby />));
+    click("Log masuk Google semula");
+    expect(host.querySelector(".online-lobby__google-butang")).not.toBeNull();
+    const playerId = "00000000-0000-4000-8000-000000000009";
+    vi.stubGlobal("fetch", async () => Response.json({ playerId }));
+    const kod = host.querySelector<HTMLInputElement>('input[name="recovery"]');
+    if (!kod) throw new Error("Input kod pemulihan tiada");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(kod, "ABCDEFGHJKMNPQRS");
+      kod.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    click("Pulihkan kemajuan");
+    await act(() => new Promise<void>((siap) => setTimeout(siap, 50)));
+    expect(host.textContent).toContain("Kemajuan dipulihkan");
+    expect(host.querySelector(".online-lobby__google-butang")).toBeNull();
+    expect(host.textContent).toContain("Sambung akaun Google");
   });
 
   it("memaparkan senarai pemain, menyimpan nama dan kembali ke borang selepas keluar", async () => {

@@ -2,13 +2,14 @@ import { isPallet } from "@/delivery/pallet";
 import { pendingCargo } from "@/lib/delivery-system";
 import { findNearbyInteractable } from "@/lib/delivery-utils";
 import { useDeliveryStore } from "@/store/delivery";
+import { usePentas } from "@/store/pentas";
 import { useFrame } from "@react-three/fiber";
 import { playerState } from "./PlayerController";
 
 export function DeliverySystemController() {
   useFrame(() => {
-    // tick() — auto-reset, message clear
-    useDeliveryStore.getState().tick(Date.now());
+    // Di pentas menu mesej dikekalkan: amaran simpanan gagal dibaca di sana.
+    if (!usePentas.getState().aktif) useDeliveryStore.getState().tick(Date.now());
 
     const { playerPos, zones, session, setNearbyZone } = useDeliveryStore.getState();
     if (!playerPos) return;

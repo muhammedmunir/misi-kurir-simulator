@@ -86,10 +86,12 @@ const NOTA_AUTOMATIK = {
   lambat: "Automatik memilih Ringan kerana Realistik tersekat kali terakhir dicuba.",
 };
 
+/** Pilihan yang berkuat kuasa pada halaman ini; dibaca sebelum pemain sempat menukarnya. */
+const PILIHAN_ASAL = bacaPilihanRupa();
+
 /** Rupa dunia hanya berubah semasa halaman dimuat, jadi permainan disimpan dahulu. */
 function PilihRupa() {
   const [pilihan, setPilihan] = useState(bacaPilihanRupa);
-  const [asal] = useState(pilihan);
   const [ralat, setRalat] = useState(false);
   const [sebab] = useState(() => sebabRingan(bacaPeranti()));
   const [dialog, setDialog] = useState<"amaran" | "panduan" | null>(null);
@@ -141,7 +143,7 @@ function PilihRupa() {
         />
       )}
       {dialog === "panduan" && <PanduanGrafik onTutup={() => setDialog(null)} />}
-      {pilihan !== asal && (
+      {pilihan !== PILIHAN_ASAL && (
         <div className="tetap">
           <span>
             Muat semula untuk menukar rupa
@@ -281,7 +283,7 @@ function PadamOnline() {
             setSibuk(true);
             const ralat = await padamKemajuanOnline();
             setSibuk(false);
-            if (!ralat) setAda(false);
+            setAda(adaIdentiti());
             setMesej(ralat ?? "Kemajuan online dipadam daripada pelayan.");
           }}
         />

@@ -97,3 +97,43 @@ it("memulihkan muatan dan posisi selepas hibernasi, kemudian penggera melepaskan
   await sleeping.alarm();
   expect(observer.inbox).toContainEqual({ t: "pool", p: expect.arrayContaining([parcel]) });
 });
+
+it("kod pemulihan dihadkan bagi setiap pemain tanpa memutuskan soket", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  const inbox: ServerMessage[] = [];
+  const tutup = vi.fn();
+  let attachment: object = { socket: "s" };
+  const ws = {
+    readyState: WebSocket.OPEN,
+    send: (data: string) => inbox.push(JSON.parse(data)),
+    close: tutup,
+    deserializeAttachment: () => attachment,
+    serializeAttachment: (next: object) => {
+      attachment = next;
+    },
+  } as unknown as WebSocket;
+  const ctx = {
+    storage: { kv: { get: () => undefined, put: () => {} }, setAlarm: vi.fn(), deleteAlarm: vi.fn() },
+    getWebSockets: () => [ws],
+  } as unknown as DurableObjectState;
+  const tetapkanKod = vi.fn();
+  const pemain = {
+    buka: () => ({ money: 500, xp: 0, delivered: 0, vehicles: ["basikal"] }),
+    tetapkanKod,
+    tetapkanPemilik: () => {},
+  };
+  const bilik = new Bilik(ctx, { PEMAIN: { idFromName: () => "x", get: () => pemain } } as never);
+  await bilik.init("ABCDEF");
+  const hello = {
+    t: "hello",
+    v: 1,
+    playerId: "00000000-0000-4000-8000-000000000001",
+    secret: "1".repeat(32),
+    name: "Ali",
+  };
+  await bilik.webSocketMessage(ws, JSON.stringify({ ...hello, kekal: true }));
+  for (let i = 0; i < 12; i++) await bilik.webSocketMessage(ws, JSON.stringify({ t: "kekal", a: "kod" }));
+  expect(tetapkanKod).toHaveBeenCalledTimes(5);
+  expect(inbox.filter((m) => m.t === "kod")).toHaveLength(5);
+  expect(tutup).not.toHaveBeenCalled();
+});

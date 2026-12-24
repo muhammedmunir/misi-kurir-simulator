@@ -4,7 +4,7 @@ import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { bacaMintaPapan } from "@/bersama/papan";
 import type { PadamPemain } from "@/bersama/pemain-kekal";
 import { padamkan, pulihkan, selaraskanSolo } from "@/bersama/urus-kekal";
-import { createLimiter } from "@/online/limiter";
+import { createLimiter, kunciIp } from "@/online/limiter";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Bilik } from "./bilik";
 import { halamanPemilik } from "./halaman-pemilik";
@@ -45,6 +45,7 @@ const logins = createLimiter({ limit: 20, windowMs: HOUR_MS });
 const cariKunci = kunciGoogle((url) => fetch(url));
 const deletions = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const ownerKeys = createLimiter({ limit: 10, windowMs: HOUR_MS });
+const ipDaripada = (request: Request) => kunciIp(request.headers.get("CF-Connecting-IP") ?? "unknown");
 
 /** Padam rekod pemain bersama pautannya dan tempatnya pada papan pendahulu. */
 const padamSemua =
@@ -60,9 +61,12 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
   if (request.method === "GET" && pathname === "/pemilik") return halamanPemilik();
   const headers = { "Cache-Control": "no-store" };
   if (!env.KUNCI_PEMILIK) return new Response(null, { status: 503, headers });
+  // Had disemak sebelum kunci dinilai, supaya tekaan yang betul selepas had tetap ditolak.
+  const ip = ipDaripada(request);
+  if (ownerKeys.penuh(ip, Date.now())) return new Response(null, { status: 429, headers });
   if (!(await kunciPemilikSah(env.KUNCI_PEMILIK, request.headers.get("Authorization")))) {
-    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-    return new Response(null, { status: ownerKeys.hit(ip, Date.now()) ? 401 : 429, headers });
+    ownerKeys.hit(ip, Date.now());
+    return new Response(null, { status: 401, headers });
   }
   if (request.method === "GET" && pathname === "/pemilik/maklum-balas")
     return Response.json(await storMaklum(env).senarai(), { headers });
@@ -101,6 +105,98 @@ function random(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 }
 
+async function laluan(
+  request: Request,
+  env: Env,
+  pathname: string,
+  headers: Record<string, string>,
+): Promise<Response> {
+  const ip = ipDaripada(request);
+  const limited = env.DEV_ORIGINS !== "1" || env.IP_LIMITS !== "0";
+  const lookup = (code: string) => env.BILIK.get(env.BILIK.idFromName(code));
+  if (request.method === "POST" && pathname === "/bilik") {
+    if (limited && !creations.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    for (let i = 0; i < 5; i++) {
+      const code = makeRoomCode(random);
+      if (await lookup(code).init(code)) return Response.json({ code }, { status: 201, headers });
+    }
+    return new Response(null, { status: 503, headers });
+  }
+  if (request.method === "POST" && pathname === "/awam") {
+    if (limited && !entries.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const senarai = senaraiAwam(env);
+    for (let i = 0; i < 5; i++) {
+      const sedia = await senarai.pilih();
+      if (!sedia) break;
+      if (await lookup(sedia).exists()) return Response.json({ code: sedia }, { status: 200, headers });
+      await senarai.buang(sedia);
+    }
+    for (let i = 0; i < 5; i++) {
+      const code = makeRoomCode(random);
+      if (!(await lookup(code).init(code, true))) continue;
+      await senarai.tambah(code);
+      return Response.json({ code }, { status: 201, headers });
+    }
+    return new Response(null, { status: 503, headers });
+  }
+  if (request.method === "POST" && pathname === "/pemain/selaras") {
+    if (limited && !syncs.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const hasil = await selaraskanSolo(storPemain(env.PEMAIN), await request.text(), async (c) =>
+      storPapan(env).catat(c),
+    );
+    if (hasil === "dipadam") return Response.json({ code: "dipadam" }, { status: 403, headers });
+    if (hasil === "kunci") return Response.json({ code: "kunci-salah" }, { status: 403, headers });
+    return hasil ? Response.json(hasil, { headers }) : new Response(null, { status: 400, headers });
+  }
+  if (request.method === "POST" && pathname === "/pemain/pulih") {
+    if (limited && !recoveries.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const hasil = await pulihkan(storPemain(env.PEMAIN), await request.text());
+    return hasil
+      ? Response.json(hasil, { status: 200, headers })
+      : Response.json({ code: "kod-salah" }, { status: 404, headers });
+  }
+  if (request.method === "POST" && pathname === "/pemain/padam") {
+    if (limited && !deletions.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const dipadam = await padamkan(padamSemua(env), await request.text());
+    return dipadam
+      ? new Response(null, { status: 204, headers })
+      : Response.json({ code: "kunci-salah" }, { status: 403, headers });
+  }
+  if (request.method === "POST" && pathname === "/akaun/google") {
+    const klien = env.GOOGLE_CLIENT_ID;
+    if (!klien) return Response.json({ code: "tutup" }, { status: 503, headers });
+    if (limited && !logins.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const { status, isi } = await sambungGoogle(
+      storGoogle(env.PEMAIN, padamSemua(env)),
+      await request.text(),
+      (token, nonce) => akaunDaripadaToken(token, { klien, nonce, now: Date.now() }, cariKunci),
+    );
+    return Response.json(isi, { status, headers });
+  }
+  if (request.method === "POST" && pathname === "/papan") {
+    if (limited && !boards.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const { id, mod } = bacaMintaPapan(await request.text());
+    return Response.json(await storPapan(env).baca(id, mod), { headers });
+  }
+  if (request.method === "POST" && pathname === "/maklum-balas") {
+    if (limited && !feedbacks.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const entri = bacaMaklum(await request.text(), Date.now());
+    if (!entri) return Response.json({ code: "mesej" }, { status: 400, headers });
+    if (!(await storMaklum(env).tambah(entri))) return Response.json({ code: "kadar" }, { status: 429, headers });
+    return new Response(null, { status: 204, headers });
+  }
+  const match = /^\/bilik\/([^/]+)$/.exec(pathname);
+  if (request.method === "GET" && match && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
+    const code = normaliseRoomCode(match[1]);
+    if (!code) return new Response(null, { status: 400, headers });
+    const room = lookup(code);
+    const exists = await room.exists();
+    if (limited && !exists && !wrongCodes.hit(ip, Date.now())) return new Response(null, { status: 429, headers });
+    return room.fetch(request);
+  }
+  return new Response(null, { status: 404, headers });
+}
+
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
@@ -122,88 +218,12 @@ export default {
         },
       });
     }
-    const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
-    const limited = env.DEV_ORIGINS !== "1" || env.IP_LIMITS !== "0";
-    const lookup = (code: string) => env.BILIK.get(env.BILIK.idFromName(code));
-    if (request.method === "POST" && pathname === "/bilik") {
-      if (limited && !creations.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      for (let i = 0; i < 5; i++) {
-        const code = makeRoomCode(random);
-        if (await lookup(code).init(code)) return Response.json({ code }, { status: 201, headers });
-      }
+    // Jawapan tanpa kepala CORS disekat oleh pelayar, dan pemain hanya melihat ralat rangkaian.
+    try {
+      return await laluan(request, env, pathname, headers);
+    } catch (ralat) {
+      console.error("Laluan gagal", pathname, ralat);
       return new Response(null, { status: 503, headers });
     }
-    if (request.method === "POST" && pathname === "/awam") {
-      if (limited && !entries.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      const senarai = senaraiAwam(env);
-      for (let i = 0; i < 5; i++) {
-        const sedia = await senarai.pilih();
-        if (!sedia) break;
-        if (await lookup(sedia).exists()) return Response.json({ code: sedia }, { status: 200, headers });
-        await senarai.buang(sedia);
-      }
-      for (let i = 0; i < 5; i++) {
-        const code = makeRoomCode(random);
-        if (!(await lookup(code).init(code, true))) continue;
-        await senarai.tambah(code);
-        return Response.json({ code }, { status: 201, headers });
-      }
-      return new Response(null, { status: 503, headers });
-    }
-    if (request.method === "POST" && pathname === "/pemain/selaras") {
-      if (limited && !syncs.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      const hasil = await selaraskanSolo(storPemain(env.PEMAIN), await request.text(), async (c) =>
-        storPapan(env).catat(c),
-      );
-      if (hasil === "kunci") return Response.json({ code: "kunci-salah" }, { status: 403, headers });
-      return hasil ? Response.json(hasil, { headers }) : new Response(null, { status: 400, headers });
-    }
-    if (request.method === "POST" && pathname === "/pemain/pulih") {
-      if (limited && !recoveries.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      const hasil = await pulihkan(storPemain(env.PEMAIN), await request.text());
-      return hasil
-        ? Response.json(hasil, { status: 200, headers })
-        : Response.json({ code: "kod-salah" }, { status: 404, headers });
-    }
-    if (request.method === "POST" && pathname === "/pemain/padam") {
-      if (limited && !deletions.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      const dipadam = await padamkan(padamSemua(env), await request.text());
-      return dipadam
-        ? new Response(null, { status: 204, headers })
-        : Response.json({ code: "kunci-salah" }, { status: 403, headers });
-    }
-    if (request.method === "POST" && pathname === "/akaun/google") {
-      const klien = env.GOOGLE_CLIENT_ID;
-      if (!klien) return Response.json({ code: "tutup" }, { status: 503, headers });
-      if (limited && !logins.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      const { status, isi } = await sambungGoogle(
-        storGoogle(env.PEMAIN, padamSemua(env)),
-        await request.text(),
-        (token, nonce) => akaunDaripadaToken(token, { klien, nonce, now: Date.now() }, cariKunci),
-      );
-      return Response.json(isi, { status, headers });
-    }
-    if (request.method === "POST" && pathname === "/papan") {
-      if (limited && !boards.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      const { id, mod } = bacaMintaPapan(await request.text());
-      return Response.json(await storPapan(env).baca(id, mod), { headers });
-    }
-    if (request.method === "POST" && pathname === "/maklum-balas") {
-      if (limited && !feedbacks.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
-      const entri = bacaMaklum(await request.text(), Date.now());
-      if (!entri) return Response.json({ code: "mesej" }, { status: 400, headers });
-      await storMaklum(env).tambah(entri);
-      return new Response(null, { status: 204, headers });
-    }
-    const match = /^\/bilik\/([^/]+)$/.exec(pathname);
-    if (request.method === "GET" && match && request.headers.get("Upgrade")?.toLowerCase() === "websocket") {
-      const code = normaliseRoomCode(match[1]);
-      if (!code) return new Response(null, { status: 400, headers });
-      const room = lookup(code);
-      const exists = await room.exists();
-      if (limited && !exists && !wrongCodes.hit(ip, Date.now())) return new Response(null, { status: 429, headers });
-      return room.fetch(request);
-    }
-    return new Response(null, { status: 404, headers });
   },
 } satisfies ExportedHandler<Env>;

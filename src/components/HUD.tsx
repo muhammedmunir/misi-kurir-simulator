@@ -90,11 +90,21 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
       : null;
 
   const pending = pendingCargo(session);
-  const bulkPending = pending.filter(isBulk).length;
-  const palletPending = pending.filter(isPallet).length;
-  const loadingPallets = session.phase === "loading" && kind === "lori";
+  const memuat = session.phase === "loading";
+  const muatan = memuat ? session.cargo : pending;
+  const pukal = muatan.filter(isBulk).length;
+  const palet = muatan.filter(isPallet).length;
+  // Lori boleh membawa palet bersama parsel biasa.
+  const sebutan =
+    palet > 0
+      ? palet === muatan.length
+        ? { bil: `${palet} palet`, butir: "" }
+        : { bil: `${muatan.length} muatan`, butir: ` (${palet} palet)` }
+      : pukal > 0
+        ? { bil: `${muatan.length} kotak`, butir: ` (${pukal} pukal)` }
+        : { bil: `${muatan.length} parsel`, butir: "" };
   const vehicleLabel = namaKenderaan(vehicle?.id);
-  const hasPacket = pending.length > 0 || session.phase === "loading";
+  const hasPacket = pending.length > 0 || memuat;
   // Dilanggan sebagai syif, bukan minit, supaya HUD tidak dilukis semula setiap setengah saat.
   const kini = useGameStateStore((s) => syif(s.worldMinutes));
   const waktu = MINIT_SYIF[kini];
@@ -185,23 +195,15 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
           <p className="hud-bottom__kira">
             <Ikon nama="parsel" saiz={18} />
             <span>
-              {loadingPallets
-                ? `Memuat: ${session.cargo.length} palet`
-                : palletPending > 0
-                  ? `${palletPending} palet untuk dihantar`
-                  : session.phase === "loading"
-                    ? bulkPending > 0
-                      ? `Memuat: ${session.cargo.length} kotak (${bulkPending} pukal)`
-                      : `Memuat: ${session.cargo.length} parsel`
-                    : pending.length > 0
-                      ? bulkPending > 0
-                        ? `${pending.length} kotak untuk dihantar (${bulkPending} pukal)`
-                        : `${pending.length} parsel untuk dihantar`
-                      : session.phase === "returning"
-                        ? "Semua parsel selesai"
-                        : rehat
-                          ? "Waktu rehat"
-                          : "Ambil parsel di gudang"}
+              {memuat
+                ? `Memuat: ${sebutan.bil}${sebutan.butir}`
+                : pending.length > 0
+                  ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
+                  : session.phase === "returning"
+                    ? "Semua parsel selesai"
+                    : rehat
+                      ? "Waktu rehat"
+                      : "Ambil parsel di gudang"}
             </span>
           </p>
           {pulang && (
@@ -314,6 +316,8 @@ function SoloHUD() {
     // Tunggu simpanan selesai sebelum keluar ke menu. Jika gagal, permainan
     // masih dalam memori: tetap keluar dan menu utama memaklumkan kegagalan.
     await saveNow(saveBackends.current, Date.now());
+    // HUD kekal dipasang di belakang menu, jadi panel ini mesti ditutup sendiri.
+    setShowProfile(false);
     navigate(Scene.MENU);
   };
 
@@ -356,9 +360,9 @@ function SoloHUD() {
           <button
             type="button"
             onClick={() => setShowProfile(true)}
-            disabled={otherPanelOpen}
+            disabled={otherPanelOpen || ringkasan}
             aria-label="Profil kurier"
-            title={otherPanelOpen ? "Tutup panel lain dahulu" : "Profil kurier"}
+            title={otherPanelOpen || ringkasan ? "Tutup panel lain dahulu" : "Profil kurier"}
           >
             <Ikon nama="orang" />
             <span>Profil</span>
@@ -420,7 +424,9 @@ function OnlineHUD() {
   const { code, players, you, board, wallet, reconnecting } = useOnline();
   const [open, setOpen] = useState(false);
   const boardId = useId();
-  const message = useDeliveryStore((state) => state.session.completeMessage ?? state.session.interactionMessage);
+  const { completeMessage, interactionMessage } = useDeliveryStore((state) => state.session);
+  const kenderaan = useGameStateStore((s) => s.activeVehicleId);
+  const message = completeMessage ?? (interactionMessage && sebutKenderaan(interactionMessage, kenderaan));
   const serahan = useDeliveryStore((state) => !!state.session.handover);
   const clock = useGameStateStore((s) => jam(s.worldMinutes));
   return (

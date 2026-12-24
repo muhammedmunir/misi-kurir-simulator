@@ -122,6 +122,8 @@ function cubaRealistik(): boolean {
     if (localStorage.getItem(KUNCI_CUBA)) {
       tamatCuba();
       tandaLambat();
+      // Pilihan Realistik akan menutup halaman lagi sebelum Tetapan dapat dibuka.
+      simpanPilihanRupa(null);
       return false;
     }
     localStorage.setItem(KUNCI_CUBA, "1");
@@ -149,7 +151,7 @@ function rupaHalaman(): Rupa {
   try {
     const peranti = bacaPeranti();
     const rupa = pilihRupa(window.location.search, peranti);
-    return rupa === "baharu" && peranti.sentuh && !peranti.pilihan && !cubaRealistik() ? "asas" : rupa;
+    return rupa === "baharu" && peranti.sentuh && !cubaRealistik() ? "asas" : rupa;
   } catch {
     return "asas";
   }

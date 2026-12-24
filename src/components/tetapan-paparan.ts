@@ -7,6 +7,7 @@ export function useTetapanPaparan(): void {
   useEffect(() => {
     const { style, dataset } = document.documentElement;
     style.setProperty("--skala-teks", String(fontScale));
+    dataset.teksBesar = String(fontScale > 1);
     dataset.butaWarna = String(colorblindMode);
     dataset.kontras = String(highContrast);
     dataset.tenang = String(reducedMotion);
