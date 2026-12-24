@@ -49,6 +49,19 @@
 .ajar__tekan:active {
   background: #000;
 }
+/* Kad kehadiran: kad cop kertas, bukan arahan. */
+.ajar.ajar--hadir {
+  background: var(--kertas);
+  box-shadow: 0 9px 22px rgba(0, 0, 0, 0.35);
+}
+.ajar--hadir .ajar__tekan {
+  border: 2px solid var(--dakwat);
+  background: var(--kuning);
+  color: var(--dakwat);
+}
+.ajar--hadir .ajar__tekan:hover {
+  background: #ffd35c;
+}
 @media (pointer: coarse) {
   .ajar__langkau,
   .ajar__tekan {
@@ -104,13 +117,16 @@
 }
 @media (orientation: landscape) and (max-height: 500px) {
   body:has(.wh-panel[aria-label="Gudang: meja isihan"]) .ajar--panel {
-    --tepi: calc(50% - min(50% - 8px, 380px));
+    --tepi: calc(50% - var(--telefon-melintang) / 2);
     top: 14px;
     right: calc(var(--tepi) + 96px);
-    left: calc(var(--tepi) + 258px);
+    left: calc(var(--tepi) + 176px);
     max-width: none;
     padding: 5px 10px;
     font-size: 0.8125rem;
     line-height: 1.3;
+  }
+  body:has(.ajar--panel) .wh-panel__usage {
+    visibility: hidden;
   }
 }

@@ -59,7 +59,11 @@
 .menu {
   --isi: 380px;
   display: grid;
-  grid-template: "jenama" auto "label" auto "ralat" auto "kaki" 1fr / minmax(0, var(--isi));
+  /* max-content: label tidak boleh mengecut apabila skrin rendah; menu menatal sebaliknya. */
+  grid-template: "jenama" max-content "label" max-content "ralat" max-content "kaki" minmax(max-content, 1fr) / minmax(
+      0,
+      var(--isi)
+    );
   align-content: start;
   gap: 20px;
   color: var(--dakwat);
@@ -511,7 +515,10 @@
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   }
   .menu {
-    grid-template: "jenama" 1fr "ralat" auto "label" auto "kaki" auto / minmax(0, 520px);
+    grid-template: "jenama" minmax(max-content, 1fr) "ralat" max-content "label" max-content "kaki" max-content / minmax(
+        0,
+        520px
+      );
     align-content: stretch;
     gap: 12px;
     min-height: 100%;

@@ -3,6 +3,8 @@
   --font-display: "Barlow Semi Condensed", "Barlow", system-ui, sans-serif;
   --font-cetak: "Barlow Condensed", "Barlow Semi Condensed", Impact, sans-serif;
 
+  /* Telefon kurier yang dipegang melintang: nisbah telefon sebenar, bukan selebar skrin. */
+  --telefon-melintang: min(86vw, 190dvh, 760px);
   --kuning: #ffc21a;
   --dakwat: #151515;
   --kertas: #fff;
@@ -657,10 +659,11 @@ button svg {
 @media (min-width: 960px) and (min-height: 421px) {
   .wh-panel[aria-label="Gudang: meja isihan"] {
     top: max(16px, calc((100dvh - 780px) / 2));
-    left: calc(50% - 210px);
+    --lebar: clamp(350px, 50dvh, 400px);
+    left: calc(50% - var(--lebar) / 2);
     right: auto;
     bottom: auto;
-    width: 420px;
+    width: var(--lebar);
     height: min(calc(100dvh - 32px), 780px);
     max-height: none;
     border-bottom-width: 9px;
@@ -895,6 +898,9 @@ button svg {
 }
 
 .wh-tab .wh-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 8px;
   border: 0;
   border-bottom: 3px solid transparent;
   border-radius: 0;
@@ -1270,7 +1276,7 @@ body:has(.wh-panel) .hud-bottom__task {
 
 @media (orientation: landscape) and (max-height: 500px) {
   .wh-panel[aria-label="Gudang: meja isihan"] {
-    --lebar: min(100% - 16px, 760px);
+    --lebar: var(--telefon-melintang);
     left: calc(50% - var(--lebar) / 2);
     bottom: 4px;
     width: var(--lebar);
@@ -1318,8 +1324,27 @@ body:has(.wh-panel) .hud-bottom__task {
     position: absolute;
     right: 0;
     bottom: calc(100% + 6px);
-    width: min(48%, 300px);
+    width: min(40%, 260px);
+    padding-inline: 8px;
     margin: 0;
+  }
+
+  .wh-panel[aria-label="Gudang: meja isihan"] .wh-tab {
+    padding-right: calc(min(40%, 260px) + 8px);
+  }
+
+  /* Butang Imbas sudah menyatakannya; baris yang lebih rendah memberi tempat kepada lebih banyak parsel. */
+  .wh-isihan .wh-row__status[data-status="received"] {
+    display: none;
+  }
+
+  .wh-isihan .wh-row__dest {
+    font-size: 0.875rem;
+    line-height: 1.25;
+  }
+
+  .wh-isihan .wh-row__meta {
+    line-height: 1.25;
   }
 }
 

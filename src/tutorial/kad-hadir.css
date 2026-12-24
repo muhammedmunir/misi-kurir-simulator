@@ -21,6 +21,7 @@
   color: var(--color-info);
 }
 .kad-hadir li[data-cop="kini"] {
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--dakwat);
+  background: var(--kuning);
   color: var(--color-text);
 }

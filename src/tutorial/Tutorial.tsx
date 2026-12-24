@@ -2,6 +2,7 @@ import { JENIS_NAIK, PERLU_SERVIS, naikTaraf } from "@/bengkel/naik-taraf";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
 import { playerState } from "@/components/3d/PlayerController";
 import { getWorldState } from "@/components/3d/player/world-state";
+import { Ikon } from "@/components/Ikon";
 import { shouldShowTouchControls } from "@/components/TouchJoystick";
 import { inHand } from "@/delivery/carry";
 import { canCollectCustomerCod } from "@/delivery/customer";
@@ -21,7 +22,7 @@ import { createPortal } from "react-dom";
 import { KadHadir } from "./KadHadir";
 import { JUMLAH_LANGKAH, type Keadaan, type Langkah, langkahKini } from "./langkah";
 import { petuaSeterusnya } from "./petua";
-import { petuaDibaca, tamatTutorial, useTutorial } from "./simpanan";
+import { petuaDibaca, tamatTutorial, useBonus, useTutorial } from "./simpanan";
 import "./tutorial.css";
 
 const jarak = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -55,11 +56,16 @@ function baca(mula: { x: number; z: number }): Keadaan {
   };
 }
 
-function Kad({ kepala, children, aksi }: { kepala: string; children: ReactNode; aksi: ReactNode }) {
+function Kad({
+  kepala,
+  children,
+  aksi,
+  kelas = "",
+}: { kepala: string; children: ReactNode; aksi: ReactNode; kelas?: string }) {
   // HUD disembunyikan di belakang panel pada telefon, jadi kad keluar daripadanya selagi panel terbuka.
   const panel = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
   const kad = (
-    <section className={panel ? "ajar ajar--panel" : "ajar"} aria-label={kepala}>
+    <section className={`ajar ${panel ? "ajar--panel" : kelas}`} aria-label={kepala}>
       <p className="ajar__kepala">{kepala}</p>
       <div className="ajar__isi" aria-live="polite">
         {children}
@@ -193,14 +199,53 @@ function Petua() {
   );
 }
 
-/** Cop kehadiran hari sebenar. Menunggu panel ditutup; pemain sendiri menekan untuk mengambilnya. */
+/** Butang di bar atas selagi bonus hari ini belum diambil. */
+export function ButangBonus({ disabled }: { disabled: boolean }) {
+  const { ada, buka } = useBonus();
+  if (!ada) return null;
+  return (
+    <button
+      type="button"
+      className="hud-bonus"
+      title="Bonus harian"
+      aria-expanded={buka}
+      disabled={disabled}
+      onClick={() => useBonus.setState({ buka: !buka })}
+    >
+      <Ikon nama="hadiah" />
+      <span>Bonus</span>
+    </button>
+  );
+}
+
+/** Kekunci yang sedang ditahan ketika kad muncul tidak menutupnya sebelum sempat dibaca. */
+const MASA_BACA = 1500;
+
+/** Cop kehadiran hari sebenar. Kad mengecil kepada butang di bar atas sebaik pemain membuat perkara lain. */
 function Kehadiran({ onAmbil }: { onAmbil: () => void }) {
   const hadir = useGameStateStore((s) => s.career.hadir);
   const sibuk = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
   const cop = copMenunggu(hadir, hariSebenar());
+  useEffect(() => {
+    const tutup = () => useBonus.setState({ buka: false });
+    if (sibuk) return tutup();
+    const mula = performance.now();
+    const lain = (e: Event) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (t?.closest(".ajar--hadir, .hud-bonus")) return;
+      if (e.type === "pointerdown" || performance.now() - mula > MASA_BACA) tutup();
+    };
+    window.addEventListener("pointerdown", lain, true);
+    window.addEventListener("keydown", lain, true);
+    return () => {
+      window.removeEventListener("pointerdown", lain, true);
+      window.removeEventListener("keydown", lain, true);
+    };
+  }, [sibuk]);
   if (!cop || sibuk) return null;
   return (
     <Kad
+      kelas="ajar--hadir kertas"
       kepala={`Kad kehadiran, cop ke-${cop.ke + 1}`}
       aksi={
         <button
@@ -235,7 +280,14 @@ export function Tutorial() {
     document.addEventListener("visibilitychange", semak);
     return () => document.removeEventListener("visibilitychange", semak);
   }, []);
+  const buka = useBonus((s) => s.buka);
+  const panduan = !selesai && (baharu || ulang);
+  const ada = hadir && !modPenguji && !panduan && !(malam && !selesai);
+  useEffect(() => {
+    useBonus.setState({ ada, buka: ada });
+    return () => useBonus.setState({ ada: false });
+  }, [ada]);
   if (modPenguji || (malam && !selesai)) return null;
-  if (!selesai && (baharu || ulang)) return <Panduan />;
-  return hadir ? <Kehadiran onAmbil={() => setHadir(false)} /> : <Petua />;
+  if (panduan) return <Panduan />;
+  return ada && buka ? <Kehadiran onAmbil={() => setHadir(false)} /> : <Petua />;
 }
