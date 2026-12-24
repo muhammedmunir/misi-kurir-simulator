@@ -26,6 +26,7 @@ import { Cahaya, pasangShader } from "./cahaya";
 import { CuacaDekat } from "./cuaca-dekat";
 import { Haiwan } from "./haiwan";
 import { type Jalan, buatJalan } from "./jalan";
+import { buatJalanContoh } from "./jalan-contoh";
 import { buatBanjaran } from "./latar";
 import { ARAS as ARAS_KOMPUTER, ARAS_TELEFON, JULAT, PengawalMutu, arasMula } from "./mutu";
 import { contohWatak } from "./orang";
@@ -93,14 +94,16 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
     tinggiPermukaan(x, z) < 0.025 && bacaPeta(peta, x, z, 0) < 0.4 && bacaPeta(peta, x, z, 3) < 0.4;
   const cuaca = new CuacaDekat([...susunan.hujan, ...susunan.angsana]);
   const haiwan = new Haiwan();
+  const contoh = buatJalanContoh();
   akar.add(cahaya.kumpulan, jalan.kumpulan, tanah, rumput.kumpulan, buatBanjaran(), cuaca.kumpulan, haiwan.kumpulan);
+  akar.add(contoh.kumpulan);
   jalan.tanpaPantulan.push(rumput.kumpulan, cuaca.kumpulan, haiwan.kumpulan);
   scene.add(akar);
   const pasca = buatPasca(gl, scene, camera);
   const maklumat = gl.getContext().getExtension("WEBGL_debug_renderer_info");
   const pelukis = maklumat ? String(gl.getContext().getParameter(maklumat.UNMASKED_RENDERER_WEBGL)) : "";
   const mutu = new PengawalMutu(arasMula(pelukis));
-  const dunia = { akar, cahaya, jalan, rumput, jenis, pasca, mutu, cuaca, haiwan, rumputPada };
+  const dunia = { akar, cahaya, jalan, rumput, jenis, pasca, mutu, cuaca, haiwan, contoh, rumputPada };
   pakaiMutu(dunia);
   return dunia;
 }
@@ -250,6 +253,7 @@ export function DuniaRealistik() {
       d.rumput.buang();
       d.cuaca.buang();
       d.haiwan.buang();
+      d.contoh.buang();
       pasangRumput(null);
       for (const j of Object.values(d.jenis)) j.buang();
       d.pasca.buang();
