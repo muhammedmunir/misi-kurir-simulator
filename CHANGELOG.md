@@ -11,6 +11,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Permainan baharu dibuka dengan kamera turun dari atas bandar ke gudang. Ketik skrin atau tekan mana-mana kekunci untuk melangkaunya. Tetapan "Kurangkan pergerakan" mematikannya.
 - Basikal elektrik moden dengan skrin digital: jam, kelajuan dan bar. Motor elektrik prestasi turut mendapat skrin yang sama.
 - Topi keledar mengikut kenderaan: topi berlubang angin untuk basikal, muka terbuka untuk kapcai dan skuter, muka penuh untuk motor besar.
+- Rupa realistik: jalan di hadapan gudang kini ada bunting, daun kering di tepi bebendul dan poster pada tiang lampu.
 
 ### Diubah
 
