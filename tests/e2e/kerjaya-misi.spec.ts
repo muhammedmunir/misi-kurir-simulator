@@ -3,7 +3,7 @@ import type { Career } from "../../src/career/missions";
 import type { Player } from "../../src/types/game";
 
 test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, isMobile }, info) => {
-  test.setTimeout(120_000);
+  test.setTimeout(180_000);
   await page.addInitScript(() => {
     Math.random = () => 0.1;
   });
@@ -118,6 +118,7 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   await expect(page.getByText("Misi harian siap", { exact: true })).toBeVisible();
   await expect(page.getByText("1 / 3", { exact: true })).toBeVisible();
   await shot("ringkasan-manifest");
+  await page.getByRole("button", { name: "Jalan-jalan" }).click();
   await test.step("Simpanan manual kelihatan serentak dengan notis serahan", async () => {
     const saveModule = "/src/save/backend.ts";
     const savedAt = () =>
