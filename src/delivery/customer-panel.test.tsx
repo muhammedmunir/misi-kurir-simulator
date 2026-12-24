@@ -71,7 +71,7 @@ describe("Pilihan pelanggan pada panel serah terima", () => {
     prepare([0.8, 0.2, 0.5, 0.5], SHOP, true);
     open();
     const before = money();
-    expect(container.textContent).toContain("Tiada orang di rumah");
+    expect(container.textContent).toContain("Tiada orang menjawab");
     expect(container.querySelector('[aria-label^="Baki"]')).toBeNull();
     act(() => store().collectCod(codChange(14), 5100));
     expect(store().session.handover?.codCollected).toBeUndefined();

@@ -110,7 +110,7 @@ export function HandoverPanel() {
 
       {mood === "absent" && (
         <>
-          <p className="wh-panel__note">Tiada orang di rumah</p>
+          <p className="wh-panel__note">Tiada orang menjawab</p>
           {handover.neighbourAvailable && (
             <button type="button" className="wh-btn wh-btn--primary" onClick={() => confirmHandover(now)}>
               Tinggal pada jiran
