@@ -76,7 +76,7 @@ test("basikal kurier: kotak penghantaran, bajet mesh, kasut di luar rangka, kayu
       let store: Any;
       for (const r of w.__kontrakRoots as Set<Any>) {
         const st = r.containerInfo?.getState?.();
-        if (st?.scene) store = st;
+        if (st?.scene?.getObjectByName("motor")) store = st;
       }
       const motor = store.scene.getObjectByName("motor");
       const bicycle = motor.getObjectByName("bicycle");

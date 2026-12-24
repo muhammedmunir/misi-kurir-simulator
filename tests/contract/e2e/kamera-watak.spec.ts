@@ -178,7 +178,8 @@ test("telefon: lebar pandangan ≥ 9 m berjalan kaki dan atas skuter; FOV ≤ 80
 test("desktop: FOV rehat kekal 60° (tiada perubahan pada skrin mendatar)", async ({ page, isMobile }) => {
   test.skip(isMobile, "desktop sahaja");
   await newGame(page, false);
-  await page.waitForTimeout(2000);
+  // Kamera turun dari pemandangan menu selama 2.4 s sebelum FOV berehat.
+  await expect.poll(async () => Math.abs((await cam(page)).fov - 60), { timeout: 15_000 }).toBeLessThanOrEqual(0.5);
   const c = await cam(page);
   expect(c.aspect).toBeGreaterThan(1);
   expect(Math.abs(c.fov - 60), `FOV ${c.fov}`).toBeLessThanOrEqual(0.5);

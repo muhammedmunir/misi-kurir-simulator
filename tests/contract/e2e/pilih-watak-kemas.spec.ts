@@ -33,6 +33,8 @@ function frame(page: Page, glb: string) {
   return page.evaluate((name) => {
     for (const root of (window as unknown as { __kontrakRoots: Set<Any> }).__kontrakRoots) {
       const state = root.containerInfo?.getState?.();
+      // Dunia dimuat di belakang menu sejak 0.14.0 dan juga memegang watak; ukur kanvas pratonton sahaja.
+      if (!state?.gl?.domElement.closest('[role="img"]')) continue;
       // Pelan 054c E (pindaan perancang): GLB realistik tiada nod bernama seperti Mini; akar adegan
       // terus memegang `body-mesh`, jadi cari dalam seluruh adegan pratonton jika nama Mini tiada.
       const named = state?.scene?.getObjectByName(name);

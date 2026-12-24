@@ -62,7 +62,7 @@ function measure(zone: string): Shot | { cam: [number, number, number] } {
   let store: Any;
   for (const r of w.__kontrakRoots as Set<Any>) {
     const s = r.containerInfo?.getState?.();
-    if (s?.scene && s?.raycaster) store = s;
+    if (s?.raycaster && s.scene?.getObjectByName("motor")) store = s;
   }
   const { scene, camera, raycaster, size } = store;
   if (zone === "") return { cam: [camera.position.x, camera.position.y, camera.position.z] };

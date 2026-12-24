@@ -84,7 +84,7 @@ test("Permainan Baru bertanya sebelum menindih; Batal dan Escape mengekalkan sim
   await fill(page, "Budi");
   await expect(dialog(page)).toBeVisible();
   await expect(dialog(page)).toContainText("Ali");
-  await expect(page.locator("canvas[data-engine]")).toHaveCount(0);
+  await expect(page.locator("[data-bermain]"), "permainan belum bermula").toHaveCount(0);
   const cancel = dialog(page).getByRole("button", { name: "Batal" });
   await expect(cancel).toBeFocused();
   for (const name of ["Batal", "Ganti dan mula"]) {
@@ -110,7 +110,7 @@ test("Permainan Baru bertanya sebelum menindih; Batal dan Escape mengekalkan sim
   await expect(dialog(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
-  await expect(page.locator("canvas[data-engine]")).toHaveCount(0);
+  await expect(page.locator("[data-bermain]"), "permainan belum bermula").toHaveCount(0);
   expect(await saved(page)).toEqual(before);
   await page.getByRole("button", { name: /Kembali/ }).click();
   await page.getByRole("button", { name: /Teruskan/ }).click();
