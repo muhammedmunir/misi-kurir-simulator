@@ -93,6 +93,7 @@ export default function KenderaanJauh({
   const motor = useRef<THREE.Group>(null);
   const gerak = useRef({ jarak: 0, engkol: 0, steer: 0, arah: Number.NaN });
   const kurier = useRef<THREE.Object3D | null>(null);
+  const badan = useRef<THREE.Group>(null);
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
   useEffect(
     () => () => {
@@ -113,6 +114,8 @@ export default function KenderaanJauh({
     g.jarak += laju * dt;
     g.engkol = ((g.jarak / GEAR) * Math.PI * 2) % (Math.PI * 2);
     k.s.malam.value = Number(malam);
+    // Watak disediakan berasingan daripada kenderaan; motor tanpa penunggang tidak ditunjukkan sementara menunggu.
+    if (badan.current && k.ukur.seat) badan.current.visible = !!kurier.current?.children[0]?.visible;
     const a = k.ukur.axis;
     if (a) {
       paksi.set(0, a.ya - a.y, a.za - a.z).normalize();
@@ -135,7 +138,9 @@ export default function KenderaanJauh({
   });
   return (
     <group ref={motor}>
-      <primitive object={k.akar} />
+      <group ref={badan}>
+        <primitive object={k.akar} />
+      </group>
       {k.ukur.seat && (
         <WatakKurier
           model="courier"

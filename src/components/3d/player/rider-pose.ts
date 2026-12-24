@@ -82,6 +82,8 @@ function gripFit(left: Vector3, right: Vector3, steer: number): void {
   steerPoint(fit.axis, steer, right.set(-fit.grip.x, fit.grip.y, fit.grip.z));
 }
 
+/** Basikal rupa ringan: buku lali melepasi pelana, di hadapan peti. */
+const LINTAS_BASIKAL_ASAS = { y: 1, z: -0.24 };
 const kutubLutut = new Vector3();
 const shoulder = new Vector3();
 const wrist = new Vector3();
@@ -391,7 +393,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
     const dip = up ? phase(0, 0.15) - phase(0.24, 0.38) : phase(0.62, 0.81) - phase(0.86, 1);
     const arc = Math.sin(Math.PI * push);
     // Pinggul menjauh daripada titik lintasan supaya lutut tidak terlipat habis di bawah badan.
-    const lintas = !driver && fit?.lintas;
+    const lintas = !driver && (fit ? fit.lintas : bicycle && LINTAS_BASIKAL_ASAS);
     const angkat = lintas ? MathUtils.smoothstep(Math.sin(Math.PI * lead), 0, 0.7) : 0;
     const undur = through ? -0.27 : 0.13;
     pelvis.x += (seated.x - origin.x) * push;
