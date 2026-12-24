@@ -18,6 +18,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 - Pokok di antara kamera dan pemain menjadi lutsinar, jadi daun tidak lagi menutup jalan.
 - Dinding di sebelah kamera menjadi lutsinar di selekoh dan lorong, jadi titik buta berkurang.
+- Main bersama: selepas sambungan atau pelayar tersekat seketika, pemain lain muncul semula tanpa permainan tersentak.
 
 ## [0.14.0] — 2026-12-24
 
