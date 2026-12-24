@@ -17,6 +17,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Permainan yang dibuka dalam dua tab: tab yang menunggu di menu mengambil kemajuan terkini dan tidak lagi menindihnya, dan amaran "dibuka di tab lain" kekal kelihatan semasa menghantar.
 - "Log masuk Google semula" dengan akaun Google yang salah ditolak dengan sebabnya dan tidak lagi memindahkan pautan kemajuan.
 - Notis pelanggan tetap tidak lagi menggantikan notis ganjaran misi.
+- Telefon: notis ganjaran misi dan naik level yang tiba semasa serah terima kekal sehingga panel ditutup dan sempat dibaca.
 - Rupa realistik: tekstur yang gagal dimuat dicuba semula, dan geometri kenderaan lama dilepaskan apabila kenderaan ditukar.
 - Kereta di jalan memintas kenderaan yang anda parkir semasa menghantar, dan tidak lagi melaluinya.
 - Kedai, klinik dan kilang tidak lagi menulis "Tiada orang di rumah" apabila penerima tiada.

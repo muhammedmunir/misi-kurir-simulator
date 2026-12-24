@@ -97,3 +97,22 @@ it("main bersama: notis menyebut kenderaan yang dipandu", () => {
   sesi({ ...createSession(), interactionMessage: "Motor diparkir dalam kotak" });
   expect(container.textContent).toContain("Van diparkir dalam kotak");
 });
+
+it("notis misi menunggu panel serah terima ditutup sebelum masanya bermula", () => {
+  vi.useFakeTimers();
+  try {
+    const s = deliveringTo([SHOP]);
+    act(() => root.render(<HUD />));
+    sesi({ ...s, handover: { parcelId: s.cargo[0].id } as unknown as DeliverySession["handover"] });
+    act(() => useGameStateStore.setState({ missionNotice: { text: "Misi selesai: ujian" } as never }));
+    act(() => vi.advanceTimersByTime(20_000));
+    expect(useGameStateStore.getState().missionNotice).not.toBeNull();
+    sesi(s);
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(container.textContent).toContain("Misi selesai: ujian");
+    act(() => vi.advanceTimersByTime(600));
+    expect(useGameStateStore.getState().missionNotice).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -313,18 +313,21 @@ function SoloHUD() {
     return unsub;
   }, []);
 
+  // Telefon menyorokkan notis di belakang panel serah terima, jadi masanya hanya bermula selepas panel ditutup.
+  const serahan = !!session.handover;
+
   // Auto-hide level up notice after ~3s
   useEffect(() => {
-    if (!levelUpNotice) return;
+    if (!levelUpNotice || serahan) return;
     const t = window.setTimeout(() => setLevelUpNotice(null), 3000);
     return () => window.clearTimeout(t);
-  }, [levelUpNotice]);
+  }, [levelUpNotice, serahan]);
 
   useEffect(() => {
-    if (!missionNotice) return;
+    if (!missionNotice || serahan) return;
     const id = window.setTimeout(() => useGameStateStore.setState({ missionNotice: null }), 5500);
     return () => window.clearTimeout(id);
-  }, [missionNotice]);
+  }, [missionNotice, serahan]);
 
   // Profile panel: stop player movement while open
   useEffect(() => {

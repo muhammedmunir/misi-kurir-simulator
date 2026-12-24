@@ -99,10 +99,10 @@ test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, i
   const banknote = cod <= 20 ? 20 : cod <= 50 ? 50 : 100;
   await press(`Baki ${(banknote - cod).toFixed(2)}`);
   await expect(handover.getByText(/^COD diterima:/)).toBeVisible();
-  // Notis bermula apabila COD dikutip dan hilang selepas 5.5 s, jadi ia disemak sebelum serahan.
+  await press("Serahkan parsel");
+  // Telefon menyorokkan notis di belakang panel; masa 5.5 s bermula selepas panel ditutup.
   await expect(page.getByRole("status").filter({ hasText: /Misi selesai: Kutip bayaran COD/ })).toBeVisible();
   await shot("notis-misi");
-  await press("Serahkan parsel");
   await expect.poll(async () => (await state())?.cargo.map((p) => p.status)).toEqual(["delivered", "delivered"]);
   const { player, career } = await read();
   // Ganjaran setiap parsel (4.73) dan bonus misi (8) sama seperti dua serahan berasingan.
