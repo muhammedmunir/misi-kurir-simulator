@@ -1058,3 +1058,14 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     background: var(--dakwat);
   }
 }
+
+/* Pembukaan permainan baharu: bandar memenuhi skrin, kemudian HUD muncul. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.hud-top, .hud-bottom, .minimap, .nav-hud, .hud-notis, .hud-gesaan, .touch-controls) {
+    transition: opacity 500ms ease-out;
+  }
+  :root[data-sinematik] :is(.hud-top, .hud-bottom, .minimap, .nav-hud, .hud-notis, .hud-gesaan, .touch-controls) {
+    opacity: 0;
+    transition-duration: 0s;
+  }
+}

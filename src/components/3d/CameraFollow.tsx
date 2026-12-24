@@ -15,7 +15,7 @@ import { bindCameraOrbit, cameraOrbit, orbitCamera, stepCameraOrbit } from "./ca
 import { getCameraOverride } from "./camera-override";
 import { trafficCarSize } from "./car-models";
 import { useCharacterSet } from "./character-style";
-import { campurPentas, kameraPentas } from "./kamera-pentas";
+import { campurPentas, kameraPentas, tamatCampur } from "./kamera-pentas";
 import { tetapkanPandangan } from "./pandangan";
 import { playerCarFit } from "./player-car-fit";
 import { hentiFoto, kameraFoto } from "./player/foto-bukti";
@@ -259,6 +259,7 @@ export function CameraFollow() {
 
     if (kameraPenunggang(lens, state.scene, speed, dt)) {
       setCameraOcclusion();
+      tamatCampur();
       // Kamera susulan menunggu di belakang kenderaan, jadi pertukaran pandangan tidak terbang merentas jalan.
       camPos.current.set(camTargetX, targetHeight, camTargetZ);
       return;
