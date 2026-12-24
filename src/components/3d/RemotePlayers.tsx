@@ -98,7 +98,9 @@ function placeLabels(
 ) {
   const occupied: LabelBox[] = [];
   if (candidates.some(Boolean)) {
-    for (const hud of document.querySelectorAll(".online-room-bar, .online-room-board:not([hidden]), .nav-hud")) {
+    for (const hud of document.querySelectorAll(
+      ".online-room-bar, .online-room-board:not([hidden]), .nav-hud, .minimap",
+    )) {
       occupied.push(hud.getBoundingClientRect());
     }
   }
@@ -233,7 +235,7 @@ export function RemotePlayers({
       const label = lod.labels.indexOf(pose.id);
       const { id, x, z, h, vk, opacity } = pose;
       const color = remoteColor(id);
-      view.push({ id, name, x, z, vk, opacity, look, lod: full >= 0 ? "penuh" : "penanda", label: label >= 0 });
+      view.push({ id, name, x, z, h, vk, opacity, look, lod: full >= 0 ? "penuh" : "penanda", label: label >= 0 });
       const slot = assigned.get(pose.id);
 
       if (slot !== undefined && (vk === "kaki" || RUPA_BAHARU)) {

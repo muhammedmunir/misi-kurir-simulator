@@ -29,6 +29,7 @@ export type VisibleRemote = {
   look?: string;
   x: number;
   z: number;
+  h: number;
   vk: RemoteKind;
   lod: "penuh" | "penanda";
   label: boolean;

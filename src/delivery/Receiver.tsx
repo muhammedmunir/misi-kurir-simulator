@@ -1,3 +1,4 @@
+import { orangBerbayang } from "@/components/3d/BayangSentuh";
 import { CharacterGLB, type CharacterKey } from "@/components/3d/CharacterGLB";
 import { parcelGeometry, playerState } from "@/components/3d/PlayerController";
 import { TIMBUNAN } from "@/components/3d/parcel-pose";
@@ -88,6 +89,12 @@ function Resident({
   useEffect(() => {
     if (cash) isiWang(wang);
   }, [cash, wang]);
+  useEffect(() => {
+    const g = group.current;
+    if (!g) return;
+    orangBerbayang.add(g);
+    return () => void orangBerbayang.delete(g);
+  }, []);
   const age = useRef(0);
   const done = useRef(0);
   // Sekali sahaja: kedudukan baharu selepas serahan akan melompatkan penerima kembali ke pintu.
