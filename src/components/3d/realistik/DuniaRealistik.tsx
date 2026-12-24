@@ -6,6 +6,7 @@ import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { dayPhase } from "@/world/daytime";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
+import { useProgress } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
@@ -44,7 +45,8 @@ pasangShader();
 const ARAS = TELEFON ? ARAS_TELEFON : ARAS_KOMPUTER;
 
 const WAJIB = ["character-courier", "player-vehicle", "kereta-parkir", "trafik"];
-const HAD_TUNGGU = 8000;
+/** Muat turun yang langsung tidak bergerak selama ini dianggap tersangkut. */
+const HAD_SEKAT_MS = 45_000;
 /** Selepas ini semua tekstur dan orang sudah dimuat: halaman tidak lagi berisiko ditutup kerana memori. */
 const MASA_STABIL = 25;
 /** Dua lampu limpah di hadapan gudang, dalam kolam lampu jalan yang sama. */
@@ -187,18 +189,27 @@ export function DuniaRealistik() {
       if (!ARAS[d.mutu.aras].ao) susunShader(gl, d.pasca.meshAo(), new THREE.Camera(), new THREE.Scene(), sasaran);
       return susun();
     });
-    // Model GLB tidak dijejak oleh `pengurus`: tunggu yang wajib ada. Orang yang masuk kemudian menyediakan shader sendiri.
+    // Model GLB dan tekstur orang tidak dijejak oleh `pengurus`: tunggu semuanya, supaya tiada muat turun selepas menu dibuka.
     const lengkap = async () => {
-      const tamat = performance.now() + HAD_TUNGGU;
+      let bergerak = performance.now();
+      let tiba = -1;
       let lama = 0;
-      for (let i = 1; hidup && performance.now() < tamat; i++) {
+      let senyap = 0;
+      for (let i = 1; hidup && performance.now() - bergerak < HAD_SEKAT_MS; i++) {
+        const { active, loaded, progress } = useProgress.getState();
+        if (loaded !== tiba) {
+          tiba = loaded;
+          bergerak = performance.now();
+          maju(0.75 + (0.13 * progress) / 100);
+        }
+        senyap = active ? 0 : senyap + 1;
         let n = 0;
         const belum = new Set(WAJIB);
         scene.traverse((o) => {
           n++;
           belum.delete(o.name);
         });
-        if (belum.size === 0) break;
+        if (belum.size === 0 && senyap > 6) break;
         // Susun model yang baru tiba sementara yang lain masih dimuat turun.
         if (n !== lama && i % 6 === 0) {
           lama = n;

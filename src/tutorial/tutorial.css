@@ -96,3 +96,21 @@
     max-width: 52vw;
   }
 }
+/* Telefon di meja isihan berada di tengah skrin: petua duduk di sebelahnya, atau di sebelah tajuk pada skrin kecil. */
+@media (min-width: 960px) and (min-height: 421px) {
+  body:has(.wh-panel[aria-label="Gudang: meja isihan"]) .ajar--panel {
+    width: min(380px, calc(50vw - 250px));
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body:has(.wh-panel[aria-label="Gudang: meja isihan"]) .ajar--panel {
+    --tepi: calc(50% - min(50% - 8px, 380px));
+    top: 14px;
+    right: calc(var(--tepi) + 96px);
+    left: calc(var(--tepi) + 258px);
+    max-width: none;
+    padding: 5px 10px;
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+}

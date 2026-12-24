@@ -524,6 +524,13 @@ button svg {
   .wh-pilihan > .wh-btn--primary {
     grid-column: auto;
   }
+  /* Kenderaan di atas lantai bengkel kekal kelihatan di sebelah kiri. */
+  .wh-tempat[data-bengkel] {
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    width: 52vw;
+    transform: none;
+  }
   .wh-tempat > .wh-list,
   .wh-tempat > .wh-panel__msg:not([data-empty="true"]) {
     grid-column: 1 / -1;
@@ -558,6 +565,65 @@ button svg {
 
 .wh-panel[aria-label="Gudang: meja isihan"] > .wh-panel__head {
   flex: 0 0 auto;
+}
+
+/* Panel gudang ialah skrin telefon di tangan kurier: bingkai kaca gelap, dan ia naik bersama tangannya. */
+.wh-panel[aria-label="Gudang: meja isihan"] {
+  left: calc(50% - min(50%, 260px));
+  transform: none;
+  border: 9px solid #0b0e0f;
+  border-bottom-width: 0;
+  border-radius: 34px 34px 0 0;
+  outline: 1px solid #3a4245;
+  scrollbar-width: thin;
+  scrollbar-color: #3d5a51 transparent;
+}
+
+.wh-telefon {
+  display: flex;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  margin: -6px 10px 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+@media (min-width: 960px) and (min-height: 421px) {
+  .wh-panel[aria-label="Gudang: meja isihan"] {
+    top: max(16px, calc((100dvh - 780px) / 2));
+    left: calc(50% - 210px);
+    right: auto;
+    bottom: auto;
+    width: 420px;
+    height: min(calc(100dvh - 32px), 780px);
+    max-height: none;
+    border-bottom-width: 9px;
+    border-radius: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wh-panel[aria-label="Gudang: meja isihan"] {
+    animation: telefon-naik 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+
+  .wh-isihan .wh-row:has([data-status="ready_to_dispatch"]) {
+    animation: telefon-imbas 500ms ease-out;
+  }
+
+  @keyframes telefon-imbas {
+    from {
+      background: color-mix(in srgb, var(--color-success) 45%, transparent);
+    }
+  }
+
+  @keyframes telefon-naik {
+    from {
+      opacity: 0;
+      translate: 0 38%;
+      scale: 0.62;
+    }
+  }
 }
 
 .wh-panel[aria-label="Gudang: meja isihan"] > .wh-list {
@@ -842,6 +908,72 @@ button svg {
   display: block;
 }
 
+/* Foto yang baru diambil: cetakan kecil berbingkai putih, dengan kilat pengatup sekali. */
+.serah__foto {
+  display: block;
+  align-self: center;
+  width: min(100%, 220px);
+  height: auto;
+  border: 5px solid #f2f1ec;
+  border-radius: 3px;
+}
+
+/* Telefon melintang: foto duduk di sebelah maklumat supaya semua butang kekal kelihatan. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .serah__foto {
+    position: absolute;
+    top: 76px;
+    right: 14px;
+    width: 92px;
+    border-width: 3px;
+  }
+
+  .serah:has(.serah__foto) .wh-panel__row {
+    padding-right: 98px;
+  }
+}
+
+.bidik {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  width: min(92vw, 118dvh);
+  aspect-ratio: 4 / 3;
+  max-height: 88dvh;
+  translate: -50% -50%;
+  pointer-events: none;
+  background:
+    linear-gradient(#fff 0 0) 0 0 / 34px 3px, linear-gradient(#fff 0 0) 0 0 / 3px 34px,
+    linear-gradient(#fff 0 0) 100% 0 / 34px 3px, linear-gradient(#fff 0 0) 100% 0 / 3px 34px,
+    linear-gradient(#fff 0 0) 0 100% / 34px 3px, linear-gradient(#fff 0 0) 0 100% / 3px 34px,
+    linear-gradient(#fff 0 0) 100% 100% / 34px 3px, linear-gradient(#fff 0 0) 100% 100% / 3px 34px;
+  background-repeat: no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .serah__foto {
+    animation: foto-kilat 320ms ease-out;
+  }
+
+  /* Panel memberi laluan kepada pemidang tilik, dan sentiasa kembali walaupun foto tidak jadi. */
+  body:has(.bidik) .serah {
+    animation: serah-sisih 1100ms ease-in-out;
+  }
+
+  @keyframes serah-sisih {
+    18%,
+    78% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes foto-kilat {
+    from {
+      filter: brightness(3.2);
+      scale: 1.12;
+    }
+  }
+}
+
 .serah__papan h3 {
   font: 500 0.9375rem / 1.2 var(--font-display);
 }
@@ -944,7 +1076,7 @@ body:has(.wh-panel) .hud-bottom__task {
   white-space: nowrap;
 }
 
-@media (min-width: 520px) {
+@media (min-width: 520px) and (max-width: 959px), (min-width: 520px) and (max-height: 420px) {
   .wh-dealer .wh-row:only-child:has(img) {
     grid-template: 1fr auto / 236px minmax(0, 1fr);
     column-gap: 14px;
@@ -968,13 +1100,6 @@ body:has(.wh-panel) .hud-bottom__task {
 
   .wh-dealer .wh-row:only-child .wh-row__info {
     padding-top: 12px;
-  }
-}
-
-@media (min-width: 960px) and (min-height: 421px) {
-  .wh-panel:has(.wh-dealer) {
-    width: min(640px, 48vw);
-    max-height: min(calc(100dvh - 110px), 860px);
   }
 }
 
@@ -1007,8 +1132,14 @@ body:has(.wh-panel) .hud-bottom__task {
 
 @media (orientation: landscape) and (max-height: 500px) {
   .wh-panel[aria-label="Gudang: meja isihan"] {
-    width: min(calc(100% - 16px), 760px);
-    max-height: calc(100dvh - 4px);
+    --lebar: min(100% - 16px, 760px);
+    left: calc(50% - var(--lebar) / 2);
+    bottom: 4px;
+    width: var(--lebar);
+    height: calc(100dvh - 8px);
+    max-height: none;
+    border-width: 7px;
+    border-radius: 26px;
     gap: 4px;
     --atas: 6px;
     padding-block: 6px max(6px, env(safe-area-inset-bottom));
@@ -1029,6 +1160,7 @@ body:has(.wh-panel) .hud-bottom__task {
     gap: 6px;
   }
 
+  .wh-telefon,
   .wh-isihan .wh-panel__note,
   .wh-isihan .muatan {
     display: none;
@@ -1037,6 +1169,19 @@ body:has(.wh-panel) .hud-bottom__task {
   .wh-bertolak {
     position: static;
     box-shadow: none;
+  }
+
+  /* Sebaris dengan tab, supaya senarai tidak perlu ditatal untuk bertolak. */
+  .wh-tab ~ .wh-isihan {
+    position: relative;
+  }
+
+  .wh-tab ~ .wh-isihan .wh-bertolak {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 6px);
+    width: min(48%, 300px);
+    margin: 0;
   }
 }
 

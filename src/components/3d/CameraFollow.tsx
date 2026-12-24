@@ -17,7 +17,10 @@ import { trafficCarSize } from "./car-models";
 import { useCharacterSet } from "./character-style";
 import { campurPentas, kameraPentas } from "./kamera-pentas";
 import { playerCarFit } from "./player-car-fit";
+import { hentiFoto, kameraFoto } from "./player/foto-bukti";
+import { kameraBengkel } from "./player/kamera-bengkel";
 import { playerMutable } from "./player/state";
+import { kameraTelefon, pulihKameraTelefon } from "./player/telefon";
 import { RUPA_BAHARU } from "./rupa";
 import { kabinetTukar } from "./station-colliders";
 
@@ -75,6 +78,9 @@ export function handoverShot(door: { x: number; z: number }, aspect = 1) {
 /** Lebih jauh daripada mana-mana bingkai susulan (maksimum 16 m): pemain sudah berpindah, bukan bergerak. */
 const LOMPAT = 25;
 
+const saizAktif = () => trafficCarSize(playerCarFit(useGameStateStore.getState().activeVehicleId).model);
+const MOTOR_SAIZ = { h: 1.15, d: 1.9 };
+
 /** Third-person follow. Moves R3F's default (rendering) camera. */
 export function CameraFollow() {
   const orbit = useRef(0);
@@ -84,6 +90,7 @@ export function CameraFollow() {
   // tidak berpusing jika kurier bergerak (Pelan 054a C).
   const handoverLock = useRef<{ key: string; angle: number; midX: number; midZ: number } | null>(null);
   const lastHandover = useRef<{ handover: DeliveryHandover; at: number } | null>(null);
+  const penerima = useRef(new Vector3());
   const canvas = useThree((s) => s.gl.domElement);
   useLayoutEffect(() => () => setCameraOcclusion(), []);
   useEffect(() => bindCameraOrbit(canvas), [canvas]);
@@ -102,6 +109,7 @@ export function CameraFollow() {
     }
 
     const lens = state.camera as PerspectiveCamera;
+    pulihKameraTelefon(lens);
     if (kameraPentas(lens, state.clock.elapsedTime, dt)) {
       setCameraOcclusion();
       return;
@@ -196,6 +204,7 @@ export function CameraFollow() {
       // menutup penerima).
       const player = playerState.getPosition();
       const receiverX = shot.look.x;
+      const shotLantai = shot.look.y - 0.85;
       const receiverZ = shot.look.z;
       const lockKey = `${h?.zoneId}:${h?.packetId}`;
       const lineAngle = Math.atan2(player.x - receiverX, player.z - receiverZ);
@@ -235,9 +244,11 @@ export function CameraFollow() {
         state.camera.fov = shotFov;
         state.camera.updateProjectionMatrix();
       }
+      kameraFoto(lens, state.gl.domElement, penerima.current.set(receiverX, shotLantai, receiverZ), dt);
       return;
     }
     handoverLock.current = null;
+    hentiFoto();
 
     // Selepas tidur, muat simpanan atau masuk bilik: potong terus ke belakang pemain, bukan terbang merentas bandar.
     if (Math.hypot(camPos.current.x - target.x, camPos.current.z - target.z) > LOMPAT)
@@ -262,13 +273,7 @@ export function CameraFollow() {
       LOTS,
     );
     if (isOnFoot) for (const k of KABINET) cam = vehicleCamera(eye, cam, k.at, k.size, 1.2);
-    if (isOnFoot && !transition && isCarLike(activeKind))
-      cam = vehicleCamera(
-        eye,
-        cam,
-        m,
-        trafficCarSize(playerCarFit(useGameStateStore.getState().activeVehicleId).model),
-      );
+    if (isOnFoot && !transition && isCarLike(activeKind)) cam = vehicleCamera(eye, cam, m, saizAktif());
     orbit.current = Math.atan2(
       dx * (cam.z - eye.z) - dz * (cam.x - eye.x),
       dx * (cam.x - eye.x) + dz * (cam.z - eye.z),
@@ -294,6 +299,8 @@ export function CameraFollow() {
       }
     }
     campurPentas(lens, eye, lookAt.current, delta);
+    kameraTelefon(lens);
+    kameraBengkel(lens, isCarLike(activeKind) ? saizAktif() : MOTOR_SAIZ, dt);
   });
 
   return null;

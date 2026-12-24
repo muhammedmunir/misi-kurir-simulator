@@ -19,12 +19,22 @@ test("satu fail yang mendapat 503 dicuba semula dan bandar tetap siap", async ({
   expect(kali).toBeGreaterThanOrEqual(3);
 });
 
+test("fail kod yang hilang semasa versi baharu diterbitkan: halaman memuat semula sendiri sekali", async ({ page }) => {
+  test.setTimeout(150_000);
+  let kali = 0;
+  await page.route("**/src/main.tsx*", (route) => (++kali === 1 ? route.fulfill({ status: 404 }) : route.continue()));
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: /Permainan Baru/ })).toBeVisible({ timeout: 90_000 });
+  expect(kali).toBe(2);
+});
+
 test("fail yang terus gagal menunjukkan mesej dan butang, bukan skrin kosong", async ({ page }) => {
   // SwiftShader menghabiskan kerja lukis yang berbaris (kira-kira 50 s) sebelum halaman baharu berjalan; GPU 0.5 s.
   test.setTimeout(240_000);
   await page.route(MODEL, (route) => route.fulfill({ status: 503 }));
-  await mula(page);
+  await page.goto("/");
   await expect(page.getByRole("alert")).toContainText("Permainan tidak dapat dimuatkan", { timeout: 60_000 });
+  await expect(page.locator("#mula")).toHaveCount(0);
   await page.screenshot({ path: "test-results/skrin-ralat.png" });
   await page.unroute(MODEL);
   await page.getByRole("button", { name: "Muat semula" }).click();

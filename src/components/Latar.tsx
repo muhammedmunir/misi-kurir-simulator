@@ -25,10 +25,12 @@ const PETUA = [
   "Hujan membuat jalan licin. Perlahankan kenderaan sebelum membelok.",
 ];
 
-/** Dipaparkan apabila pemain masuk sebelum dunia siap. Kelas `terbuka` memudarkannya. */
+/** Dipaparkan apabila dunia perlu disusun semula semasa bermain. Kelas `terbuka` memudarkannya. */
 export function SkrinMuat({ siap = false }: { siap?: boolean }) {
   const { bahagian, langkah } = useMuat();
   const [hilang, setHilang] = useState(false);
+  // Biasanya bandar sudah siap di belakang skrin pembuka, jadi tiada bar untuk ditunjukkan.
+  const [terus] = useState(siap);
   const [petua] = useState(() => PETUA[Math.floor(Math.random() * PETUA.length)]);
   useEffect(() => {
     if (!siap) {
@@ -38,7 +40,14 @@ export function SkrinMuat({ siap = false }: { siap?: boolean }) {
     const id = window.setTimeout(() => setHilang(true), 600);
     return () => window.clearTimeout(id);
   }, [siap]);
-  if (hilang) return null;
+  // Rupa realistik: menu itu sendiri ialah bandar, dan kamera berayun ke dalam permainan.
+  if (hilang || (terus && siap && RUPA_BAHARU)) return null;
+  if (terus && siap)
+    return (
+      <div className="muat muat--buka">
+        <Latar />
+      </div>
+    );
   const peratus = Math.round(bahagian * 100);
   return (
     <div className={`muat${siap ? " terbuka" : ""}`}>

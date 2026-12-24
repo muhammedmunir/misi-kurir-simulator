@@ -4,8 +4,10 @@ import { useTempat } from "./tempat";
 
 const tutup = () => useTempat.setState({ buka: null });
 
+type Isi = { tajuk: string; anak?: ReactNode; bengkel?: boolean; children: ReactNode };
+
 /** Rangka panel tempat: fokus, Escape, dan kawalan pemain yang berhenti selagi panel terbuka. */
-export function Rangka({ tajuk, anak, children }: { tajuk: string; anak?: ReactNode; children: ReactNode }) {
+export function Rangka({ tajuk, anak, bengkel, children }: Isi) {
   const id = useId();
   const butang = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -23,7 +25,7 @@ export function Rangka({ tajuk, anak, children }: { tajuk: string; anak?: ReactN
     };
   }, []);
   return (
-    <section className="wh-panel wh-station wh-tempat" aria-labelledby={id}>
+    <section className="wh-panel wh-station wh-tempat" data-bengkel={bengkel} aria-labelledby={id}>
       <header className="wh-panel__head">
         <div>
           <h2 className="wh-panel__title" id={id}>

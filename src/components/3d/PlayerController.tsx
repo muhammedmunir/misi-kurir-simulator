@@ -34,6 +34,7 @@ import { HeadLights } from "./player/lights";
 import { poseParcel, resetParcel } from "./player/parcel-pose";
 import { pickRiderClip, poseRider, resetIK, setWalkingRoot } from "./player/rider-pose";
 import { playerMutable } from "./player/state";
+import { poseTelefon, pulihTelefon } from "./player/telefon";
 import { finishMotorTransition } from "./player/transition";
 import { flushVehicleDistance } from "./player/vehicle";
 import { getWorldState, parkActiveAtWarehouse, playerState, restoreWorld } from "./player/world-state";
@@ -148,6 +149,7 @@ export function PlayerController() {
   const gesture = useMemo(walkingGesture, []);
   const resetParcelFor = () => {
     if (walkingRoot.current) {
+      pulihTelefon(walkingRoot.current);
       pulihAksi(walkingRoot.current);
       resetParcel(walkingRoot.current);
     }
@@ -158,6 +160,7 @@ export function PlayerController() {
     if (characterSet === "realistik" && groupRef.current?.visible) gesture.pose(root, groupRef.current.rotation.y, dt);
     poseParcel(parcelRef.current, Boolean(groupRef.current?.visible), dt);
     poseAksi(root);
+    poseTelefon(root, dt);
   };
   const poseRiderFor = (root: Object3D) => {
     poseRider(root, {

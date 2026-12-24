@@ -3,22 +3,28 @@ import { useProgress } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
 
-const HAD_TUNGGU_MS = 20_000;
+/** Muat turun yang langsung tidak bergerak selama ini dianggap tersangkut. */
+const HAD_SEKAT_MS = 45_000;
 
 /** Rupa ringan siap apabila tiada muat turun berbaki dan bandar sudah benar-benar dilukis. */
 export function TandaSiap() {
-  const keadaan = useRef({ siap: false, dilukis: false, senyap: 0, mula: 0 });
+  const keadaan = useRef({ siap: false, dilukis: false, senyap: 0, tiba: -1, bergerak: 0 });
   useEffect(() => {
-    keadaan.current = { siap: false, dilukis: false, senyap: 0, mula: performance.now() };
+    keadaan.current = { siap: false, dilukis: false, senyap: 0, tiba: -1, bergerak: performance.now() };
     mulaMuat();
     return mulaMuat;
   }, []);
   useFrame(({ gl }) => {
     const k = keadaan.current;
     if (k.siap) return;
-    k.senyap = useProgress.getState().active ? 0 : k.senyap + 1;
+    const { active, loaded } = useProgress.getState();
+    k.senyap = active ? 0 : k.senyap + 1;
+    if (loaded !== k.tiba) {
+      k.tiba = loaded;
+      k.bergerak = performance.now();
+    }
     // Fail yang tersangkut tidak boleh menahan pemain di skrin muat.
-    if (k.senyap < 3 && performance.now() - k.mula < HAD_TUNGGU_MS) return;
+    if (k.senyap < 3 && performance.now() - k.bergerak < HAD_SEKAT_MS) return;
     if (!k.dilukis) {
       // Arahan lukis berbaris dalam GPU. Membaca satu piksel menunggu semuanya selesai di belakang tirai, bukan selepasnya.
       const konteks = gl.getContext();

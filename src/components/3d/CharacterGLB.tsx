@@ -23,6 +23,8 @@ import { courierUrl, dressCourier, removeCrutches } from "./courier-look-mesh";
 import { buildMiniCourierRig } from "./mini-courier-rig";
 import { RUPA_BAHARU } from "./rupa";
 
+const KURIER_PEREMPUAN = "/models/realistik/courier-f.glb";
+const PEKERJA_DOK = "/models/realistik/dock-worker.glb";
 const WatakBaharu = lazy(() => import("./realistik/WatakKurier"));
 
 const UPPER_BY_SET = {
@@ -186,9 +188,9 @@ function CharacterInstance({
   const realisticCourier = set === "realistik" && model === "courier";
   const url =
     dockWorker && realisticCourier
-      ? "/models/realistik/dock-worker.glb"
+      ? PEKERJA_DOK
       : realisticCourier && appearance.model === "perempuan"
-        ? "/models/realistik/courier-f.glb"
+        ? KURIER_PEREMPUAN
         : miniCourier
           ? courierUrl(appearance)
           : characterUrl(model, set);
@@ -361,3 +363,6 @@ function CharacterInstance({
 const preloadedSet = useCharacterSet.getState().id;
 for (const model of RUPA_BAHARU ? [] : (Object.keys(CHARACTER_URL) as CharacterKey[]))
   useGLTF.preload(assetUrl(characterUrl(model, preloadedSet)));
+// Kurier perempuan dan pekerja kilang: dipilih atau ditemui selepas menu dibuka.
+if (!RUPA_BAHARU && preloadedSet === "realistik")
+  for (const url of [KURIER_PEREMPUAN, PEKERJA_DOK]) useGLTF.preload(assetUrl(url));
