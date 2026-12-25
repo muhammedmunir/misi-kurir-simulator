@@ -1,22 +1,24 @@
 import { type Page, expect, test } from "@playwright/test";
+import type * as Lumba from "../../src/cabaran/lumba";
+import type * as Dunia from "../../src/components/3d/player/world-state";
 
 const state = (page: Page) => page.evaluate(() => window.__mks?.state());
+type Titik = { x: number; z: number };
 const lumba = (page: Page) =>
   page.evaluate(async () => {
-    const { useLumba } = (await import("/src/cabaran/lumba.ts" as string)) as typeof import("../../src/cabaran/lumba");
-    const { fasa, peti, siap } = useLumba.getState();
+    const modul: typeof Lumba = await import("/src/cabaran/lumba.ts" as string);
+    const { fasa, peti, siap } = modul.useLumba.getState();
     return { fasa, siap: siap.length, seterusnya: peti.find((p) => !siap.includes(p.id))?.titik ?? null };
   });
-const letak = (page: Page, titik: { x: number; z: number }) =>
+const letak = (page: Page, titik: Titik) =>
   page.evaluate(async (t) => {
-    const { restoreWorld } = (await import("/src/components/3d/player/world-state.ts" as string)) as typeof import(
-      "../../src/components/3d/player/world-state",
-    );
-    restoreWorld({ pos: t, onFoot: false, motor: { ...t, heading: Math.PI / 2 } });
+    const modul: typeof Dunia = await import("/src/components/3d/player/world-state.ts" as string);
+    modul.restoreWorld({ pos: t, onFoot: false, motor: { ...t, heading: Math.PI / 2 } });
   }, titik);
 
 test("Lumba Risalah: lima peti surat, balik ke gudang, dan masa disimpan", async ({ page, isMobile }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(120_000);
+  page.setDefaultTimeout(20_000);
   await page.addInitScript(() =>
     localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true, petua: ["tenaga"] })),
   );
@@ -27,7 +29,6 @@ test("Lumba Risalah: lima peti surat, balik ke gudang, dan masa disimpan", async
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 60_000 })
     .toBe("siap");
-  await page.getByRole("button", { name: /^Ambil RM/ }).click();
 
   await page.getByRole("button", { name: "Lumba", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Lumba Risalah" });
