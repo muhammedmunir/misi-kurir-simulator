@@ -35,7 +35,7 @@ if (!process.env.TANPA_WORKER) {
   const hasil = spawnSync(
     process.execPath,
     ["node_modules/wrangler/bin/wrangler.js", "secret", "put", "TETAPAN_SANDARAN", "--config", "server/wrangler.jsonc"],
-    { input: JSON.stringify(tetapan), stdio: ["pipe", "inherit", "inherit"] },
+    { cwd: join(import.meta.dirname, ".."), input: JSON.stringify(tetapan), stdio: ["pipe", "inherit", "inherit"] },
   );
   if (hasil.status !== 0) throw new Error("Rahsia Worker belum ditetapkan. Jalankan arahan ini sekali lagi.");
 }
