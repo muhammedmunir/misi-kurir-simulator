@@ -17,6 +17,7 @@ export const SEJARAH: readonly Versi[] = [
       "Makanan dari gerai kini dibawa dalam beg plastik, bukan kotak.",
       "Kenderaan berhenti di petak luar gudang; hanya kurier yang berjalan masuk.",
       "Kereta, pam minyak dan pokok kini padat dan tidak boleh ditembusi.",
+      "Rupa ringan: cara berlari, berdiri dan jatuh dibuat semula supaya lebih semula jadi.",
       "Sejarah kemas kini boleh dibaca di sini.",
     ],
   },

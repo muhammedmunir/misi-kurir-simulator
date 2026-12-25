@@ -20,6 +20,8 @@ const ARAS_MATA = 1.6;
 const TUNDUK = 0.4;
 /** Tinggi telefon (m); jarak dari mata dikira supaya ia sama tinggi dengan panel. */
 const TINGGI = 0.215;
+/** Pergelangan di belakang skrin (m): kurang daripada ini hujung jari yang melengkung menembusi telefon. */
+const JARAK_TAPAK = 0.055;
 export const PANEL_TELEFON = '.wh-panel[aria-label="Gudang: meja isihan"]';
 
 export const telefon = {
@@ -104,12 +106,17 @@ const tapak = new Vector3();
 const songsang = new Quaternion();
 const sendi = ["shoulder", "elbow", "wrist"] as const;
 let asal: { tulang: Object3D; putar: Quaternion }[] = [];
+/** Kamera masuk ke tempat mata, jadi kepala dilipat sebelum bahagian dalam muka kelihatan. */
+let kepalaHilang: Object3D | null = null;
+const HAD_KEPALA = 0.86;
 type Orang = { genggam: [number | null, number | null] };
 
 /** Benar selagi kedua-dua tangan memegang telefon. */
 export const pegangTelefon = () => telefon.t > 0;
 
 export function pulihTelefon(akar: Object3D) {
+  kepalaHilang?.scale.setScalar(1);
+  kepalaHilang = null;
   for (const { tulang, putar } of asal) tulang.quaternion.copy(putar);
   asal = [];
   if (telefon.t === 0) return;
@@ -124,6 +131,10 @@ export function poseTelefon(akar: Object3D, dt: number) {
   susun(akar);
   if (telefon.t === 0) return;
   const orang = akar.userData.watak as Orang | undefined;
+  if (MathUtils.smootherstep(telefon.t, 0, 1) > HAD_KEPALA) {
+    kepalaHilang = akar.getObjectByName("head") ?? null;
+    kepalaHilang?.scale.setScalar(1e-4);
+  }
   akar.updateWorldMatrix(true, true);
   for (const sisi of [1, -1]) {
     const [bahu, lengan, tangan] = sendi.map((n) => akar.getObjectByName(`${n}${sisi}`));
@@ -138,7 +149,7 @@ export function poseTelefon(akar: Object3D, dt: number) {
       .copy(telefon.pos)
       .addScaledVector(kanan, -sisi * telefon.lebar * 0.32)
       .addScaledVector(atas, -telefon.tinggi * 0.34)
-      .addScaledVector(depan, 0.03)
+      .addScaledVector(depan, JARAK_TAPAK)
       .addScaledVector(jari, -0.08);
     akar.localToWorld(siku.set(sisi * 0.55, 0.75, -0.1));
     solveTwoBoneIK(bahu, lengan, tangan, sasar, siku);
@@ -164,11 +175,12 @@ export function pulihKameraTelefon(kamera: PerspectiveCamera) {
 export function kameraTelefon(kamera: PerspectiveCamera) {
   if (telefon.t === 0) return;
   const k = MathUtils.smootherstep(telefon.t, 0, 1);
-  const lengkung = Math.sin(Math.PI * k);
+  // Puncaknya lewat: kamera kekal di luar bahu dan leher sehingga hampir sampai ke mata.
+  const lengkung = Math.sin(Math.PI * k * k);
   kamera.position
     .lerp(mata, k)
     .addScaledVector(kanan, 0.85 * lengkung)
-    .setY(kamera.position.y + 0.2 * lengkung);
+    .setY(kamera.position.y + 0.26 * lengkung);
   kamera.quaternion.slerp(putarKamera, k);
   fovAsal = kamera.fov;
   kamera.fov = MathUtils.lerp(kamera.fov, FOV, k);

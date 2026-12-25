@@ -100,7 +100,8 @@ describe("PlayerController", () => {
     expect(playerSrc).toMatch(/<ScooterGLB \/>/);
     // Pakej UI (dipinda oleh perancang): bilangan yang dilukis datang daripada gerakan meletak dan mengambil.
     expect(playerSrc).toMatch(/const shown = parselDiTangan\(\)/);
-    expect(playerSrc).toMatch(/carryKind\(shown\)/);
+    // Pesanan makanan dibawa dalam beg (dipinda oleh perancang): jenisnya dibaca melalui jenisDiTangan().
+    expect(playerSrc).toMatch(/const kind = jenisDiTangan\(\)/);
     expect(playerSrc).not.toMatch(/CourierModel/);
   });
 });

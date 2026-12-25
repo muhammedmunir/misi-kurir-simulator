@@ -15,6 +15,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Diubah
 
 - Pesanan makanan dibawa dalam beg plastik berjalur yang digenggam dengan satu tangan, bukan kotak parsel. Penerima menyambutnya dengan satu tangan dan membawanya masuk. Kiriman pelanggan kepada jiran kekal sebagai kotak.
+- Rupa ringan: orang yang dilanggar kini jatuh terduduk, menahan badan dengan tangan, terbaring, bangun dan bercekak pinggang. Dahulu badannya rebah lurus seperti papan.
+- Rupa ringan: kurier yang berdiri lama mengalih berat badan dan menoleh ke sekeliling.
 
 ### Dibaiki
 
@@ -23,6 +25,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Pam minyak, pengecas, tiang kanopi, batang pokok, palet gudang dan perabot halaman kilang kini padat.
 - Penerima tidak lagi berdiri di dalam dinding rumahnya apabila kurier rapat ke pintu.
 - Kereta yang diparkir rapat ke dinding dinaiki dari pintu kiri, bukan menembusi dinding.
+- Rupa ringan: kurier berlari dengan badan tegak dan lutut yang betul, bukan separuh mencangkung.
+- Hujung jari tidak lagi menembusi skrin telefon di meja isihan, dan kamera tidak lagi melalui muka kurier semasa mendekati telefon.
 
 ## [0.20.0] — 2026-12-25
 
