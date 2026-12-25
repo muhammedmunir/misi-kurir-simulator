@@ -12,6 +12,9 @@ const TINGGI = 1.2;
 const JARAK_LUKIS = 95;
 /** Senarai hiasan berdekatan disusun semula selepas kamera beralih sejauh ini (m). */
 const LANGKAH = 6;
+/** Susun semula selepas kamera berpusing 5°; pandangan 75° ke setiap sisi merangkumi skrin telefon yang lebar. */
+const KOS_PUSING = Math.cos(Math.PI / 36);
+const KOS_PANDANG = Math.cos((75 * Math.PI) / 180);
 
 /** Bintang dengan `n` bucu berpusat di (x, y), bucu pertama ke atas. */
 function bintang(n: number, x: number, y: number, luar: number, dalam: number): [number, number][] {
@@ -166,15 +169,12 @@ function kalungan() {
     const a = (i / 12) * Math.PI * 2 + 0.2;
     for (const s of [-1, 1])
       cat(
-        new THREE.SphereGeometry(0.052, 7, 4).translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r, s * 0.11),
+        new THREE.SphereGeometry(0.054, 6, 3).translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r, s * 0.11),
         bebola[i % 3],
       );
   }
   for (const s of [-1, 1]) {
-    cat(
-      new THREE.TorusGeometry(0.11, 0.032, 5, 12).scale(1.3, 0.8, 1.4).translate(cx + s * 0.14, cy - r, 0),
-      "#b51616",
-    );
+    cat(new THREE.TorusGeometry(0.11, 0.032, 4, 9).scale(1.3, 0.8, 1.4).translate(cx + s * 0.14, cy - r, 0), "#b51616");
     cat(
       new THREE.BoxGeometry(0.075, 0.36, 0.05).rotateZ(s * 0.35).translate(cx + s * 0.08, cy - r - 0.2, 0),
       "#b51616",
@@ -230,18 +230,29 @@ export function HiasanMusim() {
     m.count = 0;
     m.frustumCulled = false;
     const tadi = new THREE.Vector2(Number.POSITIVE_INFINITY, 0);
-    const susun = ({ x, z }: THREE.Vector3) => {
-      if (Math.hypot(x - tadi.x, z - tadi.y) < LANGKAH) return;
+    const arah = new THREE.Vector3();
+    const arahTadi = new THREE.Vector3();
+    const susun = (kamera: THREE.Camera) => {
+      const { x, z } = kamera.position;
+      kamera.getWorldDirection(arah).setY(0).normalize();
+      if (Math.hypot(x - tadi.x, z - tadi.y) < LANGKAH && arah.dot(arahTadi) > KOS_PUSING) return;
       tadi.set(x, z);
+      arahTadi.copy(arah);
       m.count = 0;
-      for (const t of tiang) if (Math.hypot(t.x - x, t.z - z) < JARAK_LUKIS) m.setMatrixAt(m.count++, t.matriks);
+      for (const t of tiang) {
+        const [dx, dz] = [t.x - x, t.z - z];
+        const jarak = Math.hypot(dx, dz);
+        // Tiang di belakang kamera tidak dilukis; yang dekat kekal kerana ia boleh masuk dari tepi skrin.
+        if (jarak < JARAK_LUKIS && (jarak < 16 || dx * arah.x + dz * arah.z > jarak * KOS_PANDANG))
+          m.setMatrixAt(m.count++, t.matriks);
+      }
       m.instanceMatrix.needsUpdate = true;
     };
     m.name = "hiasan-musim";
     m.userData.noCastShadow = true;
     return { m, susun };
   }, []);
-  useFrame(({ camera }) => hiasan?.susun(camera.position));
+  useFrame(({ camera }) => hiasan?.susun(camera));
   const mesh = hiasan?.m;
   useEffect(
     () => () => {
