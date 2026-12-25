@@ -1,5 +1,6 @@
 import { assetUrl } from "@/lib/asset-url";
 import { useMuat } from "@/store/muat";
+import { NOTIS_MUSIM, gambarUtama, musimKini, salamMusim } from "@/world/musim";
 import { useEffect, useState } from "react";
 import { RUPA_BAHARU } from "./3d/rupa";
 import { Logo } from "./Ikon";
@@ -10,9 +11,9 @@ export function Latar() {
   const siap = useMuat((s) => s.siap) && RUPA_BAHARU;
   return (
     <picture className="latar" data-siap={siap || undefined}>
-      <source media="(max-aspect-ratio: 9/10)" srcSet={assetUrl("/aset/menu/utama-tegak.webp")} />
-      <source media="(max-height: 500px)" srcSet={assetUrl("/aset/menu/utama-1280.webp")} />
-      <img src={assetUrl("/aset/menu/utama.webp")} alt="" width={1920} height={1080} fetchPriority="high" />
+      <source media="(max-aspect-ratio: 9/10)" srcSet={assetUrl(gambarUtama("-tegak"))} />
+      <source media="(max-height: 500px)" srcSet={assetUrl(gambarUtama("-1280"))} />
+      <img src={assetUrl(gambarUtama())} alt="" width={1920} height={1080} fetchPriority="high" />
     </picture>
   );
 }
@@ -32,7 +33,10 @@ export function SkrinMuat({ siap = false }: { siap?: boolean }) {
   const [hilang, setHilang] = useState(false);
   // Biasanya bandar sudah siap di belakang skrin pembuka, jadi tiada bar untuk ditunjukkan.
   const [terus] = useState(siap);
-  const [petua] = useState(() => PETUA[Math.floor(Math.random() * PETUA.length)]);
+  const [petua] = useState(() => {
+    const musim = musimKini();
+    return musim ? NOTIS_MUSIM[musim] : PETUA[Math.floor(Math.random() * PETUA.length)];
+  });
   useEffect(() => {
     if (!siap) {
       setHilang(false);
@@ -61,7 +65,7 @@ export function SkrinMuat({ siap = false }: { siap?: boolean }) {
       <div className="layar muat__jenama" aria-hidden="true">
         <div className="menu__jenama">
           <strong>MISI KURIR</strong>
-          <p>Sampai selamat</p>
+          <p>{salamMusim(musimKini(), new Date())}</p>
           <Logo lebar={76} />
         </div>
       </div>

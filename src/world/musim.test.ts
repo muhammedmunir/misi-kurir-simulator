@@ -1,7 +1,8 @@
+import { existsSync } from "node:fs";
 import { waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
 import { afterEach, describe, expect, it } from "vitest";
 import { hujanAir, isRaining } from "./daytime";
-import { mulaMusim, musimKini, musimPada, tipMusim } from "./musim";
+import { gambarUtama, mulaMusim, musimKini, musimPada, pilihMusim, salamMusim, tipMusim } from "./musim";
 
 const pada = (t: string) => musimPada(new Date(`${t}T12:00:00`));
 afterEach(() => mulaMusim("?musim=tiada", false));
@@ -36,6 +37,33 @@ describe("musim", () => {
     expect(musimKini()).toBeNull();
   });
 
+  it("salinan dalam index.html memberi musim dan ucapan yang sama sepanjang tahun", () => {
+    // vite.config.ts menyalin teks fungsi ini; rujukan kepada apa-apa di luar badannya akan gagal di sini.
+    const salinan = new Function(
+      "d",
+      `${musimPada}\n${pilihMusim}\n${salamMusim}\nconst m = pilihMusim("", false, d); return [m, salamMusim(m, d)];`,
+    );
+    for (let i = 0; i < 366; i++) {
+      const d = new Date(2027, 0, 1 + i, 12);
+      const m = musimPada(d);
+      expect(salinan(d)).toEqual([m, salamMusim(m, d)]);
+    }
+    expect(salamMusim("krismas", new Date(2026, 11, 26))).toBe("Selamat Hari Krismas");
+    expect(salamMusim("krismas", new Date(2026, 11, 27))).toBe("Selamat Tahun Baharu");
+  });
+
+  it("setiap musim mempunyai gambar pembuka dan hiasannya", () => {
+    for (const m of ["ramadan", "raya", "merdeka", "tengkujuh", "krismas"]) {
+      mulaMusim(`?musim=${m}`, false);
+      for (const akhir of ["", "-1280", "-tegak"] as const)
+        expect(existsSync(`public/${gambarUtama(akhir)}`)).toBe(true);
+      if (m !== "tengkujuh")
+        for (const akhir of ["", "-tegak"]) expect(existsSync(`public/aset/menu/hias-${m}${akhir}.svg`)).toBe(true);
+    }
+    mulaMusim("?musim=tiada", false);
+    expect(gambarUtama()).toBe("aset/menu/utama.webp");
+  });
+
   it("tengkujuh memanjangkan hujan petang dan memberi tip ketika hujan sahaja", () => {
     expect(isRaining("auto", 15 * 60)).toBe(false);
     mulaMusim("?musim=tengkujuh", false);
@@ -44,6 +72,8 @@ describe("musim", () => {
     expect(isRaining("off", 15 * 60)).toBe(false);
     expect(tipMusim(true)?.jumlah).toBe(1);
     expect(tipMusim(false)).toBeNull();
+    mulaMusim("?musim=merdeka", false);
+    expect(tipMusim(false)).toEqual({ nama: "tip Merdeka", jumlah: 1 });
   });
 
   it("Krismas menukar hujan menjadi salji, dan jalan tetap licin", () => {

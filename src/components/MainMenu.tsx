@@ -13,6 +13,7 @@ import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
 import { modelOf } from "@/vehicles/catalog";
+import { musimKini, salamMusim } from "@/world/musim";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Ikon, Logo } from "./Ikon";
@@ -96,7 +97,7 @@ export function MainMenu() {
     <main className="layar menu">
       <header className="menu__jenama">
         <h1>MISI KURIR</h1>
-        <p>{modPenguji ? "Mod penguji" : "Sampai selamat"}</p>
+        <p>{modPenguji ? "Mod penguji" : salamMusim(musimKini(), new Date())}</p>
         <Logo lebar={76} />
       </header>
 

@@ -10,7 +10,7 @@ import {
   simpanPilihanRupa,
 } from "@/components/3d/rupa";
 import { bolehGetar } from "@/lib/getar";
-import { pasang, perluCaraIphone, sudahDipasang, usePasang } from "@/lib/luar-talian";
+import { caraPasang, pasang, sudahDipasang, usePasang } from "@/lib/luar-talian";
 import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
 import { adaIdentiti } from "@/lib/online-identity";
 import { saveBackends } from "@/save/backend";
@@ -317,20 +317,22 @@ function UlangTutorial() {
 
 /** Hanya muncul apabila pelayar ini boleh memasang permainan. */
 function PasangPermainan() {
-  const boleh = usePasang((s) => s.peristiwa !== null);
-  const iphone = perluCaraIphone(navigator.userAgent, navigator.maxTouchPoints, sudahDipasang());
-  if (!boleh && !iphone) return null;
+  const { peristiwa, keadaan } = usePasang();
+  const cara = caraPasang(navigator.userAgent, navigator.maxTouchPoints, sudahDipasang());
+  if (!peristiwa && !cara && keadaan === "belum") return null;
+  const nota =
+    keadaan === "memasang"
+      ? "Telefon sedang memasang. Tunggu hingga ikon Misi Kurir muncul pada skrin utama, kemudian buka ikon itu."
+      : keadaan === "siap"
+        ? "Sudah dipasang. Buka ikon Misi Kurir pada skrin utama."
+        : `${peristiwa ? "Buka terus dari skrin utama." : (cara ?? "Muat semula halaman untuk mencuba lagi.")} Permainan solo boleh dimainkan tanpa internet.`;
   return (
     <div className="tetap">
       <span>
         Pasang permainan
-        <small>
-          {boleh
-            ? "Buka terus dari skrin utama. Permainan solo boleh dimainkan tanpa internet."
-            : 'Dalam Safari, tekan Kongsi, kemudian "Add to Home Screen". Permainan solo boleh dimainkan tanpa internet.'}
-        </small>
+        <small aria-live="polite">{nota}</small>
       </span>
-      {boleh && (
+      {peristiwa && (
         <button type="button" className="wh-btn" onClick={() => void pasang()}>
           Pasang
         </button>
