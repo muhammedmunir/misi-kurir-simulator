@@ -23,7 +23,7 @@ const AMARAN: Record<NonNullable<SebabRingan>, string> = {
   perisian:
     "Pelayar ini tidak memakai kad grafik, jadi Realistik akan sangat tersekat. Hidupkan kad grafik dahulu, kemudian Automatik akan memilih rupa yang sesuai.",
   telefon:
-    "Telefon atau tablet ini mungkin tidak cukup laju untuk Realistik. Permainan mungkin tersekat, peranti menjadi panas dan bateri cepat habis.",
+    "Telefon atau tablet ini mungkin tidak cukup kuat untuk Realistik. Memorinya boleh habis sehingga peranti tergantung atau pelayar tertutup sendiri.",
   lambat: "Realistik tersekat kali terakhir dicuba pada peranti ini, dan mungkin tersekat lagi.",
 };
 
@@ -37,7 +37,7 @@ export function AmaranRealistik({
   return (
     <Kotak tajuk="Guna Realistik pada peranti ini?" onTutup={onBatal}>
       <p>{AMARAN[sebab]}</p>
-      <p>Jika tersekat, buka Tetapan dan pilih Automatik semula.</p>
+      <p>Jika tersekat semasa memuat, tekan "Guna rupa ringan". Dalam permainan, pilih Automatik dalam Tetapan.</p>
       <div className="replace-confirm__actions">
         <button type="button" className="wh-btn" onClick={onTerus}>
           Guna juga

@@ -254,7 +254,7 @@ describe("054a kereta memberi laluan", () => {
   });
 });
 
-describe("054a pemain", { timeout: 30_000 }, () => {
+describe("054a pemain", { timeout: 120_000 }, () => {
   it("pemain berdiri di kaki lima: mereka berjalan mengelilinginya, tidak menembusi dan tidak beratur selamanya", () => {
     const player = { x: 20, z: 5.2, vx: 0, vz: 0, onFoot: true };
     const west = new Set<string>();

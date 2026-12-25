@@ -126,6 +126,33 @@
     radial-gradient(circle at 82% 24%, var(--aksen) 0 1.5px, transparent 2px), var(--cat);
 }
 
+.kedai-topi__contoh[data-corak="hujan"] {
+  background: radial-gradient(3px 5px at 30% 34%, var(--aksen) 96%, transparent),
+    radial-gradient(3px 5px at 68% 30%, var(--aksen) 96%, transparent),
+    radial-gradient(3px 5px at 49% 58%, var(--aksen) 96%, transparent),
+    radial-gradient(3px 5px at 24% 80%, var(--aksen) 96%, transparent),
+    radial-gradient(3px 5px at 76% 78%, var(--aksen) 96%, transparent), var(--cat);
+}
+
+.kedai-topi__contoh[data-corak="bulan"] {
+  background: radial-gradient(circle at 68% 50%, var(--aksen) 0 2px, transparent 2.5px),
+    radial-gradient(circle at 60% 50%, var(--cat) 0 6.5px, transparent 7px),
+    radial-gradient(circle at 47% 50%, var(--aksen) 0 8.5px, transparent 9px), var(--cat);
+}
+
+.kedai-topi__contoh[data-corak="ketupat"] {
+  background: repeating-conic-gradient(
+      from 45deg,
+      var(--aksen) 0 25%,
+      color-mix(in srgb, var(--aksen) 45%, var(--cat)) 0 50%
+    )
+    0 0 / 11px 11px;
+}
+
+.kedai-topi__contoh[data-corak="gemilang"] {
+  background: repeating-linear-gradient(0deg, var(--aksen) 0 3px, var(--cat) 3px 6px);
+}
+
 /* Harga dan butang kekal kelihatan semasa senarai ditatal. */
 .kedai-topi__bayar {
   position: sticky;

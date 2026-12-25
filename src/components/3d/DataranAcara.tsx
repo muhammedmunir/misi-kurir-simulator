@@ -1,12 +1,13 @@
-/** Pokok Krismas di Dataran. Lampunya mengikut hadiah yang sudah sampai, dan dinyalakan semasa pemain melihatnya. */
+/** Binaan acara di Dataran. Setiap barang yang sampai menghidupkan satu bahagian, semasa pemain melihatnya. */
 import { DATARAN, acaraKini, kemajuanAcara } from "@/acara/acara";
 import { useGameStateStore } from "@/store/gamestate";
 import { dayPhase } from "@/world/daytime";
+import type { Musim } from "@/world/musim";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { MathUtils } from "three";
+import { buatDataran } from "./dataran";
 import { buangPelanggar, tambahPelanggar } from "./player/colliders";
-import { buatPokok } from "./pokok-acara";
 import { surfaceLift } from "./surface-lift";
 
 const TAPAK = 1.75;
@@ -15,8 +16,8 @@ const KOTAK = [{ minX: DATARAN.x - TAPAK, maxX: DATARAN.x + TAPAK, minZ: DATARAN
 const JARAK_LIHAT = 40;
 const LAMA_PERCIK = 5;
 
-function Pokok() {
-  const { jejaring, seragam } = useMemo(buatPokok, []);
+function Binaan({ musim }: { musim: Musim }) {
+  const { jejaring, seragam } = useMemo(() => buatDataran(musim), [musim]);
   const mula = useRef(false);
   const percik = useRef(LAMA_PERCIK);
   useEffect(() => {
@@ -29,7 +30,7 @@ function Pokok() {
   }, [jejaring]);
   useFrame(({ camera }, dt) => {
     const { career, worldMinutes, settings } = useGameStateStore.getState();
-    const { siap, tamat } = kemajuanAcara(career, "krismas");
+    const { siap, tamat } = kemajuanAcara(career, musim);
     const { nyala, bintang, percik: letup, masa, malam } = seragam;
     jejaring.position.set(DATARAN.x, surfaceLift(DATARAN.x, DATARAN.z), DATARAN.z);
     malam.value = 1 - MathUtils.smoothstep(dayPhase(worldMinutes).sun, 0.05, 0.6);
@@ -51,5 +52,6 @@ function Pokok() {
 }
 
 export function DataranAcara() {
-  return acaraKini()?.musim === "krismas" ? <Pokok /> : null;
+  const musim = acaraKini()?.musim;
+  return musim ? <Binaan musim={musim} /> : null;
 }

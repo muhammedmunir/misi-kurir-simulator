@@ -11,9 +11,18 @@ import { useGameStateStore } from "@/store/gamestate";
 import { usePentas } from "@/store/pentas";
 import { STARTER_VEHICLE_ID, isCarLike, modelOf } from "@/vehicles/catalog";
 import { scooterLightingOn } from "@/world/daytime";
+import type { Musim } from "@/world/musim";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from "react";
-import { BoxGeometry, Color, Float32BufferAttribute, type Group, type Object3D } from "three";
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  Color,
+  CylinderGeometry,
+  Float32BufferAttribute,
+  type Group,
+  type Object3D,
+} from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Bicycle } from "./Bicycle";
 import { CharacterGLB } from "./CharacterGLB";
@@ -50,7 +59,7 @@ import { surfaceLift } from "./surface-lift";
 
 const KenderaanPemain = lazy(() => import("./realistik/KenderaanPemain"));
 
-function warnakan(g: BoxGeometry, warna: Color | string) {
+function warnakan(g: BufferGeometry, warna: Color | string) {
   const c = new Color(warna);
   const n = g.getAttribute("position").count;
   const isi = new Float32BufferAttribute(new Float32Array(n * 3), 3);
@@ -76,8 +85,50 @@ export function parcelGeometry() {
   return mergeGeometries(parts);
 }
 
-/** Hadiah berbalut dengan reben bersilang dan simpul di atasnya; saiznya sama dengan parsel biasa. */
-export function hadiahGeometry() {
+/** Barang setiap acara; saiznya sama dengan parsel biasa supaya tangan dan muatan kenderaan sepadan. */
+const BARANG_ACARA: Readonly<Record<Musim, () => BufferGeometry>> = {
+  krismas: hadiahGeometry,
+  tengkujuh: () => {
+    // Kotak kalis air dengan pemegang tali dan tanda bantuan.
+    const biru = "#2f6fa8";
+    return mergeGeometries([
+      warnakan(new BoxGeometry(0.42, 0.22, 0.32).translate(0, -0.02, 0), biru),
+      warnakan(new BoxGeometry(0.435, 0.045, 0.335).translate(0, 0.108, 0), "#245682"),
+      warnakan(new BoxGeometry(0.424, 0.07, 0.324).translate(0, -0.02, 0), "#f2ede0"),
+      warnakan(new BoxGeometry(0.11, 0.004, 0.034).translate(0, 0.132, 0), "#f2ede0"),
+      warnakan(new BoxGeometry(0.034, 0.004, 0.11).translate(0, 0.132, 0), "#f2ede0"),
+    ]);
+  },
+  ramadan: () =>
+    mergeGeometries([
+      warnakan(new CylinderGeometry(0.2, 0.17, 0.22, 20).translate(0, -0.02, 0), "#f3eee2"),
+      warnakan(new CylinderGeometry(0.19, 0.184, 0.05, 20).scale(1.02, 1, 1.02).translate(0, -0.01, 0), "#d9a24a"),
+      warnakan(new CylinderGeometry(0.21, 0.21, 0.045, 20).translate(0, 0.108, 0), "#2c8a72"),
+      warnakan(new CylinderGeometry(0.15, 0.15, 0.006, 20).translate(0, 0.133, 0), "#3ba488"),
+    ]),
+  raya: () =>
+    mergeGeometries([
+      warnakan(new CylinderGeometry(0.19, 0.19, 0.15, 20).translate(0, -0.055, 0), "#d9a24a"),
+      warnakan(new CylinderGeometry(0.192, 0.192, 0.05, 20).translate(0, 0.045, 0), "#f1ece0"),
+      warnakan(new CylinderGeometry(0.2, 0.2, 0.055, 20).translate(0, 0.1, 0), "#c22a34"),
+      ...[-1, 0, 1].map((k) =>
+        warnakan(new CylinderGeometry(0.1935, 0.1935, 0.012, 20).translate(0, -0.055 + k * 0.045, 0), "#b57a2c"),
+      ),
+    ]),
+  merdeka: () =>
+    mergeGeometries([
+      warnakan(new BoxGeometry(0.42, 0.26, 0.32), "#f4f1ea"),
+      ...[-0.095, -0.02, 0.055].map((y) =>
+        warnakan(new BoxGeometry(0.424, 0.037, 0.324).translate(0, y, 0), "#c8102e"),
+      ),
+      warnakan(new BoxGeometry(0.426, 0.03, 0.326).translate(0, 0.117, 0), "#0c1c6e"),
+      warnakan(new BoxGeometry(0.16, 0.004, 0.16).rotateY(Math.PI / 4).translate(0, 0.134, 0), "#ffc91f"),
+    ]),
+};
+export const barangAcaraGeometry = (musim: Musim): BufferGeometry => BARANG_ACARA[musim]();
+
+/** Hadiah berbalut dengan reben bersilang dan simpul di atasnya. */
+function hadiahGeometry() {
   const [balut, reben] = ["#b3202a", "#f1d9a0"];
   const simpul = [-1, 1].flatMap((s) => [
     warnakan(new BoxGeometry(0.1, 0.012, 0.055).rotateZ(s * 0.55).translate(s * 0.052, 0.165, 0), reben),
@@ -150,8 +201,8 @@ export function PlayerController() {
   const begRef = useRef<Group>(null);
   const begMakanan = useMemo(begMakananGeometry, []);
   const bakul = useMemo(bakulGeometry, []);
-  const hadiah = useDeliveryStore((s) => s.session.cargo.some((p) => p.acara));
-  const parcel = useMemo(() => (hadiah ? hadiahGeometry() : parcelGeometry()), [hadiah]);
+  const acara = useDeliveryStore((s) => s.session.cargo.find((p) => p.acara)?.acara);
+  const parcel = useMemo(() => (acara ? barangAcaraGeometry(acara) : parcelGeometry()), [acara]);
   useLayoutEffect(
     () => () => {
       parcel.dispose();

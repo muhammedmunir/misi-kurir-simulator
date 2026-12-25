@@ -37,6 +37,10 @@ export const KEDAI_TOPI: {
     songket: { nama: "Songket", harga: 220 },
     bunga: { nama: "Bunga raya", harga: 260 },
     salji: { nama: "Kepingan salji", harga: 0, acara: "Krismas" },
+    hujan: { nama: "Titisan hujan", harga: 0, acara: "Tengkujuh" },
+    bulan: { nama: "Bulan sabit", harga: 0, acara: "Ramadan" },
+    ketupat: { nama: "Anyaman ketupat", harga: 0, acara: "Hari Raya" },
+    gemilang: { nama: "Jalur Merdeka", harga: 0, acara: "Merdeka" },
   },
   visor: {
     asal: { nama: "Gelap", harga: 0 },

@@ -1,3 +1,4 @@
+import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { dalamGudang } from "@/warehouse/dalam-gudang";
 import { mixAtmosphere } from "@/world/atmosphere-mix";
@@ -27,6 +28,8 @@ export const SUN_OFFSET = new THREE.Vector3(-45, 75, -30);
 const SHADOW_HALF = 32;
 /** Tambahan cahaya persekitaran di bawah bumbung gudang. */
 const CAHAYA_GUDANG = 0.9;
+/** Tambahan semasa serah terima di serambi yang dilindungi bayang bangunan. */
+const CAHAYA_SERAMBI = 1.1;
 export const sunlightView = new THREE.Frustum();
 const lateral = new THREE.Vector3(SUN_OFFSET.z, 0, -SUN_OFFSET.x).normalize();
 const vertical = new THREE.Vector3().crossVectors(SUN_OFFSET, lateral).normalize();
@@ -97,6 +100,7 @@ function AtmosphereAsas() {
   const sun = useRef<THREE.DirectionalLight>(null);
   const hemisphere = useRef<THREE.HemisphereLight>(null);
   const langit = useRef(1);
+  const serambi = useRef({ siang: 1, kini: 0 });
   const skyGeometry = useMemo(makeSkyGeometry, []);
   const skyMaterial = useMemo(
     () =>
@@ -148,7 +152,7 @@ function AtmosphereAsas() {
     });
   }, [gl, scene, shadows]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const light = sun.current;
     if (!light) return;
     const p = playerState.getPosition();
@@ -168,7 +172,12 @@ function AtmosphereAsas() {
     }
 
     // Bumbung menghalang matahari: mata menyesuaikan diri sebaik kurier melangkah masuk ke gudang.
-    if (hemisphere.current) hemisphere.current.intensity = langit.current + dalamGudang(p.x, p.z) * CAHAYA_GUDANG;
+    // Setiap serambi terlindung daripada matahari, jadi pelanggan dan wangnya turut diterangkan semasa serah terima.
+    const s = serambi.current;
+    const serah = shadows && useDeliveryStore.getState().session.handover ? s.siang : 0;
+    s.kini = THREE.MathUtils.damp(s.kini, serah, 5, Math.min(delta, 0.1));
+    if (hemisphere.current)
+      hemisphere.current.intensity = langit.current + dalamGudang(p.x, p.z) * CAHAYA_GUDANG + s.kini * CAHAYA_SERAMBI;
 
     if (!sudahTiba(clock.elapsedTime, lastTint.current, 0.5)) return;
     lastTint.current = clock.elapsedTime;
@@ -192,6 +201,7 @@ function AtmosphereAsas() {
     light.color.set(phase.sunColor);
     light.intensity = phase.sunIntensity;
     light.castShadow = shadows && phase.sun > 0;
+    s.siang = phase.sun;
     if (hemisphere.current) {
       hemisphere.current.color.set(phase.hemisphereColor);
       langit.current = phase.hemisphereIntensity;

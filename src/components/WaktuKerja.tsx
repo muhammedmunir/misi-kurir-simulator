@@ -21,6 +21,7 @@ import { createPortal } from "react-dom";
 import { AjakSokong } from "./AjakSokong";
 import { Cop } from "./KodBar";
 import { KongsiHasil } from "./KongsiHasil";
+import { useMasaNotis } from "./masa-notis";
 
 const useSyif = () => useGameStateStore((s) => syif(s.worldMinutes));
 const TEKS_PULANG: Record<TahapPulang, string> = {
@@ -76,10 +77,9 @@ export function NotisSyif({ online }: { online?: boolean }) {
     if (lama.current === kini) return;
     lama.current = kini;
     setPapar(kini);
-    const id = window.setTimeout(() => setPapar(undefined), 8000);
-    return () => window.clearTimeout(id);
   }, [kini]);
-  const mesej = papar && teks(papar, online);
+  const kelihatan = useMasaNotis(papar, setPapar, 8000);
+  const mesej = kelihatan && teks(kelihatan, online);
   return mesej ? <output className="notis notis--waktu">{mesej}</output> : null;
 }
 
@@ -90,7 +90,7 @@ export function NotisMusim({ halang }: { halang: boolean }) {
   const online = useOnlineWorld((s) => s.active);
   const musim = online ? null : musimKini();
   const belajar = useTutorial((s) => s.mula && !s.selesai);
-  const [papar, setPapar] = useState(false);
+  const [papar, setPapar] = useState<true>();
   useEffect(() => {
     if (!musim || musimDiumum || belajar) return;
     const buka = window.setTimeout(() => {
@@ -99,12 +99,8 @@ export function NotisMusim({ halang }: { halang: boolean }) {
     }, 2500);
     return () => window.clearTimeout(buka);
   }, [musim, belajar]);
-  useEffect(() => {
-    if (!papar) return;
-    const tutup = window.setTimeout(() => setPapar(false), acaraKini() ? 12_000 : 8000);
-    return () => window.clearTimeout(tutup);
-  }, [papar]);
-  if (!papar || !musim) return null;
+  const kelihatan = useMasaNotis(papar, setPapar, acaraKini() ? 12_000 : 8000);
+  if (!kelihatan || !musim) return null;
   return (
     <output className="notis notis--waktu">
       {notisMusim(musim, new Date())}
@@ -115,7 +111,7 @@ export function NotisMusim({ halang }: { halang: boolean }) {
           aria-label={`Lihat acara ${acara.tajuk}`}
           disabled={halang}
           onClick={() => {
-            setPapar(false);
+            setPapar(undefined);
             useAcara.setState({ buka: true });
           }}
         >

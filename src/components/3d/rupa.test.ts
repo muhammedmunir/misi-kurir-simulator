@@ -21,6 +21,27 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("telefon yang ditinggalkan selepas lama menyediakan grafik kembali ke rupa ringan, bukan yang sekejap", async () => {
+  localStorage.setItem(PILIHAN, "baharu");
+  const jam = vi.spyOn(performance, "now").mockReturnValue(0);
+  const dengar = vi.spyOn(window, "addEventListener");
+  const { tandaSusun } = await buka();
+  // Hanya pendengar halaman ini; halaman ujian lain meninggalkan pendengarnya sendiri dalam jsdom.
+  const pergi = dengar.mock.calls.find(([nama]) => nama === "pagehide")?.[1] as () => void;
+  tandaSusun(true);
+  jam.mockReturnValue(40_000);
+  pergi();
+  expect(localStorage.getItem(CUBA)).toBe("1");
+  tandaSusun(true);
+  jam.mockReturnValue(45_000);
+  pergi();
+  expect(localStorage.getItem(CUBA)).toBeNull();
+
+  localStorage.setItem(CUBA, "1");
+  expect((await buka()).RUPA_BAHARU).toBe(false);
+  expect(localStorage.getItem(PILIHAN)).toBeNull();
+});
+
 it("telefon yang ditutup paksa semasa memuat Realistik pilihan pemain kembali ke Automatik", async () => {
   localStorage.setItem(PILIHAN, "baharu");
   expect((await buka()).RUPA_BAHARU).toBe(true);

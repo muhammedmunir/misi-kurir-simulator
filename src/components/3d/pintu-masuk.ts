@@ -142,7 +142,10 @@ type Titik = { x: number; z: number };
 /** Titik seterusnya bagi penerima di `p`: terus ke tujuan, atau ke mulut pintu dahulu. */
 export function sasaranPintu(p: Titik, spot: Titik, l: LaluanPintu, masuk: boolean, tujuan: Titik): Titik {
   const mulut = { x: spot.x + l.mulut[0], z: spot.z + l.mulut[1] };
-  const diDalam = p.z < mulut.z - 0.05;
+  // Di bengkel tempat menunggu berada di belakang mulut pintu. Semasa keluar ia masih dikira luar; jika tidak,
+  // penerima berulang-alik antara kedua-dua titik tanpa henti.
+  const garis = masuk ? mulut.z : Math.min(mulut.z, spot.z, tujuan.z);
+  const diDalam = p.z < garis - 0.05;
   if (!masuk) return diDalam ? mulut : tujuan;
   if (!diDalam && Math.hypot(p.x - mulut.x, p.z - mulut.z) > 0.15) return mulut;
   return { x: spot.x + l.dalam[0], z: spot.z + l.dalam[1] };

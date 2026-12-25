@@ -1,6 +1,6 @@
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
-import { maju, mulaMuat, siapMuat } from "@/store/muat";
+import { LANGKAH_CAHAYA, maju, mulaMuat, siapMuat } from "@/store/muat";
 import { JAM_PENTAS, usePentas } from "@/store/pentas";
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
@@ -16,7 +16,7 @@ import { neighbourhoods } from "../neighbourhood";
 import { tambahPelanggar } from "../player/colliders";
 import { gayaTopiPemain } from "../player/topi-pemain";
 import { playerState } from "../player/world-state";
-import { TELEFON, bacaPilihanRupa, tamatCuba, tandaLambat } from "../rupa";
+import { TELEFON, bacaPilihanRupa, tamatCuba, tandaLambat, tandaSusun } from "../rupa";
 import { adaSalji } from "../salji";
 import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
@@ -236,7 +236,8 @@ export function DuniaRealistik() {
       if (!hidup) return;
       sasaranLukis.current = d.pasca.komposer.renderTarget1;
       kemasTumbuhan();
-      maju(0.88, "Menyusun cahaya");
+      maju(0.88, LANGKAH_CAHAYA);
+      tandaSusun(true);
       // Tekstur dihantar sementara menunggu shader, bukan sekali gus dalam bingkai pertama.
       const topi = contohTopi(gayaTopiPemain());
       await Promise.all([
@@ -250,11 +251,13 @@ export function DuniaRealistik() {
       d.jalan.kemas(gl, scene, camera);
       d.pasca.lukis(0, 0);
       keadaan.siap = true;
+      tandaSusun(false);
       siapMuat();
     };
     pengurus.onLoad = mula;
     return () => {
       hidup = false;
+      tandaSusun(false);
       sasaranLukis.current = null;
       setSurface(null);
       pengurus.onLoad = () => {};

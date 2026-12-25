@@ -2,6 +2,24 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.24.0] — 2026-12-26
+
+### Ditambah
+
+- Acara untuk setiap musim, dengan cara main yang sama seperti Hadiah Krismas: sembilan alamat, tiga barang sekali jalan, RM100, satu corak topi dan satu kenangan. Bantuan Banjir pada musim tengkujuh (dari 2 Januari) membuka payung di Pohon Payung, Bubur Lambuk pada bulan Ramadan menyalakan fanus di wakaf, Kuih Raya menyalakan pelita di gerbang panjut, dan Kibar Bendera pada bulan kemerdekaan menaikkan Jalur Gemilang.
+- Empat corak topi: Titisan hujan, Bulan sabit, Anyaman ketupat dan Jalur Merdeka.
+
+### Diubah
+
+- Rupa ringan: pelanggan di Bengkel Motor Raju tidak lagi berulang-alik di hadapan pintu semasa menunggu parselnya.
+- Rupa ringan: serah terima di serambi yang dilindungi bayang bangunan kini lebih terang, jadi muka pelanggan dan wangnya jelas.
+- Notis berkala menunggu sehingga panel tempat ditutup, jadi ia tidak menutup pemandangan di Dataran atau tamat tanpa dibaca.
+
+### Dibaiki
+
+- Acara tengkujuh yang sudah tamat sebelum Krismas tidak dibuka semula pada bulan Januari.
+- Apabila grafik realistik tersekat semasa memuat, skrin pembuka menyebut punca sebenar dan memberi butang "Guna rupa ringan". Pada telefon, muat semula selepas tersekat memakai rupa ringan dengan sendirinya.
+
 ## [0.23.0] — 2026-12-26
 
 ### Ditambah

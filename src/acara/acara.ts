@@ -31,6 +31,8 @@ export interface Acara {
   upah: number;
   tutup: { ayat: string; butang: string; siap: string; lihat: string };
   hadiah: { wang: number; topi: string; nama: string };
+  /** Aras yang dipandang kamera di Dataran (m), mengikut tinggi binaannya. */
+  pandang: number;
   /** Kata-kata setiap penerima. */
   terima: Readonly<Record<string, string>>;
 }
@@ -54,6 +56,7 @@ export const ACARA: Readonly<Partial<Record<Musim, Acara>>> = {
       siap: "Pokok Krismas bandar menyala sepenuhnya. Terima kasih, kurier!",
     },
     hadiah: { wang: 100, topi: "corak:salji", nama: "Corak topi Kepingan salji" },
+    pandang: 4.9,
     terima: {
       "zone-delivery-1": "Hadiah untuk mak cik? Dah lama tak ada orang bagi. Terima kasih, nak.",
       "zone-delivery-2": "Comelnya bungkusan ini! Saya letak di kaunter kafe.",
@@ -64,6 +67,130 @@ export const ACARA: Readonly<Partial<Record<Musim, Acara>>> = {
       "zone-delivery-7": "Bunyinya macam sepana baharu. Betul tak, boss?",
       "zone-delivery-8": "Pak cik simpan dulu, nanti buka dengan cucu.",
       "zone-delivery-9": "Lampu pokok itu nampak dari tingkap saya. Cantik!",
+    },
+  },
+  tengkujuh: {
+    musim: "tengkujuh",
+    tajuk: "Bantuan Banjir",
+    tempat: "Pohon Payung",
+    label: "AMBIL KIT",
+    barang: "kit bantuan",
+    ajakan:
+      "Hujan lebat setiap petang. Hantar sembilan kit bantuan dari Dataran. Setiap kit yang sampai membuka satu payung.",
+    kira: "payung terbuka",
+    butang: "Ambil kit",
+    upah: 10,
+    tutup: {
+      ayat: "Semua kit sudah sampai. Tinggal payung besar di puncaknya.",
+      butang: "Kembangkan payung besar",
+      lihat: "LIHAT PAYUNG",
+      siap: "Semua orang sudah bersedia menghadapi hujan. Terima kasih, kurier!",
+    },
+    hadiah: { wang: 100, topi: "corak:hujan", nama: "Corak topi Titisan hujan" },
+    pandang: 3.9,
+    terima: {
+      "zone-delivery-1": "Lampu suluh pun ada? Bagus, stok kedai mak cik dah habis.",
+      "zone-delivery-2": "Terima kasih! Saya simpan di rak atas, jauh dari air.",
+      "zone-delivery-3": "Kami letak di bilik rehat. Senang semua orang ambil kalau air naik.",
+      "zone-delivery-4": "Tahun lepas air sampai ke tangga. Tahun ini kami dah sedia.",
+      "zone-delivery-5": "Ubat dan air bersih. Ini yang klinik paling perlukan.",
+      "zone-delivery-6": "Kalau ada yang berteduh di sini, saya bagi kopi panas.",
+      "zone-delivery-7": "Nanti saya letak sekali dengan tali dan jek. Boleh tolong orang tersangkut.",
+      "zone-delivery-8": "Hujan macam ini pun sampai juga. Pak cik salute!",
+      "zone-delivery-9": "Saya di tingkat atas, jadi saya simpan untuk jiran di bawah juga.",
+    },
+  },
+  ramadan: {
+    musim: "ramadan",
+    tajuk: "Bubur Lambuk",
+    tempat: "Wakaf Ramadan",
+    label: "AMBIL BUBUR",
+    barang: "bubur lambuk",
+    ajakan:
+      "Bubur lambuk sudah masak di Dataran. Hantar kepada sembilan orang. Setiap bekas yang sampai menyalakan satu fanus.",
+    kira: "fanus menyala",
+    butang: "Ambil bubur",
+    upah: 10,
+    tutup: {
+      ayat: "Semua orang sudah dapat bubur. Tinggal bulan di puncak wakaf.",
+      butang: "Nyalakan bulan",
+      lihat: "LIHAT WAKAF",
+      siap: "Wakaf Ramadan bercahaya sepenuhnya. Terima kasih, kurier!",
+    },
+    hadiah: { wang: 100, topi: "corak:bulan", nama: "Corak topi Bulan sabit" },
+    pandang: 3.4,
+    terima: {
+      "zone-delivery-1": "Wanginya! Mak cik simpan untuk berbuka nanti.",
+      "zone-delivery-2": "Saya tak puasa, tapi bubur lambuk memang saya tunggu setiap tahun.",
+      "zone-delivery-3": "Syif petang ramai yang berpuasa. Mereka mesti suka.",
+      "zone-delivery-4": "Ayah kata bubur lambuk Dataran paling sedap. Terima kasih!",
+      "zone-delivery-5": "Untuk jururawat yang berbuka di klinik malam ini. Terima kasih.",
+      "zone-delivery-6": "Saya letak di meja depan. Siapa lalu waktu berbuka boleh ambil.",
+      "zone-delivery-7": "Pembantu bengkel saya puasa hari ini. Ini rezeki dia.",
+      "zone-delivery-8": "Alhamdulillah. Pak cik tak sempat masak hari ini.",
+      "zone-delivery-9": "Saya kongsi dengan jiran sebelah. Dia baru balik kerja.",
+    },
+  },
+  raya: {
+    musim: "raya",
+    tajuk: "Kuih Raya",
+    tempat: "Gerbang Panjut",
+    label: "AMBIL KUIH",
+    barang: "balang kuih",
+    ajakan:
+      "Sembilan balang kuih raya menunggu di Dataran. Setiap balang yang sampai menyalakan sederet pelita di gerbang.",
+    kira: "deret pelita menyala",
+    butang: "Ambil kuih",
+    upah: 10,
+    tutup: {
+      ayat: "Semua kuih sudah sampai. Tinggal bulan di puncak gerbang.",
+      butang: "Nyalakan bulan",
+      lihat: "LIHAT GERBANG",
+      siap: "Gerbang panjut menyala sepenuhnya. Selamat Hari Raya, kurier!",
+    },
+    hadiah: { wang: 100, topi: "corak:ketupat", nama: "Corak topi Anyaman ketupat" },
+    pandang: 3.6,
+    terima: {
+      "zone-delivery-1": "Selamat Hari Raya! Marilah masuk, rendang masih panas.",
+      "zone-delivery-2": "Kuih tart! Ini yang paling cepat habis di kafe.",
+      "zone-delivery-3": "Satu kilang boleh rasa. Selamat Hari Raya!",
+      "zone-delivery-4": "Mak kata simpan untuk tetamu. Saya kata rasa satu dulu.",
+      "zone-delivery-5": "Selamat Hari Raya. Jangan makan manis banyak sangat, ya.",
+      "zone-delivery-6": "Kuih raya dengan kopi. Memang jodoh.",
+      "zone-delivery-7": "Selamat Hari Raya, boss! Tangan saya berminyak, tolong letak di meja.",
+      "zone-delivery-8": "Maaf zahir dan batin, nak. Jemput datang beraya di rumah pak cik.",
+      "zone-delivery-9": "Selamat Hari Raya! Anak-anak saya dah tunggu di pintu.",
+    },
+  },
+  merdeka: {
+    musim: "merdeka",
+    tajuk: "Kibar Bendera",
+    tempat: "Dataran Merdeka",
+    label: "AMBIL BENDERA",
+    barang: "bendera",
+    ajakan:
+      "Sembilan Jalur Gemilang menunggu di Dataran. Setiap bendera yang sampai menaikkan satu bendera di sekeliling tiang.",
+    kira: "bendera berkibar",
+    butang: "Ambil bendera",
+    upah: 10,
+    tutup: {
+      ayat: "Semua bendera sudah sampai. Tinggal Jalur Gemilang yang paling besar.",
+      butang: "Naikkan Jalur Gemilang",
+      lihat: "LIHAT BENDERA",
+      siap: "Jalur Gemilang berkibar di tengah bandar. Merdeka!",
+    },
+    hadiah: { wang: 100, topi: "corak:gemilang", nama: "Corak topi Jalur Merdeka" },
+    pandang: 4.7,
+    terima: {
+      "zone-delivery-1": "Yang lama dah pudar. Mak cik pasang yang baharu hari ini juga.",
+      "zone-delivery-2": "Saya gantung di atas pintu kafe. Mesti cantik!",
+      "zone-delivery-3": "Kami naikkan di depan kilang masa perhimpunan pagi.",
+      "zone-delivery-4": "Ayah nak pasang di pagar. Saya nak pasang di basikal!",
+      "zone-delivery-5": "Klinik pun nak meriah sama. Terima kasih.",
+      "zone-delivery-6": "Dulu ayah saya kibar bendera di kedai ini juga.",
+      "zone-delivery-7": "Saya ikat di motor. Merdeka, boss!",
+      "zone-delivery-8": "Pak cik masih ingat cerita arwah ayah tentang malam 31 Ogos.",
+      "zone-delivery-9": "Seluruh flat dah pasang. Rumah saya yang terakhir!",
     },
   },
 };
@@ -83,9 +210,15 @@ export function idAcara(musim: Musim, kini: Date): string {
   return `${musim}-${kini.getFullYear() - (lepas ? 1 : 0)}`;
 }
 
-export function kemajuanAcara(career: Pick<Career, "acara">, musim: Musim, kini = new Date()): KemajuanAcara {
+export function kemajuanAcara(
+  career: Pick<Career, "acara" | "kenangan">,
+  musim: Musim,
+  kini = new Date(),
+): KemajuanAcara {
   const id = idAcara(musim, kini);
-  return career.acara?.id === id ? career.acara : { id, siap: [] };
+  if (career.acara?.id === id) return career.acara;
+  // Krismas berada di tengah musim tengkujuh: acara yang sudah ditutup sebelum itu tidak dibuka semula.
+  return career.kenangan?.includes(id) ? { id, siap: ALAMAT_ACARA.map((z) => z.id), tamat: true } : { id, siap: [] };
 }
 
 export const ALAMAT_ACARA = DELIVERY_ZONES.filter((z) => Object.hasOwn(PREMISES, z.id));

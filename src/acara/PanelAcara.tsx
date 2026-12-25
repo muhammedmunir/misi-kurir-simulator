@@ -9,7 +9,15 @@ import { useGameStateStore } from "@/store/gamestate";
 import { useTutorial } from "@/tutorial/simpanan";
 import { namaPenerima } from "@/world/premises";
 import { create } from "zustand";
-import { ALAMAT_ACARA, type Acara, JUMLAH_ACARA, acaraKini, alamatSeterusnya, kemajuanAcara } from "./acara";
+import {
+  ALAMAT_ACARA,
+  type Acara,
+  JUMLAH_ACARA,
+  acaraKini,
+  alamatSeterusnya,
+  kemajuanAcara,
+  namaKenangan,
+} from "./acara";
 import "./acara.css";
 
 /** Panel acara dalam telefon kurier; di Dataran panel yang sama dibuka melalui `useTempat`. */
@@ -65,7 +73,7 @@ function Isi({ acara, diSini }: { acara: Acara; diSini: boolean }) {
           <span>
             {kemajuan.tamat ? "Anda menerima " : "Ganjaran: "}
             {formatRinggit(acara.hadiah.wang)}, {acara.hadiah.nama}
-            {kemajuan.tamat ? ". Pakai corak itu di Bengkel Motor Raju." : ` dan kenangan ${acara.tajuk}`}
+            {kemajuan.tamat ? ". Pakai corak itu di Bengkel Motor Raju." : ` dan kenangan ${namaKenangan(kemajuan.id)}`}
           </span>
         </p>
       </div>

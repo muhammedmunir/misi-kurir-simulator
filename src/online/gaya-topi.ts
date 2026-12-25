@@ -1,6 +1,17 @@
 /** Gaya topi keledar yang dipakai pemain: `warna-corak-visor`. "asal" ialah cat asal setiap jenis topi. */
 export const WARNA_TOPI = ["asal", "merah", "biru", "hijau", "jingga", "putih", "hitam", "emas"] as const;
-export const CORAK_TOPI = ["polos", "jalur", "petak", "songket", "bunga", "salji"] as const;
+export const CORAK_TOPI = [
+  "polos",
+  "jalur",
+  "petak",
+  "songket",
+  "bunga",
+  "salji",
+  "hujan",
+  "bulan",
+  "ketupat",
+  "gemilang",
+] as const;
 export const VISOR_TOPI = ["asal", "jernih", "biru", "emas"] as const;
 
 export type GayaTopi = Readonly<{

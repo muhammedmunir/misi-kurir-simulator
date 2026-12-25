@@ -11,7 +11,18 @@ export const HEX_TOPI: Record<Exclude<GayaTopi["warna"], "asal">, string> = {
   hitam: "#17191c",
   emas: "#d99a2b",
 };
-const NOMBOR: Record<GayaTopi["corak"], number> = { polos: 0, jalur: 1, petak: 2, songket: 3, bunga: 4, salji: 5 };
+const NOMBOR: Record<GayaTopi["corak"], number> = {
+  polos: 0,
+  jalur: 1,
+  petak: 2,
+  songket: 3,
+  bunga: 4,
+  salji: 5,
+  hujan: 6,
+  bulan: 7,
+  ketupat: 8,
+  gemilang: 9,
+};
 const GELAP = "#1b1d21";
 const CERAH = "#f3efe4";
 
@@ -29,6 +40,10 @@ export function aksenTopi(cat: string, corak: GayaTopi["corak"]): string {
   if (corak === "songket") return cerah ? "#8c1a22" : "#e3b04a";
   if (corak === "bunga") return cerah ? "#c3182c" : CERAH;
   if (corak === "salji") return cerah ? "#1f5fa8" : "#f4f8ff";
+  if (corak === "hujan") return cerah ? "#2468a8" : "#a9d8f5";
+  if (corak === "bulan") return cerah ? "#14574a" : "#f0c84a";
+  if (corak === "ketupat") return cerah ? "#4f7d2a" : "#c4cc66";
+  if (corak === "gemilang") return cerah ? "#b0121f" : "#f4f1e8";
   return cerah ? GELAP : CERAH;
 }
 
@@ -67,6 +82,17 @@ const GLSL = `
     m = max(m, garisTopi(p.x - 0.17, 0.045, a));
     return mix(warna, aksenTopi, m * n);
   }
+  vec3 bulanTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
+    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
+    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
+    q = mat2(cos(putar), sin(putar), -sin(putar), cos(putar)) * q;
+    float n = step(0.0, dot(d, pusat)), a = aa / saiz;
+    float sabit = (1.0 - smoothstep(-a, a, length(q) - 0.9)) * smoothstep(-a, a, length(q - vec2(0.36, 0.0)) - 0.68);
+    vec2 b = q - vec2(0.46, 0.0);
+    float bucu = abs(mod(atan(b.y, b.x) + 0.6283185, 1.2566371) / 0.6283185 - 1.0);
+    float bintang = 1.0 - smoothstep(-a, a, length(b) - mix(0.32, 0.13, bucu));
+    return mix(warna, aksenTopi, max(sabit, bintang) * n);
+  }
   vec3 catkanTopi(vec3 asas){
     vec3 d = normalize(vTopi);
     float aa = clamp(length(fwidth(d)) * 0.75, 0.002, 0.2);
@@ -99,6 +125,42 @@ const GLSL = `
       return mix(asas, aksenTopi, m);
     }
     vec3 w = asas;
+    if (corakTopi > 8.5) {
+      // Jalur mendatar di keliling, dan bintang empat belas bucu di ubun-ubun.
+      float j = smoothstep(-1.0, 1.0, sin(el * 26.0) / max(aa * 26.0, 0.001)) * (1.0 - smoothstep(0.72 - aa, 0.72 + aa, el));
+      vec2 q = vec2(d.x, d.z - 0.08) / 0.5;
+      float bucu = abs(mod(atan(q.x, q.y), 0.4487990) / 0.2243995 - 1.0);
+      float bintang = (1.0 - smoothstep(-aa * 2.0, aa * 2.0, length(q) - mix(0.56, 1.0, bucu))) * step(0.0, d.y);
+      return mix(asas, aksenTopi, max(j, bintang));
+    }
+    if (corakTopi > 7.5) {
+      // Anyaman bersilang; sehelai cerah dan sehelai redup, dengan celah di antaranya.
+      vec2 c = vec2(az * 12.0 / 6.2831853 + el * 1.9, az * 12.0 / 6.2831853 - el * 1.9);
+      vec2 f = abs(fract(c) - 0.5);
+      float selang = mod(floor(c.x) + floor(c.y), 2.0), aw = aa * 2.6 / max(cos(el), 0.35);
+      float helai = 1.0 - smoothstep(0.41 - aw, 0.41 + aw, mix(f.x, f.y, selang));
+      float lengkung = 1.0 - 0.45 * smoothstep(0.1, 0.5, mix(f.y, f.x, selang));
+      vec3 daun = mix(asas, aksenTopi, mix(1.0, 0.5, selang)) * lengkung;
+      return mix(asas, mix(asas * 0.4, daun, helai), 1.0 - smoothstep(1.02, 1.06, el));
+    }
+    if (corakTopi > 6.5) {
+      w = bulanTopi(w, d, normalize(vec3(0.88, 0.4, -0.18)), 0.4, 0.35, aa);
+      w = bulanTopi(w, d, normalize(vec3(-0.88, 0.4, -0.18)), 0.4, 0.35, aa);
+      w = bulanTopi(w, d, normalize(vec3(0.0, 0.48, -0.88)), 0.34, 0.35, aa);
+      w = bulanTopi(w, d, normalize(vec3(0.3, 0.88, 0.36)), 0.22, 0.6, aa);
+      return bulanTopi(w, d, normalize(vec3(-0.36, 0.88, 0.1)), 0.2, 0.1, aa);
+    }
+    if (corakTopi > 5.5) {
+      // Titisan berselang-seli yang mengecil ke ubun-ubun.
+      vec2 c = vec2(az * 14.0 / 6.2831853, el * 3.4);
+      c.y += 0.5 * mod(floor(c.x), 2.0);
+      vec2 q = fract(c) - 0.5;
+      float t = clamp((q.y + 0.36) / 0.72, 0.0, 1.0), aw = aa * 3.0 / max(cos(el), 0.35);
+      float lebar = 0.72 * sqrt(t) * (1.0 - t);
+      float titis = (1.0 - smoothstep(lebar - aw, lebar + aw, abs(q.x))) * step(0.02, t) * step(t, 0.98);
+      float kilat = 1.0 - smoothstep(0.03, 0.03 + aw, length((q - vec2(-0.09, -0.12)) * vec2(1.0, 0.6)));
+      return mix(asas, mix(aksenTopi, vec3(1.0), kilat * 0.6), titis * (1.0 - smoothstep(1.0, 1.1, el)));
+    }
     if (corakTopi > 4.5) {
       w = kepingTopi(w, d, normalize(vec3(0.88, 0.4, -0.18)), 0.42, 0.2, aa);
       w = kepingTopi(w, d, normalize(vec3(-0.88, 0.4, -0.18)), 0.42, 0.7, aa);
