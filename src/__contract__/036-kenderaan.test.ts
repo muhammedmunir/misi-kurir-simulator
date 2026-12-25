@@ -212,7 +212,7 @@ describe("garaj", () => {
     const start = newGameVehicles().vehicles;
     const frozen = deepFreeze(start);
     const target = motors("petrol")[0];
-    const r = buyVehicle(frozen, target.price + 10, target.id);
+    const r = buyVehicle(frozen, target.price + 10, target.id, target.minLevel);
     if (!r.ok) throw new Error(r.reason);
     expect(r.money).toBe(10);
     const mine = r.vehicles.filter((v) => v.id === target.id);
@@ -224,20 +224,20 @@ describe("garaj", () => {
     expect(owned(r.vehicles)).toContain(STARTER_VEHICLE_ID);
     expect(owned(frozen)).toEqual([STARTER_VEHICLE_ID]);
 
-    const again = buyVehicle(r.vehicles, 1e6, target.id);
+    const again = buyVehicle(r.vehicles, 1e6, target.id, target.minLevel);
     expect(again.ok).toBe(false);
   });
 
   it("beli ditolak: wang tidak cukup, model tidak wujud, atau sudah dimiliki", () => {
     const vs = newGameVehicles().vehicles;
     const target = motors("elektrik")[2];
-    expect(buyVehicle(vs, target.price - 0.01, target.id).ok).toBe(false);
-    expect(buyVehicle(vs, 1e6, "tiada-model").ok).toBe(false);
-    expect(buyVehicle(vs, 1e6, STARTER_VEHICLE_ID).ok).toBe(false);
+    expect(buyVehicle(vs, target.price - 0.01, target.id, target.minLevel).ok).toBe(false);
+    expect(buyVehicle(vs, 1e6, "tiada-model", 50).ok).toBe(false);
+    expect(buyVehicle(vs, 1e6, STARTER_VEHICLE_ID, 50).ok).toBe(false);
   });
 
   it("tukar: hanya kenderaan dimiliki, di gudang, tanpa paket dalam kenderaan atau di tangan", () => {
-    const bought = buyVehicle(newGameVehicles().vehicles, 1e6, SCOOTER_ID);
+    const bought = buyVehicle(newGameVehicles().vehicles, 1e6, SCOOTER_ID, 50);
     if (!bought.ok) throw new Error(bought.reason);
     const vs = bought.vehicles;
     expect(canSwitchVehicle(vs, SCOOTER_ID, { atWarehouse: true, cargo: 0 }).ok).toBe(true);

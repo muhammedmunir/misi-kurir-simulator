@@ -7,8 +7,8 @@ const id = "lori-kargo";
 describe("Lori kargo", () => {
   it("menyemak syarat tahap sebelum wang", () => {
     const { vehicles } = newGameVehicles();
-    expect(buyVehicle(vehicles, 0, id, 5)).toEqual({ ok: false, reason: "Perlu Lv.6" });
-    expect(buyVehicle(vehicles, 0, id, 6)).toEqual({ ok: false, reason: "Wang tidak cukup" });
+    expect(buyVehicle(vehicles, 0, id, 19)).toEqual({ ok: false, reason: "Perlu Lv.20" });
+    expect(buyVehicle(vehicles, 0, id, 20)).toEqual({ ok: false, reason: "Wang tidak cukup" });
   });
 
   it("merekod lori yang dibeli dan menambah lori belum dimiliki kepada simpanan lama", () => {
@@ -19,7 +19,7 @@ describe("Lori kargo", () => {
     );
     expect(migrated.activeVehicleId).toBe(activeVehicleId);
     expect(migrated.vehicles.find((v) => v.id === id)).toMatchObject({ type: "lori", owned: false });
-    const purchase = buyVehicle(migrated.vehicles, (modelOf(id)?.price ?? 0) + 50, id, 6);
+    const purchase = buyVehicle(migrated.vehicles, (modelOf(id)?.price ?? 0) + 50, id, 20);
     expect(purchase).toMatchObject({
       ok: true,
       money: 50,

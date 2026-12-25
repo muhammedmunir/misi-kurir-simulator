@@ -146,7 +146,7 @@ it("parsel biasa boleh dimuat ke van; muatan melebihi ruang menolak dengan mesej
 });
 
 it("membeli di Pengedar tanpa menukar kenderaan dan menerangkan penolakan pertukaran", () => {
-  act(() => game().updatePlayer(() => ({ money: 799 })));
+  act(() => game().updatePlayer(() => ({ money: 799, level: 5 })));
   act(() => button("Pengedar").click());
   expect(button("Beli Kapcai 110").disabled).toBe(true);
   expect(container.textContent).toContain("Kurang RM 1.00");

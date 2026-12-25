@@ -123,7 +123,7 @@ describe("garaj: kereta", () => {
 
   it("beli kereta: wang ditolak tepat, tangki penuh, muatan rekod = katalog; boleh ditukar di gudang tanpa muatan", () => {
     const car = cars()[0];
-    const r = buyVehicle(deepFreeze(newGameVehicles().vehicles), car.price + 25, car.id);
+    const r = buyVehicle(deepFreeze(newGameVehicles().vehicles), car.price + 25, car.id, car.minLevel);
     if (!r.ok) throw new Error(r.reason);
     expect(r.money).toBe(25);
     const rec = r.vehicles.find((v) => v.id === car.id);
@@ -135,13 +135,13 @@ describe("garaj: kereta", () => {
     expect(new Set(r.vehicles.map((v) => v.id)).size).toBe(r.vehicles.length);
     expect(canSwitchVehicle(r.vehicles, car.id, { atWarehouse: true, cargo: 0 }).ok).toBe(true);
     expect(canSwitchVehicle(r.vehicles, car.id, { atWarehouse: true, cargo: 2 }).ok).toBe(false);
-    expect(buyVehicle(r.vehicles, 1e7, car.id).ok).toBe(false);
-    expect(buyVehicle(newGameVehicles().vehicles, cars()[1].price - 0.01, cars()[1].id).ok).toBe(false);
+    expect(buyVehicle(r.vehicles, 1e7, car.id, car.minLevel).ok).toBe(false);
+    expect(buyVehicle(newGameVehicles().vehicles, cars()[1].price - 0.01, cars()[1].id, 50).ok).toBe(false);
   });
 
   it("simpanan sebelum 041 (tiada rekod kereta): kereta ditambah sebagai belum dimiliki; pemilikan lain dan kenderaan aktif kekal; idempoten", () => {
     const fresh = newGameVehicles();
-    const bought = buyVehicle(fresh.vehicles, 1e6, "kapcai-110");
+    const bought = buyVehicle(fresh.vehicles, 1e6, "kapcai-110", 50);
     if (!bought.ok) throw new Error(bought.reason);
     const pre041 = bought.vehicles.filter((v) => modelOf(v.id)?.kind !== "kereta");
     const once = migrateVehicles(deepFreeze(pre041), "kapcai-110");
@@ -154,7 +154,7 @@ describe("garaj: kereta", () => {
 
   it("kereta dimiliki dan aktif bertahan melalui migrasi (simpan → muat semula)", () => {
     const car = cars()[1];
-    const r = buyVehicle(newGameVehicles().vehicles, 1e6, car.id);
+    const r = buyVehicle(newGameVehicles().vehicles, 1e6, car.id, car.minLevel);
     if (!r.ok) throw new Error(r.reason);
     const half = r.vehicles.map((v) => (v.id === car.id ? { ...v, fuel: car.capacity / 2 } : v));
     const loaded = migrateVehicles(deepFreeze(half), car.id);

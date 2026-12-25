@@ -14,6 +14,7 @@ import {
   progressCareer,
 } from "@/career/missions";
 import { applyDeliveryOutcome } from "@/career/reputation";
+import { naikXP } from "@/career/tahap";
 import { babSeterusnya } from "@/cerita/cerita";
 import { flushVehicleDistance, parkActiveAtWarehouse, playerState } from "@/components/3d/PlayerController";
 import { isLookCode } from "@/data/courier-look";
@@ -174,14 +175,14 @@ export const DEFAULT_VEHICLES: Vehicle[] = [
 // ─── Game store ───────────────────────────────────────────────────
 
 function withXP(player: Player, amount: number): Player {
-  let xp = player.xp + amount;
-  let { level, xpToNext } = player;
-  while (xp >= xpToNext) {
-    xp -= xpToNext;
-    level++;
-    xpToNext = Math.floor(xpToNext * 1.3);
-  }
-  return { ...player, xp, level, xpToNext, updatedAt: Date.now() };
+  const { hadiah, ...kemajuan } = naikXP(player, amount);
+  return {
+    ...player,
+    ...kemajuan,
+    money: keSen(player.money + hadiah),
+    totalEarnings: player.totalEarnings + hadiah,
+    updatedAt: Date.now(),
+  };
 }
 
 interface GameState {
@@ -391,11 +392,14 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       if (!notices.length) return { career };
       return {
         career,
-        player: {
-          ...withXP(state.player, xp),
-          money: keSen(state.player.money + money),
-          totalEarnings: state.player.totalEarnings + money,
-        },
+        player: withXP(
+          {
+            ...state.player,
+            money: keSen(state.player.money + money),
+            totalEarnings: state.player.totalEarnings + money,
+          },
+          xp,
+        ),
         missionNotice: { text: notices.join(" · ") },
       };
     }),

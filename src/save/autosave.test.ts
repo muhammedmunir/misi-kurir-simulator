@@ -77,7 +77,7 @@ it("pauseAutosave mematikan tulisan semasa meninggalkan halaman tetapi bukan aut
     if (!pickup) throw new Error("Zon gudang tiada");
     delivery.reset();
     delivery.setNearbyZone(pickup);
-    useGameStateStore.getState().updatePlayer(() => ({ money: 900 }));
+    useGameStateStore.getState().updatePlayer(() => ({ money: 900, level: 5 }));
     expect(useGameStateStore.getState().buyVehicle("kapcai-110")).toEqual({ ok: true });
     const firstMoney = useGameStateStore.getState().player?.money;
     expect(await backend.read()).toMatchObject({ player: { money: firstMoney } });
@@ -154,7 +154,7 @@ it("menolak pertukaran di luar gudang, dengan paket di tangan atau semasa perali
   const game = useGameStateStore.getState();
   const delivery = useDeliveryStore.getState();
   game.createNewGame("Kurir Garaj");
-  game.updatePlayer(() => ({ money: 900 }));
+  game.updatePlayer(() => ({ money: 900, level: 5 }));
   const pickup = delivery.zones.find((zone) => zone.type === "pickup");
   if (!pickup) throw new Error("Zon gudang tiada");
   const beside = { pos: { x: 3, z: 2 }, onFoot: true, motor: { x: 2, z: 2, heading: 0 } };
@@ -185,7 +185,7 @@ it("menyimpan pembelian dan pertukaran bersama kedudukan parkir gudang", async (
   const game = useGameStateStore.getState();
   const delivery = useDeliveryStore.getState();
   game.createNewGame("Kurir Garaj");
-  game.updatePlayer(() => ({ money: 900 }));
+  game.updatePlayer(() => ({ money: 900, level: 5 }));
   const pickup = delivery.zones.find((zone) => zone.type === "pickup");
   if (!pickup) throw new Error("Zon gudang tiada");
   delivery.reset();

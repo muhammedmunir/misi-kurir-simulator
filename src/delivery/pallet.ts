@@ -9,8 +9,8 @@ export const PALLET_ZONE_IDS: readonly string[] = INDUSTRIAL_ZONES.map((zone) =>
 
 export const PALLET_VOLUME = { min: 500, max: 700 };
 export const PALLET_WEIGHT = { min: 150, max: 300 };
-export const PALLET_REWARD_MIN = 70;
-export const PALLET_REWARD_MAX = 140;
+export const PALLET_REWARD_MIN = 48;
+export const PALLET_REWARD_MAX = 90;
 
 export function isPallet(packet: Packet): boolean {
   return packet.pallet === true;

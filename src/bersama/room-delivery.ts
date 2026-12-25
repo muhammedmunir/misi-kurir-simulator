@@ -1,3 +1,4 @@
+import { hadiahAntara } from "@/career/tahap";
 import { STARTING_MONEY, rollDeliveryReward } from "@/data/economy";
 import { codChange } from "@/delivery/cod";
 import { DELIVERY_ZONES, zoneById } from "@/lib/delivery-system";
@@ -202,7 +203,12 @@ export class RoomDelivery {
         rollDeliveryReward(this.rng) * (parcel.malam && syif(minitPelayan(now)) === "malam" ? GANDA_MALAM : 1) * 100,
       ) / 100;
     const xpReward = 25 + Math.floor(this.rng() * 25);
-    const wallet = { money: money + reward, xp: xp + xpReward, delivered: delivered + 1 };
+    // Hadiah naik level masuk ke dompet sahaja; papan bilik mengira bayaran serahan.
+    const wallet = {
+      money: money + reward + hadiahAntara(xp, xp + xpReward),
+      xp: xp + xpReward,
+      delivered: delivered + 1,
+    };
     this.wallets.set(playerId, wallet);
     if (held.length === 1) this.loads.delete(playerId);
     else

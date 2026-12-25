@@ -1,4 +1,5 @@
 import type { Player } from "@/types/game";
+import { kosLevel, tahapDaripada } from "./tahap";
 
 export const grades = [
   { name: "Kurier Pelatih", level: 1, rep: 0, bonus: 0 },
@@ -18,24 +19,12 @@ export function basePay(amount: number, grade = 0) {
 export function nextStep(p: Player) {
   const next = grades[rank(p) + 1];
   if (!next) return "Pangkat tertinggi dicapai";
-  let cost = p.xpToNext;
   let xp = 0;
-  for (let i = Math.max(1, p.level); i < next.level; i++) {
-    xp += cost;
-    cost = Math.floor(cost * 1.3);
-  }
+  for (let i = Math.max(1, p.level); i < next.level; i++) xp += kosLevel(i);
   return `${next.name} · Baki ${Math.max(0, xp - p.xp)} XP dan ${Math.max(0, next.rep - p.reputation)} mata reputasi`;
 }
 
 // Bilik hanya menerima serahan berjaya. Dua mata reputasi asas setiap satu.
 export function roomGrade(xp: number, delivered: number) {
-  let level = 1;
-  let cost = 100;
-  let remaining = xp;
-  while (remaining >= cost && level < grades[grades.length - 1].level) {
-    remaining -= cost;
-    cost = Math.floor(cost * 1.3);
-    level++;
-  }
-  return grades[rank({ level, reputation: 2 * delivered })].name;
+  return grades[rank({ level: tahapDaripada(xp).level, reputation: 2 * delivered })].name;
 }

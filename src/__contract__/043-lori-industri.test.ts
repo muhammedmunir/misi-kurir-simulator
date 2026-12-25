@@ -138,12 +138,13 @@ describe("katalog: lori", () => {
       expect(PALLET_VOLUME.min, m.id).toBeGreaterThan(m.cargo.maxVolume);
   });
 
-  it("syarat tahap: minLevel 5–10; hanya lori bersyarat tahap", () => {
-    const l = lori();
-    expect(l.minLevel).toBeGreaterThanOrEqual(5);
-    expect(l.minLevel).toBeLessThanOrEqual(10);
-    for (const m of VEHICLE_CATALOG.filter((x) => x.kind !== "lori"))
-      expect(m.minLevel ?? 1, m.id).toBeLessThanOrEqual(1);
+  it("syarat tahap (Pelan 022): basikal 1 < motor < kereta < van < lori ≤ 20", () => {
+    const tahap = (kind: string) => VEHICLE_CATALOG.filter((m) => m.kind === kind).map((m) => m.minLevel ?? 1);
+    const susunan = ["basikal", "motor", "kereta", "van", "lori"].map(tahap);
+    expect(susunan[0]).toEqual([1]);
+    for (let i = 1; i < susunan.length; i++)
+      expect(Math.min(...susunan[i])).toBeGreaterThan(Math.max(...susunan[i - 1]));
+    expect(lori().minLevel).toBeLessThanOrEqual(20);
   });
 
   it("garaj: beli ditolak di bawah tahap ('Perlu Lv.N') walaupun wang cukup; lulus pada tahap itu", () => {
@@ -153,9 +154,9 @@ describe("katalog: lori", () => {
     expect(fresh.vehicles.find((x) => x.id === LORI)?.owned).toBe(false);
     const low = buyVehicle(fresh.vehicles, l.price * 2, LORI, need - 1);
     expect(low).toEqual({ ok: false, reason: `Perlu Lv.${need}` });
-    // Tanpa tahap = Lv.1: lori ditolak, kenderaan lain tidak terjejas (kontrak 041/042).
+    // Tanpa tahap = Lv.1: lori ditolak; van tidak memerlukan tahap lori.
     expect(buyVehicle(fresh.vehicles, l.price * 2, LORI).ok).toBe(false);
-    expect(buyVehicle(fresh.vehicles, vanModel().price, vanModel().id).ok).toBe(true);
+    expect(buyVehicle(fresh.vehicles, vanModel().price, vanModel().id, need - 1).ok).toBe(true);
     const ok = buyVehicle(fresh.vehicles, l.price + 77, LORI, need);
     if (!ok.ok) throw new Error(ok.reason);
     expect(ok.money).toBe(77);
@@ -343,10 +344,10 @@ describe("palet", () => {
     for (const p of deliveringTo([DELIVERY_ZONES[1]]).cargo) expect(isPallet(p)).toBe(false);
   });
 
-  it("ganjaran asas palet melebihi kotak pukal (min > 1.5 × pukal maks), ≤ RM160", () => {
-    expect(PALLET_REWARD_MIN).toBeGreaterThan(BULK_REWARD_MAX * 1.5);
+  it("ganjaran asas palet sentiasa melebihi kotak pukal, ≤ RM100 (Pelan 022: lori tidak lagi 5 kali van)", () => {
+    expect(PALLET_REWARD_MIN).toBeGreaterThan(BULK_REWARD_MAX);
     expect(PALLET_REWARD_MAX).toBeGreaterThanOrEqual(PALLET_REWARD_MIN);
-    expect(PALLET_REWARD_MAX).toBeLessThanOrEqual(160);
+    expect(PALLET_REWARD_MAX).toBeLessThanOrEqual(100);
   });
 });
 
