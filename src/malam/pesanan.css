@@ -1,0 +1,78 @@
+/* Bingkai yang sama dengan telefon di meja isihan (index.css). */
+.wh-panel.wh-app {
+  left: calc(50% - min(50%, 230px));
+  right: auto;
+  width: min(100%, 460px);
+  transform: none;
+  border: 9px solid #0b0e0f;
+  border-bottom-width: 0;
+  border-radius: 34px 34px 0 0;
+  outline: 1px solid #3a4245;
+}
+.app-pesanan {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+.app-pesanan__baris {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-surface-elevated);
+}
+.app-pesanan__baris[data-diterima] {
+  outline: 3px solid var(--kuning);
+}
+.app-pesanan__baris h3 {
+  font-size: 1.0625rem;
+}
+.app-pesanan__baris small {
+  display: block;
+  font-size: 0.875rem;
+}
+.app-pesanan__baris strong {
+  font-size: 1.375rem;
+}
+.app-pesanan__baris > .wh-btn {
+  grid-column: 1 / -1;
+}
+@media (min-width: 960px) and (min-height: 421px) {
+  .wh-panel.wh-app {
+    top: 50%;
+    bottom: auto;
+    width: 400px;
+    left: calc(50% - 200px);
+    max-height: min(calc(100dvh - 32px), 780px);
+    border-bottom-width: 9px;
+    border-radius: 34px;
+    translate: 0 -50%;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .wh-panel.wh-app {
+    left: calc(50% - var(--telefon-melintang) / 2);
+    bottom: 4px;
+    width: var(--telefon-melintang);
+    max-height: calc(100dvh - 8px);
+    border-width: 7px;
+    border-radius: 26px;
+    gap: 6px;
+    padding-block: 6px;
+  }
+  .app-pesanan {
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wh-panel.wh-app {
+    animation: app-naik 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  @keyframes app-naik {
+    from {
+      opacity: 0;
+      transform: translateY(38%) scale(0.7);
+    }
+  }
+}

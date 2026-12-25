@@ -18,6 +18,7 @@ import { useOnline } from "@/lib/online-client";
 import { returnToOnlineLobby, useOnlineWorld } from "@/lib/online-world";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
+import { ButangPesanan, NotisPesanan, PanelPesanan, usePesanan } from "@/malam/AppPesanan";
 import { useTamat } from "@/malam/tamat";
 import { useTempat } from "@/malam/tempat";
 import { saveBackends } from "@/save/backend";
@@ -125,6 +126,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const deadline = nextPacket ? expressDeadline(nextPacket) : null;
   const { interactionMessage } = session;
   const kiriman = useTempat((s) => s.kiriman);
+  const pesanan = useTempat((s) => s.pesanan);
   const lumba = useLumba((s) => ["sedia", "kira", "lumba"].includes(s.fasa));
 
   const [touch] = useState(shouldShowTouchControls);
@@ -247,11 +249,13 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                       ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
                       : session.phase === "returning"
                         ? "Semua parsel selesai"
-                        : rehat
-                          ? "Gudang buka 8 pagi"
-                          : kiriman
-                            ? `Ambil kiriman ${kiriman.nama}`
-                            : "Ambil parsel di gudang"}
+                        : pesanan
+                          ? `Ambil makanan di ${pesanan.gerai.nama}`
+                          : rehat
+                            ? "Gudang buka 8 pagi"
+                            : kiriman
+                              ? `Ambil kiriman ${kiriman.nama}`
+                              : "Ambil parsel di gudang"}
               </span>
             </p>
             {pulang && (
@@ -277,17 +281,19 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               <p className="hud-bottom__petunjuk">
                 {session.phase === "returning"
                   ? "Pulang ke gudang dan tutup manifest di meja isihan"
-                  : kiriman && !rehat
-                    ? "Berjalan ke pintunya, kemudian ambil barang"
-                    : rehat
-                      ? online
-                        ? "Singgah di gerai sementara menunggu pagi"
-                        : kenderaanPesanan(kind)
-                          ? "Hantar makanan dari gerai hingga 1 pagi, atau tidur di bilik sewa"
-                          : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
-                      : touch
-                        ? "Masuk gudang, ketik butang tindakan di meja isihan"
-                        : "Masuk gudang, tekan E di meja isihan"}
+                  : pesanan
+                    ? `Untuk ${pesanan.pesanan.zon.name}. Berjalan ke kaunter gerai`
+                    : kiriman && !rehat
+                      ? "Berjalan ke pintunya, kemudian ambil barang"
+                      : rehat
+                        ? online
+                          ? "Singgah di gerai sementara menunggu pagi"
+                          : kenderaanPesanan(kind)
+                            ? "Tekan Pesanan untuk hantar makanan hingga 1 pagi, atau tidur di bilik sewa"
+                            : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
+                        : touch
+                          ? "Masuk gudang, ketik butang tindakan di meja isihan"
+                          : "Masuk gudang, tekan E di meja isihan"}
               </p>
             )}
           </div>
@@ -311,8 +317,9 @@ function SoloHUD() {
   const tempatBuka = useTempat((s) => s.buka !== null);
   const lumbaBuka = useLumba((s) => s.buka);
   const mesejBuka = useMesej((s) => s.buka);
+  const pesananBuka = usePesanan((s) => s.buka);
   const otherPanelOpen =
-    lumbaBuka || mesejBuka || panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
+    lumbaBuka || mesejBuka || pesananBuka || panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const interactionMessage = session.interactionMessage && sebutKenderaan(session.interactionMessage, kenderaan);
   const completeMessage = session.completeMessage;
@@ -422,6 +429,7 @@ function SoloHUD() {
         <div className="hud-top__actions">
           <ButangBonus disabled={otherPanelOpen} />
           <ButangMesej disabled={lain || ringkasan} />
+          <ButangPesanan disabled={lain || ringkasan} />
           <ButangLumba disabled={lain || ringkasan} />
           <button type="button" onClick={() => void handleMenu()} title="Simpan dan buka menu">
             <Ikon nama="menu" />
@@ -435,6 +443,7 @@ function SoloHUD() {
         <NotisSyif />
         <NotisMusim />
         <NotisPanggilan />
+        <NotisPesanan />
         {levelUpNotice && (
           <output className="notis" data-jenis="naik">
             Naik ke Lv.{levelUpNotice.level}
@@ -467,6 +476,7 @@ function SoloHUD() {
       <KiraanLumba />
       {lumbaBuka && <PanelLumba />}
       {mesejBuka && <PanelMesej />}
+      {pesananBuka && <PanelPesanan />}
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
   );

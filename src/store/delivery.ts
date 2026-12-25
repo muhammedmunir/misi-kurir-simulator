@@ -373,7 +373,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const had = cargoLimitsOf(activeVehicleOf(vehicles, activeVehicleId));
       const out = ambilPesanan(get().session, pesanan, gerai, had, get().deps.createId, now);
       apply(out, now);
-      if (out.ok) useTempat.setState({ buka: null, tuju: null });
+      if (out.ok) useTempat.setState({ buka: null, tuju: null, pesanan: null });
       return out.ok;
     },
     ambilKiriman: (dari, now) => {

@@ -119,7 +119,7 @@ describe("kos render alamat", () => {
 
   // Pelan 012a: penerima kini watak GLB beranimasi; hanya yang berdekatan dilukis.
   it("penerima: watak GLB, dihadkan kepada yang berdekatan dengan pemain", () => {
-    expect(receiverSrc).toMatch(/<CharacterGLB /);
+    expect(receiverSrc).toMatch(/<CharacterGLB\s/);
     expect(receiverSrc).toMatch(/visibleReceivers\(/);
   });
 

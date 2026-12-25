@@ -7,6 +7,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Ditambah
 
 - Tutorial hidup: Abang Din menunggu di gudang, berjalan bersama kurier baharu, menunjuk ke meja isihan dan basikal, dan bercakap melalui belon kata. Jejak kuning di jalan dan anak panah menunjukkan arah, dan cara mengawal hanya diterangkan apabila pemain tersekat.
+- Pesanan makanan dalam telefon: pukul 7 malam telefon berbunyi, dan butang Pesanan menyenaraikan gerai, alamat, jarak dan upah. "Terima" menghalakan papan arah ke gerai. Jika masih ada kerja lain, telefon menyebut apa yang perlu disiapkan dahulu. Untuk basikal dan motor dalam permainan solo.
 - Pintu premis terbuka apabila penerima keluar dan masuk, kemudian tertutup semula: pintu rumah, pintu kaca klinik, dan pengadang bengkel serta kilang.
 
 ### Diubah

@@ -1,4 +1,5 @@
 /** Tempat yang boleh dikunjungi di luar kerja: bilik sewa, bengkel dan gerai. */
+import type { Pesanan } from "@/delivery/makanan";
 import { zoneById } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -73,9 +74,13 @@ export const LABEL_TEMPAT: Record<JenisTempat, string> = {
 
 export const IKON_TEMPAT = { rumah: "rumah", bengkel: "sepana", gerai: "gerai", kiriman: "mesej" } as const;
 
-/** `tuju`: pemain meminta papan arah menunjukkan jalan ke tempat itu. */
-export const useTempat = create<{ buka: Tempat | null; tuju: Tempat | null; kiriman: Tempat | null }>(() => ({
-  buka: null,
-  tuju: null,
-  kiriman: null,
-}));
+interface KeadaanTempat {
+  buka: Tempat | null;
+  /** Pemain meminta papan arah menunjukkan jalan ke tempat itu. */
+  tuju: Tempat | null;
+  kiriman: Tempat | null;
+  /** Pesanan makanan yang diterima dalam telefon dan belum diambil di gerainya. */
+  pesanan: { gerai: Tempat; pesanan: Pesanan } | null;
+}
+
+export const useTempat = create<KeadaanTempat>(() => ({ buka: null, tuju: null, kiriman: null, pesanan: null }));
