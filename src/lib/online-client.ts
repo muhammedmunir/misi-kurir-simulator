@@ -9,6 +9,8 @@ import {
   type ActMessage,
   type BoardEntry,
   type ErrorCode,
+  ISYARAT_SELA_MS,
+  type IsyaratMessage,
   type KekalMessage,
   PROTOCOL_VERSION,
   type Parcel,
@@ -26,6 +28,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import type { Packet } from "@/types/game";
 import { modelOf } from "@/vehicles/catalog";
 import { create } from "zustand";
+import { terimaIsyarat } from "./isyarat";
 import { adoptIdentity, createSecret, lupaGoogle, lupakanIdentiti, onlineIdentity } from "./online-identity";
 import { padamJam, terimaJam } from "./online-jam";
 import { receiveSnapshot, remoteTracks } from "./online-remotes";
@@ -113,6 +116,20 @@ export function mintaKekal(message: KekalMessage): boolean {
   if (status !== "dalam-bilik" || reconnecting || !profil || socket?.readyState !== WebSocket.OPEN) return false;
   useOnline.setState({ notis: null });
   socket.send(JSON.stringify(message));
+  return true;
+}
+
+let isyaratLalu = Number.NEGATIVE_INFINITY;
+
+/** `false` = belum dihantar: terlalu kerap, atau sambungan terputus. */
+export function hantarIsyarat(k: number): boolean {
+  const { status, reconnecting, you } = useOnline.getState();
+  const kini = performance.now();
+  if (status !== "dalam-bilik" || reconnecting || !you || socket?.readyState !== WebSocket.OPEN) return false;
+  if (kini - isyaratLalu < ISYARAT_SELA_MS) return false;
+  isyaratLalu = kini;
+  socket.send(JSON.stringify({ t: "isyarat", k } satisfies IsyaratMessage));
+  terimaIsyarat(you, k);
   return true;
 }
 
@@ -410,6 +427,8 @@ function connect(active: AbortController, code: string, name: string, look?: str
           }));
         } else if (message.t === "kod") {
           useOnline.setState({ kod: message.kod });
+        } else if (message.t === "isyarat") {
+          terimaIsyarat(message.id, message.k);
         } else if (message.t === "tolak") {
           useOnline.setState({ notis: teksRalatKekal(message.e) });
         } else if (message.t === "result") {

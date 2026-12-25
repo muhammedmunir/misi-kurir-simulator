@@ -38,6 +38,11 @@ export type ActMessage =
 /** Permintaan yang diselesaikan oleh storan pemain, bukan oleh bilik (O3). */
 export type KekalMessage = { t: "kekal"; a: "beli"; id: string } | { t: "kekal"; a: "kod" };
 
+/** Isyarat tetap antara pemain sebilik. Tiada teks bebas, jadi tiada kandungan yang perlu diawasi. Susunan ialah kontrak. */
+export const ISYARAT = ["Hai!", "Ikut saya", "Tunggu saya", "Jom ke gudang", "Hati-hati", "Terima kasih"] as const;
+export const ISYARAT_SELA_MS = 1_500;
+export type IsyaratMessage = { t: "isyarat"; k: number };
+
 const actErrors = {
   diambil: "Parsel sudah diambil pemain lain.",
   jauh: "Dekati tempat muat atau serah parsel dahulu.",
@@ -69,7 +74,7 @@ export function actErrorText(code: ActError): string {
   return actErrors[code];
 }
 
-export type ClientMessage = HelloMessage | PosMessage | ActMessage | KekalMessage;
+export type ClientMessage = HelloMessage | PosMessage | ActMessage | KekalMessage | IsyaratMessage;
 export type SnapEntry = [id: string, x: number, z: number, h: number, vk: RemoteKind, s: number];
 export type RoomPlayer = { id: string; name: string; look?: string; topi?: string };
 
@@ -97,6 +102,7 @@ export type ServerMessage =
   | { t: "board"; p: BoardEntry[]; xp?: number[] }
   | { t: "profil"; money: number; xp: number; vehicles: string[]; look?: string }
   | { t: "kod"; kod: string }
+  | { t: "isyarat"; id: string; k: number }
   | { t: "tolak"; id?: string; e: RalatKekal }
   | ResultMessage
   | { t: "err"; code: ErrorCode };
@@ -131,6 +137,10 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
     const { t, v, playerId, secret, name, x, z, h, vk, s, seq, a, id, vm, change } = value as Record<string, unknown>;
+    if (t === "isyarat") {
+      const { k } = value as Record<string, unknown>;
+      return typeof k === "number" && Number.isInteger(k) && k >= 0 && k < ISYARAT.length ? { t, k } : null;
+    }
     if (t === "kekal") {
       if (a === "kod") return { t, a };
       return a === "beli" && isActId(id) ? { t, a, id } : null;

@@ -36,6 +36,7 @@ import { playerState, readActionButton } from "./3d/PlayerController";
 import { tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
 import { RUPA_BAHARU } from "./3d/rupa";
 import { Ikon } from "./Ikon";
+import { ButangIsyarat, NotisIsyarat, PilihIsyarat } from "./IsyaratBilik";
 import { Meter, meterDigital } from "./Meter";
 import { BarisPanggilan, NotisPanggilan } from "./PanggilanPelanggan";
 import { shouldShowTouchControls } from "./TouchJoystick";
@@ -450,6 +451,8 @@ function OnlineHUD() {
   const { code, players, you, board, wallet, reconnecting } = useOnline();
   const [open, setOpen] = useState(false);
   const boardId = useId();
+  const [isyarat, setIsyarat] = useState(false);
+  const isyaratId = useId();
   const { completeMessage, interactionMessage } = useDeliveryStore((state) => state.session);
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const message = completeMessage ?? (interactionMessage && sebutKenderaan(interactionMessage, kenderaan));
@@ -478,11 +481,24 @@ function OnlineHUD() {
               title="Papan bilik"
               aria-expanded={open}
               aria-controls={boardId}
-              onClick={() => setOpen(!open)}
+              onClick={() => {
+                setOpen(!open);
+                setIsyarat(false);
+              }}
             >
               <Ikon nama="ramai" />
               <span>Papan bilik</span>
             </button>
+          )}
+          {players.length > 1 && (
+            <ButangIsyarat
+              id={isyaratId}
+              buka={isyarat}
+              onBuka={(v) => {
+                setIsyarat(v);
+                setOpen(false);
+              }}
+            />
           )}
           <button type="button" title="Keluar ke lobi" onClick={returnToOnlineLobby}>
             <Ikon nama="kembali" />
@@ -503,9 +519,11 @@ function OnlineHUD() {
             })}
           </ul>
         )}
+        {isyarat && players.length > 1 && <PilihIsyarat id={isyaratId} onTutup={() => setIsyarat(false)} />}
         <div className="hud-notis">
           <NotisSyif online />
           {reconnecting && <output className="notis">Menyambung semula…</output>}
+          <NotisIsyarat />
           {message && <output className="notis">{message}</output>}
         </div>
       </section>

@@ -8,6 +8,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 - Permainan solo boleh dibuka tanpa internet selepas lawatan pertama yang lengkap. Versi baharu tetap diterima sebaik ada sambungan.
 - Tetapan menawarkan "Pasang permainan" pada pelayar yang menyokongnya, dan menunjukkan caranya pada iPhone.
+- Main bersama: butang Isyarat menghantar satu daripada enam mesej tetap, seperti "Ikut saya" dan "Tunggu saya", kepada semua pemain sebilik.
 
 ### Diubah
 

@@ -622,6 +622,36 @@
   list-style: decimal;
   pointer-events: auto;
 }
+.online-isyarat {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  width: min(18rem, calc(100vw - 24px));
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  pointer-events: auto;
+}
+.online-isyarat button {
+  min-height: 46px;
+  padding: 0 12px;
+  background: var(--hud-bg);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.online-isyarat button:hover {
+  background: var(--color-surface-elevated);
+}
+.online-isyarat button:active {
+  background: var(--color-brand);
+}
+.online-isyarat button:focus-visible {
+  outline-offset: -3px;
+}
 .online-player-name {
   position: absolute;
   inset: 0 auto auto 0;
@@ -1061,6 +1091,10 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     right: max(8px, env(safe-area-inset-right));
     width: min(40vw, 16rem);
     max-height: 26dvh;
+  }
+  .online-isyarat {
+    top: calc(100% + 4px);
+    right: max(8px, env(safe-area-inset-right));
   }
 }
 
