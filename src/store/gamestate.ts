@@ -20,7 +20,7 @@ import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
 import { inHand } from "@/delivery/carry";
 import { jedaMasa } from "@/delivery/express";
 import { useOnlineWorld } from "@/lib/online-world";
-import { formatRinggit, generateId } from "@/lib/utils";
+import { formatRinggit, generateId, keSen } from "@/lib/utils";
 import { type GayaTopi, kodTopi } from "@/online/gaya-topi";
 import { useDeliveryStore } from "@/store/delivery";
 import { createSettings, ingatPaparan } from "@/store/settings";
@@ -368,7 +368,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
         career,
         player: {
           ...withXP(state.player, xp),
-          money: state.player.money + money,
+          money: keSen(state.player.money + money),
           totalEarnings: state.player.totalEarnings + money,
         },
         missionNotice: { text: notices.join(" · ") },
@@ -412,7 +412,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       return {
         player: {
           ...state.player,
-          money: state.player.money + earned,
+          money: keSen(state.player.money + earned),
           totalEarnings: state.player.totalEarnings + earned,
           updatedAt: Date.now(),
         },
@@ -434,7 +434,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
         }),
         player: {
           ...state.player,
-          money: state.player.money - amount,
+          money: keSen(state.player.money - amount),
           updatedAt: Date.now(),
         },
       };
@@ -449,7 +449,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     if (!purchase.ok) return purchase;
     set({
       vehicles: purchase.vehicles,
-      player: { ...player, money: purchase.money, updatedAt: Date.now() },
+      player: { ...player, money: keSen(purchase.money), updatedAt: Date.now() },
       vehicleSaveRevision: vehicleSaveRevision + 1,
     });
     return { ok: true };
