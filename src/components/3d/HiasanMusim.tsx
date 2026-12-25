@@ -1,5 +1,6 @@
 /** Hiasan di tiang lampu mengikut musim: satu jejaring, dikongsi oleh kedua-dua rupa. */
 import { type Musim, musimKini } from "@/world/musim";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -7,6 +8,10 @@ import { streetLamps } from "./road-tiles";
 
 const LEBAR = 2.4;
 const TINGGI = 1.2;
+/** Hiasan yang lebih jauh daripada ini (m) hanya beberapa piksel, jadi tidak dilukis. */
+const JARAK_LUKIS = 95;
+/** Senarai hiasan berdekatan disusun semula selepas kamera beralih sejauh ini (m). */
+const LANGKAH = 6;
 
 /** Bintang dengan `n` bucu berpusat di (x, y), bucu pertama ke atas. */
 function bintang(n: number, x: number, y: number, luar: number, dalam: number): [number, number][] {
@@ -150,7 +155,7 @@ function kalungan() {
   // Ranting pendek yang bertindih memberi tepi berbulu, bukan gelang licin.
   for (let i = 0; i < 84; i++) {
     const a = (i / 84) * Math.PI * 2;
-    const g = new THREE.ConeGeometry(0.055, 0.34, 4);
+    const g = new THREE.ConeGeometry(0.055, 0.34, 4, 1, true);
     g.rotateX(((i % 3) - 1) * 0.75);
     g.rotateZ(a + (i % 2 ? 0.62 : -0.62));
     g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r, ((i % 3) - 1) * 0.05);
@@ -161,7 +166,7 @@ function kalungan() {
     const a = (i / 12) * Math.PI * 2 + 0.2;
     for (const s of [-1, 1])
       cat(
-        new THREE.SphereGeometry(0.052, 8, 6).translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r, s * 0.11),
+        new THREE.SphereGeometry(0.052, 7, 4).translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r, s * 0.11),
         bebola[i % 3],
       );
   }
@@ -181,7 +186,7 @@ function kalungan() {
   for (let i = 0; i < 36; i++) {
     const a = i * 0.87;
     cat(
-      new THREE.SphereGeometry(0.034, 6, 5).translate(Math.cos(a) * 0.13, 0.9 + i * 0.075, Math.sin(a) * 0.13),
+      new THREE.OctahedronGeometry(0.038).translate(Math.cos(a) * 0.13, 0.9 + i * 0.075, Math.sin(a) * 0.13),
       lampu[i % 4],
     );
   }
@@ -206,7 +211,7 @@ const BENTUK: Partial<Record<Musim, () => { g: THREE.BufferGeometry; bahan: THRE
 };
 
 export function HiasanMusim() {
-  const mesh = useMemo(() => {
+  const hiasan = useMemo(() => {
     const musim = musimKini();
     const bina = musim && BENTUK[musim];
     if (!bina) return null;
@@ -215,18 +220,29 @@ export function HiasanMusim() {
     const lampu = streetLamps();
     const m = new THREE.InstancedMesh(g, bahan, lampu.length);
     const o = new THREE.Object3D();
-    for (const [i, { x, z, rotY }] of lampu.entries()) {
+    const tiang = lampu.map(({ x, z, rotY }) => {
       o.position.set(x, 0, z);
       // Menghadap pemandu dan menjauhi jalan: +x di jalan utara-selatan, -z di jalan timur-barat.
       o.rotation.y = rotY ? 0 : Math.PI / 2;
       o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    }
-    m.computeBoundingSphere();
+      return { x, z, matriks: o.matrix.clone() };
+    });
+    m.count = 0;
+    m.frustumCulled = false;
+    const tadi = new THREE.Vector2(Number.POSITIVE_INFINITY, 0);
+    const susun = ({ x, z }: THREE.Vector3) => {
+      if (Math.hypot(x - tadi.x, z - tadi.y) < LANGKAH) return;
+      tadi.set(x, z);
+      m.count = 0;
+      for (const t of tiang) if (Math.hypot(t.x - x, t.z - z) < JARAK_LUKIS) m.setMatrixAt(m.count++, t.matriks);
+      m.instanceMatrix.needsUpdate = true;
+    };
     m.name = "hiasan-musim";
     m.userData.noCastShadow = true;
-    return m;
+    return { m, susun };
   }, []);
+  useFrame(({ camera }) => hiasan?.susun(camera.position));
+  const mesh = hiasan?.m;
   useEffect(
     () => () => {
       if (!mesh) return;
@@ -238,5 +254,5 @@ export function HiasanMusim() {
     },
     [mesh],
   );
-  return mesh && <primitive object={mesh} />;
+  return mesh ? <primitive object={mesh} /> : null;
 }

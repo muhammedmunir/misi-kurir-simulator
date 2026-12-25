@@ -5,6 +5,7 @@ import { useNearVisibility } from "@/components/3d/near-visibility";
 import { PETAK_BESAR, PETAK_KECIL } from "@/components/3d/player/petak-gudang";
 import { daftarPramuat } from "@/components/3d/pramuat";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
+import { tandaSalji } from "@/components/3d/salji";
 import { Segera } from "@/components/3d/segera";
 import { WAREHOUSE_WALL_T } from "@/components/3d/world-collision";
 import { useFrame } from "@react-three/fiber";
@@ -217,6 +218,7 @@ function WarehouseBoxes({
       <instancedMesh ref={ref} name={name} args={[undefined, undefined, boxes.length]}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial
+          ref={dalam ? undefined : tandaSalji}
           color={color}
           map={map}
           roughness={roughness}
@@ -314,7 +316,7 @@ function WarehouseRoof({ map }: { map: CanvasTexture }) {
   });
   return (
     <mesh ref={roof} name="bumbung-zink-gudang" geometry={geometry}>
-      <meshStandardMaterial map={map} color="#91a3a7" metalness={0.1} roughness={0.66} />
+      <meshStandardMaterial ref={tandaSalji} map={map} color="#91a3a7" metalness={0.1} roughness={0.66} />
     </mesh>
   );
 }
