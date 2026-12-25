@@ -189,6 +189,18 @@ function Ringkasan() {
             <dd>−{r.denda}</dd>
           </div>
         )}
+        {r.pasukan?.map((k) => (
+          <div className="wh-summary__row" key={k.id}>
+            <dt>
+              {k.nama}
+              {k.nota && <small> {k.nota}</small>}
+            </dt>
+            <dd>
+              {k.untung < 0 ? "−" : "+"}
+              {formatRinggit(Math.abs(k.untung))}
+            </dd>
+          </div>
+        ))}
       </dl>
       {r.amaran && (
         <p className="wh-panel__note">

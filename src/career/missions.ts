@@ -2,6 +2,7 @@ import { MINUTES_PER_DAY } from "@/world/daytime";
 import type { Hadir } from "./hadir";
 import type { Langganan } from "./langganan";
 import type { Panggilan } from "./panggilan";
+import type { Pasukan } from "./pasukan";
 
 export type MissionEvent = "delivered" | "parkedProper" | "expressOnTime" | "codCollected" | "quick" | "clean" | "late";
 
@@ -35,6 +36,8 @@ export interface Career {
   /** Kunjungan berjaya bagi setiap alamat. */
   langganan?: Langganan;
   panggilan?: Panggilan;
+  /** Kurier upahan dan cawangan. */
+  pasukan?: Pasukan;
 }
 
 export const DAILY_MISSION_COUNT = 3;

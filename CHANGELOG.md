@@ -6,6 +6,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Ditambah
 
+- Kurier upahan: selepas gudang dinaik taraf, lima calon boleh diambil bekerja dengan kenderaan yang anda tidak pandu. Hasil tolak gaji masuk pukul 9 malam, dan kenderaan mereka tetap perlu diservis. Dua cawangan memberi tempat tambahan.
 - Hantar makanan dari Gerai Pak Mat dan Warung Tepi Jalan, 7 malam hingga 1 pagi, untuk basikal dan motor. Upah mengikut jarak, tambah 50% jika sampai dalam 3 minit.
 - Permainan solo boleh dibuka tanpa internet selepas lawatan pertama yang lengkap. Versi baharu tetap diterima sebaik ada sambungan.
 - Tetapan menawarkan "Pasang permainan" pada pelayar yang menyokongnya, dan menunjukkan caranya pada iPhone.
