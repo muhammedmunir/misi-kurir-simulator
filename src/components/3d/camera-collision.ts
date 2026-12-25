@@ -4,6 +4,7 @@
  * memasuki mana-mana kotak halangan, kamera dipegat 0.3 unit sebelum
  * titik masuk terawal supaya tidak berada di dalam bangunan.
  */
+import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { FACTORY_BODY, INDUSTRIAL_ZONES } from "@/world/industrial";
 import { blockPlacements, placementFootprint } from "./city-blocks";
 import { buildingLayout } from "./city-layout";
@@ -38,6 +39,33 @@ export function cameraObstacles(layer: "city" | "lots" = "city"): Aabb[] {
   }
 
   return boxes;
+}
+
+/**
+ * Dinding gudang di sekeliling bukaan pintunya. Kamera di luar tidak boleh berada di belakangnya, kerana gudang tidak
+ * dipudarkan seperti bangunan lain. Tepi pintu dilebarkan sedikit supaya bingkainya tidak menutup bahu penunggang.
+ */
+export function dindingGudang(): Aabb[] {
+  const { center, width, depth, doorWidth } = WAREHOUSE;
+  const [kiri, kanan] = [center.x - width / 2, center.x + width / 2];
+  const [depan, belakang] = [center.z - depth / 2, center.z + depth / 2];
+  const tepi = doorWidth / 2 - 0.6;
+  const kotak = (minX: number, maxX: number, minZ: number, maxZ: number, minY = 0): Aabb => ({
+    minX,
+    maxX,
+    minY,
+    maxY: 9,
+    minZ,
+    maxZ,
+  });
+  return [
+    kotak(kiri, center.x - tepi, depan - 0.1, depan + 0.3),
+    kotak(center.x + tepi, kanan, depan - 0.1, depan + 0.3),
+    kotak(center.x - tepi, center.x + tepi, depan - 0.1, depan + 0.3, 3.2),
+    kotak(kiri, kiri + 0.3, depan, belakang),
+    kotak(kanan - 0.3, kanan, depan, belakang),
+    kotak(kiri, kanan, belakang - 0.3, belakang),
+  ];
 }
 
 /** Awalan indeks sebelum lot blok, termasuk kilang industri. */

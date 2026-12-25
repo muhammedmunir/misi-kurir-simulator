@@ -27,6 +27,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { ButangBonus, Tutorial } from "@/tutorial/Tutorial";
+import { usePanduan } from "@/tutorial/panduan";
 import { Scene } from "@/types/scene";
 import { isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
@@ -132,6 +133,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const [stamina, setStamina] = useState(() => Math.ceil(playerState.getStamina().value));
   const [exhausted, setExhausted] = useState(() => playerState.getStamina().exhausted);
   const [prompt, setPrompt] = useState(gesaan);
+  const ajak = usePanduan((s) => s.langkah?.tekan === "tindakan");
   const dariMata = usePandanganPenunggang((s) => s.pilih);
 
   // Poll game state at 10 Hz so the status card tracks mounting/dismounting and
@@ -157,6 +159,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
         <p
           className="hud-gesaan"
           data-mati={!prompt.enabled || undefined}
+          data-ajak={(ajak && prompt.enabled) || undefined}
           data-penunggang={(!isOnFoot && dariMata && RUPA_BAHARU) || undefined}
         >
           {prompt.enabled && <kbd>E</kbd>}

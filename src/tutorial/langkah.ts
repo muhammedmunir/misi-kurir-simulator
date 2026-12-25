@@ -5,6 +5,9 @@ export interface Keadaan {
   phase: DeliveryPhase;
   /** Kurier sudah berjalan beberapa langkah sejak tutorial bermula. */
   bergerak: boolean;
+  /** Berdiri di meja isihan, atau di pintu pelanggan. */
+  diMeja?: boolean;
+  diPintu?: boolean;
   meja: { diimbas: number; dimuat: number } | null;
   tangan: boolean;
   menunggang: boolean;
@@ -26,65 +29,198 @@ export const JUMLAH_LANGKAH = 8;
 const SAMPAI = 30;
 const NAMPAK_PETAK = 16;
 
+export type Sasaran = "meja" | "kenderaan" | "pintu" | "jalan";
+
 export interface Langkah {
   nombor: number;
+  /** Kata-kata Abang Din: satu ayat pendek. */
   teks: string;
+  /** Cara membuatnya, disebut hanya apabila pemain kelihatan tersangkut. */
+  bantu: string;
+  sasaran?: Sasaran;
+  /** Butang yang menyala: butang tindakan, atau permulaan nama butang dalam panel. */
+  tekan?: "tindakan" | "Imbas" | "Muat" | "Bertolak" | "Ambil bukti" | "Serahkan" | "Pelanggan menolak" | "Manifest";
+  /** Tunjukkan cara menolak kayu kawalan. */
+  kayu?: boolean;
 }
 
 export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
-  const l = (nombor: number, teks: string): Langkah => ({ nombor, teks });
-  const tekan = sentuh ? "ketik butang tindakan" : "tekan E";
+  const tekan = sentuh ? "ketik butang kuning" : "tekan E";
   const bekas = k.kenderaan === "basikal" ? "bakul" : k.kenderaan;
-  if (k.ringkasan) return l(8, "Ini hasil kerja anda. Tekan Manifest baharu untuk mengambil parsel seterusnya.");
+  const memandu = sentuh
+    ? "Tolak kayu kawalan ke atas untuk jalan, ke bawah untuk brek."
+    : "W untuk jalan, S untuk brek, A dan D untuk belok.";
+  if (k.ringkasan)
+    return {
+      nombor: 8,
+      teks: "Kerja pertama selesai. Syabas!",
+      bantu: "Tekan Manifest baharu untuk mengambil parsel seterusnya.",
+      tekan: "Manifest",
+    };
   if (k.serahan) {
     if (k.serahan.tolak)
-      return l(
-        7,
-        `Pelanggan menolak parsel ini. Tekan Pelanggan menolak, kemudian simpan semula parsel dalam ${bekas}.`,
-      );
-    if (!k.serahan.terima) return l(7, "Tiada penerima. Tinggalkan pada jiran jika ada, atau simpan semula parsel.");
-    if (k.serahan.cod) return l(7, "Pelanggan membayar tunai. Pilih baki yang betul: wang diterima tolak harga COD.");
-    return l(7, k.serahan.bukti ? "Tekan Serahkan parsel." : "Tekan Ambil bukti untuk mengambil gambar parsel.");
+      return {
+        nombor: 7,
+        teks: "Dia tak nak pula. Biasalah.",
+        bantu: `Tekan Pelanggan menolak, kemudian simpan semula parsel dalam ${bekas}.`,
+        tekan: "Pelanggan menolak",
+      };
+    if (!k.serahan.terima)
+      return {
+        nombor: 7,
+        teks: "Tak ada orang. Cuba jiran?",
+        bantu: "Tinggalkan pada jiran jika ada, atau simpan semula parsel.",
+      };
+    if (k.serahan.cod)
+      return { nombor: 7, teks: "Dia bayar tunai. Kira bakinya.", bantu: "Baki ialah wang diterima tolak harga COD." };
+    return k.serahan.bukti
+      ? { nombor: 7, teks: "Cantik. Serahkan parsel.", bantu: "Tekan Serahkan parsel.", tekan: "Serahkan" }
+      : {
+          nombor: 7,
+          teks: "Ambil gambar sebagai bukti.",
+          bantu: "Tekan Ambil bukti untuk mengambil gambar parsel.",
+          tekan: "Ambil bukti",
+        };
   }
   if (k.meja) {
-    if (k.meja.dimuat > 0) return l(3, "Tekan Bertolak. Satu parsel sudah cukup untuk kali pertama.");
-    if (k.meja.diimbas > 0) return l(3, "Tekan Muat pada parsel yang sudah diimbas.");
-    return l(3, "Tekan Imbas pada satu parsel. Alamat dan beratnya tertulis di situ.");
+    if (k.meja.dimuat > 0)
+      return {
+        nombor: 3,
+        teks: "Satu dah cukup. Jom bertolak!",
+        bantu: "Tekan Bertolak untuk mengambil parsel ini.",
+        tekan: "Bertolak",
+      };
+    if (k.meja.diimbas > 0)
+      return {
+        nombor: 3,
+        teks: "Bagus. Sekarang muat parsel itu.",
+        bantu: "Tekan Muat pada parsel yang sudah diimbas.",
+        tekan: "Muat",
+      };
+    return {
+      nombor: 3,
+      teks: "Imbas satu parsel dulu.",
+      bantu: "Tekan Imbas pada mana-mana parsel. Alamat dan beratnya tertulis di situ.",
+      tekan: "Imbas",
+    };
   }
   if (k.gagal)
-    return l(7, `Parsel ini tidak diterima. Bawa ke ${k.kenderaan}, kemudian ${tekan} untuk menyimpannya semula.`);
+    return {
+      nombor: 7,
+      teks: `Tak apa. Simpan semula dalam ${bekas}.`,
+      bantu: `Bawa parsel ke ${k.kenderaan}, kemudian ${tekan}.`,
+      sasaran: "kenderaan",
+      tekan: "tindakan",
+    };
   if (k.phase === "delivering") {
     if (k.menunggang)
       return k.keParkir < NAMPAK_PETAK
-        ? l(6, `Berhenti dalam petak putih, kemudian ${tekan} untuk turun. Parkir dalam petak menambah reputasi.`)
-        : l(
-            5,
-            sentuh
-              ? "Ikut papan hijau di atas dan garisan jingga pada peta. Tolak kayu bedik ke atas untuk jalan, ke bawah untuk brek."
-              : "Ikut papan hijau di atas dan garisan jingga pada peta. W untuk jalan, S untuk brek, A dan D untuk belok.",
-          );
+        ? {
+            nombor: 6,
+            teks: "Dah sampai! Berhenti dalam petak putih.",
+            bantu: `Berhenti, kemudian ${tekan} untuk turun. Parkir dalam petak menambah reputasi.`,
+            sasaran: "jalan",
+            tekan: "tindakan",
+          }
+        : { nombor: 5, teks: "Ikut jejak kuning di jalan.", bantu: memandu, sasaran: "jalan", kayu: true };
     const sampai = k.kePintu < SAMPAI;
-    if (k.tangan)
-      return sampai
-        ? l(7, `Bawa parsel ke bulatan kuning di hadapan pintu, kemudian ${tekan}.`)
-        : l(4, `Bawa parsel ke ${k.kenderaan}, kemudian ${tekan} untuk meletakkannya dalam ${bekas}.`);
-    if (sampai) return l(7, `Berdiri di sebelah ${k.kenderaan} dan ${tekan} untuk mengambil parsel.`);
+    if (k.tangan) {
+      if (!sampai)
+        return {
+          nombor: 4,
+          teks: `Bawa parsel ini ke ${k.kenderaan}.`,
+          bantu: `Berdiri di sebelah ${k.kenderaan}, kemudian ${tekan} untuk meletakkannya dalam ${bekas}.`,
+          sasaran: "kenderaan",
+          tekan: "tindakan",
+        };
+      return k.diPintu
+        ? {
+            nombor: 7,
+            teks: "Serahkan kepada pelanggan.",
+            bantu: `${tekan[0].toUpperCase()}${tekan.slice(1)} untuk menyerahkan parsel.`,
+            tekan: "tindakan",
+          }
+        : {
+            nombor: 7,
+            teks: "Bawa ke pintu rumah.",
+            bantu: `Berdiri dalam bulatan kuning, kemudian ${tekan}.`,
+            sasaran: "pintu",
+          };
+    }
+    if (sampai)
+      return {
+        nombor: 7,
+        teks: `Ambil parsel dari ${bekas}.`,
+        bantu: `Berdiri di sebelah ${k.kenderaan}, kemudian ${tekan}.`,
+        sasaran: "kenderaan",
+        tekan: "tindakan",
+      };
     if (k.pulang)
       return k.pulang.dekat
-        ? l(8, `Pergi ke meja isihan dan ${tekan} untuk memulangkan parsel sebelum 9 malam.`)
-        : l(8, `Alamat sudah tutup. Naik ${k.kenderaan} dan pulang ke gudang sebelum 9 malam.`);
-    return l(5, `Berdiri di sebelah ${k.kenderaan} dan ${tekan} untuk naik.`);
+        ? {
+            nombor: 8,
+            teks: "Pulangkan parsel di meja isihan.",
+            bantu: `Berdiri di meja isihan, kemudian ${tekan}, sebelum 9 malam.`,
+            sasaran: "meja",
+            tekan: k.diMeja ? "tindakan" : undefined,
+          }
+        : {
+            nombor: 8,
+            teks: "Alamat dah tutup. Balik ke gudang.",
+            bantu: `Naik ${k.kenderaan} dan pulang sebelum 9 malam.`,
+            sasaran: "kenderaan",
+            tekan: "tindakan",
+          };
+    return {
+      nombor: 5,
+      teks: `Naik ${k.kenderaan}. Kita hantar sekarang!`,
+      bantu: `Berdiri di sebelah ${k.kenderaan}, kemudian ${tekan}.`,
+      sasaran: "kenderaan",
+      tekan: "tindakan",
+    };
   }
   if (k.phase === "returning")
-    return l(8, `Pulang ke gudang, pergi ke meja isihan dan ${tekan} untuk menutup manifest.`);
-  if (!k.bergerak)
-    return l(
-      1,
-      sentuh
-        ? "Gerakkan kurier dengan kayu bedik di kiri. Seret bahagian lain skrin untuk melihat sekeliling."
-        : "Gerakkan kurier dengan W, A, S dan D. Seret tetikus untuk melihat sekeliling.",
-    );
+    return k.diMeja
+      ? {
+          nombor: 8,
+          teks: "Tutup manifest, siap kerja.",
+          bantu: `Di meja isihan, ${tekan}.`,
+          tekan: "tindakan",
+        }
+      : {
+          nombor: 8,
+          teks: "Hebat! Balik ke gudang sekarang.",
+          bantu: k.menunggang ? memandu : `Pergi ke meja isihan, kemudian ${tekan} untuk menutup manifest.`,
+          sasaran: k.menunggang ? "jalan" : "meja",
+        };
   if (k.menunggang)
-    return l(2, `Letak ${k.kenderaan} di petak putih di hadapan gudang, kemudian ${tekan} untuk turun.`);
-  return l(2, `Masuk ke gudang, berdiri di bulatan hijau di hadapan meja isihan, kemudian ${tekan}.`);
+    return {
+      nombor: 2,
+      teks: `Letak ${k.kenderaan} dulu. Kita ambil parsel.`,
+      bantu: `Berhenti di petak putih di hadapan gudang, kemudian ${tekan} untuk turun.`,
+      tekan: "tindakan",
+    };
+  if (!k.bergerak)
+    return {
+      nombor: 1,
+      teks: "Hai! Saya Abang Din. Jom ikut saya.",
+      bantu: sentuh
+        ? "Tolak kayu kawalan di kiri untuk berjalan. Seret skrin untuk melihat sekeliling."
+        : "Tekan W, A, S dan D untuk berjalan. Seret tetikus untuk melihat sekeliling.",
+      sasaran: "meja",
+      kayu: true,
+    };
+  return k.diMeja
+    ? {
+        nombor: 2,
+        teks: "Ini meja isihan. Bukalah.",
+        bantu: `Di meja isihan, ${tekan}.`,
+        tekan: "tindakan",
+      }
+    : {
+        nombor: 2,
+        teks: "Parsel pertama anda di meja sana.",
+        bantu: `Masuk ke gudang, berdiri dalam bulatan hijau di meja isihan, kemudian ${tekan}.`,
+        sasaran: "meja",
+      };
 }
