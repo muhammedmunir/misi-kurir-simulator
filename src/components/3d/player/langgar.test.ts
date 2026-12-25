@@ -1,3 +1,4 @@
+import { useOnlineWorld } from "@/lib/online-world";
 import { createPlayer, useGameStateStore } from "@/store/gamestate";
 import { beforeEach, expect, it } from "vitest";
 import { langgar, lupaLanggar } from "./langgar";
@@ -24,4 +25,16 @@ it("satu kemalangan dikira sekali", () => {
   langgar("benda", 14);
   expect(reputasi()).toBe(47);
   expect(playerMutable.jatuh).toBeNull();
+});
+
+it("dalam bilik online penunggang jatuh tanpa kos wang, reputasi atau keadaan kenderaan", () => {
+  const { active } = useOnlineWorld.getState();
+  useOnlineWorld.setState({ active: true });
+  const sebelum = useGameStateStore.getState();
+  expect(langgar("orang", 80)).toBe("jatuh");
+  const selepas = useGameStateStore.getState();
+  useOnlineWorld.setState({ active });
+  expect(playerMutable.jatuh).not.toBeNull();
+  expect(selepas.player).toEqual(sebelum.player);
+  expect(selepas.vehicles).toEqual(sebelum.vehicles);
 });
