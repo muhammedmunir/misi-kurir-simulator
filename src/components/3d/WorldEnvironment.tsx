@@ -9,6 +9,7 @@ import { HosStesen } from "./HosStesen";
 import { OutdoorMotion } from "./OutdoorMotion";
 import { WorldEdges } from "./WorldEdges";
 import { RUPA_BAHARU } from "./rupa";
+import { tandaSalji } from "./salji";
 
 function lawnTexture() {
   const size = 256;
@@ -46,7 +47,7 @@ export function WorldEnvironment() {
       {!RUPA_BAHARU && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[500, 500]} />
-          <meshStandardMaterial map={lawn} color="#7f8b56" roughness={0.95} />
+          <meshStandardMaterial ref={tandaSalji} map={lawn} color="#7f8b56" roughness={0.95} />
         </mesh>
       )}
 

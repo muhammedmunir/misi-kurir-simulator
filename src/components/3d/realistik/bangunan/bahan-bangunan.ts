@@ -211,6 +211,7 @@ function buatBahan() {
     kasar: KASAR,
     normal: NORMAL,
     pancar: PANCAR,
+    salji: { tutup: "dalamB" },
   };
   const bahan = suntik(new THREE.MeshStandardMaterial({ envMapIntensity: 1 }), suntikan);
   const pudar = suntik(

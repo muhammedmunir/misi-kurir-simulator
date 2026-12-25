@@ -16,6 +16,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { onCameraOcclusion } from "./camera-occlusion";
 import { buildingLayout } from "./city-layout";
 import { destinationHouses } from "./kenney-building-model";
+import { tambahPelanggar } from "./player/colliders";
+import { tandaSalji } from "./salji";
 
 const zinc = "#aab4af";
 const steel = "#405451";
@@ -226,7 +228,21 @@ export function factoryGeometry(i: number) {
   return merged;
 }
 
+/** Dok, pondok pengawal, palang, tong dan palet yang dilukis di hadapan setiap kilang: [x, z, lebar, dalam] setempat. */
+const PERABOT = INDUSTRIAL_ZONES.flatMap(({ lot }) =>
+  [
+    [-0.6, -6.55, 8, 1.1],
+    [-8.82, -8, 2, 2],
+    [-10, -9.7, 5.5, 0.2],
+    [5.83, -7.22, 1.3, 0.7],
+    [8.6, -7.6, 1.7, 1.3],
+  ].flatMap(([x, z, w, d]) =>
+    lot ? [{ minX: lot.x + x - w / 2, maxX: lot.x + x + w / 2, minZ: lot.z + z - d / 2, maxZ: lot.z + z + d / 2 }] : [],
+  ),
+);
+
 export function Factories() {
+  useMemo(() => tambahPelanggar(PERABOT), []);
   const map = useMemo(lettering, []);
   const buildings = useMemo(
     () =>
@@ -284,6 +300,7 @@ export function Factories() {
           receiveShadow
         >
           <meshStandardMaterial
+            ref={tandaSalji}
             vertexColors
             map={map}
             roughness={0.67}

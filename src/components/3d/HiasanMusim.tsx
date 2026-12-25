@@ -133,10 +133,76 @@ function sabit() {
   };
 }
 
+/** Kalungan daun pain dengan bebola, reben merah dan lampu kecil yang melilit tiang. */
+function kalungan() {
+  const bahagian: THREE.BufferGeometry[] = [];
+  const cat = (g: THREE.BufferGeometry, warna: string) => {
+    const h = g.index ? g.toNonIndexed() : g;
+    const c = new THREE.Color(warna);
+    const p = h.attributes.position;
+    const w = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) c.toArray(w, i * 3);
+    h.setAttribute("color", new THREE.BufferAttribute(w, 3));
+    h.deleteAttribute("uv");
+    bahagian.push(h);
+  };
+  const [cx, cy, r] = [0.78, 3.55, 0.46];
+  // Ranting pendek yang bertindih memberi tepi berbulu, bukan gelang licin.
+  for (let i = 0; i < 84; i++) {
+    const a = (i / 84) * Math.PI * 2;
+    const g = new THREE.ConeGeometry(0.055, 0.34, 4);
+    g.rotateX(((i % 3) - 1) * 0.75);
+    g.rotateZ(a + (i % 2 ? 0.62 : -0.62));
+    g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r, ((i % 3) - 1) * 0.05);
+    cat(g, ["#1f4a26", "#2c6132", "#173a1f"][i % 3]);
+  }
+  const bebola = ["#c81e1e", "#e8b53a", "#d8dde2"];
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.2;
+    for (const s of [-1, 1])
+      cat(
+        new THREE.SphereGeometry(0.052, 8, 6).translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r, s * 0.11),
+        bebola[i % 3],
+      );
+  }
+  for (const s of [-1, 1]) {
+    cat(
+      new THREE.TorusGeometry(0.11, 0.032, 5, 12).scale(1.3, 0.8, 1.4).translate(cx + s * 0.14, cy - r, 0),
+      "#b51616",
+    );
+    cat(
+      new THREE.BoxGeometry(0.075, 0.36, 0.05).rotateZ(s * 0.35).translate(cx + s * 0.08, cy - r - 0.2, 0),
+      "#b51616",
+    );
+  }
+  // Dahan kecil yang memegang kalungan pada tiang.
+  cat(new THREE.BoxGeometry(cx - r, 0.05, 0.05).translate((cx - r) / 2, cy, 0), "#3a3f42");
+  const lampu = ["#ffd98a", "#ff5a4a", "#7dffa0", "#7ac4ff"];
+  for (let i = 0; i < 36; i++) {
+    const a = i * 0.87;
+    cat(
+      new THREE.SphereGeometry(0.034, 6, 5).translate(Math.cos(a) * 0.13, 0.9 + i * 0.075, Math.sin(a) * 0.13),
+      lampu[i % 4],
+    );
+  }
+  const g = mergeGeometries(bahagian);
+  for (const x of bahagian) x.dispose();
+  const bahan = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+  bahan.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <emissivemap_fragment>",
+      `#include <emissivemap_fragment>
+      totalEmissiveRadiance += vColor.rgb * step(0.98, max(vColor.r, max(vColor.g, vColor.b))) * 1.3;`,
+    );
+  };
+  return { g, bahan };
+}
+
 const BENTUK: Partial<Record<Musim, () => { g: THREE.BufferGeometry; bahan: THREE.MeshStandardMaterial }>> = {
   merdeka: bendera,
   raya: ketupat,
   ramadan: sabit,
+  krismas: kalungan,
 };
 
 export function HiasanMusim() {

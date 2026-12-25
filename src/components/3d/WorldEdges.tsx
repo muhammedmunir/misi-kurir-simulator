@@ -15,6 +15,7 @@ import { Factories } from "./Factories";
 import { furnishLot, neighbourhoods } from "./neighbourhood";
 import { ROAD_WIDTH, WORLD_RING } from "./road-tiles";
 import { RUPA_BAHARU } from "./rupa";
+import { tandaSalji } from "./salji";
 import { useStaticVisibility } from "./static-visibility";
 import { streetscape } from "./streetscape";
 
@@ -181,7 +182,7 @@ function TepiAsal() {
   return (
     <>
       <mesh geometry={terrain} userData={noShadow}>
-        <meshStandardMaterial vertexColors roughness={0.87} />
+        <meshStandardMaterial ref={tandaSalji} vertexColors roughness={0.87} />
       </mesh>
       <Factories />
       <Palms />

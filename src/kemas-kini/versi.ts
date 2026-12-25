@@ -12,8 +12,10 @@ export const SEJARAH: readonly Versi[] = [
     isi: [
       "Lumba Risalah: lima peti surat dengan basikal, laluan baharu setiap hari dan sama untuk semua pemain.",
       "Pelanggan yang selalu anda kunjungi mula menghantar mesej, meminta bantuan dan memberi hadiah.",
-      "Bandar berubah mengikut musim: Merdeka, Ramadan, Raya dan tengkujuh.",
+      "Musim Krismas: salji turun di seluruh bandar sehingga 1 Januari.",
+      "Bandar berubah mengikut musim: Merdeka, Ramadan, Raya, tengkujuh dan Krismas.",
       "Kenderaan berhenti di petak luar gudang; hanya kurier yang berjalan masuk.",
+      "Kereta, pam minyak dan pokok kini padat dan tidak boleh ditembusi.",
       "Sejarah kemas kini boleh dibaca di sini.",
     ],
   },

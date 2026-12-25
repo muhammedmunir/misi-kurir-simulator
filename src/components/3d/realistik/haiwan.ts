@@ -74,6 +74,7 @@ function rupa(jenis: keyof typeof WARNA) {
       bucuAtas: kepala,
       bucu: BUCU,
       seragam: { masaH: seragam.masa },
+      salji: false,
     },
   );
   const m = new THREE.InstancedMesh(g, bahan, HAD);

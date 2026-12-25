@@ -1,6 +1,6 @@
 import { assetUrl } from "@/lib/asset-url";
 import { useGameStateStore } from "@/store/gamestate";
-import { dayPhase, isRaining } from "@/world/daytime";
+import { dayPhase, hujanAir } from "@/world/daytime";
 import { industrialRoadTiles } from "@/world/industrial";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
@@ -10,6 +10,7 @@ import { fitMatrix, useMergedModels } from "./merged-model";
 import { daftarPramuat } from "./pramuat";
 import { type RoadTile, roadTiles } from "./road-tiles";
 import { RUPA_BAHARU, pelukisPerisian } from "./rupa";
+import { bersalji } from "./salji";
 import { useStaticVisibility } from "./static-visibility";
 import { streetscape } from "./streetscape";
 import { worldLamps } from "./world-lamps";
@@ -180,7 +181,7 @@ export function CityRoads() {
   const wetness = useRef(0);
   const lampFade = useRef(0);
   const lampsOn = useGameStateStore((s) => dayPhase(s.worldMinutes).lampsOn);
-  const wet = useGameStateStore((s) => isRaining(s.settings.rainMode, s.worldMinutes));
+  const wet = useGameStateStore((s) => hujanAir(s.settings.rainMode, s.worldMinutes));
   const surfaces = useMemo(
     () => [straight.material, cross.material, lamp.material].map((m) => (m as THREE.MeshStandardMaterial).clone()),
     [straight.material, cross.material, lamp.material],
@@ -217,6 +218,8 @@ export function CityRoads() {
   useLayoutEffect(() => {
     straightSurface.onBeforeCompile = paintRoad;
     crossSurface.onBeforeCompile = paintJunction;
+    bersalji(straightSurface);
+    bersalji(crossSurface);
     crossSurface.needsUpdate = true;
     straightSurface.aoMap = grain;
     straightSurface.needsUpdate = true;

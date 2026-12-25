@@ -1,6 +1,6 @@
 import { waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
 import { afterEach, describe, expect, it } from "vitest";
-import { isRaining } from "./daytime";
+import { hujanAir, isRaining } from "./daytime";
 import { mulaMusim, musimKini, musimPada, tipMusim } from "./musim";
 
 const pada = (t: string) => musimPada(new Date(`${t}T12:00:00`));
@@ -17,12 +17,15 @@ describe("musim", () => {
     expect(pada("2028-02-27")).toBe("raya");
     expect(pada("2027-08-31")).toBe("merdeka");
     expect(pada("2027-09-17")).toBeNull();
-    expect(pada("2026-12-25")).toBe("tengkujuh");
+    expect(pada("2026-12-17")).toBe("tengkujuh");
+    expect(pada("2026-12-25")).toBe("krismas");
+    expect(pada("2027-01-01")).toBe("krismas");
+    expect(pada("2027-01-02")).toBe("tengkujuh");
     expect(pada("2027-01-31")).toBe("tengkujuh");
   });
 
   it("pelayar automatik tidak bermusim, dan pautan boleh memilih satu musim", () => {
-    const disember = new Date("2026-12-25T12:00:00");
+    const disember = new Date("2026-12-10T12:00:00");
     mulaMusim("", true, disember);
     expect(musimKini()).toBeNull();
     mulaMusim("", false, disember);
@@ -41,6 +44,14 @@ describe("musim", () => {
     expect(isRaining("off", 15 * 60)).toBe(false);
     expect(tipMusim(true)?.jumlah).toBe(1);
     expect(tipMusim(false)).toBeNull();
+  });
+
+  it("Krismas menukar hujan menjadi salji, dan jalan tetap licin", () => {
+    mulaMusim("?musim=krismas", false);
+    expect(isRaining("auto", 16 * 60)).toBe(true);
+    expect(hujanAir("auto", 16 * 60)).toBe(false);
+    expect(hujanAir("on", 9 * 60)).toBe(false);
+    expect(tipMusim(false)).toEqual({ nama: "hadiah Krismas", jumlah: 2 });
   });
 
   it("Ramadan membuka pesanan makanan lebih awal", () => {

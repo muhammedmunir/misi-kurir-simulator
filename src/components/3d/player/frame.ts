@@ -1,6 +1,7 @@
 import { cubaTopi } from "@/bengkel/cuba-topi";
 import { isBulk } from "@/delivery/bulk";
 import { carryKind, inHand } from "@/delivery/carry";
+import { zoneById } from "@/lib/delivery-system";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 /**
@@ -246,6 +247,10 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     if (paused) clearSprintInput();
     const facing = facingOf(session.handover, handoverPreview);
     const langkah = s.footSpeed;
+    // Kurier yang rapat ke dinding berundur sedikit supaya penghuni ada ruang berdiri di hadapan pintu.
+    const pintu = facing && zoneById((session.handover ?? handoverPreview?.handover)?.zoneId ?? "")?.position.z;
+    if (typeof pintu === "number" && s.pos.z < pintu - 0.38)
+      s.pos.z += (pintu - 0.38 - s.pos.z) * (1 - Math.exp(-8 * dt));
     const { angle } = stepFoot(input.forward, input.right, input.sprint, held, paused, facing, dt, heavy);
 
     group.position.copy(s.pos);

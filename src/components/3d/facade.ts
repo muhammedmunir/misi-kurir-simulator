@@ -13,6 +13,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { bakeShade, grainNormals } from "./finishes";
 import { commercialBuildingSize, suburbanBuildingSize } from "./kenney-building-size";
 import type { MergedModel } from "./merged-model";
+import { bersalji } from "./salji";
 import { breeze, gust } from "./streetscape";
 
 const plaster = "#efe0c4";
@@ -327,7 +328,7 @@ export function facade(model: string): MergedModel {
   for (const part of parts) part.dispose();
   bakeShade(geometry);
   geometry.computeBoundingBox();
-  const material = new MeshStandardMaterial({ vertexColors: true, normalMap: grainNormals, roughness: 0.87 });
+  const material = bersalji(new MeshStandardMaterial({ vertexColors: true, normalMap: grainNormals, roughness: 0.87 }));
   material.onBeforeCompile = facadeShader;
   if (!geometry.boundingBox) throw new Error(model);
   // Hanya isipadu plaster legap, tanpa anjung atau cucur atap.

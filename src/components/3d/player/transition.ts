@@ -81,12 +81,17 @@ export function toggleMotor(): void {
       ? trafficCarSize(playerCarFit(useGameStateStore.getState().activeVehicleId).model)
       : { w: 0.51, d: 2 };
     // Kereta hanya mempunyai pintu pemandu di kanan. Pelana dinaiki dari belah yang paling dekat.
-    const belah = car || lateral < 0 ? -1 : 1;
-    const beside = resolveCircle(
+    let belah: 1 | -1 = car || lateral < 0 ? -1 : 1;
+    let beside = resolveCircle(
       car ? atDoor(carExitPosition(s.motor, activeBody())) : besideSaddle(belah),
       PLAYER_RADIUS,
       COLLIDERS,
     );
+    // Pintu pemandu rapat ke dinding: masuk dari kiri, seperti semasa keluar.
+    if (car && beside.hit) {
+      const kiri = resolveCircle(atDoor(carExitPositionLeft(s.motor, activeBody())), PLAYER_RADIUS, COLLIDERS);
+      if (!kiri.hit) [belah, beside] = [1, kiri];
+    }
     const side = new Vector3(beside.x, GROUND_Y, beside.z);
     const route = [start];
     // Jika pemain datang dari sebelah bertentangan atau dari hujung, kelilingi badan dahulu.
@@ -95,7 +100,7 @@ export function toggleMotor(): void {
       const end = Math.sign(along || 1) * (size.d / 2 + 0.38);
       const corner = (offset: number) =>
         new Vector3(x + cos * offset + sin * end, GROUND_Y, z - sin * offset + cos * end);
-      if (car && lateral > 0 && Math.abs(along) < Math.abs(end)) route.push(corner(width));
+      if (car && lateral * belah < 0 && Math.abs(along) < Math.abs(end)) route.push(corner(-belah * width));
       if (car || Math.abs(along) > size.d / 2) route.push(corner(belah * width));
     }
     route.push(side);

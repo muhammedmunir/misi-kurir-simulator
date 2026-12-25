@@ -1,5 +1,5 @@
 import type { GameSettings } from "@/types/game";
-import { musimCuaca } from "./musim";
+import { musimCuaca, musimKini } from "./musim";
 
 export const START_MINUTES = 8 * 60;
 export const MINUTES_PER_DAY = 24 * 60;
@@ -55,6 +55,10 @@ export function isRaining(mode: GameSettings["rainMode"], minutes: number): bool
   const [dari, hingga] = musimCuaca() === "tengkujuh" ? [15, 18] : [16, 17];
   return mode === "on" || (mode === "auto" && minutes >= dari * 60 && minutes < hingga * 60);
 }
+
+/** Air hujan yang dilihat dan didengar. Pada musim Krismas ia turun sebagai salji; jalan tetap licin seperti biasa. */
+export const hujanAir = (mode: GameSettings["rainMode"], minutes: number): boolean =>
+  musimKini() !== "krismas" && isRaining(mode, minutes);
 
 export function scooterLightingOn(mode: GameSettings["rainMode"], minutes: number): boolean {
   return dayPhase(minutes).lampsOn || isRaining(mode, minutes);

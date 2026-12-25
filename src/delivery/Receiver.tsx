@@ -112,7 +112,7 @@ function Resident({
     const approach = receive && !preview;
     const k = 1 - Math.exp(-dt * (approach ? 7 : 3));
     g.position.x += ((approach ? player.x : spot.x) - g.position.x) * k;
-    g.position.z += ((approach ? player.z - 1.12 : spot.z - (retreat ? 2.4 : 0)) - g.position.z) * k;
+    g.position.z += ((approach ? Math.max(spot.z, player.z - 1.12) : spot.z - (retreat ? 2.4 : 0)) - g.position.z) * k;
     g.rotation.y += ((retreat ? Math.PI : 0) - g.rotation.y) * k;
   });
   function pose(root: Object3D) {

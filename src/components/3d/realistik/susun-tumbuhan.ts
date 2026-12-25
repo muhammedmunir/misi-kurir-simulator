@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { cameraObstacles } from "../camera-collision";
 import { blockPlacements } from "../city-blocks";
 import { edgePlacements } from "../edge-placements";
+import type { Rect } from "../world-collision";
 import { worldLamps } from "../world-lamps";
 import { rawak } from "./bahan";
 import { PUSAT_BLOK } from "./jalan";
@@ -26,6 +27,17 @@ function jarakDinding() {
 }
 /** Jejari silara bagi setiap meter tinggi pokok. */
 const SILARA = { hujan: 0.62, angsana: 0.46, kelapa: 0.36 } as const;
+
+/** Batang pokok yang boleh dicapai pemain. Hutan dan ladang berada di luar sempadan dunia. */
+export const batangPokok = ({ hujan, angsana, kelapa }: Pick<Susunan, "hujan" | "angsana" | "kelapa">): Rect[] =>
+  [hujan, angsana, kelapa].flatMap((senarai, i) =>
+    senarai
+      .filter(({ x, z }) => (Math.abs(x) < TEPI_BANDAR && Math.abs(z) < TEPI_BANDAR) || isIndustrialPosition({ x, z }))
+      .map(({ x, z }) => {
+        const r = i === 0 ? 0.3 : 0.2;
+        return { minX: x - r, maxX: x + r, minZ: z - r, maxZ: z + r };
+      }),
+  );
 
 export function susunTumbuhan(peta: Uint8Array): Susunan {
   const r = rawak(4711);

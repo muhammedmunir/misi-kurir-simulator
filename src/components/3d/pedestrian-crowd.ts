@@ -34,6 +34,20 @@ function badanPemain() {
   return { ...badan, heading: motor.heading };
 }
 
+/** Badan kenderaan yang diparkir sebagai deretan bulatan, supaya pejalan kaki mengelilingi hujungnya juga. */
+export function bulatanBadan({ x, z, heading }: { x: number; z: number; heading: number }) {
+  const kind = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
+  if (kind !== "kereta" && kind !== "van" && kind !== "lori") return [{ x, z, r: 1 }];
+  const { length, width } = carBody(kind);
+  const r = width / 2;
+  const hujung = length / 2 - r;
+  const bil = Math.ceil(hujung / r) + 1;
+  return Array.from({ length: bil }, (_, i) => {
+    const d = -hujung + (2 * hujung * i) / (bil - 1);
+    return { x: x + Math.sin(heading) * d, z: z + Math.cos(heading) * d, r };
+  });
+}
+
 /** Kenderaan yang melanggar orang hilang sebahagian lajunya; akibat lain dikira oleh `langgar`. */
 function laporLanggar(p: Pedestrian) {
   if (!p.jatuh || p.jatuh.t > 0) return;
@@ -76,7 +90,7 @@ function createCrowd() {
     const target = handover ? 0 : count;
     const avoid = zone ? { x: zone.position.x, z: zone.position.z, r: AVOID_RADIUS } : null;
     const world = getWorldState();
-    const parked = world.onFoot ? [{ x: world.motor.x, z: world.motor.z, r: 1 }] : undefined;
+    const parked = world.onFoot ? bulatanBadan(world.motor) : undefined;
 
     const next = stepPedestrians(list, dt, {
       player: { x: position.x, z: position.z, vx, vz, onFoot: playerState.isOnFoot(), badan: badanPemain() },

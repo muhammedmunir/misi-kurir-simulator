@@ -8,12 +8,17 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 - Lumba Risalah: naik basikal, lalu di lima peti surat dalam susunan pilihan anda, kemudian balik ke gudang secepat mungkin. Laluannya sama untuk semua pemain dan bertukar setiap tengah malam. Ahli papan pendahulu bersaing pada papan masa hari itu; pemain lain menyimpan masa pada peranti sendiri. Jam permainan berhenti sepanjang lumba.
 - Cerita pelanggan: selepas tiga kunjungan ke alamat yang sama, penghuninya menghantar mesej. Kemudian mereka meminta anda membawa barang kepada jiran, dan akhirnya memberi hadiah. Sembilan penghuni, tiga bab setiap seorang.
+- Musim Krismas, 18 Disember hingga 1 Januari: salji turun di seluruh bandar, bumbung, pokok dan halaman memutih, dan kalungan berlampu dipasang di tiang jalan. Hujan petang menjadi salji lebat dengan jalan yang tetap licin. Setiap pelanggan memberi hadiah RM2.
 - Musim mengikut tarikh sebenar. Bulan Kemerdekaan: Jalur Gemilang di tiang lampu. Ramadan: bulan dan bintang bercahaya, gerai membuka pesanan dari 4 petang. Syawal: ketupat, dan duit raya RM2 daripada setiap pelanggan. November hingga Januari: hujan petang dari 3 hingga 6, dengan tip RM1 ketika hujan.
 - "Yang baharu" di menu: sejarah kemas kini untuk pemain, dengan tanda versi selagi belum dibaca.
 
 ### Dibaiki
 
 - Kenderaan tidak lagi boleh dibawa masuk ke dalam gudang. Empat tiang besi di pintu menahan basikal hingga lori, manakala kurier dan pekerja lalu di celahnya. Semasa memandu, papan arah menunjuk ke petak letak dan bukan ke meja isihan. Kenderaan yang tersimpan di dalam gudang dipindahkan ke petaknya.
+- Kurier tidak lagi menembusi kereta di jalan, atau kereta, van dan lori miliknya yang diparkir. Orang awam mengelilingi seluruh panjang lori, bukan bahagian tengahnya sahaja.
+- Pam minyak, pengecas, tiang kanopi, batang pokok, palet gudang dan perabot halaman kilang kini padat.
+- Penerima tidak lagi berdiri di dalam dinding rumahnya apabila kurier rapat ke pintu.
+- Kereta yang diparkir rapat ke dinding dinaiki dari pintu kiri, bukan menembusi dinding.
 
 ## [0.20.0] — 2026-12-25
 

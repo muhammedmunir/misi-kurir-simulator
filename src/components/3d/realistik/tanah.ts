@@ -127,6 +127,7 @@ export function buatTanah(): THREE.Group {
   const air = new THREE.Mesh(
     new THREE.PlaneGeometry(SUNGAI.separuh * 2 + 22, 1300).rotateX(-Math.PI / 2).translate(SUNGAI.x, -0.42, 0),
     suntik(new THREE.MeshStandardMaterial({ color: "#26352c", roughness: 0.08, metalness: 0 }), {
+      salji: false,
       warna: "diffuseColor.rgb *= mix(0.7, 1.3, fbm(vW.xz * 0.12));",
       normal: `{ vec2 r = vec2(fbm(vW.xz * vec2(1.4, 0.6) + vec2(0.0, masa * 0.5)) - 0.5, fbm(vW.zx * vec2(0.7, 1.5) + masa * 0.32) - 0.5);
         normal = normalize((viewMatrix * vec4(normalize(vec3(r.x * 0.32, 1.0, r.y * 0.32)), 0.0)).xyz); }`,

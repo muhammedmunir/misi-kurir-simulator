@@ -172,6 +172,7 @@ export class Rumput {
           diffuseColor.rgb = mix(pangkal, hujung, pow(vUv.x, 0.8)) * mix(1.0, 0.72, hujan);`,
         // Helai nipis: normal menghala ke atas supaya bahagian belakang tidak menjadi hitam.
         normal: "normal = normalize((viewMatrix * vec4(normalize(vNW + vec3(0.0, 1.2, 0.0)), 0.0)).xyz);",
+        salji: { arah: "(0.3 + 0.7 * vUv.x)" },
         pancar: `${tembus("vec3(0.95, 1.25, 0.3)", "vUv.x * 0.8")} ${PANCAR_LAMPU}`,
       });
     const tambah = (
