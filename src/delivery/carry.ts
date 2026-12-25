@@ -58,7 +58,7 @@ export function takeableFromMotor(s: DeliverySession, motor: { x: number; z: num
   let bestD = TAKE_RADIUS;
   for (const p of s.cargo) {
     if (p.status !== "out_for_delivery" || isPallet(p) || held.has(p.id)) continue;
-    if (!menerima(s.targets[p.id], minit)) continue;
+    if (!p.makanan && !menerima(s.targets[p.id], minit)) continue;
     if (bulkHeld || (isBulk(p) && inHand(s).length > 0)) continue;
     const zone = zoneById(s.targets[p.id]);
     if (!zone) continue;

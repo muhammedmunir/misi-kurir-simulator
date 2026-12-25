@@ -38,6 +38,7 @@ function deliverPacket(
   // Pelan 042: kotak pukal berganjar RM18–45; satu roll rng, julat sama seperti parsel biasa.
   const baseReward =
     authoritative?.reward ??
+    packet.makanan ??
     (isBulk(packet)
       ? BULK_REWARD_MIN + deps.rng() * (BULK_REWARD_MAX - BULK_REWARD_MIN)
       : rollDeliveryReward(deps.rng));

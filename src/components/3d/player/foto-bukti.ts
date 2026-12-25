@@ -28,14 +28,15 @@ function rakam(kanvas: HTMLCanvasElement) {
     buang();
     if (!useFoto.getState().membidik) return;
     const salinan = document.createElement("canvas");
-    salinan.width = 480;
-    salinan.height = 360;
+    salinan.width = 960;
+    salinan.height = 720;
     const h = Math.min(kanvas.height, kanvas.width * 0.75);
     const w = h / 0.75;
     salinan
       .getContext("2d")
       ?.drawImage(kanvas, (kanvas.width - w) / 2, (kanvas.height - h) / 2, w, h, 0, 0, salinan.width, salinan.height);
-    useFoto.setState({ membidik: false, gambar: salinan.toDataURL("image/jpeg", 0.82) });
+    const gambar = salinan.toDataURL("image/jpeg", 0.82);
+    useFoto.setState({ membidik: false, gambar, terakhir: gambar });
     const bunyi = worldAudio();
     bunyi?.rustle(3200, 0.12, 0.05);
     bunyi?.rustle(1900, 0.14, 0.09);

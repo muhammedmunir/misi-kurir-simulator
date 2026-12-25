@@ -150,6 +150,10 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
       if (out.length) this.dispatch(out);
       return;
     }
+    if (msg.t === "isyarat") {
+      if (!room.hasSocket(socket)) return this.reject(ws, "mesej");
+      return this.dispatch(room.isyarat(socket, msg.k, now));
+    }
     if (msg.t === "act" || msg.t === "kekal") {
       if (msg.t === "kekal" && msg.a === "kod" && !this.kod.hit(room.playerOf(socket) ?? socket, now)) return;
       const result = await urusAct(room, this.stor, socket, msg, now, this.catat);

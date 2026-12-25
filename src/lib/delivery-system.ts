@@ -153,14 +153,18 @@ export function deliverableAt(s: DeliverySession, zone: DeliveryZone): Packet | 
 export function nextPending(s: DeliverySession, minit?: number): Packet | null {
   const menunggu = pendingCargo(s);
   return (
-    menunggu.find((p) => s.carry?.includes(p.id)) ?? menunggu.find((p) => menerima(s.targets[p.id], minit, 0)) ?? null
+    menunggu.find((p) => s.carry?.includes(p.id)) ??
+    menunggu.find((p) => p.makanan || menerima(s.targets[p.id], minit, 0)) ??
+    null
   );
 }
 
 /** Ada alamat yang sudah tutup: kembali ke gudang didahulukan daripada muatan kilang. Parsel di tangan disiapkan dahulu. */
 export function perluPulang(s: DeliverySession, minit?: number): boolean {
   return (
-    s.phase === "delivering" && !s.carry?.length && pendingCargo(s).some((p) => !menerima(s.targets[p.id], minit, 0))
+    s.phase === "delivering" &&
+    !s.carry?.length &&
+    pendingCargo(s).some((p) => !p.makanan && !menerima(s.targets[p.id], minit, 0))
   );
 }
 

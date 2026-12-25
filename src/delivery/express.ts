@@ -3,13 +3,15 @@ import type { DeliverySession } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 
 export const EXPRESS_WINDOW_MS = 240_000;
+/** Makanan sejuk lebih cepat daripada parsel. */
+export const MASA_MAKANAN_MS = 180_000;
 export const EXPRESS_MIN_REPUTATION = 20;
 export const EXPRESS_MULTIPLIER = 1.5;
 
 export function expressDeadline(packet: Packet): number | null {
   if (packet.priority !== "express") return null;
   const start = packet.history.find((entry) => entry.status === "out_for_delivery");
-  return start ? start.timestamp + EXPRESS_WINDOW_MS : null;
+  return start ? start.timestamp + (packet.makanan ? MASA_MAKANAN_MS : EXPRESS_WINDOW_MS) : null;
 }
 
 export function expressOutcome(packet: Packet, deliveredAt: number): "tepat" | "lewat" | null {

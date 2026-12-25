@@ -633,6 +633,73 @@ button svg {
   flex: 0 0 auto;
 }
 
+.kongsi-hasil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.pesanan {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+.pesanan + .pesanan {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-surface-elevated);
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  /* Dua kolum: butang kedua-dua bahagian berada pada garis yang sama. */
+  .wh-tempat:has(> .pesanan + .pesanan) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wh-tempat > .pesanan {
+    align-self: stretch;
+    grid-template-rows: auto 1fr;
+    align-content: stretch;
+  }
+  .wh-tempat > .pesanan + .pesanan {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .wh-tempat > .pesanan:only-of-type {
+    grid-column: 1 / -1;
+  }
+}
+.pesanan h3,
+.pasukan h3 {
+  font-size: 1.0625rem;
+}
+
+.pasukan {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+}
+.pasukan__pilih {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.pasukan__pilih select {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid currentcolor;
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
 .wh-workshop > .wh-panel__note {
   margin-block: 4px 10px;
 }

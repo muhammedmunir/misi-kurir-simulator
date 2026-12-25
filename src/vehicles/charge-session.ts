@@ -1,3 +1,4 @@
+import { keSen } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { create } from "zustand";
@@ -18,7 +19,12 @@ export function stopCharging(close = false) {
   const { spent, station } = useCharging.getState();
   useCharging.setState({ charging: false, spent: false, ...(close && { station: null, ditolak: station }) });
   // Satu titik simpan selepas sesi, bukan satu tulisan IndexedDB setiap bingkai.
-  if (spent) useGameStateStore.setState((s) => ({ vehicleSaveRevision: s.vehicleSaveRevision + 1 }));
+  // Cas menolak pecahan sen setiap bingkai; baki dibundarkan sebaik sesi tamat.
+  if (spent)
+    useGameStateStore.setState((s) => ({
+      vehicleSaveRevision: s.vehicleSaveRevision + 1,
+      player: s.player && { ...s.player, money: keSen(s.player.money) },
+    }));
 }
 
 export function advanceCharging(delta: number) {

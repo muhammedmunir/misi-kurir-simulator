@@ -5,6 +5,7 @@ import { resolveInitialCharacterSet } from "./components/3d/character-style";
 import { bacaPeranti } from "./components/3d/rupa";
 import { tutupPembuka } from "./components/pembuka";
 import { denganCubaSemula } from "./lib/cuba-semula";
+import { sediakanLuarTalian } from "./lib/luar-talian";
 import "./index.css";
 
 window.fetch = denganCubaSemula(window.fetch.bind(window), window.location.href);
@@ -47,7 +48,7 @@ void resolveInitialCharacterSet().then(() => {
       </SkrinRalat>
     </StrictMode>,
   );
-  void tutupPembuka();
+  void sediakanLuarTalian(tutupPembuka());
 });
 
 if (import.meta.env.DEV) {

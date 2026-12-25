@@ -1,4 +1,6 @@
 import { BengkelPanel } from "@/bengkel/BengkelPanel";
+import { MASA_MAKANAN_MS } from "@/delivery/express";
+import { WAKTU_PESANAN, kenderaanPesanan, pesananDi, waktuPesanan } from "@/delivery/makanan";
 import { pendingCargo } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
@@ -6,6 +8,7 @@ import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
 import { START_MINUTES } from "@/world/daytime";
 import { syif } from "@/world/waktu-kerja";
 import { Rangka } from "./Rangka";
@@ -24,6 +27,7 @@ export function PanelTempat() {
 function Rumah() {
   const malam = useGameStateStore((s) => syif(s.worldMinutes) === "malam");
   const baki = useDeliveryStore((s) => pendingCargo(s.session).length);
+  const makanan = useDeliveryStore((s) => pendingCargo(s.session).some((p) => p.makanan));
   return (
     <Rangka tajuk="Bilik sewa anda" anak="Flat Sri Mawar">
       <p>
@@ -31,13 +35,14 @@ function Rumah() {
           ? "Tidur di sini untuk memulakan hari kerja yang baharu."
           : "Anda boleh tidur di sini selepas kerja tamat pukul 9 malam."}
       </p>
-      {malam && baki > 0 && (
+      {makanan && <p className="wh-panel__note">Hantar pesanan makanan dahulu.</p>}
+      {malam && baki > 0 && !makanan && (
         <p className="wh-panel__note">{baki} muatan kilang dalam kenderaan anda masih boleh dihantar esok.</p>
       )}
       <button
         type="button"
         className="wh-btn wh-btn--primary wh-btn--wide"
-        disabled={!malam}
+        disabled={!malam || makanan}
         onClick={() => {
           useGameStateStore.getState().tidurKePagi();
           useTempat.setState({ buka: null, tuju: null });
@@ -51,6 +56,42 @@ function Rumah() {
   );
 }
 
+const useBolehPesanan = () =>
+  useGameStateStore((s) => waktuPesanan(s.worldMinutes) && kenderaanPesanan(modelOf(s.activeVehicleId)?.kind));
+
+function PesananMakanan({ tempat }: { tempat: Tempat }) {
+  const buka = useGameStateStore((s) => waktuPesanan(s.worldMinutes));
+  const jenis = useGameStateStore((s) => modelOf(s.activeVehicleId)?.kind);
+  const nombor = useGameStateStore((s) => s.player?.totalDeliveries ?? 0);
+  const lapang = useDeliveryStore((s) => s.session.phase === "idle");
+  const pesanan = pesananDi(tempat.position, nombor);
+  const halangan = !buka
+    ? `Pesanan dibuka ${WAKTU_PESANAN}.`
+    : !kenderaanPesanan(jenis)
+      ? "Pesanan makanan untuk basikal dan motor sahaja."
+      : !lapang
+        ? "Selesaikan parsel gudang dahulu."
+        : null;
+  return (
+    <section className="pesanan">
+      <h3>Hantar makanan</h3>
+      <p>
+        {halangan ??
+          `${pesanan.zon.name}, ${Math.round(pesanan.jarak / 10) * 10} m. Upah ${formatRinggit(pesanan.upah)}, tambah 50% jika sampai dalam ${MASA_MAKANAN_MS / 60_000} minit.`}
+      </p>
+      {!halangan && (
+        <button
+          type="button"
+          className="wh-btn wh-btn--primary wh-btn--wide"
+          onClick={() => useDeliveryStore.getState().ambilMakanan(pesanan, tempat.nama, Date.now())}
+        >
+          Ambil pesanan
+        </button>
+      )}
+    </section>
+  );
+}
+
 function Gerai({ tempat }: { tempat: Tempat }) {
   const online = useOnlineWorld((s) => s.active);
   const money = useGameStateStore((s) => s.player?.money ?? 0);
@@ -59,20 +100,25 @@ function Gerai({ tempat }: { tempat: Tempat }) {
     ({ career, worldMinutes }) => (career.kenyang ?? -1) >= career.day + (worldMinutes >= START_MINUTES ? 1 : 0),
   );
   const harga = online ? 0 : HARGA_MAKAN;
+  const adaPesanan = useBolehPesanan() && !online;
   return (
     <Rangka tajuk={tempat.nama} anak={online ? "Percuma dalam main bersama" : `Baki ${formatRinggit(money)}`}>
-      <p>Roti canai dan teh tarik. Tenaga lari anda susut 40% lebih perlahan hingga hujung hari kerja berikutnya.</p>
-      <output className="wh-panel__msg" data-empty={!sudah}>
-        {sudah && "Anda kenyang. Tenaga lebih tahan esok."}
-      </output>
-      <button
-        type="button"
-        className="wh-btn wh-btn--primary wh-btn--wide"
-        disabled={sudah || money < harga}
-        onClick={() => useGameStateStore.getState().makan(harga)}
-      >
-        {online ? "Makan" : `Makan · ${formatRinggit(harga)}`}
-      </button>
+      {!online && <PesananMakanan tempat={tempat} />}
+      <section className="pesanan">
+        <h3>Makan di sini</h3>
+        <p>Roti canai dan teh tarik. Tenaga lari anda susut 40% lebih perlahan hingga hujung hari kerja berikutnya.</p>
+        <output className="wh-panel__msg" data-empty={!sudah}>
+          {sudah && "Anda kenyang. Tenaga lebih tahan esok."}
+        </output>
+        <button
+          type="button"
+          className={`wh-btn wh-btn--wide ${adaPesanan ? "" : "wh-btn--primary"}`}
+          disabled={sudah || money < harga}
+          onClick={() => useGameStateStore.getState().makan(harga)}
+        >
+          {online ? "Makan" : `Makan · ${formatRinggit(harga)}`}
+        </button>
+      </section>
     </Rangka>
   );
 }

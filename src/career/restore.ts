@@ -4,6 +4,7 @@ import { sahHadir } from "./hadir";
 import { sahLangganan } from "./langganan";
 import { type Career, type Mission, badges, careerForMinutes } from "./missions";
 import { sahPanggilan } from "./panggilan";
+import { sahPasukan } from "./pasukan";
 function count(n: unknown) {
   return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : 0;
 }
@@ -25,6 +26,7 @@ export function restoreCareer(saved: Career | undefined, minutes: number, succes
   const expressTotal = count(saved?.expressTotal);
   const hadir = sahHadir(saved?.hadir);
   const panggilan = sahPanggilan(saved?.panggilan);
+  const pasukan = sahPasukan(saved?.pasukan);
   return {
     ...base,
     missions: saved?.missions ?? base.missions,
@@ -42,6 +44,7 @@ export function restoreCareer(saved: Career | undefined, minutes: number, succes
     ...(typeof saved?.kenyang === "number" && { kenyang: count(saved.kenyang) }),
     ...(hadir && { hadir }),
     ...(panggilan && { panggilan }),
+    ...(pasukan && { pasukan }),
     ...(saved?.langganan && { langganan: sahLangganan(saved.langganan) }),
     late: count(saved?.late),
     damaged: saved?.damaged === true,

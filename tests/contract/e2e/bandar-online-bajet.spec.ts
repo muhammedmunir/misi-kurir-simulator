@@ -39,13 +39,17 @@ test("7 pemain lain: ≤ 3 penuh + penanda, nama 3 terdekat, bajet draw call, ti
   await expect(bar).toBeVisible();
   await expect(bar.getByRole("button", { name: "Keluar ke lobi" })).toBeVisible();
 
-  await expect.poll(async () => (await world(page)).remotes.length, { timeout: 10_000 }).toBe(7);
-  const w = await world(page);
-  expect(w.active).toBe(true);
-  const byName = new Map(w.remotes.map((r) => [r.name, r]));
-  for (const n of [1, 2, 3]) expect(byName.get(`Demo ${n}`), `Demo ${n}`).toMatchObject({ lod: "penuh", label: true });
-  for (const n of [4, 5, 6, 7])
-    expect(byName.get(`Demo ${n}`), `Demo ${n}`).toMatchObject({ lod: "penanda", label: false });
+  // Satu bacaan disemak sekali gus: halaman yang tersekat 4 s di bawah beban meluputkan pemain sehingga snap seterusnya.
+  await expect(async () => {
+    const w = await world(page);
+    expect(w.remotes).toHaveLength(7);
+    expect(w.active).toBe(true);
+    const byName = new Map(w.remotes.map((r) => [r.name, r]));
+    for (const n of [1, 2, 3])
+      expect(byName.get(`Demo ${n}`), `Demo ${n}`).toMatchObject({ lod: "penuh", label: true });
+    for (const n of [4, 5, 6, 7])
+      expect(byName.get(`Demo ${n}`), `Demo ${n}`).toMatchObject({ lod: "penanda", label: false });
+  }).toPass({ timeout: 15_000 });
 
   // Sebelum skrin pembuka hilang, kamera belum berada di belakang pemain, jadi nama belum mempunyai tempat pada skrin.
   await expect(page.locator('html[data-dunia="siap"]')).toBeAttached({ timeout: 30_000 });

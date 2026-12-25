@@ -3,7 +3,15 @@ import { audioPreferences } from "@/audio/preferences";
 import type { GameSettings } from "@/types/game";
 
 const KUNCI = "mks.paparan.v1";
-const MEDAN = ["graphicsPreset", "bloom", "fontScale", "colorblindMode", "highContrast", "reducedMotion"] as const;
+const MEDAN = [
+  "graphicsPreset",
+  "bloom",
+  "getaran",
+  "fontScale",
+  "colorblindMode",
+  "highContrast",
+  "reducedMotion",
+] as const;
 type Paparan = Pick<GameSettings, (typeof MEDAN)[number]>;
 
 export function bacaPaparan(): Partial<Paparan> {
@@ -12,7 +20,7 @@ export function bacaPaparan(): Partial<Paparan> {
     const out: Partial<Paparan> = {};
     if (["low", "medium", "high"].includes(v.graphicsPreset)) out.graphicsPreset = v.graphicsPreset;
     if ([1, 1.25, 1.5].includes(v.fontScale)) out.fontScale = v.fontScale;
-    for (const k of ["bloom", "colorblindMode", "highContrast", "reducedMotion"] as const)
+    for (const k of ["bloom", "getaran", "colorblindMode", "highContrast", "reducedMotion"] as const)
       if (typeof v[k] === "boolean") out[k] = v[k];
     return out;
   } catch {

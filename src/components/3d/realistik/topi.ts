@@ -201,3 +201,10 @@ export function buatTopi(jenis: JenisTopi, gaya: string = KOD_ASAL): THREE.Objec
   topi.name = "topi";
   return topi;
 }
+
+/** Semua jenis topi pemain, supaya shadernya disusun di belakang skrin muat dan bukan ketika kali pertama naik kenderaan. */
+export function contohTopi(gaya: string): THREE.Object3D {
+  const kumpulan = new THREE.Group();
+  for (const jenis of ["basikal", "terbuka", "penuh"] as const) kumpulan.add(buatTopi(jenis, gaya));
+  return kumpulan;
+}

@@ -1,5 +1,7 @@
 import { isMissionComplete } from "@/career/missions";
+import { grades, rank } from "@/career/ranks";
 import { playerState } from "@/components/3d/player/world-state";
+import { kenderaanPesanan } from "@/delivery/makanan";
 import { DENDA_LEWAT, DENDA_SEHARI } from "@/delivery/tamat-hari";
 import { isMapOpen, setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
@@ -12,6 +14,7 @@ import { type Syif, TUTUP, type TahapPulang, kenderaanMalam, syif } from "@/worl
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Cop } from "./KodBar";
+import { KongsiHasil } from "./KongsiHasil";
 
 const useSyif = () => useGameStateStore((s) => syif(s.worldMinutes));
 const TEKS_PULANG: Record<TahapPulang, string> = {
@@ -122,7 +125,10 @@ function Ringkasan() {
   const hariBertukar = useGameStateStore((s) => s.worldMinutes < TUTUP);
   const malam = useSyif() === "malam";
   const bekerja = useGameStateStore((s) => kenderaanMalam(modelOf(s.activeVehicleId)?.kind)) && malam;
+  const makanan = useGameStateStore((s) => kenderaanPesanan(modelOf(s.activeVehicleId)?.kind));
   const r = useTamat((s) => s.ringkasan);
+  const nama = useGameStateStore((s) => s.player?.name ?? "Kurier");
+  const pangkat = useGameStateStore((s) => grades[rank(s.player)].name);
   const utama = useRef<HTMLButtonElement>(null);
   // Dipasang bersama dialog: Escape yang ditekan sebaik ia muncul tidak boleh hilang.
   useLayoutEffect(() => {
@@ -141,6 +147,7 @@ function Ringkasan() {
     useTamat.setState({ ringkasan: null });
   };
   const semalam = hariBertukar ? career.semalam : undefined;
+  const parsel = (career.today ?? 0) + (semalam?.today ?? 0);
   return (
     <dialog
       open
@@ -156,10 +163,21 @@ function Ringkasan() {
         <strong>{formatRinggit((career.earned ?? 0) + (semalam?.earned ?? 0))}</strong>
         <Cop>Hari {career.day + (semalam ? 0 : 1)}</Cop>
       </p>
+      {parsel > 0 && (
+        <KongsiHasil
+          hasil={{
+            nama,
+            hari: career.day + (semalam ? 0 : 1),
+            pendapatan: (career.earned ?? 0) + (semalam?.earned ?? 0),
+            parsel,
+            pangkat,
+          }}
+        />
+      )}
       <dl className="wh-summary__grid">
         <div className="wh-summary__row">
           <dt>Parsel dihantar</dt>
-          <dd>{(career.today ?? 0) + (semalam?.today ?? 0)}</dd>
+          <dd>{parsel}</dd>
         </div>
         {!semalam && (
           <div className="wh-summary__row">
@@ -187,6 +205,18 @@ function Ringkasan() {
             <dd>−{r.denda}</dd>
           </div>
         )}
+        {r.pasukan?.map((k) => (
+          <div className="wh-summary__row" key={k.id}>
+            <dt>
+              {k.nama}
+              {k.nota && <small> {k.nota}</small>}
+            </dt>
+            <dd>
+              {k.untung < 0 ? "−" : "+"}
+              {formatRinggit(Math.abs(k.untung))}
+            </dd>
+          </div>
+        ))}
       </dl>
       {r.amaran && (
         <p className="wh-panel__note">
@@ -200,6 +230,11 @@ function Ringkasan() {
       {bekerja && (
         <p className="wh-panel__note">
           Kilang dan stor masih menerima. Ambil muatan di gudang untuk kerja malam dengan bayaran +50%.
+        </p>
+      )}
+      {makanan && (
+        <p className="wh-panel__note">
+          Gerai mencari penghantar makanan hingga 1 pagi. Basikal atau motor anda sesuai.
         </p>
       )}
       <div className="wh-pilihan">

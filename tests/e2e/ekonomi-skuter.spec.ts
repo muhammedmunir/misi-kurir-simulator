@@ -172,7 +172,7 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   await stopCharge.click();
   const afterCharge = await state();
   expect(afterCharge?.scooter?.fuel).toBeLessThan(initial.scooter?.fuel ?? 0);
-  expect(afterCharge?.money).toBeCloseTo(initial.money! - (afterCharge!.scooter!.fuel - beforeCharge), 5);
+  expect(afterCharge?.money).toBeCloseTo(initial.money! - (afterCharge!.scooter!.fuel - beforeCharge), 2);
 
   await page.evaluate(() => window.__mks?.prepareWorkshopCargo());
   await panel.getByRole("button", { name: "Isihan", exact: true }).click();

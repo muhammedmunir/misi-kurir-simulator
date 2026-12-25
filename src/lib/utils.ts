@@ -27,6 +27,9 @@ export function nanoid(): string {
 /**
  * Format Malaysian Ringgit currency.
  */
+/** Wang disimpan tepat ke sen, supaya baki yang dipaparkan sama dengan baki yang dibandingkan dengan harga. */
+export const keSen = (amount: number): number => Math.round(amount * 100) / 100;
+
 export function formatRinggit(amount: number): string {
   return new Intl.NumberFormat("ms-MY", {
     style: "currency",

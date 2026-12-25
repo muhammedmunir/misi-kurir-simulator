@@ -8,9 +8,10 @@ import { codChange, collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
 import { expressOutcome } from "@/delivery/express";
 import { completeHandover, failHandover, takeProof as takeProofPure } from "@/delivery/handover";
+import { type Pesanan, ambilPesanan, kenderaanPesanan, waktuPesanan } from "@/delivery/makanan";
 import { REPUTASI_PECAH } from "@/delivery/mudah-pecah";
 import { palletBatchFor } from "@/delivery/pallet";
-import { simpanUntukEsok } from "@/delivery/tamat-hari";
+import { simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import { visitPackets } from "@/delivery/visit";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
 import {
@@ -106,12 +107,34 @@ function deliveryCredit(before: DeliverySession, after: DeliverySession, now: nu
   return { delta, goals };
 }
 
+/** Serah terima yang dibatalkan: pelanggan yang sama menjawab sama apabila pintu diketuk semula. */
+interface Tergendala {
+  manifest: string | undefined;
+  handover: DeliveryHandover;
+  /** Parsel dalam lawatan itu; bukti dan COD hanya kekal jika lawatan tidak berubah. */
+  parsel: string;
+}
+
+const senaraiLawatan = (s: DeliverySession) =>
+  visitPackets(s)
+    .map((p) => p.id)
+    .join();
+
+function sambungLawatan(s: DeliverySession, lama: Tergendala | undefined): DeliverySession {
+  const h = s.handover;
+  if (!h || !lama || lama.manifest !== s.manifest?.id || lama.handover.zoneId !== h.zoneId) return s;
+  if (lama.parsel === senaraiLawatan(s)) return { ...s, handover: lama.handover };
+  const { mood, neighbourAvailable } = lama.handover;
+  return { ...s, handover: { ...h, mood, neighbourAvailable } };
+}
+
 interface DeliveryStore {
   session: DeliverySession;
   zones: DeliveryZone[];
   /** Injected so tests can make ids/randomness deterministic. */
   deps: Deps;
   nextCustomer: CustomerMood | undefined;
+  tergendala?: Tergendala;
   handoverPreview?: { handover: DeliveryHandover; zone: DeliveryZone; packet: Packet };
 
   tick: (now: number) => void;
@@ -129,6 +152,8 @@ interface DeliveryStore {
   scan: (packetId: string, now: number) => void;
   load: (packetId: string, now: number) => void;
   dispatch: (now: number) => void;
+  /** Ambil pesanan makanan di gerai; `false` jika syaratnya tidak dipenuhi. */
+  ambilMakanan: (pesanan: Pesanan, gerai: string, now: number) => boolean;
   closePanel: () => void;
 
   /** Show a short message in the HUD / panel. */
@@ -225,14 +250,15 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     interact: (now, ctx) => {
       const s = get().session;
       if (!s.nearbyZone) return { result: null };
-      const { deps, nextCustomer } = get();
+      const { deps, nextCustomer, tergendala } = get();
       const online = useOnlineWorld.getState().active;
       const { worldMinutes: minit, vehicles, activeVehicleId } = useGameStateStore.getState();
       const activeModel = modelBermuatan(activeVehicleOf(vehicles, activeVehicleId)) ?? modelOf(activeVehicleId);
       const gudang = tahapGudang(useGameStateStore.getState().player);
       const pemanggil =
         !nextCustomer &&
-        panggilanAktif(useGameStateStore.getState().career.panggilan, s, minit)?.zoneId === s.nearbyZone.id;
+        (panggilanAktif(useGameStateStore.getState().career.panggilan, s, minit)?.zoneId === s.nearbyZone.id ||
+          s.cargo.some((p) => p.makanan && s.carry?.includes(p.id)));
       const { result, session } = interactPure(s, s.nearbyZone, now, ikutSyif(deps), {
         minit,
         rakKongsi: online,
@@ -243,7 +269,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         peluangEkspres: gudang.ekspres,
         bulkBatch: online ? 0 : bulkBatchFor(activeModel),
         palletBatch: online ? 0 : palletBatchFor(activeModel),
-        // Pelanggan yang menelefon sedang menunggu di alamatnya.
+        // Pelanggan yang menelefon atau memesan makanan sedang menunggu di alamatnya.
         nextCustomer: online || pemanggil ? "home" : nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
         grade: rank(useGameStateStore.getState().player),
@@ -275,7 +301,12 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         set({ session: siap, nextCustomer });
         return { result };
       }
-      set({ session, nextCustomer: result.action === "open_handover" ? undefined : nextCustomer });
+      const buka = result.action === "open_handover";
+      set({
+        session: buka && !nextCustomer && !pemanggil ? sambungLawatan(session, tergendala) : session,
+        nextCustomer: buka ? undefined : nextCustomer,
+        tergendala: buka ? undefined : tergendala,
+      });
       return { result };
     },
 
@@ -328,6 +359,16 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       }
       apply(out, now);
     },
+    ambilMakanan: (pesanan, gerai, now) => {
+      const { vehicles, activeVehicleId, worldMinutes } = useGameStateStore.getState();
+      if (useOnlineWorld.getState().active || !waktuPesanan(worldMinutes) || !kenderaanPesanan(jenisAktif()))
+        return false;
+      const had = cargoLimitsOf(activeVehicleOf(vehicles, activeVehicleId));
+      const out = ambilPesanan(get().session, pesanan, gerai, had, get().deps.createId, now);
+      apply(out, now);
+      if (out.ok) useTempat.setState({ buka: null, tuju: null });
+      return out.ok;
+    },
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),
 
     notify: (message, now) =>
@@ -360,7 +401,13 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       set({ session: { ...s, nearbyZone: zone, panelOpen, handover } });
     },
 
-    reset: () => set({ session: createSession(), nextCustomer: undefined, handoverPreview: undefined }),
+    reset: () =>
+      set({
+        session: createSession(),
+        nextCustomer: undefined,
+        tergendala: undefined,
+        handoverPreview: undefined,
+      }),
 
     // Handover workflow
     takeProof: () => {
@@ -431,6 +478,16 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         const tip = useGameStateStore.getState().catatKunjungan(handover.zoneId);
         if (tip) session = { ...session, completeMessage: `${session.completeMessage} · tip ${formatRinggit(tip)}` };
       }
+      // Pesanan makanan tamat di pintu: tiada apa-apa untuk dibawa balik ke gudang.
+      if (total.count && packets.some((p) => p.makanan)) {
+        // Penerima, bunyi dan getaran bertindak balas terhadap serahan sebelum muatannya dikosongkan.
+        set({ session });
+        session = {
+          ...acknowledgeSummaryPure(tutupKerja(session, now)),
+          completeMessage: `Makanan sampai! ${formatRinggit(total.reward)} · +${total.xp} XP`,
+          completeMessageTime: now,
+        };
+      }
       set({ session: total.count ? withReputationFeedback(session, total.delta) : session });
     },
     reportAbsent: (now) => {
@@ -451,7 +508,13 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     },
     cancelHandover: () => {
       if (get().handoverPreview) set({ handoverPreview: undefined });
-      else set((s) => ({ session: { ...s.session, handover: null } }));
+      else
+        set(({ session, tergendala }) => ({
+          session: { ...session, handover: null },
+          tergendala: session.handover
+            ? { manifest: session.manifest?.id, handover: session.handover, parsel: senaraiLawatan(session) }
+            : tergendala,
+        }));
     },
 
     acknowledgeSummary: () => {

@@ -1,4 +1,5 @@
 import { isLookCode } from "@/data/courier-look";
+import { teksIsyarat } from "@/lib/isyarat";
 import { useOnline } from "@/lib/online-client";
 import { type VisibleRemote, remoteColor, remoteTracks, remoteView } from "@/lib/online-remotes";
 import { isKodTopi } from "@/online/gaya-topi";
@@ -269,7 +270,7 @@ export function RemotePlayers({
         fading ||= opacity < 1;
       }
       if (label >= 0) {
-        names[label] = { name, grade: useOnline.getState().grades?.[id] ?? "Kurier Pelatih" };
+        names[label] = { name, grade: teksIsyarat(id) ?? useOnline.getState().grades?.[id] ?? "Kurier Pelatih" };
         const p = assets.point.set(x, vk === "lori" || vk === "van" ? 2.65 : 1.9, z).project(camera);
         // Titik di belakang kamera diunjurkan terbalik ke hadapan.
         if (p.z <= 1)

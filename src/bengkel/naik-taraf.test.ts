@@ -1,4 +1,5 @@
 import type { Vehicle } from "@/types/game";
+import { modelOf } from "@/vehicles/catalog";
 import { VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { newGameVehicles } from "@/vehicles/garage";
 import { applyScooterUpgrade, upgradeLevel } from "@/vehicles/scooter-economy";
@@ -82,6 +83,6 @@ describe("servis", () => {
     const v = milik("basikal");
     expect(kosServis(v)).toBe(0);
     expect(kosServis({ ...v, condition: 50 })).toBe(8);
-    expect(kosServis({ ...milik("lori-kargo"), condition: 50 })).toBeGreaterThan(500);
+    expect(kosServis({ ...milik("lori-kargo"), condition: 50 })).toBe((modelOf("lori-kargo")?.price ?? 0) * 0.02);
   });
 });

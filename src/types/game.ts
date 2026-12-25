@@ -44,6 +44,8 @@ export interface Packet {
   semalam?: boolean;
   /** Isi parsel mudah pecah rosak dalam kemalangan: bayaran separuh. */
   pecah?: boolean;
+  /** Pesanan makanan dari gerai: nilainya ialah upah asas (RM). */
+  makanan?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -171,6 +173,8 @@ export interface GameSettings {
   sfxVolume: number;
   ambientVolume: number;
   bloom?: boolean;
+  /** Getaran telefon; tiada nilai bermakna dihidupkan. */
+  getaran?: boolean;
   graphicsPreset: "low" | "medium" | "high";
   shadowQuality: "none" | "low" | "medium" | "high";
   textureQuality: "low" | "medium" | "high";

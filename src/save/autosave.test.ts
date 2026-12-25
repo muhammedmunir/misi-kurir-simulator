@@ -253,10 +253,10 @@ it("menyimpan bateri dan wang selepas cas dan naik taraf, bukan setiap susutan",
     advanceCharging(0.25);
     expect(await backend.read()).toBeNull();
     stopCharging();
-    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 0.0375 } });
+    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 0.04 } });
     expect(await savedScooter()).toHaveProperty("fuel", 4.0375);
     expect(game.buyScooterUpgrade("kapasiti")).toBe(true);
-    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 120.0375 } });
+    expect(await backend.read()).toMatchObject({ player: { money: initialMoney - 120.04 } });
     expect(await savedScooter()).toHaveProperty("specs.cargoCapacity", 26);
   } finally {
     stop();

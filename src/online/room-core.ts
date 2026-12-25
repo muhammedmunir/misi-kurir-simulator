@@ -12,6 +12,7 @@ import {
 import {
   type ErrorCode,
   type HelloMessage,
+  ISYARAT_SELA_MS,
   MAX_ROOM_PLAYERS,
   PROTOCOL_VERSION,
   type RoomPlayer,
@@ -42,6 +43,7 @@ export class RoomCore {
   private sockets: Map<string, string>;
   private readonly positions = new Map<string, StoredPos>();
   private readonly fixes = new Map<string, number>();
+  private readonly isyaratLalu = new Map<string, number>();
   private emptySince: number | null;
   private readonly limiter = createLimiter({ limit: MESSAGE_LIMIT.count, windowMs: MESSAGE_LIMIT.windowMs });
 
@@ -172,6 +174,16 @@ export class RoomCore {
     return to.length ? [{ to, msg: { t: "snap", p: [[id, x, z, h, vk, s]] } }] : [];
   }
 
+  /** Diterima oleh semua pemain sebilik, dekat atau jauh. Isyarat yang terlalu kerap diabaikan tanpa memutuskan sambungan. */
+  isyarat(socket: string, k: number, now: number): Outbound[] {
+    const id = this.sockets.get(socket);
+    if (id === undefined || now - (this.isyaratLalu.get(socket) ?? Number.NEGATIVE_INFINITY) < ISYARAT_SELA_MS)
+      return [];
+    this.isyaratLalu.set(socket, now);
+    const to = this.socketIds().filter((key) => key !== socket);
+    return to.length ? [{ to, msg: { t: "isyarat", id, k } }] : [];
+  }
+
   protected clearPosition(socket: string): void {
     this.positions.delete(socket);
     this.fixes.delete(socket);
@@ -179,6 +191,7 @@ export class RoomCore {
 
   private clearSocket(socket: string): void {
     this.limiter.clear(socket);
+    this.isyaratLalu.delete(socket);
     this.clearPosition(socket);
   }
 

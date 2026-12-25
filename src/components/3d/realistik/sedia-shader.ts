@@ -2,7 +2,7 @@
 import { useThree } from "@react-three/fiber";
 import { useLayoutEffect } from "react";
 import * as THREE from "three";
-import { susunShader } from "./susun-shader";
+import { susunShader } from "../susun-shader";
 
 /** Sasaran lukisan pasca-proses; ditetapkan oleh `DuniaRealistik` selepas tirai dibuka. */
 export const sasaranLukis: { current: THREE.WebGLRenderTarget | null } = { current: null };

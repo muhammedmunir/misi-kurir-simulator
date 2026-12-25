@@ -242,6 +242,10 @@ function connect(ws: WebSocket, room: Room) {
       dispatch(core.pos(id, msg, now));
       return;
     }
+    if (msg.t === "isyarat") {
+      if (!core.hasSocket(id)) return reject(ws, "mesej");
+      return dispatch(core.isyarat(id, msg.k, now));
+    }
     if (msg.t === "act" || msg.t === "kekal") {
       const result = await urusAct(core, stor, id, msg, now, async (c) => papan.catat(c, now));
       if (!result) return reject(ws, "mesej");

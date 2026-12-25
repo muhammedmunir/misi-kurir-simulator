@@ -1,4 +1,6 @@
 /** 21:00: parsel yang belum pulang dikira sekali, dan hari kerja solo diringkaskan. */
+import type { HasilKurier } from "@/career/pasukan";
+import { kiraPasukan } from "@/career/urus-pasukan";
 import { playerState } from "@/components/3d/player/world-state";
 import { dendaLewat, parselHarian, serahKurierLain, simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import { acknowledgeSummary } from "@/lib/delivery-system";
@@ -18,6 +20,8 @@ export interface Ringkasan {
   denda: number;
   /** Lewat pada hari pertama: diterangkan sahaja, tanpa tolakan. */
   amaran: boolean;
+  /** Hasil kurier upahan hari itu. */
+  pasukan?: HasilKurier[];
 }
 const KOSONG: Ringkasan = { disimpan: 0, hilang: 0, denda: 0, amaran: false };
 
@@ -85,7 +89,9 @@ export function pantauTamat(): () => void {
     if (kini !== "malam" || useDeliveryStore.getState().session.handover) return;
     // Simpanan yang dimuat selepas 21:00 juga boleh membawa parsel siang.
     const hasil = kiraParsel();
-    if ((perlu || hasil !== KOSONG) && !useOnlineWorld.getState().active) useTamat.setState({ ringkasan: hasil });
+    const pasukan = useOnlineWorld.getState().active ? null : kiraPasukan();
+    if ((perlu || pasukan || hasil !== KOSONG) && !useOnlineWorld.getState().active)
+      useTamat.setState({ ringkasan: pasukan ? { ...hasil, pasukan } : hasil });
     perlu = false;
   };
   semak();

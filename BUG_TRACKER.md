@@ -263,3 +263,27 @@ Belum diuji: skrin 360px, iPhone/Safari.
 - **Ditemui:** Pelan 052b, 2026-12-16 (e2e online tempatan).
 - **Status:** SELESAI (`eafba5f`) — dua fasa: fasa 1 menyimpan slot semua pemain kekal, fasa 2 memberi slot kosong kepada pemain baharu.
 - **Pengesahan:** `npm run test:online-tempatan` — uuid pemain kekal tidak berubah selepas pemain baharu menyertai.
+
+### B35 — Batal semasa serah terima mengundi pelanggan semula
+- **Fail:** `src/store/delivery.ts`
+- **Masalah:** setiap kali panel serah terima dibuka semula, keadaan pelanggan diundi sekali lagi, dan COD yang sudah dikutip diminta semula.
+- **Kesan:** pemain boleh menekan Batal berulang kali sehingga penerima "ada di rumah"; COD kelihatan perlu dibayar dua kali.
+- **Ditemui:** semakan kod, 2026-12-25.
+- **Status:** SELESAI (`c0702bc`), lawatan yang dibatalkan disimpan dalam `tergendala` dan disambung pada pintu yang sama.
+- **Pengesahan:** unit `src/delivery/customer-panel.test.tsx`.
+
+### B36 — Baki yang sama dengan harga ditolak
+- **Fail:** `src/store/gamestate.ts`, `src/vehicles/charge-session.ts`
+- **Masalah:** wang tidak dibundarkan ke sen, jadi ralat titik apungan menjadikan baki sedikit kurang daripada harga yang dipaparkan.
+- **Kesan:** pembelian ditolak dengan mesej "Kurang RM0.00".
+- **Ditemui:** simulasi ekonomi pelan 060, 2026-12-25.
+- **Status:** SELESAI (`120af01`), semua perubahan wang melalui `keSen`.
+- **Pengesahan:** unit `src/store/wang-sen.test.ts`, `src/save/autosave.test.ts`.
+
+### B37 — Permainan terhenti ketika pertama kali naik kenderaan
+- **Fail:** `src/components/3d/TandaSiap.tsx`, `src/components/3d/realistik/DuniaRealistik.tsx`
+- **Masalah:** shader topi keledar hanya disusun ketika topi pertama kali dilukis, dan penyusunan itu menyekat bingkai.
+- **Kesan:** permainan terhenti kira-kira 0.6 saat (realistik) atau 0.3 saat (ringan).
+- **Ditemui:** ukuran pelan 064, 2026-12-25.
+- **Status:** SELESAI, topi dan benda di luar pandangan disusun di belakang skrin muat.
+- **Pengesahan:** tiada bingkai melebihi 50 ms ketika naik, dalam kedua-dua rupa.

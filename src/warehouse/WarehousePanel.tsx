@@ -22,6 +22,7 @@ import { MINIT_SYIF, TEKS_TUTUP, bolehMuat, kenderaanMalam, syif } from "@/world
 import { useEffect, useState } from "react";
 import { Dealer } from "./Dealer";
 import { GudangNaik } from "./GudangNaik";
+import { KurierUpahan } from "./KurierUpahan";
 import { bertolak, siapaMuat } from "./muat-gudang";
 import { cargoUsage } from "./warehouse-logic";
 
@@ -277,7 +278,12 @@ function WarehouseContents() {
         </nav>
       )}
       {!online && page === "pengedar" && <Dealer />}
-      {!online && page === "gudang" && <GudangNaik />}
+      {!online && page === "gudang" && (
+        <>
+          <GudangNaik />
+          <KurierUpahan />
+        </>
+      )}
       <div className="wh-isihan" hidden={page !== "sortir"}>
         <Muatan usage={usage} />
         <p className="wh-panel__note">

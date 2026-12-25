@@ -6,6 +6,7 @@ import { ProfilePanel } from "@/delivery/ProfilePanel";
 import { isBulk } from "@/delivery/bulk";
 import { inHand } from "@/delivery/carry";
 import { expressDeadline } from "@/delivery/express";
+import { kenderaanPesanan } from "@/delivery/makanan";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { nextPending, nextTargetZone, pendingCargo, perluPulang } from "@/lib/delivery-system";
@@ -36,6 +37,7 @@ import { playerState, readActionButton } from "./3d/PlayerController";
 import { tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
 import { RUPA_BAHARU } from "./3d/rupa";
 import { Ikon } from "./Ikon";
+import { ButangIsyarat, NotisIsyarat, PilihIsyarat } from "./IsyaratBilik";
 import { Meter, meterDigital } from "./Meter";
 import { BarisPanggilan, NotisPanggilan } from "./PanggilanPelanggan";
 import { shouldShowTouchControls } from "./TouchJoystick";
@@ -226,13 +228,15 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             <span>
               {memuat
                 ? `Memuat: ${sebutan.bil}${sebutan.butir}`
-                : pending.length > 0
-                  ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
-                  : session.phase === "returning"
-                    ? "Semua parsel selesai"
-                    : rehat
-                      ? "Gudang buka 8 pagi"
-                      : "Ambil parsel di gudang"}
+                : nextPacket?.makanan
+                  ? "Pesanan makanan"
+                  : pending.length > 0
+                    ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
+                    : session.phase === "returning"
+                      ? "Semua parsel selesai"
+                      : rehat
+                        ? "Gudang buka 8 pagi"
+                        : "Ambil parsel di gudang"}
             </span>
           </p>
           {pulang && (
@@ -261,7 +265,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                 : rehat
                   ? online
                     ? "Singgah di gerai sementara menunggu pagi"
-                    : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
+                    : kenderaanPesanan(kind)
+                      ? "Hantar makanan dari gerai hingga 1 pagi, atau tidur di bilik sewa"
+                      : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
                   : touch
                     ? "Masuk gudang, ketik butang tindakan di meja isihan"
                     : "Masuk gudang, tekan E di meja isihan"}
@@ -450,6 +456,8 @@ function OnlineHUD() {
   const { code, players, you, board, wallet, reconnecting } = useOnline();
   const [open, setOpen] = useState(false);
   const boardId = useId();
+  const [isyarat, setIsyarat] = useState(false);
+  const isyaratId = useId();
   const { completeMessage, interactionMessage } = useDeliveryStore((state) => state.session);
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const message = completeMessage ?? (interactionMessage && sebutKenderaan(interactionMessage, kenderaan));
@@ -478,11 +486,24 @@ function OnlineHUD() {
               title="Papan bilik"
               aria-expanded={open}
               aria-controls={boardId}
-              onClick={() => setOpen(!open)}
+              onClick={() => {
+                setOpen(!open);
+                setIsyarat(false);
+              }}
             >
               <Ikon nama="ramai" />
               <span>Papan bilik</span>
             </button>
+          )}
+          {players.length > 1 && (
+            <ButangIsyarat
+              id={isyaratId}
+              buka={isyarat}
+              onBuka={(v) => {
+                setIsyarat(v);
+                setOpen(false);
+              }}
+            />
           )}
           <button type="button" title="Keluar ke lobi" onClick={returnToOnlineLobby}>
             <Ikon nama="kembali" />
@@ -503,9 +524,11 @@ function OnlineHUD() {
             })}
           </ul>
         )}
+        {isyarat && players.length > 1 && <PilihIsyarat id={isyaratId} onTutup={() => setIsyarat(false)} />}
         <div className="hud-notis">
           <NotisSyif online />
           {reconnecting && <output className="notis">Menyambung semula…</output>}
+          <NotisIsyarat />
           {message && <output className="notis">{message}</output>}
         </div>
       </section>
