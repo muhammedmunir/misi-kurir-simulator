@@ -7,6 +7,7 @@
  * Tanpa Bloom, renderer melapor ~300 draw call untuk ~7 200 segi tiga: had seterusnya ialah
  * bilangan draw call (Langkah 11b). `renderInfo()` membolehkan E2E mengukurnya.
  */
+import { RESOLUSI_PENUH } from "@/components/3d/resolusi";
 import gameSceneSrc from "@/components/GameScene3D.tsx?raw";
 import { readRenderInfo, registerRenderer } from "@/dev/render-info";
 import { createTestApi } from "@/dev/test-api";
@@ -25,9 +26,12 @@ describe("Bloom dibuang", () => {
     expect(pkg.devDependencies).not.toHaveProperty("@react-three/postprocessing");
   });
 
-  it("tetapan Canvas lain kekal: shadows={false}, dpr={[1, 1.5]}", () => {
+  // 0.23.0: 1.5 kekal sebagai resolusi penuh, dan diturunkan hanya pada peranti yang perlahan.
+  it("tetapan Canvas lain kekal: shadows={false}, dpr paling tinggi 1.5", () => {
     expect(gameSceneSrc).toMatch(/shadows=\{false\}/);
-    expect(gameSceneSrc).toMatch(/dpr=\{\[1, 1\.5\]\}/);
+    expect(gameSceneSrc).toMatch(/dpr=\{\[1, resolusi\]\}/);
+    expect(gameSceneSrc).toMatch(/useState\(RESOLUSI_PENUH\)/);
+    expect(RESOLUSI_PENUH).toBe(1.5);
   });
 });
 

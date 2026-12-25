@@ -27,6 +27,7 @@ const papar = (motor: { x: number; z: number }) => {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   game().createNewGame("Kurier Ujian");
+  game().updatePlayer(() => ({ level: 2 }));
   useGameStateStore.setState(({ vehicles }) => ({
     vehicles: vehicles.map((v) => (v.id === "gen-2-matic" ? { ...v, owned: true } : v)),
     activeVehicleId: "gen-2-matic",

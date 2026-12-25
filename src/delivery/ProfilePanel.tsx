@@ -1,9 +1,12 @@
 import { formatMasa, rekodHariIni, sedangLumba, useLumba } from "@/cabaran/lumba";
+import { useSasaran } from "@/career/GarisSasaran";
+import { CIRI, TANGGA, gelaran, kunciCiri } from "@/career/ciri";
 import { copKad } from "@/career/hadir";
 import { type Langganan, TAHAP_LANGGANAN, tahapBerikut, tahapLangganan } from "@/career/langganan";
 import { type Mission, badges, isMissionComplete, missionLabels } from "@/career/missions";
 import { grades, nextStep, rank } from "@/career/ranks";
 import { reputationStars } from "@/career/reputation";
+import { LEVEL_MAKS, hadiahLevel } from "@/career/tahap";
 import { Ikon } from "@/components/Ikon";
 import { reputationBonusPercent } from "@/delivery/express";
 import { fullMode } from "@/dev/full-mode";
@@ -13,9 +16,11 @@ import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { useGameStateStore } from "@/store/gamestate";
 import { KadHadir } from "@/tutorial/KadHadir";
+import type { Player } from "@/types/game";
 import { modelOf } from "@/vehicles/catalog";
+import { NAMA_MUSIM, jadualMusim, musimPada, tarikhMusim } from "@/world/musim";
 import { namaPenerima } from "@/world/premises";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const player = useGameStateStore((s) => s.player);
@@ -65,6 +70,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
       <div className="career-body">
         <div>
           <h3>{grade.name}</h3>
+          {gelaran(player.level) && <p className="career-gelaran">{gelaran(player.level)}</p>}
           <p>
             Lv.{player.level} · {fullMode ? "semua dibuka" : `${player.xp} / ${player.xpToNext} XP`}
           </p>
@@ -91,6 +97,8 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
             </ul>
           </details>
           <p className="career-next">{nextStep(player)}</p>
+          <h3>Tangga kerjaya</h3>
+          <Tangga player={player} />
           <h3>Pelanggan tetap</h3>
           <Pelanggan langganan={career.langganan ?? {}} />
           <h3>Rekod perjalanan</h3>
@@ -113,8 +121,14 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
             </>
           )}
           <h3>Lumba Risalah</h3>
-          <p>{rekod === null ? "Belum dicuba hari ini." : `Masa terbaik anda hari ini: ${formatMasa(rekod)}`}</p>
-          {!sedangLumba() && (
+          <p>
+            {kunciCiri(player, "lumba")
+              ? `Dibuka pada Lv.${CIRI.lumba.level}.`
+              : rekod === null
+                ? "Belum dicuba hari ini."
+                : `Masa terbaik anda hari ini: ${formatMasa(rekod)}`}
+          </p>
+          {!sedangLumba() && !kunciCiri(player, "lumba") && (
             <button
               type="button"
               className="wh-btn"
@@ -130,6 +144,8 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           <Goals missions={career.weekly ?? []} />
           <h3>Kad kehadiran</h3>
           <KadHadir terkumpul={copKad(career.hadir)} />
+          <h3>Kalendar musim</h3>
+          <KalendarMusim />
           <h3>
             Lencana · {career.badges?.length ?? 0}/{badges.length}
           </h3>
@@ -158,6 +174,69 @@ function ButangSimpan() {
         {keadaan === "siap" ? "Sudah disimpan" : keadaan === "gagal" ? "Gagal, cuba lagi" : "Simpan"}
       </span>
     </button>
+  );
+}
+/** Tiga anak tangga seterusnya; senarai penuh dibuka apabila diminta. */
+function Tangga({ player }: { player: Player }) {
+  const kini = useSasaran();
+  const terbuka = (t: (typeof TANGGA)[number]) => (t.ciri ? !kunciCiri(player, t.ciri) : player.level >= t.level);
+  const belum = TANGGA.filter((t) => !terbuka(t));
+  const baris = (t: (typeof TANGGA)[number]) => (
+    <div key={t.nama} className="wh-profile__row">
+      <dt>{t.nama}</dt>
+      <dd>{terbuka(t) ? "Terbuka" : `Lv.${t.level}`}</dd>
+    </div>
+  );
+  return (
+    <>
+      {kini && (
+        <p>
+          Sasaran: {kini.sasaran.penuh}
+          {kini.baki.length ? ` (${kini.baki.join(", ")})` : ", sudah boleh dibeli"}
+        </p>
+      )}
+      <dl className="wh-profile__grid">{belum.slice(0, 3).map(baris)}</dl>
+      <details className="career-reputasi">
+        <summary>Semua yang dibuka mengikut level</summary>
+        <dl className="wh-profile__grid">{TANGGA.map(baris)}</dl>
+      </details>
+      <details className="career-reputasi">
+        <summary>Beza level, reputasi dan pangkat</summary>
+        <ul>
+          <li>
+            Level naik dengan XP daripada serahan dan misi, sehingga Lv.{LEVEL_MAKS}. Level membuka kenderaan dan kerja
+            baharu.
+          </li>
+          <li>
+            Setiap level memberi wang: Lv.{Math.min(LEVEL_MAKS, player.level + 1)} memberi{" "}
+            {formatRinggit(hadiahLevel(Math.min(LEVEL_MAKS, player.level + 1)))}.
+          </li>
+          <li>Reputasi datang daripada layanan yang baik. Ia menaikkan bayaran, bukan level.</li>
+          <li>Pangkat memerlukan kedua-duanya, dan menambah bayaran asas.</li>
+        </ul>
+      </details>
+    </>
+  );
+}
+function KalendarMusim() {
+  const [jadual, kini] = useMemo(() => {
+    const hari = new Date();
+    return [jadualMusim(hari), musimPada(hari)];
+  }, []);
+  return (
+    <>
+      <dl className="wh-profile__grid">
+        {jadual.map(({ musim, mula, tamat }) => (
+          <div key={musim} className="wh-profile__row">
+            <dt>{NAMA_MUSIM[musim]}</dt>
+            <dd>
+              {musim === kini ? "Sekarang" : tarikhMusim(mula)} hingga {tarikhMusim(tamat)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p>Tarikh Ramadan dan Hari Raya ialah jangkaan, tertakluk kepada anak bulan.</p>
+    </>
   );
 }
 function Pelanggan({ langganan }: { langganan: Langganan }) {

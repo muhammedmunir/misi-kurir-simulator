@@ -1,4 +1,5 @@
 import { BengkelPanel } from "@/bengkel/BengkelPanel";
+import { CIRI, kunciCiri } from "@/career/ciri";
 import { kirimanDari } from "@/cerita/cerita";
 import { MASA_MAKANAN_MS } from "@/delivery/express";
 import { kenderaanPesanan, pesananDi, waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
@@ -89,7 +90,12 @@ function Rumah() {
 }
 
 const useBolehPesanan = () =>
-  useGameStateStore((s) => waktuPesanan(s.worldMinutes) && kenderaanPesanan(modelOf(s.activeVehicleId)?.kind));
+  useGameStateStore(
+    (s) =>
+      !kunciCiri(s.player, "makanan") &&
+      waktuPesanan(s.worldMinutes) &&
+      kenderaanPesanan(modelOf(s.activeVehicleId)?.kind),
+  );
 
 function PesananMakanan({ tempat }: { tempat: Tempat }) {
   const buka = useGameStateStore((s) => waktuPesanan(s.worldMinutes));
@@ -98,13 +104,16 @@ function PesananMakanan({ tempat }: { tempat: Tempat }) {
   const lapang = useDeliveryStore((s) => s.session.phase === "idle");
   const diterima = useTempat((s) => (s.pesanan?.gerai === tempat ? s.pesanan.pesanan : null));
   const pesanan = diterima ?? pesananDi(tempat.position, nombor);
-  const halangan = !buka
-    ? `Pesanan dibuka ${waktuPesananTeks()}.`
-    : !kenderaanPesanan(jenis)
-      ? "Pesanan makanan untuk basikal dan motor sahaja."
-      : !lapang
-        ? "Selesaikan parsel gudang dahulu."
-        : null;
+  const kunci = useGameStateStore((s) => kunciCiri(s.player, "makanan"));
+  const halangan = kunci
+    ? `Kerja ini dibuka pada Lv.${CIRI.makanan.level}.`
+    : !buka
+      ? `Pesanan dibuka ${waktuPesananTeks()}.`
+      : !kenderaanPesanan(jenis)
+        ? "Pesanan makanan untuk basikal dan motor sahaja."
+        : !lapang
+          ? "Selesaikan parsel gudang dahulu."
+          : null;
   return (
     <section className="pesanan">
       <h3>{diterima ? "Pesanan anda sudah siap" : "Hantar makanan"}</h3>

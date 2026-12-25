@@ -16,7 +16,7 @@ const wang = () => game().player?.money ?? 0;
 
 beforeEach(() => {
   game().createNewGame("Bos");
-  game().updatePlayer(() => ({ money: 50_000, gudang: 3 }));
+  game().updatePlayer(() => ({ money: 50_000, gudang: 3, level: 30 }));
   milik("kapcai-110", "van-kargo", "motor-150");
 });
 afterEach(() => game().resetGame());

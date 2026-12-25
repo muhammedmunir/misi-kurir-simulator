@@ -1,6 +1,6 @@
 import { assetUrl } from "@/lib/asset-url";
 import { useMuat } from "@/store/muat";
-import { NOTIS_MUSIM, gambarUtama, musimKini, salamMusim } from "@/world/musim";
+import { gambarUtama, musimKini, notisMusim, salamMusim } from "@/world/musim";
 import { useEffect, useState } from "react";
 import { RUPA_BAHARU } from "./3d/rupa";
 import { Logo } from "./Ikon";
@@ -35,7 +35,7 @@ export function SkrinMuat({ siap = false }: { siap?: boolean }) {
   const [terus] = useState(siap);
   const [petua] = useState(() => {
     const musim = musimKini();
-    return musim ? NOTIS_MUSIM[musim] : PETUA[Math.floor(Math.random() * PETUA.length)];
+    return musim ? notisMusim(musim, new Date()) : PETUA[Math.floor(Math.random() * PETUA.length)];
   });
   useEffect(() => {
     if (!siap) {

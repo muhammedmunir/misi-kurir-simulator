@@ -1,5 +1,6 @@
 import { worldAudio } from "@/audio/sound";
 import { JENIS_NAIK, PERLU_SERVIS, naikTaraf } from "@/bengkel/naik-taraf";
+import { ciriGudang, kunciCiri } from "@/career/ciri";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
 import { playerState } from "@/components/3d/PlayerController";
 import { getWorldState } from "@/components/3d/player/world-state";
@@ -330,10 +331,12 @@ function Petua() {
           jenis: model?.kind,
           tenagaRendah: model?.energy !== "manusia" && v.fuel < v.specs.fuelCapacity * STATION_GUIDANCE_FRACTION,
           elektrik: model?.energy === "elektrik",
-          naik: naik && naik <= player.money ? formatRinggit(naik) : null,
+          naik: naik && !kunciCiri(player, "naikKenderaan") && naik <= player.money ? formatRinggit(naik) : null,
           gudang: nomborTahap(player),
           naikGudang:
-            gudang && gudang.harga <= player.money ? { nama: gudang.nama, harga: formatRinggit(gudang.harga) } : null,
+            gudang && !kunciCiri(player, ciriGudang(nomborTahap(player) + 1)) && gudang.harga <= player.money
+              ? { nama: gudang.nama, harga: formatRinggit(gudang.harga) }
+              : null,
           perluServis: v.condition < PERLU_SERVIS,
           terlanggar: !!useGameStateStore.getState().career.damaged,
           mudahPecah: useDeliveryStore

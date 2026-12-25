@@ -156,9 +156,13 @@ export interface Player {
   totalEarnings: number;
   /** Wang daripada penghantaran sahaja, tanpa ganjaran misi. */
   hasilSerahan?: number;
-  /** Jumlah larasan daripada akaun online yang sudah masuk ke dalam `money` dan XP. */
   /** Tahap naik taraf gudang solo; tiada bermakna gudang asal. */
   gudang?: number;
+  /** 1: ciri dibuka mengikut level. Tiada bagi kurier yang bermula sebelum 0.23.0, yang kekal memiliki semuanya. */
+  kerjaya?: 1;
+  /** Sasaran yang dipilih sendiri melalui Abang Din. */
+  sasaran?: string;
+  /** Jumlah larasan daripada akaun online yang sudah masuk ke dalam `money` dan XP. */
   akaun?: { salasilah: string; wang: number; xp: number };
   topi?: TopiPemain;
   currentVehicleId: string | null;

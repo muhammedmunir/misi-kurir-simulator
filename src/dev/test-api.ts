@@ -1,3 +1,4 @@
+import { kosLevel } from "@/career/tahap";
 import { livePeds } from "@/components/3d/Pedestrians";
 import {
   finishMotorTransition,
@@ -135,6 +136,8 @@ export interface MksTestApi {
   prepareWorkshopCargo(): void;
   prepareBicycleCargo(): void;
   setMoney(amount: number): void;
+  /** Kurier pada level ini dengan semua ciri terbuka, tanpa hadiah wang level. */
+  kurierLama(level: number): void;
   /** Beli kenderaan (dev) — memintas butang Pengedar untuk ujian e2e. */
   beliKenderaan(id: string): void;
   /** Guna (tukar kenderaan aktif) — memintas butang Pengedar; perlu di gudang. */
@@ -441,6 +444,14 @@ export function createTestApi(): MksTestApi {
       const { player } = useGameStateStore.getState();
       if (!player) throw new Error("Tiada pemain ujian");
       useGameStateStore.setState({ player: { ...player, money: amount } });
+    },
+
+    kurierLama(level) {
+      useGameStateStore.setState(({ player }) => {
+        if (!player) throw new Error("Tiada pemain ujian");
+        const { kerjaya: _, ...lama } = player;
+        return { player: { ...lama, level, xp: 0, xpToNext: kosLevel(level) } };
+      });
     },
 
     beliKenderaan(id) {

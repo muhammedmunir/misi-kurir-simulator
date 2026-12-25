@@ -39,6 +39,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   dering.mockClear();
   game().createNewGame("Kurier Ujian");
+  game().updatePlayer(() => ({ level: 3 }));
   game().updatePlayer(() => ({ successfulDeliveries: 1, totalDeliveries: 1 }));
   useGameStateStore.setState({ worldMinutes: 18 * 60 + 59 });
   container = document.createElement("div");

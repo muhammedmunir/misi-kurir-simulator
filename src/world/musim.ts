@@ -9,6 +9,14 @@ export const NOTIS_MUSIM: Readonly<Record<Musim, string>> = {
   krismas: "Musim Krismas: salji turun di bandar! Setiap pelanggan memberi hadiah Krismas RM2.",
 };
 
+export const NAMA_MUSIM: Readonly<Record<Musim, string>> = {
+  ramadan: "Ramadan",
+  raya: "Hari Raya",
+  merdeka: "Merdeka",
+  tengkujuh: "Tengkujuh",
+  krismas: "Krismas",
+};
+
 /** Fungsi ini dan `pilihMusim` serta `salamMusim` turut disalin ke dalam index.html (vite.config.ts), jadi ia tidak boleh menyebut apa-apa di luar badannya. */
 export function musimPada(d: Date): Musim | null {
   let hari = 0;
@@ -48,6 +56,48 @@ export function salamMusim(musim: Musim | null, kini: Date): string {
   if (musim === "raya") return "Selamat Hari Raya";
   if (musim === "ramadan") return "Selamat berpuasa";
   return musim === "merdeka" ? "Selamat Hari Merdeka" : "Sampai selamat";
+}
+
+const BULAN = [
+  "Januari",
+  "Februari",
+  "Mac",
+  "April",
+  "Mei",
+  "Jun",
+  "Julai",
+  "Ogos",
+  "September",
+  "Oktober",
+  "November",
+  "Disember",
+] as const;
+export const tarikhMusim = (d: Date): string => `${d.getDate()} ${BULAN[d.getMonth()]}`;
+
+type JadualMusim = { musim: Musim; mula: Date; tamat: Date };
+/** Kali seterusnya bagi setiap musim, bermula dengan musim yang sedang berlangsung. */
+export function jadualMusim(kini: Date): JadualMusim[] {
+  const jadual: JadualMusim[] = [];
+  let terbuka: JadualMusim | undefined;
+  // Kalendar Hijrah bergerak kira-kira 11 hari setahun, jadi setahun dan sebulan pasti memuatkan setiap musim.
+  for (let i = 0; i < 396; i++) {
+    const hari = new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() + i, 12);
+    const musim = musimPada(hari);
+    if (terbuka && terbuka.musim === musim) {
+      terbuka.tamat = hari;
+      continue;
+    }
+    terbuka = musim && !jadual.some((j) => j.musim === musim) ? { musim, mula: hari, tamat: hari } : undefined;
+    if (terbuka) jadual.push(terbuka);
+  }
+  return jadual;
+}
+
+/** Tarikh tamat hanya disebut apabila musim itu memang sedang berlangsung, bukan ketika dipratonton. */
+export function notisMusim(musim: Musim, kini: Date): string {
+  if (musimPada(kini) !== musim) return NOTIS_MUSIM[musim];
+  const tamat = jadualMusim(kini)[0]?.tamat;
+  return tamat ? `${NOTIS_MUSIM[musim]} Hingga ${tarikhMusim(tamat)}.` : NOTIS_MUSIM[musim];
 }
 
 let semasa: Musim | null = null;

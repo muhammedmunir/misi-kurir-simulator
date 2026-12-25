@@ -45,6 +45,7 @@ import { Pedestrians } from "./3d/Pedestrians";
 import { PlayerController, performInteract } from "./3d/PlayerController";
 import { Rain } from "./3d/Rain";
 import { type RemoteLabel, RemotePlayers } from "./3d/RemotePlayers";
+import { ResolusiSuai } from "./3d/ResolusiSuai";
 import { StreetProps } from "./3d/StreetProps";
 import { TandaSiap } from "./3d/TandaSiap";
 import { TelefonTangan } from "./3d/TelefonTangan";
@@ -52,6 +53,7 @@ import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
 import { detikDunia, jamMaju } from "./3d/jam-maju";
 import { bindInteractKey } from "./3d/player/input";
+import { RESOLUSI_PENUH } from "./3d/resolusi";
 import { RUPA_BAHARU, TELEFON, tandaLambat } from "./3d/rupa";
 export { mulaPramuat } from "./3d/pramuat";
 import { TouchJoystick } from "./TouchJoystick";
@@ -79,6 +81,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   useEffect(() => (online && bermain ? startOnlinePresence() : undefined), [online, bermain]);
   useEffect(() => (bermain ? mulaKiraan() : undefined), [bermain]);
   const [contextLost, setContextLost] = useState(false);
+  const [resolusi, setResolusi] = useState(RESOLUSI_PENUH);
   // Seperti butang sentuh, kekunci interaksi tersedia bersama HUD semasa Rapier dimuat.
   useLayoutEffect(
     () => (contextLost || !bermain ? undefined : bindInteractKey(performInteract)),
@@ -146,13 +149,14 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
       <Canvas
         shadows={false}
         frameloop={bermain || RUPA_BAHARU || !siap ? "always" : "never"}
-        dpr={[1, 1.5]}
+        dpr={[1, resolusi]}
         camera={{ position: [0, 5, 10], fov: 60, far: 900 }}
         style={{ background: "#cfe0ee" }}
         onCreated={({ clock }) => jamMaju(clock)}
       >
         {/* Langit, kabus, matahari dan bayang-bayang (Pelan 011). Canvas shadows={false}:
             Atmosphere menghidupkan shadowMap terus pada renderer ikut tetapan grafik. */}
+        {bermain && !RUPA_BAHARU && <ResolusiSuai onTurun={setResolusi} />}
         <Atmosphere />
         <Rain />
 

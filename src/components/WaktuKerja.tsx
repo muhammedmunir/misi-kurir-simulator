@@ -12,7 +12,7 @@ import { BENGKEL, RUMAH, type Tempat, geraiTerdekat, useTempat } from "@/malam/t
 import { useGameStateStore } from "@/store/gamestate";
 import { useTutorial } from "@/tutorial/simpanan";
 import { modelOf } from "@/vehicles/catalog";
-import { NOTIS_MUSIM, musimKini } from "@/world/musim";
+import { musimKini, notisMusim } from "@/world/musim";
 import { type Syif, TUTUP, type TahapPulang, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -101,7 +101,7 @@ export function NotisMusim() {
     const tutup = window.setTimeout(() => setPapar(false), 8000);
     return () => window.clearTimeout(tutup);
   }, [papar]);
-  return papar && musim ? <output className="notis notis--waktu">{NOTIS_MUSIM[musim]}</output> : null;
+  return papar && musim ? <output className="notis notis--waktu">{notisMusim(musim, new Date())}</output> : null;
 }
 
 /** Solo sahaja. Ringkasan muncul sekali selepas 21:00, sebaik kenderaan berhenti dan tiada panel lain terbuka. */

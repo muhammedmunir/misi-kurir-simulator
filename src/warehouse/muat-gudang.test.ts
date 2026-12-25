@@ -67,6 +67,9 @@ it("basikal, gudang asal dan kenderaan di luar petak: kurier mengangkat sendiri"
 
 it("naik taraf ditolak daripada wang, tertib, dan tahap 3 mengimbas sendiri", () => {
   sediakan("basikal", 0);
+  game().updatePlayer(() => ({ level: 9 }));
+  expect(game().naikGudang()).toBe(false);
+  game().updatePlayer(() => ({ level: 20 }));
   expect(game().naikGudang()).toBe(true);
   expect(game().player).toMatchObject({ gudang: 1, money: 5000 - TAHAP_GUDANG[1].harga });
   expect(game().naikGudang()).toBe(true);

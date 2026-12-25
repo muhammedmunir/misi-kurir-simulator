@@ -1746,3 +1746,12 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
     display: none;
   }
 }
+
+/* Teks untuk pembaca skrin sahaja. */
+.hanya-pembaca {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -1,4 +1,6 @@
+import { kunciCiri } from "@/career/ciri";
 import { formatRinggit } from "@/lib/utils";
+import { useGameStateStore } from "@/store/gamestate";
 import type { Vehicle } from "@/types/game";
 import { type VehicleModel, modelOf } from "@/vehicles/catalog";
 import { rangeKm } from "@/vehicles/energy";
@@ -28,6 +30,7 @@ export function SenaraiNaik({
   money,
   beli,
 }: { vehicle: Vehicle; money: number; beli?: (jenis: JenisNaik) => void }) {
+  const kunci = useGameStateStore((s) => kunciCiri(s.player, "naikKenderaan"));
   const model = modelOf(vehicle.id);
   if (!model) return null;
   return (
@@ -54,7 +57,7 @@ export function SenaraiNaik({
               {lepas.ok && (
                 <span className="wh-row__meta">
                   {formatRinggit(lepas.price)}
-                  {beli && money < lepas.price && ` · Kurang ${formatRinggit(lepas.price - money)}`}
+                  {beli && !kunci && money < lepas.price && ` · Kurang ${formatRinggit(lepas.price - money)}`}
                 </span>
               )}
             </div>
@@ -62,11 +65,11 @@ export function SenaraiNaik({
               <button
                 type="button"
                 className="wh-btn"
-                aria-label={`Naik taraf ${nama.toLowerCase()}`}
-                disabled={!lepas.ok || money < lepas.price}
+                aria-label={`${kunci ?? "Naik taraf"} ${nama.toLowerCase()}`}
+                disabled={kunci !== null || !lepas.ok || money < lepas.price}
                 onClick={() => beli(jenis)}
               >
-                Naik taraf
+                {kunci ?? "Naik taraf"}
               </button>
             )}
           </li>

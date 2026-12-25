@@ -4,6 +4,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { nomborTahap } from "@/warehouse/naik-gudang";
 import { START_MINUTES } from "@/world/daytime";
 import { TUTUP } from "@/world/waktu-kerja";
+import { ciriCawangan, kunciCiri } from "./ciri";
 import { CAWANGAN, type HasilKurier, type Pasukan, YURAN_AMBIL, calonOleh, kiraHari, tempatKurier } from "./pasukan";
 
 const KOSONG: Pasukan = { kurier: [], cawangan: 0 };
@@ -22,7 +23,7 @@ const dimiliki = (id: string) => game().vehicles.some((v) => v.id === id && v.ow
 export function ambilKurier(id: string, kenderaan: string): boolean {
   const p = pasukanKini();
   const { player, career, worldMinutes } = game();
-  if (!player || !calonOleh(id) || !dimiliki(kenderaan)) return false;
+  if (!player || kunciCiri(player, "kurier") || !calonOleh(id) || !dimiliki(kenderaan)) return false;
   if (p.kurier.length >= tempatKurier(nomborTahap(player), p.cawangan)) return false;
   if (p.kurier.some((k) => k.id === id || k.kenderaan === kenderaan)) return false;
   if (!game().spendMoney(YURAN_AMBIL)) return false;
@@ -48,7 +49,8 @@ export function lepasKurier(id: string): void {
 export function bukaCawangan(): boolean {
   const p = pasukanKini();
   const seterusnya = CAWANGAN[p.cawangan];
-  if (!seterusnya || nomborTahap(game().player) < 3 || !game().spendMoney(seterusnya.harga)) return false;
+  if (!seterusnya || kunciCiri(game().player, ciriCawangan(p.cawangan)) || nomborTahap(game().player) < 3) return false;
+  if (!game().spendMoney(seterusnya.harga)) return false;
   simpan({ ...p, cawangan: p.cawangan + 1 });
   return true;
 }

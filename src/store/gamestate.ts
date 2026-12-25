@@ -1,6 +1,7 @@
 import { rememberAudio } from "@/audio/preferences";
 import { ingatTopi, kosTopi } from "@/bengkel/kedai-topi";
 import { type JenisNaik, hauskan, kosServis, naikTaraf } from "@/bengkel/naik-taraf";
+import { ciriGudang, kunciCiri } from "@/career/ciri";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
 import { kunjungan } from "@/career/langganan";
 import {
@@ -409,7 +410,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
 
   createNewGame: (name, look) => {
     set((state) => ({
-      player: { ...createPlayer(name), ...(isLookCode(look) ? { look } : {}) },
+      player: { ...createPlayer(name), kerjaya: 1, ...(isLookCode(look) ? { look } : {}) },
       ...newGameVehicles(),
       activeManifest: null,
       activeDelivery: null,
@@ -580,10 +581,10 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   },
 
   naikTarafAktif: (jenis) => {
-    const { vehicles, activeVehicleId } = get();
+    const { player, vehicles, activeVehicleId } = get();
     const vehicle = activeVehicleOf(vehicles, activeVehicleId);
     const naik = vehicle && naikTaraf(vehicle, jenis);
-    return !!naik?.ok && get().spendMoney(naik.price, naik.vehicle);
+    return !!naik?.ok && !kunciCiri(player, "naikKenderaan") && get().spendMoney(naik.price, naik.vehicle);
   },
 
   servisAktif: () => {
@@ -596,7 +597,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   naikGudang: () => {
     const nombor = nomborTahap(get().player) + 1;
     const lepas = TAHAP_GUDANG[nombor];
-    if (!lepas || !get().spendMoney(lepas.harga)) return false;
+    if (!lepas || kunciCiri(get().player, ciriGudang(nombor)) || !get().spendMoney(lepas.harga)) return false;
     set(({ player, vehicleSaveRevision }) =>
       player ? { player: { ...player, gudang: nombor }, vehicleSaveRevision: vehicleSaveRevision + 1 } : {},
     );

@@ -1,3 +1,4 @@
+import { CIRI, ciriCawangan, kunciCiri } from "@/career/ciri";
 import { CALON, CAWANGAN, KEADAAN_MIN, YURAN_AMBIL, calonOleh, hasilBiasa, tempatKurier } from "@/career/pasukan";
 import { ambilKurier, bukaCawangan, lepasKurier, tukarKenderaanKurier } from "@/career/urus-pasukan";
 import { formatRinggit } from "@/lib/utils";
@@ -21,11 +22,17 @@ export function KurierUpahan() {
   // Kenderaan yang sedang dipandu ditawarkan paling akhir: kurier itu bercuti selagi pemain memakainya.
   const cadangan = [...lapang].sort((a, b) => Number(a.id === dipandu) - Number(b.id === dipandu));
   const lepas = CAWANGAN[cawangan];
+  const kunci = useGameStateStore((s) => kunciCiri(s.player, "kurier"));
+  const kunciBuka = useGameStateStore((s) => kunciCiri(s.player, ciriCawangan(cawangan)));
 
   return (
     <section className="pasukan" aria-labelledby="pasukan-tajuk">
       <h3 id="pasukan-tajuk">Kurier upahan</h3>
-      {tempat === 0 ? (
+      {kunci ? (
+        <p className="wh-panel__note">
+          Dibuka pada Lv.{CIRI.kurier.level}. Kurier upahan bekerja dengan kenderaan yang anda tidak pandu.
+        </p>
+      ) : tempat === 0 ? (
         <p className="wh-panel__note">
           Pasang Rak dinding dahulu. Setiap tahap gudang memberi tempat untuk seorang kurier.
         </p>
@@ -120,17 +127,17 @@ export function KurierUpahan() {
             <span className="wh-row__dest">{lepas.nama}</span>
             <span className="wh-row__meta">
               Satu tempat kurier lagi. {formatRinggit(lepas.harga)}
-              {money < lepas.harga && ` · Kurang ${formatRinggit(lepas.harga - money)}`}
+              {!kunciBuka && money < lepas.harga && ` · Kurang ${formatRinggit(lepas.harga - money)}`}
             </span>
           </div>
           <button
             type="button"
             className="wh-btn wh-btn--terang"
-            aria-label={`Buka ${lepas.nama}`}
-            disabled={money < lepas.harga}
+            aria-label={`${kunciBuka ?? "Buka"} ${lepas.nama}`}
+            disabled={kunciBuka !== null || money < lepas.harga}
             onClick={() => bukaCawangan()}
           >
-            Buka
+            {kunciBuka ?? "Buka"}
           </button>
         </div>
       )}

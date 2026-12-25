@@ -114,8 +114,10 @@ it("notis misi menunggu notis naik level hilang sebelum masanya bermula", () => 
         missionNotice: { text: "Misi selesai: ujian" } as never,
       }),
     );
-    expect(container.querySelector(".notis[data-jenis=naik]")?.textContent).toBe(`Naik ke Lv.${player.level + 1}`);
-    act(() => vi.advanceTimersByTime(3_100));
+    expect(container.querySelector(".notis[data-jenis=naik]")?.textContent).toBe(
+      "Naik ke Lv.2+RM40.00 · Dibuka: Naik taraf kenderaan di bengkel",
+    );
+    act(() => vi.advanceTimersByTime(6_600));
     expect(container.querySelector(".notis[data-jenis=naik]")).toBeNull();
     act(() => vi.advanceTimersByTime(5_000));
     expect(container.textContent).toContain("Misi selesai: ujian");
