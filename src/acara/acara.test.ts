@@ -62,6 +62,20 @@ it("alamat yang sama tidak dikira dua kali, dan acara tahun lain bermula semula"
   expect(kemajuanAcara({ acara: { ...k, id: "krismas-2025" } }, "krismas", new Date(2026, 11, 26)).siap).toEqual([]);
 });
 
+it("tengkujuh yang ditutup sebelum Krismas tidak dibuka semula pada Januari", () => {
+  const { career } = game();
+  const krismas = { id: "krismas-2026", siap: ["zone-delivery-1"] };
+  const januari = new Date(2027, 0, 5);
+  const sudah = kemajuanAcara({ ...career, acara: krismas, kenangan: ["tengkujuh-2026"] }, "tengkujuh", januari);
+  expect(sudah.tamat).toBe(true);
+  expect(sudah.siap).toHaveLength(JUMLAH_ACARA);
+  expect(catatSampai(sudah, "zone-delivery-1")).toBeNull();
+  expect(kemajuanAcara({ ...career, acara: krismas, kenangan: [] }, "tengkujuh", januari)).toEqual({
+    id: "tengkujuh-2026",
+    siap: [],
+  });
+});
+
 it("simpanan yang rosak dibuang, yang sah dikekalkan", () => {
   expect(sahAcara({ id: "krismas-2026", siap: ["zone-delivery-1", "zone-delivery-1", "x", 3], tamat: true })).toEqual({
     id: "krismas-2026",

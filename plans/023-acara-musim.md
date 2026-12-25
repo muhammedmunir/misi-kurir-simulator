@@ -12,7 +12,7 @@ Diminta pemilik: "jika ada event seperti krismas akan ada event baru yang menari
 
 ## Peraturan
 
-- Data setiap musim dalam `ACARA` (`src/acara/acara.ts`). Tambah musim baharu di situ, dan rupa Dataran dalam `DataranAcara.tsx`.
+- Data setiap musim dalam `ACARA` (`src/acara/acara.ts`). Tambah musim baharu di situ, dan rupa Dataran dalam `src/components/3d/dataran/` (satu fail bagi setiap musim).
 - Barang acara ialah parsel dengan `makanan` (upah) dan `acara` (musim), jadi ia mengikut aliran pesanan makanan.
 - Kemajuan dalam `Career.acara`, disahkan semasa simpanan dibaca. Tahun acara ialah tahun ia bermula; Januari milik tahun sebelumnya.
 - Tiada kelebihan papan pendahulu, dan tidak dibuka dalam main bersama.
@@ -23,7 +23,9 @@ Diminta pemilik: "jika ada event seperti krismas akan ada event baru yang menari
 - [x] Data, muatan, kemajuan, ganjaran, simpanan dan ujian unit
 - [x] Panel, butang telefon, notis, peta, kenangan dalam profil
 - [x] Pokok Krismas, lampu, bintang dan percikan
-- [ ] Semakan bergambar kedua-dua rupa, siang dan malam, telefon dan komputer
+- [x] Semakan bergambar kedua-dua rupa, siang dan malam, telefon dan komputer (Krismas)
 - [ ] Ujian pelayar untuk satu perjalanan penuh
 - [ ] Nota keluaran, ujian penuh, terbitan (Worker dahulu)
-- [ ] Tengkujuh (mulai 2 Januari), kemudian Ramadan, Raya dan Merdeka
+- [x] Tengkujuh, Ramadan, Raya dan Merdeka: data, binaan Dataran, barang dan corak topi (cawangan `cabaran-025`, untuk 0.24.0)
+- [ ] Semakan bergambar empat musim itu dalam kedua-dua rupa, dan ujian pelayarnya
+- [ ] Terbitan 0.24.0 sebelum 2 Januari (Worker dahulu, kerana empat corak topi baharu)
