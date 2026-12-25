@@ -7,6 +7,10 @@ export interface Situasi {
   /** Naik taraf paling murah yang mampu dibeli untuk kenderaan semasa. */
   naik: string | null;
   perluServis: boolean;
+  /** Sudah terlanggar sesuatu semasa menghantar. */
+  terlanggar?: boolean;
+  /** Membawa parsel mudah pecah yang belum rosak. */
+  mudahPecah?: boolean;
   /** Tahap gudang semasa. */
   gudang: number;
   /** Naik taraf gudang seterusnya, apabila wang mencukupi. */
@@ -22,6 +26,8 @@ export type IdPetua =
   | "beli"
   | "naik"
   | "servis"
+  | "langgar"
+  | "pecah"
   | "gudang"
   | "gudang-1"
   | "gudang-2"
@@ -31,6 +37,17 @@ const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
   [
     "servis",
     (s) => (s.perluServis ? "Kenderaan anda sudah haus dan semakin perlahan. Servis di Bengkel Motor Raju." : null),
+  ],
+  [
+    "langgar",
+    (s) =>
+      s.terlanggar
+        ? "Hentaman merosakkan kenderaan, dan melanggar orang mengurangkan reputasi. Tekan brek awal sebelum simpang."
+        : null,
+  ],
+  [
+    "pecah",
+    (s) => (s.mudahPecah ? "Anda membawa parsel mudah pecah. Jika anda terjatuh, bayarannya tinggal separuh." : null),
   ],
   [
     "tenaga",

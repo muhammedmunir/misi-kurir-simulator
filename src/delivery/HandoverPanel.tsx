@@ -108,6 +108,10 @@ export function HandoverPanel() {
         <span>{isCod ? `COD ${formatRinggit(amount)}` : "Prabayar"}</span>
       </div>
 
+      {packets.some((p) => p.pecah) && (
+        <p className="wh-panel__note">Isi parsel pecah dalam kemalangan: bayaran separuh</p>
+      )}
+
       {mood === "absent" && (
         <>
           <p className="wh-panel__note">Tiada orang menjawab</p>

@@ -6,6 +6,7 @@
  */
 import { worldAudio } from "@/audio/sound";
 import { hadReputasi } from "@/career/reputation";
+import { pecahkan } from "@/delivery/mudah-pecah";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
@@ -112,6 +113,14 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
     },
     career: useDeliveryStore.getState().session.phase === "delivering" ? { ...st.career, damaged: true } : st.career,
   }));
+  // Hanya hentaman kuat memecahkan isi parsel; goyangan biasa sudah dibayar dengan keadaan kenderaan.
+  let bilanganPecah = 0;
+  if (tahap === "jatuh") {
+    const { session } = useDeliveryStore.getState();
+    const { cargo, bilangan } = pecahkan(session.cargo);
+    bilanganPecah = bilangan;
+    if (bilangan) useDeliveryStore.setState({ session: { ...session, cargo } });
+  }
   const apa =
     sasaran === "orang"
       ? "Anda melanggar pejalan kaki"
@@ -124,6 +133,7 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
     reputasi && `reputasi −${-reputasi}`,
     dibayar && `${sasaran === "orang" ? "pampasan" : "baiki"} ${formatRinggit(dibayar)}`,
     `keadaan −${rosak}%`,
+    bilanganPecah && `${bilanganPecah} parsel pecah`,
   ].filter(Boolean);
   useDeliveryStore.getState().notify(`${apa}: ${kesan.join(", ")}`, Date.now());
   return tahap;

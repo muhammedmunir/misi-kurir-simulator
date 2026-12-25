@@ -479,7 +479,10 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
         if (kmj >= KNOCK_KMH) {
           // Terdorong ke hadapan bersama kenderaan dan ke sisi laluannya.
           const maju = Math.min(4, playerSpeed * 0.36);
-          const sisi = (offset >= 0 ? 1 : -1) * 3.2;
+          let sisi = (offset >= 0 ? 1 : -1) * 3.2;
+          // Dilanggar tepat di tengah: tolak ke arah jalan yang lapang, bukan ke celah motor dan bangunan.
+          if (Math.abs(offset) < 0.3 && towardRoadSign(p.direction) * (isAlongX(p.direction) ? ux : -uz) * sisi < 0)
+            sisi = -sisi;
           p.jatuh = { t: 0, kmj, vx: ux * maju - uz * sisi, vz: uz * maju + ux * sisi };
           p.state = "jatuh";
           // Klip jatuh rebah ke belakang, jadi orang itu menghadap arah datangnya hentaman.

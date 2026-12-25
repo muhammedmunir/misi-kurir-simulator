@@ -42,6 +42,8 @@ export interface Packet {
   codMissionCredited?: boolean;
   /** Tidak sempat dihantar semalam dan menunggu di rak; tidak mengurangkan parsel baharu. */
   semalam?: boolean;
+  /** Isi parsel mudah pecah rosak dalam kemalangan: bayaran separuh. */
+  pecah?: boolean;
   createdAt: number;
   updatedAt: number;
 }

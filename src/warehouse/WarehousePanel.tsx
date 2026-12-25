@@ -2,6 +2,7 @@ import { SenaraiNaik } from "@/bengkel/SenaraiNaik";
 import { Ikon } from "@/components/Ikon";
 import { KodBar } from "@/components/KodBar";
 import { isBulk } from "@/delivery/bulk";
+import { mudahPecah } from "@/delivery/mudah-pecah";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { useOnline } from "@/lib/online-client";
@@ -55,6 +56,7 @@ function PacketRow({
           {zoneName}
           {receiver ? ` · ${receiver}` : ""}{" "}
           {packet.priority === "express" && <span className="express-badge">EKSPRES</span>}
+          {mudahPecah(packet) && <span className="wh-row__tag">Mudah pecah</span>}
           {packet.semalam && <span className="wh-row__tag">Dari semalam</span>}
           {isPallet(packet) && <span className="bulk-badge">Palet</span>}
           {needsLori && <span className="wh-row__tag">Perlu lori</span>}

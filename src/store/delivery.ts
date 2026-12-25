@@ -8,6 +8,7 @@ import { codChange, collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
 import { expressOutcome } from "@/delivery/express";
 import { completeHandover, failHandover, takeProof as takeProofPure } from "@/delivery/handover";
+import { REPUTASI_PECAH } from "@/delivery/mudah-pecah";
 import { palletBatchFor } from "@/delivery/pallet";
 import { simpanUntukEsok } from "@/delivery/tamat-hari";
 import { visitPackets } from "@/delivery/visit";
@@ -90,7 +91,9 @@ function deliveryCredit(before: DeliverySession, after: DeliverySession, now: nu
       zoneId: before.handover?.zoneId ?? before.nearbyZone?.id ?? "",
       // Palet dipunggah dari dalam lori: rekod parkir ialah milik kali terakhir pemain turun, bukan dok ini.
       parking: before.handover ? before.lastParking : null,
-    }) - (express === "lewat" ? 1 : 0);
+    }) -
+    (express === "lewat" ? 1 : 0) +
+    (packet?.pecah ? REPUTASI_PECAH : 0);
   const goals: import("@/career/missions").MissionEvent[] = [];
   if (express === "tepat") goals.push("expressOnTime");
   if (express === "lewat") goals.push("late");

@@ -124,6 +124,7 @@ function validatePacket(p: unknown): p is Packet {
   const status = p.status;
   if (!isString(status)) return false;
   if (!Object.keys(PACKET_TRANSITIONS).includes(status as PacketStatus)) return false;
+  if (p.pecah !== undefined && typeof p.pecah !== "boolean") return false;
   return p.codMissionCredited === undefined || typeof p.codMissionCredited === "boolean";
 }
 
