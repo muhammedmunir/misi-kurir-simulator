@@ -1,4 +1,5 @@
 /** SQL pelayan (papan pendahulu dan maklum balas) dijalankan pada SQLite sebenar daripada Node. */
+import { CabaranMemori } from "@/bersama/cabaran";
 import { type Denyut, HARI_MS, KiraanMemori, type RingkasanKiraan, SELANG_DENYUT_MS } from "@/bersama/kiraan";
 import { HAD_MAKLUM, type MaklumBalas, SIMPAN_MAKLUM_MS } from "@/bersama/maklum-kekal";
 import {
@@ -14,7 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import pelayan from "../server/src/index";
 import { Kiraan } from "../server/src/kiraan";
 import { Maklum } from "../server/src/maklum";
-import { PapanPendahulu } from "../server/src/papan";
+import { PapanPendahulu, storCabaran } from "../server/src/papan";
 import { Pemain } from "../server/src/pemain";
 
 const JAM = 3_600_000;
@@ -304,6 +305,38 @@ it("rekod pemain yang dipadam meninggalkan tanda; nombor tanpa rekod tidak boleh
   expect(objek().padam("a"), "boleh diulang").toEqual({});
   expect([...data.keys()]).toEqual(["dipadam"]);
   expect(objek().buka("a")).toBeNull();
+});
+
+describe.each([
+  ["pelayan tiruan", () => new CabaranMemori()],
+  ["Worker", () => storCabaran({ PAPAN: { getByName: () => new PapanPendahulu(konteks() as never, {}) } } as never)],
+])("Lumba Risalah pada %s", (_nama, bina) => {
+  it("menyimpan masa terbaik, memberi tempat yang sama bagi masa seri, dan membuang hari lama", async () => {
+    const satu = bina();
+    for (const [n, ms] of [
+      [1, 90_000],
+      [2, 80_000],
+      [3, 80_000],
+      [1, 95_000],
+    ])
+      await satu.catatCabaran(10, id(n), `Kurier ${n}`, ms);
+    const papan = await satu.bacaCabaran(10, id(1));
+    expect(papan.atas.map((s) => s.ms)).toEqual([80_000, 80_000, 90_000]);
+    expect(papan.saya).toEqual({ nama: "Kurier 1", ms: 90_000, tempat: 3 });
+    expect((await satu.bacaCabaran(10, id(3))).saya?.tempat).toBe(1);
+    expect((await satu.bacaCabaran(10, null)).saya).toBeNull();
+    await satu.mulaLarian({ larian: id(91), id: id(1), hari: 12, mula: 5 });
+    expect((await satu.bacaCabaran(10, null)).atas).toEqual([]);
+  });
+
+  it("satu larian terbuka bagi setiap pemain, dan setiap larian ditamatkan sekali", async () => {
+    const satu = bina();
+    await satu.mulaLarian({ larian: id(91), id: id(1), hari: 10, mula: 5 });
+    await satu.mulaLarian({ larian: id(92), id: id(1), hari: 10, mula: 6 });
+    expect(await satu.ambilLarian(id(91))).toBeNull();
+    expect(await satu.ambilLarian(id(92))).toEqual({ larian: id(92), id: id(1), hari: 10, mula: 6 });
+    expect(await satu.ambilLarian(id(92))).toBeNull();
+  });
 });
 
 describe("laluan Worker", () => {

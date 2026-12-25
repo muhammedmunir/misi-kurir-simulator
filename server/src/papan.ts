@@ -1,4 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
+import { BARIS_CABARAN, type Larian, type SkorCabaran, type StorCabaran } from "@/bersama/cabaran";
 import {
   BARIS_PAPAN,
   type Catatan,
@@ -27,6 +28,13 @@ export class PapanPendahulu extends DurableObject<unknown> {
       );
       CREATE INDEX IF NOT EXISTS skor_semua ON skor (wang DESC);
       CREATE INDEX IF NOT EXISTS skor_minggu ON skor (minggu, wang_minggu DESC);
+      CREATE TABLE IF NOT EXISTS larian (
+        larian TEXT PRIMARY KEY, id TEXT NOT NULL, hari INTEGER NOT NULL, mula INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cabaran (
+        hari INTEGER NOT NULL, id TEXT NOT NULL, nama TEXT NOT NULL, ms INTEGER NOT NULL, PRIMARY KEY (hari, id)
+      );
+      CREATE INDEX IF NOT EXISTS cabaran_masa ON cabaran (hari, ms);
     `);
   }
 
@@ -54,7 +62,46 @@ export class PapanPendahulu extends DurableObject<unknown> {
   }
 
   padam(id: string): void {
-    this.ctx.storage.sql.exec("DELETE FROM skor WHERE id = ?", id);
+    const { sql } = this.ctx.storage;
+    for (const jadual of ["skor", "larian", "cabaran"]) sql.exec(`DELETE FROM ${jadual} WHERE id = ?`, id);
+  }
+
+  /** Satu larian terbuka bagi setiap pemain. Keputusan disimpan untuk hari ini dan semalam sahaja. */
+  mulaLarian({ larian, id, hari, mula }: Larian): void {
+    const { sql } = this.ctx.storage;
+    sql.exec("DELETE FROM larian WHERE id = ? OR hari < ?", id, hari - 1);
+    sql.exec("DELETE FROM cabaran WHERE hari < ?", hari - 1);
+    sql.exec("INSERT INTO larian (larian, id, hari, mula) VALUES (?, ?, ?, ?)", larian, id, hari, mula);
+  }
+
+  ambilLarian(larian: string): Larian | null {
+    return (
+      this.ctx.storage.sql.exec<Larian>("DELETE FROM larian WHERE larian = ? RETURNING *", larian).toArray()[0] ?? null
+    );
+  }
+
+  catatCabaran(hari: number, id: string, nama: string, ms: number): void {
+    this.ctx.storage.sql.exec(
+      `INSERT INTO cabaran (hari, id, nama, ms) VALUES (?1, ?2, ?3, ?4)
+       ON CONFLICT (hari, id) DO UPDATE SET nama = ?3, ms = MIN(ms, ?4)`,
+      hari,
+      id,
+      nama,
+      ms,
+    );
+  }
+
+  bacaCabaran(hari: number, id: string | null) {
+    const { sql } = this.ctx.storage;
+    const atas = sql
+      .exec<SkorCabaran>("SELECT nama, ms FROM cabaran WHERE hari = ? ORDER BY ms LIMIT ?", hari, BARIS_CABARAN)
+      .toArray();
+    const saya = sql.exec<SkorCabaran>("SELECT nama, ms FROM cabaran WHERE hari = ? AND id = ?", hari, id).toArray()[0];
+    if (!saya) return { atas, saya: null };
+    const { n } = sql
+      .exec<{ n: number }>("SELECT COUNT(*) AS n FROM cabaran WHERE hari = ? AND ms < ?", hari, saya.ms)
+      .one();
+    return { atas, saya: { ...saya, tempat: n + 1 } };
   }
 
   baca(id: string | null, mod: Mod = "semua"): Papan {
@@ -137,3 +184,13 @@ export class PapanPendahulu extends DurableObject<unknown> {
 
 export const storPapan = (env: { PAPAN: DurableObjectNamespace<PapanPendahulu> }) =>
   env.PAPAN.get(env.PAPAN.idFromName("semua"));
+
+export function storCabaran(env: { PAPAN: DurableObjectNamespace<PapanPendahulu> }): StorCabaran {
+  const papan = storPapan(env);
+  return {
+    mulaLarian: async (l) => papan.mulaLarian(l),
+    ambilLarian: async (l) => papan.ambilLarian(l),
+    catatCabaran: async (...a) => papan.catatCabaran(...a),
+    bacaCabaran: async (...a) => papan.bacaCabaran(...a),
+  };
+}

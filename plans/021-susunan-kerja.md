@@ -26,7 +26,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 
 ## 3. Idea baharu yang dipersetujui
 
-1. **Cabaran Harian**: laluan dan parsel yang sama untuk semua pemain pada hari itu, dengan papan masa. Masa disahkan pelayan, dan parsel dijana daripada tarikh.
+1. **Cabaran Harian** (kod siap di `cabaran-022`, dinamakan "Lumba Risalah" kerana "Cabaran harian" sudah dipakai oleh misi): lima peti surat dengan basikal, laluan dijana daripada tarikh Malaysia (`src/bersama/cabaran.ts`, `src/cabaran/`). Pelayan menolak masa yang mustahil atau tidak sepadan dengan jamnya sendiri (`POST /cabaran`). Solo sahaja.
 2. **Kad hasil untuk dikongsi** (siap): gambar hasil sehari kerja melalui menu kongsi telefon. Dijana dalam pelayar; tiada gambar dihantar ke pelayan.
 3. **Getaran telefon** (kod siap; belum dirasa pada telefon sebenar) semasa melanggar, menyerah dan mengambil COD. Boleh dimatikan. Tidak disokong pada iPhone.
 4. **Acara bermusim**: Ramadan, Raya, Merdeka, musim banjir.

@@ -1,0 +1,76 @@
+.lumba__syarat {
+  display: grid;
+  gap: 8px;
+}
+.lumba__papan {
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+.lumba__papan li {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 6px 4px;
+  border-bottom: 1px dashed var(--garis);
+  font-size: 0.9375rem;
+}
+.lumba__papan li > :first-child {
+  font-weight: 700;
+  text-align: right;
+}
+.lumba__papan li > :nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.lumba__papan li > :last-child {
+  font-weight: 700;
+}
+.lumba__papan li[data-saya] {
+  background: #ffeab3;
+}
+.lumba .lumba__pilihan {
+  grid-template-columns: 2fr 1fr;
+}
+.lumba .lumba__pilihan > .wh-btn--primary {
+  grid-column: auto;
+}
+.lumba-kad .hud-bottom__kira {
+  font: 800 1.75rem / 1 var(--font-cetak);
+  font-variant-numeric: tabular-nums;
+}
+.lumba-kad__batal {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  pointer-events: auto;
+}
+.lumba-kira {
+  position: absolute;
+  inset: 24% 0 auto;
+  color: #fff;
+  font: 800 clamp(4.5rem, 22vh, 9rem) / 1 var(--font-cetak);
+  text-align: center;
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), 0 0 18px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .lumba__papan li:nth-child(n + 4):not([data-saya]) {
+    display: none;
+  }
+  .lumba-kad .hud-bottom__kira {
+    font-size: 1.25rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lumba-kira {
+    animation: lumba-kira 260ms ease-out;
+  }
+  @keyframes lumba-kira {
+    from {
+      transform: scale(1.35);
+      opacity: 0;
+    }
+  }
+}

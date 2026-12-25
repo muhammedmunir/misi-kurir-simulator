@@ -1,4 +1,5 @@
 import { sambungGoogle } from "@/bersama/akaun-google";
+import { urusCabaran } from "@/bersama/cabaran";
 import { akaunDaripadaToken, kunciGoogle } from "@/bersama/google";
 import { bacaDenyut } from "@/bersama/kiraan";
 import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
@@ -12,7 +13,7 @@ import type { Bilik } from "./bilik";
 import { halamanPemilik } from "./halaman-pemilik";
 import { type Kiraan, storKiraan } from "./kiraan";
 import { type Maklum, storMaklum } from "./maklum";
-import { type PapanPendahulu, storPapan } from "./papan";
+import { type PapanPendahulu, storCabaran, storPapan } from "./papan";
 import { type Pemain, padamPemain, pulihPemain, storGoogle, storPemain } from "./pemain";
 import { type Sandaran, storSandaran } from "./sandaran";
 import { type Senarai, senaraiAwam } from "./senarai";
@@ -210,6 +211,16 @@ async function laluan(
     if (limited && !boards.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
     const { id, mod } = bacaMintaPapan(await request.text());
     return Response.json(await storPapan(env).baca(id, mod), { headers });
+  }
+  if (request.method === "POST" && pathname === "/cabaran") {
+    if (limited && !boards.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const { status, isi } = await urusCabaran(
+      storCabaran(env),
+      storPemain(env.PEMAIN),
+      await request.text(),
+      Date.now(),
+    );
+    return Response.json(isi, { status, headers });
   }
   if (request.method === "POST" && pathname === "/kiraan") {
     if (limited && !denyut.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });

@@ -2,6 +2,12 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [Belum terbit]
+
+### Ditambah
+
+- Lumba Risalah: naik basikal, lalu di lima peti surat dalam susunan pilihan anda, kemudian balik ke gudang secepat mungkin. Laluannya sama untuk semua pemain dan bertukar setiap tengah malam. Ahli papan pendahulu bersaing pada papan masa hari itu; pemain lain menyimpan masa pada peranti sendiri. Jam permainan berhenti sepanjang lumba.
+
 ## [0.20.0] — 2026-12-25
 
 ### Ditambah

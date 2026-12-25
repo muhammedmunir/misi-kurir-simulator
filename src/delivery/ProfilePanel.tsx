@@ -1,3 +1,4 @@
+import { formatMasa, rekodHariIni, useLumba } from "@/cabaran/lumba";
 import { copKad } from "@/career/hadir";
 import { type Langganan, TAHAP_LANGGANAN, tahapBerikut, tahapLangganan } from "@/career/langganan";
 import { type Mission, badges, isMissionComplete, missionLabels } from "@/career/missions";
@@ -28,6 +29,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const successRate = totalDeliveries > 0 ? Math.round((player.successfulDeliveries / totalDeliveries) * 100) : null;
   const stars = reputationStars(player.reputation);
 
+  const rekod = rekodHariIni();
   const grade = grades[rank(player)];
   const paths = Object.entries(career.distance ?? {});
   const metres = paths.reduce((sum, [, distance]) => sum + distance, 0);
@@ -110,6 +112,18 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
               <Goals missions={[career.challenge]} />
             </>
           )}
+          <h3>Lumba Risalah</h3>
+          <p>{rekod === null ? "Belum dicuba hari ini." : `Masa terbaik anda hari ini: ${formatMasa(rekod)}`}</p>
+          <button
+            type="button"
+            className="wh-btn"
+            onClick={() => {
+              onClose();
+              useLumba.setState({ buka: true });
+            }}
+          >
+            Lihat lumba hari ini
+          </button>
           <h3>Misi mingguan · Minggu {Math.floor(career.day / 7) + 1}</h3>
           <Goals missions={career.weekly ?? []} />
           <h3>Kad kehadiran</h3>

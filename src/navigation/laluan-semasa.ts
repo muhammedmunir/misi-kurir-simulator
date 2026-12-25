@@ -1,4 +1,5 @@
 /** Sasaran navigasi dan laluan pemain, dikongsi oleh papan arah, peta mini dan peta penuh. */
+import { sasaranLumba } from "@/cabaran/lumba";
 import { playerState } from "@/components/3d/PlayerController";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -28,6 +29,8 @@ const DEKAT_PANDU = 11;
 const keTempat = ({ nama, position, parking }: Tempat): Sasaran => ({ name: nama, position, parking });
 
 export function sasaranNav(): Sasaran | null {
+  const lumba = sasaranLumba(playerState.getPosition());
+  if (lumba) return lumba;
   const online = useOnlineWorld.getState().active;
   const { tuju } = useTempat.getState();
   if (tuju && tempatTerbuka(online).includes(tuju)) return keTempat(tuju);
