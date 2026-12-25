@@ -51,8 +51,7 @@ export function KurierUpahan() {
                   <div className="wh-row__info">
                     <span className="wh-row__dest">{k.nama}</span>
                     <span className="wh-row__meta">
-                      {masalah ??
-                        `Kira-kira ${formatRinggit(hasilBiasa(k, v.id) - k.gaji)} sehari, kenderaan ${Math.round(v.condition)}%`}
+                      {masalah ?? `Untung kira-kira ${formatRinggit(hasilBiasa(k, v.id) - k.gaji)} sehari`}
                     </span>
                     <label className="pasukan__pilih">
                       Kenderaan

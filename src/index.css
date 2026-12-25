@@ -643,10 +643,32 @@ button svg {
 
 .pesanan {
   display: grid;
+  align-content: start;
   gap: 8px;
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--color-surface-elevated);
+}
+.pesanan + .pesanan {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-surface-elevated);
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  /* Dua kolum: butang kedua-dua bahagian berada pada garis yang sama. */
+  .wh-tempat:has(> .pesanan + .pesanan) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .wh-tempat > .pesanan {
+    align-self: stretch;
+    grid-template-rows: auto 1fr;
+    align-content: stretch;
+  }
+  .wh-tempat > .pesanan + .pesanan {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .wh-tempat > .pesanan:only-of-type {
+    grid-column: 1 / -1;
+  }
 }
 .pesanan h3,
 .pasukan h3 {

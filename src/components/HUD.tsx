@@ -228,13 +228,15 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             <span>
               {memuat
                 ? `Memuat: ${sebutan.bil}${sebutan.butir}`
-                : pending.length > 0
-                  ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
-                  : session.phase === "returning"
-                    ? "Semua parsel selesai"
-                    : rehat
-                      ? "Gudang buka 8 pagi"
-                      : "Ambil parsel di gudang"}
+                : nextPacket?.makanan
+                  ? "Pesanan makanan"
+                  : pending.length > 0
+                    ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
+                    : session.phase === "returning"
+                      ? "Semua parsel selesai"
+                      : rehat
+                        ? "Gudang buka 8 pagi"
+                        : "Ambil parsel di gudang"}
             </span>
           </p>
           {pulang && (

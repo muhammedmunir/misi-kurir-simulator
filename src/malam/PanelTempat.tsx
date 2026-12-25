@@ -56,6 +56,9 @@ function Rumah() {
   );
 }
 
+const useBolehPesanan = () =>
+  useGameStateStore((s) => waktuPesanan(s.worldMinutes) && kenderaanPesanan(modelOf(s.activeVehicleId)?.kind));
+
 function PesananMakanan({ tempat }: { tempat: Tempat }) {
   const buka = useGameStateStore((s) => waktuPesanan(s.worldMinutes));
   const jenis = useGameStateStore((s) => modelOf(s.activeVehicleId)?.kind);
@@ -97,21 +100,25 @@ function Gerai({ tempat }: { tempat: Tempat }) {
     ({ career, worldMinutes }) => (career.kenyang ?? -1) >= career.day + (worldMinutes >= START_MINUTES ? 1 : 0),
   );
   const harga = online ? 0 : HARGA_MAKAN;
+  const adaPesanan = useBolehPesanan() && !online;
   return (
     <Rangka tajuk={tempat.nama} anak={online ? "Percuma dalam main bersama" : `Baki ${formatRinggit(money)}`}>
       {!online && <PesananMakanan tempat={tempat} />}
-      <p>Roti canai dan teh tarik. Tenaga lari anda susut 40% lebih perlahan hingga hujung hari kerja berikutnya.</p>
-      <output className="wh-panel__msg" data-empty={!sudah}>
-        {sudah && "Anda kenyang. Tenaga lebih tahan esok."}
-      </output>
-      <button
-        type="button"
-        className="wh-btn wh-btn--primary wh-btn--wide"
-        disabled={sudah || money < harga}
-        onClick={() => useGameStateStore.getState().makan(harga)}
-      >
-        {online ? "Makan" : `Makan · ${formatRinggit(harga)}`}
-      </button>
+      <section className="pesanan">
+        <h3>Makan di sini</h3>
+        <p>Roti canai dan teh tarik. Tenaga lari anda susut 40% lebih perlahan hingga hujung hari kerja berikutnya.</p>
+        <output className="wh-panel__msg" data-empty={!sudah}>
+          {sudah && "Anda kenyang. Tenaga lebih tahan esok."}
+        </output>
+        <button
+          type="button"
+          className={`wh-btn wh-btn--wide ${adaPesanan ? "" : "wh-btn--primary"}`}
+          disabled={sudah || money < harga}
+          onClick={() => useGameStateStore.getState().makan(harga)}
+        >
+          {online ? "Makan" : `Makan · ${formatRinggit(harga)}`}
+        </button>
+      </section>
     </Rangka>
   );
 }
