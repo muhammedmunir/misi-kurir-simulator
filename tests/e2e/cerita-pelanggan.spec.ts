@@ -30,9 +30,12 @@ test("cerita pelanggan: mesej dibuka, kiriman diambil di pintu dan sampai kepada
       career: { ...s.career, langganan: { "zone-delivery-1": 8 }, cerita: { "zone-delivery-1": 1 } },
     }));
   });
-  // Pada telefon, Bonus dan Mesej berkumpul di bawah satu butang.
-  if (isMobile) await page.getByRole("button", { name: "Telefon", exact: true }).tap();
-  await page.getByRole("button", { name: /^Mesej/ }).click();
+  // Pada telefon, dua app atau lebih berkumpul di bawah satu butang; Mesej yang bersendirian kekal di bar.
+  const butangMesej = page.getByRole("button", { name: /^Mesej/ });
+  const telefon = page.getByRole("button", { name: "Telefon", exact: true });
+  await expect(butangMesej.or(telefon).first()).toBeVisible();
+  if (await telefon.isVisible()) await telefon.tap();
+  await butangMesej.click();
   const mesej = page.getByRole("region", { name: "Mak Minah" });
   await expect(mesej).toContainText("Bubur ayam untuk Hafiz di Rumah Pak Abu");
   const terima = mesej.getByRole("button", { name: "Boleh, saya datang ambil" });

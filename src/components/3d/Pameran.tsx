@@ -8,6 +8,7 @@ import { type VehicleModel, modelOf } from "@/vehicles/catalog";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { belakangGudang } from "./belakang-gudang";
 import { useCharacterSet } from "./character-style";
 import { useNearVisibility } from "./near-visibility";
 import { buatPameranRingan } from "./pameran-ringan";
@@ -151,6 +152,17 @@ export function Pameran() {
   const letak = useMemo(() => tempatPameran(kind), [kind]);
   const kumpulan = useRef<THREE.Group>(null);
   useNearVisibility(kumpulan, TITIK);
+  const isi = useRef<THREE.Group>(null);
+  const sempadan = useMemo(() => {
+    const { minX, maxX, minZ, maxZ } = letak.kotak;
+    return new THREE.Box3(
+      new THREE.Vector3(Math.min(minX, PAPAN.x - 0.7), 0, Math.min(minZ, PAPAN.z - 0.3)),
+      new THREE.Vector3(maxX, 2.8, maxZ),
+    );
+  }, [letak]);
+  useFrame(({ camera }) => {
+    if (isi.current) isi.current.visible = !belakangGudang(camera, sempadan);
+  });
   const papan = useMemo(buatPapan, []);
   useEffect(() => papan.buang, [papan]);
   useEffect(() => {
@@ -170,16 +182,18 @@ export function Pameran() {
       <Pejal kotak={letak.kotak} />
       {!online && KOTAK_ORANG.map((k) => <Pejal key={k.minX} kotak={k} syarat={watakBertugas} />)}
       <group ref={kumpulan} name="pameran">
-        <group position={[letak.x, 0.03, letak.z]} rotation-y={letak.heading}>
-          {RUPA_BAHARU && realistik ? (
-            <Suspense fallback={null}>
-              <PameranBaharu key={id} id={id} />
-            </Suspense>
-          ) : (
-            <Ringan id={id} />
-          )}
+        <group ref={isi}>
+          <group position={[letak.x, 0.03, letak.z]} rotation-y={letak.heading}>
+            {RUPA_BAHARU && realistik ? (
+              <Suspense fallback={null}>
+                <PameranBaharu key={id} id={id} />
+              </Suspense>
+            ) : (
+              <Ringan id={id} />
+            )}
+          </group>
+          {!online && <primitive object={papan.akar} position={[PAPAN.x, 0.03, PAPAN.z]} rotation-y={PAPAN.putar} />}
         </group>
-        {!online && <primitive object={papan.akar} position={[PAPAN.x, 0.03, PAPAN.z]} rotation-y={PAPAN.putar} />}
       </group>
     </>
   );

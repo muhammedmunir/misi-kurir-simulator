@@ -25,6 +25,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 - Peti surat lumba, perabot taman dan dok sisi stor sejuk kini padat.
 - Pelayan menolak badan permintaan yang terlalu besar dan menghadkan sambungan bagi setiap bilik.
+- Permainan tidak lagi bermula dengan van yang menutup kurier.
+- Semua pejalan kaki rupa realistik dimuat pada skrin pembuka, dan wang COD serta pintu premis lebih ringan dilukis.
 
 ## [0.22.0] — 2026-12-25
 
