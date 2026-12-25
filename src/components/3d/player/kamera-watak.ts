@@ -10,7 +10,7 @@ import { playerMutable as s } from "./state";
 
 const MASUK = 0.7;
 const FOV = 36;
-const FOV_DATARAN = 58;
+const FOV_DATARAN = 64;
 const JARAK = 2.5;
 /** Kamera menjauhi garis kurier dengan orang itu supaya badan kurier tidak menutup mukanya. */
 const SERONG = 0.72;
@@ -41,7 +41,7 @@ export function kameraWatak(kamera: PerspectiveCamera, dt: number) {
     // Dari tepi Dataran, di luar petak parkir, supaya seluruh pokok hingga ke bintangnya kelihatan.
     const y = surfaceLift(DATARAN.x, DATARAN.z);
     mata.set(DATARAN.x + 5.4, y + 2, DATARAN.z + 6.6);
-    pusat.set(DATARAN.x, y + 4.4, DATARAN.z);
+    pusat.set(DATARAN.x, y + 4.9, DATARAN.z);
     fov = FOV_DATARAN;
   }
   if (id) {

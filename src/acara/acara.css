@@ -45,6 +45,14 @@
 .acara__lampu [data-siap] {
   font-weight: 700;
 }
+/* Untuk pembaca skrin; mata melihat mentol yang menyala. */
+.acara__dibaca {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .acara__tindakan {
   display: grid;
   gap: 10px;

@@ -11,6 +11,9 @@ const PUNCAK = 8.5;
 const KECIL = 0.002;
 const JENIS = { biasa: 0, lampu: 1, dahan: 2, bintang: 3, percik: 4, lantai: 5 } as const;
 
+/** Teras di celah dahan tidak menyimpan salji. */
+const TERAS = new THREE.Vector3(1, 0, 0);
+
 const jejari = (i: number) => 2.45 * (1 - i / (TINGKAT + 0.7)) + 0.12;
 const aras = (i: number) => 1.35 + i * 0.76;
 
@@ -62,19 +65,20 @@ function bina() {
       JENIS.dahan,
       i,
       "#1b4527",
+      TERAS,
     );
-    for (const lapis of [0, 1]) {
-      const n = Math.round((25 - i * 1.9) * (lapis ? 0.8 : 1));
-      const panjang = R * (lapis ? 0.62 : 0.74);
+    for (const lapis of [0, 1, 2]) {
+      const n = Math.round((40 - i * 3.1) * (1 - lapis * 0.12));
+      const panjang = R * (0.76 - lapis * 0.09);
       for (let k = 0; k < n; k++) {
-        const a = ((k + lapis * 0.5 + r() * 0.35) / n) * Math.PI * 2;
-        const L = panjang * (0.88 + r() * 0.2);
-        const g = new THREE.ConeGeometry(0.1 + R * 0.075, L, 5, 1, true);
+        const a = ((k + lapis * 0.37 + r() * 0.5) / n) * Math.PI * 2;
+        const L = panjang * (0.84 + r() * 0.24);
+        const g = new THREE.ConeGeometry(0.055 + R * 0.044, L, 4, 1, true);
         g.translate(0, L / 2, 0);
         g.scale(1.25, 1, 0.5);
         // Dahan keluar mendatar dan jatuh di hujungnya.
-        g.rotateX(Math.PI / 2 + 0.3 - lapis * 0.24 + (r() - 0.5) * 0.12);
-        g.translate(0, y + 0.18 + lapis * 0.3, R * 0.3);
+        g.rotateX(Math.PI / 2 + 0.36 - lapis * 0.24 + (r() - 0.5) * 0.18);
+        g.translate(0, y + 0.14 + lapis * 0.24, R * 0.26);
         g.rotateY(a);
         tambah(g, "#1a4526", JENIS.dahan, i, ["#3f7d45", "#35703d", "#4a8a4e"][k % 3]);
       }
@@ -171,7 +175,7 @@ export function buatPokok() {
   const bahan = bersalji(
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, side: THREE.DoubleSide }),
     {
-      tutup: "0.35",
+      tutup: "mix(0.5, 1.0, vTeras)",
     },
   );
   bahan.onBeforeCompile = (s) => {
@@ -186,12 +190,12 @@ export function buatPokok() {
         `#include <common>
         attribute vec2 tanda; attribute vec3 gerak;
         uniform float percikPokok;
-        varying vec2 vTanda; varying float vJauh;`,
+        varying vec2 vTanda; varying float vJauh; varying float vTeras;`,
       )
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
-        vTanda = tanda; vJauh = length(position.xz);
+        vTanda = tanda; vTeras = tanda.x < 2.5 ? gerak.x : 0.0; vJauh = length(position.xz);
         if (tanda.x > 3.5 && tanda.x < 4.5) {
           // Tiga letupan bertindih, setiap satu jatuh dan mengecil.
           float t = clamp(percikPokok * 1.9 - tanda.y * 0.42, 0.0, 1.0);
@@ -206,7 +210,7 @@ export function buatPokok() {
         "#include <common>",
         `#include <common>
         uniform float nyalaPokok, bintangPokok, masaPokok, malamPokok;
-        varying vec2 vTanda; varying float vJauh;`,
+        varying vec2 vTanda; varying float vJauh; varying float vTeras;`,
       )
       .replace(
         "#include <emissivemap_fragment>",
@@ -219,7 +223,7 @@ export function buatPokok() {
             totalEmissiveRadiance += vec3(1.0, 0.62, 0.28) * diffuseColor.rgb * kilau * (nyalaPokok / 9.0 * 0.9 + bintangPokok * 0.5);
           } else if (vTanda.x > 3.5) totalEmissiveRadiance += vColor.rgb * 3.0;
           else if (vTanda.x > 2.5) totalEmissiveRadiance += vec3(1.0, 0.78, 0.36) * bintangPokok * 2.4;
-          else if (vTanda.x > 1.5) totalEmissiveRadiance += vec3(1.0, 0.7, 0.34) * diffuseColor.rgb * hidup * malamPokok * 0.85;
+          else if (vTanda.x > 1.5) totalEmissiveRadiance += vec3(1.0, 0.7, 0.34) * diffuseColor.rgb * hidup * malamPokok * 0.34;
           else if (vTanda.x > 0.5) {
             diffuseColor.rgb = mix(diffuseColor.rgb * 0.35, diffuseColor.rgb, hidup);
             totalEmissiveRadiance += vColor.rgb * hidup * cahaya * (2.0 + 0.5 * sin(masaPokok * 1.6 + vTanda.y * 2.1 + vJauh * 9.0));

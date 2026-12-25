@@ -326,6 +326,7 @@
   animation: notis 180ms ease-out;
 }
 .notis__tekan {
+  flex: none;
   min-height: 44px;
   margin-block: -6px;
   margin-right: -10px;

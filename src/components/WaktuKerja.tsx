@@ -112,13 +112,14 @@ export function NotisMusim({ halang }: { halang: boolean }) {
         <button
           type="button"
           className="notis__tekan"
+          aria-label={`Lihat acara ${acara.tajuk}`}
           disabled={halang}
           onClick={() => {
             setPapar(false);
             useAcara.setState({ buka: true });
           }}
         >
-          {acara.tajuk}
+          Lihat
         </button>
       )}
     </output>

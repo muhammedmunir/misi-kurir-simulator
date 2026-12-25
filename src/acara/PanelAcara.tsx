@@ -59,7 +59,7 @@ function Isi({ acara, diSini }: { acara: Acara; diSini: boolean }) {
   return (
     <div className="acara">
       <div>
-        <p>{kemajuan.tamat ? acara.tutup.siap : semua ? acara.tutup.ayat : acara.ajakan}</p>
+        {(!diSini || semua) && <p>{kemajuan.tamat ? acara.tutup.siap : semua ? acara.tutup.ayat : acara.ajakan}</p>}
         <p className="acara__hadiah">
           <Ikon nama="hadiah" saiz={18} />
           <span>
@@ -80,7 +80,7 @@ function Isi({ acara, diSini }: { acara: Acara; diSini: boolean }) {
               <li key={z.id} data-siap={siap || undefined}>
                 <span>
                   {namaPenerima(z.id)}
-                  {siap && <span className="sr-only">, sudah sampai</span>}
+                  {siap && <span className="acara__dibaca">, sudah sampai</span>}
                 </span>
               </li>
             );
@@ -128,6 +128,7 @@ export function PanelAcara({ diSini = false }: { diSini?: boolean }) {
     <Rangka
       tajuk={acara.tajuk}
       anak={diSini ? "Dataran" : `${acara.tempat} di Dataran, sebelah gudang`}
+      bengkel={diSini}
       {...(!diSini && { onTutup: tutup, telefon: true })}
     >
       <Isi acara={acara} diSini={diSini} />
