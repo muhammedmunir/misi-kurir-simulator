@@ -69,7 +69,7 @@ test("bintang dinyalakan di Dataran selepas semua hadiah sampai, dan ganjarannya
     window.__mks?.goToTempat("acara");
   });
   const wang = (await state(page))?.money ?? 0;
-  await tindakan("AMBIL HADIAH");
+  await tindakan("NYALAKAN BINTANG");
   const panel = page.getByRole("region", { name: "Hadiah Krismas" });
   await panel.getByRole("button", { name: "Nyalakan bintang" }).click();
   await expect(panel).toContainText("menyala sepenuhnya");

@@ -29,7 +29,7 @@ export interface Acara {
   butang: string;
   /** Upah asas bagi setiap barang (RM). */
   upah: number;
-  tutup: { ayat: string; butang: string; siap: string };
+  tutup: { ayat: string; butang: string; siap: string; lihat: string };
   hadiah: { wang: number; topi: string; nama: string };
   /** Kata-kata setiap penerima. */
   terima: Readonly<Record<string, string>>;
@@ -50,6 +50,7 @@ export const ACARA: Readonly<Partial<Record<Musim, Acara>>> = {
     tutup: {
       ayat: "Semua hadiah sudah sampai. Tinggal bintang di puncaknya.",
       butang: "Nyalakan bintang",
+      lihat: "LIHAT POKOK",
       siap: "Pokok Krismas bandar menyala sepenuhnya. Terima kasih, kurier!",
     },
     hadiah: { wang: 100, topi: "corak:salji", nama: "Corak topi Kepingan salji" },
@@ -110,6 +111,12 @@ export function alamatSeterusnya(siap: readonly string[]): DeliveryZone[] {
 export function catatSampai(k: KemajuanAcara, zoneId: string): KemajuanAcara | null {
   if (k.tamat || k.siap.includes(zoneId) || !Object.hasOwn(PREMISES, zoneId)) return null;
   return { ...k, siap: [...k.siap, zoneId] };
+}
+
+/** Butang di Dataran mengikut keadaan acara: ambil, tutup, atau sekadar melihat. */
+export function labelAcara(acara: Acara, k: KemajuanAcara): string {
+  if (k.tamat) return acara.tutup.lihat;
+  return k.siap.length < JUMLAH_ACARA ? acara.label : acara.tutup.butang.toUpperCase();
 }
 
 const ID_SAH = /^(ramadan|raya|merdeka|tengkujuh|krismas)-20\d\d$/;

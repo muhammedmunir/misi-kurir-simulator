@@ -1,5 +1,5 @@
 /** Tempat yang boleh dikunjungi di luar kerja: bilik sewa, bengkel dan gerai. */
-import { type Acara, DATARAN, acaraKini } from "@/acara/acara";
+import { type Acara, DATARAN, acaraKini, kemajuanAcara, labelAcara } from "@/acara/acara";
 import type { Pesanan } from "@/delivery/makanan";
 import { zoneById } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
@@ -110,8 +110,11 @@ export const LABEL_TEMPAT: Record<JenisTempat, string> = {
   penjual: "TENGOK KENDERAAN",
 };
 
-export const labelTempat = (jenis: JenisTempat): string =>
-  (jenis === "acara" && acaraKini()?.label) || LABEL_TEMPAT[jenis];
+export function labelTempat(jenis: JenisTempat): string {
+  const acara = jenis === "acara" && acaraKini();
+  if (!acara) return LABEL_TEMPAT[jenis];
+  return labelAcara(acara, kemajuanAcara(useGameStateStore.getState().career, acara.musim));
+}
 
 export const IKON_TEMPAT = {
   rumah: "rumah",
