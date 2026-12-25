@@ -52,6 +52,12 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
    - Papan iklan tepi jalan dan papan nama kedai penaja sebagai sebahagian dunia.
    - Iklan ganjaran pilihan sendiri hanya apabila pemain sudah ramai. Tiada banner dan tiada pop-up.
 
+9. **Acara bermusim yang boleh dimainkan** (idea pemilik 25 Disember 2026; dibina selepas semua di atas siap). Musim sekarang mengubah rupa bandar dan memberi tip; acara menambah kerja khas dengan permulaan, kemajuan dan hadiah kenangan yang kekal. Cadangan untuk direka kemudian:
+   - Krismas: hantar hadiah ke semua sembilan alamat; setiap serahan menyalakan lampu pada pokok besar di padang.
+   - Raya: balang kuih yang mudah pecah, kemudian rumah terbuka. Ramadan: juadah mesti sampai sebelum berbuka.
+   - Merdeka: konvoi berhias. Tengkujuh: bantuan kepada rumah yang dilanda banjir.
+   - Hadiah ialah hiasan (topi, warna, lencana tahun), tanpa kelebihan dalam papan kedudukan. Kemajuan bersama semua pemain hanya jika pelan percuma Cloudflare mencukupi.
+
 Digugurkan pemilik: 20 hingga 30 pemain sebilik, dan baling selipar.
 
 ## Ukuran 060 (2026-12-25)
