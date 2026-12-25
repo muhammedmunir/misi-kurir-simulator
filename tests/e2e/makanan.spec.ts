@@ -19,7 +19,7 @@ test("pesanan makanan: diambil di gerai pada waktu malam dan diserahkan di pintu
 
   await page.evaluate(() => window.__mks?.goToTempat("gerai"));
   await tindakan("SINGGAH GERAI");
-  const gerai = page.getByRole("dialog");
+  const gerai = page.getByRole("region", { name: "Gerai Pak Mat" });
   await expect(gerai).toContainText("Pesanan dibuka 7 malam hingga 1 pagi.");
   await expect(gerai.getByRole("button", { name: "Ambil pesanan" })).toHaveCount(0);
 
