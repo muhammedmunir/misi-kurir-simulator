@@ -184,16 +184,18 @@ export function HandoverPanel() {
         </>
       )}
 
-      {!online && !bulk && !packet.makanan && mood !== "neighbour" && (
-        <button type="button" className="wh-btn" disabled={!!preview} onClick={() => reportAbsent(now)}>
-          {mood === "refuse" ? "Pelanggan menolak" : "Penerima tiada"}
-        </button>
-      )}
-      {(preview || mood !== "refuse") && (
-        <button type="button" className="wh-btn" disabled={pending} onClick={cancelHandover}>
-          Batal
-        </button>
-      )}
+      <div className="serah__lain">
+        {!online && !bulk && !packet.makanan && mood !== "neighbour" && (
+          <button type="button" className="wh-btn" disabled={!!preview} onClick={() => reportAbsent(now)}>
+            {mood === "refuse" ? "Pelanggan menolak" : "Penerima tiada"}
+          </button>
+        )}
+        {(preview || mood !== "refuse") && (
+          <button type="button" className="wh-btn" disabled={pending} onClick={cancelHandover}>
+            Batal
+          </button>
+        )}
+      </div>
     </dialog>
   );
 }
