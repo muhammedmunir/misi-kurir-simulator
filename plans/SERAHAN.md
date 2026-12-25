@@ -38,6 +38,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+Susunan kerja seterusnya: [021-susunan-kerja.md](021-susunan-kerja.md).
+
 `master` mengandungi pakej UI, R5 hingga R9 dan online O1 hingga O4, dan terbit ke Pages. Laporan: [UI](LAPORAN-UI.md), [R5](LAPORAN-R5.md), [R6](LAPORAN-R6.md), [R7](LAPORAN-R7.md), [R8](LAPORAN-R8.md), [online](LAPORAN-ONLINE.md), [R9](LAPORAN-R9.md).
 
 - Pelayan online `mks-online` dideploy pada 2026-12-23 (pelan percuma, migrasi v2) dan lulus 5/5 ujian langsung. Laman menyambung melalui pemboleh ubah GitHub `VITE_ONLINE_URL`.
