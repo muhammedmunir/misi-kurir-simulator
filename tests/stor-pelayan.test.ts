@@ -333,6 +333,7 @@ describe("laluan Worker", () => {
       KIRAAN: objek({ catat: async (d: Denyut) => diterima.push(d), ringkas: async () => "kiraan" }),
       PAPAN: objek({ ringkas: async () => "papan" }),
       SENARAI: objek({ ringkas: async () => "awam" }),
+      SANDARAN: objek({ status: async () => "sandaran" }),
     };
     const hantar = async (body: string) =>
       (await minta("/kiraan", env, { method: "POST", headers: { Origin: "https://laman.test" }, body })).status;
@@ -345,7 +346,12 @@ describe("laluan Worker", () => {
     const baca = (kunci: string) =>
       minta("/pemilik/ringkasan", env, { headers: { Authorization: `Bearer ${encodeURIComponent(kunci)}` } });
     expect((await baca("salah")).status).toBe(401);
-    expect(await (await baca(env.KUNCI_PEMILIK)).json()).toEqual({ kiraan: "kiraan", papan: "papan", awam: "awam" });
+    expect(await (await baca(env.KUNCI_PEMILIK)).json()).toEqual({
+      kiraan: "kiraan",
+      papan: "papan",
+      awam: "awam",
+      sandaran: "sandaran",
+    });
   });
 
   it("kunci pemilik yang betul ditolak selepas 10 tekaan salah, merentas alamat dalam /64 yang sama", async () => {

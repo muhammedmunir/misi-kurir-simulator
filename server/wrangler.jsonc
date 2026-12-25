@@ -10,15 +10,19 @@
       { "name": "SENARAI", "class_name": "Senarai" },
       { "name": "MAKLUM", "class_name": "Maklum" },
       { "name": "PAPAN", "class_name": "PapanPendahulu" },
-      { "name": "KIRAAN", "class_name": "Kiraan" }
+      { "name": "KIRAAN", "class_name": "Kiraan" },
+      { "name": "SANDARAN", "class_name": "Sandaran" }
     ]
   },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Bilik"] },
     { "tag": "v2", "new_sqlite_classes": ["Pemain", "Senarai"] },
     { "tag": "v3", "new_sqlite_classes": ["Maklum", "PapanPendahulu"] },
-    { "tag": "v4", "new_sqlite_classes": ["Kiraan"] }
+    { "tag": "v4", "new_sqlite_classes": ["Kiraan"] },
+    { "tag": "v5", "new_sqlite_classes": ["Sandaran"] }
   ],
+  // Sandaran dihantar sekali sehari; setiap jam ialah peluang mencuba semula selepas gagal.
+  "triggers": { "crons": ["17 * * * *"] },
   // Tiada log permintaan disimpan, seperti yang dijanjikan dalam Dasar Privasi.
   "observability": { "enabled": false },
   "vars": {
@@ -35,7 +39,8 @@
           { "name": "SENARAI", "class_name": "Senarai" },
           { "name": "MAKLUM", "class_name": "Maklum" },
           { "name": "PAPAN", "class_name": "PapanPendahulu" },
-          { "name": "KIRAAN", "class_name": "Kiraan" }
+          { "name": "KIRAAN", "class_name": "Kiraan" },
+          { "name": "SANDARAN", "class_name": "Sandaran" }
         ]
       },
       "vars": { "ALLOWED_ORIGINS": "https://muhammedmunir.github.io", "DEV_ORIGINS": "1", "IP_LIMITS": "0" }

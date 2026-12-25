@@ -12,21 +12,68 @@ import {
   type Serahan,
   type StorPemain,
 } from "@/bersama/pemain-kekal";
+import { type Sandaran, storSandaran } from "./sandaran";
 
 const REKOD = "rekod";
 const DIPADAM = "dipadam";
 const PEMILIK = "pemilik";
+/** Wujud semasa satu salinan ke sandaran sedang menunggu penggera. */
+const KOTOR = "kotor";
+const TANGGUH_SALIN_MS = 60 * 60 * 1000;
+
+type Env = { SANDARAN?: DurableObjectNamespace<Sandaran> };
 
 /** Satu objek bagi setiap pemain. Objek `kod:<hash>` dan `google:<hash>` hanya menyimpan pemilik pautan itu. */
-export class Pemain extends DurableObject<unknown> {
-  private readonly rekod: PemainKekal;
+export class Pemain extends DurableObject<Env> {
+  private rekod: PemainKekal;
 
-  constructor(ctx: DurableObjectState, env: unknown) {
+  constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     const { kv } = ctx.storage;
     const rekod = kv.get<RekodPemain>(REKOD);
     // Rekod yang wujud mengatasi tanda: ia hanya boleh dicipta semula oleh versi pelayan yang belum mengenal tanda itu.
-    this.rekod = new PemainKekal(rekod, (r) => kv.put(REKOD, r), !rekod && kv.get<boolean>(DIPADAM));
+    this.rekod = this.bina(rekod, !rekod && kv.get<boolean>(DIPADAM));
+  }
+
+  private bina(rekod: RekodPemain | undefined, dipadam?: boolean): PemainKekal {
+    return new PemainKekal(
+      rekod,
+      (r) => {
+        this.ctx.storage.kv.put(REKOD, r);
+        this.tandaKotor();
+      },
+      dipadam,
+    );
+  }
+
+  /** Banyak perubahan dalam sejam menjadi satu salinan, supaya had permintaan harian tidak cepat habis. */
+  private tandaKotor() {
+    const { kv } = this.ctx.storage;
+    if (!this.env.SANDARAN || kv.get<boolean>(KOTOR)) return;
+    kv.put(KOTOR, true);
+    void this.ctx.storage.setAlarm(Date.now() + TANGGUH_SALIN_MS);
+  }
+
+  async alarm(): Promise<void> {
+    const id = this.ctx.id.name;
+    // Tanda dibuang dahulu: perubahan yang tiba semasa salinan dihantar mesti menjadualkan salinan baharu.
+    this.ctx.storage.kv.delete(KOTOR);
+    if (id && this.env.SANDARAN) await storSandaran({ SANDARAN: this.env.SANDARAN }).salin(id, this.salinan());
+  }
+
+  salinan(): string | null {
+    const rekod = this.ctx.storage.kv.get<RekodPemain>(REKOD);
+    return rekod ? JSON.stringify(rekod) : null;
+  }
+
+  /** `false` = rekod semasa dikekalkan, atau pemain sudah memadam rekodnya. */
+  pulihSandaran(rekod: RekodPemain): boolean {
+    const { kv } = this.ctx.storage;
+    if (kv.get(REKOD) || kv.get(DIPADAM)) return false;
+    kv.put(REKOD, rekod);
+    this.rekod = this.bina(rekod);
+    this.tandaKotor();
+    return true;
   }
 
   buka(hash: string, look?: string): Profil | null {
@@ -63,6 +110,7 @@ export class Pemain extends DurableObject<unknown> {
     if (ada) {
       this.ctx.storage.kv.delete(REKOD);
       this.ctx.storage.kv.put(DIPADAM, true);
+      this.tandaKotor();
     }
     return hasil;
   }
@@ -83,6 +131,21 @@ export function padamPemain(ruang: DurableObjectNamespace<Pemain>): PadamPemain 
     if (hasil?.google) await ruang.get(ruang.idFromName(`google:${hasil.google}`)).tetapkanPemilik(null);
     return hasil !== null;
   };
+}
+
+/** Pautan kod dan Google dibina semula daripada rekod, tanpa mengambil alih pautan yang sudah dipakai. */
+export async function pulihPemain(
+  ruang: DurableObjectNamespace<Pemain>,
+  id: string,
+  rekod: RekodPemain,
+): Promise<boolean> {
+  if (!(await ruang.get(ruang.idFromName(id)).pulihSandaran(rekod))) return false;
+  for (const nama of [rekod.kod && `kod:${rekod.kod}`, rekod.google && `google:${rekod.google}`]) {
+    if (!nama) continue;
+    const pautan = ruang.get(ruang.idFromName(nama));
+    if (!(await pautan.pemilik())) await pautan.tetapkanPemilik(id);
+  }
+  return true;
 }
 
 export function storGoogle(ruang: DurableObjectNamespace<Pemain>, padam: PadamPemain): StorGoogle {

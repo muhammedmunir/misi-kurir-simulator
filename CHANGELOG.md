@@ -2,6 +2,18 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.19.1] — 2026-12-25
+
+### Ditambah
+
+- Sandaran harian: salinan kemajuan online, papan pendahulu, maklum balas dan kiraan pemain dikunci pada pelayan, kemudian disimpan di pelayan kedua selama 30 hari. Dasar Privasi menerangkannya.
+- Pautan sokongan sukarela ke SociaBuzz dalam menu dan Tetapan. Ia tidak memberi kelebihan dalam permainan.
+- Papan pemuka pemilik menunjukkan masa sandaran terakhir dan sebab jika ia gagal.
+
+### Dibaiki
+
+- Pautan sokongan dalam menu tidak lagi menolak nombor versi keluar dari skrin telefon.
+
 ## [0.19.0] — 2026-12-25
 
 ### Ditambah
