@@ -388,10 +388,10 @@ function SoloHUD() {
 
   // Notis yang menyebut apa yang dibuka perlu dibaca, jadi ia tinggal lebih lama.
   useEffect(() => {
-    if (!levelUpNotice || serahan) return;
+    if (!levelUpNotice || serahan || tempatBuka) return;
     const t = window.setTimeout(() => setLevelUpNotice(null), levelUpNotice.dibuka.length ? 6500 : 3500);
     return () => window.clearTimeout(t);
-  }, [levelUpNotice, serahan]);
+  }, [levelUpNotice, serahan, tempatBuka]);
 
   useEffect(() => {
     if (!missionNotice || serahan || levelUpNotice) return;
@@ -481,7 +481,7 @@ function SoloHUD() {
         <NotisMusim halang={lain || ringkasan} />
         <NotisPanggilan />
         <NotisPesanan />
-        {levelUpNotice && (
+        {levelUpNotice && !tempatBuka && (
           <output className="notis" data-jenis="naik">
             <span>Naik ke Lv.{levelUpNotice.level}</span>
             <span className="notis__hadiah">

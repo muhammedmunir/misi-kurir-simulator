@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.24.1",
+    tarikh: "2026-12-26",
+    isi: [
+      "Isi minyak dibaiki: meter tangki kini naik sehingga penuh dan hos dipulangkan sendiri.",
+      "Motor 150, Sport 250 dan E-Moto Prestasi mempunyai bentuk sendiri dalam grafik ringan.",
+      "Rak gudang tidak lagi melindungi anda di penjuru belakang.",
+      "Angka pada meter kelajuan lebih jelas, dan semua butang serah terima muat pada skrin kecil.",
+    ],
+  },
+  {
     versi: "0.24.0",
     tarikh: "2026-12-26",
     isi: [

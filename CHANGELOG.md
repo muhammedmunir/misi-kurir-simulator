@@ -2,6 +2,21 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.24.1] — 2026-12-26
+
+### Diubah
+
+- Rupa ringan: Motor 150, Sport 250 dan E-Moto Prestasi mempunyai badan motosikal sendiri dengan tangki, rangka dan enjin; Sport 250 kini merah dengan fairing penuh. Sebelum ini semuanya memakai badan skuter yang sama. Pelana semua motor kini kelihatan.
+- Rak gudang menipis apabila berada di antara kamera dan kurier, jadi kurier di penjuru belakang tidak lagi terlindung.
+- Pada skrin rendah, semua butang serah terima kelihatan tanpa menatal, dan foto bukti duduk di sebelah maklumat parsel.
+- Notis naik level menunggu sehingga panel tempat ditutup, dan petua Abang Din menunggu sehingga notis pergi.
+
+### Dibaiki
+
+- Mengisi minyak pada peranti yang melukis 60 bingkai sesaat atau lebih: meter tangki kecil tidak bergerak dan kurier memegang hos tanpa henti sehingga panel ditutup.
+- Butang stesen menulis "penuh" semasa minyak atau bateri masih dalam proses; kini ia menulis "Sedang mengisi" dan "Menukar bateri".
+- Angka 0 dan 20, serta 100 dan 120, tidak lagi bertindih pada meter kelajuan motor dan kereta.
+
 ## [0.24.0] — 2026-12-26
 
 ### Ditambah
