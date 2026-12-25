@@ -16,6 +16,7 @@ import { NOTIS_MUSIM, musimKini } from "@/world/musim";
 import { type Syif, TUTUP, type TahapPulang, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AjakSokong } from "./AjakSokong";
 import { Cop } from "./KodBar";
 import { KongsiHasil } from "./KongsiHasil";
 
@@ -263,6 +264,7 @@ function Ringkasan() {
           Gerai masih mencari penghantar makanan hingga 1 pagi. Tekan Pesanan di atas skrin untuk memilih.
         </p>
       )}
+      <AjakSokong hasil={{ hari: career.day + (semalam ? 0 : 1), parsel, hilang: r.hilang, denda: r.denda }} />
       <div className="wh-pilihan">
         <button ref={utama} type="button" className="wh-btn wh-btn--primary" onClick={() => pergi(RUMAH)}>
           Balik ke bilik sewa

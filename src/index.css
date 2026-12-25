@@ -643,6 +643,35 @@ button svg {
   font-size: 0.875rem;
 }
 
+.ajak-sokong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-block: 1px solid var(--color-border);
+  font-size: 0.875rem;
+}
+.ajak-sokong > p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.ajak-sokong > div {
+  display: flex;
+  gap: 8px;
+}
+.ajak-sokong a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .ajak-sokong {
+    grid-column: 1 / -1;
+  }
+}
+
 .pesanan {
   display: grid;
   align-content: start;
