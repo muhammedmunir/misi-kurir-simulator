@@ -6,6 +6,8 @@ interface Foto {
   kunci: string | null;
   membidik: boolean;
   gambar: string | null;
+  /** Foto terakhir hari ini, untuk kad hasil yang dikongsi. */
+  terakhir?: string;
 }
 
 const KOSONG: Foto = { kunci: null, membidik: false, gambar: null };

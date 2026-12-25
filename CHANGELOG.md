@@ -6,6 +6,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Ditambah
 
+- Kad pukul 9 malam mempunyai butang "Kongsi hasil": gambar label dengan foto serahan terakhir, pendapatan dan bilangan parsel hari itu. Gambar dibuat pada peranti anda sahaja.
 - Telefon Android bergetar semasa melanggar, menyerah parsel dan mengutip COD. Boleh dimatikan dalam Tetapan.
 - Kurier upahan: selepas gudang dinaik taraf, lima calon boleh diambil bekerja dengan kenderaan yang anda tidak pandu. Hasil tolak gaji masuk pukul 9 malam, dan kenderaan mereka tetap perlu diservis. Dua cawangan memberi tempat tambahan.
 - Hantar makanan dari Gerai Pak Mat dan Warung Tepi Jalan, 7 malam hingga 1 pagi, untuk basikal dan motor. Upah mengikut jarak, tambah 50% jika sampai dalam 3 minit.

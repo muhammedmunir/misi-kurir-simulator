@@ -1,4 +1,5 @@
 import { isMissionComplete } from "@/career/missions";
+import { grades, rank } from "@/career/ranks";
 import { playerState } from "@/components/3d/player/world-state";
 import { kenderaanPesanan } from "@/delivery/makanan";
 import { DENDA_LEWAT, DENDA_SEHARI } from "@/delivery/tamat-hari";
@@ -13,6 +14,7 @@ import { type Syif, TUTUP, type TahapPulang, kenderaanMalam, syif } from "@/worl
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Cop } from "./KodBar";
+import { KongsiHasil } from "./KongsiHasil";
 
 const useSyif = () => useGameStateStore((s) => syif(s.worldMinutes));
 const TEKS_PULANG: Record<TahapPulang, string> = {
@@ -125,6 +127,8 @@ function Ringkasan() {
   const bekerja = useGameStateStore((s) => kenderaanMalam(modelOf(s.activeVehicleId)?.kind)) && malam;
   const makanan = useGameStateStore((s) => kenderaanPesanan(modelOf(s.activeVehicleId)?.kind));
   const r = useTamat((s) => s.ringkasan);
+  const nama = useGameStateStore((s) => s.player?.name ?? "Kurier");
+  const pangkat = useGameStateStore((s) => grades[rank(s.player)].name);
   const utama = useRef<HTMLButtonElement>(null);
   // Dipasang bersama dialog: Escape yang ditekan sebaik ia muncul tidak boleh hilang.
   useLayoutEffect(() => {
@@ -143,6 +147,7 @@ function Ringkasan() {
     useTamat.setState({ ringkasan: null });
   };
   const semalam = hariBertukar ? career.semalam : undefined;
+  const parsel = (career.today ?? 0) + (semalam?.today ?? 0);
   return (
     <dialog
       open
@@ -158,10 +163,21 @@ function Ringkasan() {
         <strong>{formatRinggit((career.earned ?? 0) + (semalam?.earned ?? 0))}</strong>
         <Cop>Hari {career.day + (semalam ? 0 : 1)}</Cop>
       </p>
+      {parsel > 0 && (
+        <KongsiHasil
+          hasil={{
+            nama,
+            hari: career.day + (semalam ? 0 : 1),
+            pendapatan: (career.earned ?? 0) + (semalam?.earned ?? 0),
+            parsel,
+            pangkat,
+          }}
+        />
+      )}
       <dl className="wh-summary__grid">
         <div className="wh-summary__row">
           <dt>Parsel dihantar</dt>
-          <dd>{(career.today ?? 0) + (semalam?.today ?? 0)}</dd>
+          <dd>{parsel}</dd>
         </div>
         {!semalam && (
           <div className="wh-summary__row">

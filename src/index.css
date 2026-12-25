@@ -633,6 +633,14 @@ button svg {
   flex: 0 0 auto;
 }
 
+.kongsi-hasil {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
 .pesanan {
   display: grid;
   gap: 8px;
