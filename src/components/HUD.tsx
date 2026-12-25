@@ -6,6 +6,7 @@ import { ProfilePanel } from "@/delivery/ProfilePanel";
 import { isBulk } from "@/delivery/bulk";
 import { inHand } from "@/delivery/carry";
 import { expressDeadline } from "@/delivery/express";
+import { kenderaanPesanan } from "@/delivery/makanan";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { nextPending, nextTargetZone, pendingCargo, perluPulang } from "@/lib/delivery-system";
@@ -262,7 +263,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                 : rehat
                   ? online
                     ? "Singgah di gerai sementara menunggu pagi"
-                    : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
+                    : kenderaanPesanan(kind)
+                      ? "Hantar makanan dari gerai hingga 1 pagi, atau tidur di bilik sewa"
+                      : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
                   : touch
                     ? "Masuk gudang, ketik butang tindakan di meja isihan"
                     : "Masuk gudang, tekan E di meja isihan"}

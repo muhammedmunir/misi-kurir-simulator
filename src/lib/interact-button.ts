@@ -55,7 +55,7 @@ export function getInteractButtonInfo(
   const deliverable = deliverableAt(session, zone);
   if (deliverable) {
     if (!(session.carry ?? []).includes(deliverable.id))
-      return { label: menerima(zone.id, minit) ? "AMBIL DI MOTOR" : TEKS_TUTUP, enabled: false };
+      return { label: deliverable.makanan || menerima(zone.id, minit) ? "AMBIL DI MOTOR" : TEKS_TUTUP, enabled: false };
     return { label: "SERAH PARSEL", enabled: true, needsOnFoot: true };
   }
   if (session.phase === "delivering") return { label: "Bukan sini", enabled: false };

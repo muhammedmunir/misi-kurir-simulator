@@ -19,7 +19,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 | 2 | 064 Prestasi dan kestabilan | Sentakan semasa mula, memori telefon, ujian yang goyah | Diukur sebelum dan selepas |
 | 3 | 058 Main luar talian (kod siap, ujian pelayar menunggu) | Solo boleh dibuka tanpa internet selepas lawatan pertama; boleh dipasang pada skrin utama | Dibuka dalam mod kapal terbang tanpa ralat, dan versi baharu masih diterima |
 | 4 | 062 Online lebih lengkap (isyarat: kod siap; ujian dua pemain menunggu) | Isyarat cepat antara pemain; jatuh diuji dengan dua pemain sebenar | Tiada sembang bebas, supaya tidak perlu penyelia |
-| 5 | 061 Jenis kerja baharu | Kerja yang mengubah cara bermain, bukan sekadar bayaran lain | |
+| 5 | 061 Jenis kerja baharu (makanan malam: kod siap; semakan bergambar menunggu) | Hantar makanan dari gerai, 7 malam hingga 1 pagi, basikal dan motor, solo sahaja. Memakai aliran parsel ekspres, manifest ditutup di pintu (`src/delivery/makanan.ts`) | Dimainkan dari gerai hingga pintu rumah pada waktu malam |
 | 6 | 063 Perniagaan sendiri | Rekrut, gaji, cawangan. Paling besar, jadi paling akhir | |
 
 059 (kerosakan dan servis) siap melalui bengkel 0.12.0 dan pelan 019 jatuh.

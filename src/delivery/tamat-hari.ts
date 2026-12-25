@@ -11,7 +11,9 @@ const belumSampai = (s: DeliverySession) => s.cargo.filter((p) => p.status === "
 
 /** Parsel yang mesti dibawa balik sebelum 21:00. Muatan kilang di dalam van atau lori tidak termasuk. */
 export function parselHarian(s: DeliverySession, jenis?: string): Packet[] {
-  return s.phase === "delivering" ? belumSampai(s).filter((p) => !kerjaMalam(s.targets[p.id], jenis)) : [];
+  return s.phase === "delivering"
+    ? belumSampai(s).filter((p) => !p.makanan && !kerjaMalam(s.targets[p.id], jenis))
+    : [];
 }
 
 /** Meja gudang menerima balik parsel sebaik rumah dan kedai tutup. */

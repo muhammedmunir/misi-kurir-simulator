@@ -1,5 +1,6 @@
 import { isMissionComplete } from "@/career/missions";
 import { playerState } from "@/components/3d/player/world-state";
+import { kenderaanPesanan } from "@/delivery/makanan";
 import { DENDA_LEWAT, DENDA_SEHARI } from "@/delivery/tamat-hari";
 import { isMapOpen, setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
@@ -122,6 +123,7 @@ function Ringkasan() {
   const hariBertukar = useGameStateStore((s) => s.worldMinutes < TUTUP);
   const malam = useSyif() === "malam";
   const bekerja = useGameStateStore((s) => kenderaanMalam(modelOf(s.activeVehicleId)?.kind)) && malam;
+  const makanan = useGameStateStore((s) => kenderaanPesanan(modelOf(s.activeVehicleId)?.kind));
   const r = useTamat((s) => s.ringkasan);
   const utama = useRef<HTMLButtonElement>(null);
   // Dipasang bersama dialog: Escape yang ditekan sebaik ia muncul tidak boleh hilang.
@@ -200,6 +202,11 @@ function Ringkasan() {
       {bekerja && (
         <p className="wh-panel__note">
           Kilang dan stor masih menerima. Ambil muatan di gudang untuk kerja malam dengan bayaran +50%.
+        </p>
+      )}
+      {makanan && (
+        <p className="wh-panel__note">
+          Gerai mencari penghantar makanan hingga 1 pagi. Basikal atau motor anda sesuai.
         </p>
       )}
       <div className="wh-pilihan">

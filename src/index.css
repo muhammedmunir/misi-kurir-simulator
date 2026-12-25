@@ -633,6 +633,17 @@ button svg {
   flex: 0 0 auto;
 }
 
+.pesanan {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--color-surface-elevated);
+}
+.pesanan h3 {
+  font-size: 1.0625rem;
+}
+
 .wh-workshop > .wh-panel__note {
   margin-block: 4px 10px;
 }

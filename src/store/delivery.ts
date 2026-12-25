@@ -8,9 +8,10 @@ import { codChange, collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
 import { expressOutcome } from "@/delivery/express";
 import { completeHandover, failHandover, takeProof as takeProofPure } from "@/delivery/handover";
+import { type Pesanan, ambilPesanan, kenderaanPesanan, waktuPesanan } from "@/delivery/makanan";
 import { REPUTASI_PECAH } from "@/delivery/mudah-pecah";
 import { palletBatchFor } from "@/delivery/pallet";
-import { simpanUntukEsok } from "@/delivery/tamat-hari";
+import { simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import { visitPackets } from "@/delivery/visit";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
 import {
@@ -151,6 +152,8 @@ interface DeliveryStore {
   scan: (packetId: string, now: number) => void;
   load: (packetId: string, now: number) => void;
   dispatch: (now: number) => void;
+  /** Ambil pesanan makanan di gerai; `false` jika syaratnya tidak dipenuhi. */
+  ambilMakanan: (pesanan: Pesanan, gerai: string, now: number) => boolean;
   closePanel: () => void;
 
   /** Show a short message in the HUD / panel. */
@@ -254,7 +257,8 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const gudang = tahapGudang(useGameStateStore.getState().player);
       const pemanggil =
         !nextCustomer &&
-        panggilanAktif(useGameStateStore.getState().career.panggilan, s, minit)?.zoneId === s.nearbyZone.id;
+        (panggilanAktif(useGameStateStore.getState().career.panggilan, s, minit)?.zoneId === s.nearbyZone.id ||
+          s.cargo.some((p) => p.makanan && s.carry?.includes(p.id)));
       const { result, session } = interactPure(s, s.nearbyZone, now, ikutSyif(deps), {
         minit,
         rakKongsi: online,
@@ -265,7 +269,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         peluangEkspres: gudang.ekspres,
         bulkBatch: online ? 0 : bulkBatchFor(activeModel),
         palletBatch: online ? 0 : palletBatchFor(activeModel),
-        // Pelanggan yang menelefon sedang menunggu di alamatnya.
+        // Pelanggan yang menelefon atau memesan makanan sedang menunggu di alamatnya.
         nextCustomer: online || pemanggil ? "home" : nextCustomer,
         reputation: useGameStateStore.getState().player?.reputation,
         grade: rank(useGameStateStore.getState().player),
@@ -354,6 +358,16 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         useTempat.setState({ tuju: null });
       }
       apply(out, now);
+    },
+    ambilMakanan: (pesanan, gerai, now) => {
+      const { vehicles, activeVehicleId, worldMinutes } = useGameStateStore.getState();
+      if (useOnlineWorld.getState().active || !waktuPesanan(worldMinutes) || !kenderaanPesanan(jenisAktif()))
+        return false;
+      const had = cargoLimitsOf(activeVehicleOf(vehicles, activeVehicleId));
+      const out = ambilPesanan(get().session, pesanan, gerai, had, get().deps.createId, now);
+      apply(out, now);
+      if (out.ok) useTempat.setState({ buka: null, tuju: null });
+      return out.ok;
     },
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),
 
@@ -464,6 +478,13 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         const tip = useGameStateStore.getState().catatKunjungan(handover.zoneId);
         if (tip) session = { ...session, completeMessage: `${session.completeMessage} · tip ${formatRinggit(tip)}` };
       }
+      // Pesanan makanan tamat di pintu: tiada apa-apa untuk dibawa balik ke gudang.
+      if (total.count && packets.some((p) => p.makanan))
+        session = {
+          ...acknowledgeSummaryPure(tutupKerja(session, now)),
+          completeMessage: `Makanan sampai! ${formatRinggit(total.reward)} · +${total.xp} XP`,
+          completeMessageTime: now,
+        };
       set({ session: total.count ? withReputationFeedback(session, total.delta) : session });
     },
     reportAbsent: (now) => {

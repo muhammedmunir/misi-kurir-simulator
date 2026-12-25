@@ -184,7 +184,7 @@ export function HandoverPanel() {
         </>
       )}
 
-      {!online && !bulk && mood !== "neighbour" && (
+      {!online && !bulk && !packet.makanan && mood !== "neighbour" && (
         <button type="button" className="wh-btn" disabled={!!preview} onClick={() => reportAbsent(now)}>
           {mood === "refuse" ? "Pelanggan menolak" : "Penerima tiada"}
         </button>
