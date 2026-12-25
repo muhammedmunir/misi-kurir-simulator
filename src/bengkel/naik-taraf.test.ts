@@ -1,4 +1,5 @@
 import type { Vehicle } from "@/types/game";
+import { modelOf } from "@/vehicles/catalog";
 import { VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { newGameVehicles } from "@/vehicles/garage";
 import { applyScooterUpgrade, upgradeLevel } from "@/vehicles/scooter-economy";
