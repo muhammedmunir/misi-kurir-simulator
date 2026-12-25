@@ -88,7 +88,8 @@ function controls(page: Page, isMobile: boolean) {
   /** Tunggu peralihan naik/turun selesai DAN kesannya berlaku: `onFoot` mesti sama dengan jangkaan. */
   const mounted = async (onFootAfter: boolean) => {
     await expect.poll(async () => (await state()).onFoot, { timeout: 15_000 }).toBe(onFootAfter);
-    await expect.poll(async () => (await state()).motorTransition, { timeout: 15_000 }).toBeNull();
+    // Setiap bingkai dihadkan kepada 0.25 s masa permainan, jadi peralihan memanjang apabila SwiftShader sibuk.
+    await expect.poll(async () => (await state()).motorTransition, { timeout: 45_000 }).toBeNull();
   };
   const stop = () => expect.poll(async () => (await state()).motorSpeed, { timeout: 15000 }).toBe(0);
   return {

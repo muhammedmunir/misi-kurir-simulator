@@ -67,6 +67,8 @@ test("pesanan dipilih dalam telefon: papan arah ke gerai, kemudian makanan diamb
     .toBe("siap");
   // Hantaran makanan dibuka pada Lv.3.
   await page.evaluate(() => window.__mks?.kurierLama(3));
+  // Pada telefon, notis naik level menyorokkan notis waktu sehingga ia tamat.
+  await expect(page.locator('.notis[data-jenis="naik"]')).toHaveCount(0, { timeout: 20_000 });
   await page.evaluate(async () => {
     const { useGameStateStore } = await import("/src/store/gamestate.ts" as string);
     useGameStateStore.getState().updatePlayer(() => ({ successfulDeliveries: 1, totalDeliveries: 1 }));
