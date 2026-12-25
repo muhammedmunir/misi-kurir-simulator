@@ -105,6 +105,7 @@ const TRANSIT_LIMIT = WORLD_RING - 1;
 const CROSS_PROBABILITY = 0.4;
 const CROSS_GAP_BEHIND = 3.6;
 const CROSS_GAP_AHEAD = 14;
+const ROAD_HALF_FOR_GAP = 6.5;
 const MAX_SIDE_OFFSET = 0.7;
 const OBSTACLE_CLEARANCE = 0.45;
 const FOLLOW_GAP = 0.95;
@@ -115,6 +116,8 @@ const DODGE_SIDE_RATE = 3.1;
 const DODGE_SPEED = 3.1;
 /** Kenderaan disedari dalam jarak ini (m), selewat-lewatnya; tindak balas mengambil 0.35–0.65 s selepas itu. */
 const DODGE_RANGE = 17;
+/** Dari belakang ia hanya didengar apabila sudah dekat (m): memecut di kaki lima memang akan melanggar orang. */
+const HEAR_RANGE = 9.5;
 /** Kenderaan yang bakal lalu dekat sudah diperhatikan sebelum laluannya bertembung (m). */
 const NOTICE_SIDE = 2.4;
 const REACT_MIN = 0.35;
@@ -340,6 +343,23 @@ function stepFallen(p: Pedestrian, dt: number, player: { x: number; z: number })
 
 type Obstacle = { x: number; z: number; r: number };
 
+/** Masa (s) yang diberi kepada pemain: tiada orang turun ke jalan di hadapan kenderaannya dalam tempoh ini. */
+const GAP_PLAYER_SECONDS = 5;
+
+/** Kenderaan pemain sedang menghampiri lintasan ini pada jalan yang akan dilintasi. */
+function playerApproaching(
+  direction: WalkDirection,
+  lane: number,
+  crossedLine: number,
+  player: PedestrianContext["player"],
+): boolean {
+  if (player.onFoot) return false;
+  const [at, across, v] = isAlongX(direction) ? [player.z, player.x, player.vz] : [player.x, player.z, player.vx];
+  if (Math.abs(across - crossedLine) > ROAD_HALF_FOR_GAP || Math.abs(v) < 0.8) return false;
+  const jarak = Math.sign(v) * (lane - at);
+  return jarak >= -CROSS_GAP_BEHIND && jarak <= Math.abs(v) * GAP_PLAYER_SECONDS + 4;
+}
+
 /** Laluan melintang kosong jika tiada kereta pada jalan yang dilintasi antara 3.6 m selepas dan 14 m sebelum lintasan. */
 function gapClearForCrossing(
   direction: WalkDirection,
@@ -492,7 +512,8 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
           continue;
         }
       }
-      const had = Math.min(playerSpeed * DODGE_AHEAD_FACTOR + 2, DODGE_RANGE);
+      const membelakangi = Math.sin(p.heading) * ux + Math.cos(p.heading) * uz > 0.5;
+      const had = Math.min(playerSpeed * DODGE_AHEAD_FACTOR + 2, membelakangi ? HEAR_RANGE : DODGE_RANGE);
       const nampak = along > -DODGE_BACK && along < had && Math.abs(offset) < NOTICE_SIDE;
       p.sedar = nampak ? (p.sedar ?? 0) + dt : undefined;
       if (Math.abs(offset) < DODGE_SIDE_LIMIT && (p.sedar ?? 0) >= REACT_MIN + REACT_RANGE * (p.phase ?? 0.5)) {
@@ -565,7 +586,11 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
           const canCross = Math.abs(crossedLine) < TRANSIT_LIMIT && Math.abs(p.lane) < 154.9 + 0.01;
           if (canCross && (p.state === "menunggu" || rng() < CROSS_PROBABILITY)) {
             state = "menunggu";
-            if (gapClearForCrossing(p.direction, p.lane, crossedLine, ctx.cars) && Math.abs(p.side) < 0.05) {
+            if (
+              gapClearForCrossing(p.direction, p.lane, crossedLine, ctx.cars) &&
+              !playerApproaching(p.direction, p.lane, crossedLine, player) &&
+              Math.abs(p.side) < 0.05
+            ) {
               p.crossing = true;
               p.goal = crossedLine + sign * WALK_LINE;
               state = "melintas";
