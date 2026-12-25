@@ -183,6 +183,8 @@ for (const [name, viewport] of [
     await expect.poll(async () => (await api(page, (a) => a.state())).onFoot, { timeout: 30_000 }).toBe(true);
 
     await intoCar(page);
+    // Yang diukur ialah HUD biasa, bukan notis naik level daripada persediaan ujian ini.
+    await expect(page.locator('.notis[data-jenis="naik"]')).toHaveCount(0, { timeout: 20_000 });
     await page.waitForTimeout(1500);
     seen.kereta = await world(page);
     console.log(`[hud-telefon ${name}]`, JSON.stringify(seen));

@@ -11,6 +11,8 @@ test("pesanan makanan: diambil di gerai pada waktu malam dan diserahkan di pintu
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 60_000 })
     .toBe("siap");
+  // Hantaran makanan dibuka pada Lv.3.
+  await page.evaluate(() => window.__mks?.kurierLama(3));
   const tindakan = async (label: string) => {
     await expect.poll(async () => (await state(page))?.actionLabel).toBe(label);
     if (isMobile) await page.getByRole("button", { name: label, exact: true }).tap();
@@ -63,6 +65,8 @@ test("pesanan dipilih dalam telefon: papan arah ke gerai, kemudian makanan diamb
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 60_000 })
     .toBe("siap");
+  // Hantaran makanan dibuka pada Lv.3.
+  await page.evaluate(() => window.__mks?.kurierLama(3));
   await page.evaluate(async () => {
     const { useGameStateStore } = await import("/src/store/gamestate.ts" as string);
     useGameStateStore.getState().updatePlayer(() => ({ successfulDeliveries: 1, totalDeliveries: 1 }));
