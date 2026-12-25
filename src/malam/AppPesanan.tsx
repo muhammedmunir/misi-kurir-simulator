@@ -2,6 +2,7 @@ import { deringTelefon } from "@/audio/sound";
 import { kunciCiri } from "@/career/ciri";
 import { playerState } from "@/components/3d/player/world-state";
 import { Ikon } from "@/components/Ikon";
+import { useMasaNotis } from "@/components/masa-notis";
 import { ialahMakanan } from "@/delivery/carry";
 import { MASA_MAKANAN_MS } from "@/delivery/express";
 import { kenderaanPesanan, waktuPesanan } from "@/delivery/makanan";
@@ -149,15 +150,11 @@ export function NotisPesanan() {
       hentiSerah();
     };
   }, []);
-  useEffect(() => {
-    if (!papar) return;
-    const id = window.setTimeout(() => setPapar(undefined), 9000);
-    return () => window.clearTimeout(id);
-  }, [papar]);
-  if (!papar) return null;
+  const kelihatan = useMasaNotis(papar, setPapar, 9000);
+  if (!kelihatan) return null;
   return (
     <output className="notis notis--waktu">
-      {TEKS[papar]}
+      {TEKS[kelihatan]}
       <button
         type="button"
         className="notis__tekan"

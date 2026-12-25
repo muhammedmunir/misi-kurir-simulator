@@ -8,6 +8,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { namaPenerima } from "@/world/premises";
 import { useEffect, useState } from "react";
+import { useMasaNotis } from "./masa-notis";
 
 /** Kurier baharu menghabiskan penghantaran pertamanya tanpa gangguan. */
 const SELEPAS_SERAHAN = 3;
@@ -38,12 +39,8 @@ export function NotisPanggilan() {
     }, 1000);
     return () => window.clearInterval(id);
   }, []);
-  useEffect(() => {
-    if (!teks) return;
-    const id = window.setTimeout(() => setTeks(undefined), 9000);
-    return () => window.clearTimeout(id);
-  }, [teks]);
-  return teks ? <output className="notis notis--waktu">{teks}</output> : null;
+  const kelihatan = useMasaNotis(teks, setTeks, 9000);
+  return kelihatan ? <output className="notis notis--waktu">{kelihatan}</output> : null;
 }
 
 /** Had masa dan bonus di bawah nama alamat seterusnya, selagi masih boleh dikejar. */
