@@ -2,6 +2,29 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.23.0] — 2026-12-26
+
+### Ditambah
+
+- Kerjaya 50 level. Setiap kenderaan dan kemudahan dibuka pada levelnya, bermula dengan E-Skuter pada Lv.3, motor Lv.5, kereta Lv.10, van Lv.15 dan lori Lv.20, dan setiap naik level memberi wang. Simpanan lama mengekalkan semua yang sudah terbuka.
+- Garis sasaran di bawah wang dan level: apa yang sedang dikejar, dan berapa lagi yang diperlukan.
+- Tiga orang untuk ditemui. Abang Din di dalam gudang memberi nasihat, menetapkan sasaran dan menaik taraf gudang. Kak Lina di halaman menjual kenderaan, dan model seterusnya dipamerkan di sebelahnya bersama papan harga. Raju menunggu di depan bengkelnya.
+- Profil menerangkan level, reputasi dan pangkat, menyenaraikan apa yang dibuka pada setiap level, dan memaparkan kalendar musim. Notis musim menyebut tarikh tamatnya.
+- Topi keledar emas untuk kurier Lv.40.
+- Tiga papan iklan di tepi jalan, termasuk satu ruang untuk penaja. Selepas hari kerja yang baik, ringkasan hari sekali-sekala mengajak pemain menyokong permainan ini; ajakan itu boleh ditolak.
+- Resolusi menyesuaikan diri: apabila peranti tidak sempat melukis, permainan menurunkan ketajaman sedikit demi sedikit supaya kekal lancar.
+
+### Diubah
+
+- Van berharga RM5,500, dan palet dibayar RM48 hingga RM90, supaya wang dan level sampai pada masa yang sama bagi setiap kenderaan.
+- Kereta trafik memberi laluan di simpang, dan berpatah balik lebih awal apabila hujung jalan dihalang kenderaan yang diparkir.
+- Panel Raju, Abang Din dan Kak Lina duduk di sisi, dan kamera menghadap orang yang bercakap.
+
+### Dibaiki
+
+- Peti surat lumba, perabot taman dan dok sisi stor sejuk kini padat.
+- Pelayan menolak badan permintaan yang terlalu besar dan menghadkan sambungan bagi setiap bilik.
+
 ## [0.22.0] — 2026-12-25
 
 ### Ditambah

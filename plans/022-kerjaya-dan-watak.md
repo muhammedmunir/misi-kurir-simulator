@@ -48,8 +48,8 @@ Masalah sekarang:
 ## Kemajuan
 
 - [x] Lengkung 50 level, hadiah level, harga van, bayaran palet dan syarat level kenderaan, untuk solo, bilik dan pelayan (`src/career/tahap.ts`). Simulasi ialah ujian tetap (`src/career/kerjaya.test.ts`).
-- [ ] Ciri lain dibuka mengikut level; pemain lama mengekalkan ciri yang sudah terbuka.
-- [ ] Sasaran yang sentiasa kelihatan.
-- [ ] Tiga watak: Abang Din, penjual, Raju.
-- [ ] Penerangan level, reputasi dan pangkat dalam profil.
+- [x] Ciri lain dibuka mengikut level; pemain lama mengekalkan ciri yang sudah terbuka.
+- [x] Sasaran yang sentiasa kelihatan.
+- [x] Tiga watak: Abang Din, penjual, Raju.
+- [x] Penerangan level, reputasi dan pangkat dalam profil.
 - [ ] Semakan bergambar, papan iklan dan ajakan menyokong, ujian penuh, terbitan (Worker dahulu).
