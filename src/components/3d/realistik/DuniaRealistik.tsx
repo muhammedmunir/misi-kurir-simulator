@@ -298,6 +298,7 @@ export function DuniaRealistik() {
     seragam.pemain.value.set(p.x, p.y, p.z);
     gust.value = hujan ? 2.7 : 1;
     dunia.cuaca.kemas(p, dt);
+    dunia.contoh.kemas(p);
     dunia.haiwan.kemas(dt, k.siap);
 
     const suasana = suasanaPada(langit, k.mendung);
