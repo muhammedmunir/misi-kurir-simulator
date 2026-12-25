@@ -124,6 +124,8 @@ type CharacterProps = {
   timeScale?: number;
   beforeAnimate?: () => void;
   afterAnimate?: (root: THREE.Object3D, dt: number) => void;
+  /** Rupa ringan: rangka tidak dikira semasa orang itu tidak dilukis. */
+  tidur?: () => boolean;
 };
 
 /**
@@ -147,6 +149,7 @@ function CharacterAsas({
   look,
   noShadow,
   getOpacity,
+  tidur,
 }: CharacterProps) {
   const set = useCharacterSet((s) => characterSet ?? s.id);
   const courierLook = (set === "mini" || set === "realistik") && model === "courier" ? look : undefined;
@@ -165,6 +168,7 @@ function CharacterAsas({
         look: courierLook,
         noShadow,
         getOpacity,
+        tidur,
       }}
     />
   );
@@ -182,6 +186,7 @@ function CharacterInstance({
   look,
   noShadow,
   getOpacity,
+  tidur,
 }: Parameters<typeof CharacterGLB>[0] & { set: CharacterSet; clip: Clip }) {
   const appearance = courierLookOf(look);
   const miniCourier = set === "mini" && model === "courier";
@@ -304,6 +309,8 @@ function CharacterInstance({
     [blend, mixer],
   );
   useFrame((_state, dt) => {
+    // Bingkai pertama tetap dikira supaya orang itu tidak muncul dalam pose asal model.
+    if (blend.current && tidur?.()) return;
     beforeAnimate?.();
     const requested = pickClip?.() ?? { clip, timeScale };
     const action = blend.actions.get(requested.clip);

@@ -32,6 +32,7 @@ import { kameraBengkel } from "./player/kamera-bengkel";
 import { kameraPenunggang } from "./player/kamera-penunggang";
 import { kameraStesen } from "./player/kamera-stesen";
 import { hentiWang, kameraWang } from "./player/kamera-wang";
+import { kameraWatak } from "./player/kamera-watak";
 import { playerMutable } from "./player/state";
 import { kameraTelefon, pulihKameraTelefon } from "./player/telefon";
 import { RUPA_BAHARU } from "./rupa";
@@ -330,6 +331,7 @@ export function CameraFollow() {
     kameraTelefon(lens);
     const saiz = isCarLike(activeKind) ? saizAktif() : MOTOR_SAIZ;
     kameraBengkel(lens, saiz, dt);
+    kameraWatak(lens, dt);
     kameraStesen(lens, saiz, dt);
   });
 

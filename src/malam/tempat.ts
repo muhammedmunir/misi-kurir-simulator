@@ -5,9 +5,10 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { menerima } from "@/world/waktu-kerja";
 import { create } from "zustand";
+import { WATAK, watakBertugas } from "./watak";
 
 type Titik = { x: number; z: number };
-export type JenisTempat = "rumah" | "bengkel" | "gerai" | "kiriman";
+export type JenisTempat = "rumah" | "bengkel" | "gerai" | "kiriman" | "din" | "penjual";
 
 export interface Tempat {
   jenis: JenisTempat;
@@ -39,6 +40,13 @@ export const BENGKEL = diAlamat("zone-delivery-7", "bengkel");
 export const GERAI: readonly Tempat[] = [gerai("Gerai Pak Mat", -140, 20), gerai("Warung Tepi Jalan", 60, -140)];
 const SEMUA = [RUMAH, BENGKEL, ...GERAI];
 
+/** Orang yang boleh ditegur. Mereka tidak ditanda pada peta kerana semuanya di gudang. */
+const diOrang = (jenis: "din" | "penjual"): Tempat => {
+  const { nama, x, z } = WATAK[jenis];
+  return { jenis, nama, position: { x, z }, parking: { x, z }, jejari: 2.4 };
+};
+export const ORANG_GUDANG: readonly Tempat[] = [diOrang("din"), diOrang("penjual")];
+
 const jarak = (a: Titik, b: Titik) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Dalam main bersama hanya gerai dibuka: malam tidak boleh dilangkau dan kenderaan milik pelayan. */
@@ -57,7 +65,9 @@ export function tempatTerbuka(online: boolean): readonly Tempat[] {
 export const kirimanDi = (zon: string, nama: string): Tempat => ({ ...diAlamat(zon, "kiriman", nama), zon });
 
 export const tempatDi = (p: Titik, online: boolean): Tempat | undefined =>
-  tempatTerbuka(online).find((t) => jarak(p, t.position) <= t.jejari);
+  [...tempatTerbuka(online), ...(online || !watakBertugas() ? [] : ORANG_GUDANG)].find(
+    (t) => jarak(p, t.position) <= t.jejari,
+  );
 
 export const geraiTerdekat = (p: Titik): Tempat =>
   GERAI.reduce((a, b) => (jarak(p, b.position) < jarak(p, a.position) ? b : a));
@@ -70,9 +80,18 @@ export const LABEL_TEMPAT: Record<JenisTempat, string> = {
   bengkel: "BUKA BENGKEL",
   gerai: "SINGGAH GERAI",
   kiriman: "AMBIL KIRIMAN",
+  din: "MINTA NASIHAT",
+  penjual: "TENGOK KENDERAAN",
 };
 
-export const IKON_TEMPAT = { rumah: "rumah", bengkel: "sepana", gerai: "gerai", kiriman: "mesej" } as const;
+export const IKON_TEMPAT = {
+  rumah: "rumah",
+  bengkel: "sepana",
+  gerai: "gerai",
+  kiriman: "mesej",
+  din: "gudang",
+  penjual: "gudang",
+} as const;
 
 interface KeadaanTempat {
   buka: Tempat | null;

@@ -32,7 +32,10 @@ async function muatSatu(page: Page) {
   await expect.poll(async () => (await state(page))?.carry).toEqual([]);
 }
 
-test("parsel dibawa balik sebelum 9 malam disimpan, kemudian pemain tidur di bilik sewa", async ({ page, isMobile }) => {
+test("parsel dibawa balik sebelum 9 malam disimpan, kemudian pemain tidur di bilik sewa", async ({
+  page,
+  isMobile,
+}) => {
   test.skip(isMobile, "Aliran ini menguji kekunci E desktop; susun atur telefon diuji di bawah.");
   test.setTimeout(150_000);
   await mula(page, "/?touch=0");
@@ -67,7 +70,11 @@ test("parsel dibawa balik sebelum 9 malam disimpan, kemudian pemain tidur di bil
     const el = document.querySelector(".tirai-pagi");
     return (
       !!el?.textContent?.includes("Hari 2") &&
-      [[0.5, 0.05], [0.95, 0.2], [0.05, 0.05]].every(([x, y]) => el.contains(document.elementFromPoint(innerWidth * x, innerHeight * y)))
+      [
+        [0.5, 0.05],
+        [0.95, 0.2],
+        [0.05, 0.05],
+      ].every(([x, y]) => el.contains(document.elementFromPoint(innerWidth * x, innerHeight * y)))
     );
   });
   await expect(tirai).toBeHidden({ timeout: 20_000 });
@@ -113,7 +120,11 @@ test("tidak sempat pulang: amaran pada hari pertama, tolakan mulai hari kedua", 
   expect((await state(page))?.cargo).toEqual([]);
 });
 
-for (const [lebar, tinggi] of [[568, 320], [640, 360], [863, 360]] as const) {
+for (const [lebar, tinggi] of [
+  [568, 320],
+  [640, 360],
+  [863, 360],
+] as const) {
   test(`HUD dan ringkasan malam ${lebar}×${tinggi} tidak bertindih`, async ({ page, isMobile }) => {
     test.skip(!isMobile, "Susun atur telefon diuji pada profil Pixel 7.");
     test.setTimeout(120_000);

@@ -91,6 +91,7 @@ test.describe("kotak pukal di tangan", () => {
 test("panel gudang dengan van: nama premis kotak pukal tidak ditulis dua kali", async ({ page }) => {
   await start(page);
   await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
     window.__mks?.setMoney(40000);
     window.__mks?.goTo("zone-pickup-1");
   });

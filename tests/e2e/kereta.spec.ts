@@ -147,7 +147,10 @@ test("G1: beli Hatchback 1.3, wang ditolak tepat, guna → kereta di gudang", as
   await start(page, isMobile);
   const { state, press, action, mounted } = controls(page, isMobile);
   const hatchback = requireModel("hatchback-13");
-  await page.evaluate(() => window.__mks?.setMoney(8000));
+  await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
+    window.__mks?.setMoney(8000);
+  });
   await arriveAtWarehouse(page, state);
   await action("BUKA GUDANG");
   const panel = page.getByRole("region", { name: "Gudang: meja isihan" });
@@ -178,7 +181,10 @@ test("G2: meja gudang beri 8 parsel untuk kereta; tukar ke motor → 5", async (
   await start(page, isMobile);
   const { state, press, action } = controls(page, isMobile);
   const hatchback = requireModel("hatchback-13");
-  await page.evaluate(() => window.__mks?.setMoney(8000));
+  await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
+    window.__mks?.setMoney(8000);
+  });
   await arriveAtWarehouse(page, state);
   await page.evaluate(buyAndUse, hatchback.id);
   await action("BUKA GUDANG");
@@ -208,7 +214,10 @@ test("G3: masuk E, pecut ≥ 80% topSpeed, belok condongan 0, undur > 4 m/s", as
   await start(page, isMobile);
   const { state, action, forward, backward, mounted } = controls(page, isMobile);
   const hatchback = requireModel("hatchback-13");
-  await page.evaluate(() => window.__mks?.setMoney(8000));
+  await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
+    window.__mks?.setMoney(8000);
+  });
   await arriveAtWarehouse(page, state);
   await page.evaluate(buyAndUse, hatchback.id);
   await page.evaluate(() => window.__mks?.prepareVehicleRoute("jalan"));
@@ -248,7 +257,10 @@ test("G4: pandu ke dinding gudang, tiada bulatan menembusi", async ({ page, isMo
   await start(page, isMobile);
   const { state, action, forward, mounted } = controls(page, isMobile);
   const hatchback = requireModel("hatchback-13");
-  await page.evaluate(() => window.__mks?.setMoney(8000));
+  await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
+    window.__mks?.setMoney(8000);
+  });
   await arriveAtWarehouse(page, state);
   await page.evaluate(buyAndUse, hatchback.id);
   // Depan segmen dinding kanan pintu gudang (x 23..30, z 12.8..13.2), kereta menghala +z.
@@ -270,7 +282,10 @@ test("G5: dalam kereta di alamat → mesej 'Keluar dari kereta dahulu'", async (
   await start(page, isMobile);
   const { state, action, mounted } = controls(page, isMobile);
   const hatchback = requireModel("hatchback-13");
-  await page.evaluate(() => window.__mks?.setMoney(8000));
+  await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
+    window.__mks?.setMoney(8000);
+  });
   await arriveAtWarehouse(page, state);
   await page.evaluate(buyAndUse, hatchback.id);
   // Dalam kereta 2 m dari pintu alamat (zon interaksi aktif), menghala +z.
@@ -300,7 +315,10 @@ test("G6: tangki kosong laju ≤ 1.6 m/s; isi wang ditolak = refillCost", async 
   await start(page, isMobile);
   const { state, action, forward, mounted, stop } = controls(page, isMobile);
   const hatchback = requireModel("hatchback-13");
-  await page.evaluate(() => window.__mks?.setMoney(8000));
+  await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
+    window.__mks?.setMoney(8000);
+  });
   await arriveAtWarehouse(page, state);
   await page.evaluate(buyAndUse, hatchback.id);
   await page.evaluate(() => {
@@ -353,7 +371,10 @@ test("G7: muat semula kekal kereta aktif", async ({ page, isMobile }) => {
   await start(page, isMobile);
   const { state, press } = controls(page, isMobile);
   const hatchback = requireModel("hatchback-13");
-  await page.evaluate(() => window.__mks?.setMoney(8000));
+  await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
+    window.__mks?.setMoney(8000);
+  });
   await arriveAtWarehouse(page, state);
   await page.evaluate(buyAndUse, hatchback.id);
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -374,7 +395,10 @@ test("G7b: simpanan pra-041 (tiada kereta) dimuat tanpa ralat; basikal kekal akt
   });
   page.on("pageerror", (error) => errors.push(String(error)));
   const hatchback = requireModel("hatchback-13");
-  await page.evaluate(() => window.__mks?.setMoney(8000));
+  await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
+    window.__mks?.setMoney(8000);
+  });
   await arriveAtWarehouse(page, state);
   await page.evaluate(buyAndUse, hatchback.id);
   // Autosave ditulis semasa menukar kenderaan. Tunggu sehingga tulisan itu benar-benar
@@ -431,7 +455,10 @@ test("G8: kad kereta boleh ditatal; butang MASUK/KELUAR KERETA tidak tertutup ka
   await start(page, isMobile);
   const { state, press, action } = controls(page, isMobile);
   const hatchback = requireModel("hatchback-13");
-  await page.evaluate(() => window.__mks?.setMoney(8000));
+  await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
+    window.__mks?.setMoney(8000);
+  });
   await arriveAtWarehouse(page, state);
   await action("BUKA GUDANG");
   const panel = page.getByRole("region", { name: "Gudang: meja isihan" });

@@ -36,6 +36,7 @@ test("van dimiliki + aktif dengan kotak pukal dalam kargo bertahan melalui simpa
 
   // Beli dan guna van di gudang.
   await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
     window.__mks?.setMoney(40000);
     window.__mks?.goTo("zone-pickup-1");
   });

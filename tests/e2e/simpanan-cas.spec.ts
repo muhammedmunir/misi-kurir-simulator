@@ -7,9 +7,12 @@ test("cas separa dan baki wang kekal selepas simpan dan muat semula", async ({ p
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurier Cas");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
+    .toBeGreaterThan(0);
   await page.evaluate(() => {
     const game = window.__mks;
+    game?.kurierLama(20);
     game?.setMoney(5000);
     game?.goTo("zone-pickup-1");
     game?.beliKenderaan("e-moto-pantas");
@@ -38,7 +41,9 @@ test("cas separa dan baki wang kekal selepas simpan dan muat semula", async ({ p
   await expect(page.getByRole("button", { name: /Teruskan/ })).toBeVisible({ timeout: 30_000 });
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /Teruskan/ }).click();
-  await expect.poll(async () => (await page.evaluate(readState))?.vehicle?.fuel, { timeout: 60_000 }).toBeCloseTo(before.vehicle!.fuel, 5);
+  await expect
+    .poll(async () => (await page.evaluate(readState))?.vehicle?.fuel, { timeout: 60_000 })
+    .toBeCloseTo(before.vehicle!.fuel, 5);
   expect((await page.evaluate(readState))?.money).toBeCloseTo(before.money!, 5);
   await expect(panel).toBeHidden();
 });

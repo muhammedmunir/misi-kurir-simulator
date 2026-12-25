@@ -1,6 +1,6 @@
 /** Sasaran seterusnya yang sentiasa kelihatan, supaya pemain tahu kenapa dia bekerja hari ini. */
 import type { Player, Vehicle } from "@/types/game";
-import { type VehicleModel, modelOf } from "@/vehicles/catalog";
+import { VEHICLE_CATALOG, type VehicleModel, modelOf } from "@/vehicles/catalog";
 import { TAHAP_GUDANG, nomborTahap } from "@/warehouse/naik-gudang";
 import { CIRI, kerjayaBaharu } from "./ciri";
 import { CAWANGAN } from "./pasukan";
@@ -27,6 +27,8 @@ export interface Sasaran {
   sebab: string;
   level: number;
   harga: number;
+  /** Kenderaan dalam katalog, bagi sasaran yang dibeli daripada Kak Lina. */
+  model?: string;
 }
 
 export interface KeadaanSasaran {
@@ -40,7 +42,7 @@ const TURUTAN: readonly VehicleModel["kind"][] = ["basikal", "motor", "kereta", 
 const kenderaan = (id: IdSasaran, model: string, nama: string, sebab: string): Sasaran => {
   const m = modelOf(model);
   if (!m) throw new Error(`${model} tiada dalam katalog`);
-  return { id, nama, penuh: m.name, sebab, level: m.minLevel ?? 1, harga: m.price };
+  return { id, nama, penuh: m.name, sebab, level: m.minLevel ?? 1, harga: m.price, model };
 };
 const gudang = (tahap: 1 | 2 | 3, nama: string, sebab: string): Sasaran => {
   const id = `gudang${tahap}` as const;
@@ -99,6 +101,17 @@ export function levelSasaran(s: Sasaran, player: KeadaanSasaran["player"]): numb
 export function sasaranKini(k: KeadaanSasaran): Sasaran | null {
   const belum = SASARAN.filter((s) => !sudahDicapai(s, k));
   return belum.find((s) => s.id === k.player.sasaran) ?? belum[0] ?? null;
+}
+
+/** Kenderaan di sebelah Kak Lina: sasaran semasa, atau yang berikutnya jika sasaran itu bukan kenderaan. */
+export function kenderaanPameran(k: KeadaanSasaran): VehicleModel {
+  const milik = (id: string) => k.vehicles.some((v) => v.id === id && v.owned);
+  const id =
+    sasaranKini(k)?.model ??
+    SASARAN.find((s) => s.model && !sudahDicapai(s, k))?.model ??
+    VEHICLE_CATALOG.filter((m) => !milik(m.id)).sort((a, b) => b.price - a.price)[0]?.id ??
+    "lori-kargo";
+  return modelOf(id) ?? VEHICLE_CATALOG[0];
 }
 
 const rm = (n: number) => `RM${Math.floor(n).toLocaleString("en-MY")}`;

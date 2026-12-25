@@ -106,10 +106,7 @@ async function loadOne(page: Page) {
   await travelTo(page, DESK);
   await action(page, "BUKA GUDANG");
   for (const name of ["Imbas", "Muat"]) {
-    const btn = page
-      .locator(".wh-row")
-      .getByRole("button", { name, exact: true })
-      .first();
+    const btn = page.locator(".wh-row").getByRole("button", { name, exact: true }).first();
     await btn.scrollIntoViewIfNeeded();
     await btn.click();
   }

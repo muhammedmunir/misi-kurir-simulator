@@ -27,7 +27,7 @@ const ID: Record<Exclude<RemoteKind, "kaki">, string> = {
 /** Satu pusingan engkol basikal menggerakkan roda sebanyak ini. */
 const GEAR = 2.3;
 
-function bina(id: string, adegan: THREE.Object3D) {
+export function binaKenderaan(id: string, adegan: THREE.Object3D) {
   const nama = MODEL[id];
   const d = DATA[nama];
   const g = bahagian(adegan);
@@ -90,7 +90,7 @@ export default function KenderaanJauh({
   getSpeed: () => number;
 }) {
   const model = useGLTF(assetUrl(failBadan(MODEL[ID[kind]]))).scene;
-  const k = useMemo(() => bina(ID[kind], model), [kind, model]);
+  const k = useMemo(() => binaKenderaan(ID[kind], model), [kind, model]);
   useSediaShader(k.akar);
   const motor = useRef<THREE.Group>(null);
   const gerak = useRef({ jarak: 0, engkol: 0, steer: 0, arah: Number.NaN });

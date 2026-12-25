@@ -52,6 +52,8 @@ export const TANGGA: readonly AnakTangga[] = [
   { level: LEVEL_TOPI_EMAS, nama: "Topi keledar emas" },
 ].sort((a, b) => a.level - b.level);
 
-/** Yang baru terbuka apabila level naik daripada `dari` kepada `ke`. */
+/** Yang baru terbuka apabila level naik daripada `dari` kepada `ke`; kenderaan disebut dahulu. */
 export const dibukaAntara = (dari: number, ke: number, pemain: Pemain): string[] =>
-  TANGGA.filter((t) => t.level > dari && t.level <= ke && (!t.ciri || kerjayaBaharu(pemain))).map((t) => t.nama);
+  TANGGA.filter((t) => t.level > dari && t.level <= ke && (!t.ciri || kerjayaBaharu(pemain)))
+    .sort((a, b) => Number(!!a.ciri) - Number(!!b.ciri))
+    .map((t) => t.nama);

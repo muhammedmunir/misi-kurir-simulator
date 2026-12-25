@@ -40,6 +40,7 @@ import { HUD3D } from "./3d/HUD3D";
 import { HiasanMusim } from "./3d/HiasanMusim";
 import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
+import { Pameran } from "./3d/Pameran";
 import { PapanIklan } from "./3d/PapanIklan";
 import { Pedestrians } from "./3d/Pedestrians";
 import { PlayerController, performInteract } from "./3d/PlayerController";
@@ -49,6 +50,7 @@ import { ResolusiSuai } from "./3d/ResolusiSuai";
 import { StreetProps } from "./3d/StreetProps";
 import { TandaSiap } from "./3d/TandaSiap";
 import { TelefonTangan } from "./3d/TelefonTangan";
+import { WatakTetap } from "./3d/WatakTetap";
 import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
 import { detikDunia, jamMaju } from "./3d/jam-maju";
@@ -186,6 +188,8 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             </Suspense>
             <WarehouseBuilding />
             <GudangPekerja />
+            <Pameran />
+            {!online && <WatakTetap />}
             <Destinations />
 
             {/* Delivery zones */}

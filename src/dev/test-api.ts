@@ -670,6 +670,7 @@ export function createTestApi(): MksTestApi {
       restoreWorld({ pos: warehouse.position, onFoot: true, motor: { ...warehouse.position, heading: 0 } });
       useDeliveryStore.getState().setNearbyZone(warehouse);
       if (!useGameStateStore.getState().vehicles.some((v) => v.id === "van-kargo" && v.owned)) {
+        api.kurierLama(20);
         api.setMoney(40000);
         api.beliKenderaan("van-kargo");
       }

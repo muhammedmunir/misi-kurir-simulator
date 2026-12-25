@@ -127,16 +127,8 @@ test("penghantaran bersama: muat dari kolam bilik, hantar COD, wang pelayan, pap
     // Gudang: kolam bilik, imbas dan muat satu parsel (disahkan pelayan), bertolak.
     await travelTo(a, DESK);
     await action(a, "BUKA GUDANG");
-    await a
-      .locator(".wh-row")
-      .getByRole("button", { name: "Imbas", exact: true })
-      .first()
-      .click();
-    await a
-      .locator(".wh-row")
-      .getByRole("button", { name: "Muat", exact: true })
-      .first()
-      .click();
+    await a.locator(".wh-row").getByRole("button", { name: "Imbas", exact: true }).first().click();
+    await a.locator(".wh-row").getByRole("button", { name: "Muat", exact: true }).first().click();
     await a.getByRole("button", { name: "Bertolak (1 parsel)" }).click();
     await expect.poll(async () => (await state(a)).phase).toBe("delivering");
     const [parcel] = (await state(a)).cargo;

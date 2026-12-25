@@ -22,6 +22,7 @@ test("gudang tahap 1: pekerja memuat kereta di petak, dan kurier menunggu sehing
     const { useGameStateStore: g } = await import(fail);
     const mks = window.__mks;
     if (!mks) throw new Error("window.__mks tidak tersedia");
+    mks.kurierLama(20);
     mks.setMoney(999_999);
     mks.goTo("zone-pickup-1");
     mks.beliKenderaan("hatchback-13");

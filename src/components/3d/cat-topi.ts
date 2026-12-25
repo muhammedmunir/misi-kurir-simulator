@@ -9,6 +9,7 @@ export const HEX_TOPI: Record<Exclude<GayaTopi["warna"], "asal">, string> = {
   jingga: "#e0630f",
   putih: "#ece9e1",
   hitam: "#17191c",
+  emas: "#d99a2b",
 };
 const NOMBOR: Record<GayaTopi["corak"], number> = { polos: 0, jalur: 1, petak: 2, songket: 3, bunga: 4 };
 const GELAP = "#1b1d21";
@@ -32,7 +33,7 @@ export function aksenTopi(cat: string, corak: GayaTopi["corak"]): string {
 
 const GLSL = `
   uniform vec3 catTopi, aksenTopi;
-  uniform float corakTopi;
+  uniform float corakTopi, logamTopi;
   varying vec3 vTopi;
   float garisTopi(float jarak, float separuh, float aa){ return 1.0 - smoothstep(separuh - aa, separuh + aa, abs(jarak)); }
   vec3 bungaTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
@@ -125,6 +126,7 @@ export function pasangCat(
     aksenTopi: { value: new Color(aksenTopi(cat, corak)) },
     corakTopi: { value: NOMBOR[corak] },
     visorTopi: { value: new Vector4(...new Color(v.warna).toArray(), v.legap < 0.3 ? v.legap : 1) },
+    logamTopi: { value: warna === "emas" ? 1 : 0 },
     kilatVisor: { value: new Vector2(v.kasar, v.logam) },
   };
   const penuh = mod === "penuh";
@@ -145,16 +147,25 @@ export function pasangCat(
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        { float topeng = ${topeng}; diffuseColor.rgb = mix(diffuseColor.rgb, catkanTopi(catTopi) * ${terang}, topeng); }
+        float topengCat = ${topeng};
+        diffuseColor.rgb = mix(diffuseColor.rgb, catkanTopi(catTopi) * ${terang}, topengCat);
         ${penuh ? "float adaVisor = kawasanVisor(); diffuseColor = mix(diffuseColor, visorTopi, adaVisor);" : ""}`,
       );
-    if (penuh)
-      s.fragmentShader = s.fragmentShader.replace(
-        "#include <metalnessmap_fragment>",
-        `#include <metalnessmap_fragment>
-        roughnessFactor = mix(mix(roughnessFactor, 0.28, step(roughnessFactor, 0.5)), kilatVisor.x, adaVisor);
-        metalnessFactor = mix(0.0, kilatVisor.y, adaVisor);`,
-      );
+    // Topi penuh asal mempunyai peta logam; cat menggantikannya sepenuhnya.
+    s.fragmentShader = s.fragmentShader.replace(
+      "#include <metalnessmap_fragment>",
+      `#include <metalnessmap_fragment>
+        float emasTopi = topengCat * logamTopi;
+        ${
+          penuh
+            ? `roughnessFactor = mix(mix(roughnessFactor, 0.28, step(roughnessFactor, 0.5)), kilatVisor.x, adaVisor);
+        metalnessFactor = mix(0.0, kilatVisor.y, adaVisor);
+        emasTopi *= 1.0 - adaVisor;`
+            : ""
+        }
+        roughnessFactor = mix(roughnessFactor, 0.24, emasTopi);
+        metalnessFactor = mix(metalnessFactor, 0.7, emasTopi);`,
+    );
   };
   bahan.customProgramCacheKey = () => `topi-${mod}`;
 }

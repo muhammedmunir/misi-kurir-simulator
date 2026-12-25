@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
@@ -19,8 +19,8 @@ function readBuild() {
   const assetsDir = join(outDir, "assets");
   const jsChunks = existsSync(assetsDir)
     ? readdirSync(assetsDir)
-      .filter((f) => f.endsWith(".js"))
-      .map((f) => ({ name: f, text: readFileSync(join(assetsDir, f), "utf8") }))
+        .filter((f) => f.endsWith(".js"))
+        .map((f) => ({ name: f, text: readFileSync(join(assetsDir, f), "utf8") }))
     : [];
   const entryHtml = readFileSync(join(outDir, "index.html"), "utf8");
   const entryChunks = [...entryHtml.matchAll(/assets\/(index-[^"']+\.js)/g)].map((m) => m[1]);

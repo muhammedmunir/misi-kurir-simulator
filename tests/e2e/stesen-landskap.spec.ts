@@ -14,6 +14,7 @@ for (const [id, title, action, count] of [
     await page.getByRole("button", { name: "Mula Misi" }).click();
     await page.waitForFunction(() => window.__mks?.renderInfo()?.calls);
     await page.evaluate(() => {
+      window.__mks?.kurierLama(20);
       window.__mks?.setMoney(50000);
       window.__mks?.goTo("zone-pickup-1");
     });

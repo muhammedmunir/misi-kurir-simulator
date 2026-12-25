@@ -1,5 +1,5 @@
 import { rememberAudio } from "@/audio/preferences";
-import { ingatTopi, kosTopi } from "@/bengkel/kedai-topi";
+import { ingatTopi, kosTopi, kunciTopi } from "@/bengkel/kedai-topi";
 import { type JenisNaik, hauskan, kosServis, naikTaraf } from "@/bengkel/naik-taraf";
 import { ciriGudang, kunciCiri } from "@/career/ciri";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
@@ -24,6 +24,7 @@ import { inHand } from "@/delivery/carry";
 import { jedaMasa } from "@/delivery/express";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit, generateId, keSen } from "@/lib/utils";
+import { useTempat } from "@/malam/tempat";
 import { type GayaTopi, kodTopi } from "@/online/gaya-topi";
 import { useDeliveryStore } from "@/store/delivery";
 import { createSettings, ingatPaparan } from "@/store/settings";
@@ -490,7 +491,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     if (!player) return { ok: false, reason: "Tiada pemain" };
     const { session } = useDeliveryStore.getState();
     const decision = canSwitchVehicle(vehicles, id, {
-      atWarehouse: session.nearbyZone?.type === "pickup",
+      atWarehouse: session.nearbyZone?.type === "pickup" || useTempat.getState().buka?.jenis === "penjual",
       cargo:
         inHand(session).length +
         session.cargo.filter((p) => p.status !== "delivered" && p.status !== "returned" && p.status !== "cancelled")
@@ -605,6 +606,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   },
 
   pakaiTopi: (gaya) => {
+    if (kunciTopi(get().player?.level ?? 1, gaya)) return false;
     const { harga, baharu } = kosTopi(get().player?.topi, gaya);
     if (!get().spendMoney(harga)) return false;
     const kod = kodTopi(gaya);

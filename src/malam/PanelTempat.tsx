@@ -1,4 +1,5 @@
 import { BengkelPanel } from "@/bengkel/BengkelPanel";
+import { PanelDin, PanelPenjual } from "@/career/PanelWatak";
 import { CIRI, kunciCiri } from "@/career/ciri";
 import { kirimanDari } from "@/cerita/cerita";
 import { MASA_MAKANAN_MS } from "@/delivery/express";
@@ -24,6 +25,8 @@ export function PanelTempat() {
   const buka = useTempat((s) => s.buka);
   if (!buka) return null;
   if (buka.jenis === "bengkel") return <BengkelPanel />;
+  if (buka.jenis === "din") return <PanelDin />;
+  if (buka.jenis === "penjual") return <PanelPenjual />;
   if (buka.jenis === "kiriman") return <AmbilKiriman tempat={buka} />;
   return buka.jenis === "rumah" ? <Rumah /> : <Gerai tempat={buka} />;
 }

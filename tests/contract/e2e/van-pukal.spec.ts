@@ -22,6 +22,7 @@ test.beforeEach(async ({ page, isMobile }) => {
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
     .toBeGreaterThan(0);
   await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
     window.__mks?.setMoney(40000);
     window.__mks?.goTo("zone-pickup-1");
   });

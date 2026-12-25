@@ -2,6 +2,7 @@ import { orangBerbayang } from "@/components/3d/BayangSentuh";
 import { CharacterGLB } from "@/components/3d/CharacterGLB";
 import { playerState } from "@/components/3d/PlayerController";
 import { useCharacterSet } from "@/components/3d/character-style";
+import { lambaiRingan } from "@/components/3d/isyarat-ringan";
 import { solveTwoBoneIK } from "@/components/3d/rider-ik";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
 import { surfaceLift } from "@/components/3d/surface-lift";
@@ -61,15 +62,7 @@ function DinRingan({ din }: { din: RefObject<Pemandu> }) {
     };
     const kepala = tulang("head");
     if (kepala && bercakap()) kepala.rotation.x += 0.05 * Math.sin(masa.current * 9);
-    if (lambai.current > 0.02) {
-      const bahu = tulang("shoulder1");
-      const siku = tulang("elbow1");
-      if (bahu && siku) {
-        bahu.rotation.z += lambai.current * 1.65;
-        siku.rotation.x -= lambai.current * 1.25;
-        siku.rotation.z += lambai.current * (1.06 + 0.36 * Math.sin(masa.current * 12));
-      }
-    }
+    lambaiRingan(tulang, lambai.current, masa.current);
     if (s && g.current) {
       const arah = arahTunjuk(g.current, s);
       const bahu = tulang(`shoulder${arah.sisi}`);

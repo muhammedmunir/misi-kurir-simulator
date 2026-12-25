@@ -51,6 +51,7 @@ type Api = {
   prepareVehicleRoute(route: "jalan" | "pam" | "dinding" | "alamat"): void;
   beliKenderaan(id: string): void;
   gunaKenderaan(id: string): void;
+  kurierLama(level: number): void;
   setMoney(amount: number): void;
   finishMotorTransition(): void;
 };
@@ -79,6 +80,7 @@ async function newGame(page: Page, touch: boolean) {
 /** Pilih kenderaan di gudang, kemudian letak di laluan ujian dan naik (E / butang tindakan). */
 async function ride(page: Page, vehicle: string, route: "jalan" | "alamat", touch = false) {
   await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
     window.__mks?.setMoney(999_999);
     window.__mks?.goTo("zone-pickup-1");
   });

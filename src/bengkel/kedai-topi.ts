@@ -1,4 +1,5 @@
 /** Kedai gaya topi keledar di bengkel. Topi asas percuma; hanya rupanya dijual, tanpa sebarang kelebihan. */
+import { LEVEL_TOPI_EMAS } from "@/career/ciri";
 import {
   type CORAK_TOPI,
   GAYA_ASAL,
@@ -11,7 +12,8 @@ import {
 } from "@/online/gaya-topi";
 import type { TopiPemain } from "@/types/game";
 
-type Barang = { nama: string; harga: number };
+/** `level`: ganjaran kerjaya, tidak dijual. */
+export type Barang = { nama: string; harga: number; level?: number };
 
 export const KEDAI_TOPI: {
   warna: Record<(typeof WARNA_TOPI)[number], Barang>;
@@ -26,6 +28,7 @@ export const KEDAI_TOPI: {
     jingga: { nama: "Jingga", harga: 40 },
     putih: { nama: "Putih", harga: 40 },
     hitam: { nama: "Hitam", harga: 60 },
+    emas: { nama: "Emas", harga: 0, level: LEVEL_TOPI_EMAS },
   },
   corak: {
     polos: { nama: "Polos", harga: 0 },
@@ -49,6 +52,12 @@ const barang = (b: BahagianTopi, id: string): Barang | undefined =>
   Object.hasOwn(KEDAI_TOPI[b], id) ? (KEDAI_TOPI[b] as Record<string, Barang>)[id] : undefined;
 export const sudahMilik = (topi: TopiPemain | undefined, b: BahagianTopi, id: string): boolean =>
   barang(b, id)?.harga === 0 || !!topi?.milik.includes(`${b}:${id}`);
+
+/** Level yang masih diperlukan untuk memakai gaya ini, atau `null`. */
+export function kunciTopi(level: number, gaya: GayaTopi): number | null {
+  const perlu = Math.max(...BAHAGIAN_TOPI.map((b) => barang(b, gaya[b])?.level ?? 0));
+  return level < perlu ? perlu : null;
+}
 
 /** Bahagian yang belum dimiliki dan jumlah harganya. */
 export function kosTopi(topi: TopiPemain | undefined, gaya: GayaTopi): { harga: number; baharu: string[] } {

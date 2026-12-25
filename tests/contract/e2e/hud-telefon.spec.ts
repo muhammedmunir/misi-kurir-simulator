@@ -36,6 +36,7 @@ type Api = {
   state(): { actionLabel: string; nearbyZoneId: string | null; onFoot: boolean };
   goTo(z: string): void;
   goToMotor(): void;
+  kurierLama(level: number): void;
   setMoney(n: number): void;
   beliKenderaan(id: string): void;
   gunaKenderaan(id: string): void;
@@ -148,6 +149,7 @@ async function tapAction(page: Page, label?: string) {
 
 async function intoCar(page: Page) {
   await api(page, (a) => {
+    a.kurierLama(20);
     a.setMoney(999_999);
     a.goTo("zone-pickup-1");
     a.beliKenderaan("hatchback-13");
@@ -189,9 +191,7 @@ for (const [name, viewport] of [
     await page.context().close();
   });
 
-  test(`${name}: panel minyak dan serah terima tidak bersepah; gudang ≥ 3 parsel`, async ({
-    browser,
-  }, info) => {
+  test(`${name}: panel minyak dan serah terima tidak bersepah; gudang ≥ 3 parsel`, async ({ browser }, info) => {
     test.skip(info.project.name !== "pixel-7", "telefon: projek pixel-7 sahaja");
     test.setTimeout(180_000);
     const page = await phone(browser, viewport);

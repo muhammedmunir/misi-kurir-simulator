@@ -346,6 +346,7 @@
   font: 700 1.25rem / 1.3 var(--font-display);
 }
 .notis__hadiah {
+  text-wrap: balance;
   color: var(--color-text);
   font: 600 0.9375rem / 1.35 var(--font-main);
 }
@@ -1165,12 +1166,12 @@ body:has(.peta[open]) .touch-controls {
     width: 72px;
     height: 72px;
   }
-  /* Baris sasaran memanjangkan kad atas; peta mini turun bersamanya. */
-  :root:has(.hud-top__sasaran) .minimap {
-    top: calc(70px + env(safe-area-inset-top));
-  }
   .hud-notis {
     top: calc(56px + env(safe-area-inset-top));
+  }
+  /* Baris sasaran memanjangkan kad atas; peta mini dan notis turun bersamanya. */
+  :root:has(.hud-top__sasaran) :is(.minimap, .hud-notis) {
+    top: calc(70px + env(safe-area-inset-top));
   }
   /* Kad tutorial atau petua duduk di kiri (tutorial.css): notis bermula di sebelahnya, bukan di bawahnya. */
   .hud-notis:has(.ajar:not(.ajar--hadir, .din--petua)):not(:has(.notis--waktu)) {

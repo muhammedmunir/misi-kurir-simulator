@@ -36,6 +36,7 @@ async function start(page: Page, isMobile: boolean, vehicle: string) {
     .poll(() => page.evaluate(() => (window as Any).__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
     .toBeGreaterThan(0);
   await page.evaluate(() => {
+    (window as Any).__mks.kurierLama(20);
     (window as Any).__mks.setMoney(50_000);
     (window as Any).__mks.goTo("zone-pickup-1");
   });

@@ -31,6 +31,7 @@ function readState() {
 function readSetup(money: number) {
   const mks = window.__mks;
   if (!mks) throw new Error("window.__mks tidak tersedia");
+  mks.kurierLama(20);
   mks.setMoney(money);
   mks.goTo("zone-pickup-1");
 }

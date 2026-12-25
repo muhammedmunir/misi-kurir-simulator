@@ -13,7 +13,7 @@ import { useVehicleLights } from "./vehicle-motion";
 
 /** Aset lama kekal dalam edaran bersama notis CC-BY-4.0. */
 export const SCOOTER_URL = "/models/scooter/delivery-scooter.glb";
-const BODY_PAINT: Partial<Record<string, string>> = {
+export const CAT_MOTOR: Partial<Record<string, string>> = {
   "e-moto-pantas": "#137e83",
   "e-moto-prestasi": "#7561aa",
   "kapcai-110": "#a33c28",
@@ -23,7 +23,7 @@ const BODY_PAINT: Partial<Record<string, string>> = {
 
 export function ScooterGLB() {
   const id = useGameStateStore((s) => s.activeVehicleId);
-  const paint = BODY_PAINT[id] ?? "#17816d";
+  const paint = CAT_MOTOR[id] ?? "#17816d";
   const petrol = modelOf(id)?.energy === "petrol";
   const mini = useCharacterSet((s) => s.id === "mini");
   const geometry = useMemo(() => buildScooter(paint, petrol, VEHICLE_ROOT_Y, mini, id), [paint, petrol, mini, id]);

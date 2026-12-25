@@ -72,3 +72,12 @@ it("kod gaya yang tidak dikenali ditolak", () => {
   for (const x of ["", "merah", "merah-jalur", "merah-jalur-emas-x", "__proto__", null, {}])
     expect(isKodTopi(x)).toBe(false);
 });
+
+it("topi emas ialah ganjaran Lv.40, bukan barang jualan", () => {
+  const EMAS = { warna: "emas", corak: "polos", visor: "asal" } as const;
+  wang(9999);
+  expect(game().pakaiTopi(EMAS)).toBe(false);
+  game().updatePlayer(() => ({ level: 40 }));
+  expect(game().pakaiTopi(EMAS)).toBe(true);
+  expect(game().player?.money).toBe(9999);
+});
