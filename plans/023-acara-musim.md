@@ -24,8 +24,8 @@ Diminta pemilik: "jika ada event seperti krismas akan ada event baru yang menari
 - [x] Panel, butang telefon, notis, peta, kenangan dalam profil
 - [x] Pokok Krismas, lampu, bintang dan percikan
 - [x] Semakan bergambar kedua-dua rupa, siang dan malam, telefon dan komputer (Krismas)
-- [ ] Ujian pelayar untuk satu perjalanan penuh
-- [ ] Nota keluaran, ujian penuh, terbitan (Worker dahulu)
+- [x] Ujian pelayar untuk satu perjalanan penuh (`tests/e2e/acara.spec.ts`)
+- [x] Nota keluaran, ujian penuh, terbitan 0.23.0 pada 2026-12-26
 - [x] Tengkujuh, Ramadan, Raya dan Merdeka: data, binaan Dataran, barang dan corak topi (cawangan `cabaran-025`, untuk 0.24.0)
 - [ ] Semakan bergambar empat musim itu dalam kedua-dua rupa, dan ujian pelayarnya
 - [ ] Terbitan 0.24.0 sebelum 2 Januari (Worker dahulu, kerana empat corak topi baharu)

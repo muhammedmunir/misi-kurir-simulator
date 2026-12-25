@@ -52,4 +52,4 @@ Masalah sekarang:
 - [x] Sasaran yang sentiasa kelihatan.
 - [x] Tiga watak: Abang Din, penjual, Raju.
 - [x] Penerangan level, reputasi dan pangkat dalam profil.
-- [ ] Semakan bergambar, papan iklan dan ajakan menyokong, ujian penuh, terbitan (Worker dahulu).
+- [x] Semakan bergambar, papan iklan dan ajakan menyokong, ujian penuh, terbitan 0.23.0 pada 2026-12-26 (`b2d5f81`, Worker `79272bd8`).
