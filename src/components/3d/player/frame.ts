@@ -1,6 +1,6 @@
 import { cubaTopi } from "@/bengkel/cuba-topi";
 import { isBulk } from "@/delivery/bulk";
-import { carryKind, inHand } from "@/delivery/carry";
+import { inHand } from "@/delivery/carry";
 import { zoneById } from "@/lib/delivery-system";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
@@ -30,7 +30,7 @@ import { dekatKenderaan } from "./dekat-kenderaan";
 import { stepFoot } from "./foot";
 import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
 import { stepJatuh } from "./langgar";
-import { parselDiTangan, pusingKe, stepMuatan } from "./muatan";
+import { jenisDiTangan, parselDiTangan, pusingKe, stepMuatan } from "./muatan";
 import { playerMutable, stopped } from "./state";
 import { arahMeja, telefon } from "./telefon";
 import { finishMotorTransition, stepTransition, toggleMotor } from "./transition";
@@ -52,6 +52,7 @@ interface PlayerRefs {
   bulk: Object3D | null;
   /** Guni untuk ≥ 4 barang. */
   sack: Object3D | null;
+  beg?: Object3D | null;
 }
 
 /** Konteks satu bingkai: rujukan mesh dan pilihan kenderaan. */
@@ -276,11 +277,12 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
 
     // Barang di tangan: 1–3 kotak bertindan, ≥ 4 dalam guni.
     const shown = parselDiTangan();
-    const kind = carryKind(shown);
+    const kind = jenisDiTangan();
     refs.boxes.forEach((b, i) => {
       if (b) b.visible = !heavy && (kind === "box" || kind === "stack") && i < shown;
     });
     if (refs.bulk) refs.bulk.visible = heavy;
+    if (refs.beg) refs.beg.visible = kind === "beg";
     if (refs.sack) {
       refs.sack.visible = kind === "sack" && !heavy;
       if (refs.sack.visible) {

@@ -1,6 +1,7 @@
 import { orangBerbayang } from "@/components/3d/BayangSentuh";
 import { CharacterGLB, type CharacterKey } from "@/components/3d/CharacterGLB";
 import { parcelGeometry, playerState } from "@/components/3d/PlayerController";
+import { begMakananGeometry } from "@/components/3d/beg-makanan";
 import { TIMBUNAN } from "@/components/3d/parcel-pose";
 import { solveTwoBoneIK } from "@/components/3d/rider-ik";
 import { isBulk } from "@/delivery/bulk";
@@ -14,6 +15,7 @@ import { useRef } from "react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { type Group, MathUtils, type Object3D, Vector3 } from "three";
 import { ReceiverClothes } from "./ReceiverClothes";
+import { ialahMakanan } from "./carry";
 import { expressOutcome } from "./express";
 import { receiverOutfit } from "./receiver-look";
 import { buatWang, isiWang } from "./wang-kertas";
@@ -65,7 +67,7 @@ export function visibleBulkWorkers(
 }
 
 /** Penerima menunggu di hadapan pintu dan menghulur tangan semasa serah terima. */
-export type Reaction = { zone: string; kind: "lewat" | "cod" | "gembira"; bilangan: number };
+export type Reaction = { zone: string; kind: "lewat" | "cod" | "gembira"; bilangan: number; makanan: boolean };
 function Resident({
   spot,
   receive,
@@ -73,6 +75,7 @@ function Resident({
   preview,
   reaction,
   bilangan,
+  beg,
 }: {
   spot: Spot;
   receive: boolean;
@@ -80,10 +83,12 @@ function Resident({
   preview: boolean;
   reaction?: Reaction["kind"];
   bilangan: number;
+  /** Pesanan makanan: beg digantung pada satu tangan. */
+  beg: boolean;
 }) {
   const group = useRef<Group>(null);
   const kotak = useRef<Group>(null);
-  const parsel = useMemo(parcelGeometry, []);
+  const parsel = useMemo(() => (beg ? begMakananGeometry() : parcelGeometry()), [beg]);
   useEffect(() => () => parsel.dispose(), [parsel]);
   const wang = useMemo(buatWang, []);
   useEffect(() => {
@@ -143,6 +148,11 @@ function Resident({
         root.localToWorld(grip.point.set(-0.32, 1.17, 0.4));
         root.localToWorld(grip.pole.set(-0.6, 0.7, -0.1));
         solveTwoBoneIK(arm, elbow, hand, grip.point, grip.pole);
+      } else if (beg && box?.visible) {
+        if (side === 1) continue;
+        box.localToWorld(grip.point.set(0, 0.05, 0));
+        root.localToWorld(grip.pole.set(-0.6, 0.64, 0));
+        solveTwoBoneIK(arm, elbow, hand, grip.point, grip.pole);
       } else if (box?.visible) {
         box.localToWorld(grip.point.set(-side * 0.19, -0.055, 0.14));
         root.localToWorld(grip.pole.set(side * 0.6, 0.64, 0));
@@ -169,8 +179,8 @@ function Resident({
       </Suspense>
       <ReceiverClothes outfit={outfit} name={`pakaian-${outfit}`} female={spot.model === "receiverF"} />
       {/* Parsel yang baru diterima dibawa masuk ke rumah. */}
-      <group ref={kotak} position={[0, 1.04, 0.3]} visible={!!reaction}>
-        {TIMBUNAN.slice(0, bilangan).map(({ y, putar, skala }) => (
+      <group ref={kotak} position={beg ? [-0.2, 0.92, 0.3] : [0, 1.04, 0.3]} visible={!!reaction}>
+        {TIMBUNAN.slice(0, beg ? 1 : bilangan).map(({ y, putar, skala }) => (
           <mesh key={y} geometry={parsel} position={[0, y, 0]} rotation-y={putar} scale={skala} castShadow>
             <meshStandardMaterial vertexColors roughness={0.9} />
           </mesh>
@@ -202,6 +212,7 @@ export function useReceivers(reactionMs = 3100) {
               ? "cod"
               : "gembira",
         bilangan: diterima.length,
+        makanan: ialahMakanan(packet),
       });
       window.clearTimeout(timeout);
       timeout = window.setTimeout(() => setReaction(undefined), reactionMs);
@@ -246,6 +257,11 @@ export function useReceivers(reactionMs = 3100) {
     return s.session.cargo.find((p) => p.id === h.packetId)?.paymentMethod === "cod";
   });
 
+  const makanan = useDeliveryStore((s) => {
+    const p = pendingCargo(s.session).find(ialahMakanan);
+    return p && s.session.targets[p.id];
+  });
+
   useEffect(() => {
     const tick = () => {
       const session = useDeliveryStore.getState().session;
@@ -282,6 +298,7 @@ export function useReceivers(reactionMs = 3100) {
       preview: !!preview,
       reaction: spot.id === reaction?.zone ? reaction.kind : undefined,
       bilangan: spot.id === reaction?.zone ? reaction.bilangan : 0,
+      beg: spot.id === reaction?.zone ? reaction.makanan : makanan === spot.id,
     }));
   const workers = workerSpots.filter((s) => workersShown.includes(s.id) && preview?.zone.id !== s.id);
   // Pekerja kekal sehingga kotak terakhir dibawa masuk, walaupun tiada lagi kotak untuk alamat itu.

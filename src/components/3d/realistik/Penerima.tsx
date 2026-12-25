@@ -10,8 +10,17 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { BULK_BOX_SIZE, LUBANG_PUKAL, PEGANG, PEMEGANG_BAKUL, sackSize, tapakTangan } from "../parcel-pose";
-import { parselDiTangan, skalaParsel } from "../player/muatan";
+import {
+  BULK_BOX_SIZE,
+  GENGGAM_BEG,
+  LUBANG_PUKAL,
+  PEGANG,
+  PEMEGANG_BAKUL,
+  sackSize,
+  tapakBeg,
+  tapakTangan,
+} from "../parcel-pose";
+import { jenisDiTangan, parselDiTangan, skalaParsel } from "../player/muatan";
 import { playerMutable } from "../player/state";
 import { surfaceLift } from "../surface-lift";
 import { failOrang } from "./WatakKurier";
@@ -50,6 +59,12 @@ const q = new THREE.Quaternion();
 const qi = new THREE.Quaternion();
 const tapak = new THREE.Quaternion();
 const PUSING = new THREE.Quaternion(0, 1, 0, 0);
+const putar = new THREE.Quaternion();
+const arahJari = new THREE.Vector3();
+const PAKSI_Y = new THREE.Vector3(0, 1, 0);
+/** Genggaman beg makanan dalam ruang penghuni: ketika menyambut, dan selepas diturunkan ke sisi. */
+const SAMBUT_BEG = new THREE.Vector3(-0.15, 1.06, 0.42);
+const SISI_BEG = new THREE.Vector3(-0.27, 0.8, 0.06);
 
 interface Prop {
   spot: Spot;
@@ -96,6 +111,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
     bil: 0,
     skala: 1,
     pukal: false,
+    beg: false,
     pegang: { jenis: "kotak" as keyof typeof PEGANG, x: 0.21, y: -0.13 },
     terbalik: false,
   });
@@ -134,9 +150,10 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
         k.mula.copy(sumber.matrixWorld);
         // Semua parsel lawatan ini bertukar tangan sekali; parsel alamat lain kekal pada kurier.
         const bil = Math.max(1, k.bil - parselDiTangan());
+        const beg = k.beg ? sumber.getObjectByName("beg-makanan") : undefined;
         const guni = carryKind(bil) === "sack" ? sumber.getObjectByName("parcel-sack") : undefined;
         const pukal = k.pukal ? sumber.getObjectByName("bulk-carry") : undefined;
-        const isi = pukal ? [pukal] : guni ? [guni] : sumber.children.slice(0, bil);
+        const isi = beg ? [beg] : pukal ? [pukal] : guni ? [guni] : sumber.children.slice(0, bil);
         kotak.current.clear();
         for (const o of isi) {
           const salinan = o.clone();
@@ -146,7 +163,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
           });
           kotak.current.add(salinan);
         }
-        k.skala = pukal ? 1 : skalaParsel();
+        k.skala = pukal || beg ? 1 : skalaParsel();
         const bakul = guni && sackSize(bil);
         if (bakul && k.skala < 1) k.skala *= 0.58 / bakul.width;
         k.pegang = pukal
@@ -155,7 +172,9 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
             ? { jenis: "bakul", x: bakul.width * PEMEGANG_BAKUL.x, y: bakul.height * PEMEGANG_BAKUL.y }
             : { jenis: "kotak", x: 0.21, y: -0.13 };
         k.punya = true;
-        k.terbalik = Math.abs(q.setFromRotationMatrix(k.mula).dot(g.getWorldQuaternion(qi))) < 0.7;
+        g.getWorldQuaternion(qi);
+        if (beg) qi.multiply(putar.setFromAxisAngle(PAKSI_Y, Math.PI / 2));
+        k.terbalik = Math.abs(q.setFromRotationMatrix(k.mula).dot(qi)) < 0.7;
       }
       if (k.babak === "dalam" && !luar) {
         g.position.set(pemain.x, surfaceLift(pemain.x, pemain.z - JARAK_SERAH), pemain.z - JARAK_SERAH);
@@ -165,6 +184,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
     }
     if (active && !reaction) {
       k.bil = parselDiTangan();
+      k.beg = jenisDiTangan() === "beg";
       const { session } = useDeliveryStore.getState();
       const dipegang = inHand(session);
       k.pukal = session.cargo.some((p) => isBulk(p) && dipegang.includes(p.id));
@@ -245,19 +265,32 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
       // Kotak bergerak dari tangan kurier ke dada; tangan penghuni mengikutinya sepanjang jalan.
       const f = THREE.MathUtils.smootherstep(k.t, 0.32, 0.95);
       const kk = kotak.current;
-      const dada = g.localToWorld(v.set(0, 0.93 + 0.13 * k.skala, 0.19 + 0.16 * k.skala));
+      // Beg disambut dengan satu tangan, kemudian dibiarkan tergantung di sisi.
+      const turun = serahkan ? THREE.MathUtils.smootherstep(k.t, 1.15, 1.95) : 1;
+      const dada = g.localToWorld(
+        k.beg ? v.lerpVectors(SAMBUT_BEG, SISI_BEG, turun) : v.set(0, 0.93 + 0.13 * k.skala, 0.19 + 0.16 * k.skala),
+      );
       kk.scale.setScalar(k.skala);
       kk.position.setFromMatrixPosition(k.mula).lerp(dada, memegang ? (serahkan ? f : 1) : 0);
       q.setFromRotationMatrix(k.mula);
       // Kotak simetri: pilih arah terdekat supaya ia tidak berpusing di tangan.
       g.getWorldQuaternion(qi);
+      if (k.beg) qi.multiply(putar.setFromAxisAngle(PAKSI_Y, ((memegang ? 1 - turun : 1) * Math.PI) / 2));
       if (k.terbalik) qi.multiply(PUSING);
       kk.quaternion.copy(q).slerp(qi, memegang ? (serahkan ? f : 1) : 0);
       kk.visible = !memegang || k.tampak > 0.5;
       kk.updateMatrixWorld(true);
       const arahKotak = g.worldToLocal(kk.position.clone());
+      if (k.beg && memegang) {
+        g.localToWorld(v.copy(arahKotak));
+        tapakBeg(-1, turun, tapak);
+        g.getWorldQuaternion(qi).multiply(tapak);
+        v.sub(arahJari.set(GENGGAM_BEG.dalam, -GENGGAM_BEG.jauh, 0).applyQuaternion(qi));
+        capai(w, g, -1, v, undefined, undefined, tapak);
+        w.genggam[1] = GENGGAM_BEG.lengkung * f;
+      }
       const p = PEGANG[k.pegang.jenis];
-      for (const sisi of memegang ? ([1, -1] as const) : []) {
+      for (const sisi of memegang && !k.beg ? ([1, -1] as const) : []) {
         const titik = g.localToWorld(
           v.set(
             arahKotak.x + sisi * (k.pegang.x * k.skala + p.luar),
@@ -276,7 +309,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
     }
     wangRef.visible = cash && jumpa;
     if (wangRef.visible) isiWang(wangRef);
-    w.siapkanTangan(memegang, kanan);
+    w.siapkanTangan(memegang && !k.beg, kanan);
     w.kelegapan(k.tampak);
     if (kotak.current && !k.punya) kotak.current.visible = false;
   });

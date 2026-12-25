@@ -8,7 +8,8 @@ import { useCharacterSet } from "../character-style";
  * hanya membaca, tidak menulis keadaan pemain.
  */
 import { courierClip } from "../courier-anim";
-import { laluanMuatan, muatan, parselDiTangan } from "./muatan";
+import { RUPA_BAHARU } from "../rupa";
+import { jenisDiTangan, laluanMuatan, muatan, parselDiTangan } from "./muatan";
 import { playerMutable } from "./state";
 
 const MINI_PICKUP_MS = 480;
@@ -24,13 +25,16 @@ export function pickCourierClip() {
   if (set === "realistik" && carrying && miniPickupPhase() < 1)
     return { clip: "pickup" as const, timeScale: 850 / MINI_PICKUP_MS };
   if (set === "mini" && carrying && miniPickupPhase() < 1) return { clip: "pickup" as const, timeScale: 0.7 };
-  if (set === "realistik" && carrying && useDeliveryStore.getState().session.handover)
+  // Klip serahan rupa ringan menghulur dua tangan; beg makanan dihulur dengan satu tangan sahaja.
+  const satuTangan = !RUPA_BAHARU && jenisDiTangan() === "beg";
+  if (set === "realistik" && carrying && !satuTangan && useDeliveryStore.getState().session.handover)
     return { clip: "take" as const, timeScale: 1 };
   return courierClip(
     {
       riding: false,
       speed: playerMutable.footSpeed,
-      carrying,
+      // Beg makanan tergantung pada satu tangan: badan berjalan seperti biasa kecuali semasa memuatkannya.
+      carrying: carrying && (!!muatan.aktif || jenisDiTangan() !== "beg"),
     },
     set,
   );

@@ -4,7 +4,7 @@
  * Keadaan penghantaran berubah sebaik butang ditekan; modul ini hanya menggerakkan badan: kurier melangkah ke
  * peti, tudung dibuka, parsel dimasukkan dengan tangan. Rupa baharu sahaja yang mendaftarkan peti.
  */
-import { inHand } from "@/delivery/carry";
+import { type CarryKind, carryKind, ialahMakanan, inHand } from "@/delivery/carry";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
@@ -61,6 +61,14 @@ export function parselDiTangan(): number {
   const m = muatan.aktif;
   if (m?.arah === "masuk") return m.t < 1 ? m.bil : 0;
   return inHand(useDeliveryStore.getState().session).length;
+}
+
+/** Cara barang di tangan dipegang. Pesanan makanan tidak pernah bercampur dengan parsel. */
+export function jenisDiTangan(): CarryKind | "beg" {
+  const jenis = carryKind(parselDiTangan());
+  if (jenis === "none") return jenis;
+  const { cargo } = useDeliveryStore.getState().session;
+  return cargo.some((p) => p.status === "out_for_delivery" && ialahMakanan(p)) ? "beg" : jenis;
 }
 
 /** Kedudukan pada laluan: 0 di badan, 1 di dalam peti. */

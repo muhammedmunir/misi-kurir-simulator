@@ -12,6 +12,10 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Musim mengikut tarikh sebenar. Bulan Kemerdekaan: Jalur Gemilang di tiang lampu. Ramadan: bulan dan bintang bercahaya, gerai membuka pesanan dari 4 petang. Syawal: ketupat, dan duit raya RM2 daripada setiap pelanggan. November hingga Januari: hujan petang dari 3 hingga 6, dengan tip RM1 ketika hujan.
 - "Yang baharu" di menu: sejarah kemas kini untuk pemain, dengan tanda versi selagi belum dibaca.
 
+### Diubah
+
+- Pesanan makanan dibawa dalam beg plastik berjalur yang digenggam dengan satu tangan, bukan kotak parsel. Penerima menyambutnya dengan satu tangan dan membawanya masuk. Kiriman pelanggan kepada jiran kekal sebagai kotak.
+
 ### Dibaiki
 
 - Kenderaan tidak lagi boleh dibawa masuk ke dalam gudang. Empat tiang besi di pintu menahan basikal hingga lori, manakala kurier dan pekerja lalu di celahnya. Semasa memandu, papan arah menunjuk ke petak letak dan bukan ke meja isihan. Kenderaan yang tersimpan di dalam gudang dipindahkan ke petaknya.

@@ -44,7 +44,7 @@ for (const { musim, notis, hadiah } of [
     await page.getByRole("button", { name: "Muat", exact: true }).first().click();
     await page.getByRole("button", { name: "Bertolak (1 parsel)" }).click();
     await expect.poll(async () => (await state(page))?.carry.length).toBe(1);
-    const sasaran = (await state(page))?.carry[0].target;
+    const sasaran = (await state(page))?.cargo[0].target;
     await page.evaluate((z) => {
       Math.random = () => 0.1;
       window.__mks?.goTo(z as string);

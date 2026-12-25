@@ -14,6 +14,7 @@ export const SEJARAH: readonly Versi[] = [
       "Pelanggan yang selalu anda kunjungi mula menghantar mesej, meminta bantuan dan memberi hadiah.",
       "Musim Krismas: salji turun di seluruh bandar sehingga 1 Januari.",
       "Bandar berubah mengikut musim: Merdeka, Ramadan, Raya, tengkujuh dan Krismas.",
+      "Makanan dari gerai kini dibawa dalam beg plastik, bukan kotak.",
       "Kenderaan berhenti di petak luar gudang; hanya kurier yang berjalan masuk.",
       "Kereta, pam minyak dan pokok kini padat dan tidak boleh ditembusi.",
       "Sejarah kemas kini boleh dibaca di sini.",

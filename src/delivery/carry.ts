@@ -32,6 +32,9 @@ export function carryKind(count: number): CarryKind {
   return count >= SACK_FROM ? "sack" : "stack";
 }
 
+/** Bungkusan makanan dalam beg plastik; kiriman pelanggan kekal sebagai kotak. */
+export const ialahMakanan = (p: Pick<Packet, "makanan" | "khas">): boolean => !!p.makanan && !p.khas;
+
 /** Letak semua barang di tangan ke dalam motor. */
 export function stowCarry(s: DeliverySession, now: number): DeliverySession {
   const n = inHand(s).length;
@@ -39,7 +42,11 @@ export function stowCarry(s: DeliverySession, now: number): DeliverySession {
   return {
     ...s,
     carry: [],
-    interactionMessage: n >= SACK_FROM ? "Bakul parsel diletak dalam motor" : "Parsel diletak dalam motor",
+    interactionMessage: s.cargo.some((p) => p.id === s.carry?.[0] && ialahMakanan(p))
+      ? "Makanan diletak dalam motor"
+      : n >= SACK_FROM
+        ? "Bakul parsel diletak dalam motor"
+        : "Parsel diletak dalam motor",
     interactionMessageTime: now,
   };
 }
@@ -114,7 +121,7 @@ export function takeFromMotor(
       ? `Kotak pukal untuk ${p.receiverName} diambil`
       : taken.length > 1
         ? `${taken.length} parsel untuk ${zoneById(zone)?.name ?? p.receiverName} diambil`
-        : `Parsel untuk ${p.receiverName} diambil`,
+        : `${ialahMakanan(p) ? "Makanan" : "Parsel"} untuk ${p.receiverName} diambil`,
     interactionMessageTime: now,
   };
 }

@@ -32,6 +32,13 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 4. **Acara bermusim** (kod siap, `src/world/musim.ts`, `src/components/3d/HiasanMusim.tsx`): Ramadan, Raya, Merdeka, tengkujuh. Ramadan dan Syawal dikira daripada kalendar Hijrah pelayar (Umm al-Qura tambah sehari untuk 1 Syawal); 2027 dan 2028 sepadan dengan tarikh yang diterbitkan, tetapi anak bulan boleh mengubahnya sehari. `?musim=raya` memaparkan satu musim. Pelayar ujian tidak bermusim.
 5. **Pelanggan bercerita** (siap, `src/cerita/`, ujian pelayar lulus): mesej pendek dan kerja khas selepas beberapa kunjungan.
 
+6. **App pesanan makanan dalam telefon** (dirancang untuk 0.22.0, idea pemilik 25 Disember 2026):
+   - Pukul 7 malam telefon kurier berbunyi: "Pesanan makanan dibuka". Tiada bunyi jika kenderaan aktif bukan basikal atau motor.
+   - App menunjukkan senarai pesanan: gerai, penerima, jarak dan upah. Butang "Terima" menetapkan papan arah ke gerai.
+   - Beg diambil di gerai, dihantar ke rumah, kemudian app menawarkan pesanan seterusnya.
+   - Jika masih ada parsel, app menyebut apa yang perlu disiapkan dahulu. Pergi terus ke gerai masih boleh.
+   - Selesai apabila pemain baharu boleh memulakan kerja malam tanpa mengetahui lokasi gerai terlebih dahulu.
+
 Digugurkan pemilik: 20 hingga 30 pemain sebilik, dan baling selipar.
 
 ## Ukuran 060 (2026-12-25)
