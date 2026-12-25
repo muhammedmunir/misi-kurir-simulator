@@ -40,6 +40,7 @@ import { HUD3D } from "./3d/HUD3D";
 import { HiasanMusim } from "./3d/HiasanMusim";
 import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
+import { PapanIklan } from "./3d/PapanIklan";
 import { Pedestrians } from "./3d/Pedestrians";
 import { PlayerController, performInteract } from "./3d/PlayerController";
 import { Rain } from "./3d/Rain";
@@ -186,6 +187,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             {/* Delivery zones */}
             <DeliveryZones />
             <HiasanMusim />
+            <PapanIklan />
 
             {/* NPC Traffic */}
             <NPCTraffic />
