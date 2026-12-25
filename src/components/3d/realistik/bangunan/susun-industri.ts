@@ -165,7 +165,7 @@ export function susunIndustri(): Bangunan[] {
 export function perabotIndustri(): Rect[] {
   const hasil: Rect[] = KONTENA.map(({ x, z }) => rect(x, z, 13, 2.7));
   const depan = FACTORY_BODY.depth / 2;
-  for (const { lot } of INDUSTRIAL_ZONES)
+  INDUSTRIAL_ZONES.forEach(({ lot }, gaya) => {
     if (lot)
       // Kilang menghadap −z, jadi kedudukan setempat diterbalikkan.
       for (const [x, z, w, d] of [
@@ -174,10 +174,23 @@ export function perabotIndustri(): Rect[] {
         [8.9, 3.6, 3.7, 0.3],
         [-8.4, 1.6, 1.8, 1.2],
         [-9.4, 1.1, 1, 1.4],
+        // Dua dok sisi Gudang Sejuk Timur.
+        ...(gaya === 1
+          ? [
+              [-6.6, 0.45, 3.5, 0.95],
+              [5.9, 0.45, 3.5, 0.95],
+            ]
+          : []),
       ])
         hasil.push(rect(lot.x - x, lot.z - depan - z, w, d));
+  });
   for (const [x, z, rupa] of neighbourhoods) {
     if (rupa === "parkir") hasil.push(rect(x + 7.4, z + 9.5, 0.7, 0.8));
+    // Jongkang-jongkit dan dua bangku; buaian dan gelongsor sudah ada dalam lotObstacles().
+    if (rupa === "taman") {
+      hasil.push(rect(x, z + 3, 0.7, 3));
+      for (const dx of [-6.2, 6.4]) hasil.push(rect(x + dx, z + 4.32, 1.6, 0.45));
+    }
     if (rupa === "gerai") hasil.push(rect(x - 3.9, z + 1.6, 1.1, 1.1), rect(x + 3.9, z + 0.2, 1.1, 1.1));
   }
   return hasil;

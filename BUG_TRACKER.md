@@ -315,4 +315,4 @@ Belum diuji: skrin 360px, iPhone/Safari.
 - **Masalah:** peti surat lumba, jongkang-jongket dan bangku taman permainan (realistik), serta dok sisi stor sejuk.
 - **Kesan:** visual sahaja.
 - **Ditemui:** semakan ejen, 2026-12-25.
-- **Status:** TERBUKA.
+- **Status:** SELESAI 2026-12-25. Kotak pejal ditambah: peti surat semasa lumba berlangsung, jongkang-jongkit dan bangku taman, dan dua dok sisi Gudang Sejuk Timur.
