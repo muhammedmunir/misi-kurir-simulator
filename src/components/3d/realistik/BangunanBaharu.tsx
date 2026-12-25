@@ -6,6 +6,7 @@ import { onCameraOcclusion } from "../camera-occlusion";
 import { tambahPelanggar } from "../player/colliders";
 import { playerState } from "../player/world-state";
 import { segmentIntersectsBox } from "../station-geometry";
+import { susunShader } from "../susun-shader";
 import { type Tahap, bahanBangunan, meshBangunan } from "./bangunan/bahan-bangunan";
 import { type Papan, binaBangunan } from "./bangunan/jenis";
 import { binaLapangan, perabotLapangan } from "./bangunan/lapangan";
@@ -14,7 +15,6 @@ import { type Bangunan, susunBangunan } from "./bangunan/susun-bangunan";
 import { perabotIndustri, susunIndustri } from "./bangunan/susun-industri";
 import { lapangan } from "./peta-tanah";
 import { sasaranLukis, useSediaShader } from "./sedia-shader";
-import { susunShader } from "./susun-shader";
 import { letakTempat, tempatOrang } from "./tempat-orang";
 
 /** Barang kecil di anjung dan kaki lima dilukis dalam jarak ini sahaja. */

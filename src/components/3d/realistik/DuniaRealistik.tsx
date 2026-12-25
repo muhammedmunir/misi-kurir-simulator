@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
 import { setWindowNight } from "../merged-model";
 import { neighbourhoods } from "../neighbourhood";
+import { gayaTopiPemain } from "../player/topi-pemain";
 import { playerState } from "../player/world-state";
 import { TELEFON, bacaPilihanRupa, tamatCuba, tandaLambat } from "../rupa";
 import { markShadows } from "../shadow-marks";
@@ -21,6 +22,7 @@ import { pasangRumput, setSurface } from "../surface-lift";
 import { worldLamps } from "../world-lamps";
 // Muat turun kereta bermula bersama dunia, bukan selepas Rapier siap.
 import "./armada";
+import { susunShader } from "../susun-shader";
 import { pengurus, seragam } from "./bahan";
 import { Cahaya, pasangShader } from "./cahaya";
 import { CuacaDekat } from "./cuaca-dekat";
@@ -35,9 +37,9 @@ import { bacaPeta, buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
 import { semaiJenis } from "./pokok";
 import { Rumput } from "./rumput";
 import { hantarTekstur, sasaranLukis } from "./sedia-shader";
-import { susunShader } from "./susun-shader";
 import { susunTumbuhan } from "./susun-tumbuhan";
 import { buatTanah, pasangPeta } from "./tanah";
+import { contohTopi } from "./topi";
 import { sedia } from "./vendor/ez-tree";
 import { basahPada, mendungPada, suasanaPada } from "./waktu";
 
@@ -233,7 +235,13 @@ export function DuniaRealistik() {
       kemasTumbuhan();
       maju(0.88, "Menyusun cahaya");
       // Tekstur dihantar sementara menunggu shader, bukan sekali gus dalam bingkai pertama.
-      await Promise.all([awal, susun(), hantarTekstur(gl, scene)]);
+      const topi = contohTopi(gayaTopiPemain());
+      await Promise.all([
+        awal,
+        susun(),
+        susunShader(gl, topi, camera, scene, sasaranLukis.current),
+        hantarTekstur(gl, scene).then(() => hantarTekstur(gl, topi)),
+      ]);
       if (!hidup) return;
       // Bingkai percubaan di sebalik skrin muat: tekstur, bayang dan pasca-proses dihantar ke GPU.
       d.jalan.kemas(gl, scene, camera);

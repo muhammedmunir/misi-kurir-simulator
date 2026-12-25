@@ -111,6 +111,16 @@ function ukurKepala(akar: THREE.Object3D, kepala: THREE.Object3D): THREE.Matrix4
   );
 }
 
+/** Semua jenis topi berkongsi satu shader, jadi satu contoh cukup untuk menyusunnya di belakang skrin muat. */
+export function meshTopi(jenis: JenisTopi, gaya: string): THREE.Mesh {
+  const bahan = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, side: THREE.DoubleSide });
+  pasangCat(bahan, gaya, ASAL[jenis], "atribut");
+  const m = new THREE.Mesh(bina(jenis, gaya), bahan);
+  m.name = "topi";
+  m.castShadow = true;
+  return m;
+}
+
 type Pakaian = { kepala: THREE.Object3D; letak: THREE.Matrix4 | null; mesh?: THREE.Mesh; kunci: string };
 const pakaian = new WeakMap<THREE.Object3D, Pakaian>();
 
@@ -134,12 +144,8 @@ export function pakaiTopiRingan(akar: THREE.Object3D, jenis: JenisTopi | undefin
     p.mesh = undefined;
   }
   if (!jenis || !p.letak) return;
-  const bahan = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, side: THREE.DoubleSide });
-  pasangCat(bahan, gaya, ASAL[jenis], "atribut");
-  p.mesh = new THREE.Mesh(bina(jenis, gaya), bahan);
-  p.mesh.name = "topi";
+  p.mesh = meshTopi(jenis, gaya);
   p.mesh.matrixAutoUpdate = false;
   p.mesh.matrix.copy(p.letak);
-  p.mesh.castShadow = true;
   p.kepala.add(p.mesh);
 }

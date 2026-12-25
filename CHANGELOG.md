@@ -21,6 +21,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Dibaiki
 
+- Permainan tidak lagi terhenti seketika ketika pertama kali naik kenderaan. Topi keledar kini disediakan semasa skrin muat.
 - Menekan Batal semasa serah terima tidak lagi menukar keadaan pelanggan, dan wang COD yang sudah dikutip tidak diminta sekali lagi.
 - Baki yang sama dengan harga kini sentiasa cukup untuk membeli. Dahulu pecahan sen boleh menolak pembelian dengan mesej "Kurang RM0.00".
 

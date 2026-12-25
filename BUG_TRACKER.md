@@ -279,3 +279,11 @@ Belum diuji: skrin 360px, iPhone/Safari.
 - **Ditemui:** simulasi ekonomi pelan 060, 2026-12-25.
 - **Status:** SELESAI (`120af01`), semua perubahan wang melalui `keSen`.
 - **Pengesahan:** unit `src/store/wang-sen.test.ts`, `src/save/autosave.test.ts`.
+
+### B37 — Permainan terhenti ketika pertama kali naik kenderaan
+- **Fail:** `src/components/3d/TandaSiap.tsx`, `src/components/3d/realistik/DuniaRealistik.tsx`
+- **Masalah:** shader topi keledar hanya disusun ketika topi pertama kali dilukis, dan penyusunan itu menyekat bingkai.
+- **Kesan:** permainan terhenti kira-kira 0.6 saat (realistik) atau 0.3 saat (ringan).
+- **Ditemui:** ukuran pelan 064, 2026-12-25.
+- **Status:** SELESAI, topi dan benda di luar pandangan disusun di belakang skrin muat.
+- **Pengesahan:** tiada bingkai melebihi 50 ms ketika naik, dalam kedua-dua rupa.
