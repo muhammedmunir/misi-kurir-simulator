@@ -52,6 +52,27 @@ describe("penerima masuk melalui pintu, bukan dinding", () => {
     if (masuk) expect(pintuDekat(jejak[jejak.length - 1], spot, daun, true)).toBe(false);
   });
 
+  it.each(semua.filter(([, , masuk]) => !masuk))(
+    "%s, %s: penerima yang sudah di tempatnya tidak berpatah balik ke pintu, walaupun bingkai jarang",
+    (_r, _j, _m, l) => {
+      // Tempat menunggu berada di luar pintu, jadi dari situ laluannya sentiasa terus.
+      expect(sasaranPintu(spot, spot, l, false, spot)).toEqual(spot);
+      expect(sasaranPintu(spot, spot, l, false, SERAH)).toEqual(SERAH);
+      for (const dt of [1 / 60, 0.1]) {
+        const p = { x: l.dalam[0], z: l.dalam[1] };
+        for (let t = 0; t < 12; t += dt) {
+          const s = sasaranPintu(p, spot, l, false, spot);
+          const baki = Math.hypot(s.x - p.x, s.z - p.z);
+          if (baki < 0.001) continue;
+          const langkah = Math.min(baki, 1.25 * dt);
+          p.x += ((s.x - p.x) / baki) * langkah;
+          p.z += ((s.z - p.z) / baki) * langkah;
+        }
+        expect(Math.hypot(p.x, p.z), `dt ${dt}`).toBeLessThan(0.03);
+      }
+    },
+  );
+
   it("tiang di hadapan rumah dan lobi flat dielak", () => {
     for (const [l, x, z] of [
       [PINTU.rumah, 0.2, -0.66],

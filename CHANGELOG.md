@@ -11,6 +11,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Diubah
 
+- Rupa ringan: pelanggan di Bengkel Motor Raju tidak lagi berulang-alik di hadapan pintu semasa menunggu parselnya.
 - Rupa ringan: serah terima di serambi yang dilindungi bayang bangunan kini lebih terang, jadi muka pelanggan dan wangnya jelas.
 - Notis berkala menunggu sehingga panel tempat ditutup, jadi ia tidak menutup pemandangan di Dataran atau tamat tanpa dibaca.
 
