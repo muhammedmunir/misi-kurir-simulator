@@ -1,7 +1,7 @@
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "@/components/3d/car-models";
 
 import { ROAD_LINES, WORLD_RING } from "@/components/3d/road-tiles";
-import { type KenderaanBerhenti, halanganParkir, sedangMemintas } from "./elak-parkir";
+import { type KenderaanBerhenti, halanganParkir, mulaPusing, sedangMemintas } from "./elak-parkir";
 
 const NPC_COLORS = ["#3b82f6", "#ef4444", "#22c55e", "#eab308", "#8b5cf6", "#06b6d4", "#f97316"];
 
@@ -35,6 +35,8 @@ export interface NPCTrafficVehicle {
   /** Pusat simpang terakhir kereta berhenti; elak berhenti dua kali di simpang sama. */
   lastStop?: number | null;
   turn?: number;
+  /** Tempat pusingan U yang sedang dibuat bermula. */
+  pusing?: number;
   blocked?: number;
   /** Anjakan sisi (m, + ke tepi jalan) dan cerunnya semasa mengelak kenderaan yang diparkir. */
   sisi?: number;
@@ -126,6 +128,28 @@ export function jarakKeOrang(
   return { bebas, pemain };
 }
 
+const diGarisan = (v: NPCTrafficVehicle) =>
+  v.lastStop != null && Math.abs(axisPos(v) + v.direction * STOP_LINE - v.lastStop) < 0.01;
+
+/** Kereta dari jalan bersilang masih di dalam simpang, atau bertolak pada saat yang sama dan berada lebih awal dalam senarai. */
+function simpangSibuk(
+  v: NPCTrafficVehicle,
+  vehicles: readonly NPCTrafficVehicle[],
+  delta: number,
+  parked?: ReadonlySet<string>,
+): boolean {
+  let sebelum = true;
+  for (const o of vehicles) {
+    if (o.id === v.id) sebelum = false;
+    if (o.roadAxis === v.roadAxis || o.roadValue !== v.lastStop || o.turn !== undefined || parked?.has(o.id)) continue;
+    const lalu = o.direction * (axisPos(o) - v.roadValue);
+    if (lalu > 0.01 - STOP_LINE && lalu < STOP_LINE - 1.5) return true;
+    const tunggu = o.waitLeft ?? 0;
+    if (sebelum && diGarisan(o) && o.lastStop === v.roadValue && tunggu > 0 && tunggu <= delta) return true;
+  }
+  return false;
+}
+
 /**
  * Majukan trafik NPC: berhenti di garis simpang, mengekori kereta di hadapan,
  * berhenti untuk pemain dalam lorong, dan laju berubah beransur.
@@ -194,6 +218,9 @@ export function updateNPCTraffic(
       redSignal(v.roadAxis, ctx.signalTime)
     )
       v.waitLeft = Math.max(0.1, v.waitLeft);
+    // Beri laluan sebelum bertolak, supaya dua kereta tidak bertembung di tengah simpang.
+    if (v.waitLeft === 0 && (src.waitLeft ?? 0) > 0 && diGarisan(v) && simpangSibuk(v, vehicles, delta, ctx?.parked))
+      v.waitLeft = 0.1;
     // Laju sasaran: 0 semasa menunggu; selain itu cruise dihadkan model brek.
     let target: number;
     if (v.waitLeft > 0) target = 0;
@@ -220,7 +247,7 @@ export function updateNPCTraffic(
     let s2 = s + displacement * dir;
 
     // Berpatah balik di simpang lingkar, bukan muncul di hujung bertentangan.
-    const entry = WORLD_RING - LANE_OFFSET;
+    const entry = mulaPusing(v, ctx?.kenderaan);
     if (v.turn !== undefined || dir * s2 >= entry) {
       const arc = v.turn === undefined ? dir * s2 - entry : v.turn + displacement;
       const angle = Math.min(Math.PI, arc / LANE_OFFSET);
@@ -230,6 +257,7 @@ export function updateNPCTraffic(
       else v.position.z = v.roadValue - side;
       v.heading = (v.roadAxis === "z" ? 0 : Math.PI / 2) + (dir === 1 ? 0 : Math.PI) - angle;
       v.turn = arc;
+      v.pusing = entry;
       if (angle === Math.PI) {
         v.direction = dir === 1 ? -1 : 1;
         v.turn = undefined;

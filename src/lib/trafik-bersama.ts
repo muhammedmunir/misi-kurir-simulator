@@ -13,6 +13,13 @@ import {
 /** Kitaran lampu isyarat (s). Semua tempoh dan fasa ialah gandaannya supaya lampu dan kereta sentiasa sepadan. */
 const KITARAN = 12;
 const LANGKAH = 0.1;
+/**
+ * Semua gelung sama tempohnya, jadi kedudukan antara kereta berulang tepat. `FASA` (gandaan kitaran) dicari
+ * supaya tiada dua kereta bertemu di tengah simpang; ukur semula dalam ujian jika jalan atau laju berubah.
+ */
+const TEMPOH = 168;
+const LAJU = 5.6;
+const FASA = [0, 5, 9, 1, 6, 11, 2, 7, 12, 3, 7, 13, 4, 9, 12, 3, 11, 12, 5, 13] as const;
 const GELUNG = ROAD_LINES.length * 2;
 /** Kereta lewat sebanyak ini melompat ke jadualnya apabila tiada sesiapa berhampiran. */
 const LEWAT_MAKS = 25;
@@ -45,7 +52,7 @@ function jadualGelung(gelung: number): Jadual {
     position: { x: z ? jalan + 3 : -STOP_LINE, z: z ? -STOP_LINE : jalan - 3 },
     heading: z ? 0 : Math.PI / 2,
     speed: 0,
-    cruise: 4.2 + ((gelung * 5) % 7) * 0.35,
+    cruise: LAJU,
     color: "",
     roadAxis: paksi,
     roadValue: jalan,
@@ -60,7 +67,8 @@ function jadualGelung(gelung: number): Jadual {
     isi.push(titik(v));
     const s = z ? v.position.z : v.position.x;
     const tiba = v.direction === 1 && v.turn === undefined && Math.abs(s + STOP_LINE) < 1e-3;
-    if (k * LANGKAH > 20 && tiba) tempoh = KITARAN * Math.ceil((k * LANGKAH + STOP_SECONDS) / KITARAN);
+    if (k * LANGKAH > 20 && tiba)
+      tempoh = Math.max(TEMPOH, KITARAN * Math.ceil((k * LANGKAH + STOP_SECONDS) / KITARAN));
   }
   const hasil = { tempoh, mula, titik: isi, paksi, jalan } as const;
   jadual.set(gelung, hasil);
@@ -69,7 +77,7 @@ function jadualGelung(gelung: number): Jadual {
 
 function gelungKereta(i: number): { jadual: Jadual; fasa: number } {
   const gelung = (i * 5) % GELUNG;
-  return { jadual: jadualGelung(gelung), fasa: KITARAN * ((gelung * 3) % 10) + 3 * KITARAN * Math.floor(i / GELUNG) };
+  return { jadual: jadualGelung(gelung), fasa: KITARAN * FASA[i % FASA.length] };
 }
 
 /** Keadaan kereta ke-`i` pada saat pelayan `saat`. Hasilnya sama pada setiap peranti. */
