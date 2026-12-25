@@ -107,7 +107,7 @@ describe("katalog: van", () => {
     const v = van();
     const fresh = newGameVehicles();
     expect(fresh.vehicles.find((x) => x.id === v.id)?.owned).toBe(false);
-    const r = buyVehicle(fresh.vehicles, v.price + 123, v.id);
+    const r = buyVehicle(fresh.vehicles, v.price + 123, v.id, v.minLevel);
     if (!r.ok) throw new Error(r.reason);
     expect(r.money).toBe(123);
     const old = fresh.vehicles.filter((x) => x.id !== v.id);

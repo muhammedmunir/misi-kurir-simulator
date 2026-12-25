@@ -45,11 +45,18 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
    - Penjuru kanan bawah sentiasa butang gerak (Lari atau BREK). Butang kuning di sebelahnya muncul hanya apabila ada tindakan.
    - Maklumat yang tidak membantu pada saat itu disembunyikan; Bonus, Mesej, Pesanan dan Lumba berada dalam satu butang Telefon.
    - Diukur pada lima saiz telefon, kedua-dua rupa: sasaran sekurang-kurangnya 44 px, tiada pertindihan, dan bahagian skrin yang tertutup berkurang.
-8. **Sokongan yang kelihatan** (idea pemilik 25 Disember 2026; mula hanya selepas semua yang di atas siap):
+   **Didahulukan untuk 0.23.0:** kerjaya 50 level, sasaran dan tiga watak, `plans/022-kerjaya-dan-watak.md`.
+8. **Sokongan yang kelihatan** (idea pemilik 25 Disember 2026; dimulakan pada `cabaran-023` untuk 0.23.0). Kod siap: ajakan dalam ringkasan hari (`src/components/AjakSokong.tsx`) dan tiga papan iklan (`src/components/3d/PapanIklan.tsx`). Belum: semakan bergambar, dan hiasan penyokong, yang memerlukan cara mengesahkan sumbangan SociaBuzz:
    - Ajakan menyokong pada saat gembira (ringkasan hari yang baik, naik pangkat), boleh ditutup dan jarang berulang.
    - Penyokong mendapat hiasan sahaja: lencana nama atau topi. Tiada kelebihan dalam papan kedudukan.
    - Papan iklan tepi jalan dan papan nama kedai penaja sebagai sebahagian dunia.
    - Iklan ganjaran pilihan sendiri hanya apabila pemain sudah ramai. Tiada banner dan tiada pop-up.
+
+9. **Acara bermusim yang boleh dimainkan** (idea pemilik 25 Disember 2026; Krismas dibina bersama 0.23.0, reka bentuk dan senarai dalam `plans/023-acara-musim.md`). Musim sekarang mengubah rupa bandar dan memberi tip; acara menambah kerja khas dengan permulaan, kemajuan dan hadiah kenangan yang kekal. Cadangan untuk direka kemudian:
+   - Krismas: hantar hadiah ke semua sembilan alamat; setiap serahan menyalakan lampu pada pokok besar di padang.
+   - Raya: balang kuih yang mudah pecah, kemudian rumah terbuka. Ramadan: juadah mesti sampai sebelum berbuka.
+   - Merdeka: konvoi berhias. Tengkujuh: bantuan kepada rumah yang dilanda banjir.
+   - Hadiah ialah hiasan (topi, warna, lencana tahun), tanpa kelebihan dalam papan kedudukan. Kemajuan bersama semua pemain hanya jika pelan percuma Cloudflare mencukupi.
 
 Digugurkan pemilik: 20 hingga 30 pemain sebilik, dan baling selipar.
 

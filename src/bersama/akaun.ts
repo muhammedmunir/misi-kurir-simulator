@@ -8,7 +8,7 @@ import { modelOf } from "@/vehicles/catalog";
 
 export const WANG_MAKS = 10_000_000;
 export const XP_MAKS = 1_000_000_000;
-/** Palet RM140, ekspres 1.5 kali dan bonus 25% bagi bintang serta 25% bagi pangkat, dibundarkan ke atas. */
+/** Palet RM140 sebelum 0.23.0 (klien lama masih menghantarnya), ekspres 1.5 kali dan bonus 25% bagi bintang serta 25% bagi pangkat, dibundarkan ke atas. */
 export const BAYARAN_MAKS = 330;
 const SELA_SERAHAN_MS = 5_000;
 const LONGGAR = 20;

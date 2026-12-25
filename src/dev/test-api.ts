@@ -1,3 +1,4 @@
+import { kosLevel } from "@/career/tahap";
 import { livePeds } from "@/components/3d/Pedestrians";
 import {
   finishMotorTransition,
@@ -135,6 +136,8 @@ export interface MksTestApi {
   prepareWorkshopCargo(): void;
   prepareBicycleCargo(): void;
   setMoney(amount: number): void;
+  /** Kurier pada level ini dengan semua ciri terbuka, tanpa hadiah wang level. */
+  kurierLama(level: number): void;
   /** Beli kenderaan (dev) — memintas butang Pengedar untuk ujian e2e. */
   beliKenderaan(id: string): void;
   /** Guna (tukar kenderaan aktif) — memintas butang Pengedar; perlu di gudang. */
@@ -443,6 +446,14 @@ export function createTestApi(): MksTestApi {
       useGameStateStore.setState({ player: { ...player, money: amount } });
     },
 
+    kurierLama(level) {
+      useGameStateStore.setState(({ player }) => {
+        if (!player) throw new Error("Tiada pemain ujian");
+        const { kerjaya: _, ...lama } = player;
+        return { player: { ...lama, level, xp: 0, xpToNext: kosLevel(level) } };
+      });
+    },
+
     beliKenderaan(id) {
       const result = useGameStateStore.getState().buyVehicle(id);
       if (!result.ok) throw new Error(result.reason);
@@ -475,8 +486,8 @@ export function createTestApi(): MksTestApi {
     prepareVehicleRoute(route) {
       const pump = FUEL_STATIONS[0].position;
       if (route === "dinding") {
-        // Depan segmen dinding gudang kanan pintu (x 23..30, z 12.8..13.2), menghala +z.
-        restoreWorld({ pos: { x: 24.6, z: 7 }, onFoot: true, motor: { x: 26.5, z: 7, heading: 0 } });
+        // Depan segmen dinding gudang kiri pintu (x 10..17, z 12.8..13.2), menghala +z; pameran kenderaan di sebelah kanan.
+        restoreWorld({ pos: { x: 12.1, z: 7 }, onFoot: true, motor: { x: 14, z: 7, heading: 0 } });
         return;
       }
       if (route === "alamat") {
@@ -659,6 +670,7 @@ export function createTestApi(): MksTestApi {
       restoreWorld({ pos: warehouse.position, onFoot: true, motor: { ...warehouse.position, heading: 0 } });
       useDeliveryStore.getState().setNearbyZone(warehouse);
       if (!useGameStateStore.getState().vehicles.some((v) => v.id === "van-kargo" && v.owned)) {
+        api.kurierLama(20);
         api.setMoney(40000);
         api.beliKenderaan("van-kargo");
       }

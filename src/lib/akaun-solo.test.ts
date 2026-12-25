@@ -1,8 +1,9 @@
 import { gabungSolo } from "@/bersama/akaun";
+import { jumlahXP, tahapDaripada } from "@/career/tahap";
 import { createPlayer } from "@/store/gamestate";
 import { newGameVehicles } from "@/vehicles/garage";
 import { describe, expect, it } from "vitest";
-import { jumlahXP, laporan, serap, tahapDaripada } from "./akaun-solo";
+import { laporan, serap } from "./akaun-solo";
 
 const S = "11111111-1111-4111-8111-111111111111";
 

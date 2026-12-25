@@ -1,16 +1,19 @@
+import { ciriGudang, kunciCiri } from "@/career/ciri";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
 import { TAHAP_GUDANG, bezaGudang, nomborTahap } from "./naik-gudang";
 
 export function GudangNaik() {
   const tahap = useGameStateStore((s) => nomborTahap(s.player));
-  const money = useGameStateStore((s) => s.player?.money ?? 0);
+  const player = useGameStateStore((s) => s.player);
+  const money = player?.money ?? 0;
   return (
     <ul className="wh-list">
       {TAHAP_GUDANG.slice(1).map((t, i) => {
         const nombor = i + 1;
         const siap = tahap >= nombor;
         const giliran = tahap === i;
+        const kunci = kunciCiri(player, ciriGudang(nombor));
         return (
           <li className="wh-row" key={t.nama}>
             <div className="wh-row__info">
@@ -25,7 +28,7 @@ export function GudangNaik() {
               {!siap && (
                 <span className="wh-row__meta">
                   {formatRinggit(t.harga)}
-                  {giliran && money < t.harga && ` · Kurang ${formatRinggit(t.harga - money)}`}
+                  {giliran && !kunci && money < t.harga && ` · Kurang ${formatRinggit(t.harga - money)}`}
                 </span>
               )}
             </div>
@@ -35,11 +38,11 @@ export function GudangNaik() {
               <button
                 type="button"
                 className="wh-btn wh-btn--terang"
-                aria-label={`Pasang ${t.nama}`}
-                disabled={!giliran || money < t.harga}
+                aria-label={`${kunci ?? "Pasang"} ${t.nama}`}
+                disabled={kunci !== null || !giliran || money < t.harga}
                 onClick={() => useGameStateStore.getState().naikGudang()}
               >
-                {giliran ? "Pasang" : `Selepas tahap ${i}`}
+                {kunci ?? (giliran ? "Pasang" : `Selepas tahap ${i}`)}
               </button>
             )}
           </li>

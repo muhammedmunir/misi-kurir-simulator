@@ -1,3 +1,5 @@
+import { KataWatak } from "@/career/PanelWatak";
+import { sapaanRaju } from "@/career/cakap-watak";
 import { getWorldState } from "@/components/3d/PlayerController";
 import { formatRinggit } from "@/lib/utils";
 import { Rangka } from "@/malam/Rangka";
@@ -45,55 +47,58 @@ export function BengkelPanel() {
       <output className="wh-panel__msg" data-empty={!mesej}>
         {mesej}
       </output>
+      {!topi && <KataWatak>{sapaanRaju(keadaan, !!vehicle && ada)}</KataWatak>}
       {topi ? (
         <KedaiTopi money={money} beritahu={setMesej} />
-      ) : !vehicle || !model || !ada ? (
-        <p>Bawa kenderaan anda ke hadapan bengkel untuk naik taraf atau servis.</p>
       ) : (
-        <>
-          <div className="wh-meter">
-            <div className="wh-meter__head">
-              <span className="wh-meter__label" id="bengkel-keadaan">
-                Keadaan
-              </span>
-              <span className="wh-meter__value" aria-hidden="true">
-                {keadaan}%
-              </span>
+        vehicle &&
+        model &&
+        ada && (
+          <>
+            <div className="wh-meter">
+              <div className="wh-meter__head">
+                <span className="wh-meter__label" id="bengkel-keadaan">
+                  Keadaan
+                </span>
+                <span className="wh-meter__value" aria-hidden="true">
+                  {keadaan}%
+                </span>
+              </div>
+              <div
+                className="wh-meter__track"
+                role="meter"
+                aria-labelledby="bengkel-keadaan"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={keadaan}
+              >
+                <div className="wh-meter__fill" style={{ width: `${keadaan}%` }} aria-hidden="true" />
+              </div>
+              <p className="wh-panel__note">
+                {keadaan < PERLU_SERVIS
+                  ? "Pecutan sudah berkurang. Servis memulihkannya."
+                  : `Pecutan berkurang apabila keadaan di bawah ${PERLU_SERVIS}%.`}
+              </p>
             </div>
-            <div
-              className="wh-meter__track"
-              role="meter"
-              aria-labelledby="bengkel-keadaan"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={keadaan}
+            <button
+              type="button"
+              className="wh-btn wh-btn--wide"
+              disabled={kos === 0 || money < kos}
+              onClick={() => {
+                if (servisAktif()) setMesej(`${model.name} sudah diservis`);
+              }}
             >
-              <div className="wh-meter__fill" style={{ width: `${keadaan}%` }} aria-hidden="true" />
-            </div>
-            <p className="wh-panel__note">
-              {keadaan < PERLU_SERVIS
-                ? "Pecutan sudah berkurang. Servis memulihkannya."
-                : `Pecutan berkurang apabila keadaan di bawah ${PERLU_SERVIS}%.`}
-            </p>
-          </div>
-          <button
-            type="button"
-            className="wh-btn wh-btn--wide"
-            disabled={kos === 0 || money < kos}
-            onClick={() => {
-              if (servisAktif()) setMesej(`${model.name} sudah diservis`);
-            }}
-          >
-            Servis · {kos === 0 ? "belum perlu" : formatRinggit(kos)}
-          </button>
-          <SenaraiNaik
-            vehicle={vehicle}
-            money={money}
-            beli={(jenis) => {
-              if (naikTarafAktif(jenis)) setMesej(`${namaNaik(jenis, model)} ${model.name} dinaik taraf`);
-            }}
-          />
-        </>
+              Servis · {kos === 0 ? "belum perlu" : formatRinggit(kos)}
+            </button>
+            <SenaraiNaik
+              vehicle={vehicle}
+              money={money}
+              beli={(jenis) => {
+                if (naikTarafAktif(jenis)) setMesej(`${namaNaik(jenis, model)} ${model.name} dinaik taraf`);
+              }}
+            />
+          </>
+        )
       )}
     </Rangka>
   );

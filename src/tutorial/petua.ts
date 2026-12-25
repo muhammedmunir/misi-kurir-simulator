@@ -102,7 +102,7 @@ const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
     "gudang",
     (s) =>
       s.naikGudang
-        ? `Wang anda cukup untuk ${s.naikGudang.nama} (${s.naikGudang.harga}). Buka meja isihan dan pilih Gudang.`
+        ? `Wang anda cukup untuk ${s.naikGudang.nama} (${s.naikGudang.harga}). Jumpa Abang Din di dalam gudang.`
         : null,
   ],
   [
@@ -116,7 +116,7 @@ const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
     "beli",
     (s) =>
       s.mampu
-        ? `Wang anda cukup untuk membeli ${s.mampu.nama} (${s.mampu.harga}). Buka meja isihan dan pilih Pengedar.`
+        ? `Wang anda cukup untuk membeli ${s.mampu.nama} (${s.mampu.harga}). Jumpa Kak Lina di halaman gudang.`
         : null,
   ],
 ];

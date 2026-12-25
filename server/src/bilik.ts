@@ -30,6 +30,8 @@ type StoredRoom = {
   awam?: boolean;
 };
 const ROOM = "room";
+/** Lapan pemain, sambungan lama yang belum ditutup, dan sambungan yang belum menghantar hello. */
+const SOKET_MAKS = 32;
 
 export class Bilik extends DurableObject<EnvKekal | undefined> {
   private room?: RoomHost;
@@ -105,6 +107,7 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 426 });
+    if (this.ctx.getWebSockets().length >= SOKET_MAKS) return new Response(null, { status: 503 });
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ socket: crypto.randomUUID() });

@@ -309,10 +309,10 @@ Belum diuji: skrin 360px, iPhone/Safari.
 - **Masalah:** laluan pusingan tidak diperiksa dengan kenderaan pemain yang diparkir. Dua kereta yang bersilang di simpang juga mungkin bertindih; kekerapannya belum diukur.
 - **Kesan:** visual sahaja.
 - **Ditemui:** semakan ejen, 2026-12-25.
-- **Status:** TERBUKA.
+- **Status:** SELESAI 2026-12-25. Diukur dahulu: dengan lapan kereta, kira-kira dua pertindihan setiap 10 minit di seluruh bandar. Kereta kini memberi laluan di simpang, jadual bilik online disusun semula tanpa pertembungan, dan pusingan U bermula sebelum kenderaan yang diparkir. Ujian: `src/lib/simpang.test.ts`, `src/lib/elak-parkir.test.ts`.
 
 ### B41 — Beberapa perabot kecil masih boleh ditembusi
 - **Masalah:** peti surat lumba, jongkang-jongket dan bangku taman permainan (realistik), serta dok sisi stor sejuk.
 - **Kesan:** visual sahaja.
 - **Ditemui:** semakan ejen, 2026-12-25.
-- **Status:** TERBUKA.
+- **Status:** SELESAI 2026-12-25. Kotak pejal ditambah: peti surat semasa lumba berlangsung, jongkang-jongkit dan bangku taman, dan dua dok sisi Gudang Sejuk Timur.

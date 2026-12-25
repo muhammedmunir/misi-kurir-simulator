@@ -1,8 +1,19 @@
 import { existsSync } from "node:fs";
 import { waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { hujanAir, isRaining } from "./daytime";
-import { gambarUtama, mulaMusim, musimKini, musimPada, pilihMusim, salamMusim, tipMusim } from "./musim";
+import {
+  gambarUtama,
+  jadualMusim,
+  mulaMusim,
+  musimKini,
+  musimPada,
+  notisMusim,
+  pilihMusim,
+  salamMusim,
+  tarikhMusim,
+  tipMusim,
+} from "./musim";
 
 const pada = (t: string) => musimPada(new Date(`${t}T12:00:00`));
 afterEach(() => mulaMusim("?musim=tiada", false));
@@ -23,6 +34,30 @@ describe("musim", () => {
     expect(pada("2027-01-01")).toBe("krismas");
     expect(pada("2027-01-02")).toBe("tengkujuh");
     expect(pada("2027-01-31")).toBe("tengkujuh");
+  });
+
+  it("memberitahu pemain tarikh setiap musim", () => {
+    const krismas = new Date("2026-12-25T09:00:00");
+    expect(jadualMusim(krismas).map((j) => [j.musim, tarikhMusim(j.mula), tarikhMusim(j.tamat)])).toEqual([
+      ["krismas", "25 Disember", "1 Januari"],
+      ["tengkujuh", "2 Januari", "31 Januari"],
+      ["ramadan", "8 Februari", "9 Mac"],
+      ["raya", "10 Mac", "7 April"],
+      ["merdeka", "16 Ogos", "16 September"],
+    ]);
+    expect(notisMusim("krismas", krismas)).toMatch(/RM2\. Hingga 1 Januari\.$/);
+    expect(notisMusim("krismas", new Date("2027-05-01T09:00:00"))).not.toContain("Hingga");
+    for (let bulan = 0; bulan < 36; bulan++) expect(jadualMusim(new Date(2026, bulan, 14))).toHaveLength(5);
+  });
+
+  it("notis dan jadual berkongsi satu kalendar, kerana membinanya perlahan pada telefon", () => {
+    const krismas = new Date("2026-12-26T09:00:00");
+    jadualMusim(krismas);
+    const bina = vi.spyOn(Intl, "DateTimeFormat");
+    jadualMusim(krismas);
+    expect(notisMusim("krismas", krismas)).toContain("Hingga 1 Januari.");
+    expect(bina.mock.calls.length).toBeLessThanOrEqual(1);
+    bina.mockRestore();
   });
 
   it("pelayar automatik tidak bermusim, dan pautan boleh memilih satu musim", () => {

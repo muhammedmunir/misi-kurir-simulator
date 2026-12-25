@@ -1,7 +1,12 @@
+import { ButangAcara, PanelAcara, useAcara } from "@/acara/PanelAcara";
+import { acaraMusim } from "@/acara/acara";
 import { ButangLumba, KadLumba, KiraanLumba, PanelLumba } from "@/cabaran/LumbaRisalah";
 import { batalLumba, useLumba } from "@/cabaran/lumba";
+import { GarisSasaran } from "@/career/GarisSasaran";
 import { Promotion } from "@/career/Promotion";
+import { dibukaAntara, kunciCiri } from "@/career/ciri";
 import { reputationStars } from "@/career/reputation";
+import { hadiahLevel } from "@/career/tahap";
 import { ButangMesej, PanelMesej, useMesej } from "@/cerita/Mesej";
 import { HandoverPanel } from "@/delivery/HandoverPanel";
 import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
@@ -117,6 +122,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const kini = useGameStateStore((s) => syif(s.worldMinutes));
   const waktu = MINIT_SYIF[kini];
   const rehat = kini === "malam" && !kenderaanMalam(kind);
+  const hantarMakanan = useGameStateStore((s) => !kunciCiri(s.player, "makanan")) && kenderaanPesanan(kind);
   const pulang = perluPulang(session, waktu);
   const nextPacket = nextPending(session, waktu);
   const targetZone = nextTargetZone(session, waktu);
@@ -240,21 +246,23 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               <span>
                 {memuat
                   ? `Memuat: ${sebutan.bil}${sebutan.butir}`
-                  : nextPacket?.makanan
-                    ? nextPacket.khas
-                      ? "Kiriman pelanggan"
-                      : "Pesanan makanan"
-                    : pending.length > 0
-                      ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
-                      : session.phase === "returning"
-                        ? "Semua parsel selesai"
-                        : pesanan
-                          ? `Ambil makanan di ${pesanan.gerai.nama}`
-                          : rehat
-                            ? "Gudang buka 8 pagi"
-                            : kiriman
-                              ? `Ambil kiriman ${kiriman.nama}`
-                              : "Ambil parsel di gudang"}
+                  : nextPacket?.acara
+                    ? `${pending.length} ${acaraMusim(nextPacket.acara)?.barang ?? "barang"} untuk dihantar`
+                    : nextPacket?.makanan
+                      ? nextPacket.khas
+                        ? "Kiriman pelanggan"
+                        : "Pesanan makanan"
+                      : pending.length > 0
+                        ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
+                        : session.phase === "returning"
+                          ? "Semua parsel selesai"
+                          : pesanan
+                            ? `Ambil makanan di ${pesanan.gerai.nama}`
+                            : rehat
+                              ? "Gudang buka 8 pagi"
+                              : kiriman
+                                ? `Ambil kiriman ${kiriman.nama}`
+                                : "Ambil parsel di gudang"}
               </span>
             </p>
             {pulang && (
@@ -287,7 +295,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                       : rehat
                         ? online
                           ? "Singgah di gerai sementara menunggu pagi"
-                          : kenderaanPesanan(kind)
+                          : hantarMakanan
                             ? "Tekan Pesanan untuk hantar makanan hingga 1 pagi, atau tidur di bilik sewa"
                             : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
                         : touch
@@ -301,6 +309,15 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
     </>
   );
 }
+
+type NaikLevel = { level: number; wang: number; dibuka: string[] };
+const wangLevel = (dari: number, ke: number): number => {
+  let jumlah = 0;
+  for (let l = dari + 1; l <= ke; l++) jumlah += hadiahLevel(l);
+  return jumlah;
+};
+const ringkasDibuka = (nama: string[]): string =>
+  nama.length > 2 ? `${nama[0]} dan ${nama.length - 1} lagi` : nama.join(" dan ");
 
 function SoloHUD() {
   const navigate = useSceneStore((s) => s.navigate);
@@ -317,13 +334,22 @@ function SoloHUD() {
   const lumbaBuka = useLumba((s) => s.buka);
   const mesejBuka = useMesej((s) => s.buka);
   const pesananBuka = usePesanan((s) => s.buka);
+  const acaraBuka = useAcara((s) => s.buka);
   const otherPanelOpen =
-    lumbaBuka || mesejBuka || pesananBuka || panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
+    acaraBuka ||
+    lumbaBuka ||
+    mesejBuka ||
+    pesananBuka ||
+    panelOpen ||
+    fuelOpen ||
+    chargeOpen ||
+    tempatBuka ||
+    !!session.handover;
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const interactionMessage = session.interactionMessage && sebutKenderaan(session.interactionMessage, kenderaan);
   const completeMessage = session.completeMessage;
 
-  const [levelUpNotice, setLevelUpNotice] = useState<{ level: number; time: number } | null>(null);
+  const [levelUpNotice, setLevelUpNotice] = useState<NaikLevel | null>(null);
   const [showProfile, setShowProfile] = useState(false);
 
   // Detect level up via a reactive subscription (immediate, not interval-delayed).
@@ -331,18 +357,26 @@ function SoloHUD() {
   // level; a level that arrives with a save must not trigger a notice.
   useEffect(() => {
     let lastLevel: number | null = null;
+    let kurier: string | undefined;
     const unsub = useGameStateStore.subscribe((state) => {
       const p = state.player;
       if (!p) {
         lastLevel = null;
         return;
       }
-      if (lastLevel === null) {
+      if (lastLevel === null || p.id !== kurier) {
         lastLevel = p.level;
+        kurier = p.id;
         return;
       }
       if (p.level > lastLevel) {
-        setLevelUpNotice((prev) => (prev ? prev : { level: p.level, time: Date.now() }));
+        const dari = lastLevel;
+        // Beberapa level sekali gus, atau level baharu semasa notis masih dipaparkan, digabungkan menjadi satu.
+        setLevelUpNotice((prev) => ({
+          level: p.level,
+          wang: (prev?.wang ?? 0) + wangLevel(dari, p.level),
+          dibuka: [...(prev?.dibuka ?? []), ...dibukaAntara(dari, p.level, p)],
+        }));
       }
       lastLevel = p.level;
     });
@@ -352,10 +386,10 @@ function SoloHUD() {
   // Telefon menyorokkan notis di belakang panel serah terima, jadi masanya hanya bermula selepas panel ditutup.
   const serahan = !!session.handover;
 
-  // Auto-hide level up notice after ~3s
+  // Notis yang menyebut apa yang dibuka perlu dibaca, jadi ia tinggal lebih lama.
   useEffect(() => {
     if (!levelUpNotice || serahan) return;
-    const t = window.setTimeout(() => setLevelUpNotice(null), 3000);
+    const t = window.setTimeout(() => setLevelUpNotice(null), levelUpNotice.dibuka.length ? 6500 : 3500);
     return () => window.clearTimeout(t);
   }, [levelUpNotice, serahan]);
 
@@ -423,11 +457,13 @@ function SoloHUD() {
               ))}
             </div>
           </div>
+          <GarisSasaran />
         </div>
 
         <div className="hud-top__actions">
           <AppTelefon>
             <ButangBonus disabled={otherPanelOpen} />
+            <ButangAcara disabled={lain || ringkasan} />
             <ButangMesej disabled={lain || ringkasan} />
             <ButangPesanan disabled={lain || ringkasan} />
             <ButangLumba disabled={lain || ringkasan} />
@@ -442,12 +478,16 @@ function SoloHUD() {
       <div className="hud-notis">
         {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
         <NotisSyif />
-        <NotisMusim />
+        <NotisMusim halang={lain || ringkasan} />
         <NotisPanggilan />
         <NotisPesanan />
         {levelUpNotice && (
           <output className="notis" data-jenis="naik">
-            Naik ke Lv.{levelUpNotice.level}
+            <span>Naik ke Lv.{levelUpNotice.level}</span>
+            <span className="notis__hadiah">
+              +{formatRinggit(levelUpNotice.wang)}
+              {levelUpNotice.dibuka.length > 0 && ` · Dibuka: ${ringkasDibuka(levelUpNotice.dibuka)}`}
+            </span>
           </output>
         )}
         {missionNotice?.text && (
@@ -483,6 +523,7 @@ function SoloHUD() {
       {lumbaBuka && <PanelLumba />}
       {mesejBuka && <PanelMesej />}
       {pesananBuka && <PanelPesanan />}
+      {acaraBuka && <PanelAcara />}
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
   );

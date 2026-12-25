@@ -7,6 +7,20 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.23.0",
+    tarikh: "2026-12-26",
+    isi: [
+      "Acara Hadiah Krismas hingga 1 Januari: hantar sembilan hadiah dan nyalakan pokok Krismas di Dataran, sebelah gudang.",
+      "Kerjaya 50 level: kenderaan dan kemudahan dibuka satu demi satu, dan setiap naik level memberi wang. Pemain lama mengekalkan semuanya.",
+      "Garis sasaran di bawah wang anda menunjukkan apa yang dikejar dan berapa lagi yang diperlukan.",
+      "Jumpa Abang Din di gudang, Kak Lina di halaman dan Raju di bengkel untuk nasihat, kenderaan dan servis.",
+      "Kenderaan seterusnya dipamerkan di halaman gudang bersama harganya.",
+      "Profil menerangkan level, reputasi dan pangkat, serta tarikh setiap musim.",
+      "Topi keledar emas menunggu di Lv.40.",
+      "Telefon lama lebih lancar: ketajaman gambar menyesuaikan diri dengan peranti.",
+    ],
+  },
+  {
     versi: "0.22.0",
     tarikh: "2026-12-25",
     isi: [

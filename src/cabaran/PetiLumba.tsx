@@ -1,5 +1,6 @@
 import { GARISAN } from "@/bersama/cabaran";
 import { PinDestinasi } from "@/components/3d/pin-destinasi";
+import { buangPelanggar, tambahPelanggar } from "@/components/3d/player/colliders";
 import { playerState } from "@/components/3d/player/world-state";
 import { useFrame } from "@react-three/fiber";
 import { useEffect } from "react";
@@ -47,8 +48,20 @@ export function PetiLumba() {
   // Kembali ke menu atau memuat permainan lain menamatkan lumba.
   useEffect(() => batalLumba, []);
   useFrame(() => langkahLumba(playerState.getPosition(), performance.now()));
+  const dilukis = fasa !== "tiada" && fasa !== "tamat";
+  useEffect(() => {
+    if (!dilukis) return;
+    const pejal = peti.map(({ kotak: { x, z } }) => ({
+      minX: x - 0.23,
+      maxX: x + 0.23,
+      minZ: z - 0.17,
+      maxZ: z + 0.17,
+    }));
+    tambahPelanggar(pejal);
+    return () => buangPelanggar(pejal);
+  }, [dilukis, peti]);
   // Dipasang sejak "sedia" supaya bahan baharu disusun sebelum masa mula berjalan.
-  if (fasa === "tiada" || fasa === "tamat") return null;
+  if (!dilukis) return null;
   const baki = peti.filter((p) => !siap.includes(p.id));
   const nama = sasaranLumba(playerState.getPosition())?.name;
   return (

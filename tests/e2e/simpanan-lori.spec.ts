@@ -11,7 +11,9 @@ test("lori aktif, palet dan kedudukan di dok kekal selepas muat semula", async (
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurier Lori");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 60_000 })
+    .toBeGreaterThan(0);
   await page.evaluate((id) => window.__mks?.preparePallets(id, 3), FACTORY);
   const before = await page.evaluate(readState);
   expect(before.cargo).toHaveLength(3);

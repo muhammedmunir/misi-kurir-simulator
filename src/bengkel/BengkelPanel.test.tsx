@@ -27,6 +27,7 @@ const papar = (motor: { x: number; z: number }) => {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   game().createNewGame("Kurier Ujian");
+  game().updatePlayer(() => ({ level: 2 }));
   useGameStateStore.setState(({ vehicles }) => ({
     vehicles: vehicles.map((v) => (v.id === "gen-2-matic" ? { ...v, owned: true } : v)),
     activeVehicleId: "gen-2-matic",
@@ -61,7 +62,7 @@ it("membeli sekali setiap klik dan mengunci dana kurang atau tahap maksimum", ()
 
 it("kenderaan yang ditinggalkan di tempat lain tidak boleh dinaik taraf atau diservis", () => {
   papar({ x: 0, z: 0 });
-  expect(container.textContent).toContain("Bawa kenderaan anda ke hadapan bengkel");
+  expect(container.textContent).toContain("Bawa kenderaan awak ke hadapan bengkel");
   expect(cari("Naik taraf")).toBeUndefined();
   expect(cari("Servis")).toBeUndefined();
 });

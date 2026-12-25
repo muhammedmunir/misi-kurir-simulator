@@ -1,7 +1,9 @@
 import { type PapanCabaran, hariCabaran, petiHari } from "@/bersama/cabaran";
+import { kunciCiri } from "@/career/ciri";
 import { Ikon } from "@/components/Ikon";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
 import { useBonus, useTutorial } from "@/tutorial/simpanan";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -25,7 +27,8 @@ export function ButangLumba({ disabled }: { disabled: boolean }) {
   const belajar = useTutorial((s) => !s.selesai);
   const fasa = useLumba((s) => s.fasa);
   const lapang = useDeliveryStore((s) => s.session.phase === "idle");
-  if (bonus || belajar || !lapang || fasa !== "tiada" || rekodHariIni() !== null) return null;
+  const kunci = useGameStateStore((s) => kunciCiri(s.player, "lumba"));
+  if (kunci || bonus || belajar || !lapang || fasa !== "tiada" || rekodHariIni() !== null) return null;
   return (
     <button type="button" title="Lumba Risalah" disabled={disabled} onClick={() => useLumba.setState({ buka: true })}>
       <Ikon nama="piala" />

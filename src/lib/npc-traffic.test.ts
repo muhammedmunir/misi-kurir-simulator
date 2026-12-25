@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { type NPCTrafficVehicle, generateNPCTraffic, updateNPCTraffic } from "./npc-traffic";
+import {
+  type NPCTrafficVehicle,
+  clearLiveTraffic,
+  drainTrafficMoves,
+  generateNPCTraffic,
+  lapangkanSekitar,
+  setLiveTraffic,
+  updateNPCTraffic,
+} from "./npc-traffic";
 
 // ── NPC Traffic ──────────────────────────────────────────────────
 
@@ -168,5 +176,30 @@ describe("kereta parkir (Pelan 041c)", () => {
     const after = updateNPCTraffic([driver, parked], 0.5, { parked: new Set(["npc-parkir"]) });
     const d = after.find((v) => v.id === "npc-pandu")!;
     expect(d.position.z).toBeGreaterThan(0);
+  });
+});
+
+describe("lapangkanSekitar", () => {
+  it("permulaan permainan: tiada kereta dalam 30 m, dan tiada dua kereta bertindih", () => {
+    const kurier = { x: 19, z: 10 };
+    let dipindah = 0;
+    for (let k = 0; k < 400; k++) {
+      const senarai = generateNPCTraffic(8);
+      setLiveTraffic(senarai);
+      lapangkanSekitar(kurier);
+      const pindah = new Map(drainTrafficMoves().map((m) => [m.id, m]));
+      dipindah += pindah.size;
+      const akhir = senarai.map((v) => ({ ...v, ...pindah.get(v.id) }));
+      for (const [i, v] of akhir.entries()) {
+        expect(Math.hypot(v.position.x - kurier.x, v.position.z - kurier.z)).toBeGreaterThan(29.9);
+        expect(Math.max(Math.abs(v.position.x), Math.abs(v.position.z))).toBeLessThanOrEqual(163);
+        if (!pindah.has(v.id)) continue;
+        for (const [j, o] of akhir.entries())
+          if (i !== j && o.roadAxis === v.roadAxis && o.roadValue === v.roadValue && o.direction === v.direction)
+            expect(Math.hypot(o.position.x - v.position.x, o.position.z - v.position.z)).toBeGreaterThan(6);
+      }
+    }
+    clearLiveTraffic();
+    expect(dipindah).toBeGreaterThan(20);
   });
 });

@@ -5,7 +5,16 @@ import { CORAK_TOPI, type GayaTopi, VISOR_TOPI, WARNA_TOPI, gayaTopiDari, kodTop
 import { useGameStateStore } from "@/store/gamestate";
 import { type CSSProperties, useEffect, useId, useState } from "react";
 import { cubaTopi } from "./cuba-topi";
-import { BAHAGIAN_TOPI, type BahagianTopi, KEDAI_TOPI, kosTopi, sudahMilik } from "./kedai-topi";
+import {
+  BAHAGIAN_TOPI,
+  type BahagianTopi,
+  type Barang,
+  KEDAI_TOPI,
+  kosTopi,
+  kunciAcara,
+  kunciTopi,
+  sudahMilik,
+} from "./kedai-topi";
 import "./kedai-topi.css";
 
 const JENIS: Record<JenisTopi, string> = { basikal: "Basikal", terbuka: "Muka terbuka", penuh: "Muka penuh" };
@@ -17,6 +26,7 @@ const ASAL: Record<JenisTopi, string> = { basikal: "#ebe7dc", terbuka: "#e0a312"
 export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej: string) => void }) {
   const id = useId();
   const topi = useGameStateStore((s) => s.player?.topi);
+  const level = useGameStateStore((s) => s.player?.level ?? 1);
   const aktif = useGameStateStore((s) => s.activeVehicleId);
   const dipakai = gayaTopiDari(topi?.gaya);
   const [gaya, setGaya] = useState<GayaTopi>(dipakai);
@@ -33,6 +43,8 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
     [],
   );
   const { harga } = kosTopi(topi, gaya);
+  const kunci = kunciTopi(level, gaya);
+  const acara = kunciAcara(topi, gaya);
   const sama = kod === kodTopi(dipakai);
   const cat = gaya.warna === "asal" ? ASAL[jenis] : HEX_TOPI[gaya.warna];
   const contoh = (b: BahagianTopi, nilai: string): CSSProperties =>
@@ -63,7 +75,7 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
           </legend>
           <div className="kedai-topi__baris">
             {PILIHAN[b].map((nilai) => {
-              const barang = (KEDAI_TOPI[b] as Record<string, { nama: string; harga: number }>)[nilai];
+              const barang = (KEDAI_TOPI[b] as Record<string, Barang>)[nilai];
               const milik = sudahMilik(topi, b, nilai);
               return (
                 <label key={nilai} className="kedai-topi__pilih">
@@ -82,7 +94,17 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
                   <span className="kedai-topi__nama">
                     {barang.nama}
                     <span className="wh-row__meta">
-                      {barang.harga === 0 ? "Percuma" : milik ? "Dimiliki" : formatRinggit(barang.harga)}
+                      {barang.level
+                        ? `Lv.${barang.level}`
+                        : barang.acara
+                          ? milik
+                            ? "Dimiliki"
+                            : `Acara ${barang.acara}`
+                          : barang.harga === 0
+                            ? "Percuma"
+                            : milik
+                              ? "Dimiliki"
+                              : formatRinggit(barang.harga)}
                     </span>
                   </span>
                 </label>
@@ -96,13 +118,21 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
         <button
           type="button"
           className="wh-btn wh-btn--primary wh-btn--wide"
-          disabled={sama || money < harga}
+          disabled={sama || kunci !== null || acara !== null || money < harga}
           onClick={() => {
             if (useGameStateStore.getState().pakaiTopi(gaya))
               beritahu(harga ? "Topi baharu dibeli dan dipakai" : "Topi ditukar");
           }}
         >
-          {sama ? "Sedang dipakai" : harga ? `Beli dan pakai · ${formatRinggit(harga)}` : "Pakai"}
+          {sama
+            ? "Sedang dipakai"
+            : kunci
+              ? `Perlu Lv.${kunci}`
+              : acara
+                ? `Tamatkan acara ${acara} dahulu`
+                : harga
+                  ? `Beli dan pakai · ${formatRinggit(harga)}`
+                  : "Pakai"}
         </button>
       </div>
     </div>

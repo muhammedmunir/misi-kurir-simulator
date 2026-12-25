@@ -51,6 +51,7 @@ type Api = {
   prepareVehicleRoute(route: "jalan" | "pam" | "dinding" | "alamat"): void;
   beliKenderaan(id: string): void;
   gunaKenderaan(id: string): void;
+  kurierLama(level: number): void;
   setMoney(amount: number): void;
   clearLane(): void;
   finishMotorTransition(): void;
@@ -92,6 +93,7 @@ for (const [vehicle, base] of [
     test.skip(isMobile, "papan kekunci: desktop sahaja");
     await newGame(page, false);
     await page.evaluate(() => {
+      window.__mks?.kurierLama(20);
       window.__mks?.setMoney(999_999);
       window.__mks?.goTo("zone-pickup-1");
     });

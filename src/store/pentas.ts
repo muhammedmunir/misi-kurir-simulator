@@ -1,5 +1,6 @@
 /** Pentas menu (Pakej UI): kurier dan kenderaan aktif berdiri di hadapan gudang sementara menu dibuka. */
 import { type WorldState, getWorldState, restoreWorld } from "@/components/3d/player/world-state";
+import { lapangkanSekitar } from "@/lib/npc-traffic";
 import { setStaged } from "@/lib/profile-panel";
 import { useGameStateStore } from "@/store/gamestate";
 import { create } from "zustand";
@@ -45,6 +46,7 @@ export function turunPentas(): void {
   usePentas.setState({ aktif: false, look: undefined });
   if (asal) restoreWorld(asal, true);
   asal = null;
+  lapangkanSekitar(getWorldState().pos);
 }
 
 /** Permainan baharu bermula di pentas itu sendiri, jadi kedudukan lama tidak dipulangkan. */

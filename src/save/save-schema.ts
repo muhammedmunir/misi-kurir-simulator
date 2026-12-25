@@ -12,6 +12,7 @@ import type { GameSettings, Manifest, Packet, PacketStatus, Player, Vehicle } fr
 
 import { duniaSebenar } from "@/store/pentas";
 import { MINUTES_PER_DAY, START_MINUTES } from "@/world/daytime";
+import { NAMA_MUSIM } from "@/world/musim";
 
 export const SAVE_VERSION = 1;
 
@@ -131,6 +132,7 @@ function validatePacket(p: unknown): p is Packet {
   if (p.pecah !== undefined && typeof p.pecah !== "boolean") return false;
   if (p.makanan !== undefined && !(isFiniteNumber(p.makanan) && p.makanan > 0 && p.makanan <= 20)) return false;
   if (p.khas !== undefined && !validateZoneId(p.khas)) return false;
+  if (p.acara !== undefined && !(isString(p.acara) && Object.hasOwn(NAMA_MUSIM, p.acara))) return false;
   return p.codMissionCredited === undefined || typeof p.codMissionCredited === "boolean";
 }
 

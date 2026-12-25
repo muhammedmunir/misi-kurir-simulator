@@ -70,3 +70,22 @@ it("ringkasan yang dibiarkan terbuka kekal pada hari yang sama selepas 8 pagi", 
   expect(game().worldMinutes).toBe(8 * 60 + 30);
   semak();
 });
+
+it("ajakan sokongan muncul sekali selepas hari yang baik, dan boleh ditolak tanpa menutup ringkasan", () => {
+  localStorage.removeItem("mks-sokongan");
+  vi.stubEnv("VITE_SOKONGAN_URL", "https://contoh.test/sokong");
+  const ajakan = () => container.querySelector(".ajak-sokong");
+  tamat();
+  tunggu();
+  expect(ajakan()?.querySelector("a")?.getAttribute("href")).toBe("https://contoh.test/sokong");
+  act(() => ajakan()?.querySelector("button")?.click());
+  expect(ajakan()).toBeNull();
+  expect(dialog()).not.toBeNull();
+  act(() => useTamat.setState({ ringkasan: null }));
+  tamat();
+  tunggu();
+  expect(dialog()).not.toBeNull();
+  expect(ajakan()).toBeNull();
+  vi.unstubAllEnvs();
+  localStorage.removeItem("mks-sokongan");
+});

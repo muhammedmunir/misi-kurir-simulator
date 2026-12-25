@@ -63,6 +63,7 @@ test("satu akaun: solo, papan pendahulu dan bilik online berkongsi kemajuan", as
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await siap(page);
   await page.evaluate(() => {
+    window.__mks?.kurierLama(20);
     window.__mks?.setMoney(5_000);
     window.__mks?.goTo("zone-pickup-1");
     window.__mks?.beliKenderaan("gen-2-matic");

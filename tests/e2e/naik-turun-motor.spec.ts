@@ -15,10 +15,14 @@ test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, t
   const state = () => page.evaluate(() => window.__mks?.state());
   await expect.poll(async () => (await state())?.onFoot).toBe(true);
   await expect
-      .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
-      .toBeGreaterThan(0);
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
+    .toBeGreaterThan(0);
 
-  await page.evaluate(() => window.__mks!.prepareScooterRide());
+  await page.evaluate(() => {
+    window.__mks!.prepareScooterRide();
+    // Melanggar kereta di hadapan menjatuhkan penunggang, dan butang tindakan ditahan sehingga dia bangun.
+    window.__mks!.clearLane();
+  });
 
   const cdp = isMobile || capture ? await page.context().newCDPSession(page) : null;
   const images: string[] = [];

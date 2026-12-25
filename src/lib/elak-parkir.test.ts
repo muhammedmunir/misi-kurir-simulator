@@ -163,3 +163,27 @@ describe("trafik mengelilingi kenderaan yang diparkir", () => {
     expect(v.sisi ?? 0).toBe(0);
   });
 });
+
+describe("pusingan U di hujung jalan", () => {
+  it.each([
+    [0, 160, 0],
+    [2, 158, Math.PI / 2],
+    [-3, 156, 0],
+    [3, 161, 1],
+  ])("kereta berpatah balik sebelum kenderaan yang diparkir di (%d, %d)", (x, z, heading) => {
+    for (const arah of [1, -1] as const) {
+      const k = { x: x * arah, z: z * arah, heading, dinaiki: false, ...MOTOR };
+      let v = kereta("z", arah, 125 * arah, 5);
+      let sempit = Number.POSITIVE_INFINITY;
+      for (let i = 0; i < 20 * 60 && v.direction === arah; i++) {
+        const lalu = v.position;
+        v = updateNPCTraffic([v], 1 / 60, { kenderaan: k })[0];
+        langkahElak(v, Math.hypot(v.position.x - lalu.x, v.position.z - lalu.z), k);
+        const p = denganSisi(v);
+        sempit = Math.min(sempit, jurang({ ...p.position, heading: p.heading, width: 1.9, length: 4.6 }, k));
+      }
+      expect(v.direction).toBe(-arah);
+      expect(sempit).toBeGreaterThan(0.15);
+    }
+  });
+});

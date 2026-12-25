@@ -3,6 +3,7 @@
  * atau kata laluan disimpan; kunci peranti, kod pemulihan dan nombor akaun Google hanya disimpan sebagai hash. Dipakai oleh Worker dan
  * pelayan tiruan yang sama.
  */
+import { hadiahAntara, tahapDaripada } from "@/career/tahap";
 import { STARTING_MONEY } from "@/data/economy";
 import type { RalatKekal } from "@/online/protocol";
 import { ROOM_CODE_ALPHABET } from "@/online/room-code";
@@ -32,17 +33,7 @@ const PERANTI_LAIN = 4;
 
 export const PANJANG_KOD = 16;
 
-export function tahapDaripadaXP(xp: number): number {
-  let level = 1;
-  let cost = 100;
-  let baki = xp;
-  while (baki >= cost) {
-    baki -= cost;
-    cost = Math.floor(cost * 1.3);
-    level++;
-  }
-  return level;
-}
+export const tahapDaripadaXP = (xp: number): number => tahapDaripada(xp).level;
 
 /** 16 aksara daripada 31 simbol (kira-kira 79 bit), tanpa aksara yang mudah tertukar. */
 export function buatKod(rawak: (bilangan: number) => Uint8Array): string {
@@ -122,7 +113,7 @@ export class PemainKekal {
     if (!r || r.resit?.includes(resit)) return;
     this.tulis({
       ...r,
-      money: r.money + money,
+      money: r.money + money + hadiahAntara(r.xp, r.xp + xp),
       xp: r.xp + xp,
       delivered: r.delivered + 1,
       resit: [...(r.resit ?? []), resit].slice(-RESIT_DISIMPAN),

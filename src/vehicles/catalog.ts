@@ -10,6 +10,7 @@ export interface VehicleModel {
   energy: "manusia" | "petrol" | "elektrik";
   /** Jenis kenderaan (Pelan 041, van: 042): penentu model 3D, label dan physics casis. */
   kind: "basikal" | "motor" | "kereta" | "van" | "lori";
+  /** Level untuk membelinya; simulasi dalam `src/career/kerjaya.test.ts` menjaga supaya wang dan level sampai serentak. */
   minLevel?: number;
   tier: number;
   price: number;
@@ -45,6 +46,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     kind: "motor",
     tier: 1,
     price: 650,
+    minLevel: 3,
     topSpeed: MOTOR_PHYS.maxSpeed,
     accel: SCOOTER_BASE_ACCEL,
     capacity: 5,
@@ -58,6 +60,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     kind: "motor",
     tier: 2,
     price: 1200,
+    minLevel: 5,
     topSpeed: 26,
     accel: 0.75,
     capacity: 8,
@@ -71,6 +74,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     kind: "motor",
     tier: 3,
     price: 2000,
+    minLevel: 5,
     topSpeed: 29,
     accel: 0.9,
     capacity: 11,
@@ -84,6 +88,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     kind: "motor",
     tier: 1,
     price: 800,
+    minLevel: 5,
     topSpeed: 24,
     accel: 0.6,
     capacity: 4,
@@ -97,6 +102,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     kind: "motor",
     tier: 2,
     price: 1400,
+    minLevel: 5,
     topSpeed: 27,
     accel: 0.75,
     capacity: 7,
@@ -110,6 +116,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     kind: "motor",
     tier: 3,
     price: 2200,
+    minLevel: 5,
     topSpeed: 30,
     accel: 0.9,
     capacity: 10,
@@ -123,6 +130,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     kind: "kereta",
     tier: 1,
     price: 2800,
+    minLevel: 10,
     topSpeed: 25,
     accel: 0.55,
     capacity: 30,
@@ -136,6 +144,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     kind: "kereta",
     tier: 2,
     price: 4200,
+    minLevel: 10,
     topSpeed: 28,
     accel: 0.7,
     capacity: 40,
@@ -151,7 +160,8 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     energy: "petrol",
     kind: "van",
     tier: 1,
-    price: 6500,
+    price: 5500,
+    minLevel: 15,
     topSpeed: 22,
     accel: 0.45,
     capacity: 55,
@@ -165,7 +175,7 @@ export const VEHICLE_CATALOG: readonly VehicleModel[] = [
     kind: "lori",
     tier: 1,
     price: 18000,
-    minLevel: 6,
+    minLevel: 20,
     topSpeed: 17,
     accel: 0.3,
     capacity: 120,

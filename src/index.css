@@ -643,6 +643,86 @@ button svg {
   font-size: 0.875rem;
 }
 
+.ajak-sokong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-block: 1px solid var(--color-border);
+  font-size: 0.875rem;
+}
+.ajak-sokong > p {
+  flex: 1 1 220px;
+  margin: 0;
+}
+.ajak-sokong > div {
+  display: flex;
+  gap: 8px;
+}
+.ajak-sokong a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .ajak-sokong {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Kata-kata orang yang sedang ditemui: suara, bukan arahan sistem, jadi lebih besar daripada nota panel. */
+.kata-watak {
+  grid-column: 1 / -1;
+  margin: 2px 0 12px;
+  font: 600 1.125rem / 1.35 var(--font-display);
+  text-wrap: pretty;
+}
+.pilih-sasaran {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+.pilih-sasaran legend,
+.wh-tempat > h3 {
+  margin-bottom: 6px;
+  font: 700 1.125rem / 1.3 var(--font-display);
+}
+.wh-tempat > :is(h3, .wh-dealer, .pasukan) {
+  grid-column: 1 / -1;
+}
+.pilih-sasaran__baris {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--garis);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.pilih-sasaran__baris:has(:checked) {
+  border-color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-text);
+}
+.pilih-sasaran__baris:has(:focus-visible) {
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+.pilih-sasaran__baris input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-text);
+}
+.pilih-sasaran__baris .wh-row__meta {
+  display: block;
+}
+
 .pesanan {
   display: grid;
   align-content: start;
@@ -1617,6 +1697,10 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
 .career progress::-moz-progress-bar {
   background: var(--color-text);
 }
+.career-gelaran {
+  margin-top: 2px;
+  font: 700 1.0625rem / 1.3 var(--font-display);
+}
 .career-next {
   color: var(--color-success);
   margin-top: 8px;
@@ -1716,4 +1800,13 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
   .wh-row__kod {
     display: none;
   }
+}
+
+/* Teks untuk pembaca skrin sahaja. */
+.hanya-pembaca {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }

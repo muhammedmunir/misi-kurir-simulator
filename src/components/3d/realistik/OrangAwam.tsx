@@ -35,6 +35,8 @@ const RUPA = [
   "awam-p4",
   "terima-l3",
 ];
+// Pejalan kaki dipasang seorang demi seorang, tetapi fail mereka dimuat sebelum menu dibuka.
+for (const nama of RUPA) useGLTF.preload(assetUrl(failOrang(nama)));
 const JARAK_BAYANG = 26;
 const JARAK_LUKIS = 95;
 const REHAT: (NamaKlip | null)[] = ["mesej", null, "telefon", "silang", "minum", "mesej", null];

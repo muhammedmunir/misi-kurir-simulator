@@ -1,3 +1,4 @@
+import type { KemajuanAcara } from "@/acara/acara";
 import type { Cerita } from "@/cerita/cerita";
 import { MINUTES_PER_DAY } from "@/world/daytime";
 import type { Hadir } from "./hadir";
@@ -40,6 +41,10 @@ export interface Career {
   panggilan?: Panggilan;
   /** Kurier upahan dan cawangan. */
   pasukan?: Pasukan;
+  /** Acara bermusim yang sedang atau baru dimainkan. */
+  acara?: KemajuanAcara;
+  /** Acara yang pernah ditamatkan, contohnya `krismas-2026`. */
+  kenangan?: string[];
 }
 
 export const DAILY_MISSION_COUNT = 3;

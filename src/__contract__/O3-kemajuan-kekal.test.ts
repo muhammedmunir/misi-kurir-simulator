@@ -132,8 +132,10 @@ describe("kenderaan mesti dibeli", () => {
     expect(muat).toMatchObject({ ok: false, e: "belum-beli" });
 
     const beli = () => urusAct(room, stor, "s", { t: "kekal", a: "beli", id: SCOOTER_ID }, 1000);
+    expect(jumpa((await beli())?.out, "tolak")?.e).toBe("tahap");
+    const r = { ...(rekod.get(id) as RekodPemain), xp: 10_000 };
+    rekod.set(id, r);
     expect(jumpa((await beli())?.out, "tolak")?.e).toBe("wang");
-    const r = rekod.get(id) as RekodPemain;
     const harga = modelOf(SCOOTER_ID)?.price ?? 0;
     rekod.set(id, { ...r, money: harga + 10 });
     expect(jumpa((await beli())?.out, "profil")).toMatchObject({
@@ -144,12 +146,12 @@ describe("kenderaan mesti dibeli", () => {
     expect((await hantar(room, stor, "s", 2000, SCOOTER_ID)).muat?.ok).toBe(true);
   });
 
-  it("lori perlu tahap 6", () => {
+  it("lori perlu tahapnya", () => {
     const p = new PemainKekal({ hash: "h", money: 1e6, xp: 0, delivered: 0, vehicles: [] }, () => {});
     expect(p.beli("lori-kargo")).toEqual({ ok: false, e: "tahap" });
     expect(p.beli("tiada")).toEqual({ ok: false, e: "kenderaan" });
     let xp = 0;
-    while (tahapDaripadaXP(xp) < 6) xp++;
+    while (tahapDaripadaXP(xp) < (modelOf("lori-kargo")?.minLevel ?? 1)) xp += 50;
     p.kredit({ resit: "a", money: 0, xp });
     expect(p.beli("lori-kargo").ok).toBe(true);
   });

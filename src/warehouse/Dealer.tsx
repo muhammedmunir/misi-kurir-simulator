@@ -37,7 +37,8 @@ export function beza(m: VehicleModel, kini: VehicleModel): string[] {
     .map(([nama, a, b, unit]) => `${nama} ${a} → ${b}${unit && ` ${unit}`}`);
 }
 
-export function Dealer() {
+/** `dahulu`: kenderaan yang dipamerkan, diletakkan di atas senarai. */
+export function Dealer({ dahulu }: { dahulu?: string }) {
   const vehicles = useGameStateStore((s) => s.vehicles);
   const active = useGameStateStore((s) => s.activeVehicleId);
   const money = useGameStateStore((s) => s.player?.money ?? 0);
@@ -52,8 +53,13 @@ export function Dealer() {
       <output className="wh-panel__msg" role="status" data-empty={!message}>
         {message}
       </output>
-      {GROUPS.map(({ title, match }) => {
-        const models = VEHICLE_CATALOG.filter(match).sort((a, b) => a.tier - b.tier);
+      {[
+        ...(dahulu ? [{ title: "Di halaman sekarang", match: (m: VehicleModel) => m.id === dahulu }] : []),
+        ...GROUPS,
+      ].map(({ title, match }, i) => {
+        const models = VEHICLE_CATALOG.filter((m) => match(m) && (m.id !== dahulu || i === 0)).sort(
+          (a, b) => a.tier - b.tier,
+        );
         if (models.length === 0) return null;
         return (
           <section key={title}>

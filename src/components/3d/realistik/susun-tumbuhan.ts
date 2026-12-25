@@ -1,6 +1,7 @@
 /** Tempat setiap pokok dan semak rupa baharu — data tulen, berasaskan susunan pokok sedia ada. */
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { INDUSTRIAL_ACCESS_Z, INDUSTRIAL_ZONES, isIndustrialPosition } from "@/world/industrial";
+import { PAPAN_IKLAN } from "@/world/papan-iklan";
 import * as THREE from "three";
 import { cameraObstacles } from "../camera-collision";
 import { blockPlacements } from "../city-blocks";
@@ -27,6 +28,17 @@ function jarakDinding() {
 }
 /** Jejari silara bagi setiap meter tinggi pokok. */
 const SILARA = { hujan: 0.62, angsana: 0.46, kelapa: 0.36 } as const;
+
+/** Garis pandang pemandu ke papan iklan, dari jalan di sebelahnya pada kedua-dua hala. */
+const PANDANG_PAPAN = PAPAN_IKLAN.flatMap(({ x, z }) =>
+  [-30, 30].map((dx) => new THREE.Line3(new THREE.Vector3(x, 0, z), new THREE.Vector3(x + dx, 0, z + 9.6))),
+);
+/** Silara yang lebih dekat daripada ini (m) menutup tulisan papan. */
+const SILARA_PAPAN = 5;
+const titik = new THREE.Vector3();
+const dekat = new THREE.Vector3();
+const menutupPapan = ({ x, z }: Tapak) =>
+  PANDANG_PAPAN.some((l) => l.closestPointToPoint(titik.set(x, 0, z), true, dekat).distanceTo(titik) < SILARA_PAPAN);
 
 /** Batang pokok yang boleh dicapai pemain. Hutan dan ladang berada di luar sempadan dunia. */
 export const batangPokok = ({ hujan, angsana, kelapa }: Pick<Susunan, "hujan" | "angsana" | "kelapa">): Rect[] =>
@@ -80,6 +92,9 @@ export function susunTumbuhan(peta: Uint8Array): Susunan {
     else if (j < 0.86) tanam("angsana", p.x, p.z, 6.4 + r() * 2.4);
     else tanam("kelapa", p.x, p.z, 8 + r() * 3);
   }
+
+  // Dibuang selepas disusun, supaya pokok lain kekal di tempatnya.
+  for (const jenis of ["hujan", "angsana", "kelapa"] as const) s[jenis] = s[jenis].filter((t) => !menutupPapan(t));
 
   // Semak dan bunga kertas rapat ke dinding, di jalur yang dibiarkan liar oleh peta tanah.
   const pintu = DELIVERY_ZONES.map((z) => z.position);

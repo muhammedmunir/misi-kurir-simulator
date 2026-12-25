@@ -1,3 +1,5 @@
+import { useAcara, useAcaraAktif } from "@/acara/PanelAcara";
+import { acaraKini } from "@/acara/acara";
 import { isMissionComplete } from "@/career/missions";
 import { grades, rank } from "@/career/ranks";
 import { playerState } from "@/components/3d/player/world-state";
@@ -12,10 +14,11 @@ import { BENGKEL, RUMAH, type Tempat, geraiTerdekat, useTempat } from "@/malam/t
 import { useGameStateStore } from "@/store/gamestate";
 import { useTutorial } from "@/tutorial/simpanan";
 import { modelOf } from "@/vehicles/catalog";
-import { NOTIS_MUSIM, musimKini } from "@/world/musim";
+import { musimKini, notisMusim } from "@/world/musim";
 import { type Syif, TUTUP, type TahapPulang, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AjakSokong } from "./AjakSokong";
 import { Cop } from "./KodBar";
 import { KongsiHasil } from "./KongsiHasil";
 
@@ -82,7 +85,8 @@ export function NotisSyif({ online }: { online?: boolean }) {
 
 let musimDiumum = false;
 /** Solo sahaja, kerana kesan musim tidak dikira dalam bilik online. Diumumkan sekali setiap lawatan, selepas tutorial. */
-export function NotisMusim() {
+export function NotisMusim({ halang }: { halang: boolean }) {
+  const acara = useAcaraAktif();
   const online = useOnlineWorld((s) => s.active);
   const musim = online ? null : musimKini();
   const belajar = useTutorial((s) => s.mula && !s.selesai);
@@ -97,10 +101,29 @@ export function NotisMusim() {
   }, [musim, belajar]);
   useEffect(() => {
     if (!papar) return;
-    const tutup = window.setTimeout(() => setPapar(false), 8000);
+    const tutup = window.setTimeout(() => setPapar(false), acaraKini() ? 12_000 : 8000);
     return () => window.clearTimeout(tutup);
   }, [papar]);
-  return papar && musim ? <output className="notis notis--waktu">{NOTIS_MUSIM[musim]}</output> : null;
+  if (!papar || !musim) return null;
+  return (
+    <output className="notis notis--waktu">
+      {notisMusim(musim, new Date())}
+      {acara && (
+        <button
+          type="button"
+          className="notis__tekan"
+          aria-label={`Lihat acara ${acara.tajuk}`}
+          disabled={halang}
+          onClick={() => {
+            setPapar(false);
+            useAcara.setState({ buka: true });
+          }}
+        >
+          Lihat
+        </button>
+      )}
+    </output>
+  );
 }
 
 /** Solo sahaja. Ringkasan muncul sekali selepas 21:00, sebaik kenderaan berhenti dan tiada panel lain terbuka. */
@@ -277,6 +300,7 @@ function Ringkasan() {
           Jalan-jalan
         </button>
       </div>
+      <AjakSokong hasil={{ hari: career.day + (semalam ? 0 : 1), parsel, hilang: r.hilang, denda: r.denda }} />
     </dialog>
   );
 }

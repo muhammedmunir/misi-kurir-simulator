@@ -29,6 +29,9 @@ test("Lumba Risalah: lima peti surat, balik ke gudang, dan masa disimpan", async
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 60_000 })
     .toBe("siap");
+  // Lumba dibuka pada Lv.7.
+  await expect(page.getByRole("button", { name: "Lumba", exact: true })).toHaveCount(0);
+  await page.evaluate(() => window.__mks?.kurierLama(7));
 
   await page.getByRole("button", { name: "Lumba", exact: true }).click();
   const panel = page.getByRole("dialog", { name: "Lumba Risalah" });

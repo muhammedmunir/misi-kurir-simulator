@@ -1,4 +1,5 @@
 import { badges } from "@/career/missions";
+import { LEVEL_MAKS, kosLevel } from "@/career/tahap";
 import { SOLO_START } from "@/components/3d/player/new-game-start";
 import { getWorldState, restoreWorld } from "@/components/3d/player/world-state";
 import { BULK_ZONE_IDS, bulkBatchFor, generateBulkInbound } from "@/delivery/bulk";
@@ -105,10 +106,10 @@ export default function FullPanel() {
       career: { ...s.career, badges: [...badges], damaged: false },
       player: s.player && {
         ...s.player,
-        level: 99,
+        level: LEVEL_MAKS,
         unlockedAreas: ["bandar", "perumahan", "pasar", "industri"],
         xp: 0,
-        xpToNext: Math.floor(100 * 1.3 ** 98),
+        xpToNext: kosLevel(LEVEL_MAKS),
         reputation: 100,
         money: 9999999,
       },

@@ -116,6 +116,16 @@
     radial-gradient(circle at 29% 43%, var(--aksen) 0 5px, transparent 5.5px), var(--cat);
 }
 
+.kedai-topi__contoh[data-corak="salji"] {
+  --keping: linear-gradient(var(--aksen), var(--aksen));
+  background:
+    var(--keping) 50% 50% / 17px 1.5px no-repeat,
+    linear-gradient(60deg, transparent 47%, var(--aksen) 47% 53%, transparent 53%) 50% 50% / 17px 17px no-repeat,
+    linear-gradient(-60deg, transparent 47%, var(--aksen) 47% 53%, transparent 53%) 50% 50% / 17px 17px no-repeat,
+    radial-gradient(circle at 18% 78%, var(--aksen) 0 1.5px, transparent 2px),
+    radial-gradient(circle at 82% 24%, var(--aksen) 0 1.5px, transparent 2px), var(--cat);
+}
+
 /* Harga dan butang kekal kelihatan semasa senarai ditatal. */
 .kedai-topi__bayar {
   position: sticky;

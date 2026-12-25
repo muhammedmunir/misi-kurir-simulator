@@ -1,4 +1,5 @@
 /** Kereta trafik membelok mengelilingi kenderaan pemain yang diparkir di dalam lorongnya. */
+import { WORLD_RING } from "@/components/3d/road-tiles";
 import type { NPCTrafficVehicle } from "./npc-traffic";
 
 export interface KenderaanBerhenti {
@@ -22,18 +23,42 @@ const DALAM = -0.75;
 const LUAR = 4.95;
 const MULA_ELAK = 19;
 
+/** Pusingan U biasa bermula di sini, di hujung setiap jalan. */
+const MULA_PUSING = WORLD_RING - LORONG;
+
+function ukuran(v: NPCTrafficVehicle, k: KenderaanBerhenti) {
+  const z = v.roadAxis === "z";
+  const s = Math.abs(Math.sin(k.heading));
+  const c = Math.abs(Math.cos(k.heading));
+  return {
+    melintang: ((z ? c : s) * k.width + (z ? s : c) * k.length) / 2,
+    memanjang: ((z ? s : c) * k.width + (z ? c : s) * k.length) / 2,
+  };
+}
+
+/** Tempat pusingan U bermula: lebih awal jika kenderaan diparkir di lengkung pusingan itu. */
+export function mulaPusing(v: NPCTrafficVehicle, k?: KenderaanBerhenti): number {
+  if (v.turn !== undefined) return v.pusing ?? MULA_PUSING;
+  if (!k || k.bergerak) return MULA_PUSING;
+  const z = v.roadAxis === "z";
+  const { melintang, memanjang } = ukuran(v, k);
+  const sisi = Math.abs(z ? k.x - v.roadValue : k.z - v.roadValue);
+  const hadapan = v.direction * (z ? k.z : k.x) - memanjang;
+  const keluar = LORONG + SEPARUH_PANJANG + RUANG;
+  if (sisi >= keluar + melintang || hadapan + 2 * memanjang < MULA_PUSING - SEPARUH_PANJANG) return MULA_PUSING;
+  const kini = v.direction * (z ? v.position.z : v.position.x);
+  return Math.min(MULA_PUSING, Math.max(kini, hadapan - keluar));
+}
+
 type Halangan = { depan: number; sentuh: number; sasar: number | null };
 
 /** Halangan di lorong kereta; `sasar` ialah anjakan sisi untuk melepasinya, null jika tiada ruang. */
 export function halanganParkir(v: NPCTrafficVehicle, k?: KenderaanBerhenti): Halangan | null {
-  if (!k || v.turn !== undefined) return null;
+  if (!k || v.turn !== undefined || mulaPusing(v, k) < MULA_PUSING) return null;
   const z = v.roadAxis === "z";
   const depan = v.direction * (z ? k.z - v.position.z : k.x - v.position.x);
   const p = v.direction * (z ? k.x - v.roadValue : v.roadValue - k.z);
-  const s = Math.abs(Math.sin(k.heading));
-  const c = Math.abs(Math.cos(k.heading));
-  const melintang = ((z ? c : s) * k.width + (z ? s : c) * k.length) / 2;
-  const memanjang = ((z ? s : c) * k.width + (z ? c : s) * k.length) / 2;
+  const { melintang, memanjang } = ukuran(v, k);
   const jarak = melintang + SEPARUH_LEBAR + RUANG;
   if (Math.abs(p - LORONG) >= jarak) return null;
   // Pintas di sebelah tengah jalan dahulu; sebelah kaki lima ialah laluan kurier.

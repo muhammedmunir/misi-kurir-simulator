@@ -43,6 +43,8 @@ type Env = {
   IP_LIMITS?: string;
 };
 const HOUR_MS = 60 * 60 * 1000;
+/** Badan terbesar yang sah ialah log masuk Google (8 KB). */
+const BADAN_MAKS = 16 * 1024;
 const creations = createLimiter({ limit: 5, windowMs: HOUR_MS });
 const wrongCodes = createLimiter({ limit: 20, windowMs: HOUR_MS });
 const entries = createLimiter({ limit: 60, windowMs: HOUR_MS });
@@ -147,6 +149,8 @@ async function laluan(
 ): Promise<Response> {
   const ip = ipDaripada(request);
   const limited = env.DEV_ORIGINS !== "1" || env.IP_LIMITS !== "0";
+  if (Number(request.headers.get("Content-Length") ?? 0) > BADAN_MAKS)
+    return new Response(null, { status: 413, headers });
   const lookup = (code: string) => env.BILIK.get(env.BILIK.idFromName(code));
   if (request.method === "POST" && pathname === "/bilik") {
     if (limited && !creations.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
