@@ -24,7 +24,8 @@ for (const { musim, notis, hadiah } of [
       localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true }));
     });
     await page.goto(`/?musim=${musim}&touch=${isMobile ? 1 : 0}`);
-    await page.getByRole("button", { name: /Permainan Baru/ }).click();
+    // Menu dibuka selepas seluruh bandar dimuat, yang lebih lama pada komputer yang sibuk.
+    await page.getByRole("button", { name: /Permainan Baru/ }).click({ timeout: 60_000 });
     await page.getByPlaceholder("Nama kurier...").fill("Kurier Musim");
     await page.getByRole("button", { name: "Mula Misi" }).click();
     await expect
