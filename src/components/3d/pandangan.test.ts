@@ -1,6 +1,7 @@
+import { MeshStandardMaterial, ShaderLib } from "three";
 import { afterEach, describe, expect, it } from "vitest";
 import { type Aabb, viewBlockers } from "./camera-collision";
-import { pandangan, tetapkanPandangan } from "./pandangan";
+import { JALUR_RAK, pandangan, tembusRak, tetapkanPandangan } from "./pandangan";
 
 const kotak = (minX: number, maxX: number, minZ: number, maxZ: number): Aabb => ({
   minX,
@@ -35,5 +36,29 @@ describe("pandangan pokok", () => {
     expect(pandangan.value.toArray()).toEqual([3, 1, -2, 1]);
     tetapkanPandangan();
     expect(pandangan.value.w).toBe(0);
+  });
+});
+
+describe("rak gudang yang menutup kurier", () => {
+  it("jalurnya merangkumi rak belakang dan rak sisi, tetapi bukan meja isihan atau troli", () => {
+    // Setempat gudang: rak di z 5.5 hingga 6.5, rak naik taraf di x -9.75, meja sehingga z 3.1, troli sehingga x 3.6.
+    expect(JALUR_RAK.z - 20).toBeLessThan(5.47);
+    expect(JALUR_RAK.z - 20).toBeGreaterThan(3.2);
+    expect(JALUR_RAK.x).toBeLessThan(8.6);
+    expect(JALUR_RAK.x).toBeGreaterThan(8);
+  });
+
+  it("disuntik ke dalam shader sebenar three", () => {
+    const bahan = new MeshStandardMaterial();
+    tembusRak(bahan);
+    const p = {
+      uniforms: {} as Record<string, unknown>,
+      vertexShader: ShaderLib.standard.vertexShader,
+      fragmentShader: ShaderLib.standard.fragmentShader,
+    };
+    bahan.onBeforeCompile(p as never, null as never);
+    expect(p.uniforms.pandangan).toBe(pandangan);
+    expect(p.vertexShader).toContain("titikRak = (modelMatrix * w).xyz;");
+    expect(p.fragmentShader).toContain("if (rakTutup(titikRak, gl_FragCoord.xy)) discard;");
   });
 });

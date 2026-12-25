@@ -37,12 +37,12 @@ const PALET = [-1, 1].flatMap((s) =>
 export default function GudangBaharu() {
   const a = useMemo(() => {
     tambahPelanggar(PALET);
-    const { bahan, pudar, sedia, buang } = bahanBangunan();
+    const { bahan, pudar, isi, sedia, buang } = bahanBangunan();
     const akar = new THREE.Group();
     akar.name = "gudang";
     akar.position.set(center.x, 0, center.z);
     const bahagian = Object.entries(binaGudang()).map(([nama, geometri]) => {
-      const t: Tahap = meshBangunan(geometri, bahan, 1);
+      const t: Tahap = meshBangunan(geometri, nama === "isi" ? isi : bahan, 1);
       t.mesh.name = `gudang-${nama}`;
       t.mesh.count = 1;
       t.mesh.setMatrixAt(0, new THREE.Matrix4());
