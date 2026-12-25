@@ -286,7 +286,6 @@ function Ringkasan() {
           Gerai masih mencari penghantar makanan hingga 1 pagi. Tekan Pesanan di atas skrin untuk memilih.
         </p>
       )}
-      <AjakSokong hasil={{ hari: career.day + (semalam ? 0 : 1), parsel, hilang: r.hilang, denda: r.denda }} />
       <div className="wh-pilihan">
         <button ref={utama} type="button" className="wh-btn wh-btn--primary" onClick={() => pergi(RUMAH)}>
           Balik ke bilik sewa
@@ -301,6 +300,7 @@ function Ringkasan() {
           Jalan-jalan
         </button>
       </div>
+      <AjakSokong hasil={{ hari: career.day + (semalam ? 0 : 1), parsel, hilang: r.hilang, denda: r.denda }} />
     </dialog>
   );
 }

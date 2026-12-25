@@ -1,5 +1,14 @@
 import type { PremiseKind } from "@/world/premises";
-import { BoxGeometry, Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial } from "three";
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+} from "three";
 
 /**
  * Pintu bangunan dilukis tertutup sebagai sebahagian daripada dinding. Apabila penerima lalu, daun pintu dan
@@ -62,9 +71,15 @@ export const PINTU_RINGAN: Readonly<Record<PremiseKind, LaluanPintu>> = {
 };
 
 let bahan: MeshStandardMaterial | undefined;
-function papan(w: number, h: number, warna: string, x = 0): Mesh {
+function papan(
+  w: number,
+  h: number,
+  warna: string,
+  x = 0,
+  bentuk: BufferGeometry = new BoxGeometry(w, h, 0.045),
+): Mesh {
   // Asal di bawah, supaya bidai naik dari lantai.
-  const g = new BoxGeometry(w, h, 0.045).translate(x, h / 2, 0);
+  const g = bentuk.translate(x, h / 2, 0);
   const c = new Color(warna);
   const n = g.attributes.position.count;
   g.setAttribute("color", new Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3));
@@ -84,7 +99,8 @@ export function buatPintu(d: Daun): PintuBergerak {
   akar.name = "pintu-masuk";
   akar.position.set(d.x, d.y, d.z);
   akar.visible = false;
-  const gelap = papan(d.lebar, d.tinggi, "#07080a");
+  // Satu muka: dari dalam bangunan yang dilut untuk kamera, ruang gelap ini tidak boleh menutup skrin.
+  const gelap = papan(d.lebar, d.tinggi, "#07080a", 0, new PlaneGeometry(d.lebar, d.tinggi));
   gelap.position.z = -0.02;
   akar.add(gelap);
   const daun: { engsel: Group; sisi: number }[] = [];

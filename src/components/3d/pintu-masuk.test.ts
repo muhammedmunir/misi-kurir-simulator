@@ -1,5 +1,6 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { type PremiseKind, premiseOf } from "@/world/premises";
+import { Raycaster, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { type LaluanPintu, PINTU_RINGAN, buatPintu, pintuDekat, sasaranPintu } from "./pintu-masuk";
 import { PINTU } from "./realistik/serah";
@@ -77,6 +78,12 @@ describe("penerima masuk melalui pintu, bukan dinding", () => {
     expect(p.akar.visible).toBe(false);
     p.buka(1);
     expect(p.akar.visible).toBe(true);
+    // Dari dalam, ruang gelap tidak menutup pandangan kamera.
+    const sinar = (z: number) =>
+      new Raycaster(new Vector3(daun.x, daun.y + 1, daun.z + z), new Vector3(0, 0, -Math.sign(z)));
+    p.akar.updateMatrixWorld(true);
+    expect(sinar(3).intersectObject(p.akar.children[0])).toHaveLength(1);
+    expect(sinar(-3).intersectObject(p.akar.children[0])).toHaveLength(0);
     p.buang();
   });
 });

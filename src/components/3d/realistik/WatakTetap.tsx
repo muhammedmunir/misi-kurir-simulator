@@ -15,7 +15,7 @@ import { terangGudang } from "./terang-gudang";
 /** Raju ialah orang yang sama yang menerima parsel di bengkelnya (`Penerima.tsx`). */
 const RUPA: Record<IdWatak, { orang: string; gerak: "gerak-l" | "gerak-p" }> = {
   din: { orang: "kerja-l", gerak: "gerak-l" },
-  penjual: { orang: "awam-p2", gerak: "gerak-p" },
+  penjual: { orang: "awam-p1", gerak: "gerak-p" },
   raju: { orang: "awam-l4", gerak: "gerak-l" },
 };
 const muka = new THREE.Vector3();
