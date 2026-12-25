@@ -236,3 +236,38 @@ describe("cipta dan langkah adalah tulen", () => {
     expect(Math.hypot(out[0].x - snapshot.x, out[0].z - snapshot.z)).toBeLessThanOrEqual(1.2 * 0.1 + 1e-6);
   });
 });
+
+describe("dilanggar kenderaan pemain", () => {
+  /** Memecut lurus tanpa brek sepanjang jalan z = 0; pulangkan bilangan orang yang dilanggar. */
+  function pandu(kmj: number, z: number): number {
+    const v = kmj / 3.6;
+    const dt = 1 / 20;
+    let langgar = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      const rng = seeded(seed);
+      let list = createPedestrians(24, { x: -140, z }, rng);
+      for (let x = -140; x < 140; x += v * dt) {
+        const badan = { length: 1.9, width: 0.6, heading: Math.PI / 2 };
+        const next = stepPedestrians(list, dt, { player: { x, z, vx: v, vz: 0, onFoot: false, badan }, cars: [], rng });
+        langgar += next.filter((p, i) => p.jatuh && !list[i].jatuh).length;
+        list = next;
+      }
+    }
+    return langgar;
+  }
+  it("di lorong jalan tiada orang turun ke hadapan pemain, walaupun ia tidak membrek", () => {
+    expect(pandu(60, 3)).toBe(0);
+  });
+  it("di kaki lima orang sempat mengelak kenderaan perlahan, tetapi bukan yang memecut", () => {
+    expect(pandu(30, 5.2)).toBe(0);
+    expect(pandu(60, 5.2)).toBeGreaterThan(2);
+  });
+  it("orang yang dilanggar jatuh, bangun dan menyambung perjalanan", () => {
+    const badan = { length: 1.9, width: 0.6, heading: Math.PI / 2 };
+    let [p] = stepPedestrians([walker()], DT, ctx({ player: { x: -1, z: 5.2, vx: 10, vz: 0, onFoot: false, badan } }));
+    expect(p.state).toBe("jatuh");
+    for (let i = 0; i < 7 / DT; i++) [p] = stepPedestrians([p], DT, ctx());
+    expect(p.jatuh).toBeUndefined();
+    expect(p.speed).toBeGreaterThan(0.5);
+  });
+});

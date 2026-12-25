@@ -39,6 +39,8 @@ export interface NPCTrafficVehicle {
   /** Anjakan sisi (m, + ke tepi jalan) dan cerunnya semasa mengelak kenderaan yang diparkir. */
   sisi?: number;
   serong?: number;
+  /** Baki masa berhenti selepas dilanggar pemain (s); lampu kecemasan berkelip. */
+  langgar?: number;
 }
 
 export function generateNPCTraffic(count: number, rng: () => number = Math.random): NPCTrafficVehicle[] {
@@ -300,6 +302,41 @@ export function parkedTrafficIds(): ReadonlySet<string> {
 export function parkTraffic(ids: Iterable<string>): void {
   for (const id of ids) parkedIds.add(id);
 }
+
+/** Masa kereta berhenti selepas dilanggar pemain (s). */
+const MASA_LANGGAR = 4;
+const dilanggar = new Set<string>();
+
+/** Kereta paling dekat dengan titik ini telah dilanggar: `NPCTraffic` menghentikannya pada bingkai berikutnya. */
+export function berhentiSelepasLanggar(titik: { x: number; z: number }): void {
+  let dekat: NPCTrafficVehicle | undefined;
+  let jarak = 8;
+  for (const v of live) {
+    const d = Math.hypot(v.position.x - titik.x, v.position.z - titik.z);
+    if (d < jarak && !parkedIds.has(v.id)) {
+      jarak = d;
+      dekat = v;
+    }
+  }
+  if (dekat) dilanggar.add(dekat.id);
+}
+
+/** Kira baki masa berhenti; dipanggil sekali setiap bingkai. Pulangkan kereta yang baru dilanggar. */
+export function kemasLanggar(vehicles: readonly NPCTrafficVehicle[], delta: number): NPCTrafficVehicle[] {
+  const baharu: NPCTrafficVehicle[] = [];
+  for (const v of vehicles) {
+    if (dilanggar.has(v.id)) {
+      v.langgar = MASA_LANGGAR;
+      baharu.push(v);
+    } else if (v.langgar) v.langgar = Math.max(0, v.langgar - delta);
+    if (v.langgar) v.waitLeft = Math.max(v.waitLeft ?? 0, v.langgar);
+  }
+  dilanggar.clear();
+  return baharu;
+}
+
+/** Lampu kecemasan menyala pada saat ini. */
+export const kelipKecemasan = (v: NPCTrafficVehicle): boolean => !!v.langgar && v.langgar % 0.7 > 0.35;
 
 /**
  * Kosongkan senarai trafik yang hidup. Dipakai oleh laluan ujian yang perlu

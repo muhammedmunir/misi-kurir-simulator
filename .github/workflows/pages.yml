@@ -33,6 +33,7 @@ jobs:
           VITE_BASE_PATH: /misi-kurir-simulator/
           VITE_ONLINE_URL: ${{ vars.VITE_ONLINE_URL }}
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          VITE_SOKONGAN_URL: ${{ vars.VITE_SOKONGAN_URL }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

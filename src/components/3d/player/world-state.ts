@@ -52,6 +52,8 @@ export function restoreWorld(w: WorldState): void {
   useCharging.setState({ station: null, charging: false, spent: false, ditolak: null });
   s.vehicleMetres = 0;
   s.transition = null;
+  s.jatuh = s.goyang = null;
+  s.rebah = 0;
   s.onFoot = w.onFoot;
   const edge = WORLD_RING + ROAD_WIDTH / 2;
   const inside = (value: number) => MathUtils.clamp(value, -edge, edge);

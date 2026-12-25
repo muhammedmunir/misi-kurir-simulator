@@ -1,5 +1,6 @@
 import { courierLookOf } from "@/data/courier-look";
 import { assetUrl } from "@/lib/asset-url";
+import { klipJatuh } from "@/world/hentaman";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -89,6 +90,7 @@ export default function WatakKurier(p: Prop) {
       // Kurier berdiri di laman, jauh dari pintu: ia melambai memberi salam, bukan mengetuk.
       aksi: memanggil || melambai ? "lambai" : null,
       bawa,
+      jatuh: p.pickClip && !pandu && !getOpacity && playerMutable.jatuh ? klipJatuh(playerMutable.jatuh.t) : null,
       bercakap: memanggil || (clip === "take" && sejak % 6.4 > 3.6) || melambai,
       senyum: clip === "take" || melambai ? 0.6 : 0.12,
       pandang: berhadapan ? serah.mata : null,

@@ -24,9 +24,12 @@ export function reputationDelta(args: {
   return delta;
 }
 
+/** Reputasi kekal antara 0 dan had. */
+export const hadReputasi = (rep: number): number => Math.max(0, Math.min(REPUTATION_MAX, rep));
+
 /** Statistik pemain selepas satu cubaan serahan. Tidak mengubah objek asal. */
 export function applyDeliveryOutcome(player: Player, args: { success: boolean; reputation: number }): Player {
-  const reputation = Math.max(0, Math.min(REPUTATION_MAX, player.reputation + args.reputation));
+  const reputation = hadReputasi(player.reputation + args.reputation);
   return {
     ...player,
     totalDeliveries: player.totalDeliveries + 1,

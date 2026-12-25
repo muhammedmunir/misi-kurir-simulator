@@ -15,7 +15,9 @@ export type NamaKlip =
   | "mesej"
   | "minum"
   | "ketuk"
-  | "silang";
+  | "silang"
+  | "jatuh"
+  | "bangun";
 
 export type TulangWatak = Record<string, THREE.Object3D>;
 

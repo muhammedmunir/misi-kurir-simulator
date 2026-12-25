@@ -37,8 +37,6 @@ interface PlayerMutable {
   motorLean: number;
   /** Jarak kenderaan sejak notis tenaga terakhir (m). */
   vehicleMetres: number;
-  /** Masa notis langgar terakhir (ms) supaya mesej tidak berulang setiap frame. */
-  lastCrashNotice: number;
   /** Input pendikit terakhir (-1..1), untuk bunyi enjin. */
   lastThrottle: number;
   /** Laju berjalan kaki semasa (m/s), untuk animasi. */
@@ -48,6 +46,12 @@ interface PlayerMutable {
   /** The motor stays wherever it was left. */
   motor: MotorState;
   transition: MotorTransition | null;
+  /** Penunggang tercampak dan bangun semula; `sisi` + ialah kiri kenderaan. */
+  jatuh: { t: number; sisi: 1 | -1; dari: Vector3; ke: Vector3 } | null;
+  /** Gegaran kenderaan selepas hentaman. */
+  goyang: { t: number; kuat: number; sisi: 1 | -1 } | null;
+  /** Kenderaan beroda dua terbaring 0–1, bertanda mengikut sisi. */
+  rebah: number;
   /** Kedudukan kamera semasa peralihan naik/turun. */
   transitionPosition: Vector3;
   /** 0 = pose berjalan kaki, 1 = pose duduk. */
@@ -72,13 +76,15 @@ export const playerMutable: PlayerMutable = {
   motorSteer: 0,
   motorLean: 0,
   vehicleMetres: 0,
-  lastCrashNotice: 0,
   lastThrottle: 0,
   footSpeed: 0,
   miniPickupStarted: Number.NEGATIVE_INFINITY,
   stamina: FULL_STAMINA,
   motor: { x: MOTOR_START.x, z: MOTOR_START.z, heading: 0, speed: 0 },
   transition: null,
+  jatuh: null,
+  goyang: null,
+  rebah: 0,
   transitionPosition: new Vector3(),
   seatBlend: 0,
   transitionHeading: 0,

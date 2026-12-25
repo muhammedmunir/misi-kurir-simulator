@@ -10,8 +10,9 @@
  */
 import { ROAD_LINES, WORLD_RING, streetLamps } from "@/components/3d/road-tiles";
 import type { NPCTrafficVehicle } from "@/lib/npc-traffic";
+import { JATUH, JATUH_ORANG } from "./hentaman";
 
-type PedestrianState = "jalan" | "menunggu" | "melintas" | "berdiri" | "mengelak";
+type PedestrianState = "jalan" | "menunggu" | "melintas" | "berdiri" | "mengelak" | "jatuh";
 
 /** Arah perjalanan: 0 = +x, 1 = +z, 2 = -x, 3 = -z. */
 type WalkDirection = 0 | 1 | 2 | 3;
@@ -47,10 +48,22 @@ export type Pedestrian = {
   talking?: number;
   face?: number;
   phase?: number;
+  /** Masa (s) sejak kenderaan pemain disedari menghala ke arahnya. */
+  sedar?: number;
+  /** Dilanggar kenderaan pemain: masa berlalu (s), kelajuan hentaman (km/j) dan halaju terdorong. */
+  jatuh?: { t: number; kmj: number; vx: number; vz: number };
 };
 
 export interface PedestrianContext {
-  player: { x: number; z: number; vx: number; vz: number; onFoot: boolean };
+  /** `badan` ialah kotak kenderaan yang dipandu; tanpanya sentuhan tidak dikira. */
+  player: {
+    x: number;
+    z: number;
+    vx: number;
+    vz: number;
+    onFoot: boolean;
+    badan?: { length: number; width: number; heading: number };
+  };
   parked?: readonly { x: number; z: number; r: number }[];
   cars: readonly NPCTrafficVehicle[];
   avoid?: { x: number; z: number; r: number } | null;
@@ -92,13 +105,27 @@ const TRANSIT_LIMIT = WORLD_RING - 1;
 const CROSS_PROBABILITY = 0.4;
 const CROSS_GAP_BEHIND = 3.6;
 const CROSS_GAP_AHEAD = 14;
+const ROAD_HALF_FOR_GAP = 6.5;
 const MAX_SIDE_OFFSET = 0.7;
 const OBSTACLE_CLEARANCE = 0.45;
 const FOLLOW_GAP = 0.95;
 const FOLLOW_AHEAD_FRACTION = 0.35;
 const SIDE_RATE = 1;
-const DODGE_SIDE_RATE = 4;
-const DODGE_SPEED = 4;
+/** Laju orang biasa melompat atau berundur ke tepi (m/s). */
+const DODGE_SIDE_RATE = 3.1;
+const DODGE_SPEED = 3.1;
+/** Kenderaan disedari dalam jarak ini (m), selewat-lewatnya; tindak balas mengambil 0.35–0.65 s selepas itu. */
+const DODGE_RANGE = 17;
+/** Dari belakang ia hanya didengar apabila sudah dekat (m): memecut di kaki lima memang akan melanggar orang. */
+const HEAR_RANGE = 9.5;
+/** Kenderaan yang bakal lalu dekat sudah diperhatikan sebelum laluannya bertembung (m). */
+const NOTICE_SIDE = 2.4;
+const REACT_MIN = 0.35;
+const REACT_RANGE = 0.3;
+/** Separuh lebar bahu (m). */
+const BODY_RADIUS = 0.22;
+/** Selepas bangun, orang itu berdiri menghadap pemain dan memarahinya. */
+export const MARAH_SECONDS = 2.8;
 const DODGE_BACK = 2;
 const DODGE_AHEAD_FACTOR = 1.3;
 const DODGE_SIDE_LIMIT = 1.3;
@@ -108,6 +135,8 @@ const DODGE_LANE_SHIFT = 1.35;
 const DODGE_AWAY_RANGE = 1.25;
 const WALK_SPEED_FOR_SIDE = 1.5;
 const FAR_FROM_PLAYER = 80;
+/** Orang yang terdorong ke arah bangunan berhenti sebelum dindingnya. */
+const SIDE_FALL_MIN = -0.35;
 
 function laneOffset(direction: WalkDirection): number {
   return direction === 0 || direction === 3 ? WALK_LINE : -WALK_LINE;
@@ -275,7 +304,60 @@ export function createPedestrians(count: number, around: { x: number; z: number 
   return made;
 }
 
+/** Bahu orang ini bertindih dengan kotak kenderaan. */
+function touches(
+  badan: { length: number; width: number; heading: number },
+  at: { x: number; z: number },
+  p: { x: number; z: number },
+): boolean {
+  const sin = Math.sin(badan.heading);
+  const cos = Math.cos(badan.heading);
+  const dx = p.x - at.x;
+  const dz = p.z - at.z;
+  return (
+    Math.abs(dx * sin + dz * cos) < badan.length / 2 + BODY_RADIUS &&
+    Math.abs(dx * cos - dz * sin) < badan.width / 2 + BODY_RADIUS
+  );
+}
+
+/** Orang yang dilanggar: terdorong, terbaring, bangun, memarahi pemain, kemudian menyambung perjalanan. */
+function stepFallen(p: Pedestrian, dt: number, player: { x: number; z: number }): void {
+  const j = { ...(p.jatuh as NonNullable<Pedestrian["jatuh"]>) };
+  j.t += dt;
+  const dorong = Math.max(0, 1 - j.t / 0.7);
+  if (dorong > 0) {
+    const [vAlong, vSide] = isAlongX(p.direction) ? [j.vx, j.vz] : [j.vz, j.vx];
+    const sign = axisSign(p.direction);
+    const next = p.along + vAlong * dorong * dt;
+    // Tidak melepasi bucu: laluan orang itu bersambung dari tempat ia bangun.
+    p.along = sign * (p.goal - next) > 0.02 ? next : p.along;
+    p.side = Math.max(SIDE_FALL_MIN, p.side + towardRoadSign(p.direction) * vSide * dorong * dt);
+  }
+  placeAlong(p);
+  p.speed = 0;
+  p.state = "jatuh";
+  if (j.t >= JATUH.tamat) p.heading = Math.atan2(player.x - p.x, player.z - p.z);
+  p.jatuh = j.t < JATUH.tamat + MARAH_SECONDS ? j : undefined;
+}
+
 type Obstacle = { x: number; z: number; r: number };
+
+/** Masa (s) yang diberi kepada pemain: tiada orang turun ke jalan di hadapan kenderaannya dalam tempoh ini. */
+const GAP_PLAYER_SECONDS = 5;
+
+/** Kenderaan pemain sedang menghampiri lintasan ini pada jalan yang akan dilintasi. */
+function playerApproaching(
+  direction: WalkDirection,
+  lane: number,
+  crossedLine: number,
+  player: PedestrianContext["player"],
+): boolean {
+  if (player.onFoot) return false;
+  const [at, across, v] = isAlongX(direction) ? [player.z, player.x, player.vz] : [player.x, player.z, player.vx];
+  if (Math.abs(across - crossedLine) > ROAD_HALF_FOR_GAP || Math.abs(v) < 0.8) return false;
+  const jarak = Math.sign(v) * (lane - at);
+  return jarak >= -CROSS_GAP_BEHIND && jarak <= Math.abs(v) * GAP_PLAYER_SECONDS + 4;
+}
 
 /** Laluan melintang kosong jika tiada kereta pada jalan yang dilintasi antara 3.6 m selepas dan 14 m sebelum lintasan. */
 function gapClearForCrossing(
@@ -333,6 +415,10 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
     }
 
     if (p.seated) continue;
+    if (p.jatuh) {
+      stepFallen(p, dt, player);
+      continue;
+    }
     const sign = axisSign(p.direction);
     const dx = DIR_X[p.direction];
     const dz = DIR_Z[p.direction];
@@ -407,7 +493,29 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
       const az = p.z - player.z;
       const along = ax * ux + az * uz;
       const offset = ax * -uz + az * ux;
-      if (along > -DODGE_BACK && along < playerSpeed * DODGE_AHEAD_FACTOR + 2 && Math.abs(offset) < DODGE_SIDE_LIMIT) {
+      if (player.badan && p.fade > 0.5 && touches(player.badan, player, p)) {
+        const kmj = playerSpeed * 3.6;
+        if (kmj >= JATUH_ORANG) {
+          // Terdorong ke hadapan bersama kenderaan dan ke sisi laluannya.
+          const maju = Math.min(4, playerSpeed * 0.36);
+          let sisi = (offset >= 0 ? 1 : -1) * 3.2;
+          // Dilanggar tepat di tengah: tolak ke arah jalan yang lapang, bukan ke celah motor dan bangunan.
+          if (Math.abs(offset) < 0.3 && towardRoadSign(p.direction) * (isAlongX(p.direction) ? ux : -uz) * sisi < 0)
+            sisi = -sisi;
+          p.jatuh = { t: 0, kmj, vx: ux * maju - uz * sisi, vz: uz * maju + ux * sisi };
+          p.state = "jatuh";
+          // Klip jatuh rebah ke belakang, jadi orang itu menghadap arah datangnya hentaman.
+          p.heading = Math.atan2(-p.jatuh.vx, -p.jatuh.vz);
+          p.speed = p.restLeft = p.talking = 0;
+          p.sedar = undefined;
+          continue;
+        }
+      }
+      const membelakangi = Math.sin(p.heading) * ux + Math.cos(p.heading) * uz > 0.5;
+      const had = Math.min(playerSpeed * DODGE_AHEAD_FACTOR + 2, membelakangi ? HEAR_RANGE : DODGE_RANGE);
+      const nampak = along > -DODGE_BACK && along < had && Math.abs(offset) < NOTICE_SIDE;
+      p.sedar = nampak ? (p.sedar ?? 0) + dt : undefined;
+      if (Math.abs(offset) < DODGE_SIDE_LIMIT && (p.sedar ?? 0) >= REACT_MIN + REACT_RANGE * (p.phase ?? 0.5)) {
         state = "mengelak";
         const parallel = Math.abs(dx * ux + dz * uz) > DODGE_PARALLEL_MIN;
         speed = parallel ? DODGE_PARALLEL_SPEED * p.cruise : 0;
@@ -437,7 +545,7 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
           }
         }
       }
-    }
+    } else p.sedar = undefined;
 
     // Beratur: berhenti jika ada orang dalam 0.95 m di hadapan. Susunan indeks
     // memutuskan siapa mengalah supaya dua orang tidak saling menunggu.
@@ -477,7 +585,11 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
           const canCross = Math.abs(crossedLine) < TRANSIT_LIMIT && Math.abs(p.lane) < 154.9 + 0.01;
           if (canCross && (p.state === "menunggu" || rng() < CROSS_PROBABILITY)) {
             state = "menunggu";
-            if (gapClearForCrossing(p.direction, p.lane, crossedLine, ctx.cars) && Math.abs(p.side) < 0.05) {
+            if (
+              gapClearForCrossing(p.direction, p.lane, crossedLine, ctx.cars) &&
+              !playerApproaching(p.direction, p.lane, crossedLine, player) &&
+              Math.abs(p.side) < 0.05
+            ) {
               p.crossing = true;
               p.goal = crossedLine + sign * WALK_LINE;
               state = "melintas";

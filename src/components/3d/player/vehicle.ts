@@ -7,7 +7,7 @@
  * `flushVehicleDistance` (dipanggil daripada stor, bukan di sini).
  */
 import { faktorServis } from "@/bengkel/naik-taraf";
-import { liveTrafficRects } from "@/lib/npc-traffic";
+import { berhentiSelepasLanggar, liveTrafficRects } from "@/lib/npc-traffic";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { carBody, resolveCar } from "@/vehicles/car";
@@ -18,10 +18,12 @@ import { activeVehicleOf } from "@/vehicles/garage";
 import { MOTOR_PHYS, stepMotor } from "@/vehicles/motor-physics";
 import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
 import { isRaining } from "@/world/daytime";
+import { kuasaHentaman } from "@/world/hentaman";
 import { MOTOR_RADIUS, resolveCircle } from "../world-collision";
 import { COLLIDERS } from "./colliders";
 import { MOTOR_Y } from "./constants";
 import type { PlayerInput } from "./input";
+import { langgar } from "./langgar";
 import { playerMutable } from "./state";
 
 /** Jarak minimum (m) sebelum notis tenaga dipaparkan. */
@@ -51,6 +53,19 @@ type VehicleResult = {
   /** Jarak yang diukur bingkai ini (m), untuk animasi roda basikal. */
   metres: number;
 };
+
+/** Kenakan satu hentaman: laju hilang mengikut arah, dan akibatnya dikira sekali bagi setiap kemalangan. */
+function hentam(sasaran: "benda" | "kenderaan", tolak: { x: number; z: number }, hilang: number) {
+  const { motor } = playerMutable;
+  const v = { x: Math.sin(motor.heading) * motor.speed, z: Math.cos(motor.heading) * motor.speed };
+  const kmj = kuasaHentaman(v, tolak);
+  const nisbah = motor.speed ? kmj / (Math.abs(motor.speed) * 3.6) : 1;
+  const tahap = langgar(sasaran, kmj, tolak.x * Math.cos(motor.heading) - tolak.z * Math.sin(motor.heading));
+  // Bergesel di sisi hanya memperlahankan; hentaman terus menghentikan.
+  if (tahap === "jatuh") motor.speed = 0;
+  else motor.speed *= 1 - hilang * Math.max(0.12, nisbah);
+  return tahap;
+}
 
 /** Satu langkah pemanduan; `dt` sudah diklimkan (maks 0.05). */
 export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): VehicleResult {
@@ -85,7 +100,6 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   // Move motor; the rider (and camera target) moves with it
   const { x: prevX, z: prevZ } = motor;
   // Jangan lepasi pusat pagar nipis dalam satu langkah pada kelajuan tinggi.
-  let collision = false;
   const travel = motor.speed * dt;
   const steps = Math.max(1, Math.ceil(Math.abs(travel) / MOTOR_RADIUS));
   for (let i = 0; i < steps; i++) {
@@ -93,10 +107,10 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
     motor.z += (Math.cos(motor.heading) * travel) / steps;
     const solved = carLike ? resolveCar(motor, COLLIDERS, carBodyOf) : resolveCircle(motor, MOTOR_RADIUS, COLLIDERS);
     if (solved.hit) {
-      collision = true;
+      const tolak = { x: solved.x - motor.x, z: solved.z - motor.z };
       motor.x = solved.x;
       motor.z = solved.z;
-      motor.speed *= 0.5;
+      hentam("benda", tolak, 0.5);
       break;
     }
   }
@@ -104,21 +118,13 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
     ? resolveCar(motor, liveTrafficRects(), carBodyOf)
     : resolveCircle(motor, MOTOR_RADIUS, liveTrafficRects());
   if (hitCar.hit) {
+    const tolak = { x: hitCar.x - motor.x, z: hitCar.z - motor.z };
     motor.x = hitCar.x;
     motor.z = hitCar.z;
-    const now = Date.now();
-    if (Math.abs(motor.speed) > 4 && now - s.lastCrashNotice > 2500) {
-      s.lastCrashNotice = now;
-      useDeliveryStore.getState().notify("Hati-hati! Anda melanggar kenderaan", now);
-    }
-    motor.speed *= 0.2;
+    if (hentam("kenderaan", tolak, 0.8) !== "sentuh") berhentiSelepasLanggar(motor);
   }
-  if (
-    (collision || hitCar.hit) &&
-    useDeliveryStore.getState().session.phase === "delivering" &&
-    !useGameStateStore.getState().career.damaged
-  )
-    useGameStateStore.setState((state) => ({ career: { ...state.career, damaged: true } }));
+  // Terjatuh: kedudukan pemain kini milik jatuhan itu.
+  if (s.jatuh) return { metres: 0 };
   s.pos.set(motor.x, MOTOR_Y, motor.z);
 
   const metres = Math.hypot(motor.x - prevX, motor.z - prevZ);

@@ -1,4 +1,5 @@
 import { assetUrl } from "@/lib/asset-url";
+import { rebah } from "@/world/hentaman";
 import { LOOK_COUNT, MAX_PEDESTRIANS } from "@/world/pedestrians";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -13,6 +14,7 @@ import { dressCourier } from "./courier-look-mesh";
 import { type PedestrianBake, bakePedestrian } from "./pedestrian-bake";
 import { MAX_FRAME_DT, useCrowd } from "./pedestrian-crowd";
 import { SHIRT_BASE_CELL, pedestrianLook } from "./pedestrian-look";
+import { SUDUT_BARING, TEBAL_BADAN } from "./player/jatuh-ringan";
 import { daftarPramuat } from "./pramuat";
 
 export { livePeds } from "./pedestrian-crowd";
@@ -392,8 +394,9 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
       path.x += (p.x - path.x) * alpha;
       path.z += (p.z - path.z) * alpha;
       path.y += Math.atan2(Math.sin(facing - path.y), Math.cos(facing - path.y)) * alpha;
-      dummy.position.set(path.x, ground, path.z);
-      dummy.rotation.set(0, path.y, 0);
+      const baring = p.jatuh ? rebah(p.jatuh.t) : 0;
+      dummy.position.set(path.x, ground + TEBAL_BADAN * baring, path.z);
+      dummy.rotation.set(-SUDUT_BARING * baring, path.y, 0, "YXZ");
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
       mesh.setMatrixAt(slot, dummy.matrix);

@@ -1,11 +1,23 @@
 /**
- * Jalan contoh di hadapan gudang (z = 0, x 0 hingga 40): daun terkumpul di tepi bebendul, sampah kecil, bunting dari
- * tiang lampu ke cucur atap gudang dan poster di tiang. Hiasan sahaja: tiada satu pun pejal, jadi trafik dan pelanggaran kekal sama.
+ * Hiasan jalan: daun terkumpul di tepi bebendul, sampah kecil, bunting dan poster di tiang lampu. Jalan di hadapan
+ * gudang (z = 0, x 0 hingga 40) paling padat; `hias-jalan` menentukan tempatnya di seluruh bandar.
+ * Tiada satu pun pejal, jadi trafik dan pelanggaran kekal sama.
  */
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import * as THREE from "three";
 import { gabung, rawak, suntik } from "./bahan";
 import { buatDaun } from "./cuaca-dekat";
+import {
+  DAUN_RUAS,
+  type Daun,
+  type Ruas,
+  TALI_BANDAR,
+  type Tali,
+  daunRuas,
+  posterBandar,
+  ruasDekat,
+  sampahBandar,
+} from "./hias-jalan";
 import { TEPI_ASPAL, tinggiPermukaan } from "./peta-tanah";
 
 const DAUN = 520;
@@ -14,7 +26,7 @@ const DEPAN_GUDANG = WAREHOUSE.center.z - WAREHOUSE.depth / 2 - 0.35;
 
 type Titik = readonly [number, number, number];
 /** Tali bunting: dari tiang lampu ke cucur atap gudang. */
-export const TALI: readonly (readonly [Titik, Titik])[] = [
+export const TALI: readonly Tali[] = [
   [
     [30, 6.2, -5.4],
     [WAREHOUSE.center.x + 7.6, 4.6, DEPAN_GUDANG],
@@ -23,11 +35,12 @@ export const TALI: readonly (readonly [Titik, Titik])[] = [
     [5.4, 6.2, -10],
     [WAREHOUSE.center.x - 7.6, 4.6, DEPAN_GUDANG],
   ],
+  ...TALI_BANDAR,
 ];
 const LENDUT = 0.85;
 
 /** Titik pada tali; paling rendah di tengah. */
-export function padaTali([a, b]: readonly [Titik, Titik], t: number): Titik {
+export function padaTali([a, b]: Tali, t: number): Titik {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - LENDUT * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
 }
 
@@ -79,7 +92,7 @@ function buatBunting() {
 }
 
 /** Daun kering terkumpul di tepi bebendul, sedikit di kaki lima. */
-export function letakDaun(benih = 41): { x: number; y: number; z: number; pusing: number; saiz: number }[] {
+export function letakDaun(benih = 41): Daun[] {
   const r = rawak(benih);
   const longgok = Array.from({ length: 11 }, () => ({ x: 5 + r() * 30, sisi: r() < 0.5 ? -1 : 1 }));
   return Array.from({ length: DAUN }, () => {
@@ -92,36 +105,75 @@ export function letakDaun(benih = 41): { x: number; y: number; z: number; pusing
   });
 }
 
-function buatLonggokDaun() {
-  const mesh = buatDaun(DAUN);
-  mesh.name = "daun-longkang";
-  const o = new THREE.Object3D();
-  o.rotation.order = "YXZ";
-  for (const [i, d] of letakDaun().entries()) {
+const o = new THREE.Object3D();
+o.rotation.order = "YXZ";
+function letak(mesh: THREE.InstancedMesh, mula: number, daun: readonly Daun[]) {
+  for (const [i, d] of daun.entries()) {
     o.position.set(d.x, d.y, d.z);
     o.rotation.set(-1.5, d.pusing, 0.08);
     o.scale.setScalar(d.saiz);
     o.updateMatrix();
-    mesh.setMatrixAt(i, o.matrix);
+    mesh.setMatrixAt(mula + i, o.matrix);
   }
+}
+
+function buatLonggokDaun() {
+  const mesh = buatDaun(DAUN);
+  mesh.name = "daun-longkang";
+  letak(mesh, 0, letakDaun());
   mesh.frustumCulled = true;
   mesh.computeBoundingSphere();
   return mesh;
+}
+
+/** Bilangan ruas yang daunnya dilukis serentak. */
+const RUAS_HIDUP = 9;
+
+/** Daun di jalan sekitar pemain: satu jejaring yang diisi semula apabila ruas terdekat berubah. */
+class DaunBandar {
+  readonly mesh = buatDaun(RUAS_HIDUP * DAUN_RUAS);
+  private readonly petak: (Ruas | null)[] = Array(RUAS_HIDUP).fill(null);
+  private readonly kosong = new THREE.Matrix4().makeScale(0, 0, 0);
+  private lalu = { x: Number.POSITIVE_INFINITY, z: 0 };
+
+  constructor() {
+    this.mesh.name = "daun-bandar";
+  }
+
+  kemas(p: { x: number; z: number }) {
+    if (Math.hypot(p.x - this.lalu.x, p.z - this.lalu.z) < 6) return;
+    this.lalu = { x: p.x, z: p.z };
+    const mahu = ruasDekat(p, RUAS_HIDUP);
+    const baharu = mahu.filter((r) => !this.petak.includes(r));
+    if (!baharu.length) return;
+    for (const [i, lama] of this.petak.entries()) {
+      if (lama && mahu.includes(lama)) continue;
+      const ruas = baharu.pop() ?? null;
+      if (!ruas && !lama) continue;
+      this.petak[i] = ruas;
+      const daun = ruas ? daunRuas(ruas) : [];
+      letak(this.mesh, i * DAUN_RUAS, daun);
+      for (let k = daun.length; k < DAUN_RUAS; k++) this.mesh.setMatrixAt(i * DAUN_RUAS + k, this.kosong);
+    }
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
 }
 
 /** Cawan kertas, tin minuman dan tisu di tepi jalan. */
 function buatSampah() {
   const r = rawak(77);
   const bahagian: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < 12; i++) {
-    const x = 6 + r() * 28;
-    const z = (r() < 0.5 ? -1 : 1) * (TEPI_ASPAL - 0.2 - r() * 0.25);
+  const depanGudang = Array.from({ length: 12 }, () => ({
+    x: 6 + r() * 28,
+    z: (r() < 0.5 ? -1 : 1) * (TEPI_ASPAL - 0.2 - r() * 0.25),
+  }));
+  for (const [i, { x, z }] of [...depanGudang, ...sampahBandar()].entries()) {
     const jenis = i % 3;
     const g =
       jenis === 0
-        ? new THREE.CylinderGeometry(0.04, 0.03, 0.1, 12)
+        ? new THREE.CylinderGeometry(0.04, 0.03, 0.1, 9)
         : jenis === 1
-          ? new THREE.CylinderGeometry(0.032, 0.032, 0.115, 14)
+          ? new THREE.CylinderGeometry(0.032, 0.032, 0.115, 9)
           : new THREE.IcosahedronGeometry(0.045, 1).scale(1.3, 0.45, 1);
     if (jenis < 2) g.rotateZ(Math.PI / 2);
     g.rotateY(r() * Math.PI).translate(x, tinggiPermukaan(x, z) + (jenis === 2 ? 0.018 : 0.033), z);
@@ -154,12 +206,15 @@ const POSTER = [
   },
   { tajuk: "BILIK SEWA", isi: ["Berdekatan gudang", "Tanya di kedai runcit"], latar: "#cfcabb", tinta: "#8c1a22" },
   { tajuk: "PASAR MALAM", isi: ["Setiap Khamis", "6 petang hingga 10 malam"], latar: "#a3202a", tinta: "#f7f2e2" },
+  { tajuk: "KELAS MENGAJI", isi: ["Isnin hingga Rabu", "Selepas Maghrib"], latar: "#1f5a44", tinta: "#f4efdf" },
+  { tajuk: "KUCING HILANG", isi: ["Oren, ekor pendek", "Nama: Tompok"], latar: "#efebe0", tinta: "#1c2320" },
+  { tajuk: "FUTSAL TERBUKA", isi: ["Gelanggang taman", "Sabtu, 8 malam"], latar: "#1d3f8f", tinta: "#f5f1e4" },
 ];
 
 /** Poster yang dilekat pada tiang lampu, menghadap jalan. */
 function buatPoster() {
   const kanvas = document.createElement("canvas");
-  kanvas.width = 768;
+  kanvas.width = POSTER.length * 256;
   kanvas.height = 362;
   const c = kanvas.getContext("2d");
   if (c) {
@@ -183,10 +238,10 @@ function buatPoster() {
     { x: 30 + 0.12, z: -5.4, putar: Math.PI / 2, y: 1.7 },
     { x: 5.4 - 0.12, z: -10, putar: -Math.PI / 2, y: 1.6 },
   ];
-  const bahagian = tiang.map(({ x, y, z, putar }, i) => {
+  const bahagian = [...tiang, ...posterBandar()].map(({ x, y, z, putar }, i) => {
     const g = new THREE.PlaneGeometry(0.21, 0.297);
     const uv = g.attributes.uv;
-    for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + i) / 3);
+    for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + (i % POSTER.length)) / POSTER.length);
     return g
       .rotateZ(i % 2 ? 0.03 : -0.025)
       .rotateY(putar)
@@ -202,10 +257,12 @@ export function buatJalanContoh() {
   const kumpulan = new THREE.Group();
   kumpulan.name = "jalan-contoh";
   const daun = buatLonggokDaun();
-  const isi = [daun, buatSampah(), buatBunting(), buatPoster()];
+  const bandar = new DaunBandar();
+  const isi = [daun, bandar.mesh, buatSampah(), buatBunting(), buatPoster()];
   kumpulan.add(...isi);
   return {
     kumpulan,
+    kemas: (p: { x: number; z: number }) => bandar.kemas(p),
     buang() {
       for (const m of isi) {
         m.geometry.dispose();
@@ -214,6 +271,7 @@ export function buatJalanContoh() {
         bahan.dispose();
       }
       daun.dispose();
+      bandar.mesh.dispose();
     },
   };
 }

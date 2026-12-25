@@ -34,6 +34,7 @@ function interactPaused(): boolean {
   const { session, handoverPreview } = useDeliveryStore.getState();
   return !!(
     playerMutable.transition ||
+    playerMutable.jatuh ||
     muatan.aktif ||
     isProfileOpen() ||
     useFuelStation.getState().station ||

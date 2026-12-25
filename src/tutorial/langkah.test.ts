@@ -101,6 +101,10 @@ describe("petua sekali sahaja", () => {
       teks: expect.stringMatching(/RM40\.00.*Bengkel/),
     });
   });
+  it("hentaman pertama dan parsel mudah pecah diterangkan sekali", () => {
+    expect(petuaSeterusnya({ ...s, terlanggar: true }, [])?.id).toBe("langgar");
+    expect(petuaSeterusnya({ ...s, terlanggar: true, mudahPecah: true }, ["langgar"])?.id).toBe("pecah");
+  });
   it("setiap tahap gudang diterangkan sekali, dan tahap lama tidak dibuka semula", () => {
     expect(petuaSeterusnya({ ...s, gudang: 1 }, [])?.id).toBe("gudang-1");
     expect(petuaSeterusnya({ ...s, gudang: 2 }, ["gudang-1"])?.id).toBe("gudang-2");

@@ -3,15 +3,18 @@ import { cubaTopi } from "@/bengkel/cuba-topi";
 import { KOD_ASAL } from "@/online/gaya-topi";
 import { useGameStateStore } from "@/store/gamestate";
 import { type Object3D, Vector3 } from "three";
-import type { JenisTopi } from "../jenis-topi";
+import { type JenisTopi, jenisTopi } from "../jenis-topi";
 import { pakaiTopiRingan } from "../topi-ringan";
+import { playerMutable } from "./state";
 
 export const gayaTopiPemain = (): string => useGameStateStore.getState().player?.topi?.gaya ?? KOD_ASAL;
 
 const titik = new Vector3();
-/** Selepas pose kurier yang berjalan kaki. */
+/** Selepas pose kurier yang berjalan kaki. Topi keledar kekal di kepala dari jatuh hingga kembali ke kenderaan. */
 export function poseCubaTopi(akar: Object3D): void {
-  const { gaya, jenis } = cubaTopi;
+  const terjatuh = !!playerMutable.jatuh || playerMutable.rebah !== 0;
+  const pakai = terjatuh ? jenisTopi(useGameStateStore.getState().activeVehicleId) : undefined;
+  const { gaya, jenis } = pakai ? { gaya: gayaTopiPemain(), jenis: pakai } : cubaTopi;
   const orang = akar.userData.watak as { topi: false | JenisTopi; gayaTopi: string } | undefined;
   if (orang) {
     orang.topi = gaya !== null && jenis;

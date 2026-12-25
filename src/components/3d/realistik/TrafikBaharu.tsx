@@ -1,3 +1,4 @@
+import { kelipKecemasan } from "@/lib/npc-traffic";
 import { useGameStateStore } from "@/store/gamestate";
 import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
@@ -174,7 +175,11 @@ export default function TrafikBaharu({ count }: { count: number }) {
       const { mesh, cat, isyarat } = dekat ? k.badan : k.jauh;
       const w = warnaKereta(k.nama, i * 5 + 1);
       cat.setXYZ(mesh.count, w.r, w.g, w.b);
-      isyarat.setXY(mesh.count, Number(npc.speed < dahulu.speed || npc.speed < 0.08), Number(malam));
+      isyarat.setXY(
+        mesh.count,
+        Number(npc.speed < dahulu.speed || npc.speed < 0.08) + 2 * Number(kelipKecemasan(npc)),
+        Number(malam),
+      );
       n.copy(asas).multiply(m.makeRotationFromEuler(e.set(g.angguk, 0, 0)));
       t.plat.tambah(k.nama, n, i);
       mesh.setMatrixAt(mesh.count++, n);

@@ -1,4 +1,5 @@
 import { assetUrl } from "@/lib/asset-url";
+import { JATUH, klipJatuh } from "@/world/hentaman";
 import type { Pedestrian } from "@/world/pedestrians";
 import { MAX_PEDESTRIANS } from "@/world/pedestrians";
 import { useGLTF } from "@react-three/drei";
@@ -195,7 +196,7 @@ export default function OrangAwam() {
       // Orang jauh dikemas kini pada separuh atau satu pertiga kadar bingkai.
       const selang = jauh < 20 ? 1 : jauh < 42 ? 2 : 3;
       // Seorang daripada lima tiada payung. Yang lain membukanya pada masa yang berlainan.
-      const basah = i % 5 !== 4 && seragam.hujan.value > 0.12 + (i % 4) * 0.14;
+      const basah = !p.jatuh && i % 5 !== 4 && seragam.hujan.value > 0.12 + (i % 4) * 0.14;
       // Di luar pandangan payung terus berada dalam keadaan akhir; membuka dan menutup hanya dilihat di hadapan kamera.
       const langkah = t.tersorok ? 1 : delta / 0.55;
       t.payung = THREE.MathUtils.clamp(t.payung + (basah ? langkah : -langkah), 0, 1);
@@ -224,18 +225,20 @@ export default function OrangAwam() {
         for (const o of senarai) if (o !== p && o.talking && Math.hypot(o.x - p.x, o.z - p.z) < 2.5) kawan = o;
       const giliran = !!kawan && Math.floor(jumlah / 3.1) % 2 === (p.id < kawan.id ? 0 : 1);
       const s = playerMutable.pos;
+      const marah = !!p.jatuh && p.jatuh.t >= JATUH.tamat;
       const dekatPemain = playerMutable.onFoot && Math.hypot(s.x - p.x, s.z - p.z) < 3.2;
       const pandang = kawan
         ? kepala.set(kawan.x, y + 1.6, kawan.z)
-        : dekatPemain && i % 3
+        : marah || (dekatPemain && i % 3)
           ? kepala.set(s.x, y + 1.6, s.z)
           : null;
       t.w.kemas(dt, {
         mod: p.seated ? "duduk" : "kaki",
         tegak: p.seated,
-        aksi: t.payung > 0 && !p.talking ? null : pilihAksi(t, p, giliran),
-        bercakap: giliran || t.aksi === "telefon",
-        senyum: kawan ? 0.5 : dekatPemain ? 0.35 : 0,
+        aksi: marah ? "silang" : p.jatuh || (t.payung > 0 && !p.talking) ? null : pilihAksi(t, p, giliran),
+        jatuh: p.jatuh && !marah ? klipJatuh(p.jatuh.t) : null,
+        bercakap: giliran || marah || t.aksi === "telefon",
+        senyum: marah ? -0.9 : kawan ? 0.5 : dekatPemain ? 0.35 : 0,
         pandang,
         tanah,
       });

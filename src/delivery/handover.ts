@@ -5,6 +5,7 @@ import { codCollectedTotal } from "@/delivery/cod";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { EXPRESS_MULTIPLIER, expressOutcome, reputationBonusPercent, rewardWithBonuses } from "@/delivery/express";
 import { closeManifest, isCarrying } from "@/delivery/manifest";
+import { BAYARAN_PECAH } from "@/delivery/mudah-pecah";
 import { transition } from "@/delivery/packet";
 import { zoneById } from "@/lib/delivery-system";
 import { formatRinggit } from "@/lib/utils";
@@ -43,11 +44,18 @@ function deliverPacket(
   const express = expressOutcome(packet, now);
   const reward =
     authoritative?.reward ??
-    rewardWithBonuses(basePay(baseReward * (discounted ? 0.8 : 1) * (deps.malam ? GANDA_MALAM : 1), grade), {
-      express,
-      reputation,
-    });
+    rewardWithBonuses(
+      basePay(
+        baseReward * (discounted ? 0.8 : 1) * (packet.pecah ? BAYARAN_PECAH : 1) * (deps.malam ? GANDA_MALAM : 1),
+        grade,
+      ),
+      {
+        express,
+        reputation,
+      },
+    );
   const bonuses: string[] = [];
+  if (packet.pecah) bonuses.push(`parsel pecah −${Math.round((1 - BAYARAN_PECAH) * 100)}%`);
   if (deps.malam) bonuses.push(`syif malam +${Math.round((GANDA_MALAM - 1) * 100)}%`);
   if (!authoritative && grade) bonuses.push(`pangkat +${grades[grade].bonus}%`);
   const reputationBonus = reputationBonusPercent(reputation);

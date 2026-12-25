@@ -2,6 +2,8 @@ import { zoneById } from "@/lib/delivery-system";
 import { liveTraffic } from "@/lib/npc-traffic";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { carBody } from "@/vehicles/car";
+import { modelOf } from "@/vehicles/catalog";
 import { isRaining } from "@/world/daytime";
 import {
   MAX_PEDESTRIANS,
@@ -13,6 +15,8 @@ import {
 import { useLayoutEffect, useMemo } from "react";
 import { getWorldState, playerState } from "./PlayerController";
 import { streetProps } from "./city-blocks";
+import { langgar } from "./player/langgar";
+import { playerMutable } from "./player/state";
 
 /** Senarai hidup yang dipaparkan; dibaca oleh trafik NPC dan `__mks.pedestrians()`. */
 export const livePeds: { current: Pedestrian[] } = { current: [] };
@@ -20,6 +24,23 @@ export const livePeds: { current: Pedestrian[] } = { current: [] };
 export const MAX_FRAME_DT = 0.1;
 const AVOID_RADIUS = 8;
 const benches = streetProps().filter((p) => p.model.endsWith("/road-sign-street"));
+
+/** Kotak kenderaan yang sedang dipandu, untuk mengira sentuhan. */
+function badanPemain() {
+  const { motor, onFoot, transition } = playerMutable;
+  if (onFoot || transition) return undefined;
+  const kind = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
+  const badan = kind === "kereta" || kind === "van" || kind === "lori" ? carBody(kind) : { length: 1.9, width: 0.6 };
+  return { ...badan, heading: motor.heading };
+}
+
+/** Kenderaan yang melanggar orang hilang sebahagian lajunya; akibat lain dikira oleh `langgar`. */
+function laporLanggar(p: Pedestrian) {
+  if (!p.jatuh || p.jatuh.t > 0) return;
+  const { motor } = playerMutable;
+  const sisi = (p.x - motor.x) * Math.cos(motor.heading) - (p.z - motor.z) * Math.sin(motor.heading);
+  if (langgar("orang", p.jatuh.kmj, -sisi) !== "jatuh") motor.speed *= 0.25;
+}
 
 /** Simulasi pejalan kaki yang dikongsi kedua-dua rupa; pemanggil hanya melukis senarainya. */
 function createCrowd() {
@@ -40,6 +61,12 @@ function createCrowd() {
     let vz = (position.z - lastPlayer.z) / step;
     if (Math.abs(vx) > 40) vx = 0;
     if (Math.abs(vz) > 40) vz = 0;
+    // Beza kedudukan mengecilkan laju kenderaan apabila bingkai tersekat; laju sebenarnya diketahui.
+    if (!playerState.isOnFoot()) {
+      const { heading, speed } = playerMutable.motor;
+      vx = Math.sin(heading) * speed;
+      vz = Math.cos(heading) * speed;
+    }
     lastPlayer = { x: position.x, z: position.z };
 
     const delivery = useDeliveryStore.getState();
@@ -52,13 +79,14 @@ function createCrowd() {
     const parked = world.onFoot ? [{ x: world.motor.x, z: world.motor.z, r: 1 }] : undefined;
 
     const next = stepPedestrians(list, dt, {
-      player: { x: position.x, z: position.z, vx, vz, onFoot: playerState.isOnFoot() },
+      player: { x: position.x, z: position.z, vx, vz, onFoot: playerState.isOnFoot(), badan: badanPemain() },
       parked,
       cars: liveTraffic(),
       avoid,
       count: target,
       rng: Math.random,
     });
+    for (const p of next) laporLanggar(p);
     if (seating) {
       // Isi bangku semasa kemunculan sahaja. Tiada orang berjalan dipindahkan di depan kamera.
       for (const p of next.slice(-2)) {

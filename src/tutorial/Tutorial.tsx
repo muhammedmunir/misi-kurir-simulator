@@ -7,6 +7,7 @@ import { shouldShowTouchControls } from "@/components/TouchJoystick";
 import { inHand, takeableFromMotor } from "@/delivery/carry";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { EXPRESS_MIN_REPUTATION } from "@/delivery/express";
+import { mudahPecah } from "@/delivery/mudah-pecah";
 import { visitCod, visitPackets } from "@/delivery/visit";
 import { modPenguji } from "@/dev/full-mode";
 import { DELIVERY_ZONES, perluPulang, zoneById } from "@/lib/delivery-system";
@@ -186,6 +187,10 @@ function Petua() {
           naikGudang:
             gudang && gudang.harga <= player.money ? { nama: gudang.nama, harga: formatRinggit(gudang.harga) } : null,
           perluServis: v.condition < PERLU_SERVIS,
+          terlanggar: !!useGameStateStore.getState().career.damaged,
+          mudahPecah: useDeliveryStore
+            .getState()
+            .session.cargo.some((p) => p.status === "out_for_delivery" && !p.pecah && mudahPecah(p)),
           mampu: mampu ? { nama: mampu.name, harga: formatRinggit(mampu.price) } : null,
         },
         useTutorial.getState().petua,

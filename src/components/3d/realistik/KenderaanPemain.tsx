@@ -29,6 +29,8 @@ import {
   bahanAsal,
   bahanKaca,
   bahanKenderaan,
+  calarCat,
+  darjahCalar,
   failBadan,
   failJalan,
   seragamKenderaan,
@@ -161,6 +163,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   if (kod) {
     hendal.add(kod.hendal);
     buang.push(...kod.bahan);
+    for (const b of kod.bahan) if (b instanceof THREE.MeshPhysicalMaterial) calarCat(b, s);
   } else if (g.stereng) hendal.add(kapKelas(g.stereng, badan));
   hendal.matrixAutoUpdate = false;
   akar.add(hendal);
@@ -214,6 +217,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
     const v = activeVehicleOf(s.vehicles, s.activeVehicleId);
     return v?.id === id ? tahapKini(v, "kapasiti") : 0;
   });
+  const keadaan = useGameStateStore((s) => Math.round(s.vehicles.find((v) => v.id === id)?.condition ?? 100));
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
   const k = useMemo(() => bina(id, model.scene, kabin.scene), [id, model, kabin]);
   // Palet dibina berasingan: seluruh lori yang dibina semula hilang sementara shadernya disediakan.
@@ -282,6 +286,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
       masuk !== null && !t && (masuk.brake || (Math.abs(masuk.forward) > 0.15 && masuk.forward * motor.speed < 0)),
     );
     s.malam.value = Number(memandu && malam);
+    s.calar.value = darjahCalar(keadaan);
     if (k.ekor) k.ekor.bahan.emissiveIntensity = s.malam.value * 0.7 + s.brek.value * 2.6;
     if (k.kod) {
       k.kod.depan.emissiveIntensity = s.malam.value * 3;
