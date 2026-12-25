@@ -60,6 +60,8 @@ export interface Arahan {
   tegak?: boolean;
   /** Klip badan di atas gerak asas; badan bawah turut mengikut apabila berdiri. */
   aksi?: NamaKlip | null;
+  /** Tercampak atau bangun semula: seluruh badan mengikut klip ini pada masa yang diberi (s). */
+  jatuh?: { klip: "jatuh" | "bangun"; t: number } | null;
   bercakap?: boolean;
   senyum?: number;
   /** Memegang barang: ayunan lengan diganti oleh IK bungkusan. */
@@ -270,6 +272,8 @@ export class Watak {
   private masaAksi = new Map<NamaKlip, number>();
   private duduk = 0;
   private bawa = 0;
+  private beratJatuh = { jatuh: 0, bangun: 0 };
+  private baring = 0;
   private angkat = -1;
   private toleh = 8 + Math.random() * 14;
   private lihat = { yaw: 0, pitch: 0, mata: 0 };
@@ -443,18 +447,36 @@ export class Watak {
       this.berat.set(n, baru);
       jumlah += baru;
     }
+    // Badan yang jatuh tidak berjalan: beratnya menggantikan semua klip lain.
+    let baring = 0;
+    for (const n of ["jatuh", "bangun"] as const) {
+      const asal = this.beratJatuh[n];
+      if (!asal && a.jatuh?.klip !== n) continue;
+      // Kedua-dua klip bertemu pada pose terbaring yang sama, jadi pertukarannya pantas; bangun ke berdiri lebih lembut.
+      const w = damp(asal, a.jatuh?.klip === n ? 1 : 0, a.jatuh ? 16 : 6, dt);
+      this.beratJatuh[n] = w < 0.004 ? 0 : w;
+      baring += this.beratJatuh[n];
+    }
+    const muat = baring > 1 ? 1 / baring : 1;
+    baring = Math.min(1, baring);
+    this.baring = baring;
     this.duduk = damp(this.duduk, a.mod === "duduk" ? 1 : 0, 9, dt);
     if (this.duduk < 0.004) this.duduk = 0;
     if (this.duduk > 0.996) this.duduk = 1;
-    const skala = jumlah > 1 ? 1 / jumlah : 1;
+    const skala = (jumlah > 1 ? 1 / jumlah : 1) * (1 - baring);
     const letak = (n: NamaKlip, bawah: number, atas: number, t: number) => {
       const k = this.aksi[n];
       k.bawah.setEffectiveWeight(bawah);
       k.atas.setEffectiveWeight(atas);
       k.bawah.time = k.atas.time = t;
     };
-    let atasAksi = 0;
-    let bawahAksi = 0;
+    let atasAksi = baring;
+    let bawahAksi = baring;
+    for (const n of ["jatuh", "bangun"] as const) {
+      const w = this.beratJatuh[n] * muat;
+      const t = a.jatuh?.klip === n ? a.jatuh.t : this.aksi[n].atas.time;
+      if (w || this.aksi[n].atas.getEffectiveWeight()) letak(n, w, w, Math.min(t, this.set[n].tempoh - 1e-3));
+    }
     for (const [n, berat] of this.berat) {
       const { tempoh: t } = this.set[n];
       const sekali = n === "lambai" || n === "ketuk";
@@ -601,11 +623,11 @@ export class Watak {
     this.simpan();
     this.badan(dt, a);
     this.akar.updateMatrixWorld(true);
-    if (this.duduk < 0.5 && !a.pentas) {
+    if (this.duduk < 0.5 && this.baring < 0.3 && !a.pentas) {
       this.kaki.kemas(dt, this.fasa, tempoh, a.tanah);
     } else this.kaki.lepas();
     if (a.tegak && this.duduk > 0) this.tegakkan();
-    this.pandangan(dt, a.pandang ?? this.pandang);
+    this.pandangan(dt, this.baring > 0.3 ? null : (a.pandang ?? this.pandang));
     this.wajah(dt, a);
     this.barang(a.aksi ?? null);
   }

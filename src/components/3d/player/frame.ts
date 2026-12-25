@@ -12,9 +12,10 @@ import { useDeliveryStore } from "@/store/delivery";
  * kekal sebagai penyambung sahaja.
  */
 import { useGameStateStore } from "@/store/gamestate";
+import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { advanceCharging, useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
-import type { Object3D } from "three";
+import { MathUtils, type Object3D } from "three";
 import { advanceBicycle, bicycleSetFor } from "../bicycle-motion";
 import { sackSize } from "../parcel-pose";
 import { rideFit } from "../ride-fit";
@@ -26,10 +27,11 @@ import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TO
 import { dekatKenderaan } from "./dekat-kenderaan";
 import { stepFoot } from "./foot";
 import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
+import { stepJatuh } from "./langgar";
 import { parselDiTangan, pusingKe, stepMuatan } from "./muatan";
 import { playerMutable, stopped } from "./state";
 import { arahMeja, telefon } from "./telefon";
-import { finishMotorTransition, stepTransition } from "./transition";
+import { finishMotorTransition, stepTransition, toggleMotor } from "./transition";
 import { stepVehicle } from "./vehicle";
 
 /** Rujukan mesh yang dimiliki komponen React; `null` sebelum mesh dipasang. */
@@ -118,6 +120,28 @@ const MAX_SUBSTEP = 0.05;
  */
 const MAX_FRAME_SIM_S = 0.25;
 
+/** Sudut kenderaan terbaring (rad); kotak barang dan hendal masih di atas jalan. */
+const SUDUT_REBAH = 1.2;
+
+/** Condong kenderaan akibat hentaman: terbaring semasa jatuh, ditegakkan apabila kurier sampai, dan bergegar. */
+function condongHentaman(dt: number): number {
+  const s = playerMutable;
+  const naik = s.transition?.kind === "mounting" ? s.transition : null;
+  const terbaring = s.jatuh?.sisi ?? (naik && naik.elapsed < naik.approachTime - 0.2 ? Math.sign(s.rebah) : 0);
+  s.rebah = MathUtils.damp(s.rebah, terbaring, terbaring ? 8 : 5.5, dt);
+  if (Math.abs(s.rebah) < 1e-3) s.rebah = 0;
+  let gegar = 0;
+  const g = s.goyang;
+  if (g) {
+    g.t += dt;
+    const berat = isCarLike(modelOf(useGameStateStore.getState().activeVehicleId)?.kind) ? 0.045 : 0.17;
+    if (!s.onFoot) gegar = g.sisi * g.kuat * berat * Math.exp(-3.4 * g.t) * Math.sin(13 * g.t);
+    if (g.t > 1.6) s.goyang = null;
+  }
+  // Putaran z positif menjatuhkan bahagian atas ke kanan.
+  return -s.rebah * SUDUT_REBAH - gegar;
+}
+
 /**
  * Satu langkah fizik: peralihan, panel terbuka, berjalan kaki atau memandu.
  *
@@ -129,6 +153,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
   const { player: group, motor: motorGroup, rider: riderGroup } = refs;
   if (!group) return false;
   const s = playerMutable;
+  const hentaman = condongHentaman(dt);
 
   if (s.transition) {
     const { approaching, progress } = stepTransition(dt);
@@ -138,7 +163,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     if (refs.parcel) refs.parcel.visible = false;
     if (motorGroup) {
       motorGroup.position.set(s.motor.x, MOTOR_Y, s.motor.z);
-      motorGroup.rotation.set(0, s.motor.heading, 0);
+      motorGroup.rotation.set(0, s.motor.heading, hentaman);
       if (riderGroup) {
         riderGroup.visible = !approaching;
         const local = riderGroup.position.copy(s.transitionPosition);
@@ -159,6 +184,25 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
   if (riderGroup) {
     riderGroup.position.set(...riderOffset);
     riderGroup.rotation.y = 0;
+  }
+
+  if (s.jatuh) {
+    // Klip jatuh rebah ke belakang, jadi badan membelakangi arah ia tercampak.
+    const { ke, dari } = s.jatuh;
+    const berdiri = stepJatuh(dt);
+    group.position.copy(s.pos);
+    group.rotation.set(0, Math.atan2(dari.x - ke.x, dari.z - ke.z), 0);
+    group.visible = true;
+    if (riderGroup) riderGroup.visible = false;
+    if (motorGroup) {
+      motorGroup.position.set(s.motor.x, MOTOR_Y, s.motor.z);
+      motorGroup.rotation.set(0, s.motor.heading, hentaman);
+    }
+    if (!berdiri) return true;
+    // Bangun, kemudian terus kembali ke kenderaan.
+    s.viewYaw = s.motor.heading;
+    toggleMotor();
+    return false;
   }
 
   // Panel profil terbuka: hentikan input dan pergerakan.
@@ -265,7 +309,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
   // ── Motor mesh: sibling of the player group, placed in world space ──
   if (motorGroup) {
     motorGroup.position.set(s.motor.x, MOTOR_Y, s.motor.z);
-    motorGroup.rotation.set(0, s.motor.heading, s.onFoot ? 0 : s.motorLean);
+    motorGroup.rotation.set(0, s.motor.heading, (s.onFoot ? 0 : s.motorLean) + hentaman);
     setScooterRidden(!s.onFoot);
     const steering = motorGroup.getObjectByName(bicycle ? "bicycle-steering" : "scooter-steering");
     if (bicycle) {

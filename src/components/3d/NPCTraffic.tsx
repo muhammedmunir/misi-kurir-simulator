@@ -5,6 +5,8 @@ import {
   applyLaneClear,
   drainTrafficMoves,
   generateNPCTraffic,
+  kelipKecemasan,
+  kemasLanggar,
   parkedTrafficIds,
   setLiveTraffic,
   updateNPCTraffic,
@@ -125,6 +127,11 @@ export function useTrafficStep(count: number) {
         if (gerak < 3) langkahElak(v, gerak, kenderaan);
         else v.sisi = v.serong = 0;
       });
+      // Pemandu yang dilanggar menekan hon. Dalam bilik online jadual kereta dikongsi, jadi ia tidak berhenti.
+      for (const _ of kemasLanggar(updated, Math.min(delta, 0.05))) {
+        worldAudio()?.note(392, 0.55, 0.06, 0.35);
+        worldAudio()?.note(493, 0.53, 0.05, 0.37);
+      }
       dataRef.current = updated;
       const papar = updated.map(denganSisi);
       const before = moves.length || paparRef.current.length !== papar.length ? papar : paparRef.current;
@@ -206,7 +213,8 @@ function TrafficModels() {
       model.motion.setXYZ(
         mesh.count,
         angles.current[i],
-        Number(npc.speed < previous.speed || npc.speed < 0.08),
+        // Lampu kecemasan: lampu belakang berkelip.
+        npc.langgar ? Number(kelipKecemasan(npc)) : Number(npc.speed < previous.speed || npc.speed < 0.08),
         npc.turn !== undefined ? -0.52 : 0,
       );
       mesh.setMatrixAt(mesh.count++, matrix);

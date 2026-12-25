@@ -531,6 +531,9 @@ const KLIP = (j) => ({
   ketuk: ["rb", "knock_door", { mula: j === "l" ? 2.45 : 0, had: 3.4 }],
   lari: ["ual1", "Jog_Fwd_Loop", { sendi: LARIAN, tegak: 0.22, rapat: 0.3, lutut: [6, 11], luas: 0.02 }],
   silang: ["ual2", "Idle_FoldArms_Loop"],
+  // Jatuh ke belakang dan bangun semula; hujung klip pertama disamakan dengan permulaan klip kedua.
+  jatuh: ["ual1", "Death01", { potong: 1.2, undur: 0.92 }],
+  bangun: ["ual2", "LayToIdle"],
 });
 
 function klip(j) {
@@ -641,6 +644,17 @@ function klip(j) {
           );
         }
       }
+    }
+    // Potong ekor yang tidak bergerak, dan buang undurannya: permainan sendiri menggerakkan badan yang tercampak
+    if (pil.potong) {
+      n = Math.round(pil.potong * 30) + 1;
+      tempoh = pil.potong;
+      for (let f = 0; f < n; f++) {
+        const maju = pil.undur * gred(f, 0, n - 1);
+        gerak[f].z += maju;
+        for (const t of kakiSasar[f]) t.z += maju;
+      }
+      gerak.length = kakiSasar.length = n;
     }
     // Lambungan badan dikurangkan sekitar purata; kaki kekal pada laluannya melalui IK
     const purataY = gerak.reduce((t, v) => t + v.y, 0) / n;

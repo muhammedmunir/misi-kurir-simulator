@@ -1,0 +1,65 @@
+/**
+ * Akibat pelanggaran (Pelan 019): logik tulen. Kuasa hentaman ialah komponen laju yang menghala tepat ke arah benda
+ * yang dilanggar, jadi bergesel di sisi pada kelajuan tinggi masih hentaman kecil.
+ */
+export type Sasaran = "benda" | "kenderaan" | "orang";
+export type Tahap = "sentuh" | "goyang" | "jatuh";
+export type JenisKenderaan = "basikal" | "motor" | "kereta" | "van" | "lori";
+
+/** Had bawah (km/j) bagi hentaman yang dikira dan yang menjatuhkan. Basikal permulaan hanya mencapai 23 km/j. */
+const HAD: Record<"basikal" | "lain", { goyang: number; jatuh: number; penuh: number }> = {
+  basikal: { goyang: 9, jatuh: 16, penuh: 28 },
+  lain: { goyang: 12, jatuh: 30, penuh: 80 },
+};
+/** Badan orang menyerap sebahagian hentaman, jadi penunggang lebih jarang terjatuh. */
+const SERAP: Record<Sasaran, number> = { benda: 1, kenderaan: 1, orang: 0.7 };
+/** Keadaan kenderaan tidak turun lebih rendah daripada ini akibat langgar: pemain sentiasa sampai ke bengkel. */
+export const KEADAAN_MINIMUM = 5;
+
+const antara = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+
+/** Komponen laju (km/j) ke arah benda; `n` ialah arah tolakan keluar yang tidak perlu dinormalkan. */
+export function kuasaHentaman(v: { x: number; z: number }, n: { x: number; z: number }): number {
+  const panjang = Math.hypot(n.x, n.z);
+  // Badan tersepit antara dua dinding tidak mempunyai arah tolakan: seluruh laju dikira.
+  if (panjang < 1e-6) return Math.hypot(v.x, v.z) * 3.6;
+  return Math.max(0, (-(v.x * n.x + v.z * n.z) / panjang) * 3.6);
+}
+
+/** Tahap hentaman dan mata keadaan kenderaan yang hilang. */
+export function nilaiHentaman(
+  kmj: number,
+  jenis: JenisKenderaan,
+  sasaran: Sasaran = "benda",
+): { tahap: Tahap; rosak: number } {
+  const had = HAD[jenis === "basikal" ? "basikal" : "lain"];
+  if (kmj < had.goyang) return { tahap: "sentuh", rosak: 0 };
+  const kuat = kmj * SERAP[sasaran];
+  if (kuat < had.jatuh)
+    return { tahap: "goyang", rosak: Math.round(3 + 5 * antara(Math.max(kuat, had.goyang), had.goyang, had.jatuh)) };
+  return { tahap: "jatuh", rosak: Math.round(10 + 15 * antara(kuat, had.jatuh, had.penuh)) };
+}
+
+/** Reputasi dan wang. `kali` ialah bilangan orang yang sudah dilanggar pada hari yang sama. */
+export function akibatLanggar(sasaran: Sasaran, tahap: Tahap, kali = 0): { reputasi: number; bayar: number } {
+  if (tahap === "sentuh" || sasaran === "benda") return { reputasi: 0, bayar: 0 };
+  if (sasaran === "orang") return kali > 0 ? { reputasi: -5, bayar: 15 } : { reputasi: -3, bayar: 10 };
+  return tahap === "goyang" ? { reputasi: -1, bayar: 5 } : { reputasi: -2, bayar: 15 };
+}
+
+/** Masa (s) penunggang tercampak, terbaring dan bangun. Klip jatuh dan bangun dimainkan mengikut had ini. */
+export const JATUH = { tercampak: 1.2, baring: 1.55, tamat: 3.05 } as const;
+
+/** Klip dan masa di dalamnya bagi orang yang jatuh, dikongsi oleh kurier dan pejalan kaki. */
+export function klipJatuh(t: number): { klip: "jatuh" | "bangun"; t: number } {
+  if (t < JATUH.baring) return { klip: "jatuh", t: Math.min(t, JATUH.tercampak) };
+  return { klip: "bangun", t: t - JATUH.baring };
+}
+
+/** Tubuh rebah 0 (berdiri) hingga 1 (di atas jalan), untuk watak tanpa klip jatuh dan bagi kenderaan beroda dua. */
+export function rebah(t: number): number {
+  if (t <= 0 || t >= JATUH.tamat) return 0;
+  const turun = Math.min(1, t / 0.55) ** 2;
+  const naik = antara(t, JATUH.baring, JATUH.tamat - 0.1);
+  return turun * (1 - naik * naik * (3 - 2 * naik));
+}

@@ -31,6 +31,7 @@ import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
 import { walkingGesture } from "./player/gesture";
 import { bindKeyboard } from "./player/input";
 import { performInteract, readActionButton } from "./player/interact";
+import { poseJatuhRingan, pulihJatuhRingan } from "./player/jatuh-ringan";
 import { HeadLights } from "./player/lights";
 import { poseParcel, resetParcel } from "./player/parcel-pose";
 import { pickRiderClip, poseRider, resetIK, setWalkingRoot } from "./player/rider-pose";
@@ -151,6 +152,7 @@ export function PlayerController() {
   };
   const gesture = useMemo(walkingGesture, []);
   const resetParcelFor = () => {
+    pulihJatuhRingan();
     if (walkingRoot.current) {
       pulihTelefon(walkingRoot.current);
       pulihAksi(walkingRoot.current);
@@ -165,6 +167,7 @@ export function PlayerController() {
     poseAksi(root);
     poseTelefon(root, dt);
     poseCubaTopi(root);
+    poseJatuhRingan(root);
   };
   const poseRiderFor = (root: Object3D) => {
     poseRider(root, {

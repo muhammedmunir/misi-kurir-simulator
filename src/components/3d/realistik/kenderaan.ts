@@ -219,12 +219,15 @@ export function bahanKenderaan(
     pancar: `
       if (kLampu > 0.01 && gl_FrontFacing) {
         vec3 asas = texture2D(map, vMapUv).rgb;
+        // Isyarat x: 1 brek, +2 lampu kecemasan pada hujung luar lampu.
+        float kecemasan = step(1.5, vIsyarat.x);
+        totalEmissiveRadiance += vec3(3.0, 1.05, 0.04) * kecemasan * kLampu * smoothstep(0.48, 0.66, abs(vP.x));
         if (vP.z > 0.0) {
           float kanta = smoothstep(0.03, 0.4, dot(asas, vec3(0.333)));
           totalEmissiveRadiance += vec3(3.1, 2.75, 2.2) * kanta * kLampu * vIsyarat.y;
         } else {
           float merah = clamp((asas.r - max(asas.g, asas.b) * 0.8) * 4.0, 0.0, 1.0);
-          totalEmissiveRadiance += vec3(2.6, 0.06, 0.03) * merah * kLampu * (vIsyarat.y * 0.35 + vIsyarat.x * 0.85);
+          totalEmissiveRadiance += vec3(2.6, 0.06, 0.03) * merah * kLampu * (vIsyarat.y * 0.35 + (vIsyarat.x - 2.0 * kecemasan) * 0.85);
         }
       }`,
   });

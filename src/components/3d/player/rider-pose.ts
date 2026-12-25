@@ -32,7 +32,7 @@ export function pickRiderClip() {
 }
 
 /** Cari tulang punggung dan empat rantai dari akar model; null jika rig tidak sepadan. */
-function findRiderRig(root: Object3D) {
+export function findRiderRig(root: Object3D) {
   const set = useCharacterSet.getState().id;
   const bones = CHARACTER_SETS[set].bones;
   const hips = root
