@@ -24,7 +24,7 @@ import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { TAHAP_GUDANG, nomborTahap } from "@/warehouse/naik-gudang";
 import { syif } from "@/world/waktu-kerja";
-import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { KadHadir } from "./KadHadir";
 import { JUMLAH_LANGKAH, type Keadaan, type Langkah, langkahKini } from "./langkah";
@@ -134,7 +134,7 @@ function Kata({ teks }: { teks: string }) {
   );
 }
 
-function Din({ children, aksi, langkah }: { children: ReactNode; aksi: ReactNode; langkah?: number }) {
+function Din({ children, aksi, langkah }: { children: ReactNode; aksi?: ReactNode; langkah?: number }) {
   const panel = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
   const el = useRef<HTMLElement>(null);
   // Hanya kata-kata tutorial melekat pada Abang Din; petua datang melalui telefon.
@@ -147,7 +147,11 @@ function Din({ children, aksi, langkah }: { children: ReactNode; aksi: ReactNode
     };
   }, [langkah, panel]);
   const kad = (
-    <section ref={el} className={`ajar din ${panel ? "ajar--panel" : ""}`} aria-label="Abang Din">
+    <section
+      ref={el}
+      className={`ajar din ${langkah ? "" : "din--petua"} ${panel ? "ajar--panel" : ""}`}
+      aria-label="Abang Din"
+    >
       <img className="din__muka" src={assetUrl(MUKA)} alt="" width={96} height={96} />
       <div className="din__cakap">
         <p className="din__nama">Abang Din</p>
@@ -291,7 +295,12 @@ function Panduan() {
   );
 }
 
+/** Petua beredar sendiri selepas sempat dibaca, dan petua berikutnya menunggu supaya pemain dapat bermain dahulu. */
+const PETUA_MS = 14_000;
+const SELANG_PETUA_MS = 60_000;
+
 function Petua() {
+  const berikut = useRef(0);
   const [papar, setPapar] = useState<{ id: string; teks: string } | null>(null);
   const sibuk = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
   useEffect(() => {
@@ -334,22 +343,30 @@ function Petua() {
         },
         useTutorial.getState().petua,
       );
+      // Mata pemain di jalan: hanya tenaga yang hampir habis disebut semasa memandu.
+      const sibukMemandu = !playerState.isOnFoot() && petua?.id !== "tenaga";
+      if (sibukMemandu || Date.now() < berikut.current) return setPapar(null);
       setPapar((l) => (l?.id === petua?.id && l?.teks === petua?.teks ? l : petua));
     }, 1500);
     return () => window.clearInterval(id);
   }, [sibuk]);
+  const id = papar?.id;
+  const habis = useCallback(() => {
+    if (!id) return;
+    petuaDibaca(id);
+    berikut.current = Date.now() + SELANG_PETUA_MS;
+    setPapar(null);
+  }, [id]);
+  useEffect(() => {
+    if (!id) return;
+    const masa = window.setTimeout(habis, PETUA_MS);
+    return () => window.clearTimeout(masa);
+  }, [id, habis]);
   if (!papar || sibuk) return null;
   return (
     <Din
       aksi={
-        <button
-          type="button"
-          className="ajar__tekan"
-          onClick={() => {
-            petuaDibaca(papar.id);
-            setPapar(null);
-          }}
-        >
+        <button type="button" className="ajar__tekan" onClick={habis}>
           Faham
         </button>
       }

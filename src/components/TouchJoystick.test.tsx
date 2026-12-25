@@ -5,11 +5,11 @@ import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { TouchJoystick } from "./TouchJoystick";
 
-const palsu = vi.hoisted(() => ({ label: "", tekan: vi.fn() }));
+const palsu = vi.hoisted(() => ({ label: "", hidup: true, kaki: true, tekan: vi.fn() }));
 vi.mock("./3d/PlayerController", () => ({
   performInteract: palsu.tekan,
-  playerState: { isOnFoot: () => true },
-  readActionButton: () => ({ label: palsu.label, enabled: true }),
+  playerState: { isOnFoot: () => palsu.kaki },
+  readActionButton: () => ({ label: palsu.label, enabled: palsu.hidup }),
 }));
 
 let akar: Root;
@@ -28,6 +28,8 @@ beforeEach(() => {
   );
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   palsu.tekan.mockClear();
+  palsu.hidup = true;
+  palsu.kaki = true;
   hos = document.createElement("div");
   document.body.append(hos);
   akar = createRoot(hos);
@@ -38,6 +40,7 @@ afterEach(() => {
   useGameStateStore.setState(asal, true);
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 function butang(label: string) {
@@ -88,4 +91,26 @@ it("label muatan menyebut kenderaan yang dipakai", () => {
   expect(hos.querySelector(".touch-btn--action")?.textContent).toBe("LETAK DALAM VAN");
   act(() => useGameStateStore.setState({ activeVehicleId: "kapcai-110" }));
   expect(hos.querySelector(".touch-btn--action")?.textContent).toBe("LETAK DALAM MOTOR");
+});
+
+it("tindakan yang tidak boleh dibuat disembunyikan, kecuali yang memberitahu sesuatu", () => {
+  palsu.hidup = false;
+  expect(butang("Tiada zon").b.hasAttribute("data-sembunyi")).toBe(true);
+  act(() => akar.unmount());
+  akar = createRoot(hos);
+  const { b } = butang("Berhenti di dok");
+  expect(b.hasAttribute("data-sembunyi")).toBe(false);
+  expect(b.disabled).toBe(true);
+});
+
+it.each([
+  [true, ["Lari"]],
+  [false, ["BREK"]],
+])("satu butang gerak sahaja (berjalan: %s)", (kaki, ada) => {
+  vi.useFakeTimers();
+  palsu.kaki = kaki;
+  butang("NAIK MOTOR");
+  act(() => void vi.advanceTimersByTime(300));
+  const gerak = [...hos.querySelectorAll(".touch-btn--run, .touch-btn--brake")];
+  expect(gerak.map((g) => g.textContent)).toEqual(ada);
 });

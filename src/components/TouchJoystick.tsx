@@ -1,5 +1,5 @@
 import { inHand } from "@/delivery/carry";
-import type { ButtonInfo } from "@/lib/interact-button";
+import { type ButtonInfo, PERLU_DIBACA } from "@/lib/interact-button";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useTempat } from "@/malam/tempat";
@@ -282,6 +282,7 @@ function TouchControls() {
           type="button"
           className="touch-btn touch-btn--action"
           disabled={!action.enabled}
+          data-sembunyi={!(action.enabled || PERLU_DIBACA.has(action.label)) || undefined}
           data-ajak={(ajak && action.enabled) || undefined}
           onPointerDown={(e) => {
             pressedMotor.current = motorAction && e.button === 0;
@@ -360,21 +361,22 @@ function TouchControls() {
             <Ikon nama="mata" saiz={24} />
           </button>
         )}
-        <button
-          type="button"
-          className="touch-btn touch-btn--brake"
-          data-active={braking}
-          disabled={onFoot}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setBrake(true);
-          }}
-          onPointerUp={() => setBrake(false)}
-          onPointerCancel={() => setBrake(false)}
-        >
-          BREK
-        </button>
+        {!onFoot && (
+          <button
+            type="button"
+            className="touch-btn touch-btn--brake"
+            data-active={braking}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setBrake(true);
+            }}
+            onPointerUp={() => setBrake(false)}
+            onPointerCancel={() => setBrake(false)}
+          >
+            BREK
+          </button>
+        )}
       </div>
     </div>
   );

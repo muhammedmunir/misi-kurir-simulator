@@ -11,6 +11,7 @@ export const SEJARAH: readonly Versi[] = [
     tarikh: "2026-12-25",
     isi: [
       "Abang Din menemani kurier baharu: dia berjalan bersama anda, menunjuk arah dan bercakap semasa anda bekerja.",
+      "Skrin telefon lebih lapang: satu butang gerak di penjuru, dan butang tindakan hanya muncul apabila diperlukan.",
       "Pesanan makanan kini dipilih dalam telefon: tekan Pesanan selepas 7 malam dan ikut papan arah ke gerai.",
       "Pintu rumah, klinik, bengkel dan kilang benar-benar terbuka apabila penerima keluar dan masuk.",
       "Penerima tidak lagi menembusi dinding semasa membawa parsel masuk.",

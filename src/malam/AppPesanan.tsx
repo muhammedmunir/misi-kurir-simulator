@@ -105,8 +105,8 @@ export function PanelPesanan() {
 }
 
 const TEKS = {
-  buka: "Pesanan makanan dibuka. Tekan Pesanan untuk memilih.",
-  lagi: "Pesanan seterusnya sudah masuk. Tekan Pesanan untuk memilih.",
+  buka: "Pesanan makanan dibuka",
+  lagi: "Pesanan seterusnya sudah masuk",
 };
 
 /** Telefon berbunyi apabila pesanan dibuka semasa bermain, dan apabila satu hantaran makanan selesai. */
@@ -151,5 +151,20 @@ export function NotisPesanan() {
     const id = window.setTimeout(() => setPapar(undefined), 9000);
     return () => window.clearTimeout(id);
   }, [papar]);
-  return papar ? <output className="notis notis--waktu">{TEKS[papar]}</output> : null;
+  if (!papar) return null;
+  return (
+    <output className="notis notis--waktu">
+      {TEKS[papar]}
+      <button
+        type="button"
+        className="notis__tekan"
+        onClick={() => {
+          setPapar(undefined);
+          usePesanan.setState({ buka: true });
+        }}
+      >
+        Lihat
+      </button>
+    </output>
+  );
 }

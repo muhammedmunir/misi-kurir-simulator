@@ -8,7 +8,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { type PremiseKind, jantinaPenerima, premiseOf } from "@/world/premises";
 import { useGLTF } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import {
   BULK_BOX_SIZE,
@@ -55,6 +55,9 @@ const JARAK_SERAH = 0.8;
 /** Penghuni berundur ke jarak ini selepas memegang kotak, memberi ruang kurier melambai. */
 const JARAK_UNDUR = 1.2;
 
+/** Di kedai yang terbuka tiada pintu untuk menyembunyikannya: penghuni kekal di dalam sehingga kurier sejauh ini. */
+const JARAK_BEREDAR = 16;
+
 const v = new THREE.Vector3();
 const q = new THREE.Quaternion();
 const qi = new THREE.Quaternion();
@@ -79,13 +82,15 @@ interface Prop {
   reaction?: Reaction["kind"];
   /** Pekerja sudah menunggu di luar; ia kembali ke tempatnya jika serahan dibatalkan. */
   luar?: boolean;
+  /** Dipanggil apabila penghuni mula menunggu di dalam kedai, dan apabila dia sudah tiada. */
+  onTinggal?: (spot: Spot | undefined) => void;
 }
 
 /** `hampiri`: parsel sudah diserahkan sebelum penghuni sampai; kurier masih memegangnya. */
-type Babak = "dalam" | "keluar" | "tunggu" | "hampiri" | "pegang" | "balik";
+type Babak = "dalam" | "keluar" | "tunggu" | "hampiri" | "pegang" | "balik" | "kedai";
 
 /** Penghuni: di dalam sehingga dipanggil, keluar, bercakap, mengambil kotak, kemudian masuk semula. */
-function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: Prop) {
+function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar, onTinggal }: Prop) {
   const orang = useGLTF(assetUrl(failOrang(nama)));
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1][0]}`)));
   const scene = useThree((s) => s.scene);
@@ -146,7 +151,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
       k.babak = b;
       k.t = 0;
     };
-    if (active && (k.babak === "dalam" || k.babak === "balik") && !reaction) {
+    if (active && (k.babak === "dalam" || k.babak === "balik" || k.babak === "kedai") && !reaction) {
       if (k.babak === "dalam") {
         if (k.t < SERAH.salam || !g.visible) g.position.set(tunggu.x, tunggu.y, tunggu.z);
         k.arah = 0;
@@ -154,7 +159,8 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
       if (serah.mula > 0 && performance.now() - serah.mula < SERAH.buka * 1000) k.t = 0;
       else tukar("keluar");
     }
-    if (reaction && !k.punya && k.babak !== "hampiri" && k.babak !== "pegang" && k.babak !== "balik") {
+    const selesai = k.babak === "pegang" || k.babak === "balik" || k.babak === "kedai";
+    if (reaction && !k.punya && k.babak !== "hampiri" && !selesai) {
       k.asal.copy(pemain);
       const sumber = scene.getObjectByName("parcel-grip");
       if (sumber && kotak.current) {
@@ -203,6 +209,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
     if (!active && !reaction && (k.babak === "keluar" || k.babak === "tunggu")) tukar("balik");
     if (k.babak === "pegang" && k.t > SERAH.simpan) tukar("balik");
 
+    const terbuka = !luar && !depan.laluan.daun && Math.hypot(pemain.x - spot.x, pemain.z - spot.z) < JARAK_BEREDAR;
     const pulang = k.babak === "balik";
     const masuk = pulang && (k.punya || !luar);
     const akhir = pulang ? (masuk ? depan : tunggu) : { x: pemain.x, z: pemain.z - JARAK_SERAH };
@@ -217,7 +224,8 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
     const beredar = Math.hypot(pemain.x - k.asal.x, pemain.z - k.asal.z) > 0.12;
     if (k.babak === "hampiri" && (beredar || k.t > 3)) tukar("pegang");
     if (k.babak === "keluar" || k.babak === "hampiri" || pulang) {
-      if (baki > 0.03) {
+      // Di dalam kedai dia berhenti sebelum berpaling; kotak diletak semasa dia masih membelakangi jalan.
+      if (baki > (pulang && terbuka && jauh < 0.36 ? 0.36 : 0.03)) {
         // Perlahan pada langkah terakhir, bukan berhenti mengejut.
         const langkah = Math.min(baki, dt * Math.min(LAJU, 0.35 + jauh * 1.9, pulang ? 0.4 + k.t * 1.6 : LAJU));
         if (!pulang || Math.abs(Math.sin((k.arah - Math.atan2(dx, dz)) / 2)) < 0.5) {
@@ -225,6 +233,10 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
           g.position.z += (dz / baki) * langkah;
         }
         hadap = jauh > 0.35 ? Math.atan2(dx, dz) : 0;
+      } else if (pulang && terbuka) {
+        k.punya = false;
+        tukar("kedai");
+        onTinggal?.(spot);
       } else if (pulang) {
         k.babak = "dalam";
         k.punya = false;
@@ -248,12 +260,18 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
       daun.buka(k.pintu);
     }
     const dekatPintu = Math.hypot(g.position.x - depan.x, g.position.z - depan.z);
-    const hilang = luar ? pulang && k.punya && dekatPintu < 0.6 : k.babak === "dalam" || (pulang && dekatPintu < 0.6);
+    const hilang = luar
+      ? pulang && k.punya && dekatPintu < 0.6
+      : k.babak === "dalam" || (!terbuka && (k.babak === "kedai" || (pulang && dekatPintu < 0.6)));
     k.tampak = THREE.MathUtils.clamp(k.tampak + (hilang ? -dt : dt) / 0.3, 0, 1);
     const tadi = g.visible;
     g.visible = k.tampak > 0.01;
     if (!g.visible) {
       if (kotak.current) kotak.current.visible = false;
+      if (k.babak === "kedai") {
+        k.babak = "dalam";
+        onTinggal?.(undefined);
+      }
       return;
     }
     if (!tadi) w.letak();
@@ -344,16 +362,25 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar }: 
 
 export default function Penerima() {
   const { residents, penyambut } = useReceivers(SERAH.reaksi * 1000);
+  const [tinggal, setTinggal] = useState<Spot>();
+  const semua: Omit<Prop, "jenis" | "nama">[] = residents.map(({ preview: _, ...r }) => r);
+  if (tinggal && !residents.some((r) => r.spot.id === tinggal.id))
+    semua.push({ spot: tinggal, active: false, receive: false, cash: false });
   return (
     <group>
-      {residents.map(({ preview: _, ...r }) => {
+      {semua.map((r) => {
         const jenis = premiseOf(r.spot.id);
         const jantina = `-${jantinaPenerima(r.spot.id)}`;
         const pilihan = PAKAIAN[receiverOutfit(jenis)].filter((nama) => nama.includes(jantina));
         const nombor = Number(r.spot.id.replace(/\D/g, "")) || 0;
         return (
           <Suspense key={r.spot.id} fallback={null}>
-            <Penghuni {...r} jenis={jenis} nama={ORANG[r.spot.id] ?? pilihan[nombor % pilihan.length]} />
+            <Penghuni
+              {...r}
+              jenis={jenis}
+              nama={ORANG[r.spot.id] ?? pilihan[nombor % pilihan.length]}
+              onTinggal={setTinggal}
+            />
           </Suspense>
         );
       })}

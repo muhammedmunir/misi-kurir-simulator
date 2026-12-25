@@ -121,6 +121,13 @@
 .hud-top__actions button:disabled {
   color: #9a9a9a;
 }
+.hud-app,
+.hud-app__isi {
+  display: contents;
+}
+.hud-top__actions .hud-app__butang {
+  display: none;
+}
 
 .hud-top__actions .hud-bonus {
   background: var(--kuning);
@@ -304,6 +311,16 @@
   font-weight: 600;
   text-align: center;
   animation: notis 180ms ease-out;
+}
+.notis__tekan {
+  min-height: 44px;
+  margin-block: -6px;
+  margin-right: -10px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: var(--dakwat);
+  pointer-events: auto;
 }
 .notis[data-jenis="siap"] {
   color: var(--color-success);
@@ -705,6 +722,9 @@
 body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
   opacity: 0;
 }
+body:has(.peta[open]) .touch-controls {
+  visibility: hidden;
+}
 .peta__kanvas {
   position: relative;
   min-width: 0;
@@ -925,8 +945,39 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     flex: none;
   }
   .hud-top__actions button {
+    min-width: 46px;
     min-height: 44px;
     padding: 0;
+  }
+  /* Satu app: ikonnya terus di bar. Dua atau lebih: butang Telefon, dan senarai bernama di bawahnya. */
+  .hud-app:has(.hud-app__isi > button ~ button) {
+    .hud-app__butang {
+      display: flex;
+    }
+    .hud-app__isi {
+      position: fixed;
+      top: calc(56px + env(safe-area-inset-top));
+      right: max(8px, env(safe-area-inset-right));
+      display: none;
+      overflow: hidden;
+      border-radius: var(--radius-lg);
+      background: var(--color-bg);
+    }
+    &[data-buka] .hud-app__isi {
+      display: grid;
+    }
+    .hud-app__isi > button {
+      justify-content: flex-start;
+      min-height: 50px;
+      padding: 0 20px 0 14px;
+      font-size: 1rem;
+    }
+    .hud-app__isi > button span {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
   }
   .minimap {
     top: calc(56px + env(safe-area-inset-top));
@@ -978,6 +1029,9 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     gap: 4px 6px;
     max-width: calc(100% - 16px);
   }
+  .hud-bottom__status[data-tenang] {
+    padding: 0;
+  }
   .hud-bottom__status,
   .hud-bottom__task {
     display: flex;
@@ -993,6 +1047,9 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     gap: 5px;
     font-size: 0.8125rem;
   }
+  /* Papan arah sudah menyebut alamatnya, dan tenaga yang penuh tidak perlu dibaca. */
+  .hud-bottom__status[data-tenang],
+  .hud-bottom__seterusnya,
   .hud-bottom__detail,
   .hud-bottom__petunjuk,
   .hud-bottom__pulang,
@@ -1045,13 +1102,34 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
+  /* Penjuru kanan bawah milik butang ibu jari. */
+  .hud-bottom {
+    max-width: calc(100% - 300px);
+  }
   /* Notis waktu dan kad tutorial bersama-sama akan menutup butang tindakan. */
-  .hud-notis:has(.notis--waktu) .ajar {
+  .hud-notis:has(.notis--waktu) .ajar,
+  .hud:has(.notis, .hud-app[data-buka]) .din--petua {
+    display: none;
+  }
+  /* Satu notis pada satu masa: hasil tindakan pemain (paling bawah) didahulukan. */
+  .hud-notis > .notis:has(~ .notis) {
     display: none;
   }
   .nav-hud {
     top: max(6px, env(safe-area-inset-top));
     max-width: min(320px, calc(100vw - 410px));
+  }
+  /* Telefon kecil: papan mengisi ruang antara kad wang dan butang, supaya nama alamat dapat dibaca. */
+  @media (max-width: 720px) {
+    .nav-hud {
+      right: calc(max(8px, env(safe-area-inset-right)) + 98px);
+      left: calc(max(8px, env(safe-area-inset-left)) + 180px);
+      width: fit-content;
+      max-width: none;
+      padding-inline: 8px;
+      margin-inline: auto;
+      transform: none;
+    }
   }
   .minimap {
     right: auto;
@@ -1063,7 +1141,7 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
     top: calc(56px + env(safe-area-inset-top));
   }
   /* Kad tutorial atau petua duduk di kiri (tutorial.css): notis bermula di sebelahnya, bukan di bawahnya. */
-  .hud-notis:has(.ajar:not(.ajar--hadir)):not(:has(.notis--waktu)) {
+  .hud-notis:has(.ajar:not(.ajar--hadir, .din--petua)):not(:has(.notis--waktu)) {
     right: max(8px, env(safe-area-inset-right));
     left: calc(max(8px, env(safe-area-inset-left)) + 88px + min(260px, 50vw - 160px));
     width: auto;

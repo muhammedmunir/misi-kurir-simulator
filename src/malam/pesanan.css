@@ -61,8 +61,26 @@
     gap: 6px;
     padding-block: 6px;
   }
+  /* Satu pesanan satu baris: ketiga-tiganya kelihatan tanpa menatal. */
   .app-pesanan {
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 6px;
+  }
+  .app-pesanan__baris {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    padding: 6px 6px 6px 12px;
+    line-height: 1.25;
+  }
+  .app-pesanan__baris h3 {
+    font-size: 1rem;
+  }
+  .app-pesanan__baris small {
+    font-size: 0.8125rem;
+  }
+  .app-pesanan__baris > .wh-btn {
+    grid-column: auto;
+    min-width: 84px;
+    margin: 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

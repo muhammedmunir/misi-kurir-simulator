@@ -69,9 +69,12 @@ test("pesanan dipilih dalam telefon: papan arah ke gerai, kemudian makanan diamb
     window.__mks?.setWorldMinutes(19 * 60 + 5);
   });
   await expect(page.getByText("Pesanan makanan dibuka")).toBeVisible();
+  if (isMobile) await page.getByRole("button", { name: "Telefon" }).tap();
   await page.getByRole("button", { name: "Pesanan", exact: true }).click();
   const app = page.getByRole("region", { name: "Pesanan makanan" });
   const terima = app.getByRole("button", { name: /^Terima: Gerai Pak Mat/ }).first();
+  // Telefon naik sambil membesar; saiz butang diukur selepas ia berhenti.
+  await app.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   for (const b of await app.getByRole("button").all()) {
     await b.scrollIntoViewIfNeeded();
     expect((await b.boundingBox())?.height).toBeGreaterThanOrEqual(44);

@@ -162,13 +162,15 @@
 }
 
 /* Abang Din bercakap: belon kata putih dengan mukanya, bukan papan arahan. */
-.ajar.din {
+.ajar.din:not(.ajar--panel) {
   position: relative;
+  width: min(360px, 92vw);
+  padding: 10px 14px 10px 10px;
+}
+.ajar.din {
   grid-template-columns: auto 1fr;
   gap: 2px 12px;
   align-items: center;
-  width: min(360px, 92vw);
-  padding: 10px 14px 10px 10px;
   border-radius: 18px;
   background: var(--kertas);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
@@ -230,6 +232,36 @@
 .din .ajar__tekan {
   grid-column: 2;
 }
+/* Petua datang melalui telefon: kad kecil di sisi, jauh daripada jalan, pemain dan ibu jari. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ajar.din.din--petua:not(.ajar--panel) {
+    position: fixed;
+    top: calc(56px + env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    grid-template-columns: auto 1fr;
+    gap: 0 8px;
+    width: min(290px, 38vw);
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+  .din--petua:not(.ajar--panel) .din__muka {
+    grid-row: 1;
+    align-self: start;
+    width: 36px;
+    height: 36px;
+    border-width: 2px;
+  }
+  .din--petua:not(.ajar--panel) .din__nama {
+    line-height: 36px;
+  }
+  /* Di sebelah nama: tiada baris tambahan yang menutup dunia. */
+  .din--petua:not(.ajar--panel) .ajar__tekan {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+}
 /* Melekat pada kepalanya: tanpa muka, dengan ekor yang menunjuk kepada penutur. */
 .ajar.din[data-lekat] {
   position: fixed;
@@ -280,6 +312,11 @@
 }
 .touch-btn[data-ajak] {
   outline-color: #fff;
+}
+/* Dalam panel, barisnya rapat: garis tidak boleh menutup maklumat di atas butang. */
+:is(.wh-panel, dialog) [data-ajak] {
+  --denyut: 2px;
+  outline-offset: 0;
 }
 .hud-gesaan[data-ajak] kbd {
   outline: 3px solid #fff;
@@ -358,10 +395,10 @@
     animation: din-masuk 0.28s cubic-bezier(0.2, 1.5, 0.4, 1);
   }
   [data-ajak]:not(.hud-gesaan) {
-    animation: ajak 1.1s ease-in-out infinite;
+    animation: ajak 1.1s ease-in-out 5;
   }
   .hud-gesaan[data-ajak] kbd {
-    animation: ajak 1.1s ease-in-out infinite;
+    animation: ajak 1.1s ease-in-out 5;
   }
   .raikan li {
     animation: din-masuk 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
@@ -384,8 +421,7 @@
 }
 @keyframes ajak {
   50% {
-    outline-offset: 7px;
-    scale: 1.05;
+    outline-offset: var(--denyut, 8px);
   }
 }
 @keyframes cebis {
@@ -403,13 +439,19 @@
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .ajar.din:not(.ajar--panel) {
+    position: fixed;
+    top: calc(56px + env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
     grid-template-columns: auto 1fr;
     gap: 0 8px;
+    width: min(290px, 38vw);
     padding: 6px 10px 2px 6px;
     font-size: 0.9375rem;
   }
   .ajar.din[data-lekat]:not(.ajar--panel) {
     top: 0;
+    right: auto;
     left: 0;
     grid-template-columns: 1fr;
     width: max-content;
@@ -429,7 +471,12 @@
     bottom: 0;
     min-height: 44px;
   }
+  /* Abang Din sudah menyebut langkah seterusnya; notis yang sama tidak bertindih di belakang kadnya. */
+  body:has(.ajar:is(.raikan, .din:not(.din--petua))) .hud-notis > .notis {
+    display: none;
+  }
   .ajar.raikan:not(.ajar--panel) {
+    position: fixed;
     top: calc(58px + env(safe-area-inset-top));
     right: 0;
     left: 0;

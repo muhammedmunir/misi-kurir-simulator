@@ -13,7 +13,7 @@ import { kenderaanPesanan } from "@/delivery/makanan";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { nextPending, nextTargetZone, pendingCargo, perluPulang } from "@/lib/delivery-system";
-import type { ButtonInfo } from "@/lib/interact-button";
+import { type ButtonInfo, PERLU_DIBACA } from "@/lib/interact-button";
 import { useOnline } from "@/lib/online-client";
 import { returnToOnlineLobby, useOnlineWorld } from "@/lib/online-world";
 import { setProfileOpen } from "@/lib/profile-panel";
@@ -36,11 +36,12 @@ import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
-import { MINIT_SYIF, TEKS_TUTUP, kenderaanMalam, syif } from "@/world/waktu-kerja";
+import { MINIT_SYIF, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
 import { tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
 import { RUPA_BAHARU } from "./3d/rupa";
+import { AppTelefon } from "./AppTelefon";
 import { Ikon } from "./Ikon";
 import { ButangIsyarat, NotisIsyarat, PilihIsyarat } from "./IsyaratBilik";
 import { Meter, meterDigital } from "./Meter";
@@ -78,12 +79,9 @@ function ExpressTimer({ deadline }: { deadline: number }) {
 /** Label butang sentuh ditulis dengan huruf besar; gesaan papan kekunci memakai ayat biasa. */
 const ayat = (label: string) => (label === label.toUpperCase() ? label[0] + label.slice(1).toLowerCase() : label);
 
-/** Keadaan yang patut diberitahu walaupun tindakan belum boleh dibuat. */
-const PENTING = new Set(["AMBIL DI MOTOR", TEKS_TUTUP, "Berhenti di dok", "Naik lori untuk punggah palet"]);
-
 function gesaan(): ButtonInfo | null {
   const b = readActionButton();
-  return b.enabled || PENTING.has(b.label) ? b : null;
+  return b.enabled || PERLU_DIBACA.has(b.label) ? b : null;
 }
 
 /** Gesaan tindakan, mod pergerakan dan tugasan semasa. Sama dalam permainan solo dan online. */
@@ -173,6 +171,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
         <div
           className="hud-bottom__status"
           data-tunggang={!isOnFoot || undefined}
+          data-tenang={(isOnFoot && stamina >= 100 && !exhausted) || undefined}
           data-penunggang={(dariMata && RUPA_BAHARU) || undefined}
         >
           <p className="hud-bottom__mode">
@@ -263,7 +262,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             )}
             {nextPacket && targetZone && (
               <>
-                <p>
+                <p className="hud-bottom__seterusnya">
                   Seterusnya: {targetZone.name}
                   {receiver && !isPallet(nextPacket) && !targetZone.name.includes(receiver) ? ` (${receiver})` : ""}
                 </p>
@@ -427,10 +426,12 @@ function SoloHUD() {
         </div>
 
         <div className="hud-top__actions">
-          <ButangBonus disabled={otherPanelOpen} />
-          <ButangMesej disabled={lain || ringkasan} />
-          <ButangPesanan disabled={lain || ringkasan} />
-          <ButangLumba disabled={lain || ringkasan} />
+          <AppTelefon>
+            <ButangBonus disabled={otherPanelOpen} />
+            <ButangMesej disabled={lain || ringkasan} />
+            <ButangPesanan disabled={lain || ringkasan} />
+            <ButangLumba disabled={lain || ringkasan} />
+          </AppTelefon>
           <button type="button" onClick={() => void handleMenu()} title="Simpan dan buka menu">
             <Ikon nama="menu" />
             <span>Menu</span>

@@ -10,6 +10,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 |---|---|---|
 | 0.19.1 | Sandaran harian, pautan sokongan SociaBuzz | Terbit 2026-12-25 (`ced5e11`, Worker `a143a6b4`) |
 | 0.20.0 | Pelan 060 dan pepijat: Batal mengundi pelanggan semula, COD diminta dua kali, wang tidak dibundarkan ke sen | Terbit 2026-12-25 (`df78387`, Worker `533cd78f`) |
+| 0.21.0 | Musim dengan salji Krismas, cerita pelanggan, Lumba Risalah, sejarah kemas kini, perlanggaran kurier | Terbit 2026-12-25 (`403c36d`, Worker `3cfd9fa7`) |
 
 ## 2. Pelan lama yang belum siap (`HALA-TUJU.md`)
 
@@ -40,6 +41,10 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
    - Selesai apabila pemain baharu boleh memulakan kerja malam tanpa mengetahui lokasi gerai terlebih dahulu.
 
 7. **Tutorial hidup** (sedang dibina untuk 0.22.0, arahan pemilik 25 Disember 2026): Abang Din memimpin kurier baharu dalam dunia; tiada kad arahan. App pesanan makanan (6) menyusul selepasnya.
+9. **Skrin telefon yang tenang** (arahan pemilik 25 Disember 2026, untuk 0.22.0, dibuat sebelum 8):
+   - Penjuru kanan bawah sentiasa butang gerak (Lari atau BREK). Butang kuning di sebelahnya muncul hanya apabila ada tindakan.
+   - Maklumat yang tidak membantu pada saat itu disembunyikan; Bonus, Mesej, Pesanan dan Lumba berada dalam satu butang Telefon.
+   - Diukur pada lima saiz telefon, kedua-dua rupa: sasaran sekurang-kurangnya 44 px, tiada pertindihan, dan bahagian skrin yang tertutup berkurang.
 8. **Sokongan yang kelihatan** (idea pemilik 25 Disember 2026; mula hanya selepas semua yang di atas siap):
    - Ajakan menyokong pada saat gembira (ringkasan hari yang baik, naik pangkat), boleh ditutup dan jarang berulang.
    - Penyokong mendapat hiasan sahaja: lencana nama atau topi. Tiada kelebihan dalam papan kedudukan.

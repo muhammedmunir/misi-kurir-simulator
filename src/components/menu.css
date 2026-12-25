@@ -589,7 +589,7 @@
   }
   .menu {
     --isi: 344px;
-    gap: 10px;
+    gap: 6px;
   }
   .menu__jenama {
     width: 344px;
@@ -602,7 +602,7 @@
   .menu__jenama h1,
   .menu__jenama strong {
     width: auto;
-    font-size: 3.375rem;
+    font-size: 3rem;
   }
   .menu__jenama p {
     margin-top: 5px;
