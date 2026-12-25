@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { hujanAir, isRaining } from "./daytime";
 import {
   gambarUtama,
@@ -48,6 +48,16 @@ describe("musim", () => {
     expect(notisMusim("krismas", krismas)).toMatch(/RM2\. Hingga 1 Januari\.$/);
     expect(notisMusim("krismas", new Date("2027-05-01T09:00:00"))).not.toContain("Hingga");
     for (let bulan = 0; bulan < 36; bulan++) expect(jadualMusim(new Date(2026, bulan, 14))).toHaveLength(5);
+  });
+
+  it("notis dan jadual berkongsi satu kalendar, kerana membinanya perlahan pada telefon", () => {
+    const krismas = new Date("2026-12-26T09:00:00");
+    jadualMusim(krismas);
+    const bina = vi.spyOn(Intl, "DateTimeFormat");
+    jadualMusim(krismas);
+    expect(notisMusim("krismas", krismas)).toContain("Hingga 1 Januari.");
+    expect(bina.mock.calls.length).toBeLessThanOrEqual(1);
+    bina.mockRestore();
   });
 
   it("pelayar automatik tidak bermusim, dan pautan boleh memilih satu musim", () => {

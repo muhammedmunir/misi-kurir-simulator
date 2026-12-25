@@ -18,14 +18,17 @@ export const NAMA_MUSIM: Readonly<Record<Musim, string>> = {
 };
 
 /** Fungsi ini dan `pilihMusim` serta `salamMusim` turut disalin ke dalam index.html (vite.config.ts), jadi ia tidak boleh menyebut apa-apa di luar badannya. */
-export function musimPada(d: Date): Musim | null {
+export function musimPada(d: Date, kalendar?: Intl.DateTimeFormat): Musim | null {
   let hari = 0;
   let bulan = 0;
   try {
-    const bahagian = new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", {
-      day: "numeric",
-      month: "numeric",
-    }).formatToParts(d);
+    const hijrah =
+      kalendar ??
+      new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", {
+        day: "numeric",
+        month: "numeric",
+      });
+    const bahagian = hijrah.formatToParts(d);
     hari = Number(bahagian.find((p) => p.type === "day")?.value);
     bulan = Number(bahagian.find((p) => p.type === "month")?.value);
   } catch {
@@ -74,6 +77,14 @@ const BULAN = [
 ] as const;
 export const tarikhMusim = (d: Date): string => `${d.getDate()} ${BULAN[d.getMonth()]}`;
 
+/** Membina satu kalendar mengambil kira-kira 0.5 ms pada telefon lama, jadi pengiraan berhari-hari berkongsi satu. */
+let kalendar: Intl.DateTimeFormat | undefined;
+function musimHari(kini: Date, i: number): { hari: Date; musim: Musim | null } {
+  kalendar ??= new Intl.DateTimeFormat("en-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "numeric" });
+  const hari = new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() + i, 12);
+  return { hari, musim: musimPada(hari, kalendar) };
+}
+
 type JadualMusim = { musim: Musim; mula: Date; tamat: Date };
 /** Kali seterusnya bagi setiap musim, bermula dengan musim yang sedang berlangsung. */
 export function jadualMusim(kini: Date): JadualMusim[] {
@@ -81,8 +92,7 @@ export function jadualMusim(kini: Date): JadualMusim[] {
   let terbuka: JadualMusim | undefined;
   // Kalendar Hijrah bergerak kira-kira 11 hari setahun, jadi setahun dan sebulan pasti memuatkan setiap musim.
   for (let i = 0; i < 396; i++) {
-    const hari = new Date(kini.getFullYear(), kini.getMonth(), kini.getDate() + i, 12);
-    const musim = musimPada(hari);
+    const { hari, musim } = musimHari(kini, i);
     if (terbuka && terbuka.musim === musim) {
       terbuka.tamat = hari;
       continue;
@@ -96,8 +106,13 @@ export function jadualMusim(kini: Date): JadualMusim[] {
 /** Tarikh tamat hanya disebut apabila musim itu memang sedang berlangsung, bukan ketika dipratonton. */
 export function notisMusim(musim: Musim, kini: Date): string {
   if (musimPada(kini) !== musim) return NOTIS_MUSIM[musim];
-  const tamat = jadualMusim(kini)[0]?.tamat;
-  return tamat ? `${NOTIS_MUSIM[musim]} Hingga ${tarikhMusim(tamat)}.` : NOTIS_MUSIM[musim];
+  let tamat = kini;
+  for (let i = 1; i < 90; i++) {
+    const esok = musimHari(kini, i);
+    if (esok.musim !== musim) break;
+    tamat = esok.hari;
+  }
+  return `${NOTIS_MUSIM[musim]} Hingga ${tarikhMusim(tamat)}.`;
 }
 
 let semasa: Musim | null = null;
