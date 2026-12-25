@@ -2,6 +2,21 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.24.0] — 2026-12-26
+
+### Ditambah
+
+- Acara untuk setiap musim, dengan cara main yang sama seperti Hadiah Krismas: sembilan alamat, tiga barang sekali jalan, RM100, satu corak topi dan satu kenangan. Bantuan Banjir pada musim tengkujuh (dari 2 Januari) membuka payung di Pohon Payung, Bubur Lambuk pada bulan Ramadan menyalakan fanus di wakaf, Kuih Raya menyalakan pelita di gerbang panjut, dan Kibar Bendera pada bulan kemerdekaan menaikkan Jalur Gemilang.
+- Empat corak topi: Titisan hujan, Bulan sabit, Anyaman ketupat dan Jalur Merdeka.
+
+### Diubah
+
+- Notis berkala menunggu sehingga panel tempat ditutup, jadi ia tidak menutup pemandangan di Dataran atau tamat tanpa dibaca.
+
+### Dibaiki
+
+- Acara tengkujuh yang sudah tamat sebelum Krismas tidak dibuka semula pada bulan Januari.
+
 ## [0.23.0] — 2026-12-26
 
 ### Ditambah

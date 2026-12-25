@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.24.0",
+    tarikh: "2026-12-26",
+    isi: [
+      "Bantuan Banjir mulai 2 Januari: hantar sembilan kit bantuan dan buka Pohon Payung di Dataran.",
+      "Ramadan, Hari Raya dan bulan kemerdekaan juga ada acaranya sendiri. Tarikhnya dalam kalendar musim di profil.",
+      "Setiap acara memberi RM100, satu corak topi dan satu kenangan.",
+      "Notis tidak lagi menutup pemandangan semasa anda membuka panel di sesuatu tempat.",
+    ],
+  },
+  {
     versi: "0.23.0",
     tarikh: "2026-12-26",
     isi: [
