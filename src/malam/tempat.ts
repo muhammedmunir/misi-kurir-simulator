@@ -3,7 +3,7 @@ import { zoneById } from "@/lib/delivery-system";
 import { create } from "zustand";
 
 type Titik = { x: number; z: number };
-export type JenisTempat = "rumah" | "bengkel" | "gerai";
+export type JenisTempat = "rumah" | "bengkel" | "gerai" | "kiriman";
 
 export interface Tempat {
   jenis: JenisTempat;
@@ -12,6 +12,8 @@ export interface Tempat {
   position: Titik;
   parking: Titik;
   jejari: number;
+  /** Alamat penghantar, bagi kiriman pelanggan. */
+  zon?: string;
 }
 
 function diAlamat(id: string, jenis: JenisTempat, nama?: string): Tempat {
@@ -36,7 +38,14 @@ const SEMUA = [RUMAH, BENGKEL, ...GERAI];
 const jarak = (a: Titik, b: Titik) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** Dalam main bersama hanya gerai dibuka: malam tidak boleh dilangkau dan kenderaan milik pelayan. */
-export const tempatTerbuka = (online: boolean): readonly Tempat[] => (online ? GERAI : SEMUA);
+export function tempatTerbuka(online: boolean): readonly Tempat[] {
+  if (online) return GERAI;
+  const { kiriman } = useTempat.getState();
+  // Kiriman didahulukan kerana penghantarnya mungkin tinggal di bengkel atau di flat yang sama.
+  return kiriman ? [kiriman, ...SEMUA] : SEMUA;
+}
+
+export const kirimanDi = (zon: string, nama: string): Tempat => ({ ...diAlamat(zon, "kiriman", nama), zon });
 
 export const tempatDi = (p: Titik, online: boolean): Tempat | undefined =>
   tempatTerbuka(online).find((t) => jarak(p, t.position) <= t.jejari);
@@ -51,9 +60,14 @@ export const LABEL_TEMPAT: Record<JenisTempat, string> = {
   rumah: "MASUK RUMAH",
   bengkel: "BUKA BENGKEL",
   gerai: "SINGGAH GERAI",
+  kiriman: "AMBIL KIRIMAN",
 };
 
-export const IKON_TEMPAT = { rumah: "rumah", bengkel: "sepana", gerai: "gerai" } as const;
+export const IKON_TEMPAT = { rumah: "rumah", bengkel: "sepana", gerai: "gerai", kiriman: "mesej" } as const;
 
 /** `tuju`: pemain meminta papan arah menunjukkan jalan ke tempat itu. */
-export const useTempat = create<{ buka: Tempat | null; tuju: Tempat | null }>(() => ({ buka: null, tuju: null }));
+export const useTempat = create<{ buka: Tempat | null; tuju: Tempat | null; kiriman: Tempat | null }>(() => ({
+  buka: null,
+  tuju: null,
+  kiriman: null,
+}));

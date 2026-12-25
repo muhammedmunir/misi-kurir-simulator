@@ -14,6 +14,7 @@ import {
   progressCareer,
 } from "@/career/missions";
 import { applyDeliveryOutcome } from "@/career/reputation";
+import { babSeterusnya } from "@/cerita/cerita";
 import { flushVehicleDistance, parkActiveAtWarehouse, playerState } from "@/components/3d/PlayerController";
 import { isLookCode } from "@/data/courier-look";
 import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
@@ -209,6 +210,8 @@ interface GameState {
   jawabPanggilan: (zoneId: string, manifest?: string) => number | null;
   /** Catat kunjungan ke alamat dan bayar tip pelanggan tetap. Memulangkan tip. */
   catatKunjungan: (zoneId: string) => number;
+  /** Bab cerita di alamat itu selesai: mesej dibalas, atau kirimannya sampai. */
+  tamatBab: (zoneId: string, hadiah?: number) => void;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
   /** Bertambah apabila kemajuan mesti terus disimpan: kenderaan, gudang, makan atau tidur. */
@@ -329,14 +332,17 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       get().addMoney(k.tip);
       get().catatPendapatan(k.tip);
     }
+    const { cerita, langganan } = get().career;
+    const mesej = babSeterusnya(zoneId, k.langganan, cerita) && !babSeterusnya(zoneId, langganan, cerita);
     set((s) => ({
       career: { ...s.career, langganan: k.langganan },
-      ...(k.naik && {
+      ...((k.naik || mesej) && {
         missionNotice: {
           // Ganjaran misi daripada serahan yang sama masih dipaparkan: tambah, jangan gantikan.
           text: [
             s.missionNotice?.text,
-            `${namaPenerima(zoneId)}: ${k.naik.nama}. Tip ${formatRinggit(k.naik.tip)} setiap kunjungan`,
+            k.naik && `${namaPenerima(zoneId)}: ${k.naik.nama}. Tip ${formatRinggit(k.naik.tip)} setiap kunjungan`,
+            mesej && `${namaPenerima(zoneId)} menghantar mesej kepada anda`,
           ]
             .filter(Boolean)
             .join(" · "),
@@ -344,6 +350,19 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       }),
     }));
     return k.tip;
+  },
+  tamatBab: (zoneId, hadiah = 0) => {
+    const { career } = get();
+    const bab = babSeterusnya(zoneId, career.langganan, career.cerita);
+    if (!bab) return;
+    if (hadiah) {
+      get().addMoney(hadiah);
+      get().catatPendapatan(hadiah);
+    }
+    set((s) => ({
+      career: { ...s.career, cerita: { ...s.career.cerita, [zoneId]: (s.career.cerita?.[zoneId] ?? 0) + 1 } },
+      ...(bab.kiriman && { missionNotice: { text: `${namaPenerima(bab.kiriman.ke)}: “${bab.kiriman.terima}”` } }),
+    }));
   },
   recordMissionEvents: (events) =>
     set((state) => {

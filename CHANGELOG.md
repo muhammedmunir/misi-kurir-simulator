@@ -7,6 +7,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Ditambah
 
 - Lumba Risalah: naik basikal, lalu di lima peti surat dalam susunan pilihan anda, kemudian balik ke gudang secepat mungkin. Laluannya sama untuk semua pemain dan bertukar setiap tengah malam. Ahli papan pendahulu bersaing pada papan masa hari itu; pemain lain menyimpan masa pada peranti sendiri. Jam permainan berhenti sepanjang lumba.
+- Cerita pelanggan: selepas tiga kunjungan ke alamat yang sama, penghuninya menghantar mesej. Kemudian mereka meminta anda membawa barang kepada jiran, dan akhirnya memberi hadiah. Sembilan penghuni, tiga bab setiap seorang.
 
 ## [0.20.0] — 2026-12-25
 

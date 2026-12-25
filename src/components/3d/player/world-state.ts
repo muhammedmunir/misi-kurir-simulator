@@ -48,7 +48,7 @@ export function restoreWorld(w: WorldState): void {
   const s = playerMutable;
   s.miniPickupStarted = Number.NEGATIVE_INFINITY;
   useFuelStation.setState({ station: null });
-  useTempat.setState({ buka: null, tuju: null });
+  useTempat.setState({ buka: null, tuju: null, kiriman: null });
   useCharging.setState({ station: null, charging: false, spent: false, ditolak: null });
   s.vehicleMetres = 0;
   s.transition = null;

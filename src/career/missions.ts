@@ -1,3 +1,4 @@
+import type { Cerita } from "@/cerita/cerita";
 import { MINUTES_PER_DAY } from "@/world/daytime";
 import type { Hadir } from "./hadir";
 import type { Langganan } from "./langganan";
@@ -35,6 +36,7 @@ export interface Career {
   hadir?: Hadir;
   /** Kunjungan berjaya bagi setiap alamat. */
   langganan?: Langganan;
+  cerita?: Cerita;
   panggilan?: Panggilan;
   /** Kurier upahan dan cawangan. */
   pasukan?: Pasukan;

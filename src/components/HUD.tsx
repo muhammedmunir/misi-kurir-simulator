@@ -2,6 +2,7 @@ import { ButangLumba, KadLumba, KiraanLumba, PanelLumba } from "@/cabaran/LumbaR
 import { useLumba } from "@/cabaran/lumba";
 import { Promotion } from "@/career/Promotion";
 import { reputationStars } from "@/career/reputation";
+import { ButangMesej, PanelMesej, useMesej } from "@/cerita/Mesej";
 import { HandoverPanel } from "@/delivery/HandoverPanel";
 import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
 import { ProfilePanel } from "@/delivery/ProfilePanel";
@@ -122,6 +123,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const receiver = nextPacket ? distinctReceiverName(targetZone?.name, nextPacket.receiverName) : null;
   const deadline = nextPacket ? expressDeadline(nextPacket) : null;
   const { interactionMessage } = session;
+  const kiriman = useTempat((s) => s.kiriman);
   const lumba = useLumba((s) => ["sedia", "kira", "lumba"].includes(s.fasa));
 
   const [touch] = useState(shouldShowTouchControls);
@@ -235,14 +237,18 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                 {memuat
                   ? `Memuat: ${sebutan.bil}${sebutan.butir}`
                   : nextPacket?.makanan
-                    ? "Pesanan makanan"
+                    ? nextPacket.khas
+                      ? "Kiriman pelanggan"
+                      : "Pesanan makanan"
                     : pending.length > 0
                       ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
                       : session.phase === "returning"
                         ? "Semua parsel selesai"
                         : rehat
                           ? "Gudang buka 8 pagi"
-                          : "Ambil parsel di gudang"}
+                          : kiriman
+                            ? `Ambil kiriman ${kiriman.nama}`
+                            : "Ambil parsel di gudang"}
               </span>
             </p>
             {pulang && (
@@ -268,15 +274,17 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               <p className="hud-bottom__petunjuk">
                 {session.phase === "returning"
                   ? "Pulang ke gudang dan tutup manifest di meja isihan"
-                  : rehat
-                    ? online
-                      ? "Singgah di gerai sementara menunggu pagi"
-                      : kenderaanPesanan(kind)
-                        ? "Hantar makanan dari gerai hingga 1 pagi, atau tidur di bilik sewa"
-                        : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
-                    : touch
-                      ? "Masuk gudang, ketik butang tindakan di meja isihan"
-                      : "Masuk gudang, tekan E di meja isihan"}
+                  : kiriman && !rehat
+                    ? "Berjalan ke pintunya, kemudian ambil barang"
+                    : rehat
+                      ? online
+                        ? "Singgah di gerai sementara menunggu pagi"
+                        : kenderaanPesanan(kind)
+                          ? "Hantar makanan dari gerai hingga 1 pagi, atau tidur di bilik sewa"
+                          : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
+                      : touch
+                        ? "Masuk gudang, ketik butang tindakan di meja isihan"
+                        : "Masuk gudang, tekan E di meja isihan"}
               </p>
             )}
           </div>
@@ -299,7 +307,9 @@ function SoloHUD() {
   const ringkasan = useTamat((s) => s.ringkasan !== null);
   const tempatBuka = useTempat((s) => s.buka !== null);
   const lumbaBuka = useLumba((s) => s.buka);
-  const otherPanelOpen = lumbaBuka || panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
+  const mesejBuka = useMesej((s) => s.buka);
+  const otherPanelOpen =
+    lumbaBuka || mesejBuka || panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const interactionMessage = session.interactionMessage && sebutKenderaan(session.interactionMessage, kenderaan);
   const completeMessage = session.completeMessage;
@@ -407,6 +417,7 @@ function SoloHUD() {
 
         <div className="hud-top__actions">
           <ButangBonus disabled={otherPanelOpen} />
+          <ButangMesej disabled={lain || ringkasan} />
           <ButangLumba disabled={lain || ringkasan} />
           <button type="button" onClick={() => void handleMenu()} title="Simpan dan buka menu">
             <Ikon nama="menu" />
@@ -450,6 +461,7 @@ function SoloHUD() {
       <ManifestSummaryPanel />
       <KiraanLumba />
       {lumbaBuka && <PanelLumba />}
+      {mesejBuka && <PanelMesej />}
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
   );

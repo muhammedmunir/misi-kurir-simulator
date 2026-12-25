@@ -2,6 +2,7 @@ import { modelBermuatan } from "@/bengkel/naik-taraf";
 import { panggilanAktif } from "@/career/panggilan";
 import { rank } from "@/career/ranks";
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
+import { kirimanDari } from "@/cerita/cerita";
 import { bulkBatchFor } from "@/delivery/bulk";
 import { stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
 import { codChange, collectCod as collectCodPure } from "@/delivery/cod";
@@ -14,6 +15,7 @@ import { palletBatchFor } from "@/delivery/pallet";
 import { simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import { visitPackets } from "@/delivery/visit";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
+import { zoneById } from "@/lib/delivery-system";
 import {
   DELIVERY_ZONES,
   createSession,
@@ -36,6 +38,7 @@ import { cargoLimitsOf } from "@/vehicles/scooter-economy";
 import { tahapGudang } from "@/warehouse/naik-gudang";
 import { type Deps, dispatch, inboundBatchFor, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
+import { namaPenerima } from "@/world/premises";
 import { TEKS_TUTUP, bolehMuat, kenderaanMalam, menerima, syif } from "@/world/waktu-kerja";
 import { create } from "zustand";
 
@@ -154,6 +157,8 @@ interface DeliveryStore {
   dispatch: (now: number) => void;
   /** Ambil pesanan makanan di gerai; `false` jika syaratnya tidak dipenuhi. */
   ambilMakanan: (pesanan: Pesanan, gerai: string, now: number) => boolean;
+  /** Ambil kiriman pelanggan di pintu penghantarnya. */
+  ambilKiriman: (dari: string, now: number) => boolean;
   closePanel: () => void;
 
   /** Show a short message in the HUD / panel. */
@@ -369,6 +374,18 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (out.ok) useTempat.setState({ buka: null, tuju: null });
       return out.ok;
     },
+    ambilKiriman: (dari, now) => {
+      const { vehicles, activeVehicleId, worldMinutes } = useGameStateStore.getState();
+      const kiriman = kirimanDari(dari);
+      const zon = kiriman && zoneById(kiriman.ke);
+      if (useOnlineWorld.getState().active || !zon || !menerima(dari, worldMinutes)) return false;
+      const had = cargoLimitsOf(activeVehicleOf(vehicles, activeVehicleId));
+      const pesanan = { zon, upah: kiriman.upah, khas: dari };
+      const out = ambilPesanan(get().session, pesanan, namaPenerima(dari), had, get().deps.createId, now);
+      apply(out, now);
+      if (out.ok) useTempat.setState({ buka: null, tuju: null, kiriman: null });
+      return out.ok;
+    },
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),
 
     notify: (message, now) =>
@@ -482,9 +499,11 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (total.count && packets.some((p) => p.makanan)) {
         // Penerima, bunyi dan getaran bertindak balas terhadap serahan sebelum muatannya dikosongkan.
         set({ session });
+        const khas = packets.find((p) => p.khas)?.khas;
+        if (khas) useGameStateStore.getState().tamatBab(khas);
         session = {
           ...acknowledgeSummaryPure(tutupKerja(session, now)),
-          completeMessage: `Makanan sampai! ${formatRinggit(total.reward)} · +${total.xp} XP`,
+          completeMessage: `${khas ? "Kiriman" : "Makanan"} sampai! ${formatRinggit(total.reward)} · +${total.xp} XP`,
           completeMessageTime: now,
         };
       }

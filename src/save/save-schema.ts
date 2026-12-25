@@ -126,6 +126,7 @@ function validatePacket(p: unknown): p is Packet {
   if (!Object.keys(PACKET_TRANSITIONS).includes(status as PacketStatus)) return false;
   if (p.pecah !== undefined && typeof p.pecah !== "boolean") return false;
   if (p.makanan !== undefined && !(isFiniteNumber(p.makanan) && p.makanan > 0 && p.makanan <= 20)) return false;
+  if (p.khas !== undefined && !validateZoneId(p.khas)) return false;
   return p.codMissionCredited === undefined || typeof p.codMissionCredited === "boolean";
 }
 

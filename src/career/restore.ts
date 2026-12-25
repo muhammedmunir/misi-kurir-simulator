@@ -1,3 +1,4 @@
+import { sahCerita } from "@/cerita/cerita";
 import { modelOf } from "@/vehicles/catalog";
 import { MINUTES_PER_DAY } from "@/world/daytime";
 import { sahHadir } from "./hadir";
@@ -46,6 +47,7 @@ export function restoreCareer(saved: Career | undefined, minutes: number, succes
     ...(panggilan && { panggilan }),
     ...(pasukan && { pasukan }),
     ...(saved?.langganan && { langganan: sahLangganan(saved.langganan) }),
+    ...(saved?.cerita && { cerita: sahCerita(saved.cerita) }),
     late: count(saved?.late),
     damaged: saved?.damaged === true,
   };

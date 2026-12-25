@@ -31,6 +31,8 @@ export interface Pesanan {
   /** Jarak jalan bersegi, dalam meter. */
   jarak: number;
   upah: number;
+  /** Alamat penghantar, jika ini kiriman pelanggan dan bukan makanan. */
+  khas?: string;
 }
 
 /** Tetap bagi `nombor` yang sama, supaya membuka panel semula tidak menukar pesanan. */
@@ -42,7 +44,7 @@ export function pesananDi(gerai: Titik, nombor: number): Pesanan {
 
 export function ambilPesanan(
   s: DeliverySession,
-  { zon, upah }: Pesanan,
+  { zon, upah, khas }: Pick<Pesanan, "zon" | "upah" | "khas">,
   gerai: string,
   had: CargoLimits,
   createId: () => string,
@@ -54,7 +56,7 @@ export function ambilPesanan(
   const parsel: Packet = {
     ...createPacket({
       id,
-      trackingNumber: `MKN${id.slice(-6).toUpperCase()}`,
+      trackingNumber: `${khas ? "KRM" : "MKN"}${id.slice(-6).toUpperCase()}`,
       senderAddress: gerai,
       receiverName: namaPenerima(zon.id),
       receiverAddress: zon.name,
@@ -65,8 +67,14 @@ export function ambilPesanan(
     }),
     priority: "express",
     makanan: upah,
+    ...(khas && { khas }),
   };
-  const siap = advance(parsel, ["sorting", "ready_to_dispatch"], `Siap dimasak di ${gerai}`, now);
+  const siap = advance(
+    parsel,
+    ["sorting", "ready_to_dispatch"],
+    khas ? `Diterima daripada ${gerai}` : `Siap dimasak di ${gerai}`,
+    now,
+  );
   const muat = loadOntoVehicle(
     { ...s, inbound: [siap, ...s.inbound], targets: { ...s.targets, [id]: zon.id } },
     id,
