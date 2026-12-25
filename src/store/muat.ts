@@ -7,6 +7,9 @@ export const useMuat = create<{ siap: boolean; bahagian: number; langkah: string
   langkah: "Memuat bandar",
 }));
 
+/** Semua fail sudah tiba; peranti menyediakan grafik. Sambungan internet bukan lagi punca kelewatan. */
+export const LANGKAH_CAHAYA = "Menyusun cahaya";
+
 /** Jumlah fail bertambah sementara dimuat; bar tidak pernah berundur. */
 export function maju(bahagian: number, langkah?: string): void {
   useMuat.setState((s) => ({ bahagian: Math.max(s.bahagian, Math.min(1, bahagian)), langkah: langkah ?? s.langkah }));

@@ -66,3 +66,24 @@ it("nota sambungan perlahan muncul walaupun kod utama belum tiba", () => {
     vi.useRealTimers();
   }
 });
+
+it("grafik yang tersekat menyebut punca sebenar dan butangnya memilih rupa ringan", async () => {
+  vi.useFakeTimers();
+  try {
+    const { LANGKAH_CAHAYA, maju } = await import("@/store/muat");
+    const { tutupPembuka } = await import("./pembuka");
+    localStorage.setItem("mks.rupa.v2", "baharu");
+    void tutupPembuka();
+    maju(0.88, LANGKAH_CAHAYA);
+    vi.advanceTimersByTime(31_000);
+    expect(nota().hidden).toBe(false);
+    expect(nota().textContent).not.toContain("internet");
+    const butang = nota().querySelector("button") as HTMLButtonElement;
+    expect(butang.textContent).toBe("Guna rupa ringan");
+    butang.removeAttribute("onclick");
+    butang.click();
+    expect(localStorage.getItem("mks.rupa.v2")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -1,8 +1,8 @@
 /** Skrin pembuka dalam index.html: kekal sehingga seluruh bandar siap, jadi tiada lagi muat turun selepas menu dibuka. */
 import { assetUrl } from "@/lib/asset-url";
-import { useMuat } from "@/store/muat";
+import { LANGKAH_CAHAYA, useMuat } from "@/store/muat";
 import { VEHICLE_CATALOG } from "@/vehicles/catalog";
-import { RUPA_BAHARU } from "./3d/rupa";
+import { RUPA_BAHARU, pilihRingan } from "./3d/rupa";
 
 /** Skrin pembuka terpapar sekurang-kurangnya selama ini, supaya ia tidak berkelip apabila semua fail sudah disimpan. */
 const LIHAT_MS = 900;
@@ -35,7 +35,16 @@ function paparKemajuan(): Promise<void> {
             if (!lambat) return;
             // Cubaan memuat yang gagal lebih awal mungkin meninggalkan teks "tidak dapat dimuatkan".
             const nota = lambat.querySelector("p");
-            if (nota) nota.textContent = "Sambungan internet perlahan. Muat turun masih berjalan.";
+            const berat = useMuat.getState().langkah === LANGKAH_CAHAYA;
+            if (nota)
+              nota.textContent = berat
+                ? "Grafik realistik terlalu berat untuk peranti ini."
+                : "Sambungan internet perlahan. Muat turun masih berjalan.";
+            const butang = lambat.querySelector("button");
+            if (berat && butang) {
+              butang.textContent = "Guna rupa ringan";
+              butang.addEventListener("click", pilihRingan, { capture: true });
+            }
             lambat.hidden = false;
           }, TERSEKAT_MS);
       }

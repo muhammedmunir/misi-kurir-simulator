@@ -6,7 +6,7 @@
  * Panel Serah Terima (444 px) lebih tinggi daripada viewport. Setiap butang mesti boleh dicapai
  * dengan klik sebenar; Playwright menatal elemen ke dalam paparan hanya jika bekasnya boleh ditatal.
  */
-import { type Page, expect, test } from "@playwright/test";
+import { type Locator, type Page, expect, test } from "@playwright/test";
 
 type MksState = {
   phase: string;
@@ -56,8 +56,8 @@ async function action(page: Page, label: string) {
 }
 
 /** Butang mesti berada sepenuhnya dalam viewport selepas Playwright menatalnya ke paparan. */
-async function reachable(page: Page, name: string) {
-  const btn = page.getByRole("button", { name, exact: true }).first();
+async function reachable(bekas: Page | Locator, name: string) {
+  const btn = bekas.getByRole("button", { name, exact: true }).first();
   await btn.scrollIntoViewIfNeeded();
   const box = await btn.boundingBox();
   expect(box, `${name}: kotak`).not.toBeNull();
@@ -76,14 +76,6 @@ test("B18: landskap 823×309 — serah terima, penerima tiada dan ringkasan bole
   });
   page.on("pageerror", (e) => errors.push(e.message));
 
-  // Dua parsel ke alamat yang sama diserahkan dalam satu lawatan. Benih tetap memberi dua alamat berbeza.
-  await page.addInitScript(() => {
-    let benih = 7;
-    Math.random = () => {
-      benih = (benih * 16807) % 2147483647;
-      return benih / 2147483647;
-    };
-  });
   await page.goto("/?touch=1");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Landskap");
@@ -91,11 +83,13 @@ test("B18: landskap 823×309 — serah terima, penerima tiada dan ringkasan bole
   await expect(page.locator("canvas[data-engine]")).toBeVisible();
   await expect.poll(() => page.evaluate(() => "__mks" in window)).toBe(true);
 
-  // Gudang: 2 paket
+  // Gudang: 2 paket ke alamat berbeza, kerana parsel ke alamat yang sama diserahkan dalam satu lawatan
   await goTo(page, DESK);
   await action(page, "BUKA GUDANG");
-  for (let i = 0; i < 2; i++) {
-    await (await reachable(page, "Imbas")).click();
+  const baris = page.locator(".wh-row", { has: page.getByRole("button", { name: "Imbas", exact: true }) });
+  const alamat = await baris.locator(".wh-row__dest").evaluateAll((s) => s.map((e) => e.firstChild?.textContent ?? ""));
+  for (const nama of [...new Set(alamat)].slice(0, 2)) {
+    await (await reachable(baris.filter({ hasText: nama }).first(), "Imbas")).click();
     await (await reachable(page, "Muat")).click();
   }
   await (await reachable(page, "Bertolak (2 parsel)")).click();

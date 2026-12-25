@@ -113,22 +113,38 @@ export function tandaLambat(): void {
   }
 }
 
+/** Realistik tidak sesuai pada peranti ini: muat semula seterusnya memakai rupa ringan. */
+export function pilihRingan(): void {
+  tamatCuba();
+  tandaLambat();
+  // Pilihan Realistik akan mengulang masalah yang sama sebelum Tetapan dapat dibuka.
+  simpanPilihanRupa(null);
+}
+
+/** Penyediaan grafik selama ini tanpa siap: pemain yang pergi sudah menyerah, bukan sekadar bertukar aplikasi. */
+const MENYERAH_MS = 20_000;
+let susunSejak: number | null = null;
+export function tandaSusun(sedang: boolean): void {
+  susunSejak = sedang ? performance.now() : null;
+}
+function tinggalkan(): void {
+  if (susunSejak === null || performance.now() - susunSejak < MENYERAH_MS) tamatCuba();
+}
+
 /**
  * Telefon yang kehabisan memori menutup halaman tanpa amaran. Penanda ditulis sebelum dunia realistik dimuat dan
- * dipadam apabila ia stabil atau pemain pergi sendiri; penanda yang tertinggal bermakna halaman itu ditutup paksa.
+ * dipadam apabila ia stabil atau pemain pergi sendiri; penanda yang tertinggal bermakna halaman itu ditutup paksa
+ * atau tersekat lama semasa menyediakan grafik.
  */
 function cubaRealistik(): boolean {
   try {
     if (localStorage.getItem(KUNCI_CUBA)) {
-      tamatCuba();
-      tandaLambat();
-      // Pilihan Realistik akan menutup halaman lagi sebelum Tetapan dapat dibuka.
-      simpanPilihanRupa(null);
+      pilihRingan();
       return false;
     }
     localStorage.setItem(KUNCI_CUBA, "1");
-    const pergi = () => document.visibilityState === "hidden" && tamatCuba();
-    window.addEventListener("pagehide", tamatCuba);
+    const pergi = () => document.visibilityState === "hidden" && tinggalkan();
+    window.addEventListener("pagehide", tinggalkan);
     document.addEventListener("visibilitychange", pergi);
   } catch {
     // Storan disekat: cuba sahaja.
