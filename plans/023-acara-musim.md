@@ -1,4 +1,4 @@
-# Pelan 023: acara bermusim (0.24.0)
+# Pelan 023: acara bermusim (diterbitkan bersama 0.23.0)
 
 Diminta pemilik: "jika ada event seperti krismas akan ada event baru yang menarik". Solo sahaja, satu sistem berasaskan data untuk semua musim.
 

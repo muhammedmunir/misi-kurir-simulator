@@ -6,6 +6,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Ditambah
 
+- Acara Hadiah Krismas, hingga 1 Januari: ambil hadiah di bawah pokok Krismas di Dataran, sebelah gudang, dan hantar kepada sembilan penduduk, tiga sekali jalan. Setiap hadiah yang sampai menyalakan satu tingkat lampu pokok. Selepas semuanya sampai, kurier menyalakan bintangnya dan menerima RM100, corak topi Kepingan salji dan kenangan dalam profil. Butang Acara berada dalam telefon, untuk permainan solo.
 - Kerjaya 50 level. Setiap kenderaan dan kemudahan dibuka pada levelnya, bermula dengan E-Skuter pada Lv.3, motor Lv.5, kereta Lv.10, van Lv.15 dan lori Lv.20, dan setiap naik level memberi wang. Simpanan lama mengekalkan semua yang sudah terbuka.
 - Garis sasaran di bawah wang dan level: apa yang sedang dikejar, dan berapa lagi yang diperlukan.
 - Tiga orang untuk ditemui. Abang Din di dalam gudang memberi nasihat, menetapkan sasaran dan menaik taraf gudang. Kak Lina di halaman menjual kenderaan, dan model seterusnya dipamerkan di sebelahnya bersama papan harga. Raju menunggu di depan bengkelnya.

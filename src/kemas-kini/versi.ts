@@ -10,6 +10,7 @@ export const SEJARAH: readonly Versi[] = [
     versi: "0.23.0",
     tarikh: "2026-12-26",
     isi: [
+      "Acara Hadiah Krismas hingga 1 Januari: hantar sembilan hadiah dan nyalakan pokok Krismas di Dataran, sebelah gudang.",
       "Kerjaya 50 level: kenderaan dan kemudahan dibuka satu demi satu, dan setiap naik level memberi wang. Pemain lama mengekalkan semuanya.",
       "Garis sasaran di bawah wang anda menunjukkan apa yang dikejar dan berapa lagi yang diperlukan.",
       "Jumpa Abang Din di gudang, Kak Lina di halaman dan Raju di bengkel untuk nasihat, kenderaan dan servis.",
