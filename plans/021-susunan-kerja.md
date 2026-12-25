@@ -11,6 +11,9 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 | 0.19.1 | Sandaran harian, pautan sokongan SociaBuzz | Terbit 2026-12-25 (`ced5e11`, Worker `a143a6b4`) |
 | 0.20.0 | Pelan 060 dan pepijat: Batal mengundi pelanggan semula, COD diminta dua kali, wang tidak dibundarkan ke sen | Terbit 2026-12-25 (`df78387`, Worker `533cd78f`) |
 | 0.21.0 | Musim dengan salji Krismas, cerita pelanggan, Lumba Risalah, sejarah kemas kini, perlanggaran kurier | Terbit 2026-12-25 (`403c36d`, Worker `3cfd9fa7`) |
+| 0.22.0 | Tutorial hidup dengan Abang Din, app pesanan makanan, skrin telefon yang tenang, pintu gudang dan rumah | Terbit 2026-12-25 (`32d72ee`, Worker kekal `3cfd9fa7`) |
+| 0.23.0 | Kerjaya 50 level, tiga watak bandar, acara Hadiah Krismas, papan iklan | Terbit 2026-12-26 (`b2d5f81`, Worker `79272bd8`) |
+| 0.24.0 | Acara Tengkujuh, Ramadan, Raya dan Merdeka, butang "Guna rupa ringan", pelanggan bengkel tidak lagi berulang-alik | Terbit 2026-12-26 (`51d967a`, Worker `34cdfffe`) |
 
 ## 2. Pelan lama yang belum siap (`HALA-TUJU.md`)
 
