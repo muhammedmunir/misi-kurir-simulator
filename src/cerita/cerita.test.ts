@@ -3,6 +3,7 @@ import { zoneById } from "@/lib/delivery-system";
 import { kirimanDi, tempatDi, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { mulaMusim } from "@/world/musim";
 import { PREMISES, namaPenerima } from "@/world/premises";
 import { beforeEach, describe, expect, it } from "vitest";
 import { BUKA_BAB, babSeterusnya, kirimanDari, mesejMenunggu, sahCerita } from "./cerita";
@@ -13,6 +14,7 @@ const g = useGameStateStore.getState;
 const d = useDeliveryStore.getState;
 
 beforeEach(() => {
+  mulaMusim("", true);
   useDeliveryStore.getState().reset();
   useTempat.setState({ buka: null, tuju: null, kiriman: null });
   g().createNewGame("Cerita");
@@ -62,6 +64,7 @@ describe("cerita pelanggan", () => {
   });
 
   it("kiriman diambil di pintu penghantar, disimpan, dan tamat di pintu penerima", () => {
+    mulaMusim("?musim=raya", true);
     useGameStateStore.setState((s) => ({
       career: { ...s.career, langganan: { [MINAH]: 8 }, cerita: { [MINAH]: 1 } },
     }));
@@ -84,6 +87,7 @@ describe("cerita pelanggan", () => {
     d().confirmHandover(3_000);
     expect(d().session).toMatchObject({ phase: "idle", cargo: [] });
     expect(d().session.completeMessage).toMatch(/^Kiriman sampai!/);
+    expect(d().session.completeMessage, "duit raya yang dibayar turut disebut").toContain("duit raya RM2.00");
     expect(g().career.cerita).toEqual({ [MINAH]: 2 });
     expect(g().missionNotice?.text).toContain("Hafiz: “Mak Minah memang tak pernah lupa orang.");
   });

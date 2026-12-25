@@ -6,8 +6,11 @@ import { bacaPeranti } from "./components/3d/rupa";
 import { tutupPembuka } from "./components/pembuka";
 import { denganCubaSemula } from "./lib/cuba-semula";
 import { sediakanLuarTalian } from "./lib/luar-talian";
+import { mulaMusim } from "./world/musim";
 import "./index.css";
 
+// `?musim=` hanya untuk semakan: pemain sebenar mengikut tarikh.
+mulaMusim(import.meta.env.DEV || navigator.webdriver ? window.location.search : "", navigator.webdriver);
 window.fetch = denganCubaSemula(window.fetch.bind(window), window.location.href);
 
 const root = document.getElementById("root") as HTMLElement;

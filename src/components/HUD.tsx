@@ -1,5 +1,5 @@
 import { ButangLumba, KadLumba, KiraanLumba, PanelLumba } from "@/cabaran/LumbaRisalah";
-import { useLumba } from "@/cabaran/lumba";
+import { batalLumba, useLumba } from "@/cabaran/lumba";
 import { Promotion } from "@/career/Promotion";
 import { reputationStars } from "@/career/reputation";
 import { ButangMesej, PanelMesej, useMesej } from "@/cerita/Mesej";
@@ -44,7 +44,7 @@ import { ButangIsyarat, NotisIsyarat, PilihIsyarat } from "./IsyaratBilik";
 import { Meter, meterDigital } from "./Meter";
 import { BarisPanggilan, NotisPanggilan } from "./PanggilanPelanggan";
 import { shouldShowTouchControls } from "./TouchJoystick";
-import { CipSyif, NotisSyif, TamatKerja } from "./WaktuKerja";
+import { CipSyif, NotisMusim, NotisSyif, TamatKerja } from "./WaktuKerja";
 import { staminaHint } from "./stamina-hint";
 import "./hud.css";
 
@@ -365,6 +365,7 @@ function SoloHUD() {
   if (!player || currentScene !== Scene.GAME) return null;
 
   const handleMenu = async () => {
+    batalLumba();
     // Tunggu simpanan selesai sebelum keluar ke menu. Jika gagal, permainan
     // masih dalam memori: tetap keluar dan menu utama memaklumkan kegagalan.
     await saveNow(saveBackends.current, Date.now());
@@ -429,6 +430,7 @@ function SoloHUD() {
       <div className="hud-notis">
         {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
         <NotisSyif />
+        <NotisMusim />
         <NotisPanggilan />
         {levelUpNotice && (
           <output className="notis" data-jenis="naik">

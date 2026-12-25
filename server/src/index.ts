@@ -250,6 +250,7 @@ async function laluan(
 
 export default {
   async scheduled(_masa, env) {
+    await storPapan(env).kemasCabaran();
     await storSandaran(env).jalankan();
   },
   async fetch(request, env) {

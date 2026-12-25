@@ -1,7 +1,7 @@
 import { BengkelPanel } from "@/bengkel/BengkelPanel";
 import { kirimanDari } from "@/cerita/cerita";
 import { MASA_MAKANAN_MS } from "@/delivery/express";
-import { WAKTU_PESANAN, kenderaanPesanan, pesananDi, waktuPesanan } from "@/delivery/makanan";
+import { kenderaanPesanan, pesananDi, waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
 import { pendingCargo, zoneById } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
@@ -98,7 +98,7 @@ function PesananMakanan({ tempat }: { tempat: Tempat }) {
   const lapang = useDeliveryStore((s) => s.session.phase === "idle");
   const pesanan = pesananDi(tempat.position, nombor);
   const halangan = !buka
-    ? `Pesanan dibuka ${WAKTU_PESANAN}.`
+    ? `Pesanan dibuka ${waktuPesananTeks()}.`
     : !kenderaanPesanan(jenis)
       ? "Pesanan makanan untuk basikal dan motor sahaja."
       : !lapang

@@ -37,7 +37,9 @@ import type { ParkingCheck } from "@/vehicles/motor-state";
 import { cargoLimitsOf } from "@/vehicles/scooter-economy";
 import { tahapGudang } from "@/warehouse/naik-gudang";
 import { type Deps, dispatch, inboundBatchFor, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
+import { isRaining } from "@/world/daytime";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
+import { tipMusim } from "@/world/musim";
 import { namaPenerima } from "@/world/premises";
 import { TEKS_TUTUP, bolehMuat, kenderaanMalam, menerima, syif } from "@/world/waktu-kerja";
 import { create } from "zustand";
@@ -485,6 +487,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
           completeMessage: `${total.count} parsel diserahkan! ${formatRinggit(total.reward)} · +${total.xp} XP · ${left ? `${left} lagi` : "kembali ke gudang"}`,
         };
       }
+      const asas = session.completeMessage ?? "";
       if (total.count && handover && (handover.mood ?? "home") === "home") {
         const bonus = useGameStateStore.getState().jawabPanggilan(handover.zoneId, session.manifest?.id);
         if (bonus !== null)
@@ -494,16 +497,28 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
           };
         const tip = useGameStateStore.getState().catatKunjungan(handover.zoneId);
         if (tip) session = { ...session, completeMessage: `${session.completeMessage} · tip ${formatRinggit(tip)}` };
+        const { settings, worldMinutes, addMoney, catatPendapatan } = useGameStateStore.getState();
+        const musim = tipMusim(settings.rainMode === "auto" && isRaining("auto", worldMinutes));
+        if (musim) {
+          addMoney(musim.jumlah);
+          catatPendapatan(musim.jumlah);
+          session = {
+            ...session,
+            completeMessage: `${session.completeMessage} · ${musim.nama} ${formatRinggit(musim.jumlah)}`,
+          };
+        }
       }
       // Pesanan makanan tamat di pintu: tiada apa-apa untuk dibawa balik ke gudang.
       if (total.count && packets.some((p) => p.makanan)) {
         // Penerima, bunyi dan getaran bertindak balas terhadap serahan sebelum muatannya dikosongkan.
         set({ session });
+        // Tip dan duit raya yang baru dibayar kekal disebut.
+        const tambahan = (session.completeMessage ?? "").slice(asas.length);
         const khas = packets.find((p) => p.khas)?.khas;
         if (khas) useGameStateStore.getState().tamatBab(khas);
         session = {
           ...acknowledgeSummaryPure(tutupKerja(session, now)),
-          completeMessage: `${khas ? "Kiriman" : "Makanan"} sampai! ${formatRinggit(total.reward)} · +${total.xp} XP`,
+          completeMessage: `${khas ? "Kiriman" : "Makanan"} sampai! ${formatRinggit(total.reward)} · +${total.xp} XP${tambahan}`,
           completeMessageTime: now,
         };
       }

@@ -1,10 +1,12 @@
 // Panel DOM (profil, peta) dan menu utama membekukan kawalan pemain; bingkai R3F membaca bendera ini terus.
-let open = false;
+/** Setiap panel memegang kunci sendiri, supaya menutup satu panel tidak melepaskan kawalan di bawah panel lain. */
+const terbuka = new Set<string>();
 let staged = false;
 let map = false;
 
-export function setProfileOpen(value: boolean): void {
-  open = value;
+export function setProfileOpen(value: boolean, pemilik = "profil"): void {
+  if (value) terbuka.add(pemilik);
+  else terbuka.delete(pemilik);
 }
 
 export function setMapOpen(value: boolean): void {
@@ -21,5 +23,5 @@ export function setStaged(value: boolean): void {
 }
 
 export function isProfileOpen(): boolean {
-  return open || staged || map;
+  return terbuka.size > 0 || staged || map;
 }

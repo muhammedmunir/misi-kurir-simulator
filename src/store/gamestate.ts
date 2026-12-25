@@ -361,7 +361,13 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     }
     set((s) => ({
       career: { ...s.career, cerita: { ...s.career.cerita, [zoneId]: (s.career.cerita?.[zoneId] ?? 0) + 1 } },
-      ...(bab.kiriman && { missionNotice: { text: `${namaPenerima(bab.kiriman.ke)}: “${bab.kiriman.terima}”` } }),
+      ...(bab.kiriman && {
+        missionNotice: {
+          text: [s.missionNotice?.text, `${namaPenerima(bab.kiriman.ke)}: “${bab.kiriman.terima}”`]
+            .filter(Boolean)
+            .join(" · "),
+        },
+      }),
     }));
   },
   recordMissionEvents: (events) =>

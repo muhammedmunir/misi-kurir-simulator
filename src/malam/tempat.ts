@@ -1,5 +1,8 @@
 /** Tempat yang boleh dikunjungi di luar kerja: bilik sewa, bengkel dan gerai. */
 import { zoneById } from "@/lib/delivery-system";
+import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { menerima } from "@/world/waktu-kerja";
 import { create } from "zustand";
 
 type Titik = { x: number; z: number };
@@ -41,8 +44,13 @@ const jarak = (a: Titik, b: Titik) => Math.hypot(a.x - b.x, a.z - b.z);
 export function tempatTerbuka(online: boolean): readonly Tempat[] {
   if (online) return GERAI;
   const { kiriman } = useTempat.getState();
-  // Kiriman didahulukan kerana penghantarnya mungkin tinggal di bengkel atau di flat yang sama.
-  return kiriman ? [kiriman, ...SEMUA] : SEMUA;
+  if (!kiriman) return SEMUA;
+  // Penghantar mungkin tinggal di bengkel atau di flat yang sama: kiriman didahulukan hanya apabila ia boleh diambil,
+  // supaya bilik sewa dan bengkel kekal terbuka pada waktu lain.
+  const boleh =
+    useDeliveryStore.getState().session.phase === "idle" &&
+    menerima(kiriman.zon ?? "", useGameStateStore.getState().worldMinutes);
+  return boleh ? [kiriman, ...SEMUA] : [...SEMUA, kiriman];
 }
 
 export const kirimanDi = (zon: string, nama: string): Tempat => ({ ...diAlamat(zon, "kiriman", nama), zon });

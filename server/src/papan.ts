@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { BARIS_CABARAN, type Larian, type SkorCabaran, type StorCabaran } from "@/bersama/cabaran";
+import { BARIS_CABARAN, type Larian, type SkorCabaran, type StorCabaran, hariCabaran } from "@/bersama/cabaran";
 import {
   BARIS_PAPAN,
   type Catatan,
@@ -74,6 +74,13 @@ export class PapanPendahulu extends DurableObject<unknown> {
     sql.exec("INSERT INTO larian (larian, id, hari, mula) VALUES (?, ?, ?, ?)", larian, id, hari, mula);
   }
 
+  /** Dipanggil oleh cron supaya keputusan tetap dipadam walaupun tiada sesiapa berlumba. */
+  kemasCabaran(): void {
+    const semalam = hariCabaran(Date.now()) - 1;
+    for (const jadual of ["larian", "cabaran"])
+      this.ctx.storage.sql.exec(`DELETE FROM ${jadual} WHERE hari < ?`, semalam);
+  }
+
   ambilLarian(larian: string): Larian | null {
     return (
       this.ctx.storage.sql.exec<Larian>("DELETE FROM larian WHERE larian = ? RETURNING *", larian).toArray()[0] ?? null
@@ -139,17 +146,26 @@ export class PapanPendahulu extends DurableObject<unknown> {
     };
   }
 
-  /** Untuk halaman pemilik: nama yang melanggar terma boleh dibuang. */
+  /** Untuk halaman pemilik: nama yang melanggar terma boleh dibuang, termasuk nama yang hanya muncul dalam Lumba Risalah. */
   senaraiPemilik(): SkorPemilik[] {
-    return this.ctx.storage.sql
+    const { sql } = this.ctx.storage;
+    const skor = sql
       .exec<SkorPemilik>(
-        `SELECT id, nama, wang, serahan,
-           CASE WHEN minggu = ?1 THEN wang_minggu ELSE 0 END AS wangMinggu,
-           CASE WHEN minggu = ?1 THEN serahan_minggu ELSE 0 END AS serahanMinggu
-         FROM skor ORDER BY wang DESC LIMIT 200`,
+        `SELECT id, nama || COALESCE((SELECT ' / ' || c.nama FROM cabaran c
+           WHERE c.id = skor.id AND c.nama <> skor.nama ORDER BY c.hari DESC LIMIT 1), '') AS nama, wang, serahan,
+         CASE WHEN minggu = ?1 THEN wang_minggu ELSE 0 END AS wangMinggu,
+         CASE WHEN minggu = ?1 THEN serahan_minggu ELSE 0 END AS serahanMinggu
+       FROM skor ORDER BY wang DESC LIMIT 200`,
         nomborMinggu(Date.now()),
       )
       .toArray();
+    const lumba = sql
+      .exec<SkorPemilik>(
+        `SELECT id, MAX(nama) AS nama, 0 AS wang, 0 AS serahan, 0 AS wangMinggu, 0 AS serahanMinggu
+       FROM cabaran WHERE id NOT IN (SELECT id FROM skor) GROUP BY id LIMIT 200`,
+      )
+      .toArray();
+    return [...skor, ...lumba];
   }
 
   sandar(): BarisSandaran[] {

@@ -44,11 +44,12 @@ export function getWorldState(): WorldState {
   };
 }
 
-export function restoreWorld(w: WorldState): void {
+/** `kekalTujuan`: permainan yang sama diteruskan, jadi tempat yang dituju dan kiriman yang diterima tidak dilupakan. */
+export function restoreWorld(w: WorldState, kekalTujuan = false): void {
   const s = playerMutable;
   s.miniPickupStarted = Number.NEGATIVE_INFINITY;
   useFuelStation.setState({ station: null });
-  useTempat.setState({ buka: null, tuju: null, kiriman: null });
+  useTempat.setState(kekalTujuan ? { buka: null } : { buka: null, tuju: null, kiriman: null });
   useCharging.setState({ station: null, charging: false, spent: false, ditolak: null });
   s.vehicleMetres = 0;
   s.transition = null;

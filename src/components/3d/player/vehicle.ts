@@ -7,6 +7,7 @@
  * `flushVehicleDistance` (dipanggil daripada stor, bukan di sini).
  */
 import { faktorServis } from "@/bengkel/naik-taraf";
+import { kenderaanAsal } from "@/cabaran/asal";
 import { berhentiSelepasLanggar, liveTrafficRects } from "@/lib/npc-traffic";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -19,8 +20,8 @@ import { MOTOR_PHYS, stepMotor } from "@/vehicles/motor-physics";
 import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
 import { isRaining } from "@/world/daytime";
 import { kuasaHentaman } from "@/world/hentaman";
-import { MOTOR_RADIUS, resolveCircle } from "../world-collision";
-import { COLLIDERS } from "./colliders";
+import { MOTOR_RADIUS, type Rect, resolveCircle } from "../world-collision";
+import { AMBANG_GUDANG, COLLIDERS } from "./colliders";
 import { MOTOR_Y } from "./constants";
 import type { PlayerInput } from "./input";
 import { langgar } from "./langgar";
@@ -88,7 +89,10 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
         speedFactor:
           (model.topSpeed / MOTOR_PHYS.maxSpeed) *
           energySpeedFactor(model, consumeEnergy(model, vehicle.fuel, s.vehicleMetres), vehicle.specs.fuelCapacity),
-        accelFactor: (vehicle.specs.acceleration / SCOOTER_BASE_ACCEL) * faktorServis(vehicle.condition),
+        // Lumba Risalah memakai basikal piawai, tanpa naik taraf atau kerosakan, supaya semua pemain setara.
+        accelFactor: kenderaanAsal()
+          ? model.accel / SCOOTER_BASE_ACCEL
+          : (vehicle.specs.acceleration / SCOOTER_BASE_ACCEL) * faktorServis(vehicle.condition),
         chassis: model?.kind === "van" || model?.kind === "lori" ? model.kind : carLike ? "kereta" : "motor",
       },
   );
@@ -105,7 +109,14 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   for (let i = 0; i < steps; i++) {
     motor.x += (Math.sin(motor.heading) * travel) / steps;
     motor.z += (Math.cos(motor.heading) * travel) / steps;
-    const solved = carLike ? resolveCar(motor, COLLIDERS, carBodyOf) : resolveCircle(motor, MOTOR_RADIUS, COLLIDERS);
+    const selesai = (dari: { x: number; z: number }, kotak: Rect[]) =>
+      carLike
+        ? resolveCar({ ...dari, heading: motor.heading }, kotak, carBodyOf)
+        : resolveCircle(dari, MOTOR_RADIUS, kotak);
+    const dunia = selesai(motor, COLLIDERS);
+    // Ambang diperiksa selepas dinding, kerana menggesel bingkai pintu boleh menolak motor masuk.
+    const ambang = selesai(dunia, AMBANG_GUDANG);
+    const solved = { ...ambang, hit: dunia.hit || ambang.hit };
     if (solved.hit) {
       const tolak = { x: solved.x - motor.x, z: solved.z - motor.z };
       motor.x = solved.x;

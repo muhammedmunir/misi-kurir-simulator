@@ -3,13 +3,16 @@ import { grades, rank } from "@/career/ranks";
 import { playerState } from "@/components/3d/player/world-state";
 import { kenderaanPesanan } from "@/delivery/makanan";
 import { DENDA_LEWAT, DENDA_SEHARI } from "@/delivery/tamat-hari";
+import { useOnlineWorld } from "@/lib/online-world";
 import { isMapOpen, setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
 import { kiraPulang } from "@/malam/pulang";
 import { useTamat } from "@/malam/tamat";
 import { BENGKEL, RUMAH, type Tempat, geraiTerdekat, useTempat } from "@/malam/tempat";
 import { useGameStateStore } from "@/store/gamestate";
+import { useTutorial } from "@/tutorial/simpanan";
 import { modelOf } from "@/vehicles/catalog";
+import { NOTIS_MUSIM, musimKini } from "@/world/musim";
 import { type Syif, TUTUP, type TahapPulang, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -77,6 +80,29 @@ export function NotisSyif({ online }: { online?: boolean }) {
   return mesej ? <output className="notis notis--waktu">{mesej}</output> : null;
 }
 
+let musimDiumum = false;
+/** Solo sahaja, kerana kesan musim tidak dikira dalam bilik online. Diumumkan sekali setiap lawatan, selepas tutorial. */
+export function NotisMusim() {
+  const online = useOnlineWorld((s) => s.active);
+  const musim = online ? null : musimKini();
+  const belajar = useTutorial((s) => s.mula && !s.selesai);
+  const [papar, setPapar] = useState(false);
+  useEffect(() => {
+    if (!musim || musimDiumum || belajar) return;
+    const buka = window.setTimeout(() => {
+      musimDiumum = true;
+      setPapar(true);
+    }, 2500);
+    return () => window.clearTimeout(buka);
+  }, [musim, belajar]);
+  useEffect(() => {
+    if (!papar) return;
+    const tutup = window.setTimeout(() => setPapar(false), 8000);
+    return () => window.clearTimeout(tutup);
+  }, [papar]);
+  return papar && musim ? <output className="notis notis--waktu">{NOTIS_MUSIM[musim]}</output> : null;
+}
+
 /** Solo sahaja. Ringkasan muncul sekali selepas 21:00, sebaik kenderaan berhenti dan tiada panel lain terbuka. */
 export function TamatKerja({ halang }: { halang: boolean }) {
   const ringkasan = useTamat((s) => s.ringkasan);
@@ -132,12 +158,12 @@ function Ringkasan() {
   const utama = useRef<HTMLButtonElement>(null);
   // Dipasang bersama dialog: Escape yang ditekan sebaik ia muncul tidak boleh hilang.
   useLayoutEffect(() => {
-    setProfileOpen(true);
+    setProfileOpen(true, "tamat");
     utama.current?.focus({ preventScroll: true });
     const esc = (e: KeyboardEvent) => e.key === "Escape" && useTamat.setState({ ringkasan: null });
     window.addEventListener("keydown", esc);
     return () => {
-      setProfileOpen(false);
+      setProfileOpen(false, "tamat");
       window.removeEventListener("keydown", esc);
     };
   }, []);

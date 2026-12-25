@@ -13,17 +13,17 @@ export function Rangka({ tajuk, anak, bengkel, onTutup = tutup, children }: Isi)
   useLayoutEffect(() => {
     const sebelum = document.activeElement;
     butang.current?.focus();
-    setProfileOpen(true);
+    setProfileOpen(true, id);
     const esc = (e: KeyboardEvent) => {
       if (e.key === "Escape") onTutup();
     };
     window.addEventListener("keydown", esc);
     return () => {
-      setProfileOpen(false);
+      setProfileOpen(false, id);
       window.removeEventListener("keydown", esc);
       if (sebelum instanceof HTMLElement && sebelum.isConnected) sebelum.focus();
     };
-  }, [onTutup]);
+  }, [onTutup, id]);
   return (
     <section className="wh-panel wh-station wh-tempat" data-bengkel={bengkel} aria-labelledby={id}>
       <header className="wh-panel__head">

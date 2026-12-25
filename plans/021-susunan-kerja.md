@@ -29,8 +29,8 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 1. **Cabaran Harian** (kod siap di `cabaran-022`, dinamakan "Lumba Risalah" kerana "Cabaran harian" sudah dipakai oleh misi): lima peti surat dengan basikal, laluan dijana daripada tarikh Malaysia (`src/bersama/cabaran.ts`, `src/cabaran/`). Pelayan menolak masa yang mustahil atau tidak sepadan dengan jamnya sendiri (`POST /cabaran`). Solo sahaja.
 2. **Kad hasil untuk dikongsi** (siap): gambar hasil sehari kerja melalui menu kongsi telefon. Dijana dalam pelayar; tiada gambar dihantar ke pelayan.
 3. **Getaran telefon** (kod siap; belum dirasa pada telefon sebenar) semasa melanggar, menyerah dan mengambil COD. Boleh dimatikan. Tidak disokong pada iPhone.
-4. **Acara bermusim**: Ramadan, Raya, Merdeka, musim banjir.
-5. **Pelanggan bercerita**: mesej pendek dan kerja khas selepas beberapa kunjungan.
+4. **Acara bermusim** (kod siap, `src/world/musim.ts`, `src/components/3d/HiasanMusim.tsx`): Ramadan, Raya, Merdeka, tengkujuh. Ramadan dan Syawal dikira daripada kalendar Hijrah pelayar (Umm al-Qura tambah sehari untuk 1 Syawal); 2027 dan 2028 sepadan dengan tarikh yang diterbitkan, tetapi anak bulan boleh mengubahnya sehari. `?musim=raya` memaparkan satu musim. Pelayar ujian tidak bermusim.
+5. **Pelanggan bercerita** (siap, `src/cerita/`, ujian pelayar lulus): mesej pendek dan kerja khas selepas beberapa kunjungan.
 
 Digugurkan pemilik: 20 hingga 30 pemain sebilik, dan baling selipar.
 

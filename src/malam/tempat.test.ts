@@ -1,6 +1,6 @@
 import { useGameStateStore } from "@/store/gamestate";
 import { describe, expect, it } from "vitest";
-import { BENGKEL, GERAI, RUMAH, geraiTerdekat, kenderaanDiBengkel, tempatDi } from "./tempat";
+import { BENGKEL, GERAI, RUMAH, geraiTerdekat, kenderaanDiBengkel, kirimanDi, tempatDi, useTempat } from "./tempat";
 
 describe("tempat waktu malam", () => {
   it("setiap tempat dikenali di kaki lima; dalam main bersama hanya gerai dibuka", () => {
@@ -9,6 +9,16 @@ describe("tempat waktu malam", () => {
       expect(tempatDi(t.position, true)).toBe(t.jenis === "gerai" ? t : undefined);
     }
     expect(tempatDi({ x: 0, z: 0 }, false)).toBeUndefined();
+  });
+
+  it("kiriman jiran di flat yang sama tidak menutup pintu bilik sewa pada waktu malam", () => {
+    const kiriman = kirimanDi("zone-delivery-9", "Siti");
+    useTempat.setState({ kiriman });
+    useGameStateStore.setState({ worldMinutes: 10 * 60 });
+    expect(tempatDi(RUMAH.position, false)).toBe(kiriman);
+    useGameStateStore.setState({ worldMinutes: 22 * 60 });
+    expect(tempatDi(RUMAH.position, false)).toBe(RUMAH);
+    useTempat.setState({ kiriman: null });
   });
 
   it("gerai terdekat ikut kedudukan, dan petak tepi jalan dikira di bengkel", () => {

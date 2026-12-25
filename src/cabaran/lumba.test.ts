@@ -1,9 +1,15 @@
 import { GARISAN, KIRAAN_MS, hariCabaran, petiHari } from "@/bersama/cabaran";
-import { playerState } from "@/components/3d/player/world-state";
+import { PETAK_KECIL } from "@/components/3d/player/petak-gudang";
+import { getWorldState, playerState } from "@/components/3d/player/world-state";
 import { isProfileOpen, setProfileOpen } from "@/lib/profile-panel";
-import { useGameStateStore } from "@/store/gamestate";
+import { kirimanDi, useTempat } from "@/malam/tempat";
+import { buildSave } from "@/save/save-schema";
+import { createPlayer, useGameStateStore } from "@/store/gamestate";
 import { STARTER_VEHICLE_ID } from "@/vehicles/catalog";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PanelLumba } from "./LumbaRisalah";
 import {
   batalLumba,
   formatMasa,
@@ -93,6 +99,44 @@ describe("Lumba Risalah", () => {
     expect(isProfileOpen()).toBe(false);
     expect(useGameStateStore.getState().activeVehicleId).toBe("kapcai-110");
     expect(playerState.isOnFoot()).toBe(true);
+  });
+
+  it("panel lain yang ditutup semasa kiraan tidak melepaskan kawalan", async () => {
+    await mulaLumba();
+    setProfileOpen(true);
+    setProfileOpen(false);
+    expect(isProfileOpen()).toBe(true);
+  });
+
+  it("simpanan semasa lumba memegang kenderaan asal di petaknya", async () => {
+    useGameStateStore.setState({ player: createPlayer("Ali") });
+    await mula();
+    const { activeVehicleId, world } = buildSave(1);
+    expect(activeVehicleId).toBe("kapcai-110");
+    expect(world).toMatchObject({ onFoot: true, motor: { x: PETAK_KECIL.x, z: PETAK_KECIL.z } });
+    batalLumba();
+    expect(getWorldState()).toMatchObject(world);
+  });
+
+  it("kiriman yang sudah diterima tidak dilupakan selepas lumba", async () => {
+    const kiriman = kirimanDi("zone-delivery-2", "Mei Ling");
+    useTempat.setState({ kiriman, tuju: kiriman });
+    await mula();
+    batalLumba();
+    expect(useTempat.getState()).toMatchObject({ kiriman, tuju: kiriman });
+    useTempat.setState({ kiriman: null, tuju: null });
+  });
+
+  it("panel yang ditutup sebelum papan menjawab tidak mengunci lumba seterusnya", async () => {
+    useLumba.setState({ fasa: "tamat", buka: true, papan: "menghantar" });
+    const bekas = document.createElement("div");
+    const akar = createRoot(bekas);
+    await act(async () => akar.render(createElement(PanelLumba)));
+    const tutup = [...bekas.querySelectorAll("button")].find((b) => b.textContent === "Tutup");
+    act(() => tutup?.click());
+    expect(useLumba.getState()).toMatchObject({ buka: false, fasa: "tiada", papan: null });
+    act(() => akar.unmount());
+    expect(isProfileOpen()).toBe(false);
   });
 
   it("menulis masa dengan minit, saat dan persepuluh", () => {

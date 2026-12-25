@@ -2,6 +2,7 @@ import { grades, rank } from "@/career/ranks";
 import { bacaPeranti, sebabRingan } from "@/components/3d/rupa";
 import { modPenguji } from "@/dev/full-mode";
 import { APP_VERSION } from "@/feedback/store";
+import { catatVersi, versiDibaca } from "@/kemas-kini/versi";
 import { onlineUrl } from "@/lib/online-client";
 import { formatRinggit } from "@/lib/utils";
 import { saveBackends } from "@/save/backend";
@@ -85,6 +86,11 @@ export function MainMenu() {
 
   const ringkas = memory.player ? { ...memory, player: memory.player } : saved.ringkas;
   const boleh = memory.player !== null || saved.ada;
+  const permainanBaru = () => {
+    // Bagi kurier pertama kali semuanya baharu, jadi tanda kemas kini tidak bermakna.
+    if (!boleh) catatVersi(APP_VERSION);
+    navigate(Scene.LOAD_SAVE);
+  };
 
   return (
     <main className="layar menu">
@@ -115,7 +121,7 @@ export function MainMenu() {
             <Ikon nama="main" saiz={40} />
           </button>
         )}
-        <button type="button" className={boleh ? undefined : "menu__utama"} onClick={() => navigate(Scene.LOAD_SAVE)}>
+        <button type="button" className={boleh ? undefined : "menu__utama"} onClick={permainanBaru}>
           <span className={boleh ? undefined : "menu__tajuk"}>Permainan Baru</span>
           {!boleh && <Ikon nama="main" saiz={40} />}
         </button>
@@ -134,6 +140,10 @@ export function MainMenu() {
         </button>
         <button type="button" onClick={() => navigate(Scene.FEEDBACK)}>
           Maklum balas
+        </button>
+        <button type="button" onClick={() => navigate(Scene.KEMAS_KINI)}>
+          Yang baharu
+          {boleh && versiDibaca() !== APP_VERSION && <span className="menu__versi">{APP_VERSION}</span>}
         </button>
       </nav>
 

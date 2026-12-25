@@ -36,6 +36,7 @@ import { DeliveryZones } from "./3d/DeliveryZones";
 import { Destinations } from "./3d/Destinations";
 import { GudangPekerja } from "./3d/GudangPekerja";
 import { HUD3D } from "./3d/HUD3D";
+import { HiasanMusim } from "./3d/HiasanMusim";
 import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
 import { Pedestrians } from "./3d/Pedestrians";
@@ -183,6 +184,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
 
             {/* Delivery zones */}
             <DeliveryZones />
+            <HiasanMusim />
 
             {/* NPC Traffic */}
             <NPCTraffic />

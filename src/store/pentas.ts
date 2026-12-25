@@ -34,7 +34,7 @@ export const duniaSebenar = (): WorldState => asal ?? getWorldState();
 export function naikPentas(): void {
   if (usePentas.getState().aktif) return;
   asal = useGameStateStore.getState().player ? getWorldState() : null;
-  restoreWorld(TEMPAT_PENTAS);
+  restoreWorld(TEMPAT_PENTAS, true);
   setStaged(true);
   usePentas.setState({ aktif: true });
 }
@@ -43,7 +43,7 @@ export function turunPentas(): void {
   if (!usePentas.getState().aktif) return;
   setStaged(false);
   usePentas.setState({ aktif: false, look: undefined });
-  if (asal) restoreWorld(asal);
+  if (asal) restoreWorld(asal, true);
   asal = null;
 }
 

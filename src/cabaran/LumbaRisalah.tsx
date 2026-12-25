@@ -16,7 +16,8 @@ import {
 } from "./lumba";
 import "./lumba.css";
 
-const tutup = () => useLumba.setState((s) => ({ buka: false, fasa: s.fasa === "tamat" ? "tiada" : s.fasa }));
+const tutup = () =>
+  useLumba.setState((s) => (s.fasa === "tamat" ? { buka: false, fasa: "tiada", papan: null } : { buka: false }));
 
 /** Butang di bar atas selepas bonus diambil, selagi lumba hari ini belum disiapkan. */
 export function ButangLumba({ disabled }: { disabled: boolean }) {
@@ -66,13 +67,12 @@ export function PanelLumba() {
   const [dibaca, setDibaca] = useState<PapanCabaran | null>(null);
   const utama = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
-    setProfileOpen(true);
+    setProfileOpen(true, "lumba");
     utama.current?.focus({ preventScroll: true });
     const esc = (e: KeyboardEvent) => e.key === "Escape" && tutup();
     window.addEventListener("keydown", esc);
     return () => {
-      // Kiraan mula memegang kawalan sendiri selepas panel ini ditutup.
-      if (!["sedia", "kira"].includes(useLumba.getState().fasa)) setProfileOpen(false);
+      setProfileOpen(false, "lumba");
       window.removeEventListener("keydown", esc);
     };
   }, []);

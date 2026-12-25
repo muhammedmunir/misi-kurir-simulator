@@ -14,7 +14,7 @@ export const BILANGAN_PETI = 5;
 /** Kiraan 3, 2, 1 sebelum masa berjalan. */
 export const KIRAAN_MS = 3_000;
 /** Kelewatan rangkaian yang masih diterima antara dua permintaan. */
-const LEWAT_MAKS_MS = 15_000;
+const LEWAT_MAKS_MS = 8_000;
 const LARIAN_MAKS_MS = 30 * 60 * 1000;
 const JEJARI = 5;
 export const BARIS_CABARAN = 50;

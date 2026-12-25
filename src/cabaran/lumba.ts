@@ -10,9 +10,8 @@ import {
   petiHari,
 } from "@/bersama/cabaran";
 /** Lumba Risalah: keadaan larian harian. Basikal dipakai kerana setiap kurier memilikinya, jadi semua pemain setara. */
-import { petakGudang } from "@/components/3d/player/petak-gudang";
 import { flushVehicleDistance } from "@/components/3d/player/vehicle";
-import { restoreWorld } from "@/components/3d/player/world-state";
+import { type WorldState, restoreWorld } from "@/components/3d/player/world-state";
 import { fullMode } from "@/dev/full-mode";
 import { getar } from "@/lib/getar";
 import { onlineEndpoint, onlineUrl } from "@/lib/online-client";
@@ -24,6 +23,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { STARTER_VEHICLE_ID } from "@/vehicles/catalog";
 import { create } from "zustand";
+import { duniaDiPetak, kenderaanAsal, tetapkanAsal } from "./asal";
 
 const KUNCI = "mks-lumba";
 const HAD_RANGKAIAN_MS = 6_000;
@@ -57,8 +57,7 @@ const kosong: Keadaan = {
 };
 export const useLumba = create<Keadaan>(() => kosong);
 
-/** Kenderaan yang dipakai sebelum lumba, dan larian yang didaftarkan pada pelayan. */
-let asal: string | null = null;
+/** Larian yang didaftarkan pada pelayan. */
 let larian: string | null = null;
 
 export function rekodHariIni(hari = hariCabaran(Date.now())): number | null {
@@ -109,19 +108,18 @@ export async function ambilPapanLumba(): Promise<PapanCabaran | null> {
   return hantar({ aksi: "baca", ...id }).then(bacaPapanCabaran, () => null);
 }
 
-function pakai(id: string, motor: { x: number; z: number; heading: number }, onFoot: boolean) {
-  const { x, z } = motor;
+function pakai(id: string, dunia: WorldState) {
   flushVehicleDistance();
   useGameStateStore.setState({ activeVehicleId: id });
-  restoreWorld({ pos: { x: onFoot ? x + 1.4 : x, z }, onFoot, motor });
+  restoreWorld(dunia, true);
 }
 
 export async function mulaLumba(): Promise<void> {
   if (sedangLumba() || halangLumba()) return;
   const hari = hariCabaran(Date.now());
-  asal ??= useGameStateStore.getState().activeVehicleId;
-  pakai(STARTER_VEHICLE_ID, { ...GARISAN, heading: HALA_MULA }, false);
-  setProfileOpen(true);
+  tetapkanAsal(useGameStateStore.getState().activeVehicleId ?? STARTER_VEHICLE_ID);
+  pakai(STARTER_VEHICLE_ID, { pos: GARISAN, onFoot: false, motor: { ...GARISAN, heading: HALA_MULA } });
+  setProfileOpen(true, "kira");
   useLumba.setState({ ...kosong, fasa: "sedia", hari, peti: petiHari(hari) });
   larian = null;
   if (ahliPapan()) {
@@ -137,17 +135,15 @@ export async function mulaLumba(): Promise<void> {
 }
 
 function bersihkan() {
-  const id = asal;
-  asal = null;
-  if (!id) return;
-  const { x, z, heading } = petakGudang(id);
-  pakai(id, { x, z, heading }, true);
+  const id = kenderaanAsal();
+  tetapkanAsal(null);
+  if (id) pakai(id, duniaDiPetak(id));
 }
 
 export function batalLumba(): void {
   if (!sedangLumba()) return;
   larian = null;
-  setProfileOpen(false);
+  setProfileOpen(false, "kira");
   useLumba.setState(kosong);
   bersihkan();
 }
@@ -167,15 +163,15 @@ async function tamatkan(ms: number) {
   if (!kunci) return;
   const badan = { aksi: "tamat", ...onlineIdentity(), nama: namaSamaran(), larian: kunci, ms };
   const papan = bacaPapanCabaran(await hantar(badan).catch(() => null));
-  // Larian baharu mungkin sudah bermula sementara jawapan ditunggu.
-  if (useLumba.getState().fasa === "tamat") useLumba.setState({ papan: papan ?? "luar" });
+  // Panel mungkin sudah ditutup, atau larian baharu sudah bermula, sementara jawapan ditunggu.
+  if (useLumba.getState().papan === "menghantar") useLumba.setState({ papan: papan ?? "luar" });
 }
 
 /** Setiap bingkai: kiraan mula, peti yang dilalui, dan garis tamat. */
 export function langkahLumba(p: { x: number; z: number }, kini: number): void {
   const s = useLumba.getState();
   if (s.fasa === "kira" && kini >= s.mula) {
-    setProfileOpen(false);
+    setProfileOpen(false, "kira");
     useLumba.setState({ fasa: "lumba" });
     return;
   }

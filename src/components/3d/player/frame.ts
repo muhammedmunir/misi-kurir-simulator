@@ -23,6 +23,7 @@ import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
 import { aksi, stepAksiStesen } from "./aksi-stesen";
+import { dalamGudang } from "./colliders";
 import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
 import { dekatKenderaan } from "./dekat-kenderaan";
 import { stepFoot } from "./foot";
@@ -33,6 +34,7 @@ import { playerMutable, stopped } from "./state";
 import { arahMeja, telefon } from "./telefon";
 import { finishMotorTransition, stepTransition, toggleMotor } from "./transition";
 import { stepVehicle } from "./vehicle";
+import { parkActiveAtWarehouse } from "./world-state";
 
 /** Rujukan mesh yang dimiliki komponen React; `null` sebelum mesh dipasang. */
 interface PlayerRefs {
@@ -328,6 +330,9 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
 export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
   const { refs } = ctx;
   const { player: group } = refs;
+  const { activeVehicleId } = useGameStateStore.getState();
+  if (activeVehicleId && !playerMutable.transition && !playerMutable.jatuh && dalamGudang(playerMutable.motor))
+    parkActiveAtWarehouse(activeVehicleId);
   if (!group) return;
   if (!document.hidden) advanceCharging(delta);
   const s = playerMutable;

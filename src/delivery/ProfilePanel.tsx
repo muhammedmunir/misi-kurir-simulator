@@ -1,4 +1,4 @@
-import { formatMasa, rekodHariIni, useLumba } from "@/cabaran/lumba";
+import { formatMasa, rekodHariIni, sedangLumba, useLumba } from "@/cabaran/lumba";
 import { copKad } from "@/career/hadir";
 import { type Langganan, TAHAP_LANGGANAN, tahapBerikut, tahapLangganan } from "@/career/langganan";
 import { type Mission, badges, isMissionComplete, missionLabels } from "@/career/missions";
@@ -114,16 +114,18 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           )}
           <h3>Lumba Risalah</h3>
           <p>{rekod === null ? "Belum dicuba hari ini." : `Masa terbaik anda hari ini: ${formatMasa(rekod)}`}</p>
-          <button
-            type="button"
-            className="wh-btn"
-            onClick={() => {
-              onClose();
-              useLumba.setState({ buka: true });
-            }}
-          >
-            Lihat lumba hari ini
-          </button>
+          {!sedangLumba() && (
+            <button
+              type="button"
+              className="wh-btn"
+              onClick={() => {
+                onClose();
+                useLumba.setState({ buka: true });
+              }}
+            >
+              Lihat lumba hari ini
+            </button>
+          )}
           <h3>Misi mingguan · Minggu {Math.floor(career.day / 7) + 1}</h3>
           <Goals missions={career.weekly ?? []} />
           <h3>Kad kehadiran</h3>

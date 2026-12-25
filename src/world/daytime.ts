@@ -1,4 +1,5 @@
 import type { GameSettings } from "@/types/game";
+import { musimCuaca } from "./musim";
 
 export const START_MINUTES = 8 * 60;
 export const MINUTES_PER_DAY = 24 * 60;
@@ -51,7 +52,8 @@ export function dayPhase(minutes: number): { sun: number; sky: string; horizon: 
 
 export function isRaining(mode: GameSettings["rainMode"], minutes: number): boolean {
   // Hujan petang Auto boleh disambung tepat selepas muat tanpa menyimpan keadaan RNG.
-  return mode === "on" || (mode === "auto" && minutes >= 16 * 60 && minutes < 17 * 60);
+  const [dari, hingga] = musimCuaca() === "tengkujuh" ? [15, 18] : [16, 17];
+  return mode === "on" || (mode === "auto" && minutes >= dari * 60 && minutes < hingga * 60);
 }
 
 export function scooterLightingOn(mode: GameSettings["rainMode"], minutes: number): boolean {
