@@ -3,8 +3,8 @@ import { type Page, expect, test } from "@playwright/test";
 const state = (page: Page) => page.evaluate(() => window.__mks?.state());
 const PENUH = 9;
 
-async function mula(page: Page, isMobile: boolean) {
-  await page.goto(isMobile ? "/?musim=krismas&touch=1" : "/?musim=krismas&touch=0");
+async function mula(page: Page, isMobile: boolean, musim = "krismas") {
+  await page.goto(`/?musim=${musim}&touch=${isMobile ? 1 : 0}`);
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurier Krismas");
   await page.getByRole("button", { name: "Mula Misi" }).click();
@@ -81,3 +81,25 @@ test("bintang dinyalakan di Dataran selepas semua hadiah sampai, dan ganjarannya
   await page.getByRole("button", { name: "Profil kurier" }).click();
   await expect(page.getByRole("region", { name: "Profil Kurier" })).toContainText(/Krismas 20\d\d/);
 });
+
+const MUSIM_LAIN = [
+  { musim: "tengkujuh", tajuk: "Bantuan Banjir", label: "AMBIL KIT", butang: "Ambil kit (3)" },
+  { musim: "ramadan", tajuk: "Bubur Lambuk", label: "AMBIL BUBUR", butang: "Ambil bubur (3)" },
+  { musim: "raya", tajuk: "Kuih Raya", label: "AMBIL KUIH", butang: "Ambil kuih (3)" },
+  { musim: "merdeka", tajuk: "Kibar Bendera", label: "AMBIL BENDERA", butang: "Ambil bendera (3)" },
+];
+for (const { musim, tajuk, label, butang } of MUSIM_LAIN)
+  test(`acara ${musim}: barangnya diambil di Dataran tanpa ralat shader`, async ({ page, isMobile }) => {
+    test.setTimeout(150_000);
+    const ralat: string[] = [];
+    page.on("pageerror", (e) => ralat.push(e.message));
+    page.on("console", (m) => m.type() === "error" && /shader|webgl|program/i.test(m.text()) && ralat.push(m.text()));
+    const { tindakan } = await mula(page, isMobile, musim);
+    await page.evaluate(() => window.__mks?.goToTempat("acara"));
+    await tindakan(label);
+    const panel = page.getByRole("region", { name: tajuk });
+    await panel.getByRole("button", { name: butang }).click();
+    await expect(panel).toBeHidden();
+    expect((await state(page))?.cargo).toHaveLength(3);
+    expect(ralat).toEqual([]);
+  });

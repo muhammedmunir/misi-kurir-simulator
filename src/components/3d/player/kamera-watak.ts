@@ -1,5 +1,5 @@
-import { DATARAN } from "@/acara/acara";
-/** Semasa bercakap dengan Abang Din atau Kak Lina kamera memandang mereka; di Dataran ia memandang pokok acara. */
+import { DATARAN, acaraKini } from "@/acara/acara";
+/** Semasa bercakap dengan Abang Din atau Kak Lina kamera memandang mereka; di Dataran ia memandang binaan acara. */
 import { useTempat } from "@/malam/tempat";
 import { WATAK } from "@/malam/watak";
 import { useGameStateStore } from "@/store/gamestate";
@@ -41,7 +41,7 @@ export function kameraWatak(kamera: PerspectiveCamera, dt: number) {
     // Dari tepi Dataran, di luar petak parkir, supaya seluruh pokok hingga ke bintangnya kelihatan.
     const y = surfaceLift(DATARAN.x, DATARAN.z);
     mata.set(DATARAN.x + 5.4, y + 2, DATARAN.z + 6.6);
-    pusat.set(DATARAN.x, y + 4.9, DATARAN.z);
+    pusat.set(DATARAN.x, y + (acaraKini()?.pandang ?? 4), DATARAN.z);
     fov = FOV_DATARAN;
   }
   if (id) {
