@@ -1,5 +1,6 @@
 import { listenForSound } from "@/audio/sound";
 import { fullMode } from "@/dev/full-mode";
+import { dengarGetaran } from "@/lib/getar";
 import { onlineUrl } from "@/lib/online-client";
 import { kodDaripadaPautan } from "@/lib/pautan-bilik";
 import { kunciMelintang, useTegak } from "@/lib/skrin-melintang";
@@ -78,6 +79,7 @@ function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
 
 export function App() {
   useEffect(listenForSound, []);
+  useEffect(dengarGetaran, []);
   useTetapanPaparan();
   usePramuatRingan();
   const { currentScene, nextScene, confirmScene } = useSceneStore();

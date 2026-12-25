@@ -479,12 +479,15 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         if (tip) session = { ...session, completeMessage: `${session.completeMessage} · tip ${formatRinggit(tip)}` };
       }
       // Pesanan makanan tamat di pintu: tiada apa-apa untuk dibawa balik ke gudang.
-      if (total.count && packets.some((p) => p.makanan))
+      if (total.count && packets.some((p) => p.makanan)) {
+        // Penerima, bunyi dan getaran bertindak balas terhadap serahan sebelum muatannya dikosongkan.
+        set({ session });
         session = {
           ...acknowledgeSummaryPure(tutupKerja(session, now)),
           completeMessage: `Makanan sampai! ${formatRinggit(total.reward)} · +${total.xp} XP`,
           completeMessageTime: now,
         };
+      }
       set({ session: total.count ? withReputationFeedback(session, total.delta) : session });
     },
     reportAbsent: (now) => {

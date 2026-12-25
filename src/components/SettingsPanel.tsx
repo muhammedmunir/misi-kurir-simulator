@@ -9,6 +9,7 @@ import {
   sebabRingan,
   simpanPilihanRupa,
 } from "@/components/3d/rupa";
+import { bolehGetar } from "@/lib/getar";
 import { pasang, perluCaraIphone, sudahDipasang, usePasang } from "@/lib/luar-talian";
 import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
 import { adaIdentiti } from "@/lib/online-identity";
@@ -428,6 +429,14 @@ export function SettingsPanel() {
           value={settings.reducedMotion}
           onChange={(v) => updateSetting("reducedMotion", v)}
         />
+        {bolehGetar() && (
+          <Suis
+            label="Getaran telefon"
+            nota="Semasa melanggar, menyerah parsel dan mengutip COD."
+            value={settings.getaran !== false}
+            onChange={(v) => updateSetting("getaran", v)}
+          />
+        )}
       </Bahagian>
 
       <Bahagian tajuk="Data">

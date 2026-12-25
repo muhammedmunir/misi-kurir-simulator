@@ -7,6 +7,7 @@
 import { worldAudio } from "@/audio/sound";
 import { hadReputasi } from "@/career/reputation";
 import { pecahkan } from "@/delivery/mudah-pecah";
+import { getar } from "@/lib/getar";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
@@ -93,6 +94,7 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   terakhir = kini;
   if (sasaran === "orang") orangTerakhir = kini;
   bunyi(tahap === "jatuh" ? 1 : 0.3, sasaran);
+  getar(tahap === "jatuh" ? "jatuh" : "sentuh");
   const duaRoda = !isCarLike(jenis);
   playerMutable.goyang = { t: 0, kuat: tahap === "jatuh" ? 1 : 0.5, sisi: condong < 0 ? -1 : 1 };
   if (tahap === "jatuh" && duaRoda) mulaJatuh(condong);

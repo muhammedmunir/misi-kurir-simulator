@@ -173,6 +173,8 @@ export interface GameSettings {
   sfxVolume: number;
   ambientVolume: number;
   bloom?: boolean;
+  /** Getaran telefon; tiada nilai bermakna dihidupkan. */
+  getaran?: boolean;
   graphicsPreset: "low" | "medium" | "high";
   shadowQuality: "none" | "low" | "medium" | "high";
   textureQuality: "low" | "medium" | "high";
