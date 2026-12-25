@@ -20,7 +20,8 @@ function bacaJson(nama: string): Gltf {
   return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8"));
 }
 
-const KLIP = "diam toleh jalan santai lari duduk cakap dengar lambai telefon mesej minum ketuk silang jatuh bangun".split(" ");
+const KLIP =
+  "diam toleh jalan santai lari duduk cakap dengar lambai telefon mesej minum ketuk silang jatuh bangun".split(" ");
 const TULANG = "pelvis spine head neck".split(" ");
 const SISI = "shoulder elbow wrist hip knee ankle toe clavicle".split(" ");
 

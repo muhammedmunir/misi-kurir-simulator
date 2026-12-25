@@ -17,7 +17,7 @@ import { useShallow } from "zustand/react/shallow";
 import { Ikon, Logo } from "./Ikon";
 import { KodBar } from "./KodBar";
 import { PanduanGrafik } from "./PanduanGrafik";
-import { Pautan } from "./Pautan";
+import { Pautan, PautanSokongan } from "./Pautan";
 
 type Ringkasan = NonNullable<ReturnType<typeof saveSummary>>;
 
@@ -173,6 +173,7 @@ export function MainMenu() {
         <Pautan ke="privasi">Dasar Privasi</Pautan>
         <Pautan ke="terma">Terma Penggunaan</Pautan>
         <Pautan ke="kredit">Kredit</Pautan>
+        <PautanSokongan />
         <span>© 2026 Misi Kurir Simulator · Versi {APP_VERSION}</span>
       </footer>
     </main>

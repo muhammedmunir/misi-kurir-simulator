@@ -24,7 +24,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Helaian } from "./Helaian";
 import { AmaranRealistik, PanduanGrafik } from "./PanduanGrafik";
-import { Pautan } from "./Pautan";
+import { Pautan, PautanSokongan } from "./Pautan";
 
 function Suis({
   label,
@@ -424,6 +424,7 @@ export function SettingsPanel() {
           <Pautan ke="kredit">Kredit dan lesen penuh</Pautan>
           <Pautan ke="privasi">Dasar Privasi</Pautan>
           <Pautan ke="terma">Terma Penggunaan</Pautan>
+          <PautanSokongan />
         </p>
       </Bahagian>
     </Helaian>

@@ -2,6 +2,17 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.19.0] — belum terbit
+
+### Ditambah
+
+- Pelanggaran mengikut hentaman sebenar: terkena tiang, tembok atau kereta dengan laju menjatuhkan penunggang basikal dan motor. Kurier bangun sendiri dan naik semula. Kereta, van dan lori berhenti mengejut.
+- Pejalan kaki tidak lagi mengelak serta-merta. Orang yang dilanggar jatuh, bangun dan memarahi kurier. Reputasi berkurang dan pampasan kecil dibayar. Tiada kecederaan.
+- Kereta yang dilanggar berhenti sekejap dengan lampu kecemasan dan hon.
+- Parsel mudah pecah: ditanda di meja isihan. Jika kurier jatuh semasa membawanya, bayarannya separuh dan reputasi berkurang.
+- Rupa realistik: cat kenderaan bercalar apabila keadaannya merosot, dan bersih semula selepas dibaiki.
+- Rupa realistik: daun kering, sampah kecil dan poster kini ada di seluruh bandar, dengan bunting di lima belas tempat lagi.
+
 ## [0.18.0] — 2026-12-25
 
 ### Ditambah
