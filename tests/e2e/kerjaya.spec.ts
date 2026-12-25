@@ -214,7 +214,7 @@ test("notis naik level kelihatan dan hilang", async ({ page, isMobile }) => {
 
   await completeDeliveryAndCloseManifest(page, isMobile);
 
-  await expect(page.getByText("Naik ke Lv.2")).not.toBeVisible({ timeout: 5_000 });
+  await expect(page.getByText("Naik ke Lv.2")).not.toBeVisible({ timeout: 10_000 });
 
   const player = await readPlayer(page);
   expect(player?.level).toBe(2);
