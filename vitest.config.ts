@@ -11,7 +11,8 @@ export default defineConfig({
         if (id === "cloudflare:workers") return "\0cloudflare:workers";
       },
       load(id) {
-        if (id === "\0cloudflare:workers") return "export class DurableObject { constructor(ctx) { this.ctx = ctx; } }";
+        if (id === "\0cloudflare:workers")
+          return "export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }";
       },
     },
   ],
@@ -23,7 +24,7 @@ export default defineConfig({
   test: {
     globals: true,
     environment: "jsdom",
-    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/bilik-alarm.test.ts", "tests/stor-pelayan.test.ts"],
+    include: ["src/**/*.test.ts", "src/**/*.test.tsx", "tests/*.test.ts"],
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html"],

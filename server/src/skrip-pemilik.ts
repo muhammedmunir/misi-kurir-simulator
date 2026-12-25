@@ -51,7 +51,7 @@ let lukisSemula;addEventListener("resize",()=>{clearTimeout(lukisSemula);lukisSe
 
 /* Ringkasan */
 function lukisRingkasan(){
-  const {kiraan:k,papan:p,awam:a}=ringkasan,kini=k.sekarang.solo+k.sekarang.bersama;
+  const {kiraan:k,papan:p,awam:a,sandaran:s}=ringkasan,kini=k.sekarang.solo+k.sekarang.bersama;
   $("kini").textContent=angka(kini);
   $("kiniapa").textContent=kini?angka(k.sekarang.solo)+" solo, "+angka(k.sekarang.bersama)+" main bersama":"Tiada pemain dalam lima minit terakhir";
   $("kinibilik").textContent=a.bilik?a.bilik+" bilik awam terbuka dengan "+a.pemain+" pemain":"Tiada bilik awam yang berpenghuni";
@@ -70,7 +70,7 @@ function lukisRingkasan(){
     const jam=(j)=>(j%12||12)+(j<12?" pagi":j<19?" petang":" malam");
     carta($("cartajam"),k.jam.map((n,j)=>({label:String(j).padStart(2,"0"),nilai:[n],petua:jam(j)+"\n"+angka(n,1)+" pemain serentak"})),"Purata pemain serentak mengikut jam. Paling ramai pada "+jam(k.jam.indexOf(Math.max(...k.jam)))+".",false);
   }
-  const fakta=[["Masa bermain seorang, sehari",k.minitPurata===null?"Belum ada":angka(k.minitPurata)+" minit"],["Bermain pada telefon",k.telefon===null?"Belum ada":k.telefon+"%"],["Akaun pada papan pendahulu",angka(p.akaun)],["Akaun aktif minggu ini",angka(p.aktif)],["Penghantaran akaun, minggu ini",angka(p.serahanMinggu)],["Penghantaran akaun, semua",angka(p.serahan)]];
+  const fakta=[["Masa bermain seorang, sehari",k.minitPurata===null?"Belum ada":angka(k.minitPurata)+" minit"],["Bermain pada telefon",k.telefon===null?"Belum ada":k.telefon+"%"],["Akaun pada papan pendahulu",angka(p.akaun)],["Akaun aktif minggu ini",angka(p.aktif)],["Penghantaran akaun, minggu ini",angka(p.serahanMinggu)],["Penghantaran akaun, semua",angka(p.serahan)],["Sandaran data",!s?"Tiada":(s.berjaya?"Berjaya "+tarikh(s.berjaya,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Belum pernah")+(s.ralat?". Cubaan terakhir gagal: "+s.ralat:"")]];
   $("fakta").replaceChildren(...fakta.map(([n,v])=>{const d=buat("div");d.append(buat("dt",n),buat("dd",v));return d}));
 }
 

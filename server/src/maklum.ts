@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { HAD_MAKLUM, type MaklumBalas, type MaklumPemilik, SIMPAN_MAKLUM_MS } from "@/bersama/maklum-kekal";
+import type { BarisSandaran } from "@/bersama/sandaran";
 import { createLimiter } from "@/online/limiter";
 
 /** Banjir ditolak supaya ia tidak menolak keluar maklum balas lama. */
@@ -68,6 +69,25 @@ export class Maklum extends DurableObject<unknown> {
       )
       .toArray()
       .map(({ isi, selesai }) => ({ ...(JSON.parse(isi) as MaklumBalas), selesai: selesai !== null }));
+  }
+
+  sandar(): BarisSandaran[] {
+    return this.ctx.storage.sql
+      .exec<BarisSandaran>(
+        "SELECT maklum.id, masa, isi, selesai.id IS NOT NULL AS selesai FROM maklum LEFT JOIN selesai ON selesai.id = maklum.id",
+      )
+      .toArray();
+  }
+
+  async pulih(baris: BarisSandaran[]): Promise<void> {
+    const { sql } = this.ctx.storage;
+    for (const b of baris) {
+      sql.exec("INSERT OR IGNORE INTO maklum (id, masa, isi) VALUES (?, ?, ?)", b.id, b.masa, b.isi);
+      if (b.selesai) sql.exec("INSERT OR IGNORE INTO selesai (id) VALUES (?)", b.id);
+    }
+    this.jumlah = undefined;
+    // Entri yang tamat tempoh selepas sandaran dibuat dibuang semula di sini.
+    await this.kemasTempoh();
   }
 
   tandakan(id: string, selesai: boolean): void {

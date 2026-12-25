@@ -11,6 +11,7 @@ import {
   nomborMinggu,
   tamatMinggu,
 } from "@/bersama/papan";
+import type { BarisSandaran } from "@/bersama/sandaran";
 
 /** Satu objek yang menyimpan jumlah serahan setiap pemain online. */
 export class PapanPendahulu extends DurableObject<unknown> {
@@ -102,6 +103,23 @@ export class PapanPendahulu extends DurableObject<unknown> {
         nomborMinggu(Date.now()),
       )
       .toArray();
+  }
+
+  sandar(): BarisSandaran[] {
+    return this.ctx.storage.sql.exec<BarisSandaran>("SELECT * FROM skor").toArray();
+  }
+
+  /** Baris yang sudah wujud lebih baharu daripada sandaran, jadi ia dikekalkan. */
+  pulih(baris: BarisSandaran[]): void {
+    const lajur = [
+      ...["id", "nama", "wang", "serahan", "minggu", "wang_minggu", "serahan_minggu"],
+      ...["wang_solo", "serahan_solo", "wang_minggu_solo", "serahan_minggu_solo"],
+    ];
+    for (const b of baris)
+      this.ctx.storage.sql.exec(
+        `INSERT OR IGNORE INTO skor (${lajur.join(", ")}) VALUES (${lajur.map(() => "?").join(", ")})`,
+        ...lajur.map((l) => b[l] ?? 0),
+      );
   }
 
   ringkas(): RingkasanPapan {

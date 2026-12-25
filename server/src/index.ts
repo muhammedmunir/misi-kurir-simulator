@@ -3,7 +3,8 @@ import { akaunDaripadaToken, kunciGoogle } from "@/bersama/google";
 import { bacaDenyut } from "@/bersama/kiraan";
 import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { bacaMintaPapan } from "@/bersama/papan";
-import type { PadamPemain } from "@/bersama/pemain-kekal";
+import type { PadamPemain, RekodPemain } from "@/bersama/pemain-kekal";
+import type { IsiSandaran } from "@/bersama/sandaran";
 import { padamkan, pulihkan, selaraskanSolo } from "@/bersama/urus-kekal";
 import { createLimiter, kunciIp } from "@/online/limiter";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
@@ -12,7 +13,8 @@ import { halamanPemilik } from "./halaman-pemilik";
 import { type Kiraan, storKiraan } from "./kiraan";
 import { type Maklum, storMaklum } from "./maklum";
 import { type PapanPendahulu, storPapan } from "./papan";
-import { type Pemain, padamPemain, storGoogle, storPemain } from "./pemain";
+import { type Pemain, padamPemain, pulihPemain, storGoogle, storPemain } from "./pemain";
+import { type Sandaran, storSandaran } from "./sandaran";
 import { type Senarai, senaraiAwam } from "./senarai";
 
 export { Bilik } from "./bilik";
@@ -20,6 +22,7 @@ export { Kiraan } from "./kiraan";
 export { Maklum } from "./maklum";
 export { PapanPendahulu } from "./papan";
 export { Pemain } from "./pemain";
+export { Sandaran } from "./sandaran";
 export { Senarai } from "./senarai";
 
 type Env = {
@@ -29,6 +32,7 @@ type Env = {
   MAKLUM: DurableObjectNamespace<Maklum>;
   PAPAN: DurableObjectNamespace<PapanPendahulu>;
   KIRAAN: DurableObjectNamespace<Kiraan>;
+  SANDARAN: DurableObjectNamespace<Sandaran>;
   /** Rahsia Worker yang ditetapkan oleh pemilik; tanpanya maklum balas diterima tetapi tidak boleh dibaca. */
   KUNCI_PEMILIK?: string;
   /** ID klien OAuth yang didaftarkan oleh pemilik; tanpanya log masuk Google ditutup. */
@@ -75,12 +79,22 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
     return new Response(null, { status: 401, headers });
   }
   if (request.method === "GET" && pathname === "/pemilik/ringkasan") {
-    const [kiraan, papan, awam] = await Promise.all([
+    const [kiraan, papan, awam, sandaran] = await Promise.all([
       storKiraan(env).ringkas(),
       storPapan(env).ringkas(),
       senaraiAwam(env).ringkas(),
+      storSandaran(env).status(),
     ]);
-    return Response.json({ kiraan, papan, awam }, { headers });
+    return Response.json({ kiraan, papan, awam, sandaran }, { headers });
+  }
+  if (request.method === "POST" && pathname === "/pemilik/pulih") {
+    const isi = (await request.json()) as IsiSandaran;
+    let pemain = 0;
+    for (const p of isi.pemain) if (await pulihPemain(env.PEMAIN, p.id, JSON.parse(p.rekod) as RekodPemain)) pemain++;
+    if (isi.skor.length) await storPapan(env).pulih(isi.skor);
+    if (isi.maklum.length) await storMaklum(env).pulih(isi.maklum);
+    if (isi.hari.length) await storKiraan(env).pulih(isi.hari);
+    return Response.json({ pemain }, { headers });
   }
   if (request.method === "GET" && pathname === "/pemilik/maklum-balas")
     return Response.json(await storMaklum(env).senarai(), { headers });
@@ -224,6 +238,9 @@ async function laluan(
 }
 
 export default {
+  async scheduled(_masa, env) {
+    await storSandaran(env).jalankan();
+  },
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (request.method === "GET" && pathname === "/sihat") return Response.json({ ok: true });

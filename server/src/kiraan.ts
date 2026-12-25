@@ -12,6 +12,7 @@ import {
   nomborPetak,
   ringkasKiraan,
 } from "@/bersama/kiraan";
+import type { BarisSandaran } from "@/bersama/sandaran";
 
 /** Satu objek yang menyimpan jumlah pemain setiap hari. Tiada nombor pemain, nama atau alamat IP. */
 export class Kiraan extends DurableObject<unknown> {
@@ -48,6 +49,18 @@ export class Kiraan extends DurableObject<unknown> {
       Number(d.telefon),
     );
     sql.exec("DELETE FROM petak WHERE petak < ?", nomborPetak(now) - (HARI_PETAK * HARI_MS) / SELANG_DENYUT_MS);
+  }
+
+  sandar(): BarisSandaran[] {
+    return this.ctx.storage.sql.exec<BarisSandaran>("SELECT * FROM hari").toArray();
+  }
+
+  pulih(baris: BarisSandaran[]): void {
+    for (const b of baris)
+      this.ctx.storage.sql.exec(
+        "INSERT OR IGNORE INTO hari (hari, pemain, minggu, bulan, baharu, telefon) VALUES (?, ?, ?, ?, ?, ?)",
+        ...["hari", "pemain", "minggu", "bulan", "baharu", "telefon"].map((l) => b[l] ?? 0),
+      );
   }
 
   ringkas(): RingkasanKiraan {

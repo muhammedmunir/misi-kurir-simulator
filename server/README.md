@@ -55,6 +55,15 @@ Ujian tempatan: `npm run test:online-kekal` (pelayan tiruan dengan `BILIK_KEKAL=
 - `POST /papan` memberi papan pendahulu merentas bilik (minggu ini dan sepanjang masa) daripada Durable Object `PapanPendahulu`. Hanya serahan yang dibayar oleh pelayan dikira. Papan mingguan bermula semula pada Isnin 00:00 waktu Malaysia. Pemilik boleh membuang nama melalui `/pemilik`.
 - Janji kepada pemain ditulis dalam `public/privasi.html`. Kemas kini halaman itu sebelum menukar data yang disimpan, tempohnya, atau `observability` dalam `wrangler.jsonc`.
 
+## Sandaran harian
+
+- Objek `Pemain` tidak boleh disenaraikan, jadi setiap satu menghantar salinan rekodnya ke Durable Object `Sandaran` (migrasi `v5`) paling kerap sejam sekali. Pemain lama diambil melalui papan pendahulu.
+- Cron berjalan setiap jam pada minit ke-17, tetapi hanya menghantar jika 23 jam sudah berlalu sejak sandaran terakhir yang berjaya. Kegagalan dicuba semula sejam kemudian dan sebabnya dipaparkan di `/pemilik`.
+- Salinan dikunci dengan kunci awam RSA dan AES-GCM (`src/bersama/sandaran.ts`). Worker tidak boleh membukanya. Rahsia `TETAPAN_SANDARAN` memegang alamat, kod tulis dan kunci awam; tanpanya tiada apa-apa dihantar.
+- `server/sandaran.sql` mencipta jadual dan fungsi dalam ruang MaxGen DB pemilik. Jadual itu tidak boleh dibaca atau ditulis terus oleh sesiapa dengan kunci terbit; hanya fungsi yang menyemak kod.
+- Pemilik mencipta kunci dengan `node scripts/kunci-sandaran.ts <alamat-supabase> <kunci-terbit> <ruang>`. Fail kunci disimpan dalam folder rumahnya, bukan dalam repo.
+- Semak sandaran dengan `node scripts/pulih-sandaran.ts`. Pulihkan dengan `--hantar <alamat Worker>`; rekod yang masih ada pada Worker tidak ditindih.
+
 ## Deploy oleh pemilik
 
 1. Pastikan `ALLOWED_ORIGINS` dalam `server/wrangler.jsonc` sepadan dengan origin laman Pages (tanpa sublaluan).
