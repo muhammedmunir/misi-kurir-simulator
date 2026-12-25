@@ -69,14 +69,13 @@ function Ringan({ id }: { id: IdWatak }) {
   );
 }
 
-/** Abang Din, Kak Lina dan Raju; solo sahaja. */
+/** Abang Din, Kak Lina dan Raju; solo sahaja. Set watak percubaan (`?watak=`) tidak mempunyai model mereka. */
 export function WatakTetap() {
-  const realistik = useCharacterSet((s) => s.id === "realistik");
+  const lalai = useCharacterSet((s) => s.id === "realistik");
+  if (!lalai) return null;
   return (
     <Suspense fallback={null}>
-      {SEMUA.map((id) =>
-        RUPA_BAHARU && realistik ? <WatakTetapBaharu key={id} id={id} /> : <Ringan key={id} id={id} />,
-      )}
+      {SEMUA.map((id) => (RUPA_BAHARU ? <WatakTetapBaharu key={id} id={id} /> : <Ringan key={id} id={id} />))}
     </Suspense>
   );
 }
