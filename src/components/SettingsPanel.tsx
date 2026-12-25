@@ -9,6 +9,7 @@ import {
   sebabRingan,
   simpanPilihanRupa,
 } from "@/components/3d/rupa";
+import { pasang, perluCaraIphone, sudahDipasang, usePasang } from "@/lib/luar-talian";
 import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
 import { adaIdentiti } from "@/lib/online-identity";
 import { saveBackends } from "@/save/backend";
@@ -313,6 +314,30 @@ function UlangTutorial() {
   );
 }
 
+/** Hanya muncul apabila pelayar ini boleh memasang permainan. */
+function PasangPermainan() {
+  const boleh = usePasang((s) => s.peristiwa !== null);
+  const iphone = perluCaraIphone(navigator.userAgent, navigator.maxTouchPoints, sudahDipasang());
+  if (!boleh && !iphone) return null;
+  return (
+    <div className="tetap">
+      <span>
+        Pasang permainan
+        <small>
+          {boleh
+            ? "Buka terus dari skrin utama. Permainan solo boleh dimainkan tanpa internet."
+            : 'Dalam Safari, tekan Kongsi, kemudian "Add to Home Screen". Permainan solo boleh dimainkan tanpa internet.'}
+        </small>
+      </span>
+      {boleh && (
+        <button type="button" className="wh-btn" onClick={() => void pasang()}>
+          Pasang
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function SettingsPanel() {
   const navigate = useSceneStore((s) => s.navigate);
   const settings = useGameStateStore((s) => s.settings);
@@ -381,6 +406,7 @@ export function SettingsPanel() {
 
       <Bahagian tajuk="Bantuan">
         <UlangTutorial />
+        <PasangPermainan />
       </Bahagian>
 
       <Bahagian tajuk="Kebolehcapaian">

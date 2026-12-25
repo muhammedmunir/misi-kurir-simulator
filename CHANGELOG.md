@@ -4,6 +4,11 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ## [Unreleased]
 
+### Ditambah
+
+- Permainan solo boleh dibuka tanpa internet selepas lawatan pertama yang lengkap. Versi baharu tetap diterima sebaik ada sambungan.
+- Tetapan menawarkan "Pasang permainan" pada pelayar yang menyokongnya, dan menunjukkan caranya pada iPhone.
+
 ### Diubah
 
 - Harga kenderaan diturunkan supaya setiap jenis kenderaan boleh dicapai dalam beberapa jam bermain: kereta dari RM2,800, van RM6,500 dan lori RM18,000. Bayaran serahan tidak berubah. Harga naik taraf dan servis turut berkurang kerana ia mengikut harga kenderaan.
