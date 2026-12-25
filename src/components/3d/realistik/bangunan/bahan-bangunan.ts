@@ -99,13 +99,9 @@ const BUCU_ATAS = `${PEMALAR}
   varying vec3 vTempat; varying vec3 vArah;`;
 
 const WARNA = `
-  // Bangunan di antara kamera dan pemain: tiga perempat piksel dibuang supaya pemain kelihatan.
-  // Hanya dalam bahan pudar: discard mematikan ujian kedalaman awal bagi seluruh lukisan.
+  // Bangunan di antara kamera dan pemain menjadi kaca nipis. Corak piksel kelihatan seperti jaring pada telefon.
   #ifdef PUDAR
-  if (vPudar > 0.5) {
-    ivec2 q = ivec2(gl_FragCoord.xy) & 3;
-    if ((q.x + q.y * 2) % 4 != 0) discard;
-  }
+  if (vPudar > 0.5) diffuseColor.a = 0.16;
   #endif
   int kod = int(vCat.a + 0.5); lapis = kod & 15; int topeng = (kod >> 4) & 3; dalamB = (kod & 64) != 0 ? 1.0 : 0.0;
   vec3 asas = pow(vCat.rgb / 255.0, vec3(2.2));
@@ -215,7 +211,8 @@ function buatBahan() {
   };
   const bahan = suntik(new THREE.MeshStandardMaterial({ envMapIntensity: 1 }), suntikan);
   const pudar = suntik(
-    new THREE.MeshStandardMaterial({ envMapIntensity: 1, defines: { STANDARD: "", PUDAR: "" } }),
+    // Kedalaman tetap ditulis: instans lain dalam mesh yang sama masih legap.
+    new THREE.MeshStandardMaterial({ envMapIntensity: 1, transparent: true, defines: { STANDARD: "", PUDAR: "" } }),
     suntikan,
   );
   return {

@@ -257,9 +257,10 @@ export function facade(model: string): MergedModel {
       box(side * (wall + 0.08), eaves * 0.5, back + 0.18, 0.112, eaves, 0.112, iron);
       box(side * wall * 0.67, 0.34, front - 0.098, wall * 0.615, 0.68, 0.17, plaster, 1);
       box(side * wall * 0.67, 1.03, front - 0.098, wall * 0.615, 0.084, 0.17, iron);
+      // Pintu pagar gelongsor sentiasa terbuka di belakang tembok, supaya penghuni boleh keluar masuk.
       for (let i = 0; i < 7; i++)
-        box(side * wall * (0.042 + i * 0.047), 0.66, front - 0.102, wall * 0.028, 1.06, 0.07, timber);
-      for (const y of [0.28, 0.98]) box(side * wall * 0.18, y, front - 0.16, wall * 0.36, 0.084, 0.064, iron);
+        box(side * wall * (0.392 + i * 0.047), 0.7, front - 0.232, wall * 0.028, 1.06, 0.07, timber);
+      for (const y of [0.32, 1.02]) box(side * wall * 0.53, y, front - 0.29, wall * 0.36, 0.084, 0.064, iron);
       box(side * wall * 0.35, 0.67, front - 0.135, 0.22, 1.34, 0.25, white);
     }
     box(0, 1.16, face, 1.36, 2.32, 0.16, iron);

@@ -39,6 +39,13 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
    - Jika masih ada parsel, app menyebut apa yang perlu disiapkan dahulu. Pergi terus ke gerai masih boleh.
    - Selesai apabila pemain baharu boleh memulakan kerja malam tanpa mengetahui lokasi gerai terlebih dahulu.
 
+7. **Tutorial hidup** (sedang dibina untuk 0.22.0, arahan pemilik 25 Disember 2026): Abang Din memimpin kurier baharu dalam dunia; tiada kad arahan. App pesanan makanan (6) menyusul selepasnya.
+8. **Sokongan yang kelihatan** (idea pemilik 25 Disember 2026; mula hanya selepas semua yang di atas siap):
+   - Ajakan menyokong pada saat gembira (ringkasan hari yang baik, naik pangkat), boleh ditutup dan jarang berulang.
+   - Penyokong mendapat hiasan sahaja: lencana nama atau topi. Tiada kelebihan dalam papan kedudukan.
+   - Papan iklan tepi jalan dan papan nama kedai penaja sebagai sebahagian dunia.
+   - Iklan ganjaran pilihan sendiri hanya apabila pemain sudah ramai. Tiada banner dan tiada pop-up.
+
 Digugurkan pemilik: 20 hingga 30 pemain sebilik, dan baling selipar.
 
 ## Ukuran 060 (2026-12-25)
