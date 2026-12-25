@@ -55,7 +55,7 @@ test("kemajuan dibuka di peranti kedua dengan akaun Google yang sama", async ({ 
   await beli(telefon.page, "Siti");
   await masuk(telefon.page);
   const tanya = telefon.page.getByRole("alertdialog", { name: "Guna kemajuan akaun Google?" });
-  await expect(tanya).toContainText("RM50.00, tahap 1, 2 kenderaan");
+  await expect(tanya).toContainText("RM50.00, tahap 3, 2 kenderaan");
   expect(await telefon.page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await tanya.getByRole("button", { name: "Kekalkan kemajuan peranti ini" }).click();
   await expect(tanya).toBeHidden();

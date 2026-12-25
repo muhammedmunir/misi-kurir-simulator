@@ -4,7 +4,8 @@ import { useOnlineWorld } from "@/lib/online-world";
 import { useTempat } from "@/malam/tempat";
 import { type IdWatak, WATAK, watakBertugas } from "@/malam/watak";
 import { useDeliveryStore } from "@/store/delivery";
-import type { Camera, Object3D } from "three";
+import { Box3, type Camera, type Object3D, Vector3 } from "three";
+import { belakangGudang } from "./belakang-gudang";
 import { playerMutable } from "./player/state";
 import { surfaceLift } from "./surface-lift";
 import { angleDelta } from "./world-collision";
@@ -13,6 +14,11 @@ const LUKIS = 60;
 const TOLEH = 7;
 const SAPA = { dekat: 5, lupa: 14, lama: 2.2 };
 const PANEL = { din: "din", penjual: "penjual", raju: "bengkel" } as const;
+
+const { penjual } = WATAK;
+const KOTAK_PENJUAL = new Box3().setFromCenterAndSize(new Vector3(penjual.x, 1, penjual.z), new Vector3(1.2, 2, 1.2));
+const terlindung = (id: IdWatak, kamera: Camera) =>
+  id !== "raju" && belakangGudang(kamera, id === "penjual" ? KOTAK_PENJUAL : undefined);
 
 export interface KeadaanWatak {
   dekat: boolean;
@@ -41,7 +47,7 @@ function ada(id: IdWatak, dt: number): boolean {
 export function kemasWatak(id: IdWatak, k: KeadaanWatak, g: Object3D, kamera: Camera, dt: number): boolean {
   const { x, z, arah } = WATAK[id];
   const jauh = Math.hypot(kamera.position.x - x, kamera.position.z - z);
-  g.visible = ada(id, dt) && jauh < LUKIS;
+  g.visible = ada(id, dt) && jauh < LUKIS && !terlindung(id, kamera);
   if (!g.visible) return false;
   const p = playerMutable.onFoot ? playerMutable.pos : playerMutable.motor;
   const d = Math.hypot(p.x - x, p.z - z);

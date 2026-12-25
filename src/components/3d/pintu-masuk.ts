@@ -9,6 +9,7 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
 } from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 /**
  * Pintu bangunan dilukis tertutup sebagai sebahagian daripada dinding. Apabila penerima lalu, daun pintu dan
@@ -77,14 +78,13 @@ function papan(
   warna: string,
   x = 0,
   bentuk: BufferGeometry = new BoxGeometry(w, h, 0.045),
-): Mesh {
+): BufferGeometry {
   // Asal di bawah, supaya bidai naik dari lantai.
   const g = bentuk.translate(x, h / 2, 0);
   const c = new Color(warna);
   const n = g.attributes.position.count;
   g.setAttribute("color", new Float32BufferAttribute(Array.from({ length: n }, () => [c.r, c.g, c.b]).flat(), 3));
-  bahan ??= new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
-  return new Mesh(g, bahan);
+  return g;
 }
 
 export interface PintuBergerak {
@@ -95,12 +95,13 @@ export interface PintuBergerak {
 }
 
 export function buatPintu(d: Daun): PintuBergerak {
+  bahan ??= new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   const akar = new Group();
   akar.name = "pintu-masuk";
   akar.position.set(d.x, d.y, d.z);
   akar.visible = false;
   // Satu muka: dari dalam bangunan yang dilut untuk kamera, ruang gelap ini tidak boleh menutup skrin.
-  const gelap = papan(d.lebar, d.tinggi, "#07080a", 0, new PlaneGeometry(d.lebar, d.tinggi));
+  const gelap = new Mesh(papan(d.lebar, d.tinggi, "#07080a", 0, new PlaneGeometry(d.lebar, d.tinggi)), bahan);
   gelap.position.z = -0.02;
   akar.add(gelap);
   const daun: { engsel: Group; sisi: number }[] = [];
@@ -109,10 +110,12 @@ export function buatPintu(d: Daun): PintuBergerak {
   for (const s of sisi) {
     const engsel = new Group();
     engsel.position.set((s * d.lebar) / 2, 0, 0.03);
-    engsel.add(papan(w - 0.02, d.tinggi, d.warna, (-s * w) / 2));
-    const tombol = papan(0.05, 0.2, "#d8d2bd", -s * (w - 0.1));
-    tombol.position.set(0, 0.9, 0.035);
-    engsel.add(tombol);
+    const bahagian = [
+      papan(w - 0.02, d.tinggi, d.warna, (-s * w) / 2),
+      papan(0.05, 0.2, "#d8d2bd", -s * (w - 0.1)).translate(0, 0.9, 0.035),
+    ];
+    engsel.add(new Mesh(mergeGeometries(bahagian), bahan));
+    for (const g of bahagian) g.dispose();
     akar.add(engsel);
     daun.push({ engsel, sisi: s });
   }

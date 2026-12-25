@@ -20,6 +20,8 @@ const hello = (n: number, secret = `${n}`.repeat(32)) => ({
 
 /** Ditetapkan oleh konfigurasi Playwright yang memulakan pelayan. */
 const pelayan = () => process.env.MKS_KEKAL_URL ?? "";
+/** Pelayan tiruan memberi XP kepada rekod baharu; Worker sebenar bermula dengan 0. */
+const xpMula = () => Number(process.env.BILIK_XP_UJIAN ?? 0);
 
 async function bilik(request: APIRequestContext, laluan = "/bilik"): Promise<string> {
   const res = await request.post(`${pelayan()}${laluan}`, { headers: { Origin: ORIGIN } });
@@ -51,7 +53,7 @@ async function sambung(code: string, mesej: object) {
 test("rekod pemain kekal merentas bilik dan boleh dipulihkan dengan kod", async ({ request }) => {
   const a = await sambung(await bilik(request), hello(1));
   const profil = await a.terima("profil");
-  expect(profil).toMatchObject({ xp: 0, vehicles: ["basikal"], look: "perempuan-hijau" });
+  expect(profil).toMatchObject({ xp: xpMula(), vehicles: ["basikal"], look: "perempuan-hijau" });
   a.hantar({ t: "kekal", a: "beli", id: "lori-kargo" });
   expect((await a.terima("tolak")).e).toBe("tahap");
   a.hantar({ t: "kekal", a: "kod" });

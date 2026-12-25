@@ -23,10 +23,14 @@ export function kepingan(jumlah: number): number[] {
   return hasil;
 }
 
+/** Satu bahan, satu draw call setiap keping: tepi mengambil warna sudut gambar. */
 const geometri = new BoxGeometry(0.155, 0.0012, 0.069);
-const bahan = new Map<number, MeshStandardMaterial[]>();
+geometri.clearGroups();
+const uv = geometri.attributes.uv;
+for (let i = 0; i < uv.count; i++) if (i < 8 || i > 15) uv.setXY(i, 0.005, 0.01);
+const bahan = new Map<number, MeshStandardMaterial>();
 
-function lukis(nilai: number): MeshStandardMaterial[] {
+function lukis(nilai: number): MeshStandardMaterial {
   const ada = bahan.get(nilai);
   if (ada) return ada;
   const [muda, tua] = WARNA[nilai];
@@ -60,9 +64,7 @@ function lukis(nilai: number): MeshStandardMaterial[] {
   const peta = new CanvasTexture(kanvas);
   peta.colorSpace = SRGBColorSpace;
   peta.anisotropy = 8;
-  const tepi = new MeshStandardMaterial({ color: muda, roughness: 0.85 });
-  const muka = new MeshStandardMaterial({ map: peta, roughness: 0.85 });
-  const hasil = [tepi, tepi, muka, muka, tepi, tepi];
+  const hasil = new MeshStandardMaterial({ map: peta, roughness: 0.85 });
   bahan.set(nilai, hasil);
   return hasil;
 }

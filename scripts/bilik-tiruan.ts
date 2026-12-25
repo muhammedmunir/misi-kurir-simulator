@@ -20,6 +20,8 @@ import { halamanPemilik } from "../server/src/halaman-pemilik";
 const KEKAL = process.env.BILIK_KEKAL === "1";
 /** Wang tambahan bagi rekod baharu, supaya ujian boleh membeli kenderaan. */
 const WANG_UJIAN = Number(process.env.BILIK_WANG_UJIAN ?? 0);
+/** XP rekod baharu: E-Skuter hanya dijual kepada kurier Lv.3. */
+const XP_UJIAN = Number(process.env.BILIK_XP_UJIAN ?? 0);
 /** Anjakan jam supaya hari bermula 08:00 apabila ujian bermula. */
 const ANJAK = Number(process.env.JAM_ANJAK ?? 0);
 const kini = () => Date.now() + ANJAK;
@@ -38,7 +40,7 @@ const stor: StorPemain | undefined = KEKAL
         const baharu = !r.profil();
         const profil = r.buka(hash, look);
         if (!baharu || !WANG_UJIAN) return profil;
-        r.kredit({ resit: "ujian", money: WANG_UJIAN, xp: 0 });
+        r.kredit({ resit: "ujian", money: WANG_UJIAN, xp: XP_UJIAN });
         return r.profil();
       },
       selaras: async (id, hash, solo) => rekod(id).selaras(hash, solo, kini()),

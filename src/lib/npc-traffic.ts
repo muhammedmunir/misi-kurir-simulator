@@ -400,6 +400,49 @@ export function queueTrafficMove(move: TrafficMove): void {
   moves.push(move);
 }
 
+const LAPANG = 30;
+const UNDUR = 75;
+/**
+ * Trafik terus berjalan di belakang menu, jadi permainan boleh bermula dengan van betul-betul di antara kamera dengan
+ * kurier. Kereta di sekitarnya diundurkan pada lorong yang sama sebelum bingkai pertama permainan.
+ */
+export function lapangkanSekitar(p: { x: number; z: number }): void {
+  const tempat = live.map((v) => ({ v, s: axisPos(v) }));
+  for (const t of tempat) {
+    const { v } = t;
+    if (parkedIds.has(v.id) || Math.hypot(v.position.x - p.x, v.position.z - p.z) > LAPANG) continue;
+    const had = WORLD_RING - 20;
+    const jarak = (s: number) => Math.abs(s - (v.roadAxis === "z" ? p.z : p.x));
+    const berlanggar = (s: number) =>
+      tempat.some(
+        (o) =>
+          o !== t &&
+          o.v.roadAxis === v.roadAxis &&
+          o.v.roadValue === v.roadValue &&
+          o.v.direction === v.direction &&
+          Math.abs(o.s - s) < 2 * FOLLOW_GAP,
+      );
+    let s = t.s - v.direction * UNDUR;
+    while (Math.abs(s) <= had && berlanggar(s)) s -= v.direction * 5;
+    // Di hujung jalan, kereta diletakkan di hadapan dan bergerak menjauh.
+    if (Math.abs(s) > had) for (s = t.s + v.direction * UNDUR; berlanggar(s); ) s += v.direction * 5;
+    if (Math.abs(s) > had || jarak(s) < LAPANG) continue;
+    t.s = s;
+    queueTrafficMove({
+      id: v.id,
+      position:
+        v.roadAxis === "z"
+          ? { x: v.roadValue + LANE_OFFSET * v.direction, z: s }
+          : { x: s, z: v.roadValue - LANE_OFFSET * v.direction },
+      heading: v.roadAxis === "z" ? (v.direction === 1 ? 0 : Math.PI) : (v.direction * Math.PI) / 2,
+      roadAxis: v.roadAxis,
+      roadValue: v.roadValue,
+      direction: v.direction,
+      speed: v.cruise ?? v.speed,
+    });
+  }
+}
+
 /** Ambil dan kosongkan barisan arahan pindah (dipanggil `NPCTraffic` setiap frame). */
 export function drainTrafficMoves(): TrafficMove[] {
   return moves.splice(0);
