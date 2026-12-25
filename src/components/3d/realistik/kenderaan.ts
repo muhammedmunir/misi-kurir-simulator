@@ -91,12 +91,41 @@ export interface SeragamKenderaan {
   malam: { value: number };
   /** Sisi pintu yang sedang terbuka: -1, 0 atau 1. */
   sisi: { value: number };
+  /** Calar pada cat 0–1, mengikut keadaan kenderaan. */
+  calar: { value: number };
 }
 export const seragamKenderaan = (): SeragamKenderaan => ({
   brek: { value: 0 },
   malam: { value: 0 },
   sisi: { value: 0 },
+  calar: { value: 0 },
 });
+
+/** Kenderaan yang dijaga kekal bersih; calar mula kelihatan di bawah 88% dan penuh pada 30%. */
+export const darjahCalar = (keadaan: number) => Math.min(1, Math.max(0, (88 - keadaan) / 58));
+
+/** Gores memanjang yang berkelompok, dalam ruang kenderaan. Garis halus dipudarkan pada jarak yang menjadikannya berkelip. */
+const CALAR_GLSL = `
+  uniform float calar;
+  float goresan(vec3 p) {
+    if (calar <= 0.0) return 0.0;
+    vec2 q = vec2(p.z * 5.0 + p.x * 3.0, (p.y + p.z * 0.16 + p.x * 0.1) * 150.0);
+    float garis = smoothstep(0.66, 0.78, bunyi(q)) + 0.8 * smoothstep(0.7, 0.8, bunyi(q * vec2(1.7, 0.43) + 19.0));
+    float tompok = smoothstep(0.72 - 0.3 * calar, 0.8 - 0.3 * calar, bunyi(p.zy * vec2(5.0, 7.0) + p.x * 4.0 + 7.0));
+    return min(garis, 1.0) * tompok * smoothstep(1.4, 0.4, fwidth(q.y));
+  }`;
+
+/** Calar bagi cat badan yang dilukis dengan kod. */
+export function calarCat(bahan: THREE.MeshPhysicalMaterial, s: SeragamKenderaan) {
+  return suntik(bahan, {
+    seragam: { calar: s.calar },
+    bucuAtas: "varying vec3 vP;",
+    bucu: "vP = position;",
+    atas: `varying vec3 vP;${CALAR_GLSL}`,
+    warna: "float gores = goresan(vP); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.39), gores * 0.8);",
+    kasar: "roughnessFactor = mix(roughnessFactor, 0.8, gores);",
+  });
+}
 
 /**
  * Bukaan cermin dilihat dari dalam kabin, diukur pada model: [bawah, atas, separuh lebar bawah, separuh lebar atas]
@@ -170,6 +199,7 @@ export function bahanKenderaan(
       brek: s.brek,
       malam: s.malam,
       sisi: s.sisi,
+      calar: s.calar,
       catAsal: { value: new THREE.Vector3(...catAsal) },
       cat: { value: cat ?? new THREE.Color(...(catAsal as [number, number, number])) },
       ...(buka && {
@@ -185,7 +215,7 @@ export function bahanKenderaan(
       #else
         vCat = cat; vIsyarat = vec2(brek, malam);
       #endif`,
-    atas: buka ? ATAS + BUKAAN_GLSL : ATAS,
+    atas: ATAS + (buka ? BUKAAN_GLSL : "") + (licin ? CALAR_GLSL : ""),
     warna: `
       tp = texture2D(topeng, vMapUv);
       ${
@@ -207,12 +237,14 @@ export function bahanKenderaan(
           : ""
       }
       ${mod === "pejal" ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.016, 0.018), kKaca);" : ""}
+      ${licin ? "float gores = goresan(vP) * kCat; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.39), gores * 0.8);" : ""}
       float kotor = smoothstep(0.62, 0.1, vP.y) * (0.18 + 0.75 * smoothstep(0.42, 0.7, fbm(vP.zy * 9.0 + vP.x * 5.0))) * (1.0 - 0.6 * basah);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.145, 0.115), kotor * 0.42);
       if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.022, 0.021, 0.02);`,
     kasar: `
       roughnessFactor = mix(roughnessFactor, ${licin ? "0.42" : "0.24"}, kCat * 0.85);
       metalnessFactor = mix(metalnessFactor, 0.0, kCat);
+      ${licin ? "roughnessFactor = mix(roughnessFactor, 0.8, gores);" : ""}
       ${mod === "pejal" ? "roughnessFactor = mix(roughnessFactor, 0.05, kKaca); metalnessFactor *= 1.0 - kKaca;" : ""}
       roughnessFactor = mix(roughnessFactor, 0.85, kotor * 0.7) * (1.0 - 0.35 * basah);
       if (!gl_FrontFacing) { roughnessFactor = 0.95; metalnessFactor = 0.0; }`,
