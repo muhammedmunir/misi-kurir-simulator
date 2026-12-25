@@ -90,7 +90,13 @@ export function ChargePanel() {
           else useCharging.setState({ charging: true });
         }}
       >
-        {swap ? `Tukar bateri · ${full ? "penuh" : formatRinggit(cost)}` : charging ? "Berhenti" : "Mula cas"}
+        {swap
+          ? full && belum > 0
+            ? "Menukar bateri"
+            : `Tukar bateri · ${full ? "penuh" : formatRinggit(cost)}`
+          : charging
+            ? "Berhenti"
+            : "Mula cas"}
       </button>
     </section>
   );
