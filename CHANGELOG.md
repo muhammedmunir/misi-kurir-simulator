@@ -16,6 +16,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Dibaiki
 
 - Acara tengkujuh yang sudah tamat sebelum Krismas tidak dibuka semula pada bulan Januari.
+- Apabila grafik realistik tersekat semasa memuat, skrin pembuka menyebut punca sebenar dan memberi butang "Guna rupa ringan". Pada telefon, muat semula selepas tersekat memakai rupa ringan dengan sendirinya.
 
 ## [0.23.0] — 2026-12-26
 
@@ -41,6 +42,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Peti surat lumba, perabot taman dan dok sisi stor sejuk kini padat.
 - Pelayan menolak badan permintaan yang terlalu besar dan menghadkan sambungan bagi setiap bilik.
 - Permainan tidak lagi bermula dengan van yang menutup kurier.
+- Notis musim tidak lagi menyentak telefon setiap saat semasa terpapar.
 - Semua pejalan kaki rupa realistik dimuat pada skrin pembuka, dan wang COD serta pintu premis lebih ringan dilukis.
 
 ## [0.22.0] — 2026-12-25
