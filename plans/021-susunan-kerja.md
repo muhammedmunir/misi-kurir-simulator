@@ -9,7 +9,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 | Versi | Isi | Keadaan |
 |---|---|---|
 | 0.19.1 | Sandaran harian, pautan sokongan SociaBuzz | Terbit 2026-12-25 (`ced5e11`, Worker `a143a6b4`) |
-| 0.20.0 | Pelan 060 dan pepijat: Batal mengundi pelanggan semula, COD diminta dua kali, wang tidak dibundarkan ke sen | Kod siap di cawangan `memburu-021` |
+| 0.20.0 | Pelan 060 dan pepijat: Batal mengundi pelanggan semula, COD diminta dua kali, wang tidak dibundarkan ke sen | Terbit 2026-12-25 (`df78387`, Worker `533cd78f`) |
 
 ## 2. Pelan lama yang belum siap (`HALA-TUJU.md`)
 
@@ -26,11 +26,18 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 
 ## 3. Idea baharu yang dipersetujui
 
-1. **Cabaran Harian**: laluan dan parsel yang sama untuk semua pemain pada hari itu, dengan papan masa. Masa disahkan pelayan, dan parsel dijana daripada tarikh.
+1. **Cabaran Harian** (kod siap di `cabaran-022`, dinamakan "Lumba Risalah" kerana "Cabaran harian" sudah dipakai oleh misi): lima peti surat dengan basikal, laluan dijana daripada tarikh Malaysia (`src/bersama/cabaran.ts`, `src/cabaran/`). Pelayan menolak masa yang mustahil atau tidak sepadan dengan jamnya sendiri (`POST /cabaran`). Solo sahaja.
 2. **Kad hasil untuk dikongsi** (siap): gambar hasil sehari kerja melalui menu kongsi telefon. Dijana dalam pelayar; tiada gambar dihantar ke pelayan.
 3. **Getaran telefon** (kod siap; belum dirasa pada telefon sebenar) semasa melanggar, menyerah dan mengambil COD. Boleh dimatikan. Tidak disokong pada iPhone.
-4. **Acara bermusim**: Ramadan, Raya, Merdeka, musim banjir.
-5. **Pelanggan bercerita**: mesej pendek dan kerja khas selepas beberapa kunjungan.
+4. **Acara bermusim** (kod siap, `src/world/musim.ts`, `src/components/3d/HiasanMusim.tsx`): Ramadan, Raya, Merdeka, tengkujuh. Ramadan dan Syawal dikira daripada kalendar Hijrah pelayar (Umm al-Qura tambah sehari untuk 1 Syawal); 2027 dan 2028 sepadan dengan tarikh yang diterbitkan, tetapi anak bulan boleh mengubahnya sehari. `?musim=raya` memaparkan satu musim. Pelayar ujian tidak bermusim.
+5. **Pelanggan bercerita** (siap, `src/cerita/`, ujian pelayar lulus): mesej pendek dan kerja khas selepas beberapa kunjungan.
+
+6. **App pesanan makanan dalam telefon** (dirancang untuk 0.22.0, idea pemilik 25 Disember 2026):
+   - Pukul 7 malam telefon kurier berbunyi: "Pesanan makanan dibuka". Tiada bunyi jika kenderaan aktif bukan basikal atau motor.
+   - App menunjukkan senarai pesanan: gerai, penerima, jarak dan upah. Butang "Terima" menetapkan papan arah ke gerai.
+   - Beg diambil di gerai, dihantar ke rumah, kemudian app menawarkan pesanan seterusnya.
+   - Jika masih ada parsel, app menyebut apa yang perlu disiapkan dahulu. Pergi terus ke gerai masih boleh.
+   - Selesai apabila pemain baharu boleh memulakan kerja malam tanpa mengetahui lokasi gerai terlebih dahulu.
 
 Digugurkan pemilik: 20 hingga 30 pemain sebilik, dan baling selipar.
 

@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { containing, occluders } from "../camera-collision";
+import { tambahPelanggar } from "../player/colliders";
 import { playerState } from "../player/world-state";
 import { type Tahap, bahanBangunan, meshBangunan } from "./bangunan/bahan-bangunan";
 import { NAIK_BUMBUNG, TINGGI_DINDING, binaGudang } from "./bangunan/gudang";
@@ -22,9 +23,20 @@ const lapang = (k: Kotak): Kotak => ({
   maxZ: k.maxZ + RUANG,
 });
 
+/** Palet penuh di dinding sisi, seperti yang dilukis oleh `binaGudang()`. */
+const PALET = [-1, 1].flatMap((s) =>
+  [-4.9, -2.6].map((z) => ({
+    minX: center.x + s * 9.05 - 0.45,
+    maxX: center.x + s * 9.05 + 0.45,
+    minZ: center.z + z - 0.55,
+    maxZ: center.z + z + 0.55,
+  })),
+);
+
 /** Gudang rupa baharu: dinding di antara kamera dan pemain memudar satu demi satu, seperti rupa asas. */
 export default function GudangBaharu() {
   const a = useMemo(() => {
+    tambahPelanggar(PALET);
     const { bahan, pudar, sedia, buang } = bahanBangunan();
     const akar = new THREE.Group();
     akar.name = "gudang";

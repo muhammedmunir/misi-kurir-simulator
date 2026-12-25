@@ -32,6 +32,10 @@ export const WAREHOUSE = {
   doorWidth: 6,
 } as const;
 
+/** Tiang besi di ambang pintu, x dari tengah pintu: orang dan troli lalu di celahnya, kenderaan berhenti di luar. */
+export const TIANG_PINTU = [-2.25, -0.75, 0.75, 2.25] as const;
+export const TIANG_JEJARI = 0.08;
+
 /**
  * Saiz kumpulan parsel gudang ikut kenderaan aktif (Pelan 041).
  *

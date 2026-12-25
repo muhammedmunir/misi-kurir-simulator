@@ -16,6 +16,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import type { MergedModel } from "./merged-model";
 import { PANDANGAN_GLSL, pandangan } from "./pandangan";
 import { CABLE_ANCHORS } from "./power-lines";
+import { bersalji } from "./salji";
 
 type XYZ = [number, number, number];
 export const gust = { value: 1 };
@@ -301,6 +302,7 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
     roughness: isTree ? 0.81 : 0.58,
     metalness: kind === "light-square" ? 0.56 : 0.02,
   });
+  if (kind !== "light-square") bersalji(material);
   if (isTree && kind !== "tree-large") material.side = DoubleSide;
   if (isTree || kind === "electricity-pole") material.onBeforeCompile = vegetation;
   if (kind === "tree-large") material.onBeforeCompile = roundCrown;

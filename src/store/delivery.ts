@@ -2,6 +2,7 @@ import { modelBermuatan } from "@/bengkel/naik-taraf";
 import { panggilanAktif } from "@/career/panggilan";
 import { rank } from "@/career/ranks";
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
+import { kirimanDari } from "@/cerita/cerita";
 import { bulkBatchFor } from "@/delivery/bulk";
 import { stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
 import { codChange, collectCod as collectCodPure } from "@/delivery/cod";
@@ -14,6 +15,7 @@ import { palletBatchFor } from "@/delivery/pallet";
 import { simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import { visitPackets } from "@/delivery/visit";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
+import { zoneById } from "@/lib/delivery-system";
 import {
   DELIVERY_ZONES,
   createSession,
@@ -35,7 +37,10 @@ import type { ParkingCheck } from "@/vehicles/motor-state";
 import { cargoLimitsOf } from "@/vehicles/scooter-economy";
 import { tahapGudang } from "@/warehouse/naik-gudang";
 import { type Deps, dispatch, inboundBatchFor, loadOntoVehicle, scanPacket } from "@/warehouse/warehouse-logic";
+import { isRaining } from "@/world/daytime";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
+import { tipMusim } from "@/world/musim";
+import { namaPenerima } from "@/world/premises";
 import { TEKS_TUTUP, bolehMuat, kenderaanMalam, menerima, syif } from "@/world/waktu-kerja";
 import { create } from "zustand";
 
@@ -154,6 +159,8 @@ interface DeliveryStore {
   dispatch: (now: number) => void;
   /** Ambil pesanan makanan di gerai; `false` jika syaratnya tidak dipenuhi. */
   ambilMakanan: (pesanan: Pesanan, gerai: string, now: number) => boolean;
+  /** Ambil kiriman pelanggan di pintu penghantarnya. */
+  ambilKiriman: (dari: string, now: number) => boolean;
   closePanel: () => void;
 
   /** Show a short message in the HUD / panel. */
@@ -369,6 +376,18 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (out.ok) useTempat.setState({ buka: null, tuju: null });
       return out.ok;
     },
+    ambilKiriman: (dari, now) => {
+      const { vehicles, activeVehicleId, worldMinutes } = useGameStateStore.getState();
+      const kiriman = kirimanDari(dari);
+      const zon = kiriman && zoneById(kiriman.ke);
+      if (useOnlineWorld.getState().active || !zon || !menerima(dari, worldMinutes)) return false;
+      const had = cargoLimitsOf(activeVehicleOf(vehicles, activeVehicleId));
+      const pesanan = { zon, upah: kiriman.upah, khas: dari };
+      const out = ambilPesanan(get().session, pesanan, namaPenerima(dari), had, get().deps.createId, now);
+      apply(out, now);
+      if (out.ok) useTempat.setState({ buka: null, tuju: null, kiriman: null });
+      return out.ok;
+    },
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),
 
     notify: (message, now) =>
@@ -468,6 +487,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
           completeMessage: `${total.count} parsel diserahkan! ${formatRinggit(total.reward)} · +${total.xp} XP · ${left ? `${left} lagi` : "kembali ke gudang"}`,
         };
       }
+      const asas = session.completeMessage ?? "";
       if (total.count && handover && (handover.mood ?? "home") === "home") {
         const bonus = useGameStateStore.getState().jawabPanggilan(handover.zoneId, session.manifest?.id);
         if (bonus !== null)
@@ -477,14 +497,28 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
           };
         const tip = useGameStateStore.getState().catatKunjungan(handover.zoneId);
         if (tip) session = { ...session, completeMessage: `${session.completeMessage} · tip ${formatRinggit(tip)}` };
+        const { settings, worldMinutes, addMoney, catatPendapatan } = useGameStateStore.getState();
+        const musim = tipMusim(settings.rainMode === "auto" && isRaining("auto", worldMinutes));
+        if (musim) {
+          addMoney(musim.jumlah);
+          catatPendapatan(musim.jumlah);
+          session = {
+            ...session,
+            completeMessage: `${session.completeMessage} · ${musim.nama} ${formatRinggit(musim.jumlah)}`,
+          };
+        }
       }
       // Pesanan makanan tamat di pintu: tiada apa-apa untuk dibawa balik ke gudang.
       if (total.count && packets.some((p) => p.makanan)) {
         // Penerima, bunyi dan getaran bertindak balas terhadap serahan sebelum muatannya dikosongkan.
         set({ session });
+        // Tip dan duit raya yang baru dibayar kekal disebut.
+        const tambahan = (session.completeMessage ?? "").slice(asas.length);
+        const khas = packets.find((p) => p.khas)?.khas;
+        if (khas) useGameStateStore.getState().tamatBab(khas);
         session = {
           ...acknowledgeSummaryPure(tutupKerja(session, now)),
-          completeMessage: `Makanan sampai! ${formatRinggit(total.reward)} · +${total.xp} XP`,
+          completeMessage: `${khas ? "Kiriman" : "Makanan"} sampai! ${formatRinggit(total.reward)} · +${total.xp} XP${tambahan}`,
           completeMessageTime: now,
         };
       }

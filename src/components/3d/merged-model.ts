@@ -9,6 +9,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { facade, facadeNight } from "./facade";
+import { bersalji } from "./salji";
 
 export type MergedModel = {
   geometry: THREE.BufferGeometry;
@@ -196,7 +197,7 @@ export function windowMaterial(material: THREE.Material, varyRoof = false): THRE
   if (hit) return hit;
   const mask = windowMask(material.map);
   if (!mask) return material;
-  const lit = material.clone();
+  const lit = bersalji(material.clone());
   lit.emissive.set("#ffcb81");
   lit.emissiveMap = mask;
   lit.emissiveIntensity = 0.75;

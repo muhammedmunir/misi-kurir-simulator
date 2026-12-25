@@ -1,5 +1,5 @@
 import { isBulk } from "@/delivery/bulk";
-import { carryKind, inHand } from "@/delivery/carry";
+import { inHand } from "@/delivery/carry";
 import { useDeliveryStore } from "@/store/delivery";
 /**
  * Pose parsel di tangan kurier (Pelan 039).
@@ -11,8 +11,9 @@ import { useDeliveryStore } from "@/store/delivery";
 import { type Object3D, Vector3 } from "three";
 import { useCharacterSet } from "../character-style";
 import { bindParcelRig } from "../parcel-pose";
+import { RUPA_BAHARU } from "../rupa";
 import { miniPickupPhase } from "./clip";
-import { laluanMuatan, muatan, parselDiTangan, skalaParsel } from "./muatan";
+import { jenisDiTangan, laluanMuatan, muatan, parselDiTangan, skalaParsel } from "./muatan";
 import { playerMutable } from "./state";
 
 /** Rigu parsel yang terikat pada akar model semasa. */
@@ -21,6 +22,7 @@ type ParcelRig = { root: Object3D; update: NonNullable<ReturnType<typeof bindPar
 let rig: ParcelRig | null = null;
 const titik = new Vector3();
 let extension = 0;
+let tadiBeg = false;
 let footRoot: Object3D | null = null;
 
 /** Ikat rig parsel pada akar model; dipanggil sebelum pose setiap bingkai. */
@@ -38,7 +40,11 @@ export function poseParcel(parcel: Object3D | null, visible: boolean, dt: number
   const { session } = useDeliveryStore.getState();
   const held = inHand(session);
   const shown = parselDiTangan();
-  const kind = session.cargo.some((p) => p.id === held[0] && isBulk(p)) ? "bulk" : carryKind(shown);
+  const dipegang = session.cargo.some((p) => p.id === held[0] && isBulk(p)) ? "bulk" : jenisDiTangan();
+  // Rupa ringan tidak mengadun lengan sendiri: tangan yang baru melepaskan beg diturunkan dahulu.
+  const lepas = dipegang === "none" && !RUPA_BAHARU && tadiBeg && extension > 0;
+  tadiBeg = dipegang === "beg" || lepas;
+  const kind = lepas ? "beg" : dipegang;
   if (kind === "none") {
     extension = 0;
     return;
@@ -56,8 +62,9 @@ export function poseParcel(parcel: Object3D | null, visible: boolean, dt: number
       peti: muatan.aktif && muatan.peti,
       ...laluanMuatan(),
     }) ?? false;
+  if (lepas) parcel.visible = false;
   parcel.matrixWorldNeedsUpdate = true;
-  if (muatan.aktif && muatan.peti && kind !== "bulk") {
+  if (muatan.aktif && muatan.peti && kind !== "bulk" && kind !== "beg") {
     // Tindanan lebih tinggi daripada peti: parsel di bawah dasar peti tidak dilukis.
     const dasar = muatan.peti.getWorldPosition(titik).y + 0.1;
     parcel.updateWorldMatrix(true, true);

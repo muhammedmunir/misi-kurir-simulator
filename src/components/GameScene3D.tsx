@@ -1,5 +1,7 @@
 import { EngineAudio } from "@/audio/EngineAudio";
 import { worldAudio } from "@/audio/sound";
+import { PetiLumba } from "@/cabaran/PetiLumba";
+import { sedangLumba } from "@/cabaran/lumba";
 import { Receiver } from "@/delivery/Receiver";
 import { FpsOverlay, shouldShowFps } from "@/dev/fps";
 import { RenderInfoProbe } from "@/dev/render-info";
@@ -34,6 +36,7 @@ import { DeliveryZones } from "./3d/DeliveryZones";
 import { Destinations } from "./3d/Destinations";
 import { GudangPekerja } from "./3d/GudangPekerja";
 import { HUD3D } from "./3d/HUD3D";
+import { HiasanMusim } from "./3d/HiasanMusim";
 import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
 import { Pedestrians } from "./3d/Pedestrians";
@@ -96,6 +99,8 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
     // Solo berhenti seketika di belakang skrin "Pusingkan telefon"; jam online milik pelayan.
     if (contextLost || !bermain || (tegak && !online)) return;
     return detikDunia((saat) => {
+      // Lumba mengambil kira-kira dua jam permainan; hari kerja tidak patut habis kerananya.
+      if (sedangLumba()) return;
       const { advanceWorldClock, worldMinutes } = useGameStateStore.getState();
       advanceWorldClock(online ? langkahJam(worldMinutes, saat) : saat);
     }, online);
@@ -179,6 +184,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
 
             {/* Delivery zones */}
             <DeliveryZones />
+            <HiasanMusim />
 
             {/* NPC Traffic */}
             <NPCTraffic />
@@ -203,6 +209,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
 
             {/* Delivery system controller */}
             <DeliverySystemController />
+            {bermain && !online && <PetiLumba />}
 
             {/* 3D overlay HUD */}
             {!online && <HUD3D />}

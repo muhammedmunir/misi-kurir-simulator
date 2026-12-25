@@ -36,7 +36,7 @@ export interface GayaPekerja extends Titik {
   babak: "tunggu" | "ambil" | "angkut" | "letak" | "balik" | "siap";
 }
 
-const LAJU: Record<Angkut | "balik", number> = { kotak: 1.35, pukal: 1.15, palet: 1.05, balik: 1.5 };
+const LAJU: Record<Angkut | "balik", number> = { kotak: 1.4, pukal: 1.25, palet: 1.12, balik: 1.6 };
 export const AMBIL = 0.9;
 /** Palet diangkat setinggi lantai lori sebelum dilepaskan. */
 export const LETAK: Record<Angkut, number> = { kotak: 1.1, pukal: 1.2, palet: 2.4 };
@@ -50,12 +50,13 @@ const { center, depth } = WAREHOUSE;
 const PINTU_Z = center.z - depth / 2;
 /** Tempat menunggu di dalam pintu, di sebelah petak kereta. */
 export const TEMPAT: readonly Titik[] = [
-  { x: 18.1, z: PINTU_Z + 1.5 },
-  { x: 19.3, z: PINTU_Z + 2.6 },
+  { x: 18.4, z: PINTU_Z + 1.5 },
+  { x: 19.7, z: PINTU_Z + 2.6 },
 ];
+/** Selepas melepasi celah tiang pintu; palet pada troli muat di antara dua tiang. */
 const LUAR: readonly Titik[] = [
-  { x: 18, z: PINTU_Z - 1 },
-  { x: 18.9, z: PINTU_Z - 1.4 },
+  { x: 18.6, z: PINTU_Z - 1 },
+  { x: 20.2, z: PINTU_Z - 1.4 },
 ];
 
 /** Laluan di antara badan kenderaan dengan pelantar dok. */

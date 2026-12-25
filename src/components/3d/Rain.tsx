@@ -1,9 +1,11 @@
 import { useGameStateStore } from "@/store/gamestate";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
-import { isRaining } from "@/world/daytime";
+import { hujanAir } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
 import { type BufferAttribute, DynamicDrawUsage, type LineSegments } from "three";
+import { SaljiTurun } from "./SaljiTurun";
+import { adaSalji } from "./salji";
 
 const DROP_COUNT = 1400;
 const SPREAD = 30;
@@ -24,8 +26,10 @@ function makeDrops() {
 export const berteduh = (x: number, z: number) =>
   Math.abs(x - WAREHOUSE.center.x) < WAREHOUSE.width / 2 && Math.abs(z - WAREHOUSE.center.z) < WAREHOUSE.depth / 2;
 
-export function Rain() {
-  const raining = useGameStateStore((s) => isRaining(s.settings.rainMode, s.worldMinutes) && !s.settings.reducedMotion);
+export const Rain = () => (adaSalji() ? <SaljiTurun /> : <Hujan />);
+
+function Hujan() {
+  const raining = useGameStateStore((s) => hujanAir(s.settings.rainMode, s.worldMinutes) && !s.settings.reducedMotion);
   const [positions] = useState(makeDrops);
   const lines = useRef<LineSegments>(null);
   const attribute = useRef<BufferAttribute>(null);

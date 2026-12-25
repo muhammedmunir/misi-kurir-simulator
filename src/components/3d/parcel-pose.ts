@@ -1,4 +1,5 @@
 import { MathUtils, type Matrix4, type Object3D, Quaternion, Vector3 } from "three";
+import { TINGGI_BEG } from "./beg-makanan";
 import { CHARACTER_SETS, type CharacterSet } from "./character-style";
 import { solveTwoBoneIK } from "./rider-ik";
 
@@ -31,6 +32,7 @@ export const TIMBUNAN: readonly { y: number; putar: number; skala: [number, numb
 const BAHU_LELAKI = 1.41;
 const paksi = new Vector3();
 const bahagian = new Quaternion();
+const bahagianBeg = new Quaternion();
 /**
  * Arah tangan dalam ruang badan: jari ke hadapan, `masuk` rad ke arah tengah badan, dan tapak digulung `naik` rad
  * daripada menghadap sisi (0) kepada menghadap ke atas (π/2).
@@ -47,6 +49,16 @@ export const PEGANG = {
   bakul: { naik: 0.3, masuk: 0.1, genggam: 0.7, luar: 0.03, bawah: 0.055, belakang: 0.09 },
   pukal: { naik: 0.3, masuk: 0.1, genggam: 0.7, luar: 0.025, bawah: 0, belakang: 0.1 },
 } as const;
+/**
+ * Tangan yang menggenggam pemegang beg: `turun` 0 dihulur dengan tapak ke bawah, 1 tergantung di sisi badan.
+ * Kedudukan genggaman dari pergelangan ialah `GENGGAM_BEG` pada arah jari.
+ */
+export function tapakBeg(side: number, turun: number, out: Quaternion): Quaternion {
+  return out
+    .setFromAxisAngle(paksi.set(1, 0, 0), -1.5 * (1 - turun))
+    .multiply(bahagian.setFromAxisAngle(paksi.set(0, 1, 0), -side * 1.25 * (1 - turun)));
+}
+export const GENGGAM_BEG = { jauh: 0.088, dalam: 0.024, lengkung: 1 } as const;
 /** Separuh lebar dan ketinggian pemegang bakul, sebagai pecahan saiz `sackSize`. */
 export const PEMEGANG_BAKUL = { x: 0.445, y: 0.0 };
 const lembut = (x: number, a: number, b: number) => MathUtils.smootherstep(x, a, b);
@@ -91,6 +103,61 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
   let saiz = 0;
   let lengan = 0;
   const palm = new Quaternion();
+  const asli = new Quaternion();
+  const tergantung = new Vector3();
+  let ayun = 0;
+  let tadi: number | null = null;
+  /** Beg makanan: tangan kiri menggenggam, beg tergantung tegak dan ketinggalan sedikit apabila tangan berayun. */
+  const pegangBeg = (parent: Object3D, out: Matrix4, raih: number, dt: number, letak: Letak): boolean => {
+    const [upper, lower, hand] = arms[0];
+    if (!hand) return false;
+    saiz ||= parent.worldToLocal(left.getWorldPosition(joint)).y / BAHU_LELAKI;
+    const genggaman = (k: Vector3) =>
+      person
+        ? parent.worldToLocal(hand.localToWorld(k.set(-GENGGAM_BEG.dalam, -GENGGAM_BEG.jauh, 0)))
+        : parent.worldToLocal(hand.getWorldPosition(k)).add(from.set(0, -0.05 * saiz, 0.03 * raih));
+    const angkat = letak.peti ? lembut(letak.p, 0, 0.36) : 0;
+    const hulur = Math.max(raih, angkat);
+    if (hulur > 0 && lower && letak.pegang) {
+      genggaman(tergantung);
+      target.copy(tergantung).lerp(to.set(0.13, 1.08 * saiz, 0.44 * saiz), raih);
+      if (letak.peti) {
+        parent.worldToLocal(letak.peti.getWorldPosition(peti));
+        const bibir = peti.y + BIBIR_PETI;
+        const u = lembut(letak.p, 0.1, 0.55);
+        target.x += (peti.x - target.x) * u;
+        target.z += (peti.z - target.z) * u;
+        // Dasar beg melepasi bibir dahulu, kemudian beg turun sehingga tangan di bibir.
+        target.y += (bibir + TINGGI_BEG + 0.03 - target.y) * angkat;
+        target.y += (bibir + 0.06 - target.y) * lembut(letak.p, 0.52, 1);
+        if (person) person.tunduk = u;
+      }
+      hand.getWorldQuaternion(asli);
+      parent.getWorldQuaternion(turn);
+      palm.copy(turn).multiply(tapakBeg(1, 0, bahagianBeg));
+      palm.slerpQuaternions(asli, palm, hulur);
+      // Dari genggaman kembali ke pergelangan, mengikut arah tangan yang dikehendaki.
+      parent.localToWorld(target);
+      if (person) target.sub(from.set(-GENGGAM_BEG.dalam, -GENGGAM_BEG.jauh, 0).applyQuaternion(palm));
+      else target.y += 0.05 * saiz;
+      parent.localToWorld(pole.set(0.62, 0.62, -0.4));
+      solveTwoBoneIK(upper, lower, hand, target, pole);
+      if (person) hand.quaternion.copy(lower.getWorldQuaternion(inverse).invert().multiply(palm));
+    }
+    if (person && letak.pegang) person.genggam[0] = GENGGAM_BEG.lengkung;
+    genggaman(center);
+    const laju = tadi === null || dt <= 0 ? 0 : (center.z - tadi) / dt;
+    tadi = center.z;
+    ayun = MathUtils.damp(ayun, MathUtils.clamp(laju * 0.16, -0.3, 0.3), 7, dt);
+    out
+      .makeRotationFromQuaternion(
+        turn
+          .setFromAxisAngle(paksi.set(1, 0, 0), ayun)
+          .multiply(inverse.setFromAxisAngle(paksi.set(0, 1, 0), (raih * Math.PI) / 2)),
+      )
+      .setPosition(center);
+    return true;
+  };
   let posed = false;
   return {
     reset() {
@@ -102,7 +169,7 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
     update(
       parent: Object3D,
       out: Matrix4,
-      kind: "box" | "stack" | "sack" | "bulk",
+      kind: "box" | "stack" | "sack" | "bulk" | "beg",
       pose: "carry" | "take" = "carry",
       liftPhase = 1,
       count = 4,
@@ -112,6 +179,8 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
     ) {
       for (const { bone, rotation } of base) rotation.copy(bone.quaternion);
       posed = true;
+      if (kind === "beg") return pegangBeg(parent, out, lembut(extension, 0, 1), dt, letak);
+      tadi = null;
       parent.worldToLocal(chest.getWorldPosition(center));
       // Kekalkan sebahagian ayunan dada tanpa memindahkan seluruh beban pada setiap langkah.
       if (set === "quaternius") center.lerp(carryAnchor, kind === "sack" ? 0.55 : 0.7);

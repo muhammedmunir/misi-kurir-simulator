@@ -10,7 +10,9 @@ async function start(page: Page, isMobile: boolean) {
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
-  await expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 }).toBeGreaterThan(0);
+  await expect
+    .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
+    .toBeGreaterThan(0);
 }
 
 function requireModel(id: string) {
@@ -45,7 +47,9 @@ function controls(page: Page, isMobile: boolean) {
   const press = (button: Locator) => (isMobile ? button.tap() : button.click());
   /** Scene 3D mesti sudah render sebelum papan kekunci dihantar; kekunci semasa peralihan menu→permainan hilang. */
   const ready = () =>
-    expect.poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 }).toBeGreaterThan(0);
+    expect
+      .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
+      .toBeGreaterThan(0);
   const action = async (label: string) => {
     if (isMobile) {
       await press(page.getByRole("button", { name: label, exact: true }));
@@ -87,7 +91,11 @@ function controls(page: Page, isMobile: boolean) {
   };
   const stop = () => expect.poll(async () => (await state()).motorSpeed, { timeout: 15000 }).toBe(0);
   return {
-    state, press, action, mounted, stop,
+    state,
+    press,
+    action,
+    mounted,
+    stop,
     forward: (check: () => Promise<void>) => move(check, 1),
     backward: (check: () => Promise<void>) => move(check, -1),
   };
@@ -245,8 +253,18 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   await mounted(false);
   expect((await state()).motor).toEqual(parked);
   if (capture) await page.screenshot({ path: `${proof}/naik-di-pam-${info.project.name}.png` });
+  // Pam padat dan blok di seberang jalan tidak memberi ruang memecut: laju penuh diukur di jalan raya.
+  await page.evaluate(readFuelAndRoute, { fuel: kapcai.capacity, route: "jalan" });
+  await page.evaluate(() => {
+    window.__mks?.clearLane();
+    window.__mks?.goToMotor();
+  });
+  await action("NAIK MOTOR");
+  await mounted(false);
   await forward(async () => {
-    await expect.poll(async () => (await state()).motorSpeed, { timeout: 80_000 }).toBeGreaterThan(kapcai.topSpeed * 0.9);
+    await expect
+      .poll(async () => (await state()).motorSpeed, { timeout: 80_000 })
+      .toBeGreaterThan(kapcai.topSpeed * 0.9);
     if (capture) await page.screenshot({ path: `${proof}/laju-penuh-${info.project.name}.png` });
   });
   await page.reload({ waitUntil: "domcontentloaded" });

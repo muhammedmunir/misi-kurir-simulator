@@ -71,3 +71,21 @@ test("seluruh bandar dimuat di skrin pembuka; menu dan permainan tidak memuat ap
   await page.waitForTimeout(3000);
   expect(lewat).toEqual([]);
 });
+
+test("skrin pembuka dan menu mengikut musim, dan hanya gambar musim itu dimuat turun", async ({ page }) => {
+  const gambar = new Set<string>();
+  page.on("request", (r) => {
+    const nama = /aset\/menu\/([\w-]+\.(?:webp|svg))$/.exec(r.url())?.[1];
+    if (nama) gambar.add(nama);
+  });
+  await page.goto("/?musim=krismas", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("html")).toHaveAttribute("data-musim", "krismas");
+  await expect(page.locator(".menu__jenama p")).toHaveText(/^Selamat (Hari Krismas|Tahun Baharu)$/, {
+    timeout: 45_000,
+  });
+  await expect.poll(() => gambar.size).toBe(2);
+  expect(
+    [...gambar].every((n) => /^(hias-)?krismas/.test(n)),
+    [...gambar].join(" "),
+  ).toBe(true);
+});

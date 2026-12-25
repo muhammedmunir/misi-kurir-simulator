@@ -19,6 +19,7 @@ import { CharacterGLB } from "./CharacterGLB";
 import { MeterKenderaan } from "./MeterKenderaan";
 import { PlayerCar } from "./PlayerCar";
 import { ScooterGLB } from "./ScooterGLB";
+import { begMakananGeometry } from "./beg-makanan";
 import { trafficCarSize } from "./car-models";
 import { useCharacterSet } from "./character-style";
 import { cabin } from "./driving";
@@ -129,14 +130,17 @@ export function PlayerController() {
   const boxRefs = useRef<(Group | null)[]>([]);
   const sackRef = useRef<Group>(null);
   const bulkRef = useRef<Group>(null);
+  const begRef = useRef<Group>(null);
+  const begMakanan = useMemo(begMakananGeometry, []);
   const bakul = useMemo(bakulGeometry, []);
   const parcel = useMemo(parcelGeometry, []);
   useLayoutEffect(
     () => () => {
       parcel.dispose();
       bakul.dispose();
+      begMakanan.dispose();
     },
-    [parcel, bakul],
+    [parcel, bakul, begMakanan],
   );
   const parcelRef = useRef<Group>(null);
   const walkingRoot = useRef<Object3D | null>(null);
@@ -195,6 +199,7 @@ export function PlayerController() {
         boxes: boxRefs.current,
         bulk: bulkRef.current,
         sack: sackRef.current,
+        beg: begRef.current,
       },
       bicycle,
       mini: characterSet === "mini",
@@ -256,6 +261,11 @@ export function PlayerController() {
               <mesh position={[0, LUBANG_PUKAL, 0]}>
                 <boxGeometry args={[BULK_BOX_SIZE[0] + 0.003, 0.034, 0.11]} />
                 <meshStandardMaterial color="#3a2817" roughness={1} />
+              </mesh>
+            </group>
+            <group ref={begRef} name="beg-makanan" visible={false}>
+              <mesh geometry={begMakanan}>
+                <meshStandardMaterial vertexColors roughness={0.45} />
               </mesh>
             </group>
             <group ref={sackRef} name="parcel-sack" visible={false}>

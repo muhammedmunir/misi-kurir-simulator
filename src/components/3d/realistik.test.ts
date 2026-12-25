@@ -112,7 +112,8 @@ for (const model of ["courier", "courier-f"]) {
         const ankle = scene.getObjectByName(`ankle${side}`);
         if (!ankle) throw Error("Tiada buku lali");
         for (const [start, end, z] of [
-          [0, 0.65, -0.076],
+          // Tumit pelari terangkat pada pertengahan pijakan, lebih awal daripada orang berjalan.
+          [0, run ? 0.47 : 0.65, -0.076],
           [0.22, 1, 0.198],
         ]) {
           const bounds = new T.Box3();

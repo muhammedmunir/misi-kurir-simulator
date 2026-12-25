@@ -118,6 +118,7 @@ const CALAR_GLSL = `
 /** Calar bagi cat badan yang dilukis dengan kod. */
 export function calarCat(bahan: THREE.MeshPhysicalMaterial, s: SeragamKenderaan) {
   return suntik(bahan, {
+    salji: false,
     seragam: { calar: s.calar },
     bucuAtas: "varying vec3 vP;",
     bucu: "vP = position;",
@@ -194,6 +195,7 @@ export function bahanKenderaan(
   if (b.map) b.map.anisotropy = 8;
   if (instans) b.defines = { ...b.defines, PER_INSTANS: "" };
   suntik(b, {
+    salji: false,
     seragam: {
       topeng: { value: asal.emissiveMap },
       brek: s.brek,
@@ -294,6 +296,7 @@ export function bahanKaca(asal: THREE.MeshStandardMaterial, s: SeragamKenderaan,
     envMapIntensity: 1.25,
   });
   suntik(b, {
+    salji: false,
     seragam: { topeng: { value: asal.emissiveMap }, sisi: s.sisi },
     bucuAtas: "varying vec3 vP;",
     bucu: "vP = position;",

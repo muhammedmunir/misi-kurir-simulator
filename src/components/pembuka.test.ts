@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const html = readFileSync("index.html", "utf8");
-const [pemulihan, , kemajuan] = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+const [pemulihan, , , kemajuan] = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const ASAL = "https://contoh.test";
 
 /** Skrip sebaris dijalankan dengan `location` dan `sessionStorage` tiruan; jsdom tidak boleh memuat semula. */

@@ -46,6 +46,8 @@ export interface Packet {
   pecah?: boolean;
   /** Pesanan makanan dari gerai: nilainya ialah upah asas (RM). */
   makanan?: number;
+  /** Kiriman pelanggan: alamat penghantarnya. Upah dan masanya mengikut `makanan`. */
+  khas?: string;
   createdAt: number;
   updatedAt: number;
 }

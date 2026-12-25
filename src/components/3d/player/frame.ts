@@ -1,6 +1,7 @@
 import { cubaTopi } from "@/bengkel/cuba-topi";
 import { isBulk } from "@/delivery/bulk";
-import { carryKind, inHand } from "@/delivery/carry";
+import { inHand } from "@/delivery/carry";
+import { zoneById } from "@/lib/delivery-system";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 /**
@@ -23,16 +24,18 @@ import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { setScooterRidden } from "../scooter-ride";
 import { angleDelta } from "../world-collision";
 import { aksi, stepAksiStesen } from "./aksi-stesen";
+import { dalamGudang } from "./colliders";
 import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TOP } from "./constants";
 import { dekatKenderaan } from "./dekat-kenderaan";
 import { stepFoot } from "./foot";
 import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
 import { stepJatuh } from "./langgar";
-import { parselDiTangan, pusingKe, stepMuatan } from "./muatan";
+import { jenisDiTangan, parselDiTangan, pusingKe, stepMuatan } from "./muatan";
 import { playerMutable, stopped } from "./state";
 import { arahMeja, telefon } from "./telefon";
 import { finishMotorTransition, stepTransition, toggleMotor } from "./transition";
 import { stepVehicle } from "./vehicle";
+import { parkActiveAtWarehouse } from "./world-state";
 
 /** Rujukan mesh yang dimiliki komponen React; `null` sebelum mesh dipasang. */
 interface PlayerRefs {
@@ -49,6 +52,7 @@ interface PlayerRefs {
   bulk: Object3D | null;
   /** Guni untuk ≥ 4 barang. */
   sack: Object3D | null;
+  beg?: Object3D | null;
 }
 
 /** Konteks satu bingkai: rujukan mesh dan pilihan kenderaan. */
@@ -244,6 +248,10 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     if (paused) clearSprintInput();
     const facing = facingOf(session.handover, handoverPreview);
     const langkah = s.footSpeed;
+    // Kurier yang rapat ke dinding berundur sedikit supaya penghuni ada ruang berdiri di hadapan pintu.
+    const pintu = facing && zoneById((session.handover ?? handoverPreview?.handover)?.zoneId ?? "")?.position.z;
+    if (typeof pintu === "number" && s.pos.z < pintu - 0.38)
+      s.pos.z += (pintu - 0.38 - s.pos.z) * (1 - Math.exp(-8 * dt));
     const { angle } = stepFoot(input.forward, input.right, input.sprint, held, paused, facing, dt, heavy);
 
     group.position.copy(s.pos);
@@ -269,11 +277,12 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
 
     // Barang di tangan: 1–3 kotak bertindan, ≥ 4 dalam guni.
     const shown = parselDiTangan();
-    const kind = carryKind(shown);
+    const kind = jenisDiTangan();
     refs.boxes.forEach((b, i) => {
       if (b) b.visible = !heavy && (kind === "box" || kind === "stack") && i < shown;
     });
     if (refs.bulk) refs.bulk.visible = heavy;
+    if (refs.beg) refs.beg.visible = kind === "beg";
     if (refs.sack) {
       refs.sack.visible = kind === "sack" && !heavy;
       if (refs.sack.visible) {
@@ -328,6 +337,9 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
 export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
   const { refs } = ctx;
   const { player: group } = refs;
+  const { activeVehicleId } = useGameStateStore.getState();
+  if (activeVehicleId && !playerMutable.transition && !playerMutable.jatuh && dalamGudang(playerMutable.motor))
+    parkActiveAtWarehouse(activeVehicleId);
   if (!group) return;
   if (!document.hidden) advanceCharging(delta);
   const s = playerMutable;

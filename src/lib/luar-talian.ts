@@ -9,14 +9,20 @@ interface PeristiwaPasang extends Event {
   prompt(): Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-export const usePasang = create<{ peristiwa: PeristiwaPasang | null }>(() => ({ peristiwa: null }));
+/** Telefon memasang di latar selepas tawaran diterima; tanpa keadaan ini butang hilang seolah-olah tiada apa yang berlaku. */
+type KeadaanPasang = "belum" | "memasang" | "siap" | "gagal";
+
+export const usePasang = create<{ peristiwa: PeristiwaPasang | null; keadaan: KeadaanPasang }>(() => ({
+  peristiwa: null,
+  keadaan: "belum",
+}));
 
 // Pelayar boleh menghantar tawaran ini sebelum permainan siap dimuat.
 window.addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
-  usePasang.setState({ peristiwa: e as PeristiwaPasang });
+  usePasang.setState({ peristiwa: e as PeristiwaPasang, keadaan: "belum" });
 });
-window.addEventListener("appinstalled", () => usePasang.setState({ peristiwa: null }));
+window.addEventListener("appinstalled", () => usePasang.setState({ peristiwa: null, keadaan: "siap" }));
 
 /** Nama skrip utama membezakan setiap versi yang diterbitkan. */
 export function kunciVersi(skrip: Iterable<{ src: string }>): string | null {
@@ -31,6 +37,13 @@ export function kunciVersi(skrip: Iterable<{ src: string }>): string | null {
 export const perluCaraIphone = (ua: string, sentuhan: number, dipasang: boolean): boolean =>
   !dipasang && (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && sentuhan > 1));
 
+/** Cara manual apabila pelayar tidak memberi tawaran atau tawaran itu sudah dipakai. */
+export function caraPasang(ua: string, sentuhan: number, dipasang: boolean): string | null {
+  if (perluCaraIphone(ua, sentuhan, dipasang)) return 'Dalam Safari, tekan Kongsi, kemudian "Add to Home Screen".';
+  if (dipasang || !/Android/.test(ua)) return null;
+  return 'Buka laman ini dalam Chrome, tekan menu tiga titik, kemudian "Install app" atau "Add to Home screen".';
+}
+
 export const sudahDipasang = (): boolean =>
   window.matchMedia?.("(display-mode: standalone)").matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -38,8 +51,12 @@ export const sudahDipasang = (): boolean =>
 export async function pasang(): Promise<void> {
   const { peristiwa } = usePasang.getState();
   // Pelayar membenarkan setiap peristiwa dipakai sekali sahaja.
+  if (!peristiwa) return;
   usePasang.setState({ peristiwa: null });
-  await peristiwa?.prompt();
+  const hasil = await peristiwa.prompt().catch(() => null);
+  // `appinstalled` boleh tiba dahulu.
+  if (usePasang.getState().keadaan !== "siap")
+    usePasang.setState({ keadaan: hasil?.outcome === "accepted" ? "memasang" : "gagal" });
 }
 
 /** Dipanggil sekali semasa mula. `dunia` selesai apabila seluruh bandar sudah dimuat. */

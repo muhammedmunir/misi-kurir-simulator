@@ -2,6 +2,7 @@ import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TELEFON } from "../rupa";
+import { bersalji } from "../salji";
 
 export function rawak(benih: number) {
   let a = benih >>> 0;
@@ -129,6 +130,8 @@ interface Suntikan {
   pancar?: string;
   /** Pilih aras mip lebih tajam supaya daun jauh tidak hilang. */
   tajam?: boolean;
+  /** `false` bagi benda yang bergerak; selainnya ungkapan GLSL untuk `bersalji`. */
+  salji?: false | { arah?: string; tutup?: string };
   seragam?: Record<string, THREE.IUniform>;
 }
 
@@ -162,7 +165,7 @@ export function suntik<T extends THREE.Material>(bahan: T, s: Suntikan): T {
   };
   const kunci = atas + warna + kasar + normal + pancar + bucuAtas + bucu + tajam;
   bahan.customProgramCacheKey = () => kunci;
-  return bahan;
+  return s.salji === false ? bahan : bersalji(bahan, s.salji);
 }
 
 /** Set tekstur Poly Haven; `meter` ialah lebar satu ulangan. UV geometri mestilah dalam meter. */

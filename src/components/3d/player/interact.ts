@@ -1,3 +1,4 @@
+import { sedangLumba } from "@/cabaran/lumba";
 import { inHand, takeableFromMotor } from "@/delivery/carry";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
@@ -83,6 +84,16 @@ const minitDunia = () => useGameStateStore.getState().worldMinutes;
 export function readActionButton(): ButtonInfo {
   if (interactPaused()) return { label: "Tunggu...", enabled: false };
   if (tungguPekerja()) return { label: "Pekerja memuat", enabled: false };
+  if (sedangLumba())
+    return getActionButton(
+      { label: "Lumba", enabled: false },
+      {
+        onFoot: playerMutable.onFoot,
+        nearMotor: playerMutable.onFoot && dekatKenderaan(),
+        vehicle: vehicleLabel(),
+        speed: playerMutable.motor.speed,
+      },
+    );
   const session = useDeliveryStore.getState().session;
   const tempat = tempatDiSini();
   return getActionButton(
@@ -116,6 +127,10 @@ export function readActionButton(): ButtonInfo {
  */
 export function performInteract(): void {
   if (interactPaused() || tungguPekerja()) return;
+  if (sedangLumba()) {
+    toggleMotor();
+    return;
+  }
   const now = Date.now();
   // Tanpa barang di tangan tiada serahan di pintu ini, jadi tempat itu terus dibuka.
   const tempat = tempatDiSini();

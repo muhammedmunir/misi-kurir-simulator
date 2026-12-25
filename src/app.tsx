@@ -24,6 +24,7 @@ import { SettingsPanel } from "./components/SettingsPanel";
 import { useTetapanPaparan } from "./components/tetapan-paparan";
 import "./components/menu.css";
 import { FeedbackForm } from "./feedback/FeedbackForm";
+import { KemasKini } from "./kemas-kini/KemasKini";
 
 // Pelan 046 langkah 5: chunk rapier/three hanya dimuat apabila Scene.GAME —
 // menu utama tidak perlu memuat kod fizik. Rupa baharu memuatkannya di belakang menu (Pakej UI).
@@ -122,6 +123,7 @@ export function App() {
       {currentScene === Scene.LOAD_SAVE && <LoadSavePanel />}
       {currentScene === Scene.ONLINE && <OnlineLobby />}
       {currentScene === Scene.PAPAN && <PapanPendahulu />}
+      {currentScene === Scene.KEMAS_KINI && <KemasKini />}
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />

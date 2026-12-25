@@ -2,6 +2,7 @@ import { grades, rank } from "@/career/ranks";
 import { bacaPeranti, sebabRingan } from "@/components/3d/rupa";
 import { modPenguji } from "@/dev/full-mode";
 import { APP_VERSION } from "@/feedback/store";
+import { catatVersi, versiDibaca } from "@/kemas-kini/versi";
 import { onlineUrl } from "@/lib/online-client";
 import { formatRinggit } from "@/lib/utils";
 import { saveBackends } from "@/save/backend";
@@ -12,6 +13,7 @@ import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { Scene } from "@/types/scene";
 import { modelOf } from "@/vehicles/catalog";
+import { musimKini, salamMusim } from "@/world/musim";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { Ikon, Logo } from "./Ikon";
@@ -85,12 +87,17 @@ export function MainMenu() {
 
   const ringkas = memory.player ? { ...memory, player: memory.player } : saved.ringkas;
   const boleh = memory.player !== null || saved.ada;
+  const permainanBaru = () => {
+    // Bagi kurier pertama kali semuanya baharu, jadi tanda kemas kini tidak bermakna.
+    if (!boleh) catatVersi(APP_VERSION);
+    navigate(Scene.LOAD_SAVE);
+  };
 
   return (
     <main className="layar menu">
       <header className="menu__jenama">
         <h1>MISI KURIR</h1>
-        <p>{modPenguji ? "Mod penguji" : "Sampai selamat"}</p>
+        <p>{modPenguji ? "Mod penguji" : salamMusim(musimKini(), new Date())}</p>
         <Logo lebar={76} />
       </header>
 
@@ -115,7 +122,7 @@ export function MainMenu() {
             <Ikon nama="main" saiz={40} />
           </button>
         )}
-        <button type="button" className={boleh ? undefined : "menu__utama"} onClick={() => navigate(Scene.LOAD_SAVE)}>
+        <button type="button" className={boleh ? undefined : "menu__utama"} onClick={permainanBaru}>
           <span className={boleh ? undefined : "menu__tajuk"}>Permainan Baru</span>
           {!boleh && <Ikon nama="main" saiz={40} />}
         </button>
@@ -134,6 +141,10 @@ export function MainMenu() {
         </button>
         <button type="button" onClick={() => navigate(Scene.FEEDBACK)}>
           Maklum balas
+        </button>
+        <button type="button" onClick={() => navigate(Scene.KEMAS_KINI)}>
+          Yang baharu
+          {boleh && versiDibaca() !== APP_VERSION && <span className="menu__versi">{APP_VERSION}</span>}
         </button>
       </nav>
 

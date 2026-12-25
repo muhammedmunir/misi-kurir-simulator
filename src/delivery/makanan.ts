@@ -9,13 +9,14 @@ import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 import { dispatch, loadOntoVehicle } from "@/warehouse/warehouse-logic";
+import { musimKini } from "@/world/musim";
 import { namaPenerima, premiseOf } from "@/world/premises";
 import type { CargoLimits } from "./manifest";
 
-/** Gerai menerima pesanan dari 7 malam hingga 1 pagi. */
-const BUKA_PESANAN = 19 * 60;
+/** Gerai menerima pesanan dari 7 malam hingga 1 pagi; pada bulan Ramadan, dari 4 petang. */
+const bukaPesanan = () => (musimKini() === "ramadan" ? 16 : 19) * 60;
 const TUTUP_PESANAN = 60;
-export const WAKTU_PESANAN = "7 malam hingga 1 pagi";
+export const waktuPesananTeks = () => `${musimKini() === "ramadan" ? "4 petang" : "7 malam"} hingga 1 pagi`;
 const UPAH = { asas: 6, setiap: 25, maks: 16 };
 
 type Titik = { x: number; z: number };
@@ -23,7 +24,7 @@ const RUMAH = DELIVERY_ZONES.filter(
   (z) => z.type === "delivery" && z.receiverHome !== false && ["rumah", "flat"].includes(premiseOf(z.id)),
 );
 
-export const waktuPesanan = (minit: number): boolean => minit >= BUKA_PESANAN || minit < TUTUP_PESANAN;
+export const waktuPesanan = (minit: number): boolean => minit >= bukaPesanan() || minit < TUTUP_PESANAN;
 export const kenderaanPesanan = (jenis?: string): boolean => jenis === "basikal" || jenis === "motor";
 
 export interface Pesanan {
@@ -31,6 +32,8 @@ export interface Pesanan {
   /** Jarak jalan bersegi, dalam meter. */
   jarak: number;
   upah: number;
+  /** Alamat penghantar, jika ini kiriman pelanggan dan bukan makanan. */
+  khas?: string;
 }
 
 /** Tetap bagi `nombor` yang sama, supaya membuka panel semula tidak menukar pesanan. */
@@ -42,7 +45,7 @@ export function pesananDi(gerai: Titik, nombor: number): Pesanan {
 
 export function ambilPesanan(
   s: DeliverySession,
-  { zon, upah }: Pesanan,
+  { zon, upah, khas }: Pick<Pesanan, "zon" | "upah" | "khas">,
   gerai: string,
   had: CargoLimits,
   createId: () => string,
@@ -54,7 +57,7 @@ export function ambilPesanan(
   const parsel: Packet = {
     ...createPacket({
       id,
-      trackingNumber: `MKN${id.slice(-6).toUpperCase()}`,
+      trackingNumber: `${khas ? "KRM" : "MKN"}${id.slice(-6).toUpperCase()}`,
       senderAddress: gerai,
       receiverName: namaPenerima(zon.id),
       receiverAddress: zon.name,
@@ -65,8 +68,14 @@ export function ambilPesanan(
     }),
     priority: "express",
     makanan: upah,
+    ...(khas && { khas }),
   };
-  const siap = advance(parsel, ["sorting", "ready_to_dispatch"], `Siap dimasak di ${gerai}`, now);
+  const siap = advance(
+    parsel,
+    ["sorting", "ready_to_dispatch"],
+    khas ? `Diterima daripada ${gerai}` : `Siap dimasak di ${gerai}`,
+    now,
+  );
   const muat = loadOntoVehicle(
     { ...s, inbound: [siap, ...s.inbound], targets: { ...s.targets, [id]: zon.id } },
     id,

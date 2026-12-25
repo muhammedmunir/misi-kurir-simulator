@@ -11,6 +11,7 @@ import { canSprint, stepStamina } from "../stamina";
 import { PLAYER_RADIUS, angleDelta, moveHeading, resolveCircle } from "../world-collision";
 import { COLLIDERS } from "./colliders";
 import { GROUND_Y, VIEW_FOLLOW, VIEW_FOLLOW_SISI } from "./constants";
+import { elakBadan } from "./halang-kenderaan";
 import { playerMutable, stopped } from "./state";
 
 /** Hasil satu langkah kaki; jenis ini tidak dieksport kerana hanya digunakan di sini. */
@@ -63,7 +64,10 @@ export function stepFoot(
   }
   playerMutable.vel = stepFootVelocity(playerMutable.vel, target, dt);
 
-  const solved = resolveCircle({ x: s.pos.x + s.vel.x * dt, z: s.pos.z + s.vel.z * dt }, PLAYER_RADIUS, COLLIDERS);
+  const langkah = { x: s.pos.x + s.vel.x * dt, z: s.pos.z + s.vel.z * dt };
+  // Semasa dijeda, kedudukan milik gerakan lain (memuat, serah terima). Dinding diperiksa terakhir, jadi kereta tidak
+  // boleh menolak pemain menembusinya.
+  const solved = resolveCircle(paused ? langkah : elakBadan(s.pos, langkah, dt), PLAYER_RADIUS, COLLIDERS);
   let sprinting = false;
   if (dt > 0) {
     const actualSpeed = Math.hypot(solved.x - s.pos.x, solved.z - s.pos.z) / dt;

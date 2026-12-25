@@ -1,5 +1,6 @@
 /** Kad hasil sehari kerja sebagai gambar label parsel. Dilukis dalam pelayar; tiada apa-apa dihantar ke pelayan. */
 import { useFoto } from "@/store/foto";
+import { gambarUtama } from "@/world/musim";
 import { assetUrl } from "./asset-url";
 import { kod39 } from "./kod39";
 import { formatRinggit } from "./utils";
@@ -109,7 +110,7 @@ export async function buatKad(h: Hasil): Promise<File | null> {
   const c = kanvas.getContext("2d");
   if (!c) return null;
   const [foto] = await Promise.all([
-    muatGambar(useFoto.getState().terakhir ?? assetUrl("aset/menu/utama.webp")),
+    muatGambar(useFoto.getState().terakhir ?? assetUrl(gambarUtama())),
     ...[`800 104px ${CETAK}`, `500 38px ${BIASA}`, `600 34px ${BIASA}`].map((f) =>
       document.fonts?.load(f).catch(() => []),
     ),

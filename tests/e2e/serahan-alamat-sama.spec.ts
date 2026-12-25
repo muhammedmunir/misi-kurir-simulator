@@ -34,6 +34,8 @@ test("Dua parsel ke Flat Sri Mawar diambil sekali dan diserahkan dalam satu lawa
   await page.keyboard.press("KeyE");
   await expect.poll(async () => (await state())?.carry).toEqual([]);
   await page.evaluate((id) => window.__mks?.parkAt(id), target);
+  // Dalam rupa realistik butang menunggu sehingga parsel tadi habis dimasukkan ke dalam peti.
+  await expect.poll(async () => (await state())?.actionLabel).toBe("AMBIL PARSEL");
   await page.keyboard.press("KeyE");
   const held = (await state())?.carry ?? [];
   expect(held).toEqual([first.id, second.id]);
@@ -41,7 +43,7 @@ test("Dua parsel ke Flat Sri Mawar diambil sekali dan diserahkan dalam satu lawa
     window.__mks?.goTo(id);
     window.__mks?.setNextCustomer("home");
   }, target);
-  await expect.poll(async () => (await state())?.nearbyZoneId).toBe(target);
+  await expect.poll(async () => (await state())?.actionLabel).toBe("SERAH PARSEL");
   await page.keyboard.press("KeyE");
   await expect(page.getByRole("dialog", { name: "Panel Serah Terima" })).toBeVisible();
   await page.getByRole("button", { name: "Ambil bukti" }).click();

@@ -1,6 +1,6 @@
 import { assetUrl } from "@/lib/asset-url";
-import { rebah } from "@/world/hentaman";
-import { LOOK_COUNT, MAX_PEDESTRIANS } from "@/world/pedestrians";
+import { JATUH, rebah } from "@/world/hentaman";
+import { LOOK_COUNT, MARAH_SECONDS, MAX_PEDESTRIANS } from "@/world/pedestrians";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -11,7 +11,7 @@ import { CHARACTER_SETS } from "./character-style";
 import { useCharacterSet } from "./character-style";
 import { CLIP_GROUND_SPEED } from "./courier-anim";
 import { dressCourier } from "./courier-look-mesh";
-import { type PedestrianBake, bakePedestrian } from "./pedestrian-bake";
+import { type PedestrianBake, bakePedestrian, bingkaiJatuh } from "./pedestrian-bake";
 import { MAX_FRAME_DT, useCrowd } from "./pedestrian-crowd";
 import { SHIRT_BASE_CELL, pedestrianLook } from "./pedestrian-look";
 import { SUDUT_BARING, TEBAL_BADAN } from "./player/jatuh-ringan";
@@ -39,6 +39,7 @@ type BuiltModel = {
   mix: THREE.InstancedBufferAttribute;
   shift: THREE.InstancedBufferAttribute;
   clips: PedestrianBake["clips"];
+  jatuh?: PedestrianBake["jatuh"];
 };
 
 type GltfLike = { scene: THREE.Object3D; animations: THREE.AnimationClip[] };
@@ -197,7 +198,8 @@ function buildRealisticCrowd(assets: GltfLike[]): BuiltModel {
     return { baked, indices, vertices, colors: mesh.geometry.attributes.color };
   });
   const clips = variants[0].baked.clips;
-  const frames = clips.idle.frames + clips.walk.frames;
+  const jatuh = variants[0].baked.jatuh;
+  const frames = clips.idle.frames + clips.walk.frames + (jatuh?.frames ?? 0);
   const corners = Math.max(...variants.map((v) => v.indices.length));
   const header = corners * variants.length;
   const texels = header + variants.reduce((sum, v) => sum + v.baked.vertexCount * frames * 2, 0);
@@ -235,7 +237,7 @@ function buildRealisticCrowd(assets: GltfLike[]): BuiltModel {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(corners * 3), 3));
   const material = new THREE.MeshStandardMaterial({ roughness: 0.84, metalness: 0.04, vertexColors: true });
-  return bindAnimation(geometry, material, texture, clips, 0, corners);
+  return { ...bindAnimation(geometry, material, texture, clips, 0, corners), jatuh };
 }
 
 function bindAnimation(
@@ -371,15 +373,25 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
         walk.start + walkFrame,
         walk.start + ((walkFrame + 1) % walk.frames),
       );
+      let campur = idleMix;
+      const klipJatuh = p.jatuh && model.jatuh;
+      if (klipJatuh && p.jatuh) {
+        const reda = (p.jatuh.t - JATUH.tamat - MARAH_SECONDS + 0.3) / 0.3;
+        const [a, b, m] = bingkaiJatuh(p.jatuh.t);
+        // Pada hujung marah, tangan diturunkan semula kepada pose berdiri.
+        model.pose.setX(slot, klipJatuh.start + (reda > 0 ? b : a));
+        model.pose.setY(slot, reda > 0 ? idle.start + idleFrame : klipJatuh.start + b);
+        campur = reda > 0 ? Math.min(1, reda) : m;
+      }
       // Kekalkan slot dan fasa gerak, langkau bacaan tekstur pose di luar kamera.
       const ground = arasAsas(p.x, p.z);
       bounds.center.set(p.x, ground + 0.9, p.z);
-      model.mix.setXYZW(slot, idleMix, walkMix, weight, view.intersectsSphere(bounds) ? p.fade : 0);
+      model.mix.setXYZW(slot, campur, walkMix, weight, view.intersectsSphere(bounds) ? p.fade : 0);
       if (realistic)
         model.shift.setXY(
           slot,
           p.look,
-          p.speed < 0.08 ? Math.sin(elapsed * (p.talking ? 4 : 1.6) + i) * (p.talking ? 0.18 : 0.49) : 0,
+          p.speed < 0.08 && !p.jatuh ? Math.sin(elapsed * (p.talking ? 4 : 1.6) + i) * (p.talking ? 0.18 : 0.49) : 0,
         );
       else model.shift.setXY(slot, look.shirtShift[0], look.shirtShift[1]);
 
@@ -394,7 +406,7 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
       path.x += (p.x - path.x) * alpha;
       path.z += (p.z - path.z) * alpha;
       path.y += Math.atan2(Math.sin(facing - path.y), Math.cos(facing - path.y)) * alpha;
-      const baring = p.jatuh ? rebah(p.jatuh.t) : 0;
+      const baring = p.jatuh && !klipJatuh ? rebah(p.jatuh.t) : 0;
       dummy.position.set(path.x, ground + TEBAL_BADAN * baring, path.z);
       dummy.rotation.set(-SUDUT_BARING * baring, path.y, 0, "YXZ");
       dummy.scale.setScalar(1);

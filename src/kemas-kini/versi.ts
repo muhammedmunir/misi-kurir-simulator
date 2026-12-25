@@ -1,0 +1,187 @@
+/** Sejarah kemas kini untuk pemain, terbaru dahulu. Butiran penuh dan hal teknikal kekal dalam `CHANGELOG.md`. */
+export interface Versi {
+  versi: string;
+  tarikh: string;
+  isi: readonly string[];
+}
+
+export const SEJARAH: readonly Versi[] = [
+  {
+    versi: "0.21.0",
+    tarikh: "2026-12-25",
+    isi: [
+      "Lumba Risalah: lima peti surat dengan basikal, laluan baharu setiap hari dan sama untuk semua pemain.",
+      "Pelanggan yang selalu anda kunjungi mula menghantar mesej, meminta bantuan dan memberi hadiah.",
+      "Musim Krismas: salji turun di seluruh bandar sehingga 1 Januari.",
+      "Bandar, skrin pembuka dan menu berubah mengikut musim: Merdeka, Ramadan, Raya, tengkujuh dan Krismas.",
+      "Makanan dari gerai kini dibawa dalam beg plastik, bukan kotak.",
+      "Kenderaan berhenti di petak luar gudang; hanya kurier yang berjalan masuk.",
+      "Kereta, pam minyak dan pokok kini padat dan tidak boleh ditembusi.",
+      "Rupa ringan: cara berlari, berdiri dan jatuh dibuat semula supaya lebih semula jadi.",
+      "Pasang permainan pada telefon: Tetapan kini memberitahu apabila ikonnya sudah sedia.",
+      "Sejarah kemas kini boleh dibaca di sini.",
+    ],
+  },
+  {
+    versi: "0.20.0",
+    tarikh: "2026-12-25",
+    isi: [
+      "Ambil kurier bekerja dengan kenderaan yang anda tidak pandu, dan buka dua cawangan.",
+      "Hantar makanan dari gerai pada waktu malam dengan basikal atau motor.",
+      "Main solo tanpa internet selepas lawatan pertama, dan pasang permainan pada skrin utama.",
+      "Kongsi gambar hasil kerja sehari.",
+      "Main bersama: butang Isyarat dengan enam mesej tetap.",
+      "Harga kereta, van dan lori diturunkan.",
+      "Permainan tidak lagi terhenti ketika pertama kali naik kenderaan.",
+    ],
+  },
+  {
+    versi: "0.19.1",
+    tarikh: "2026-12-25",
+    isi: ["Kemajuan online disalin setiap hari ke pelayan kedua.", "Pautan untuk menyokong permainan ini."],
+  },
+  {
+    versi: "0.19.0",
+    tarikh: "2026-12-25",
+    isi: [
+      "Melanggar dengan laju menjatuhkan kurier dan merosakkan kenderaan.",
+      "Orang yang dilanggar jatuh dan marah; anda membayar pampasan dan hilang reputasi.",
+      "Parsel mudah pecah dibayar separuh jika anda jatuh semasa membawanya.",
+    ],
+  },
+  {
+    versi: "0.18.0",
+    tarikh: "2026-12-25",
+    isi: [
+      "Kedai topi keledar di bengkel, dengan warna, corak dan visor.",
+      "Meter kecil yang mengikut jenis kenderaan, dan skrin permainan yang lebih lapang.",
+      "Cara berjalan, berlari dan menyerah parsel diperbaiki.",
+    ],
+  },
+  {
+    versi: "0.17.0",
+    tarikh: "2026-12-25",
+    isi: [
+      "Pandangan penunggang: lihat jalan dari mata kurier.",
+      "Basikal elektrik moden, dan topi keledar yang berbeza bagi setiap jenis kenderaan.",
+      "Kaki kurier tidak lagi kelihatan patah semasa naik dan turun.",
+    ],
+  },
+  {
+    versi: "0.16.1",
+    tarikh: "2026-12-25",
+    isi: [
+      "Lebih dua puluh pembaikan, termasuk simpanan apabila permainan dibuka dalam dua tab.",
+      "Jam solo berhenti apabila telefon dikunci atau tab disembunyikan.",
+    ],
+  },
+  {
+    versi: "0.16.0",
+    tarikh: "2026-12-24",
+    isi: [
+      "Rupa menu dan panel baharu berdasarkan label penghantaran dan resit.",
+      "Peta terang seperti peta telefon biasa.",
+    ],
+  },
+  {
+    versi: "0.15.0",
+    tarikh: "2026-12-24",
+    isi: [
+      "Pokok dan dinding yang menghalang kamera menjadi lutsinar.",
+      "Bunyi kampung: ayam berkokok dan air sungai.",
+      "Kemudi kenderaan bertindak balas lebih cepat.",
+    ],
+  },
+  {
+    versi: "0.14.0",
+    tarikh: "2026-12-24",
+    isi: [
+      "Pilih parsel pada telefon kurier, dan ambil foto sebenar sebagai bukti serahan.",
+      "Pelanggan COD menghulur wang kertas.",
+      "Semua dimuat pada skrin pembuka, jadi menu tidak lagi menunggu.",
+    ],
+  },
+  {
+    versi: "0.13.2",
+    tarikh: "2026-12-24",
+    isi: ["Naik kenderaan dari sisi yang paling dekat.", "Lampu depan menyuluh jalan pada waktu malam dan hujan."],
+  },
+  {
+    versi: "0.13.1",
+    tarikh: "2026-12-24",
+    isi: ["Skrin pembuka baharu dengan gambar sebenar permainan.", "Susunan Main bersama lebih kemas."],
+  },
+  {
+    versi: "0.13.0",
+    tarikh: "2026-12-24",
+    isi: [
+      "Log masuk Google, supaya kemajuan boleh dibuka pada peranti lain.",
+      "Kad kehadiran harian, pelanggan tetap yang memberi tip, dan panggilan pelanggan.",
+      "Rupa realistik untuk telefon yang kuat.",
+    ],
+  },
+  {
+    versi: "0.12.0",
+    tarikh: "2026-12-23",
+    isi: [
+      "Kerja tamat pukul 9 malam. Selepas itu tidur, makan di gerai atau ambil kerja malam.",
+      "Bengkel Motor Raju, tiga tahap gudang dan pekerja yang memuat kenderaan besar.",
+      "Tutorial untuk kurier baharu.",
+      "Telefon dimainkan secara melintang.",
+    ],
+  },
+  {
+    versi: "0.11.1",
+    tarikh: "2026-12-23",
+    isi: ["Pembaikan kamera, serahan, stesen cas dan bumbung gudang."],
+  },
+  {
+    versi: "0.11.0",
+    tarikh: "2026-12-23",
+    isi: [
+      "Satu akaun untuk solo dan main bersama.",
+      "Papan pendahulu mengira kedua-dua cara bermain.",
+      "Rumah dan kedai mempunyai waktu tutup.",
+    ],
+  },
+  {
+    versi: "0.10.1",
+    tarikh: "2026-12-23",
+    isi: ["Fail yang gagal dimuat turun dicuba semula sendiri."],
+  },
+  {
+    versi: "0.10.0",
+    tarikh: "2026-12-23",
+    isi: [
+      "Terbitan pertama yang dibuka kepada orang ramai.",
+      "Papan pendahulu dan jemputan bilik melalui pautan.",
+      "Kurier mengisi minyak dan mengecas dengan tangan.",
+    ],
+  },
+  {
+    versi: "0.1.0-alpha",
+    tarikh: "",
+    isi: [
+      "Permulaan: bandar 3D, gudang, basikal hingga lori, stesen minyak dan cas, serta penghantaran bersama rakan.",
+    ],
+  },
+];
+
+const KUNCI = "mks-versi";
+
+/** Versi terakhir yang senarainya dibuka pada peranti ini. */
+export function versiDibaca(): string | null {
+  try {
+    return localStorage.getItem(KUNCI);
+  } catch {
+    return null;
+  }
+}
+
+export function catatVersi(versi: string): void {
+  try {
+    localStorage.setItem(KUNCI, versi);
+  } catch {
+    // Storan disekat: tanda kemas kini kekal dipaparkan.
+  }
+}

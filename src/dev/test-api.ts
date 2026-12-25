@@ -488,7 +488,7 @@ export function createTestApi(): MksTestApi {
         return;
       }
       const motor =
-        route === "pam" ? { x: pump.x - 10, z: pump.z - 1, heading: Math.PI / 2 } : { x: 2, z: -65, heading: 0 };
+        route === "pam" ? { x: pump.x - 10, z: pump.z - 1.4, heading: Math.PI / 2 } : { x: 2, z: -65, heading: 0 };
       const pos = route === "pam" ? { x: motor.x - 1, z: motor.z } : { x: motor.x, z: motor.z - 4 };
       // Laluan "jalan" diukur sehingga laju maksimum: kereta NPC yang melanggar
       // mengurangkan laju (×0.2), jadi lorong itu dikosongkan untuk ujian ini.
@@ -543,17 +543,10 @@ export function createTestApi(): MksTestApi {
     },
 
     parkAtPump() {
-      // Pemain berdiri 1 m di belakang kenderaan MENGIKUT heading kenderaan
-      // (bukan paksi-z tetap): restoreWorld menetapkan viewYaw = heading kenderaan,
-      // jadi kamera berjalan kaki (8 m di belakang pemain) memandang melalui pemain
-      // tepat ke arah kereta, apa pun arah pemanduan terakhir.
+      // Selari dengan lorong di antara dua pam yang padat, menghala keluar dari kedai. Pemain berdiri 1 m di
+      // belakang kenderaan, jadi kamera berjalan kaki memandang melalui pemain ke arah kenderaan.
       const { x, z } = FUEL_STATIONS[0].position;
-      const motor = { heading: arahLetak() };
-      restoreWorld({
-        pos: { x: x - Math.sin(motor.heading), z: z - Math.cos(motor.heading) },
-        onFoot: true,
-        motor: { x, z, heading: motor.heading },
-      });
+      restoreWorld({ pos: { x, z: z - 1 }, onFoot: true, motor: { x, z, heading: 0 } });
     },
 
     parkAtCharger(id) {

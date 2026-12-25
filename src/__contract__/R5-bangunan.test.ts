@@ -13,8 +13,9 @@ import { binaBangunan } from "@/components/3d/realistik/bangunan/jenis";
 import { binaLapangan } from "@/components/3d/realistik/bangunan/lapangan";
 import { MODEL_BANGUNAN, susunBangunan } from "@/components/3d/realistik/bangunan/susun-bangunan";
 import { lapangan } from "@/components/3d/realistik/peta-tanah";
+import { PLAYER_RADIUS } from "@/components/3d/world-collision";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
-import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { TIANG_JEJARI, TIANG_PINTU, WAREHOUSE } from "@/warehouse/warehouse-logic";
 import type { BufferGeometry } from "three";
 import { describe, expect, it } from "vitest";
 
@@ -85,13 +86,19 @@ describe("geometri setiap susunan", () => {
 
 describe("gudang", () => {
   const g = binaGudang();
-  it("bukaan pintu kekal kosong dari lantai hingga 3.3 m", () => {
+  it("bukaan pintu kekal kosong dari lantai hingga 3.3 m, kecuali empat tiang rendah penahan kenderaan", () => {
+    expect(TIANG_PINTU).toHaveLength(4);
+    for (let i = 1; i < TIANG_PINTU.length; i++)
+      expect(TIANG_PINTU[i] - TIANG_PINTU[i - 1] - TIANG_JEJARI * 2).toBeGreaterThan(PLAYER_RADIUS * 2 + 0.4);
     for (const [nama, geometri] of Object.entries(g)) {
       if (nama === "isi") continue;
       const p = geometri.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const diPintu = Math.abs(p.getX(i)) < WAREHOUSE.doorWidth / 2 - 0.2 && p.getZ(i) < -WAREHOUSE.depth / 2 + 1;
-        if (diPintu) expect(p.getY(i), nama).toBeGreaterThan(3.3);
+        const tiang =
+          p.getY(i) < 1.1 &&
+          TIANG_PINTU.some((x) => Math.hypot(p.getX(i) - x, p.getZ(i) + WAREHOUSE.depth / 2) < TIANG_JEJARI + 0.07);
+        if (diPintu && !tiang) expect(p.getY(i), nama).toBeGreaterThan(3.3);
       }
     }
   });

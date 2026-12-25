@@ -245,6 +245,7 @@ export class Jenis {
         normal = normalize((viewMatrix * vec4(normalize(vKanan * nt.x + vec3(0.0, 1.0, 0.0) * (nt.y + 0.25) + vKe * nt.z), 0.0)).xyz); }`,
       pancar: `${tembus("vec3(1.3, 1.15, 0.5)", "0.75")} ${PANCAR_LAMPU}`,
       tajam: true,
+      salji: { arah: "(texture2D(petaNormal, vTeks).y * 2.0 - 1.0)" },
     });
     const im = new THREE.InstancedMesh(g, bahan, Math.max(1, tapak.length));
     im.count = tapak.length;

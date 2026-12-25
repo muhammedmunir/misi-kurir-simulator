@@ -1,5 +1,6 @@
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { type Plugin, defineConfig } from "vite";
+import { musimPada, pilihMusim, salamMusim } from "./src/world/musim";
 
 declare const process: { env: { VITE_BASE_PATH?: string } };
 
@@ -21,6 +22,26 @@ const alamatLaman: Plugin = {
   transformIndexHtml: { order: "pre", handler: (html) => html.replaceAll("%LAMAN%", LAMAN) },
 };
 
+/** Skrin pembuka perlu tahu musimnya sebelum kod permainan tiba, jadi fungsi yang sama disalin ke dalam halaman. */
+const musimPembuka: Plugin = {
+  name: "musim-pembuka",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html, { server }) =>
+      html.replace("%MUSIM%", () =>
+        [
+          "(function () {",
+          String(musimPada),
+          String(pilihMusim),
+          String(salamMusim),
+          `var kini = new Date(), m = pilihMusim(${server ? "" : "navigator.webdriver ? "}location.search${server ? "" : ' : ""'}, navigator.webdriver, kini);`,
+          "window.__musim = m && { nama: m, salam: salamMusim(m, kini) };",
+          "})();",
+        ].join("\n"),
+      ),
+  },
+};
+
 function rapierWasmExternal(base: string): Plugin {
   return {
     name: "rapier-wasm-external",
@@ -34,7 +55,7 @@ function rapierWasmExternal(base: string): Plugin {
       const match = code.match(/([A-Za-z_$][\w$]*)\.toByteArray\("([A-Za-z0-9+/=]+)"\)\.buffer/);
       if (!match) {
         throw new Error(
-          "rapier-wasm-external: corak `<recv>.toByteArray(\"<b64>\").buffer` tidak ditemui dalam rapier.mjs — " +
+          'rapier-wasm-external: corak `<recv>.toByteArray("<b64>").buffer` tidak ditemui dalam rapier.mjs — ' +
             "versi @dimforge/rapier3d-compat mungkin berubah; kemas kini plugin ini.",
         );
       }
@@ -55,7 +76,7 @@ function rapierWasmExternal(base: string): Plugin {
 export default defineConfig({
   // Contract 037: base mesti dibaca terus daripada process.env (bukan pembolehubah perantaraan).
   base: process.env.VITE_BASE_PATH ?? "/",
-  plugins: [react(), alamatLaman, rapierWasmExternal(process.env.VITE_BASE_PATH ?? "/")],
+  plugins: [react(), alamatLaman, musimPembuka, rapierWasmExternal(process.env.VITE_BASE_PATH ?? "/")],
   resolve: {
     alias: {
       "@": resolve("./src"),
@@ -74,7 +95,10 @@ export default defineConfig({
           const norm = id.split("\\").join("/");
           if (norm.includes("node_modules/three/")) return "three";
           if (/node_modules\/(react|react-dom|scheduler)\//.test(norm)) return "react";
-          if (norm.includes("node_modules/@dimforge/rapier3d-compat/") || norm.includes("node_modules/@react-three/rapier/"))
+          if (
+            norm.includes("node_modules/@dimforge/rapier3d-compat/") ||
+            norm.includes("node_modules/@react-three/rapier/")
+          )
             return "rapier";
           return null;
         },

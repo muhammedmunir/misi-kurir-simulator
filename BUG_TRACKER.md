@@ -287,3 +287,32 @@ Belum diuji: skrin 360px, iPhone/Safari.
 - **Ditemui:** ukuran pelan 064, 2026-12-25.
 - **Status:** SELESAI, topi dan benda di luar pandangan disusun di belakang skrin muat.
 - **Pengesahan:** tiada bingkai melebihi 50 ms ketika naik, dalam kedua-dua rupa.
+
+### B38 — Kenderaan boleh dibawa masuk ke dalam gudang
+- **Fail:** `src/components/3d/player/colliders.ts`, `src/components/3d/player/vehicle.ts`
+- **Masalah:** pintu gudang selebar 6 m tidak mempunyai halangan untuk kenderaan.
+- **Kesan:** basikal hingga lori boleh dipandu sampai ke meja isihan.
+- **Ditemui:** laporan pemilik dengan tiga gambar telefon, 2026-12-25.
+- **Status:** SELESAI (`b5a863f`), empat tiang di pintu dan sempadan khas kenderaan.
+- **Pengesahan:** unit `src/components/3d/player/ambang-gudang.test.ts`; pelayar dalam kedua-dua rupa.
+
+### B39 — Kurier menembusi kereta, pam minyak dan pokok
+- **Fail:** `src/components/3d/player/foot.ts`, `src/components/3d/station-colliders.ts`, `src/components/3d/realistik/susun-tumbuhan.ts`
+- **Masalah:** pejalan kaki hanya diperiksa dengan dinding tetap, dan beberapa benda yang dilukis tiada pelanggar.
+- **Kesan:** kurier berjalan menembusi trafik, kenderaan sendiri, pam, pengecas, batang pokok, palet gudang dan pondok kilang.
+- **Ditemui:** semakan ejen, 2026-12-25.
+- **Status:** SELESAI dalam 0.21.0.
+- **Pengesahan:** unit `src/components/3d/player/halang-kenderaan.test.ts`.
+
+### B40 — Kereta trafik tidak mengelak kenderaan yang diparkir semasa membuat pusingan U
+- **Fail:** `src/lib/elak-parkir.ts`
+- **Masalah:** laluan pusingan tidak diperiksa dengan kenderaan pemain yang diparkir. Dua kereta yang bersilang di simpang juga mungkin bertindih; kekerapannya belum diukur.
+- **Kesan:** visual sahaja.
+- **Ditemui:** semakan ejen, 2026-12-25.
+- **Status:** TERBUKA.
+
+### B41 — Beberapa perabot kecil masih boleh ditembusi
+- **Masalah:** peti surat lumba, jongkang-jongket dan bangku taman permainan (realistik), serta dok sisi stor sejuk.
+- **Kesan:** visual sahaja.
+- **Ditemui:** semakan ejen, 2026-12-25.
+- **Status:** TERBUKA.

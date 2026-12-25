@@ -58,6 +58,7 @@ const JENIS: Record<JenisTempat, string> = {
   rumah: "Tidur selepas 9 malam",
   bengkel: "Naik taraf dan servis",
   gerai: "Makan untuk tenaga lebih tahan",
+  kiriman: "Ambil kiriman pelanggan",
 };
 /** Main bersama tidak mempunyai pengedar, minyak atau cas. */
 const TEMPAT_ONLINE = TEMPAT.filter((t) => t.ikon !== "minyak" && t.ikon !== "bateri").map((t) =>

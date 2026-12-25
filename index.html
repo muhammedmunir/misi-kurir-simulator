@@ -31,6 +31,41 @@
         }, true);
       })();
     </script>
+    <script>
+      // Musim dipilih sebelum apa-apa dilukis; gambarnya diminta segera, tanpa menunggu fail gaya.
+      %MUSIM%
+      (function () {
+        var akar = document.documentElement;
+        var asas = "%BASE_URL%aset/menu/";
+        var nama = window.__musim ? window.__musim.nama : "utama";
+        // Pratonton kabur bagi setiap musim: [melintang, tegak]. Musim biasa ada dalam gaya di bawah.
+        var kabur = {
+          "krismas": ["UklGRqoAAABXRUJQVlA4IJ4AAABQBACdASoYAA4APu1iqU2ppaOiMAgBMB2JYwC2yYzQl3xZ1ShOMQxTt5AAAPzxrSMoe79lrRpAbDWtMWITVktKG/7R4/fsbO5KfjwPWsWJzbVnXBkdR/7W/h09B4Mftz3lQsUDiQV2s6QZJvUGwQfvGRVeZJOf7Tj3dLZhsrom62oftYCSxvjjYJALOIQz4x+JySnIKSGXxlNNGoAAAA==", "UklGRogAAABXRUJQVlA4IHwAAABQBACdASoOABkAPu1iqU2ppaOiMAgBMB2JYgC7MoADKksMFV+a7RpMj5EAAPcqqyhtLqc+YJuS0e16TtyNN2E37UfXxLxs8Z31+lB8xyXWFc8ghDqm6AI8s/FGQs2q6fhNMH4zqQv3HgPFScqBTBWm9L8q+Gzn4JZZbCgA"],
+          "raya": ["UklGRp4AAABXRUJQVlA4IJIAAACwAwCdASoYAA4APu1iqU2ppaOiMAgBMB2JQBdgA0gaG6wr8xrxwAD+19JExFzFDRPmNgWWt5/vmI13XFEFMcjEhjYIKTL5t2Ou5OD/Gpthx7W+dC0cWAx3/xTaafKlov6QscmLrMrbF5Rb7dPrNfu+SfD7uaG1EryUETrGnFQfrJ5o3hJsx0kwj8zCJgzdFHAAAA==", "UklGRnwAAABXRUJQVlA4IHAAAADQAwCdASoOABkAPu1iqU2ppaOiMAgBMB2JaACdACB778Jc1GOCVWQA/F/F128u7Nf81P7UmNd0jO0tBkRjwD0cM9We5E4Ze1Z9TkOIWqrY+2WDZLi7qdNMG39qBBq+shNVVnZ6Wh7+PLb2Gmv6WwAA"],
+          "ramadan": ["UklGRqYAAABXRUJQVlA4IJoAAAAwBACdASoYAA4APu1iqU2ppaOiMAgBMB2JYwDE2BQxr/hRFMHnZRNl0BAA9r2XC33K1WQ5Ly80mue1fqiJFl5w+HQKs2QqLRbmSi3DJ3isVww+nW1iSDJFPA0TNA1e343K6ubmYWax+yBe/Td0OCwForPS0iW+ez1Fgd4ndWZqNum2DbThB0UL11fKGseDtMZki4qfQ6LMiuAA", "UklGRoYAAABXRUJQVlA4IHoAAAAwBACdASoOABkAPu1iqU2ppaOiMAgBMB2JZAC7MoMxgEHTiE1r3KPRZgAAyKSxHoj0YG0MxhDFrdnAt76qbNEDUf5xm9Snc/KAaCl6LUy+w0mFGJL+E3RJjzSwHem9W4Zfgh7kP6XzgifZrGcHGytydIPs/wz7aYAAAA=="],
+          "merdeka": ["UklGRqgAAABXRUJQVlA4IJwAAADQAwCdASoYAA4APu1iqU2ppaOiMAgBMB2JZQCAAbgAP5SXfx2xLkAA/tfScHQOaRHmDfI9guAoVjP8YQmySr0Bgg4/XsMtRjU2l4614ETzSprftFVN2b+gV4T/fX5+k97BuKdKQvMkuWC12biffn6en5CvX1XNCCnRXjyE4mISjdIVGa7MVB2UmTruijB6PZ+tiN1uUJMw8IQ9AAA=", "UklGRqgAAABXRUJQVlA4IJwAAACwAwCdASoOABkAPu1iqU2ppaOiMAgBMB2JagCdABtNYe5QokO70gD+r7v8f8aI9Szmb8MYcRoAZZGJUJwtx8Na/ckRlubN/uQjwM5Vjvc0EvuQUQBUAAPtRwlUta3BxSt0nN1cz1NRaBe4NPED5faT/0DUwdrsqkfGchu59sSlaxcvtYzCT2xg2JcIR5qspDOXC8WesNlrz/jMAAA="],
+          "tengkujuh": ["UklGRpAAAABXRUJQVlA4IIQAAADwAwCdASoYAA4APu1iqU2ppaOiMAgBMB2JZQAAVJDJgJzvWkqxFZRwAM3ed1Hchn5awpCTC1ysfMNcBR1ed5PgFq1USFjJ8lAuI9m2MZsKz3bsN/nKaq2V+zlfCfhVEg92MCKgSk9XFxKSaVcQUR6iyXDtLwcA2xzy7kBtbyT9K61gAAA=", "UklGRngAAABXRUJQVlA4IGwAAACwAwCdASoOABkAPu1iqU2ppaOiMAgBMB2JZQC/OBtOOO+wrv6IkAD8X8aqMv/kewf5tAEHhm3j7zLmBhQaqoXwSr1v59Fne+/Jv8eFq1Toy5HqrOeffD8unxzqNyxSU80cvRifoaTXe6IAAAA="],
+        }[nama];
+        if (kabur) {
+          akar.style.setProperty("--kabur", 'url("data:image/webp;base64,' + kabur[0] + '")');
+          akar.style.setProperty("--kabur-tegak", 'url("data:image/webp;base64,' + kabur[1] + '")');
+        }
+        window.__seni = function (akhir) { return asas + nama + akhir + ".webp"; };
+        if (window.__musim) {
+          akar.dataset.musim = nama;
+          if (nama !== "tengkujuh") {
+            akar.style.setProperty("--hias", 'url("' + asas + "hias-" + nama + '.svg")');
+            akar.style.setProperty("--hias-tegak", 'url("' + asas + "hias-" + nama + '-tegak.svg")');
+          }
+        }
+        var awal = document.createElement("link");
+        awal.rel = "preload";
+        awal.as = "image";
+        awal.setAttribute("fetchpriority", "high");
+        awal.href = window.__seni(matchMedia("(max-aspect-ratio: 9/10)").matches ? "-tegak" : matchMedia("(max-height: 500px)").matches ? "-1280" : "");
+        document.head.appendChild(awal);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -78,13 +113,18 @@
           max(20px, env(safe-area-inset-bottom)) var(--tepi);
       }
       .mula[data-siap] { opacity: 0; pointer-events: none; }
-      .mula__seni { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: url("data:image/webp;base64,UklGRrQAAABXRUJQVlA4IKgAAABQBACdASoYAA4APt1apkyopSOiMAgBEBuJYwCsIP8gqBWsjFxrTFqq5KPoAP7oPsUqHfg+o5ErpPOhS7Xsm0MXWByih5t/UGxqMFx1XXPh93peXS/u6g+0+tp6lofZXo2bUyM9zAP77mbfwOy/4Hdley3tn/K8KQd/kPb5ToFrWA96j0JK6jOs+yH6wQTb8xKD0AV7JEuRY4id79geyaC2255TLmwAAAA=") 72% 50% / cover; }
+      .mula__seni { position: absolute; inset: 0; z-index: -2; overflow: hidden; background: var(--kabur, url("data:image/webp;base64,UklGRrQAAABXRUJQVlA4IKgAAABQBACdASoYAA4APt1apkyopSOiMAgBEBuJYwCsIP8gqBWsjFxrTFqq5KPoAP7oPsUqHfg+o5ErpPOhS7Xsm0MXWByih5t/UGxqMFx1XXPh93peXS/u6g+0+tp6lofZXo2bUyM9zAP77mbfwOy/4Hdley3tn/K8KQd/kPb5ToFrWA96j0JK6jOs+yH6wQTb8xKD0AV7JEuRY4id79geyaC2255TLmwAAAA=")) 72% 50% / cover; }
       .mula__seni img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; }
       .mula::before {
         content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: calc(var(--tepi) + var(--isi) + 60px);
         background: linear-gradient(90deg, #cc9200, #a97800) 100% 0 / 20px 100% no-repeat,
           repeating-linear-gradient(90deg, #fff 0 34px, #d6d6d6 34px 36px) 0 100% / calc(100% - 20px) 9px no-repeat, #ffc21a;
         box-shadow: 14px 0 40px rgba(0, 0, 0, .4);
+      }
+      /* Hiasan musim terikat pada bucu kotak, sama seperti menu. */
+      .mula::after {
+        content: ""; position: absolute; inset: 0 auto 0 calc(var(--tepi) + var(--isi) + 26px); z-index: -1; width: 48px;
+        background: var(--hias, none) 0 0 / 48px auto repeat-y; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .35));
       }
       .mula__jenama { position: relative; width: min(100%, 380px); margin-top: clamp(0px, 2.5dvh, 28px); }
       .mula__jenama svg { position: absolute; right: 0; bottom: 0; width: 76px; height: 58.73px; }
@@ -113,7 +153,11 @@
           width: 100%; height: calc(max(20px, env(safe-area-inset-top)) + 8.25rem);
           background: linear-gradient(#cc9200, #a97800) 0 100% / 100% 12px no-repeat, #ffc21a; box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
         }
-        .mula__seni { background-image: url("data:image/webp;base64,UklGRrQAAABXRUJQVlA4IKgAAABwBACdASoOABkAPt1apkyopSOiMAgBEBuJaACdDA/wKMIvmR1YiOlM+k6l4AD+r8te5Db9XYSvuO0nVOT5ZiV/lp3M5Z6b+pQ9/fOl0h/UVdr04S3g4Y8//D+1uNsDThyKGO+YJLnJtPmrDkUSsxqr+XfcAeGiAotWrGiaVyas6FQD08/5o4Vdiuptg+Qza+ZWckzEnptfbiDiUIEJp6yLn65fce1JKAA="); background-position: 50%; }
+        .mula::after {
+          inset: calc(max(20px, env(safe-area-inset-top)) + 8.25rem - 10px) 0 auto; width: 100%; height: 48px;
+          background: var(--hias-tegak, none) 0 0 / auto 48px repeat-x;
+        }
+        .mula__seni { background-image: var(--kabur-tegak, url("data:image/webp;base64,UklGRrQAAABXRUJQVlA4IKgAAABwBACdASoOABkAPt1apkyopSOiMAgBEBuJaACdDA/wKMIvmR1YiOlM+k6l4AD+r8te5Db9XYSvuO0nVOT5ZiV/lp3M5Z6b+pQ9/fOl0h/UVdr04S3g4Y8//D+1uNsDThyKGO+YJLnJtPmrDkUSsxqr+XfcAeGiAotWrGiaVyas6FQD08/5o4Vdiuptg+Qza+ZWckzEnptfbiDiUIEJp6yLn65fce1JKAA=")); background-position: 50%; }
         .mula__seni img { object-position: 50%; }
         .mula__jenama { margin-top: 0; }
         .mula__jenama strong { width: auto; font-size: 4.75rem; }
@@ -137,6 +181,16 @@
       @media (prefers-reduced-motion: no-preference) {
         .mula__seni img { animation: mula-tiba 1.8s cubic-bezier(.16, .8, .3, 1) both; }
         @keyframes mula-tiba { from { transform: scale(1.06); } }
+        /* Salji di hadapan gambar: lapisan jauh yang perlahan dan lapisan dekat yang lebih laju. Dipakai juga oleh menu, tetapi hanya selepas skrin pembuka ditutup. */
+        :root[data-musim="krismas"] :is(.mula__seni, :root:not([data-buka]) .latar)::before,
+        :root[data-musim="krismas"] :is(.mula__seni, :root:not([data-buka]) .latar)::after {
+          content: ""; position: absolute; inset: -340px -20%; animation: salji 16s linear infinite;
+          background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' fill='%23fff'%3E%3Ccircle cx='177' cy='89' r='1.3' fill-opacity='0.6'/%3E%3Ccircle cx='49' cy='286' r='1' fill-opacity='0.75'/%3E%3Ccircle cx='41' cy='271' r='1' fill-opacity='0.6'/%3E%3Ccircle cx='56' cy='234' r='1.3' fill-opacity='0.6'/%3E%3Ccircle cx='135' cy='58' r='1.6' fill-opacity='0.75'/%3E%3Ccircle cx='42' cy='301' r='1' fill-opacity='0.6'/%3E%3Ccircle cx='43' cy='307' r='1.6' fill-opacity='0.75'/%3E%3Ccircle cx='37' cy='125' r='1' fill-opacity='0.6'/%3E%3Ccircle cx='160' cy='226' r='1' fill-opacity='0.6'/%3E%3Ccircle cx='304' cy='169' r='1.6' fill-opacity='0.6'/%3E%3Ccircle cx='64' cy='304' r='1.6' fill-opacity='0.6'/%3E%3Ccircle cx='202' cy='61' r='1.6' fill-opacity='0.6'/%3E%3Ccircle cx='300' cy='42' r='1.6' fill-opacity='0.6'/%3E%3Ccircle cx='266' cy='284' r='1.3' fill-opacity='0.75'/%3E%3Ccircle cx='250' cy='244' r='1.3' fill-opacity='0.75'/%3E%3Ccircle cx='139' cy='104' r='1.6' fill-opacity='0.6'/%3E%3C/svg%3E") 0 0 / 320px;
+        }
+        :root[data-musim="krismas"] :is(.mula__seni, :root:not([data-buka]) .latar)::after {
+          background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320' fill='%23fff'%3E%3Ccircle cx='53' cy='306' r='2.8' fill-opacity='0.85'/%3E%3Ccircle cx='187' cy='241' r='2.8' fill-opacity='0.7'/%3E%3Ccircle cx='72' cy='274' r='2.8' fill-opacity='0.7'/%3E%3Ccircle cx='187' cy='89' r='2.8' fill-opacity='0.85'/%3E%3Ccircle cx='32' cy='51' r='3.4' fill-opacity='0.85'/%3E%3Ccircle cx='186' cy='191' r='3.4' fill-opacity='0.85'/%3E%3Ccircle cx='308' cy='245' r='2.2' fill-opacity='0.7'/%3E%3C/svg%3E") 0 0 / 320px; animation-duration: 8s;
+        }
+        @keyframes salji { from { transform: rotate(9deg); } to { transform: rotate(9deg) translateY(320px); } }
       }
       @media (prefers-reduced-motion: reduce) { .mula, .mula__kod span { transition: none; } }
     </style>
@@ -148,13 +202,13 @@
     </script>
     <div class="mula" id="mula" role="status">
       <picture class="mula__seni">
-        <source media="(max-aspect-ratio: 9/10)" srcset="%BASE_URL%aset/menu/utama-tegak.webp" />
-        <source media="(max-height: 500px)" srcset="%BASE_URL%aset/menu/utama-1280.webp" />
-        <img src="%BASE_URL%aset/menu/utama.webp" alt="" width="1920" height="1080" fetchpriority="high" />
+        <source media="(max-aspect-ratio: 9/10)" data-akhir="-tegak" />
+        <source media="(max-height: 500px)" data-akhir="-1280" />
+        <img alt="" width="1920" height="1080" fetchpriority="high" />
       </picture>
       <div class="mula__jenama">
         <strong>MISI KURIR</strong>
-        <p>Sampai selamat</p>
+        <p id="mula-salam">Sampai selamat</p>
         <svg viewBox="0 0 88 68" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" aria-hidden="true">
           <path d="M25 18 54 5l28 13v31L54 63 25 49V18Zm0 0 29 14 28-14M54 32v31" />
           <path d="m40 12 28 13v13M2 28h15M7 39h10" />
@@ -180,6 +234,11 @@
       (function () {
         var bar = document.getElementById("mula-bar");
         var img = document.querySelector(".mula__seni img");
+        if (window.__seni) {
+          document.querySelectorAll(".mula__seni source").forEach(function (s) { s.srcset = window.__seni(s.dataset.akhir); });
+          img.src = window.__seni("");
+        }
+        if (window.__musim) document.getElementById("mula-salam").textContent = window.__musim.salam;
         var fail = [].map.call(document.querySelectorAll("link[rel=modulepreload],link[rel=stylesheet][crossorigin],script[type=module][src]"), function (e) { return e.href || e.src; });
         var lepas = -1;
         var jam = 0;

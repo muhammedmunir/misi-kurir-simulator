@@ -9,6 +9,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { turunPentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
 import { newGameVehicles } from "@/vehicles/garage";
+import { cuacaBersama } from "@/world/musim";
 import { create } from "zustand";
 import { createSession } from "./delivery-system";
 import { cancelOnlineAction, sendOnlineAct, useOnline } from "./online-client";
@@ -36,6 +37,7 @@ export function enterOnlineWorld(vehicleId: string, name = "Pemain online", look
   turunPentas();
   solo = { game: useGameStateStore.getState(), delivery: useDeliveryStore.getState(), world: getWorldState() };
   useOnlineWorld.setState({ active: true, vehicleId });
+  cuacaBersama(true);
   solo.game.createNewGame(name, look);
   const gaya = topiPeranti();
   if (gaya) solo.game.updatePlayer(() => ({ topi: { gaya, milik: [] } }));
@@ -67,6 +69,7 @@ export function leaveOnlineWorld(): void {
   remoteTracks.clear();
   remoteView.current = [];
   useOnlineWorld.setState({ active: false, vehicleId: null });
+  cuacaBersama(false);
 }
 
 export function returnToOnlineLobby(): void {

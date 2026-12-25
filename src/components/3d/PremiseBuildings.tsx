@@ -5,6 +5,7 @@ import { useOccludedInstances } from "./camera-occlusion";
 import { bakeShade, grainNormals } from "./finishes";
 import type { destinationHouses } from "./kenney-building-model";
 import type { MergedModel } from "./merged-model";
+import { bersalji } from "./salji";
 
 type Address = ReturnType<typeof destinationHouses>[number];
 type Procedural = Address & { obstacle: number };
@@ -85,12 +86,14 @@ function workshop(h: Address): MergedModel {
   return {
     geometry,
     box: geometry.boundingBox ?? new THREE.Box3(),
-    material: new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      normalMap: grainNormals,
-      roughness: 0.66,
-      metalness: 0.19,
-    }),
+    material: bersalji(
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        normalMap: grainNormals,
+        roughness: 0.66,
+        metalness: 0.19,
+      }),
+    ),
   };
 }
 

@@ -1,4 +1,4 @@
-import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { TIANG_JEJARI, TIANG_PINTU, WAREHOUSE } from "@/warehouse/warehouse-logic";
 import * as THREE from "three";
 import { WAREHOUSE_WALL_T } from "../../world-collision";
 import { rawak } from "../bahan";
@@ -117,6 +117,12 @@ function pintuUtama(b: Pembina) {
   b.kotak("besi", [P, 0.95, 0.06], [0, 3.55, -0.1], "#7d8a8c");
   for (let y = 3.6; y < 4.45; y += 0.13) b.kotak("besi", [P - 0.05, 0.055, 0.035], [0, y, -0.06], "#8e9a9b");
   b.kotak("cat", [P, 0.1, 0.09], [0, 3.48, -0.09], KUNING);
+  for (const x of TIANG_PINTU) {
+    b.tiang("cat", TIANG_JEJARI, 0.95, [x, 0, 0], KUNING, 12);
+    b.tambah("cat", new THREE.SphereGeometry(TIANG_JEJARI, 12, 6).translate(x, 0.95, 0), KUNING);
+    for (const y of [0.22, 0.52, 0.8]) b.tiang("cat", TIANG_JEJARI + 0.004, 0.1, [x, y, 0], "#1f2223", 12);
+    b.tiang("besi", 0.14, 0.02, [x, 0, 0], BESI, 12);
+  }
   b.berlampu(() =>
     b.tambah(
       "besi",

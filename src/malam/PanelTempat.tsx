@@ -1,7 +1,8 @@
 import { BengkelPanel } from "@/bengkel/BengkelPanel";
+import { kirimanDari } from "@/cerita/cerita";
 import { MASA_MAKANAN_MS } from "@/delivery/express";
-import { WAKTU_PESANAN, kenderaanPesanan, pesananDi, waktuPesanan } from "@/delivery/makanan";
-import { pendingCargo } from "@/lib/delivery-system";
+import { kenderaanPesanan, pesananDi, waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
+import { pendingCargo, zoneById } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { saveBackends } from "@/save/backend";
@@ -10,7 +11,8 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { START_MINUTES } from "@/world/daytime";
-import { syif } from "@/world/waktu-kerja";
+import { namaPenerima } from "@/world/premises";
+import { menerima, syif } from "@/world/waktu-kerja";
 import { Rangka } from "./Rangka";
 import { useTamat } from "./tamat";
 import { type Tempat, useTempat } from "./tempat";
@@ -21,7 +23,37 @@ export function PanelTempat() {
   const buka = useTempat((s) => s.buka);
   if (!buka) return null;
   if (buka.jenis === "bengkel") return <BengkelPanel />;
+  if (buka.jenis === "kiriman") return <AmbilKiriman tempat={buka} />;
   return buka.jenis === "rumah" ? <Rumah /> : <Gerai tempat={buka} />;
+}
+
+function AmbilKiriman({ tempat }: { tempat: Tempat }) {
+  const zon = tempat.zon ?? "";
+  const buka = useGameStateStore((s) => menerima(zon, s.worldMinutes));
+  const lapang = useDeliveryStore((s) => s.session.phase === "idle");
+  const kiriman = kirimanDari(zon);
+  if (!kiriman) return null;
+  const halangan = !buka
+    ? "Alamat ini menerima tetamu dari 8 pagi hingga 8 malam."
+    : !lapang
+      ? "Selesaikan parsel gudang dahulu."
+      : null;
+  return (
+    <Rangka tajuk={tempat.nama} anak={zoneById(zon)?.name}>
+      <p>
+        {kiriman.barang} untuk {namaPenerima(kiriman.ke)} di {zoneById(kiriman.ke)?.name}.
+      </p>
+      {halangan && <p className="wh-panel__note">{halangan}</p>}
+      <button
+        type="button"
+        className="wh-btn wh-btn--primary wh-btn--wide"
+        disabled={halangan !== null}
+        onClick={() => useDeliveryStore.getState().ambilKiriman(zon, Date.now())}
+      >
+        Ambil kiriman · {formatRinggit(kiriman.upah)}
+      </button>
+    </Rangka>
+  );
 }
 
 function Rumah() {
@@ -35,7 +67,7 @@ function Rumah() {
           ? "Tidur di sini untuk memulakan hari kerja yang baharu."
           : "Anda boleh tidur di sini selepas kerja tamat pukul 9 malam."}
       </p>
-      {makanan && <p className="wh-panel__note">Hantar pesanan makanan dahulu.</p>}
+      {makanan && <p className="wh-panel__note">Selesaikan hantaran anda dahulu.</p>}
       {malam && baki > 0 && !makanan && (
         <p className="wh-panel__note">{baki} muatan kilang dalam kenderaan anda masih boleh dihantar esok.</p>
       )}
@@ -66,7 +98,7 @@ function PesananMakanan({ tempat }: { tempat: Tempat }) {
   const lapang = useDeliveryStore((s) => s.session.phase === "idle");
   const pesanan = pesananDi(tempat.position, nombor);
   const halangan = !buka
-    ? `Pesanan dibuka ${WAKTU_PESANAN}.`
+    ? `Pesanan dibuka ${waktuPesananTeks()}.`
     : !kenderaanPesanan(jenis)
       ? "Pesanan makanan untuk basikal dan motor sahaja."
       : !lapang

@@ -14,7 +14,9 @@ globalThis.FileReader = class {
 };
 
 // Space the two footfalls by half a period. During support the contact
-// point moves backwards by exactly the distance travelled by the root.
+// point moves backwards by exactly the distance travelled by the root. The run
+// values were fitted to a runner's knee: about 38 deg at contact, 50 in support,
+// 14 at push-off and 104 in the swing.
 function gait(rig, t, run, style) {
   const { hip, chest, head, limbs } = rig;
   const phase = t * Math.PI * 2;
@@ -22,7 +24,7 @@ function gait(rig, t, run, style) {
   const stance = run ? 0.32 : 0.56;
   const swing = Math.cos(phase - 0.1);
   hip.position.set((run ? 0.007 : 0.016) * Math.sin(phase), run
-    ? 0.797 + 0.04 * Math.cos(2 * (phase - 2 * Math.PI * 0.41))
+    ? 0.846 + 0.013 * Math.cos(2 * (phase - 2 * Math.PI * 0.366))
     : 0.87 - 0.019 * Math.cos(2 * phase - 0.32), 0);
   hip.rotation.set(0, -(run ? 0.153 : 0.101) * swing, 0.035 * Math.sin(phase));
   chest.rotation.set((run ? 0.16 : 0.047) + style * 0.018, (run ? 0.36 : 0.24) * swing, -hip.rotation.z * 0.85);
@@ -33,13 +35,13 @@ function gait(rig, t, run, style) {
     elbow.rotation.x = (run ? -1.56 : -0.36) + 0.14 * Math.cos(phase - 0.6) * s;
     const u = (t + (s < 0 ? 0.5 : 0)) % 1;
     const a = T.MathUtils.clamp((u - stance) / (1 - stance), 0, 1);
-    const roll = (run ? 0.67 : 0.34) * T.MathUtils.smoothstep(u / stance, 0.65, 1);
+    const roll = (run ? 0.7 : 0.34) * T.MathUtils.smoothstep(u / stance, run ? 0.47 : 0.65, 1);
     const pitch = roll - 0.19 * (1 - T.MathUtils.smoothstep(u / stance, 0, 0.22))
-      + 0.055 * Math.sin(Math.PI * a) - ((run ? 0.67 : 0.34) + 0.19) * T.MathUtils.smoothstep(a, 0.20, 0.86);
+      + 0.055 * Math.sin(Math.PI * a) - ((run ? 0.7 : 0.34) + 0.19) * T.MathUtils.smoothstep(a, 0.20, 0.86);
     const pivot = pitch < 0 ? -0.076 : 0.198;
-    const flight = (run ? 0.149 : 0.051) * Math.sin(Math.PI * a) ** 2;
+    const flight = run ? 0.237 * Math.sin(Math.PI * a ** 0.606) ** 2 : 0.051 * Math.sin(Math.PI * a) ** 2;
     const y = 0.096 * Math.cos(pitch) + pivot * Math.sin(pitch) + flight;
-    const z = stride * (stance * 0.46 - u + T.MathUtils.smoothstep(a, 0, 1))
+    const z = stride * (stance * (run ? 0.313 : 0.46) - u + T.MathUtils.smoothstep(a, 0, 1))
       + pivot * (1 - Math.cos(pitch)) + 0.096 * Math.sin(pitch);
     // Solve the bend in the sagittal plane, then swing that plane laterally.
     const delta = new T.Vector3(thigh.position.x, y, z).sub(thigh.getWorldPosition(new T.Vector3()));
@@ -54,15 +56,36 @@ function gait(rig, t, run, style) {
   }
 }
 
-function animate(rig, name, style) {
+// Standing still for 6.3 s: breathing, weight moving from one leg to the other,
+// a look to each side and loose arms. The feet stay where they are.
+function stand(rig, t) {
+  const a = t * Math.PI * 2;
+  const shift = 0.021 * Math.sin(a - 0.5);
+  const look = Math.sin(a) ** 3;
+  rig.hip.position.x = shift;
+  rig.hip.rotation.y = 0.05 * look;
+  rig.chest.rotation.y = 0.07 * look;
+  rig.chest.rotation.z -= shift * 1.7;
+  rig.head.rotation.y = 0.36 * look;
+  rig.head.rotation.x += 0.05 * Math.sin(2 * a + 0.6);
+  for (const { s, arm, elbow, thigh, ankle } of rig.limbs) {
+    thigh.rotation.z = -shift / 0.82;
+    ankle.rotation.z = shift / 0.82;
+    arm.rotation.x += 0.045 * Math.sin(a + s * 0.7);
+    arm.rotation.z += s * 0.012 * Math.sin(3 * a);
+    elbow.rotation.x -= 0.07 * (1 + Math.sin(a + s));
+  }
+}
+
+function animate(rig, name, style, still = false) {
   const { pose, bones, hip, chest, limbs } = rig;
   const run = name === "run";
   const walk = name === "walk" || name === "carryWalk";
-  const duration = run ? 2.67 / 3.8 : walk ? (1.52 * (1 + style * 0.025)) / 1.46 : name === "pickup" ? 0.85 : (Math.PI * 2) / 3;
+  const duration = run ? 2.67 / 3.8 : walk ? (1.52 * (1 + style * 0.025)) / 1.46 : name === "pickup" ? 0.85 : ((Math.PI * 2) / 3) * (still ? 3 : 1);
   const times = [];
   const positions = [];
   const rotations = bones.map(() => []);
-  const samples = walk || run ? 60 : 24;
+  const samples = walk || run || still ? 60 : 24;
   for (let frame = 0; frame <= samples; frame++) {
     const t = frame / samples;
     times.push(t * duration);
@@ -73,6 +96,7 @@ function animate(rig, name, style) {
     }
     if (walk || run) gait(rig, t, run, style);
     else hip.position.x = 0;
+    if (still) stand(rig, t);
     const lift = name === "pickup" ? Math.sin(Math.PI * t) ** 2 : 0;
     chest.rotation.x += lift * 0.55;
     hip.position.y -= lift * 0.12;
@@ -140,7 +164,7 @@ async function exportModel(name, id, lod = false) {
   actor.geometry.normalizeNormals();
   const rest = bones.map((b) => b.position.clone());
   const names = lod ? ["idle", "walk"] : ["idle", "walk", "run", "carry", "carryWalk", "pickup", "take", "drive"];
-  const animations = names.map((n) => animate(rig, n, lod ? (id - 2.5) / 2.5 : 0));
+  const animations = names.map((n) => animate(rig, n, lod ? (id - 2.5) / 2.5 : 0, n === "idle" && !lod && name !== "dock-worker"));
   bones.forEach((b, i) => {
     b.position.copy(rest[i]);
     b.quaternion.identity();

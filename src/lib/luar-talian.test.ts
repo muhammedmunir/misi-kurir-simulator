@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { kunciVersi, pasang, perluCaraIphone, usePasang } from "./luar-talian";
+import { caraPasang, kunciVersi, pasang, perluCaraIphone, usePasang } from "./luar-talian";
 
 it("versi dikenali melalui skrip utama yang dicincang", () => {
   expect(
@@ -22,4 +22,23 @@ it("tawaran pasang dipakai sekali sahaja", async () => {
   await pasang();
   await pasang();
   expect(prompt).toHaveBeenCalledTimes(1);
+});
+
+it("pemain diberitahu keadaan pemasangan selepas butang ditekan", async () => {
+  const tekan = async (prompt: () => Promise<{ outcome: "accepted" | "dismissed" }>) => {
+    usePasang.setState({ peristiwa: Object.assign(new Event("beforeinstallprompt"), { prompt }), keadaan: "belum" });
+    await pasang();
+    return usePasang.getState().keadaan;
+  };
+  expect(await tekan(async () => ({ outcome: "accepted" }))).toBe("memasang");
+  window.dispatchEvent(new Event("appinstalled"));
+  expect(usePasang.getState().keadaan).toBe("siap");
+  expect(await tekan(async () => ({ outcome: "dismissed" }))).toBe("gagal");
+  expect(await tekan(() => Promise.reject(new Error("ditolak")))).toBe("gagal");
+});
+
+it("Android tanpa tawaran pasang mendapat langkah manual", () => {
+  expect(caraPasang("Mozilla/5.0 (Linux; Android 14)", 5, false)).toContain("menu tiga titik");
+  expect(caraPasang("Mozilla/5.0 (Linux; Android 14)", 5, true)).toBeNull();
+  expect(caraPasang("Mozilla/5.0 (Windows NT 10.0)", 0, false)).toBeNull();
 });

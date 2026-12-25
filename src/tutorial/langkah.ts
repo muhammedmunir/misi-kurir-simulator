@@ -84,5 +84,7 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
         ? "Gerakkan kurier dengan kayu bedik di kiri. Seret bahagian lain skrin untuk melihat sekeliling."
         : "Gerakkan kurier dengan W, A, S dan D. Seret tetikus untuk melihat sekeliling.",
     );
+  if (k.menunggang)
+    return l(2, `Letak ${k.kenderaan} di petak putih di hadapan gudang, kemudian ${tekan} untuk turun.`);
   return l(2, `Masuk ke gudang, berdiri di bulatan hijau di hadapan meja isihan, kemudian ${tekan}.`);
 }

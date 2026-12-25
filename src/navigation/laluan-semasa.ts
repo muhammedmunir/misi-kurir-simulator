@@ -1,5 +1,7 @@
 /** Sasaran navigasi dan laluan pemain, dikongsi oleh papan arah, peta mini dan peta penuh. */
+import { sasaranLumba } from "@/cabaran/lumba";
 import { playerState } from "@/components/3d/PlayerController";
+import { petakGudang } from "@/components/3d/player/petak-gudang";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
 import { kiraPulang } from "@/malam/pulang";
@@ -27,7 +29,17 @@ const DEKAT_PANDU = 11;
 
 const keTempat = ({ nama, position, parking }: Tempat): Sasaran => ({ name: nama, position, parking });
 
+/** Kenderaan berhenti di luar pintu gudang, jadi pemandu dibawa ke petaknya dan bukan ke meja isihan. */
 export function sasaranNav(): Sasaran | null {
+  const s = sasaranAsal();
+  if (s?.type !== "pickup" || playerState.isOnFoot()) return s;
+  const { x, z } = petakGudang(useGameStateStore.getState().activeVehicleId ?? "");
+  return { ...s, position: { x, z } };
+}
+
+function sasaranAsal(): Sasaran | null {
+  const lumba = sasaranLumba(playerState.getPosition());
+  if (lumba) return lumba;
   const online = useOnlineWorld.getState().active;
   const { tuju } = useTempat.getState();
   if (tuju && tempatTerbuka(online).includes(tuju)) return keTempat(tuju);

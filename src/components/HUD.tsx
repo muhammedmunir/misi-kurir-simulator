@@ -1,5 +1,8 @@
+import { ButangLumba, KadLumba, KiraanLumba, PanelLumba } from "@/cabaran/LumbaRisalah";
+import { batalLumba, useLumba } from "@/cabaran/lumba";
 import { Promotion } from "@/career/Promotion";
 import { reputationStars } from "@/career/reputation";
+import { ButangMesej, PanelMesej, useMesej } from "@/cerita/Mesej";
 import { HandoverPanel } from "@/delivery/HandoverPanel";
 import { ManifestSummaryPanel } from "@/delivery/ManifestSummaryPanel";
 import { ProfilePanel } from "@/delivery/ProfilePanel";
@@ -41,7 +44,7 @@ import { ButangIsyarat, NotisIsyarat, PilihIsyarat } from "./IsyaratBilik";
 import { Meter, meterDigital } from "./Meter";
 import { BarisPanggilan, NotisPanggilan } from "./PanggilanPelanggan";
 import { shouldShowTouchControls } from "./TouchJoystick";
-import { CipSyif, NotisSyif, TamatKerja } from "./WaktuKerja";
+import { CipSyif, NotisMusim, NotisSyif, TamatKerja } from "./WaktuKerja";
 import { staminaHint } from "./stamina-hint";
 import "./hud.css";
 
@@ -120,6 +123,8 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const receiver = nextPacket ? distinctReceiverName(targetZone?.name, nextPacket.receiverName) : null;
   const deadline = nextPacket ? expressDeadline(nextPacket) : null;
   const { interactionMessage } = session;
+  const kiriman = useTempat((s) => s.kiriman);
+  const lumba = useLumba((s) => ["sedia", "kira", "lumba"].includes(s.fasa));
 
   const [touch] = useState(shouldShowTouchControls);
   const [isOnFoot, setIsOnFoot] = useState(() => playerState.isOnFoot());
@@ -222,58 +227,68 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
           </p>
         </div>
 
-        <div className="hud-bottom__task" data-aktif={hasPacket || undefined}>
-          <p className="hud-bottom__kira">
-            <Ikon nama={!hasPacket && rehat ? "rumah" : "parsel"} saiz={18} />
-            <span>
-              {memuat
-                ? `Memuat: ${sebutan.bil}${sebutan.butir}`
-                : nextPacket?.makanan
-                  ? "Pesanan makanan"
-                  : pending.length > 0
-                    ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
-                    : session.phase === "returning"
-                      ? "Semua parsel selesai"
-                      : rehat
-                        ? "Gudang buka 8 pagi"
-                        : "Ambil parsel di gudang"}
-            </span>
-          </p>
-          {pulang && (
-            <p className="hud-bottom__pulang">Alamat sudah tutup. Bawa balik parsel ke gudang sebelum 9 malam.</p>
-          )}
-          {nextPacket && targetZone && (
-            <>
-              <p>
-                Seterusnya: {targetZone.name}
-                {receiver && !isPallet(nextPacket) && !targetZone.name.includes(receiver) ? ` (${receiver})` : ""}
-              </p>
-              {!online && <BarisPanggilan zoneId={targetZone.id} />}
-              <p className="hud-bottom__detail">{nextPacket.trackingNumber}</p>
-              {nextPacket.priority === "express" && (
-                <div className="express-info">
-                  <span className="express-badge">EKSPRES</span>
-                  {deadline !== null && <ExpressTimer key={nextPacket.id} deadline={deadline} />}
-                </div>
-              )}
-            </>
-          )}
-          {!hasPacket && !interactionMessage && (
-            <p className="hud-bottom__petunjuk">
-              {session.phase === "returning"
-                ? "Pulang ke gudang dan tutup manifest di meja isihan"
-                : rehat
-                  ? online
-                    ? "Singgah di gerai sementara menunggu pagi"
-                    : kenderaanPesanan(kind)
-                      ? "Hantar makanan dari gerai hingga 1 pagi, atau tidur di bilik sewa"
-                      : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
-                  : touch
-                    ? "Masuk gudang, ketik butang tindakan di meja isihan"
-                    : "Masuk gudang, tekan E di meja isihan"}
+        {lumba ? (
+          <KadLumba />
+        ) : (
+          <div className="hud-bottom__task" data-aktif={hasPacket || undefined}>
+            <p className="hud-bottom__kira">
+              <Ikon nama={!hasPacket && rehat ? "rumah" : "parsel"} saiz={18} />
+              <span>
+                {memuat
+                  ? `Memuat: ${sebutan.bil}${sebutan.butir}`
+                  : nextPacket?.makanan
+                    ? nextPacket.khas
+                      ? "Kiriman pelanggan"
+                      : "Pesanan makanan"
+                    : pending.length > 0
+                      ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
+                      : session.phase === "returning"
+                        ? "Semua parsel selesai"
+                        : rehat
+                          ? "Gudang buka 8 pagi"
+                          : kiriman
+                            ? `Ambil kiriman ${kiriman.nama}`
+                            : "Ambil parsel di gudang"}
+              </span>
             </p>
-          )}
-        </div>
+            {pulang && (
+              <p className="hud-bottom__pulang">Alamat sudah tutup. Bawa balik parsel ke gudang sebelum 9 malam.</p>
+            )}
+            {nextPacket && targetZone && (
+              <>
+                <p>
+                  Seterusnya: {targetZone.name}
+                  {receiver && !isPallet(nextPacket) && !targetZone.name.includes(receiver) ? ` (${receiver})` : ""}
+                </p>
+                {!online && <BarisPanggilan zoneId={targetZone.id} />}
+                <p className="hud-bottom__detail">{nextPacket.trackingNumber}</p>
+                {nextPacket.priority === "express" && (
+                  <div className="express-info">
+                    <span className="express-badge">EKSPRES</span>
+                    {deadline !== null && <ExpressTimer key={nextPacket.id} deadline={deadline} />}
+                  </div>
+                )}
+              </>
+            )}
+            {!hasPacket && !interactionMessage && (
+              <p className="hud-bottom__petunjuk">
+                {session.phase === "returning"
+                  ? "Pulang ke gudang dan tutup manifest di meja isihan"
+                  : kiriman && !rehat
+                    ? "Berjalan ke pintunya, kemudian ambil barang"
+                    : rehat
+                      ? online
+                        ? "Singgah di gerai sementara menunggu pagi"
+                        : kenderaanPesanan(kind)
+                          ? "Hantar makanan dari gerai hingga 1 pagi, atau tidur di bilik sewa"
+                          : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
+                      : touch
+                        ? "Masuk gudang, ketik butang tindakan di meja isihan"
+                        : "Masuk gudang, tekan E di meja isihan"}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </>
   );
@@ -291,7 +306,10 @@ function SoloHUD() {
   const chargeOpen = useCharging((s) => s.station !== null);
   const ringkasan = useTamat((s) => s.ringkasan !== null);
   const tempatBuka = useTempat((s) => s.buka !== null);
-  const otherPanelOpen = panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
+  const lumbaBuka = useLumba((s) => s.buka);
+  const mesejBuka = useMesej((s) => s.buka);
+  const otherPanelOpen =
+    lumbaBuka || mesejBuka || panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const interactionMessage = session.interactionMessage && sebutKenderaan(session.interactionMessage, kenderaan);
   const completeMessage = session.completeMessage;
@@ -347,6 +365,7 @@ function SoloHUD() {
   if (!player || currentScene !== Scene.GAME) return null;
 
   const handleMenu = async () => {
+    batalLumba();
     // Tunggu simpanan selesai sebelum keluar ke menu. Jika gagal, permainan
     // masih dalam memori: tetap keluar dan menu utama memaklumkan kegagalan.
     await saveNow(saveBackends.current, Date.now());
@@ -399,6 +418,8 @@ function SoloHUD() {
 
         <div className="hud-top__actions">
           <ButangBonus disabled={otherPanelOpen} />
+          <ButangMesej disabled={lain || ringkasan} />
+          <ButangLumba disabled={lain || ringkasan} />
           <button type="button" onClick={() => void handleMenu()} title="Simpan dan buka menu">
             <Ikon nama="menu" />
             <span>Menu</span>
@@ -409,6 +430,7 @@ function SoloHUD() {
       <div className="hud-notis">
         {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
         <NotisSyif />
+        <NotisMusim />
         <NotisPanggilan />
         {levelUpNotice && (
           <output className="notis" data-jenis="naik">
@@ -439,6 +461,9 @@ function SoloHUD() {
 
       <HandoverPanel />
       <ManifestSummaryPanel />
+      <KiraanLumba />
+      {lumbaBuka && <PanelLumba />}
+      {mesejBuka && <PanelMesej />}
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
   );

@@ -1,0 +1,7 @@
+.mesej__isi {
+  padding: 14px 16px;
+  border-radius: 14px 14px 14px 3px;
+  background: var(--color-surface-elevated);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}

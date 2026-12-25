@@ -5,7 +5,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import { usePentas } from "@/store/pentas";
 import { modelOf } from "@/vehicles/catalog";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
-import { dayPhase, isRaining } from "@/world/daytime";
+import { dayPhase, hujanAir } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect } from "react";
 import { worldAudio } from "./sound";
@@ -40,7 +40,7 @@ export function EngineAudio() {
       speed / (v?.topSpeed ?? 1),
       s.lastThrottle,
       dayPhase(worldMinutes).lampsOn,
-      isRaining(settings.rainMode, worldMinutes),
+      hujanAir(settings.rainMode, worldMinutes),
       {
         x,
         z,

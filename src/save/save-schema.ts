@@ -1,4 +1,5 @@
 import { bacaTopi } from "@/bengkel/kedai-topi";
+import { duniaDiPetak, kenderaanAsal } from "@/cabaran/asal";
 import { type Career, dailyMissions } from "@/career/missions";
 import type { WorldState } from "@/components/3d/PlayerController";
 import { isLookCode } from "@/data/courier-look";
@@ -38,7 +39,10 @@ export interface SaveV1 {
 export function buildSave(now: number): SaveV1 {
   const gameState = useGameStateStore.getState();
   const deliveryState = useDeliveryStore.getState();
-  const world = duniaSebenar();
+  // Basikal lumba hanya dipinjam: permainan yang dimuat semula bermula dengan kenderaan asal di petaknya.
+  const asal = kenderaanAsal();
+  const world = asal ? duniaDiPetak(asal) : duniaSebenar();
+  const activeVehicleId = asal ?? gameState.activeVehicleId;
 
   const session: PersistedSession = {
     phase: deliveryState.session.phase,
@@ -65,7 +69,7 @@ export function buildSave(now: number): SaveV1 {
     career: gameState.career,
     player: gameState.player,
     vehicles: gameState.vehicles,
-    ...(gameState.activeVehicleId !== undefined && { activeVehicleId: gameState.activeVehicleId }),
+    ...(activeVehicleId !== undefined && { activeVehicleId }),
     settings: gameState.settings,
     world,
     session,
@@ -126,6 +130,7 @@ function validatePacket(p: unknown): p is Packet {
   if (!Object.keys(PACKET_TRANSITIONS).includes(status as PacketStatus)) return false;
   if (p.pecah !== undefined && typeof p.pecah !== "boolean") return false;
   if (p.makanan !== undefined && !(isFiniteNumber(p.makanan) && p.makanan > 0 && p.makanan <= 20)) return false;
+  if (p.khas !== undefined && !validateZoneId(p.khas)) return false;
   return p.codMissionCredited === undefined || typeof p.codMissionCredited === "boolean";
 }
 

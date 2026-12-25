@@ -13,9 +13,11 @@ import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
 import { setWindowNight } from "../merged-model";
 import { neighbourhoods } from "../neighbourhood";
+import { tambahPelanggar } from "../player/colliders";
 import { gayaTopiPemain } from "../player/topi-pemain";
 import { playerState } from "../player/world-state";
 import { TELEFON, bacaPilihanRupa, tamatCuba, tandaLambat } from "../rupa";
+import { adaSalji } from "../salji";
 import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
 import { pasangRumput, setSurface } from "../surface-lift";
@@ -37,7 +39,7 @@ import { bacaPeta, buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
 import { semaiJenis } from "./pokok";
 import { Rumput } from "./rumput";
 import { hantarTekstur, sasaranLukis } from "./sedia-shader";
-import { susunTumbuhan } from "./susun-tumbuhan";
+import { batangPokok, susunTumbuhan } from "./susun-tumbuhan";
 import { buatTanah, pasangPeta } from "./tanah";
 import { contohTopi } from "./topi";
 import { sedia } from "./vendor/ez-tree";
@@ -84,6 +86,7 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
   const rumput = new Rumput(peta);
   const jenis = semaiJenis(gl);
   const susunan = susunTumbuhan(peta);
+  tambahPelanggar(batangPokok(susunan));
   for (const n of Object.keys(jenis) as (keyof typeof jenis)[]) {
     jenis[n].tanam(susunan[n]);
     akar.add(jenis[n].kumpulan);
@@ -94,7 +97,7 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
   /** Bunyi tapak kaki: rumput atau tanah di bawah titik ini, bukan aspal, simen atau lantai. */
   const rumputPada = (x: number, z: number) =>
     tinggiPermukaan(x, z) < 0.025 && bacaPeta(peta, x, z, 0) < 0.4 && bacaPeta(peta, x, z, 3) < 0.4;
-  const cuaca = new CuacaDekat([...susunan.hujan, ...susunan.angsana]);
+  const cuaca = new CuacaDekat(adaSalji() ? [] : [...susunan.hujan, ...susunan.angsana]);
   const haiwan = new Haiwan();
   const contoh = buatJalanContoh();
   akar.add(cahaya.kumpulan, jalan.kumpulan, tanah, rumput.kumpulan, buatBanjaran(), cuaca.kumpulan, haiwan.kumpulan);
@@ -284,10 +287,10 @@ export function DuniaRealistik() {
     // Masa yang melompat (simpanan dimuat, tidur) terus mengambil keadaan baharu.
     const lompat = !(Math.abs(minit - k.minit) < 30);
     k.minit = minit;
-    const sasarMendung = mendungPada(rainMode, minit);
+    const sasarMendung = adaSalji() ? 0.55 : mendungPada(rainMode, minit);
     // Tetapan hujan yang diubah terus tetap beralih beransur-ansur.
     k.mendung = lompat ? sasarMendung : THREE.MathUtils.damp(k.mendung, sasarMendung, 0.8, dt);
-    const sasarBasah = basahPada(rainMode, minit);
+    const sasarBasah = adaSalji() ? 0 : basahPada(rainMode, minit);
     if (lompat) k.basah = sasarBasah;
     k.basah += THREE.MathUtils.clamp(sasarBasah - k.basah, -dt / 20, dt / 8);
     // Lampu jalan dan kedai menyala seawal senja, sebelum tanah menjadi gelap.
@@ -296,7 +299,7 @@ export function DuniaRealistik() {
     if (k.lampu < 0.004) k.lampu = 0;
 
     const p = playerState.getPosition();
-    const hujan = rainMode === "on" || (rainMode === "auto" && minit >= 960 && minit < 1020) ? 1 : 0;
+    const hujan = adaSalji() ? 0 : rainMode === "on" || (rainMode === "auto" && minit >= 960 && minit < 1020) ? 1 : 0;
     seragam.masa.value = k.masa;
     seragam.basah.value = k.basah;
     seragam.hujan.value = THREE.MathUtils.damp(seragam.hujan.value, hujan, 0.7, dt);
