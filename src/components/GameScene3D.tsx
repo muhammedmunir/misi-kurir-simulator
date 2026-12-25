@@ -3,6 +3,7 @@ import { worldAudio } from "@/audio/sound";
 import { Receiver } from "@/delivery/Receiver";
 import { FpsOverlay, shouldShowFps } from "@/dev/fps";
 import { RenderInfoProbe } from "@/dev/render-info";
+import { mulaKiraan } from "@/lib/kiraan";
 import { startOnlinePresence } from "@/lib/online-client";
 import { langkahJam } from "@/lib/online-jam";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -71,6 +72,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const siap = useMuat((s) => s.siap);
   const characterSet = useCharacterSet((state) => state.id);
   useEffect(() => (online && bermain ? startOnlinePresence() : undefined), [online, bermain]);
+  useEffect(() => (bermain ? mulaKiraan() : undefined), [bermain]);
   const [contextLost, setContextLost] = useState(false);
   // Seperti butang sentuh, kekunci interaksi tersedia bersama HUD semasa Rapier dimuat.
   useLayoutEffect(

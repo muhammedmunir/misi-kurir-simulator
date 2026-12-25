@@ -48,6 +48,7 @@ import { buatMotoElektrik } from "./moto-elektrik";
 import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
 import { buatRodaDua } from "./roda-dua";
 import { useSediaShader } from "./sedia-shader";
+import { buatTopi, sediaTopi } from "./topi";
 
 const kapKelas = (g: THREE.BufferGeometry, m: THREE.Material, bayang = true) => {
   const x = new THREE.Mesh(g, m);
@@ -240,7 +241,12 @@ export default function KenderaanPemain({ id }: { id: string }) {
     };
   }, [memuat, id, k]);
   const topi = useGLTF(assetUrl(failJalan("topi")));
-  useSediaShader(k.akar, { tambahan: () => topi.scene });
+  useSediaShader(k.akar, {
+    tambahan: () => {
+      sediaTopi(topi.scene);
+      return buatTopi(k.ukur.topi ?? "penuh", useGameStateStore.getState().player?.topi?.gaya);
+    },
+  });
   useSediaShader(muatanPalet);
   const gantungan = useMemo(() => new Gantungan(!!k.ukur.cabin), [k]);
   useLayoutEffect(() => {

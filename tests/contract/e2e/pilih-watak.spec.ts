@@ -198,6 +198,8 @@ test("pilihan sampai ke dunia, kekal selepas muat semula, dan tidak boleh dituka
 
 test("kurier perempuan: kaki di pedal, kasut tidak menunduk, tangan memegang parsel", async ({ page, isMobile }) => {
   test.skip(isMobile, "papan kekunci: desktop sahaja");
+  // Kira-kira 80 s bersendirian; 90 s tidak cukup apabila dua suite berkongsi komputer.
+  test.setTimeout(180_000);
   await page.goto("/?watak=mini&touch=0");
   await newGame(page, "Perempuan", "Biru");
   await page.getByRole("button", { name: "Mula Misi" }).click();

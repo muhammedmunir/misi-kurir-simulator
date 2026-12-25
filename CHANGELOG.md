@@ -2,6 +2,29 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.18.0] — 2026-12-25
+
+### Ditambah
+
+- Kedai topi keledar di bengkel: tujuh warna, lima corak (jalur, petak, songket, bunga raya) dan empat visor. Gaya dicuba terus pada kurier sebelum dibeli, dan pemain lain nampak topi itu dalam main bersama. Topi asas kekal percuma; gaya tidak memberi kelebihan.
+- Rupa ringan: kurier kini memakai topi keledar semasa menunggang basikal dan motor.
+- Kiraan pemain tanpa nama: permainan memberitahu pelayan bahawa seorang pemain sedang bermain, tanpa nama, nombor pemain atau kemajuan. Butirannya dalam Dasar Privasi.
+- Papan pemuka pemilik di `/pemilik`: bilangan pemain sekarang, hari ini, minggu ini dan bulan ini, carta harian, waktu paling ramai, maklum balas yang boleh ditapis dan ditanda selesai, serta jadual kedudukan.
+
+### Diubah
+
+- Meter laju bulat yang besar diganti dengan meter kecil yang mengikut kenderaan: digital untuk basikal dan motor elektrik, jarum untuk kenderaan petrol. Motor elektrik turut mendapat meter digital pada hendalnya.
+- Skrin permainan lebih lapang: tekan peta mini untuk membuka peta penuh, dan tekan kad wang untuk membuka profil. Butang Simpan kini berada dalam profil, dan Menu tetap menyimpan sebelum keluar.
+- Selepas 9 malam, waktu gudang dibuka hanya ditulis sekali, pada kad tugasan.
+- Peta dibuka terus pada skrin semasa berjalan, sama seperti di atas kenderaan.
+- Rupa realistik: badan kapcai dibina semula dengan panel berlipat dua warna, rim sukan, brek cakera hadapan dan pelekat.
+
+### Dibaiki
+
+- Cara berjalan: lutut kini lurus semasa memijak dan tumit mendarat dahulu. Larian lebih melantun.
+- Genggaman telefon di meja isihan: tapak tangan berada di belakang telefon, bukan terbuka di sebelahnya.
+- Serah terima: kurier melambai memberi salam dari laman, bukan mengetuk udara, dan memandang penerima sehingga kotak bertukar tangan.
+
 ## [0.17.0] — 2026-12-25
 
 ### Ditambah

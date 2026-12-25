@@ -132,6 +132,9 @@ export interface Delivery {
   proofUrl: string | null;
 }
 
+/** `gaya` yang sedang dipakai dan bahagian yang sudah dibeli, contohnya `corak:jalur`. */
+export type TopiPemain = { gaya: string; milik: string[] };
+
 export interface Player {
   id: string;
   name: string;
@@ -151,6 +154,7 @@ export interface Player {
   /** Tahap naik taraf gudang solo; tiada bermakna gudang asal. */
   gudang?: number;
   akaun?: { salasilah: string; wang: number; xp: number };
+  topi?: TopiPemain;
   currentVehicleId: string | null;
   unlockedAreas: AreaCode[];
   createdAt: number;

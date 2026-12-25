@@ -23,7 +23,7 @@ export function detikDunia(maju: (saat: number) => void, online: boolean): () =>
   };
   const selang = window.setInterval(() => {
     const kini = performance.now();
-    const saat = (kini - lalu) / 1000;
+    const saat = Math.max(0, kini - lalu) / 1000;
     lalu = kini;
     if (online) maju(saat);
     else if (!document.hidden) maju(Math.min(saat, LOMPAT_SOLO_S));

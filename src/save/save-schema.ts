@@ -1,3 +1,4 @@
+import { bacaTopi } from "@/bengkel/kedai-topi";
 import { type Career, dailyMissions } from "@/career/missions";
 import type { WorldState } from "@/components/3d/PlayerController";
 import { isLookCode } from "@/data/courier-look";
@@ -242,12 +243,13 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
     return { ok: false, error: "Pilihan hujan tidak sah" };
   }
   const save = raw as unknown as SaveV1;
-  const { look, ...player } = save.player;
+  const { look, topi: topiMentah, ...player } = save.player;
+  const topi = bacaTopi(topiMentah);
   return {
     ok: true,
     save: {
       ...save,
-      player: isLookCode(look) ? { ...player, look } : player,
+      player: { ...player, ...(isLookCode(look) ? { look } : {}), ...(topi ? { topi } : {}) },
       career,
       worldMinutes,
       ...(carry && { session: { ...save.session, carry } }),

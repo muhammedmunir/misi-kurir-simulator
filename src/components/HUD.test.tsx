@@ -19,6 +19,7 @@ let container: HTMLDivElement;
 const asal = saveBackends.current;
 const senyap: SaveBackend = { read: async () => null, write: async () => {}, clear: async () => {} };
 const butang = (teks: string) => [...container.querySelectorAll("button")].find((b) => b.textContent === teks);
+const kadProfil = () => container.querySelector<HTMLButtonElement>('button[aria-label="Profil kurier"]');
 const tugasan = () => container.querySelector(".hud-bottom__kira")?.textContent;
 const sesi = (session: DeliverySession) => act(() => useDeliveryStore.setState({ session }));
 
@@ -73,14 +74,14 @@ it("lori: hanya palet sebenar disebut palet, dan parsel biasa turut dikira", () 
 });
 
 it("butang Profil dimatikan semasa ringkasan 9 malam menunggu atau terbuka", () => {
-  expect(butang("Profil")?.disabled).toBe(false);
+  expect(kadProfil()?.disabled).toBe(false);
   act(() => useTamat.setState({ ringkasan: { disimpan: 0, hilang: 0, denda: 0, amaran: false } }));
-  expect(butang("Profil")?.disabled).toBe(true);
+  expect(kadProfil()?.disabled).toBe(true);
 });
 
 it("Profil yang terbuka ditutup apabila keluar ke Menu", async () => {
   const profil = () => container.querySelector("section.career");
-  act(() => butang("Profil")?.click());
+  act(() => kadProfil()?.click());
   expect(profil()).not.toBeNull();
   await act(async () => butang("Menu")?.click());
   act(() => useSceneStore.setState({ currentScene: Scene.MENU, nextScene: null, isTransitioning: false }));

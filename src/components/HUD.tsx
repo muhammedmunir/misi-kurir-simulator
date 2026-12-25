@@ -16,7 +16,6 @@ import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
 import { useTamat } from "@/malam/tamat";
 import { useTempat } from "@/malam/tempat";
-import { ButangPeta } from "@/navigation/PetaPenuh";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { TAB_LAIN } from "@/save/tab";
@@ -37,7 +36,7 @@ import { playerState, readActionButton } from "./3d/PlayerController";
 import { tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
 import { RUPA_BAHARU } from "./3d/rupa";
 import { Ikon } from "./Ikon";
-import { Meter } from "./Meter";
+import { Meter, meterDigital } from "./Meter";
 import { BarisPanggilan, NotisPanggilan } from "./PanggilanPelanggan";
 import { shouldShowTouchControls } from "./TouchJoystick";
 import { CipSyif, NotisSyif, TamatKerja } from "./WaktuKerja";
@@ -85,8 +84,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const session = useDeliveryStore((s) => s.session);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const online = useOnlineWorld((s) => s.active);
-  const energy = vehicle && modelOf(vehicle.id)?.energy;
-  const kind = vehicle && modelOf(vehicle.id)?.kind;
+  const model = vehicle ? modelOf(vehicle.id) : undefined;
+  const energy = model?.energy;
+  const kind = model?.kind;
   const fuelPercent =
     vehicle && vehicle.specs.fuelCapacity > 0
       ? Math.floor(Math.min(1, Math.max(0, vehicle.fuel / vehicle.specs.fuelCapacity)) * 100)
@@ -170,7 +170,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                 ? "Mengayuh basikal"
                 : `Memandu ${vehicleLabel[0].toUpperCase()}${vehicleLabel.slice(1)}`}
           </p>
-          {!isOnFoot && <Meter laju={speed} had={speedKmh((vehicle && modelOf(vehicle.id)?.topSpeed) || 14)} />}
+          {!isOnFoot && <Meter laju={speed} had={speedKmh(model?.topSpeed || 14)} digital={meterDigital(model)} />}
           {!isOnFoot && !touch && (
             <button
               type="button"
@@ -185,7 +185,6 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               }}
             >
               <Ikon nama="mata" />
-
               <kbd>V</kbd>
             </button>
           )}
@@ -223,7 +222,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
 
         <div className="hud-bottom__task" data-aktif={hasPacket || undefined}>
           <p className="hud-bottom__kira">
-            <Ikon nama="parsel" saiz={18} />
+            <Ikon nama={!hasPacket && rehat ? "rumah" : "parsel"} saiz={18} />
             <span>
               {memuat
                 ? `Memuat: ${sebutan.bil}${sebutan.butir}`
@@ -232,7 +231,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                   : session.phase === "returning"
                     ? "Semua parsel selesai"
                     : rehat
-                      ? "Waktu rehat"
+                      ? "Gudang buka 8 pagi"
                       : "Ambil parsel di gudang"}
             </span>
           </p>
@@ -341,10 +340,6 @@ function SoloHUD() {
 
   if (!player || currentScene !== Scene.GAME) return null;
 
-  const handleSave = async () => {
-    await saveNow(saveBackends.current, Date.now());
-  };
-
   const handleMenu = async () => {
     // Tunggu simpanan selesai sebelum keluar ke menu. Jika gagal, permainan
     // masih dalam memori: tetap keluar dan menu utama memaklumkan kegagalan.
@@ -360,7 +355,20 @@ function SoloHUD() {
   return (
     <div className="hud">
       <div className="hud-top">
-        <div className="hud-top__status">
+        <div className="hud-top__status" data-profil>
+          <button
+            type="button"
+            className="hud-top__profil"
+            onClick={(e) => {
+              e.currentTarget.blur();
+              setShowProfile(true);
+            }}
+            disabled={otherPanelOpen || ringkasan}
+            aria-label="Profil kurier"
+            title={otherPanelOpen || ringkasan ? "Tutup panel lain dahulu" : "Profil kurier"}
+          >
+            <Ikon nama="orang" />
+          </button>
           <div className="hud-top__balance">
             <span>{formatRinggit(player.money)}</span>
             <time dateTime={clock} aria-label={`Waktu permainan: ${clock}`}>
@@ -385,22 +393,7 @@ function SoloHUD() {
 
         <div className="hud-top__actions">
           <ButangBonus disabled={otherPanelOpen} />
-          <ButangPeta disabled={otherPanelOpen} />
-          <button type="button" onClick={handleSave} title="Simpan">
-            <Ikon nama="simpan" />
-            <span>Simpan</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowProfile(true)}
-            disabled={otherPanelOpen || ringkasan}
-            aria-label="Profil kurier"
-            title={otherPanelOpen || ringkasan ? "Tutup panel lain dahulu" : "Profil kurier"}
-          >
-            <Ikon nama="orang" />
-            <span>Profil</span>
-          </button>
-          <button type="button" onClick={() => void handleMenu()} title="Menu">
+          <button type="button" onClick={() => void handleMenu()} title="Simpan dan buka menu">
             <Ikon nama="menu" />
             <span>Menu</span>
           </button>
@@ -479,7 +472,6 @@ function OnlineHUD() {
           </p>
         </div>
         <div className="hud-top__actions">
-          <ButangPeta disabled={serahan} />
           {board && (
             <button
               type="button"

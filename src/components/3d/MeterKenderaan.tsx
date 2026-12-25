@@ -13,7 +13,7 @@ import {
   SRGBColorSpace,
   Vector3,
 } from "three";
-import { SAPU, skalaMeter } from "../Meter";
+import { PETAK, SAPU, meterDigital, skalaMeter } from "../Meter";
 import { penunggang } from "./player/kamera-penunggang";
 import { playerMutable } from "./player/state";
 import { rideFit, steerPoint } from "./ride-fit";
@@ -63,6 +63,29 @@ function lukis(c: CanvasRenderingContext2D, laju: number, had: number) {
   c.fill();
 }
 
+/** Skrin bulat motosikal elektrik: jalur kelajuan melengkung di sekeliling angka besar. */
+function lukisDigital(c: CanvasRenderingContext2D, laju: number, had: number) {
+  c.fillStyle = "#07090b";
+  c.fillRect(0, 0, SAIZ, SAIZ);
+  const penuh = Math.round(Math.min(1, laju / Math.max(1, had)) * PETAK);
+  c.lineWidth = 20;
+  for (let i = 0; i < PETAK; i++) {
+    const dari = (((i / PETAK - 0.5) * SAPU - 90 + 2) * Math.PI) / 180;
+    c.strokeStyle = i < penuh ? "#ffc21a" : "#2b3034";
+    c.beginPath();
+    c.arc(TENGAH, TENGAH, 104, dari, dari + ((SAPU / PETAK - 4) * Math.PI) / 180);
+    c.stroke();
+  }
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillStyle = "#fff";
+  c.font = '800 112px "Barlow Condensed", "Barlow Semi Condensed", sans-serif';
+  c.fillText(String(laju), TENGAH, 126);
+  c.fillStyle = "#c9ced1";
+  c.font = '500 28px "Barlow Semi Condensed", sans-serif';
+  c.fillText("km/j", TENGAH, 196);
+}
+
 /** Skrin digital basikal: laju besar, jam dan jalur kelajuan. Kanvas segi empat sama diregang pada muka skrin. */
 function lukisSkrin(c: CanvasRenderingContext2D, laju: number, had: number, jam: string) {
   c.setTransform(1, 0, 0, 1, 0, 0);
@@ -82,9 +105,8 @@ function lukisSkrin(c: CanvasRenderingContext2D, laju: number, had: number, jam:
   c.fillStyle = "#c9ced1";
   c.font = '500 42px "Barlow Semi Condensed", sans-serif';
   c.fillText("km/j", TENGAH, 284);
-  const bilang = 10;
-  const penuh = Math.round(Math.min(1, laju / Math.max(1, had)) * bilang);
-  for (let i = 0; i < bilang; i++) {
+  const penuh = Math.round(Math.min(1, laju / Math.max(1, had)) * PETAK);
+  for (let i = 0; i < PETAK; i++) {
     c.fillStyle = i < penuh ? "#ffc21a" : "#2b3034";
     c.fillRect(22 + i * 21.4, 318, 17, 36);
   }
@@ -94,6 +116,7 @@ const titik = new Vector3();
 
 export function MeterKenderaan() {
   const had = useGameStateStore((s) => speedKmh(modelOf(s.activeVehicleId)?.topSpeed || 14));
+  const digital = useGameStateStore((s) => meterDigital(modelOf(s.activeVehicleId)));
   const mesh = useRef<Mesh>(null);
   const alat = useMemo(() => {
     const kanvas = document.createElement("canvas");
@@ -119,7 +142,7 @@ export function MeterKenderaan() {
     },
     [alat],
   );
-  const lalu = useRef({ laju: -1, had: 0, masa: 0, jam: "" });
+  const lalu = useRef({ laju: -1, had: 0, masa: 0, jam: "", digital });
 
   useFrame((state) => {
     const m = mesh.current;
@@ -161,12 +184,17 @@ export function MeterKenderaan() {
     const jam = skrin
       ? `${String(Math.floor(minit / 60) % 24).padStart(2, "0")}:${String(minit % 60).padStart(2, "0")}`
       : "";
-    if ((laju === l.laju && had === l.had && jam === l.jam) || Math.abs(kini - l.masa) < SELANG || !alat.c) return;
-    lalu.current = { laju, had, masa: kini, jam };
+    if (
+      (laju === l.laju && had === l.had && jam === l.jam && digital === l.digital) ||
+      Math.abs(kini - l.masa) < SELANG ||
+      !alat.c
+    )
+      return;
+    lalu.current = { laju, had, masa: kini, jam, digital };
     if (skrin) lukisSkrin(alat.c, laju, had, jam);
     else {
       alat.c.setTransform(1, 0, 0, 1, 0, 0);
-      lukis(alat.c, laju, had);
+      (digital ? lukisDigital : lukis)(alat.c, laju, had);
     }
     alat.peta.needsUpdate = true;
   });

@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { HAD_MAKLUM, type MaklumBalas, SIMPAN_MAKLUM_MS } from "@/bersama/maklum-kekal";
+import { HAD_MAKLUM, type MaklumBalas, type MaklumPemilik, SIMPAN_MAKLUM_MS } from "@/bersama/maklum-kekal";
 import { createLimiter } from "@/online/limiter";
 
 /** Banjir ditolak supaya ia tidak menolak keluar maklum balas lama. */
@@ -17,6 +17,8 @@ export class Maklum extends DurableObject<unknown> {
       "CREATE TABLE IF NOT EXISTS maklum (id TEXT PRIMARY KEY, masa INTEGER NOT NULL, isi TEXT NOT NULL)",
     );
     ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS maklum_masa ON maklum (masa)");
+    // Entri yang sudah diuruskan oleh pemilik.
+    ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS selesai (id TEXT PRIMARY KEY)");
   }
 
   private async kemasTempoh() {
@@ -26,11 +28,16 @@ export class Maklum extends DurableObject<unknown> {
     let masa = tertua();
     if (masa !== null && masa <= had) {
       sql.exec("DELETE FROM maklum WHERE masa <= ?", had);
+      this.buangTanda();
       this.jumlah = undefined;
       masa = tertua();
     }
     if (masa === null) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(masa + SIMPAN_MAKLUM_MS);
+  }
+
+  private buangTanda() {
+    this.ctx.storage.sql.exec("DELETE FROM selesai WHERE id NOT IN (SELECT id FROM maklum)");
   }
 
   /** `false` = had harian dicapai. */
@@ -47,21 +54,34 @@ export class Maklum extends DurableObject<unknown> {
         "DELETE FROM maklum WHERE id IN (SELECT id FROM maklum ORDER BY masa LIMIT ?)",
         this.jumlah - HAD_MAKLUM,
       );
+      this.buangTanda();
       this.jumlah = HAD_MAKLUM;
     }
     await this.kemasTempoh();
     return true;
   }
 
-  senarai(): MaklumBalas[] {
+  senarai(): MaklumPemilik[] {
     return this.ctx.storage.sql
-      .exec<{ isi: string }>("SELECT isi FROM maklum ORDER BY masa DESC")
+      .exec<{ isi: string; selesai: string | null }>(
+        "SELECT isi, selesai.id AS selesai FROM maklum LEFT JOIN selesai ON selesai.id = maklum.id ORDER BY masa DESC",
+      )
       .toArray()
-      .map(({ isi }) => JSON.parse(isi));
+      .map(({ isi, selesai }) => ({ ...(JSON.parse(isi) as MaklumBalas), selesai: selesai !== null }));
+  }
+
+  tandakan(id: string, selesai: boolean): void {
+    this.ctx.storage.sql.exec(
+      selesai
+        ? "INSERT OR IGNORE INTO selesai (id) SELECT id FROM maklum WHERE id = ?"
+        : "DELETE FROM selesai WHERE id = ?",
+      id,
+    );
   }
 
   async padam(id: string): Promise<void> {
     this.ctx.storage.sql.exec("DELETE FROM maklum WHERE id = ?", id);
+    this.buangTanda();
     this.jumlah = undefined;
     await this.kemasTempoh();
   }

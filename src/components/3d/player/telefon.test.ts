@@ -8,15 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useCharacterSet } from "../character-style";
 import { hentiFoto, kameraFoto } from "./foto-bukti";
 import { playerMutable as s } from "./state";
-import {
-  arahMeja,
-  arahTelefon,
-  kameraTelefon,
-  pegangTelefon,
-  poseTelefon,
-  pulihKameraTelefon,
-  telefon,
-} from "./telefon";
+import { arahMeja, kameraTelefon, pegangTelefon, poseTelefon, pulihKameraTelefon, telefon } from "./telefon";
 
 const meja = DELIVERY_ZONES[0].position;
 const set = useCharacterSet.getState().id;
@@ -109,23 +101,14 @@ describe("telefon di meja isihan", () => {
     useGameStateStore.setState({ settings });
   });
 
-  it("peta dibuka pada telefon yang sama, menghala ke hadapan dan bukan ke meja; tidak semasa menunggang", () => {
-    const yaw = s.viewYaw;
-    s.viewYaw = 2;
+  it("peta dibuka tanpa telefon di tangan, sama ada berjalan atau menunggang", () => {
     setMapOpen(true);
-    for (let i = 0; i < 10; i++) poseTelefon(kurier(), 0.1);
-    expect(telefon.t).toBe(1);
-    expect(arahTelefon()).toBe(2);
+    for (const onFoot of [true, false]) {
+      s.onFoot = onFoot;
+      poseTelefon(kurier(), 0.5);
+      expect(pegangTelefon()).toBe(false);
+    }
     setMapOpen(false);
-    for (let i = 0; i < 10; i++) poseTelefon(kurier(), 0.1);
-    expect(pegangTelefon()).toBe(false);
-
-    s.onFoot = false;
-    setMapOpen(true);
-    poseTelefon(kurier(), 0.5);
-    expect(pegangTelefon()).toBe(false);
-    setMapOpen(false);
-    s.viewYaw = yaw;
   });
 
   it("kurier menghadap meja, termasuk apabila berdiri tepat di atas titiknya", () => {

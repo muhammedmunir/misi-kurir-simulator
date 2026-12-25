@@ -618,7 +618,7 @@ button svg {
     transform: none;
   }
   .wh-tempat > .wh-list,
-  .wh-tempat > .wh-panel__head + output + p:last-child,
+  .wh-tempat > output + p:last-child,
   .wh-tempat > .wh-panel__msg:not([data-empty="true"]) {
     grid-column: 1 / -1;
   }
@@ -1510,6 +1510,10 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
 }
 .career h3:first-child {
   margin-top: 6px;
+}
+.career-butang {
+  display: flex;
+  gap: 8px;
 }
 .career-body {
   overflow: auto;

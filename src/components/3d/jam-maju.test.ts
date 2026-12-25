@@ -72,6 +72,17 @@ describe("detik jam dunia", () => {
     expect(jalankan(true, tinggalkan)).toBeCloseTo(620);
   });
 
+  it("jam yang berundur tidak mengundurkan hari", () => {
+    for (const online of [false, true]) {
+      const berundur = () => {
+        const kini = vi.spyOn(performance, "now").mockReturnValue(performance.now() - 900_000);
+        vi.advanceTimersByTime(500);
+        kini.mockRestore();
+      };
+      expect(jalankan(online, berundur)).toBe(0);
+    }
+  });
+
   it("halaman yang dibekukan atau komputer yang tidur tidak melompatkan jam solo", () => {
     const beku = () => {
       vi.setSystemTime(Date.now());

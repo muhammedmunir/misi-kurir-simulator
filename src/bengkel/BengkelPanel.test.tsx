@@ -6,6 +6,7 @@ import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BengkelPanel } from "./BengkelPanel";
+import { cubaTopi } from "./cuba-topi";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -78,4 +79,29 @@ it("servis memulihkan keadaan dan menolak wang sekali", () => {
   expect(scooter()?.condition).toBe(100);
   expect(game().player?.money).toBeLessThan(1000);
   expect(button("Servis").disabled).toBe(true);
+});
+
+it("kedai topi dibuka tanpa kenderaan, mencuba gaya sebelum membeli dan memakainya selepas dibayar", () => {
+  papar({ x: 0, z: 0 });
+  act(() => button("Topi keledar").click());
+  expect(button("Sedang dipakai").disabled).toBe(true);
+  const pilih = (nama: string) => {
+    const label = [...container.querySelectorAll("label")].find((l) => l.textContent?.startsWith(nama));
+    act(() => label?.querySelector("input")?.click());
+  };
+  act(() => game().updatePlayer(() => ({ money: 100 })));
+  pilih("Merah");
+  pilih("Songket");
+  expect(cubaTopi.gaya).toBe("merah-songket-asal");
+  expect(button("Beli dan pakai").disabled).toBe(true);
+  expect(container.textContent).toContain("Kurang");
+  act(() => game().updatePlayer(() => ({ money: 300 })));
+  act(() => button("Beli dan pakai").click());
+  expect(game().player).toMatchObject({ money: 40, topi: { gaya: "merah-songket-asal" } });
+  expect(button("Sedang dipakai").disabled).toBe(true);
+  pilih("Polos");
+  act(() => button("Pakai").click());
+  expect(game().player).toMatchObject({ money: 40, topi: { gaya: "merah-polos-asal" } });
+  act(() => button("Kenderaan").click());
+  expect(cubaTopi.gaya).toBeNull();
 });

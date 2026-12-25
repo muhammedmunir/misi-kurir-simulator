@@ -1,4 +1,5 @@
 import { isLookCode } from "./courier-look";
+import { isKodTopi } from "./gaya-topi";
 import { type PosMessage, REMOTE_KINDS, type RemoteKind, WORLD_BOUNDS } from "./presence";
 
 export const PROTOCOL_VERSION = 1;
@@ -12,6 +13,8 @@ export type HelloMessage = {
   secret: string;
   name: string;
   look?: string;
+  /** Gaya topi keledar; tidak seperti watak, ia boleh ditukar pada bila-bila masa. */
+  topi?: string;
   /** Simpan kemajuan pada pelayan (O3). Tanpa medan ini pemain ialah tetamu seperti sebelum O3. */
   kekal?: true;
 };
@@ -68,7 +71,7 @@ export function actErrorText(code: ActError): string {
 
 export type ClientMessage = HelloMessage | PosMessage | ActMessage | KekalMessage;
 export type SnapEntry = [id: string, x: number, z: number, h: number, vk: RemoteKind, s: number];
-export type RoomPlayer = { id: string; name: string; look?: string };
+export type RoomPlayer = { id: string; name: string; look?: string; topi?: string };
 
 const errors = {
   versi: "Versi permainan tidak sepadan. Muat semula halaman.",
@@ -176,7 +179,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
       name.length > 64
     )
       return null;
-    const { look, kekal } = value as Record<string, unknown>;
+    const { look, topi, kekal } = value as Record<string, unknown>;
     return {
       t,
       v,
@@ -184,6 +187,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
       secret,
       name,
       ...(isLookCode(look) ? { look } : {}),
+      ...(isKodTopi(topi) ? { topi } : {}),
       ...(kekal === true ? { kekal } : {}),
     };
   } catch {

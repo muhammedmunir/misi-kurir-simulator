@@ -1,9 +1,11 @@
 import { audioPreferences } from "@/audio/preferences";
+import { ingatTopi } from "@/bengkel/kedai-topi";
 import { grades, rank } from "@/career/ranks";
 import { restoreCareer } from "@/career/restore";
 import { flushVehicleDistance, restoreWorld } from "@/components/3d/PlayerController";
 import { createSession } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
+import { KOD_ASAL } from "@/online/gaya-topi";
 import type { SaveBackend } from "@/save/backend";
 import { migrate } from "@/save/migrate";
 import { buildSave, validateSave } from "@/save/save-schema";
@@ -108,6 +110,8 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
     save.vehicles,
     typeof save.activeVehicleId === "string" ? save.activeVehicleId : undefined,
   );
+
+  ingatTopi(player.topi?.gaya ?? KOD_ASAL);
 
   // 1. Restore player, vehicles, settings. Cuaca mengikut jam permainan; pilihan hujan dalam simpanan lama diabaikan.
   useGameStateStore.setState((state) => ({

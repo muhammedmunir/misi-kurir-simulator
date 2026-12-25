@@ -36,7 +36,8 @@ export function CipSyif() {
     );
     return () => window.clearInterval(id);
   }, []);
-  if (malam) return <p className="hud-syif">{bekerja ? "Kerja malam, bayaran +50%" : "Gudang buka 8 pagi"}</p>;
+  // Waktu rehat diterangkan oleh kad tugasan di bawah, bukan dua kali.
+  if (malam) return bekerja ? <p className="hud-syif">Kerja malam, bayaran +50%</p> : null;
   if (!pulang) return null;
   return (
     <p className="hud-syif" data-tahap={pulang.tahap}>

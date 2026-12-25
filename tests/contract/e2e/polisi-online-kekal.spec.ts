@@ -24,17 +24,55 @@ test("maklum balas dihantar, dibaca dan dipadam oleh pemilik", async ({ page, co
   const pemilik = await context.newPage();
   await pemilik.goto(`${PELAYAN}/pemilik`);
   await pemilik.getByLabel("Kunci pemilik").fill("kunci-yang-salah");
-  await pemilik.getByRole("button", { name: "Buka maklum balas" }).click();
+  await pemilik.getByRole("button", { name: "Buka papan pemuka" }).click();
   await expect(pemilik.getByRole("status")).toContainText("Kunci tidak betul");
   await pemilik.getByLabel("Kunci pemilik").fill("kunci-ujian-tempatan");
-  await pemilik.getByRole("button", { name: "Buka maklum balas" }).click();
+  await pemilik.getByRole("button", { name: "Buka papan pemuka" }).click();
+  await expect(pemilik.getByRole("heading", { name: "Sedang bermain" })).toBeVisible();
+  await pemilik.getByRole("link", { name: /Maklum balas/ }).click();
   const entri = pemilik.getByRole("listitem").filter({ hasText: nota });
   await expect(entri).toHaveCount(1);
   await expect(entri.locator("img")).toHaveCount(0);
+  await entri.getByRole("button", { name: "Tanda selesai" }).click();
+  await expect(entri).toHaveCount(0);
+  // Muat semula mengekalkan log masuk, bahagian yang dibuka dan tanda selesai.
+  await pemilik.reload();
+  await expect(pemilik.getByLabel("Cari dalam nota")).toBeVisible();
+  await expect(entri).toHaveCount(0);
+  await pemilik.getByLabel("Status").selectOption("Selesai");
+  await expect(entri).toHaveCount(1);
   await entri.getByRole("button", { name: /Padam/ }).click();
   await expect(entri).toHaveCount(1);
   await entri.getByRole("button", { name: /Padam/ }).click();
   await expect(entri).toHaveCount(0);
+});
+
+test("bermain solo dikira pada papan pemuka tanpa menghantar pengenalan", async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await page.goto("/?touch=0");
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
+  const denyut = page.waitForResponse((r) => r.url().endsWith("/kiraan") && r.status() === 204, { timeout: 60_000 });
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  expect((await denyut).request().postDataJSON()).toEqual({
+    mod: "solo",
+    telefon: expect.any(Boolean),
+    hari: true,
+    minggu: true,
+    bulan: true,
+    baharu: true,
+  });
+
+  const pemilik = await context.newPage();
+  await pemilik.goto(`${PELAYAN}/pemilik`);
+  await pemilik.getByLabel("Kunci pemilik").fill("kunci-ujian-tempatan");
+  await pemilik.getByRole("button", { name: "Buka papan pemuka" }).click();
+  await expect(pemilik.locator("#hari")).not.toHaveText("0");
+  await expect(pemilik.locator("#kiniapa")).toContainText("solo");
+  await expect(pemilik.getByRole("img", { name: /Pemain setiap hari/ })).toBeVisible();
+  await pemilik.getByRole("button", { name: "Kunci halaman" }).click();
+  await expect(pemilik.getByLabel("Kunci pemilik")).toBeVisible();
+  await expect(pemilik.locator("#hari")).toBeHidden();
 });
 
 test("pemain memadam kemajuan onlinenya", async ({ page }) => {

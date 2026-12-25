@@ -3,6 +3,8 @@ import type { FeedbackEntry } from "@/feedback/types";
 import { validateFeedback } from "@/feedback/validate";
 
 export type MaklumBalas = Omit<FeedbackEntry, "status">;
+/** `selesai` ditanda oleh pemilik pada papan pemuka; pemain tidak menghantarnya. */
+export type MaklumPemilik = MaklumBalas & { selesai: boolean };
 export const SIMPAN_MAKLUM_MS = 365 * 24 * 60 * 60 * 1000;
 /** Melindungi storan percuma; yang tertua dibuang dahulu. */
 export const HAD_MAKLUM = 5000;

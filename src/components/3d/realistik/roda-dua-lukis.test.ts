@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
+import type { JenisTopi } from "../jenis-topi";
 import { buatBasikal } from "./basikal-moden";
 import type { BadanDua } from "./bentuk";
 import { buatKapcai } from "./kapcai";
 import { DATA, DILUKIS } from "./kenderaan";
 import { buatMotoElektrik } from "./moto-elektrik";
-import { type JenisTopi, buatTopi } from "./topi";
+import { buatTopi } from "./topi";
 
 const BINA: Record<string, () => BadanDua> = {
   basikal: () => buatBasikal(),

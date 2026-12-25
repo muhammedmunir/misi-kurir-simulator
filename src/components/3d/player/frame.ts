@@ -1,3 +1,4 @@
+import { cubaTopi } from "@/bengkel/cuba-topi";
 import { isBulk } from "@/delivery/bulk";
 import { carryKind, inHand } from "@/delivery/carry";
 import { isProfileOpen } from "@/lib/profile-panel";
@@ -27,7 +28,7 @@ import { stepFoot } from "./foot";
 import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
 import { parselDiTangan, pusingKe, stepMuatan } from "./muatan";
 import { playerMutable, stopped } from "./state";
-import { arahTelefon, telefon } from "./telefon";
+import { arahMeja, telefon } from "./telefon";
 import { finishMotorTransition, stepTransition } from "./transition";
 import { stepVehicle } from "./vehicle";
 
@@ -174,7 +175,8 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     if (beraksi) {
       s.footSpeed = aksi.laju;
       group.rotation.y = pusingKe(group.rotation.y, aksi.arah, dt);
-    }
+      // Mencuba topi: kurier menghadap jalan, tempat kamera berada.
+    } else if (cubaTopi.gaya !== null) group.rotation.y = pusingKe(group.rotation.y, 0, dt);
     group.visible = s.onFoot;
     // Pentas menu memindahkan kurier dan kenderaan sementara simulasi beku.
     if (motorGroup) {
@@ -207,7 +209,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
       s.footSpeed = langkah;
       group.rotation.y = pusingKe(group.rotation.y, hadap, dt);
     } else if ((session.panelOpen && !held) || telefon.t > 0) {
-      group.rotation.y = pusingKe(group.rotation.y, arahTelefon(), dt);
+      group.rotation.y = pusingKe(group.rotation.y, arahMeja(), dt);
     } else if (angle !== null) {
       // Face movement
       const curRot = group.rotation.y;

@@ -12,6 +12,8 @@ type Reka = {
   /** Tinggi dinding tayar berbanding lebar penuhnya. */
   nisbah: number;
   cakera?: "depan" | "dua";
+  /** Jejari cakera hadapan berbanding rim; brek belakang ialah dram apabila ditetapkan. */
+  cakeraKecil?: number;
   jalur?: string;
 };
 const REKA: Record<string, Reka> = {
@@ -28,7 +30,15 @@ const REKA: Record<string, Reka> = {
     cakera: "dua",
     jalur: "#b3121c",
   },
-  "kapcai-110": { rim: "jejari", warna: "#c6cacc", bilang: 36, nisbah: 0.72 },
+  "kapcai-110": {
+    rim: "aloi",
+    warna: "#9da2a5",
+    bilang: 5,
+    cabang: true,
+    nisbah: 0.62,
+    cakera: "depan",
+    cakeraKecil: 0.5,
+  },
   basikal: { rim: "jejari", warna: "#c6cacc", bilang: 32, nisbah: 0.9 },
 };
 
@@ -177,8 +187,9 @@ export function buatRodaDua(nama: string, w: DataKenderaan["roda"][number], depa
     if (reka.rim === "aloi") {
       rim.push(...aloi(reka, hab * 0.85, Rr - 0.012, L * 0.62), gandar(hab, L * 1.25));
       logam.push(gandar(0.014, L * 2.1));
-      if (reka.cakera) {
-        const c = Rr * (depan ? 0.8 : 0.66);
+      if (reka.cakeraKecil && !depan) logam.push(gandar(Rr * 0.3, L * 1.5));
+      else if (reka.cakera) {
+        const c = Rr * (reka.cakeraKecil ?? (depan ? 0.8 : 0.66));
         logam.push(...cakera(c, L * 0.78));
         if (depan && reka.cakera === "dua") logam.push(...cakera(c, -L * 0.78));
       }

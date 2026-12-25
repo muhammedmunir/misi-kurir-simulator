@@ -1,11 +1,10 @@
 /**
- * Telefon kurier di meja isihan dan semasa membaca peta.
+ * Telefon kurier di meja isihan. Peta dibuka terus pada skrin, sama ada berjalan atau menunggang.
  *
- * Panel gudang atau peta ialah skrin telefon itu. Kurier mengangkat telefon, kamera bergerak melepasi bahunya ke paras mata,
+ * Panel gudang ialah skrin telefon itu. Kurier mengangkat telefon, kamera bergerak melepasi bahunya ke paras mata,
  * dan telefon 3D duduk tepat di belakang panel supaya tangannya kelihatan memegang panel.
  */
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
-import { isMapOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { MathUtils, Matrix4, type Object3D, type PerspectiveCamera, Quaternion, Vector3 } from "three";
@@ -48,12 +47,8 @@ export const arahMeja = () =>
 
 function aktif(): boolean {
   const { session } = useDeliveryStore.getState();
-  return s.onFoot && !s.transition && (session.panelOpen || isMapOpen()) && !session.carry?.length;
+  return s.onFoot && !s.transition && session.panelOpen && !session.carry?.length;
 }
-
-/** Arah kurier memegang telefon: ke meja, atau terus ke hadapan semasa membaca peta. */
-let kePeta = false;
-export const arahTelefon = () => (kePeta ? s.viewYaw : arahMeja());
 
 const senyap = () =>
   useGameStateStore.getState().settings.reducedMotion ||
@@ -61,7 +56,7 @@ const senyap = () =>
 
 /** Bahagian skrin yang diliputi panel; tanpa panel, telefon berada di tengah. */
 function bingkaiPanel() {
-  const panel = document.querySelector<HTMLElement>(kePeta ? ".peta" : PANEL_TELEFON);
+  const panel = document.querySelector<HTMLElement>(PANEL_TELEFON);
   const { innerWidth: W, innerHeight: H } = window;
   if (!panel?.offsetHeight) return null;
   // `offset*` mengabaikan animasi masuk panel.
@@ -83,7 +78,7 @@ function susun(akar: Object3D) {
     aras = kepala ? kepala.getWorldPosition(mata).y - s.pos.y + 0.09 : ARAS_MATA;
   }
   bingkai = bingkaiPanel() ?? bingkai;
-  const arah = arahTelefon();
+  const arah = arahMeja();
   depan.set(Math.sin(arah) * Math.cos(TUNDUK), -Math.sin(TUNDUK), Math.cos(arah) * Math.cos(TUNDUK));
   kanan.set(-Math.cos(arah), 0, Math.sin(arah));
   atas.crossVectors(kanan, depan);
@@ -121,11 +116,10 @@ export function pulihTelefon(akar: Object3D) {
   (akar.userData.watak as Orang | undefined)?.genggam.fill(null);
 }
 
-/** Tapak tangan di belakang telefon, jari melintang ke tepi sebelah. */
+/** Tapak tangan di belakang telefon, jari menongkat ke atas; hanya ibu jari dan pangkalnya kelihatan di tepi. */
 export function poseTelefon(akar: Object3D, dt: number) {
   const naik = aktif() && useCharacterSet.getState().id === "realistik";
   if (!naik && telefon.t === 0) return;
-  if (naik) kePeta = isMapOpen();
   telefon.t = senyap() ? Number(naik) : MathUtils.clamp(telefon.t + (naik ? dt / NAIK : -dt / TURUN), 0, 1);
   susun(akar);
   if (telefon.t === 0) return;
@@ -138,13 +132,13 @@ export function poseTelefon(akar: Object3D, dt: number) {
     // Tangan kiri kurier berada di sebelah kiri skrin.
     jari
       .copy(kanan)
-      .multiplyScalar(sisi * 0.72)
-      .addScaledVector(atas, 0.69);
+      .multiplyScalar(sisi * 0.5)
+      .addScaledVector(atas, 0.866);
     sasar
       .copy(telefon.pos)
-      .addScaledVector(kanan, -sisi * telefon.lebar * 0.42)
-      .addScaledVector(atas, -telefon.tinggi * 0.3)
-      .addScaledVector(depan, 0.045)
+      .addScaledVector(kanan, -sisi * telefon.lebar * 0.32)
+      .addScaledVector(atas, -telefon.tinggi * 0.34)
+      .addScaledVector(depan, 0.03)
       .addScaledVector(jari, -0.08);
     akar.localToWorld(siku.set(sisi * 0.55, 0.75, -0.1));
     solveTwoBoneIK(bahu, lengan, tangan, sasar, siku);
@@ -154,7 +148,7 @@ export function poseTelefon(akar: Object3D, dt: number) {
     tangan.quaternion.copy(
       lengan.getWorldQuaternion(songsang).invert().multiply(new Quaternion().setFromRotationMatrix(matriks)),
     );
-    if (orang) orang.genggam[sisi === 1 ? 0 : 1] = 0.12;
+    if (orang) orang.genggam[sisi === 1 ? 0 : 1] = 0.35;
   }
 }
 

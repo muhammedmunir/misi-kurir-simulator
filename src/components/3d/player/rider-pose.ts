@@ -13,13 +13,16 @@ import { courierClip } from "../courier-anim";
  * alokasi baharu setiap frame.
  */
 import { type Cabin, drivingTargets } from "../driving";
+import { type JenisTopi, jenisTopi } from "../jenis-topi";
 import { boarding } from "../motor-transition";
-import { type RideFit, rideFit, steerPoint } from "../ride-fit";
+import { rideFit, steerPoint } from "../ride-fit";
 import { RIDER_STEER_ANGLE, bicycleTargets, riderTargets, solveTwoBoneIK, withSeatedRider } from "../rider-ik";
 import { RIDER_PEG, SCOOTER_SEAT } from "../scooter-layout";
+import { pakaiTopiRingan } from "../topi-ringan";
 import { GROUND_Y } from "./constants";
 import { seatYFor } from "./frame";
 import { playerMutable } from "./state";
+import { gayaTopiPemain } from "./topi-pemain";
 
 /** Penunggang sentiasa dalam klip menunggang. */
 const RIDER_CLIP = courierClip({ riding: true, speed: 0, carrying: false });
@@ -64,7 +67,7 @@ function findRiderRig(root: Object3D) {
 }
 
 /** Watak rupa baharu: tapak tangan sebenar, jari dan topi keledar. */
-type Person = { genggam: [number | null, number | null]; topi: false | NonNullable<RideFit["topi"]> };
+type Person = { genggam: [number | null, number | null]; topi: false | JenisTopi; gayaTopi: string };
 const personOf = (root: Object3D) => root.userData.watak as Person | undefined;
 
 /** Pergelangan diletakkan supaya hendal berada di pangkal jari, bukan di dalam tulang tangan. */
@@ -233,7 +236,8 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
   if (person) {
     person.genggam.fill(driver ? 0.75 : 0.85);
     person.topi = !driver && (fit?.topi ?? "penuh");
-  }
+    person.gayaTopi = gayaTopiPemain();
+  } else pakaiTopiRingan(root, jenisTopi(useGameStateStore.getState().activeVehicleId), gayaTopiPemain());
   const support = realistic && !driver ? 1 - MathUtils.smoothstep(Math.abs(playerMutable.motor.speed), 0.05, 1.25) : 0;
   const solvePose = () => {
     rig.spine.rotateX(

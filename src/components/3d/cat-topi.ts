@@ -1,0 +1,160 @@
+/** Cat dan corak topi keledar, dikira dalam shader daripada arah permukaan supaya semua bentuk topi berkongsinya. */
+import { type GayaTopi, gayaTopiDari } from "@/online/gaya-topi";
+import { Color, type MeshStandardMaterial, Vector2, Vector4 } from "three";
+
+export const HEX_TOPI: Record<Exclude<GayaTopi["warna"], "asal">, string> = {
+  merah: "#b3141f",
+  biru: "#1653b8",
+  hijau: "#157a45",
+  jingga: "#e0630f",
+  putih: "#ece9e1",
+  hitam: "#17191c",
+};
+const NOMBOR: Record<GayaTopi["corak"], number> = { polos: 0, jalur: 1, petak: 2, songket: 3, bunga: 4 };
+const GELAP = "#1b1d21";
+const CERAH = "#f3efe4";
+
+export const HEX_VISOR: Record<GayaTopi["visor"], { warna: string; legap: number; logam: number; kasar: number }> = {
+  asal: { warna: "#1b2226", legap: 0.42, logam: 0.3, kasar: 0.06 },
+  jernih: { warna: "#cfdde2", legap: 0.16, logam: 0, kasar: 0.04 },
+  biru: { warna: "#2f7fe0", legap: 0.9, logam: 0.95, kasar: 0.1 },
+  emas: { warna: "#e8a02c", legap: 0.9, logam: 0.95, kasar: 0.12 },
+};
+
+/** Warna corak yang jelas di atas cat asasnya. */
+export function aksenTopi(cat: string, corak: GayaTopi["corak"]): string {
+  const { r, g, b } = new Color(cat);
+  const cerah = r * 0.21 + g * 0.72 + b * 0.07 > 0.3;
+  if (corak === "songket") return cerah ? "#8c1a22" : "#e3b04a";
+  if (corak === "bunga") return cerah ? "#c3182c" : CERAH;
+  return cerah ? GELAP : CERAH;
+}
+
+const GLSL = `
+  uniform vec3 catTopi, aksenTopi;
+  uniform float corakTopi;
+  varying vec3 vTopi;
+  float garisTopi(float jarak, float separuh, float aa){ return 1.0 - smoothstep(separuh - aa, separuh + aa, abs(jarak)); }
+  vec3 bungaTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
+    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
+    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
+    float r = length(q), s = atan(q.y, q.x) + putar, n = step(0.0, dot(d, pusat)), a = aa / saiz;
+    float kelopak = (1.0 - smoothstep(-a, a, r - (0.74 + 0.26 * pow(abs(cos(2.5 * s)), 0.55) + 0.02 * sin(35.0 * s)))) * n;
+    float urat = garisTopi(sin(5.0 * s) * r, 0.035, a) * step(0.0, cos(5.0 * s)) * smoothstep(0.9, 0.5, r) * smoothstep(0.1, 0.25, r);
+    warna = mix(warna, aksenTopi * (0.72 + 0.28 * smoothstep(0.05, 0.6, r)), kelopak);
+    warna = mix(warna, aksenTopi * 0.45, urat * kelopak * 0.6);
+    // Tengah merah tua dan debunga panjang membezakan bunga raya daripada kemboja.
+    warna = mix(warna, vec3(0.3, 0.004, 0.02), (1.0 - smoothstep(0.16, 0.4, r)) * kelopak);
+    float tangkai = garisTopi(q.x * 0.8 - q.y * 0.6, mix(0.03, 0.075, smoothstep(0.45, 0.6, r)), a)
+      * step(0.0, q.x * 0.6 + q.y * 0.8) * (1.0 - smoothstep(0.84, 0.84 + a, r)) * n;
+    return mix(warna, vec3(0.9, 0.55, 0.05), tangkai);
+  }
+  vec3 catkanTopi(vec3 asas){
+    vec3 d = normalize(vTopi);
+    float aa = clamp(length(fwidth(d)) * 0.75, 0.002, 0.2);
+    float az = atan(d.x, d.z), el = asin(clamp(d.y, -1.0, 1.0));
+    if (corakTopi < 0.5) return asas;
+    if (corakTopi < 1.5) {
+      float j = max(garisTopi(d.x, 0.13, aa), max(garisTopi(abs(d.x) - 0.215, 0.022, aa), garisTopi(abs(d.x) - 0.275, 0.01, aa)));
+      return mix(asas, aksenTopi, j);
+    }
+    if (corakTopi < 2.5) {
+      // Jalur petak mengelilingi topi, dibingkai garis nipis.
+      vec2 c = vec2(az * 22.0 / 6.2831853, (el - 0.12) / 0.27);
+      vec2 g = sin(c * 3.14159265);
+      vec2 w = vec2(aa * 11.0 / max(cos(el), 0.3), aa * 11.6);
+      float petak = clamp(g.x / w.x, -1.0, 1.0) * clamp(g.y / w.y, -1.0, 1.0) * 0.5 + 0.5;
+      float jalur = garisTopi(el - 0.39, 0.27, aa);
+      float bingkai = max(garisTopi(el - 0.715, 0.018, aa), garisTopi(el - 0.065, 0.018, aa));
+      return mix(asas, aksenTopi, max(petak * jalur, bingkai));
+    }
+    if (corakTopi < 3.5) {
+      // Tenunan berlian; jejaring menipis ke ubun-ubun supaya petaknya tidak bertindih.
+      vec2 c = vec2(az * 14.0 / 6.2831853, el * 2.3);
+      vec2 q = abs(fract(c) - 0.5);
+      float berlian = q.x + q.y, w = aa * 3.4 / max(cos(el), 0.35);
+      float m = max(garisTopi(berlian - 0.5, 0.035, w), garisTopi(berlian - 0.33, 0.022, w));
+      m = max(m, 1.0 - smoothstep(0.15 - w, 0.15 + w, berlian));
+      m = max(m, 1.0 - smoothstep(0.06 - w, 0.06 + w, 1.0 - berlian));
+      m *= 1.0 - smoothstep(1.0, 1.06, el);
+      m = max(m, garisTopi(el - 1.07, 0.02, aa));
+      return mix(asas, aksenTopi, m);
+    }
+    vec3 w = asas;
+    w = bungaTopi(w, d, normalize(vec3(0.86, 0.42, -0.22)), 0.44, 0.3, aa);
+    w = bungaTopi(w, d, normalize(vec3(-0.86, 0.42, -0.22)), 0.44, 1.1, aa);
+    w = bungaTopi(w, d, normalize(vec3(0.22, 0.5, -0.84)), 0.34, 2.0, aa);
+    w = bungaTopi(w, d, normalize(vec3(-0.42, 0.06, -0.9)), 0.24, 0.8, aa);
+    w = bungaTopi(w, d, normalize(vec3(0.3, 0.86, 0.42)), 0.28, 0.2, aa);
+    return bungaTopi(w, d, normalize(vec3(-0.34, 0.88, 0.1)), 0.24, 1.6, aa);
+  }`;
+
+/** Visor topi penuh dalam ruang modelnya: sempadannya diukur pada kelim model itu. */
+const VISOR_PENUH = `
+  uniform vec4 visorTopi;
+  uniform vec2 kilatVisor;
+  float kawasanVisor(){
+    float x = abs(vTopi.x), y = vTopi.y, z = vTopi.z, a = 0.006;
+    float atas = 0.325 - 0.08 * x * x, bawah = -0.36 + (0.88 - z) * 0.2, belakang = 0.36 + 0.5 * (y - 0.03) * (y - 0.03);
+    return smoothstep(-a, a, atas - y) * smoothstep(-a, a, y - bawah) * smoothstep(-a, a, z - belakang);
+  }`;
+
+/** Bahagian jejaring yang dicat: seluruhnya, kulit licin topi penuh, atau mengikut atribut bucu `cat`. */
+const TOPENG = {
+  semua: { topeng: "1.0", terang: "1.0" },
+  penuh: {
+    // Lapik dalam dan bibir bawah kasar. Tekstur asal membakar pantulan ke atas cat; hanya lubang angin di dagu dikekalkan.
+    topeng: "smoothstep(0.52, 0.42, texture2D(roughnessMap, vRoughnessMapUv).g)",
+    terang: "mix(1.0, clamp(diffuseColor.g / 0.3, 0.12, 1.0), smoothstep(-0.36, -0.4, vTopi.y) * step(0.5, vTopi.z))",
+  },
+  atribut: { topeng: "vCat", terang: "1.0" },
+} as const;
+
+/** Nilai bertukar melalui seragam, jadi semua gaya memakai satu shader bagi setiap jenis `mod`. */
+export function pasangCat(
+  bahan: MeshStandardMaterial,
+  kod: string | undefined,
+  asal: string,
+  mod: keyof typeof TOPENG = "semua",
+): void {
+  const { warna, corak, visor } = gayaTopiDari(kod);
+  const v = HEX_VISOR[visor];
+  const cat = warna === "asal" ? asal : HEX_TOPI[warna];
+  const seragam = {
+    catTopi: { value: new Color(cat) },
+    aksenTopi: { value: new Color(aksenTopi(cat, corak)) },
+    corakTopi: { value: NOMBOR[corak] },
+    visorTopi: { value: new Vector4(...new Color(v.warna).toArray(), v.legap < 0.3 ? v.legap : 1) },
+    kilatVisor: { value: new Vector2(v.kasar, v.logam) },
+  };
+  const penuh = mod === "penuh";
+  if (penuh && v.legap < 0.3) bahan.transparent = true;
+  const { topeng, terang } = TOPENG[mod];
+  const [bucu, serpihan, salin] =
+    mod === "atribut"
+      ? ["attribute float cat;\nvarying float vCat;\n", "varying float vCat;\n", "vCat = cat;"]
+      : ["", "", ""];
+  bahan.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, seragam);
+    s.vertexShader = `varying vec3 vTopi;\n${bucu}${s.vertexShader}`.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>\nvTopi = position; ${salin}`,
+    );
+    s.fragmentShader = `${serpihan}${s.fragmentShader}`
+      .replace("#include <common>", `#include <common>\n${GLSL}${penuh ? VISOR_PENUH : ""}`)
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        { float topeng = ${topeng}; diffuseColor.rgb = mix(diffuseColor.rgb, catkanTopi(catTopi) * ${terang}, topeng); }
+        ${penuh ? "float adaVisor = kawasanVisor(); diffuseColor = mix(diffuseColor, visorTopi, adaVisor);" : ""}`,
+      );
+    if (penuh)
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <metalnessmap_fragment>",
+        `#include <metalnessmap_fragment>
+        roughnessFactor = mix(mix(roughnessFactor, 0.28, step(roughnessFactor, 0.5)), kilatVisor.x, adaVisor);
+        metalnessFactor = mix(0.0, kilatVisor.y, adaVisor);`,
+      );
+  };
+  bahan.customProgramCacheKey = () => `topi-${mod}`;
+}

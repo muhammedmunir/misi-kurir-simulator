@@ -14,6 +14,10 @@ export type Papan = {
 export type Catatan = { id: string; nama: string; wang: number; serahan?: number; solo?: boolean };
 export type Mod = "semua" | "solo" | "bersama";
 
+/** Baris untuk papan pemuka pemilik, yang boleh membuang nama. */
+export type SkorPemilik = Skor & { id: string; wangMinggu: number; serahanMinggu: number };
+export type RingkasanPapan = { akaun: number; aktif: number; serahan: number; serahanMinggu: number };
+
 export const BARIS_PAPAN = 50;
 const HARI_MS = 24 * 60 * 60 * 1000;
 const MINGGU_MS = 7 * HARI_MS;
@@ -94,6 +98,26 @@ export class PapanMemori {
 
   padam(id: string): void {
     this.rekod.delete(id);
+  }
+
+  senaraiPemilik(now: number): SkorPemilik[] {
+    const kini = nomborMinggu(now);
+    return [...this.rekod.values()]
+      .map((r) => {
+        const { wang, serahan } = r.minggu === kini ? r.mgg : KOSONG;
+        return { id: r.id, nama: r.nama, ...r.jumlah, wangMinggu: wang, serahanMinggu: serahan };
+      })
+      .sort((a, b) => b.wang - a.wang);
+  }
+
+  ringkas(now: number): RingkasanPapan {
+    const semua = this.senaraiPemilik(now);
+    return {
+      akaun: semua.length,
+      aktif: semua.filter((r) => r.serahanMinggu > 0).length,
+      serahan: semua.reduce((n, r) => n + r.serahan, 0),
+      serahanMinggu: semua.reduce((n, r) => n + r.serahanMinggu, 0),
+    };
   }
 
   baca(id: string | null, now: number, mod: Mod = "semua"): Papan {

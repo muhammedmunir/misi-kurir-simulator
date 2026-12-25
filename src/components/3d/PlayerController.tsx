@@ -36,6 +36,7 @@ import { poseParcel, resetParcel } from "./player/parcel-pose";
 import { pickRiderClip, poseRider, resetIK, setWalkingRoot } from "./player/rider-pose";
 import { playerMutable } from "./player/state";
 import { poseTelefon, pulihTelefon } from "./player/telefon";
+import { poseCubaTopi } from "./player/topi-pemain";
 import { finishMotorTransition } from "./player/transition";
 import { flushVehicleDistance } from "./player/vehicle";
 import { getWorldState, parkActiveAtWarehouse, playerState, restoreWorld } from "./player/world-state";
@@ -163,6 +164,7 @@ export function PlayerController() {
     poseParcel(parcelRef.current, Boolean(groupRef.current?.visible), dt);
     poseAksi(root);
     poseTelefon(root, dt);
+    poseCubaTopi(root);
   };
   const poseRiderFor = (root: Object3D) => {
     poseRider(root, {

@@ -1,3 +1,4 @@
+import { topiPeranti } from "@/bengkel/kedai-topi";
 import { mergePool, parcelToPacket, sameHeld } from "@/bersama/online-parcel";
 import { roomGrade } from "@/career/ranks";
 import { getWorldState, playerState, restoreWorld } from "@/components/3d/player/world-state";
@@ -329,6 +330,7 @@ function connect(active: AbortController, code: string, name: string, look?: str
     }
     ws.addEventListener("open", () => {
       if (!current()) return;
+      const topi = topiPeranti();
       try {
         ws.send(
           JSON.stringify({
@@ -337,6 +339,7 @@ function connect(active: AbortController, code: string, name: string, look?: str
             ...identity,
             name,
             ...(isLookCode(look) ? { look } : {}),
+            ...(topi ? { topi } : {}),
             kekal: true,
           }),
         );

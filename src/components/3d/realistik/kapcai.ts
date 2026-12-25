@@ -1,6 +1,20 @@
-/** Kapcai 110: badan plastik bersambung, perisai kaki, enjin mendatar dan ekzos, semuanya dilukis dengan kod. */
+/** Kapcai 110: panel plastik berlipat dua warna, enjin mendatar, rim sukan dan ekzos, semuanya dilukis dengan kod. */
 import * as THREE from "three";
-import { type BadanDua, helaian, paip, paipDua, sapu, satu, sepatbor, telur, v3 } from "./bentuk";
+import {
+  type BadanDua,
+  antara,
+  cermin,
+  garis,
+  helaian,
+  paip,
+  paipDua,
+  panel,
+  sapu,
+  satu,
+  sepatbor,
+  telur,
+  v3,
+} from "./bentuk";
 import { kotak, tiub } from "./kenderaan-bahagian";
 
 const DEPAN = { y: 0.285, z: 0.62 };
@@ -10,76 +24,269 @@ const x = (r: number, p: number, sisi = 28) => new THREE.CylinderGeometry(r, r, 
 /** Kaki garpu selari dengan paksi kemudi. */
 const garpu = (y: number) => DEPAN.z - 0.4986 * (y - DEPAN.y);
 
-/** Nilai licin di antara beberapa titik kawalan yang sama jaraknya. */
-const lengkung = (u: number, nilai: number[]) => {
-  const t = Math.min(0.9999, Math.max(0, u)) * (nilai.length - 1);
-  const i = Math.floor(t);
-  const f = t - i;
-  const [a, b, c, d] = [-1, 0, 1, 2].map((k) => nilai[Math.min(nilai.length - 1, Math.max(0, i + k))]);
-  return b + 0.5 * f * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
-};
+const dua = (g: THREE.BufferGeometry) => [g, cermin(g)];
+type Muka = ReturnType<typeof antara>;
+/** Sebahagian panel, sedikit terangkat supaya pelekat dan sisipan tidak bertindih dengan cat. */
+const potong =
+  (f: Muka, u0: number, u1: number, v0: number, v1: number, angkat = 0.0025): Muka =>
+  (u, v) => {
+    const p = f(lerp(u0, u1, u), lerp(v0, v1, v));
+    p.x += angkat;
+    return p;
+  };
 
-/** Permukaan perisai kaki: u dari atas ke bawah, s dari kanan (-1) ke kiri (1). Tepinya menyapu ke belakang. */
-function perisai(u: number, s: number, keluar = 0) {
-  const a = Math.abs(s);
-  const lebar = lengkung(u, [0.098, 0.142, 0.186, 0.212, 0.21, 0.172]);
-  const sapuan = lengkung(u, [0.1, 0.15, 0.19, 0.2, 0.175, 0.12]);
-  const y = lerp(0.868, 0.318, u) + 0.06 * a * a * (u - 0.3);
-  const z = lerp(0.37, 0.24, u ** 0.85) - sapuan * a ** 1.9;
-  return v3(s * lebar, y, z + keluar);
+// Muka hadapan: rabung di tengah, lipatan di sebelahnya, kemudian tepi yang bertemu perisai kaki.
+const RABUNG = garis([
+  [0.002, 0.9, 0.355],
+  [0.002, 0.85, 0.412],
+  [0.002, 0.77, 0.462],
+  [0.002, 0.69, 0.466],
+  [0.002, 0.605, 0.425],
+]);
+const LIPAT_MUKA = garis([
+  [0.046, 0.9, 0.342],
+  [0.056, 0.85, 0.394],
+  [0.056, 0.77, 0.446],
+  [0.048, 0.69, 0.452],
+  [0.026, 0.605, 0.42],
+]);
+const TEPI_MUKA = garis([
+  [0.098, 0.895, 0.295],
+  [0.12, 0.84, 0.335],
+  [0.12, 0.76, 0.386],
+  [0.112, 0.67, 0.392],
+  [0.09, 0.59, 0.385],
+]);
+// Perisai kaki, dari atas ke bawah.
+const SAYAP_DEPAN = garis([
+  [0.096, 0.885, 0.31],
+  [0.116, 0.79, 0.35],
+  [0.112, 0.67, 0.352],
+  [0.112, 0.55, 0.312],
+  [0.124, 0.44, 0.262],
+  [0.13, 0.325, 0.212],
+]);
+const SAYAP_LIPAT = garis([
+  [0.118, 0.892, 0.282],
+  [0.166, 0.79, 0.29],
+  [0.186, 0.67, 0.27],
+  [0.19, 0.55, 0.222],
+  [0.184, 0.44, 0.17],
+  [0.156, 0.322, 0.158],
+]);
+const SAYAP_BELAKANG = garis([
+  [0.13, 0.888, 0.24],
+  [0.194, 0.81, 0.198],
+  [0.226, 0.69, 0.146],
+  [0.23, 0.57, 0.084],
+  [0.212, 0.45, 0.034],
+  [0.162, 0.322, 0.062],
+]);
+// Panel sisi, dari bawah pelana ke ekor.
+const SISI_ATAS = garis([
+  [0.07, 0.6, 0.03],
+  [0.1, 0.668, -0.08],
+  [0.118, 0.7, -0.22],
+  [0.12, 0.714, -0.4],
+  [0.106, 0.752, -0.58],
+  [0.08, 0.788, -0.74],
+  [0.05, 0.808, -0.87],
+]);
+const SISI_LIPAT = garis([
+  [0.082, 0.578, 0.036],
+  [0.126, 0.622, -0.08],
+  [0.147, 0.644, -0.22],
+  [0.147, 0.664, -0.4],
+  [0.126, 0.712, -0.58],
+  [0.092, 0.762, -0.74],
+  [0.055, 0.794, -0.878],
+]);
+const SISI_BAWAH = garis([
+  [0.078, 0.556, 0.04],
+  [0.118, 0.56, -0.08],
+  [0.134, 0.572, -0.22],
+  [0.134, 0.602, -0.4],
+  [0.112, 0.664, -0.58],
+  [0.08, 0.728, -0.74],
+  [0.046, 0.772, -0.87],
+]);
+const SISIP_ATAS = garis([
+  [0.076, 0.556, 0.03],
+  [0.112, 0.56, -0.08],
+  [0.126, 0.572, -0.22],
+  [0.126, 0.604, -0.4],
+]);
+const SISIP_BAWAH = garis([
+  [0.07, 0.5, 0.02],
+  [0.098, 0.478, -0.08],
+  [0.108, 0.492, -0.2],
+  [0.104, 0.57, -0.36],
+]);
+// Kelongsong lampu pada hendal, dari tengah ke sisi.
+const PAPAN = garis([
+  [0.002, 1.012, 0.13],
+  [0.07, 1.012, 0.128],
+  [0.128, 0.99, 0.128],
+]);
+const TUDUNG = garis([
+  [0.002, 1.046, 0.252],
+  [0.066, 1.038, 0.244],
+  [0.146, 0.996, 0.206],
+]);
+const KENING = garis([
+  [0.002, 0.99, 0.392],
+  [0.06, 0.99, 0.372],
+  [0.152, 0.982, 0.272],
+]);
+const DAGU = garis([
+  [0.002, 0.898, 0.412],
+  [0.056, 0.91, 0.388],
+  [0.138, 0.944, 0.286],
+]);
+const BAWAH_DAGU = garis([
+  [0.002, 0.876, 0.362],
+  [0.05, 0.884, 0.346],
+  [0.112, 0.926, 0.268],
+]);
+
+/** Sepatbor hadapan berabung: tengah landai, bibir sisi menurun. */
+function sepatborTajam(jejari: number, separuh: number, dari: number, ke: number) {
+  const titik = (u: number, w: number, turun: number) => {
+    const a = THREE.MathUtils.degToRad(lerp(ke, dari, u));
+    const hujung = Math.min(1, Math.sin(Math.PI * u) * 3 + 0.32);
+    const r = jejari - turun * hujung;
+    return v3(w * separuh * hujung, DEPAN.y + r * Math.sin(a), DEPAN.z + r * Math.cos(a));
+  };
+  const jalur = (w0: number, t0: number, w1: number, t1: number) =>
+    panel((u, v) => titik(u, lerp(w0, w1, v), lerp(t0, t1, v)), false, 40, 5);
+  return [...dua(jalur(0.02, 0, 0.8, 0.008)), ...dua(jalur(0.8, 0.008, 1, 0.045))];
+}
+
+/** Pelekat nombor pada panel sisi; tulisan dibaca dari hadapan ke belakang di kiri dan sebaliknya di kanan. */
+function pelekat(f: Muka) {
+  const k = document.createElement("canvas");
+  [k.width, k.height] = [512, 96];
+  const c = k.getContext("2d");
+  if (!c) return null;
+  c.font = 'italic 800 92px "Barlow Condensed", "Barlow Semi Condensed", sans-serif';
+  c.textBaseline = "middle";
+  c.fillStyle = "#f4f2ec";
+  c.fillText("110", 24, 52);
+  for (let i = 0; i < 4; i++) {
+    c.fillStyle = i ? `rgba(244,242,236,${0.85 - i * 0.2})` : "#ffc21a";
+    c.beginPath();
+    c.moveTo(196 + i * 74, 22);
+    c.lineTo(252 + i * 74, 22);
+    c.lineTo(228 + i * 74, 78);
+    c.lineTo(172 + i * 74, 78);
+    c.fill();
+  }
+  const peta = new THREE.CanvasTexture(k);
+  peta.colorSpace = THREE.SRGBColorSpace;
+  peta.anisotropy = 8;
+  const bahan = new THREE.MeshStandardMaterial({ map: peta, transparent: true, roughness: 0.4, depthWrite: false });
+  const mesh = [1, -1].map((s) => {
+    const g = new THREE.PlaneGeometry(1, 1, 24, 4);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) + 0.5;
+      const t = f(s > 0 ? u : 1 - u, 0.5 - p.getY(i));
+      p.setXYZ(i, t.x * s, t.y, t.z);
+    }
+    g.computeVertexNormals();
+    return new THREE.Mesh(g, bahan);
+  });
+  return { mesh, bahan };
 }
 
 export function buatKapcai(warna = "#a30f16"): BadanDua {
   const cat = new THREE.MeshPhysicalMaterial({ color: warna, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.05 });
+  const kilat = new THREE.MeshPhysicalMaterial({
+    color: "#121315",
+    roughness: 0.32,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08,
+  });
   const gelap = new THREE.MeshStandardMaterial({ color: "#1c1d1f", roughness: 0.58 });
   const jok = new THREE.MeshStandardMaterial({ color: "#141415", roughness: 0.82 });
   const logam = new THREE.MeshStandardMaterial({ color: "#9b9fa2", metalness: 1, roughness: 0.42 });
   const krom = new THREE.MeshStandardMaterial({ color: "#cfd3d5", metalness: 1, roughness: 0.16 });
-  const putih = new THREE.MeshStandardMaterial({ color: "#e9e7e0", roughness: 0.4, side: THREE.DoubleSide });
+  const putih = new THREE.MeshStandardMaterial({ color: "#e9e7e0", roughness: 0.4 });
   const jingga = new THREE.MeshStandardMaterial({ color: "#d2650c", roughness: 0.18 });
   const depan = new THREE.MeshStandardMaterial({ color: "#e9eef0", roughness: 0.08, emissive: "#fff0d2" });
   const ekor = new THREE.MeshStandardMaterial({ color: "#8d0f0b", roughness: 0.18, emissive: "#ff1a0c" });
 
-  const muka = sapu(
-    [
-      [0.918, 0.3, 0.05, 0.024],
-      [0.882, 0.342, 0.088, 0.05],
-      [0.81, 0.376, 0.104, 0.054],
-      [0.735, 0.392, 0.092, 0.044],
-      [0.675, 0.392, 0.058, 0.026],
-      [0.645, 0.388, 0.022, 0.01],
-    ],
-    2.2,
-    36,
-  );
-  const luar = helaian((u, v) => perisai(u, v * 2 - 1), 0.004, 30, 34);
-  const dalam = helaian((u, v) => perisai(lerp(0.015, 0.985, u), (v * 2 - 1) * 0.97, -0.0075), 0.006, 26, 30);
-  const sisi = sapu(
-    [
-      [0.545, -0.005, 0.05, 0.03],
-      [0.562, -0.05, 0.082, 0.078],
-      [0.588, -0.15, 0.116, 0.118],
-      [0.622, -0.27, 0.13, 0.118],
-      [0.668, -0.42, 0.129, 0.094],
-      [0.718, -0.58, 0.111, 0.066],
-      [0.762, -0.73, 0.083, 0.043],
-      [0.79, -0.84, 0.052, 0.022],
-    ],
-    3,
-    48,
-  );
-  // Dua jalur putih pada perisai dan panel sisi, mengikut lengkung permukaan.
-  const jalur = [1, -1].flatMap((s) => [
+  // Teras gelap di sebalik panel, supaya celah di antara panel tidak menunjukkan jalan di belakangnya.
+  const teras = [
+    sapu(
+      [
+        [0.9, 0.29, 0.07, 0.03],
+        [0.81, 0.345, 0.098, 0.05],
+        [0.7, 0.35, 0.07, 0.04],
+        [0.6, 0.345, 0.022, 0.018],
+      ],
+      2.4,
+      24,
+    ),
+    sapu(
+      [
+        [0.57, 0, 0.055, 0.04],
+        [0.6, -0.15, 0.1, 0.08],
+        [0.65, -0.4, 0.108, 0.07],
+        [0.725, -0.62, 0.09, 0.045],
+        [0.78, -0.85, 0.045, 0.016],
+      ],
+      3,
+      30,
+    ),
+  ];
+  const mukaTepi = antara(LIPAT_MUKA, TEPI_MUKA, 0.004);
+  const sayapDalam = antara(SAYAP_LIPAT, SAYAP_BELAKANG, 0.006);
+  const sisiAtas = antara(SISI_ATAS, SISI_LIPAT, 0.004);
+  const sisiBawah = antara(SISI_LIPAT, SISI_BAWAH, 0.003);
+  /** Sempadan merah dan hitam pada perisai kaki: menyerong dari tepi belakang ke lipatan. */
+  const sempadan = (u: number) => 1 - 0.82 * THREE.MathUtils.smoothstep(u, 0.3, 0.86);
+  const panelCat = [
+    ...dua(panel(mukaTepi)),
+    ...dua(panel(antara(SAYAP_DEPAN, SAYAP_LIPAT, 0.004))),
+    ...dua(panel((u, v) => sayapDalam(u, v * sempadan(u)), false, 30, 10)),
+    ...dua(panel(sisiAtas, true, 40, 6)),
+    ...dua(panel(sisiBawah, true, 40, 6)),
+    // Penutup ekor di antara kedua-dua panel sisi.
     helaian(
       (u, v) => {
-        const a = lerp(0.18, 0.95, v);
-        return perisai(lerp(0.3, 0.37, u) + 0.26 * a, s * a, 0.0035);
+        const p = SISI_ATAS.getPoint(lerp(0.72, 1, u));
+        return v3(p.x * (1 - 2 * v), p.y + 0.012 * Math.sin(Math.PI * v), p.z);
       },
-      0.001,
-      4,
-      18,
+      0.004,
+      14,
+      12,
     ),
-  ]);
+  ];
+  const panelHitam = [
+    ...dua(panel(antara(RABUNG, LIPAT_MUKA))),
+    ...dua(
+      panel((u, v) => sayapDalam(lerp(0.34, 1, u), lerp(sempadan(lerp(0.34, 1, u)) + 0.002, 1.01, v)), false, 30, 6),
+    ),
+    ...dua(panel(antara(SISIP_ATAS, SISIP_BAWAH, 0.006), true)),
+  ];
+  // Bahagian dalam perisai kaki: plastik kelabu tua yang menghadap lutut penunggang.
+  const dalam = dua(
+    helaian(
+      (u, v) => {
+        const p = antara(SAYAP_DEPAN, SAYAP_BELAKANG)(lerp(0.02, 0.98, u), v * 0.985);
+        return p.add(v3(-0.012 * v - 0.004, 0, -0.022 * (1 - v) - 0.008));
+      },
+      0.005,
+      26,
+      10,
+    ),
+  );
+  const jalur = [
+    ...dua(helaian(potong(antara(SAYAP_DEPAN, SAYAP_LIPAT, 0.004), 0.16, 0.9, 0.84, 0.93), 0.0005, 26, 2)),
+    ...dua(helaian(potong(sisiBawah, 0.12, 0.93, 0.12, 0.24), 0.0005, 30, 2)),
+  ];
+  const nombor = pelekat(potong(sisiAtas, 0.2, 0.62, 0.2, 0.86, 0.0035));
   const terowong = sapu(
     [
       [0.8, 0.31, 0.05, 0.045],
@@ -152,10 +359,13 @@ export function buatKapcai(warna = "#a30f16"): BadanDua {
   const tetap = new THREE.Group();
   tetap.name = "badan-kapcai";
   tetap.add(
-    new THREE.Mesh(satu([muka, luar, sisi]), cat),
+    new THREE.Mesh(satu(panelCat), cat),
+    new THREE.Mesh(satu(panelHitam), kilat),
+    ...(nombor?.mesh ?? []),
     new THREE.Mesh(
       satu([
-        dalam,
+        ...dalam,
+        ...teras,
         terowong,
         sepatbor(BELAKANG, 0.325, 0.062, 62, 158),
         // Bawah pelana, lengan ayun, kotak rantai dan pemegang plat.
@@ -245,34 +455,33 @@ export function buatKapcai(warna = "#a30f16"): BadanDua {
 
   // Kepala: kelongsong lampu membalut hendal, dan garpu masuk ke bawah muka hadapan.
   const hendal = new THREE.Group();
-  const kepala = sapu(
+  const lampu = antara(KENING, DAGU);
+  // Kanta duduk sedikit di dalam bingkai hitam; isyarat menyambung bentuknya hingga ke sisi.
+  const kaca = (u0: number, u1: number) => dua(panel(potong(lampu, u0, u1, 0.12, 0.86, 0), true, 18));
+  const kepalaDalam = sapu(
     [
-      [1.004, 0.142, 0.085, 0.01],
-      [0.998, 0.165, 0.118, 0.032],
-      [0.985, 0.225, 0.136, 0.056],
-      [0.968, 0.3, 0.127, 0.068],
-      [0.955, 0.36, 0.104, 0.062],
-      [0.95, 0.392, 0.084, 0.05],
-    ],
-    2.5,
-    32,
-  );
-  const kaca = sapu(
-    [
-      [0.95, 0.385, 0.08, 0.047],
-      [0.949, 0.402, 0.073, 0.042],
-      [0.949, 0.414, 0.05, 0.028],
-      [0.949, 0.418, 0.015, 0.008],
+      [0.985, 0.14, 0.1, 0.02],
+      [0.985, 0.2, 0.122, 0.038],
+      [0.958, 0.28, 0.108, 0.05],
+      [0.946, 0.355, 0.066, 0.044],
     ],
     2.6,
-    14,
+    22,
   );
   hendal.add(
-    new THREE.Mesh(satu([kepala, sepatbor(DEPAN, 0.318, 0.056, 28, 172, 0.55)]), cat),
+    new THREE.Mesh(
+      satu([
+        ...dua(panel(antara(TUDUNG, KENING), true, 18)),
+        ...dua(panel(antara(DAGU, BAWAH_DAGU), true, 18)),
+        ...sepatborTajam(0.32, 0.062, 30, 170),
+      ]),
+      cat,
+    ),
+    new THREE.Mesh(satu([kepalaDalam, ...dua(panel((u, v) => lampu(u, v).add(v3(0, 0, -0.005)), true, 18))]), kilat),
     new THREE.Mesh(
       satu([
         ...[1, -1].flatMap((s) => [
-          tiub(v3(s * 0.082, 0.46, garpu(0.46)), v3(s * 0.082, 0.76, garpu(0.76)), 0.0165, 18),
+          tiub(v3(s * 0.082, 0.46, garpu(0.46)), v3(s * 0.082, 0.7, garpu(0.7) - 0.004), 0.0165, 18),
           tiub(v3(s * 0.262, 1.003, 0.206), v3(s * 0.386, 1, 0.176), 0.0168, 18),
           telur(0.006, 0.0185, 0.0185, s * 0.388, 1, 0.1755),
           kotak(0.05, 0.036, 0.04, 0.01).translate(s * 0.232, 1.004, 0.216),
@@ -281,11 +490,15 @@ export function buatKapcai(warna = "#a30f16"): BadanDua {
         ]),
         ...paipDua([v3(0.1, 1, 0.232), v3(0.18, 1.006, 0.224), v3(0.386, 1, 0.176)], 0.0112, 20, 12),
         ...paipDua([v3(0.205, 1.015, 0.224), v3(0.232, 1.08, 0.238), v3(0.262, 1.15, 0.246)], 0.0052, 16, 8),
-        x(0.066, 0.085, 36).translate(0, DEPAN.y, DEPAN.z),
+        ...dua(panel(antara(PAPAN, TUDUNG), true, 18)),
+        // Penyepit brek cakera pada kaki garpu kiri.
+        kotak(0.036, 0.08, 0.052, 0.012)
+          .rotateX(-0.46)
+          .translate(0.056, DEPAN.y + 0.092, garpu(DEPAN.y + 0.092) - 0.036),
         // Panel meter menghadap penunggang.
-        new THREE.CylinderGeometry(0.056, 0.06, 0.016, 36)
-          .rotateX(-0.62)
-          .translate(0, 1.038, 0.205),
+        new THREE.CylinderGeometry(0.062, 0.068, 0.034, 40)
+          .rotateX(-0.72)
+          .translate(0, 1.04, 0.2),
       ]),
       gelap,
     ),
@@ -305,19 +518,17 @@ export function buatKapcai(warna = "#a30f16"): BadanDua {
         ...[1, -1].map((s) =>
           new THREE.SphereGeometry(1, 24, 12).scale(0.062, 0.036, 0.002).translate(s * 0.27, 1.178, 0.2215),
         ),
-        sapu(
-          [
-            [0.95, 0.378, 0.087, 0.053],
-            [0.95, 0.394, 0.084, 0.05],
-          ],
-          2.6,
-          4,
-        ),
       ]),
       krom,
     ),
-    new THREE.Mesh(satu([1, -1].map((s) => telur(0.022, 0.026, 0.036, s * 0.113, 0.952, 0.342))), jingga),
-    new THREE.Mesh(kaca, depan),
+    new THREE.Mesh(satu(kaca(0.76, 0.97)), jingga),
+    new THREE.Mesh(satu(kaca(0, 0.72)), depan),
   );
-  return { tetap, hendal, depan, ekor, bahan: [cat, gelap, jok, logam, krom, putih, jingga, depan, ekor] };
+  return {
+    tetap,
+    hendal,
+    depan,
+    ekor,
+    bahan: [cat, kilat, ...(nombor ? [nombor.bahan] : []), gelap, jok, logam, krom, putih, jingga, depan, ekor],
+  };
 }

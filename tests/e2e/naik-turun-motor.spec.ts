@@ -3,6 +3,8 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, testInfo) => {
+  // 30 hingga 47 s apabila bersendirian; 90 s tidak cukup apabila dua suite berkongsi komputer.
+  test.setTimeout(180_000);
   const capture = process.env.CAPTURE_MOTOR === "1";
   // Hadkan kerja raster SwiftShader; pengukuran peralihan tidak bergantung pada resolusi.
   if (!isMobile && !capture) await page.setViewportSize({ width: 640, height: 360 });

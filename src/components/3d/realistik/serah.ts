@@ -1,10 +1,11 @@
 import type { PremiseKind } from "@/world/premises";
+import { Vector3 } from "three";
 import { surfaceLift } from "../surface-lift";
 
 /** Masa babak serah terima (s). */
 export const SERAH = {
-  /** Kurier mengetuk atau memberi salam. */
-  ketuk: 2.7,
+  /** Kurier melambai memberi salam. */
+  salam: 2.7,
   /** Penghuni mula keluar. */
   buka: 1.9,
   /** Penghuni memegang kotak sambil mengucapkan terima kasih. */
@@ -19,6 +20,9 @@ export const serah = {
   mula: 0,
   /** Ditulis oleh penghuni: kotak masih di tangan kurier sehingga penghuni sampai dan memegangnya. */
   menunggu: false,
+  /** Aras mata penghuni dan masa ia ditulis (ms), supaya kurier memandangnya sepanjang serah terima. */
+  mata: new Vector3(),
+  masaMata: Number.NEGATIVE_INFINITY,
 };
 
 /** Titik penghuni keluar: pintu kedai dan flat, pagar rumah, atau pintu gulung bengkel. */

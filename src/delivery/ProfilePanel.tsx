@@ -8,10 +8,13 @@ import { reputationBonusPercent } from "@/delivery/express";
 import { fullMode } from "@/dev/full-mode";
 import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
+import { saveBackends } from "@/save/backend";
+import { saveNow } from "@/save/save-game";
 import { useGameStateStore } from "@/store/gamestate";
 import { KadHadir } from "@/tutorial/KadHadir";
 import { modelOf } from "@/vehicles/catalog";
 import { namaPenerima } from "@/world/premises";
+import { useState } from "react";
 
 export function ProfilePanel({ onClose }: { onClose: () => void }) {
   const player = useGameStateStore((s) => s.player);
@@ -50,9 +53,12 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           <p className="wh-panel__usage">Profil Kurier · {player.name}</p>
           <h2>Kerjaya</h2>
         </div>
-        <button type="button" className="wh-btn wh-btn--ghost" onClick={onClose}>
-          Tutup
-        </button>
+        <div className="career-butang">
+          <ButangSimpan />
+          <button type="button" className="wh-btn wh-btn--ghost" onClick={onClose}>
+            Tutup
+          </button>
+        </div>
       </header>
       <div className="career-body">
         <div>
@@ -121,6 +127,21 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
         </div>
       </div>
     </section>
+  );
+}
+/** Permainan disimpan sendiri; butang ini untuk pemain yang mahu pasti sebelum menutup pelayar. */
+function ButangSimpan() {
+  const [keadaan, setKeadaan] = useState<"sedia" | "siap" | "gagal">("sedia");
+  return (
+    <button
+      type="button"
+      className="wh-btn"
+      onClick={async () => setKeadaan((await saveNow(saveBackends.current, Date.now())) ? "siap" : "gagal")}
+    >
+      <span aria-live="polite">
+        {keadaan === "siap" ? "Sudah disimpan" : keadaan === "gagal" ? "Gagal, cuba lagi" : "Simpan"}
+      </span>
+    </button>
   );
 }
 function Pelanggan({ langganan }: { langganan: Langganan }) {
