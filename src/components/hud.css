@@ -322,7 +322,7 @@
   color: var(--dakwat);
   pointer-events: auto;
 }
-.notis[data-jenis="siap"] {
+.notis:is([data-jenis="siap"], [data-jenis="misi"]) {
   color: var(--color-success);
   /* Teks rapat dengan tanda semak apabila notis dua baris. */
   text-align: left;
@@ -1111,8 +1111,14 @@ body:has(.peta[open]) .touch-controls {
   .hud:has(.notis, .hud-app[data-buka]) .din--petua {
     display: none;
   }
-  /* Satu notis pada satu masa: hasil tindakan pemain (paling bawah) didahulukan. */
-  .hud-notis > .notis:has(~ .notis) {
+  /*
+   * Notis biasa muncul satu demi satu: yang paling baharu, dan hasil serahan mengatasi "Tersimpan".
+   * Naik level, kemudian misi, muncul di atasnya kerana ia jarang; ralat simpanan mengatasi hasil serahan.
+   */
+  .hud-notis > .notis:not([data-jenis]):has(~ .notis),
+  .hud-notis > .notis[data-jenis="siap"] ~ .notis:not([data-jenis]),
+  .hud-notis > .notis[data-jenis="siap"]:has(~ .notis[data-jenis="ralat"]),
+  .hud-notis > .notis[data-jenis="naik"] ~ .notis[data-jenis="misi"] {
     display: none;
   }
   .nav-hud {

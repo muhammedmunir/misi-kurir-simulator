@@ -24,6 +24,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Rupa realistik: bumbung, tiang dan dinding gudang di antara kamera dan kurier menjadi kaca jernih, bukan corak titik berkotak.
 - Kamera tidak lagi melepasi dinding gudang ketika kurier berada di dalam.
 - Telefon kecil: nama pada papan arah tidak lagi terpotong, semua butang serah terima kelihatan tanpa menatal, dan butang sentuh tidak lagi terjulur di tepi peta.
+- Telefon: "Naik ke Lv." dan misi yang selesai sentiasa kelihatan, bersama hasil serahan.
 - Rupa ringan: rambut pekerja gudang tidak lagi terkeluar dari topi keselamatan.
 
 ## [0.21.0] — 2026-12-25

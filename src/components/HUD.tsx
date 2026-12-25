@@ -360,10 +360,10 @@ function SoloHUD() {
   }, [levelUpNotice, serahan]);
 
   useEffect(() => {
-    if (!missionNotice || serahan) return;
+    if (!missionNotice || serahan || levelUpNotice) return;
     const id = window.setTimeout(() => useGameStateStore.setState({ missionNotice: null }), 5500);
     return () => window.clearTimeout(id);
-  }, [missionNotice, serahan]);
+  }, [missionNotice, serahan, levelUpNotice]);
 
   // Profile panel: stop player movement while open
   useEffect(() => {
@@ -451,7 +451,7 @@ function SoloHUD() {
           </output>
         )}
         {missionNotice?.text && (
-          <output className="notis" data-jenis="siap">
+          <output className="notis" data-jenis="misi">
             {missionNotice.text}
           </output>
         )}
@@ -465,7 +465,12 @@ function SoloHUD() {
         {interactionMessage &&
           !session.panelOpen &&
           (!completeMessage || ["Tersimpan", "Gagal menyimpan", TAB_LAIN].includes(interactionMessage)) && (
-            <output className="notis">{interactionMessage}</output>
+            <output
+              className="notis"
+              data-jenis={["Gagal menyimpan", TAB_LAIN].includes(interactionMessage) ? "ralat" : undefined}
+            >
+              {interactionMessage}
+            </output>
           )}
       </div>
       <Promotion />

@@ -99,6 +99,33 @@ it("main bersama: notis menyebut kenderaan yang dipandu", () => {
   expect(container.textContent).toContain("Van diparkir dalam kotak");
 });
 
+it("notis misi menunggu notis naik level hilang sebelum masanya bermula", () => {
+  vi.useFakeTimers();
+  try {
+    act(() => root.render(<HUD />));
+    const player = useGameStateStore.getState().player as NonNullable<
+      ReturnType<typeof useGameStateStore.getState>["player"]
+    >;
+    // Kemas kini pertama menjadi asas; naik level dikira daripadanya.
+    act(() => useGameStateStore.setState({ player: { ...player } }));
+    act(() =>
+      useGameStateStore.setState({
+        player: { ...player, level: player.level + 1 },
+        missionNotice: { text: "Misi selesai: ujian" } as never,
+      }),
+    );
+    expect(container.querySelector(".notis[data-jenis=naik]")?.textContent).toBe(`Naik ke Lv.${player.level + 1}`);
+    act(() => vi.advanceTimersByTime(3_100));
+    expect(container.querySelector(".notis[data-jenis=naik]")).toBeNull();
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(container.textContent).toContain("Misi selesai: ujian");
+    act(() => vi.advanceTimersByTime(600));
+    expect(useGameStateStore.getState().missionNotice).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("notis misi menunggu panel serah terima ditutup sebelum masanya bermula", () => {
   vi.useFakeTimers();
   try {

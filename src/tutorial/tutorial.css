@@ -472,7 +472,8 @@
     min-height: 44px;
   }
   /* Abang Din sudah menyebut langkah seterusnya; notis yang sama tidak bertindih di belakang kadnya. */
-  body:has(.ajar:is(.raikan, .din:not(.din--petua))) .hud-notis > .notis {
+  body:has(.ajar.raikan) .hud-notis > .notis,
+  body:has(.ajar.din:not(.din--petua)) .hud-notis > .notis:not([data-jenis="naik"], [data-jenis="ralat"]) {
     display: none;
   }
   .ajar.raikan:not(.ajar--panel) {
