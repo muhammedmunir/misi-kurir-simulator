@@ -12,8 +12,8 @@ import {
 } from "@/online/gaya-topi";
 import type { TopiPemain } from "@/types/game";
 
-/** `level`: ganjaran kerjaya, tidak dijual. */
-export type Barang = { nama: string; harga: number; level?: number };
+/** `level`: ganjaran kerjaya. `acara`: kenangan acara bermusim. Kedua-duanya tidak dijual. */
+export type Barang = { nama: string; harga: number; level?: number; acara?: string };
 
 export const KEDAI_TOPI: {
   warna: Record<(typeof WARNA_TOPI)[number], Barang>;
@@ -36,6 +36,7 @@ export const KEDAI_TOPI: {
     petak: { nama: "Petak", harga: 120 },
     songket: { nama: "Songket", harga: 220 },
     bunga: { nama: "Bunga raya", harga: 260 },
+    salji: { nama: "Kepingan salji", harga: 0, acara: "Krismas" },
   },
   visor: {
     asal: { nama: "Gelap", harga: 0 },
@@ -51,7 +52,12 @@ export const BAHAGIAN_TOPI = Object.keys(KEDAI_TOPI) as BahagianTopi[];
 const barang = (b: BahagianTopi, id: string): Barang | undefined =>
   Object.hasOwn(KEDAI_TOPI[b], id) ? (KEDAI_TOPI[b] as Record<string, Barang>)[id] : undefined;
 export const sudahMilik = (topi: TopiPemain | undefined, b: BahagianTopi, id: string): boolean =>
-  barang(b, id)?.harga === 0 || !!topi?.milik.includes(`${b}:${id}`);
+  (barang(b, id)?.harga === 0 && !barang(b, id)?.acara) || !!topi?.milik.includes(`${b}:${id}`);
+
+/** Acara yang perlu ditamatkan dahulu untuk memakai gaya ini, atau `null`. */
+export const kunciAcara = (topi: TopiPemain | undefined, gaya: GayaTopi): string | null =>
+  BAHAGIAN_TOPI.map((b) => (sudahMilik(topi, b, gaya[b]) ? undefined : barang(b, gaya[b])?.acara)).find(Boolean) ??
+  null;
 
 /** Level yang masih diperlukan untuk memakai gaya ini, atau `null`. */
 export function kunciTopi(level: number, gaya: GayaTopi): number | null {

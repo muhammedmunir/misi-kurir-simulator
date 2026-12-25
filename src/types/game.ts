@@ -1,3 +1,5 @@
+import type { Musim } from "@/world/musim";
+
 export type PacketStatus =
   | "incoming"
   | "received"
@@ -48,6 +50,8 @@ export interface Packet {
   makanan?: number;
   /** Kiriman pelanggan: alamat penghantarnya. Upah dan masanya mengikut `makanan`. */
   khas?: string;
+  /** Barang acara bermusim: musimnya. Penerima menunggu seperti pesanan makanan, tanpa had masa. */
+  acara?: Musim;
   createdAt: number;
   updatedAt: number;
 }

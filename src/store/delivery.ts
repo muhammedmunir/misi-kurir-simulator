@@ -1,3 +1,5 @@
+import { acaraKini, acaraMusim, alamatSeterusnya, kemajuanAcara } from "@/acara/acara";
+import { ambilBarang } from "@/acara/ambil";
 import { modelBermuatan } from "@/bengkel/naik-taraf";
 import { panggilanAktif } from "@/career/panggilan";
 import { rank } from "@/career/ranks";
@@ -161,6 +163,8 @@ interface DeliveryStore {
   ambilMakanan: (pesanan: Pesanan, gerai: string, now: number) => boolean;
   /** Ambil kiriman pelanggan di pintu penghantarnya. */
   ambilKiriman: (dari: string, now: number) => boolean;
+  /** Ambil barang acara bermusim di Dataran bagi perjalanan seterusnya. */
+  ambilAcara: (now: number) => boolean;
   closePanel: () => void;
 
   /** Show a short message in the HUD / panel. */
@@ -388,6 +392,18 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (out.ok) useTempat.setState({ buka: null, tuju: null, kiriman: null });
       return out.ok;
     },
+    ambilAcara: (now) => {
+      const { vehicles, activeVehicleId, career } = useGameStateStore.getState();
+      const acara = acaraKini();
+      if (useOnlineWorld.getState().active || !acara) return false;
+      const alamat = alamatSeterusnya(kemajuanAcara(career, acara.musim).siap);
+      if (!alamat.length) return false;
+      const had = cargoLimitsOf(activeVehicleOf(vehicles, activeVehicleId));
+      const out = ambilBarang(get().session, acara, alamat, had, get().deps.createId, now);
+      apply(out, now);
+      if (out.ok) useTempat.setState({ buka: null, tuju: null });
+      return out.ok;
+    },
     closePanel: () => set({ session: { ...get().session, panelOpen: false } }),
 
     notify: (message, now) =>
@@ -516,9 +532,13 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         const tambahan = (session.completeMessage ?? "").slice(asas.length);
         const khas = packets.find((p) => p.khas)?.khas;
         if (khas) useGameStateStore.getState().tamatBab(khas);
+        const acara = acaraMusim(packets.find((p) => p.acara)?.acara);
+        if (acara && handover) useGameStateStore.getState().catatAcara(handover.zoneId);
+        const nama = acara ? `${acara.barang[0].toUpperCase()}${acara.barang.slice(1)}` : khas ? "Kiriman" : "Makanan";
         session = {
-          ...acknowledgeSummaryPure(tutupKerja(session, now)),
-          completeMessage: `${khas ? "Kiriman" : "Makanan"} sampai! ${formatRinggit(total.reward)} · +${total.xp} XP${tambahan}`,
+          // Barang acara yang lain masih dalam muatan: manifest ditutup di alamat terakhir.
+          ...(pendingCargo(session).length ? session : acknowledgeSummaryPure(tutupKerja(session, now))),
+          completeMessage: `${nama} sampai! ${formatRinggit(total.reward)} · +${total.xp} XP${tambahan}`,
           completeMessageTime: now,
         };
       }

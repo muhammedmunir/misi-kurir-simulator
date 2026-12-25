@@ -1,3 +1,5 @@
+import { ButangAcara, PanelAcara, useAcara } from "@/acara/PanelAcara";
+import { acaraMusim } from "@/acara/acara";
 import { ButangLumba, KadLumba, KiraanLumba, PanelLumba } from "@/cabaran/LumbaRisalah";
 import { batalLumba, useLumba } from "@/cabaran/lumba";
 import { GarisSasaran } from "@/career/GarisSasaran";
@@ -244,21 +246,23 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               <span>
                 {memuat
                   ? `Memuat: ${sebutan.bil}${sebutan.butir}`
-                  : nextPacket?.makanan
-                    ? nextPacket.khas
-                      ? "Kiriman pelanggan"
-                      : "Pesanan makanan"
-                    : pending.length > 0
-                      ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
-                      : session.phase === "returning"
-                        ? "Semua parsel selesai"
-                        : pesanan
-                          ? `Ambil makanan di ${pesanan.gerai.nama}`
-                          : rehat
-                            ? "Gudang buka 8 pagi"
-                            : kiriman
-                              ? `Ambil kiriman ${kiriman.nama}`
-                              : "Ambil parsel di gudang"}
+                  : nextPacket?.acara
+                    ? `${pending.length} ${acaraMusim(nextPacket.acara)?.barang ?? "barang"} untuk dihantar`
+                    : nextPacket?.makanan
+                      ? nextPacket.khas
+                        ? "Kiriman pelanggan"
+                        : "Pesanan makanan"
+                      : pending.length > 0
+                        ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
+                        : session.phase === "returning"
+                          ? "Semua parsel selesai"
+                          : pesanan
+                            ? `Ambil makanan di ${pesanan.gerai.nama}`
+                            : rehat
+                              ? "Gudang buka 8 pagi"
+                              : kiriman
+                                ? `Ambil kiriman ${kiriman.nama}`
+                                : "Ambil parsel di gudang"}
               </span>
             </p>
             {pulang && (
@@ -330,8 +334,17 @@ function SoloHUD() {
   const lumbaBuka = useLumba((s) => s.buka);
   const mesejBuka = useMesej((s) => s.buka);
   const pesananBuka = usePesanan((s) => s.buka);
+  const acaraBuka = useAcara((s) => s.buka);
   const otherPanelOpen =
-    lumbaBuka || mesejBuka || pesananBuka || panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
+    acaraBuka ||
+    lumbaBuka ||
+    mesejBuka ||
+    pesananBuka ||
+    panelOpen ||
+    fuelOpen ||
+    chargeOpen ||
+    tempatBuka ||
+    !!session.handover;
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const interactionMessage = session.interactionMessage && sebutKenderaan(session.interactionMessage, kenderaan);
   const completeMessage = session.completeMessage;
@@ -450,6 +463,7 @@ function SoloHUD() {
         <div className="hud-top__actions">
           <AppTelefon>
             <ButangBonus disabled={otherPanelOpen} />
+            <ButangAcara disabled={lain || ringkasan} />
             <ButangMesej disabled={lain || ringkasan} />
             <ButangPesanan disabled={lain || ringkasan} />
             <ButangLumba disabled={lain || ringkasan} />
@@ -464,7 +478,7 @@ function SoloHUD() {
       <div className="hud-notis">
         {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
         <NotisSyif />
-        <NotisMusim />
+        <NotisMusim halang={lain || ringkasan} />
         <NotisPanggilan />
         <NotisPesanan />
         {levelUpNotice && (
@@ -509,6 +523,7 @@ function SoloHUD() {
       {lumbaBuka && <PanelLumba />}
       {mesejBuka && <PanelMesej />}
       {pesananBuka && <PanelPesanan />}
+      {acaraBuka && <PanelAcara />}
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
   );

@@ -11,7 +11,7 @@ export const HEX_TOPI: Record<Exclude<GayaTopi["warna"], "asal">, string> = {
   hitam: "#17191c",
   emas: "#d99a2b",
 };
-const NOMBOR: Record<GayaTopi["corak"], number> = { polos: 0, jalur: 1, petak: 2, songket: 3, bunga: 4 };
+const NOMBOR: Record<GayaTopi["corak"], number> = { polos: 0, jalur: 1, petak: 2, songket: 3, bunga: 4, salji: 5 };
 const GELAP = "#1b1d21";
 const CERAH = "#f3efe4";
 
@@ -28,6 +28,7 @@ export function aksenTopi(cat: string, corak: GayaTopi["corak"]): string {
   const cerah = r * 0.21 + g * 0.72 + b * 0.07 > 0.3;
   if (corak === "songket") return cerah ? "#8c1a22" : "#e3b04a";
   if (corak === "bunga") return cerah ? "#c3182c" : CERAH;
+  if (corak === "salji") return cerah ? "#1f5fa8" : "#f4f8ff";
   return cerah ? GELAP : CERAH;
 }
 
@@ -49,6 +50,22 @@ const GLSL = `
     float tangkai = garisTopi(q.x * 0.8 - q.y * 0.6, mix(0.03, 0.075, smoothstep(0.45, 0.6, r)), a)
       * step(0.0, q.x * 0.6 + q.y * 0.8) * (1.0 - smoothstep(0.84, 0.84 + a, r)) * n;
     return mix(warna, vec3(0.9, 0.55, 0.05), tangkai);
+  }
+  vec3 kepingTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
+    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
+    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
+    float r = length(q), n = step(0.0, dot(d, pusat)), a = aa / saiz;
+    // Enam lengan yang sama dilipat menjadi satu, dengan dua pasang ranting.
+    float s = abs(mod(atan(q.y, q.x) + putar, 1.0471976) - 0.5235988);
+    vec2 p = r * vec2(cos(s), sin(s));
+    float m = garisTopi(p.y, 0.05, a) * (1.0 - smoothstep(1.0 - a, 1.0 + a, p.x));
+    for (int i = 0; i < 2; i++) {
+      vec2 w = p - vec2(i == 0 ? 0.4 : 0.68, 0.0);
+      float jauh = dot(w, vec2(0.5, 0.866)), had = i == 0 ? 0.32 : 0.22;
+      m = max(m, garisTopi(w.x * 0.866 - w.y * 0.5, 0.045, a) * step(0.0, jauh) * (1.0 - smoothstep(had - a, had + a, jauh)));
+    }
+    m = max(m, garisTopi(p.x - 0.17, 0.045, a));
+    return mix(warna, aksenTopi, m * n);
   }
   vec3 catkanTopi(vec3 asas){
     vec3 d = normalize(vTopi);
@@ -82,6 +99,15 @@ const GLSL = `
       return mix(asas, aksenTopi, m);
     }
     vec3 w = asas;
+    if (corakTopi > 4.5) {
+      w = kepingTopi(w, d, normalize(vec3(0.88, 0.4, -0.18)), 0.42, 0.2, aa);
+      w = kepingTopi(w, d, normalize(vec3(-0.88, 0.4, -0.18)), 0.42, 0.7, aa);
+      w = kepingTopi(w, d, normalize(vec3(0.12, 0.5, -0.86)), 0.36, 0.0, aa);
+      w = kepingTopi(w, d, normalize(vec3(0.62, 0.02, -0.78)), 0.2, 0.4, aa);
+      w = kepingTopi(w, d, normalize(vec3(-0.64, 0.06, -0.76)), 0.22, 0.1, aa);
+      w = kepingTopi(w, d, normalize(vec3(0.34, 0.86, 0.38)), 0.26, 0.5, aa);
+      return kepingTopi(w, d, normalize(vec3(-0.32, 0.9, 0.08)), 0.22, 0.9, aa);
+    }
     w = bungaTopi(w, d, normalize(vec3(0.86, 0.42, -0.22)), 0.44, 0.3, aa);
     w = bungaTopi(w, d, normalize(vec3(-0.86, 0.42, -0.22)), 0.44, 1.1, aa);
     w = bungaTopi(w, d, normalize(vec3(0.22, 0.5, -0.84)), 0.34, 2.0, aa);

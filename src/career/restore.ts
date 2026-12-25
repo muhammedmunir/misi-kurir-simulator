@@ -1,3 +1,4 @@
+import { sahAcara, sahKenangan } from "@/acara/acara";
 import { sahCerita } from "@/cerita/cerita";
 import { modelOf } from "@/vehicles/catalog";
 import { MINUTES_PER_DAY } from "@/world/daytime";
@@ -28,6 +29,8 @@ export function restoreCareer(saved: Career | undefined, minutes: number, succes
   const hadir = sahHadir(saved?.hadir);
   const panggilan = sahPanggilan(saved?.panggilan);
   const pasukan = sahPasukan(saved?.pasukan);
+  const acara = sahAcara(saved?.acara);
+  const kenangan = sahKenangan(saved?.kenangan);
   return {
     ...base,
     missions: saved?.missions ?? base.missions,
@@ -46,6 +49,8 @@ export function restoreCareer(saved: Career | undefined, minutes: number, succes
     ...(hadir && { hadir }),
     ...(panggilan && { panggilan }),
     ...(pasukan && { pasukan }),
+    ...(acara && { acara }),
+    ...(kenangan.length > 0 && { kenangan }),
     ...(saved?.langganan && { langganan: sahLangganan(saved.langganan) }),
     ...(saved?.cerita && { cerita: sahCerita(saved.cerita) }),
     late: count(saved?.late),

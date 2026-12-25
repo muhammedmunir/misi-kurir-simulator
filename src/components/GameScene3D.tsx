@@ -32,6 +32,7 @@ import { Atmosphere } from "./3d/Atmosphere";
 import { BayangSentuh } from "./3d/BayangSentuh";
 import { CameraFollow } from "./3d/CameraFollow";
 import { CityBlocks } from "./3d/CityBlocks";
+import { DataranAcara } from "./3d/DataranAcara";
 import { DeliverySystemController } from "./3d/DeliverySystemController";
 import { DeliveryZones } from "./3d/DeliveryZones";
 import { Destinations } from "./3d/Destinations";
@@ -195,6 +196,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             {/* Delivery zones */}
             <DeliveryZones />
             <HiasanMusim />
+            {!online && <DataranAcara />}
             <PapanIklan />
 
             {/* NPC Traffic */}

@@ -32,8 +32,9 @@ export function carryKind(count: number): CarryKind {
   return count >= SACK_FROM ? "sack" : "stack";
 }
 
-/** Bungkusan makanan dalam beg plastik; kiriman pelanggan kekal sebagai kotak. */
-export const ialahMakanan = (p: Pick<Packet, "makanan" | "khas">): boolean => !!p.makanan && !p.khas;
+/** Bungkusan makanan dalam beg plastik; kiriman pelanggan dan barang acara kekal sebagai kotak. */
+export const ialahMakanan = (p: Pick<Packet, "makanan" | "khas" | "acara">): boolean =>
+  !!p.makanan && !p.khas && !p.acara;
 
 /** Letak semua barang di tangan ke dalam motor. */
 export function stowCarry(s: DeliverySession, now: number): DeliverySession {

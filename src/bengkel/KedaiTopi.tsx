@@ -11,6 +11,7 @@ import {
   type Barang,
   KEDAI_TOPI,
   kosTopi,
+  kunciAcara,
   kunciTopi,
   sudahMilik,
 } from "./kedai-topi";
@@ -43,6 +44,7 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
   );
   const { harga } = kosTopi(topi, gaya);
   const kunci = kunciTopi(level, gaya);
+  const acara = kunciAcara(topi, gaya);
   const sama = kod === kodTopi(dipakai);
   const cat = gaya.warna === "asal" ? ASAL[jenis] : HEX_TOPI[gaya.warna];
   const contoh = (b: BahagianTopi, nilai: string): CSSProperties =>
@@ -94,11 +96,15 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
                     <span className="wh-row__meta">
                       {barang.level
                         ? `Lv.${barang.level}`
-                        : barang.harga === 0
-                          ? "Percuma"
-                          : milik
+                        : barang.acara
+                          ? milik
                             ? "Dimiliki"
-                            : formatRinggit(barang.harga)}
+                            : `Acara ${barang.acara}`
+                          : barang.harga === 0
+                            ? "Percuma"
+                            : milik
+                              ? "Dimiliki"
+                              : formatRinggit(barang.harga)}
                     </span>
                   </span>
                 </label>
@@ -112,7 +118,7 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
         <button
           type="button"
           className="wh-btn wh-btn--primary wh-btn--wide"
-          disabled={sama || kunci !== null || money < harga}
+          disabled={sama || kunci !== null || acara !== null || money < harga}
           onClick={() => {
             if (useGameStateStore.getState().pakaiTopi(gaya))
               beritahu(harga ? "Topi baharu dibeli dan dipakai" : "Topi ditukar");
@@ -122,9 +128,11 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
             ? "Sedang dipakai"
             : kunci
               ? `Perlu Lv.${kunci}`
-              : harga
-                ? `Beli dan pakai · ${formatRinggit(harga)}`
-                : "Pakai"}
+              : acara
+                ? `Tamatkan acara ${acara} dahulu`
+                : harga
+                  ? `Beli dan pakai · ${formatRinggit(harga)}`
+                  : "Pakai"}
         </button>
       </div>
     </div>

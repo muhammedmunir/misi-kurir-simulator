@@ -1,5 +1,6 @@
+import { JUMLAH_ACARA, acaraKini, catatSampai, kemajuanAcara } from "@/acara/acara";
 import { rememberAudio } from "@/audio/preferences";
-import { ingatTopi, kosTopi, kunciTopi } from "@/bengkel/kedai-topi";
+import { ingatTopi, kosTopi, kunciAcara, kunciTopi } from "@/bengkel/kedai-topi";
 import { type JenisNaik, hauskan, kosServis, naikTaraf } from "@/bengkel/naik-taraf";
 import { ciriGudang, kunciCiri } from "@/career/ciri";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
@@ -25,7 +26,7 @@ import { jedaMasa } from "@/delivery/express";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit, generateId, keSen } from "@/lib/utils";
 import { useTempat } from "@/malam/tempat";
-import { type GayaTopi, kodTopi } from "@/online/gaya-topi";
+import { type GayaTopi, KOD_ASAL, kodTopi } from "@/online/gaya-topi";
 import { useDeliveryStore } from "@/store/delivery";
 import { createSettings, ingatPaparan } from "@/store/settings";
 import type { Delivery, GameSettings, Manifest, Player, Vehicle } from "@/types/game";
@@ -215,6 +216,10 @@ interface GameState {
   catatKunjungan: (zoneId: string) => number;
   /** Bab cerita di alamat itu selesai: mesej dibalas, atau kirimannya sampai. */
   tamatBab: (zoneId: string, hadiah?: number) => void;
+  /** Satu barang acara sampai. Memulakan bilangan yang sudah sampai. */
+  catatAcara: (zoneId: string) => void;
+  /** Tutup acara di Dataran selepas semua barang sampai; `false` jika belum layak. */
+  tamatAcara: () => boolean;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
   /** Bertambah apabila kemajuan mesti terus disimpan: kenderaan, gudang, makan atau tidur. */
@@ -353,6 +358,43 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       }),
     }));
     return k.tip;
+  },
+  catatAcara: (zoneId) => {
+    const acara = acaraKini();
+    const baharu = acara && catatSampai(kemajuanAcara(get().career, acara.musim), zoneId);
+    if (!acara || !baharu) return;
+    set((s) => ({
+      career: { ...s.career, acara: baharu },
+      vehicleSaveRevision: s.vehicleSaveRevision + 1,
+      missionNotice: {
+        text: [s.missionNotice?.text, `${namaPenerima(zoneId)}: “${acara.terima[zoneId]}”`].filter(Boolean).join(" · "),
+      },
+    }));
+  },
+  tamatAcara: () => {
+    const acara = acaraKini();
+    const { career, player } = get();
+    const kini = acara && kemajuanAcara(career, acara.musim);
+    if (!acara || !player || !kini || kini.tamat || kini.siap.length < JUMLAH_ACARA) return false;
+    const { wang, topi } = acara.hadiah;
+    get().addMoney(wang);
+    get().catatPendapatan(wang);
+    set((s) => ({
+      career: {
+        ...s.career,
+        acara: { ...kini, tamat: true },
+        kenangan: [...new Set([...(s.career.kenangan ?? []), kini.id])],
+      },
+      player: s.player && {
+        ...s.player,
+        topi: {
+          gaya: s.player.topi?.gaya ?? KOD_ASAL,
+          milik: [...new Set([...(s.player.topi?.milik ?? []), topi])],
+        },
+      },
+      vehicleSaveRevision: s.vehicleSaveRevision + 1,
+    }));
+    return true;
   },
   tamatBab: (zoneId, hadiah = 0) => {
     const { career } = get();
@@ -606,7 +648,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   },
 
   pakaiTopi: (gaya) => {
-    if (kunciTopi(get().player?.level ?? 1, gaya)) return false;
+    if (kunciTopi(get().player?.level ?? 1, gaya) || kunciAcara(get().player?.topi, gaya)) return false;
     const { harga, baharu } = kosTopi(get().player?.topi, gaya);
     if (!get().spendMoney(harga)) return false;
     const kod = kodTopi(gaya);

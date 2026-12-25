@@ -59,6 +59,7 @@ const JENIS: Record<JenisTempat, string> = {
   bengkel: "Naik taraf dan servis",
   gerai: "Makan untuk tenaga lebih tahan",
   kiriman: "Ambil kiriman pelanggan",
+  acara: "Acara musim ini",
   din: "Naik taraf gudang",
   penjual: "Beli kenderaan",
 };

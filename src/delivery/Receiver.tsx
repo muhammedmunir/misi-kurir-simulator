@@ -1,6 +1,6 @@
 import { orangBerbayang } from "@/components/3d/BayangSentuh";
 import { CharacterGLB, type CharacterKey } from "@/components/3d/CharacterGLB";
-import { parcelGeometry, playerState } from "@/components/3d/PlayerController";
+import { hadiahGeometry, parcelGeometry, playerState } from "@/components/3d/PlayerController";
 import { begMakananGeometry } from "@/components/3d/beg-makanan";
 import { BULK_BOX_SIZE, TIMBUNAN } from "@/components/3d/parcel-pose";
 import { PINTU_RINGAN, arasPintu, buatPintu, pintuDekat, sasaranPintu } from "@/components/3d/pintu-masuk";
@@ -64,7 +64,7 @@ export function visibleBulkWorkers(
   if (session.phase !== "delivering") return [];
   const bulkZones = new Set(
     pendingCargo(session)
-      .filter(isBulk)
+      .filter((p) => isBulk(p) || p.acara)
       .map((packet) => session.targets[packet.id]),
   );
   return spots
@@ -74,7 +74,13 @@ export function visibleBulkWorkers(
 }
 
 /** Penerima menunggu di hadapan pintu dan menghulur tangan semasa serah terima. */
-export type Reaction = { zone: string; kind: "lewat" | "cod" | "gembira"; bilangan: number; makanan: boolean };
+export type Reaction = {
+  zone: string;
+  kind: "lewat" | "cod" | "gembira";
+  bilangan: number;
+  makanan: boolean;
+  hadiah: boolean;
+};
 function Resident({
   spot,
   receive,
@@ -83,6 +89,7 @@ function Resident({
   reaction,
   bilangan,
   beg,
+  hadiah,
   pukal = false,
 }: {
   spot: Spot;
@@ -93,12 +100,16 @@ function Resident({
   bilangan: number;
   /** Pesanan makanan: beg digantung pada satu tangan. */
   beg: boolean;
+  hadiah: boolean;
   /** Pekerja premis: sudah menunggu di luar, dan membawa masuk kotak pukal. */
   pukal?: boolean;
 }) {
   const group = useRef<Group>(null);
   const kotak = useRef<Group>(null);
-  const parsel = useMemo(() => (beg ? begMakananGeometry() : parcelGeometry()), [beg]);
+  const parsel = useMemo(
+    () => (beg ? begMakananGeometry() : hadiah ? hadiahGeometry() : parcelGeometry()),
+    [beg, hadiah],
+  );
   useEffect(() => () => parsel.dispose(), [parsel]);
   const wang = useMemo(buatWang, []);
   useEffect(() => {
@@ -262,6 +273,7 @@ export function useReceivers(reactionMs = 5800) {
               : "gembira",
         bilangan: diterima.length,
         makanan: ialahMakanan(packet),
+        hadiah: !!packet.acara,
       });
       window.clearTimeout(timeout);
       timeout = window.setTimeout(() => setReaction(undefined), reactionMs);
@@ -348,6 +360,7 @@ export function useReceivers(reactionMs = 5800) {
       reaction: spot.id === reaction?.zone ? reaction.kind : undefined,
       bilangan: spot.id === reaction?.zone ? reaction.bilangan : 0,
       beg: spot.id === reaction?.zone ? reaction.makanan : makanan === spot.id,
+      hadiah: spot.id === reaction?.zone && reaction.hadiah,
     }));
   // Pekerja kekal sehingga kotak terakhir dibawa masuk, walaupun tiada lagi kotak untuk alamat itu.
   const penyambut = workerSpots
@@ -360,6 +373,7 @@ export function useReceivers(reactionMs = 5800) {
       preview: false,
       bilangan: 1,
       beg: false,
+      hadiah: spot.id === reaction?.zone && reaction.hadiah,
       reaction: spot.id === reaction?.zone ? reaction.kind : undefined,
     }));
   return { residents, penyambut };

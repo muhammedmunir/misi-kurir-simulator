@@ -6,6 +6,7 @@
  * `stepPlayerFrame`, dan mengeksport semula permukaan yang digunakan stor, HUD,
  * kamera dan simpanan.
  */
+import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { usePentas } from "@/store/pentas";
 import { STARTER_VEHICLE_ID, isCarLike, modelOf } from "@/vehicles/catalog";
@@ -75,6 +76,22 @@ export function parcelGeometry() {
   return mergeGeometries(parts);
 }
 
+/** Hadiah berbalut dengan reben bersilang dan simpul di atasnya; saiznya sama dengan parsel biasa. */
+export function hadiahGeometry() {
+  const [balut, reben] = ["#b3202a", "#f1d9a0"];
+  const simpul = [-1, 1].flatMap((s) => [
+    warnakan(new BoxGeometry(0.1, 0.012, 0.055).rotateZ(s * 0.55).translate(s * 0.052, 0.165, 0), reben),
+    warnakan(new BoxGeometry(0.1, 0.012, 0.055).rotateZ(-s * 0.35).translate(s * 0.058, 0.15, 0), reben),
+    warnakan(new BoxGeometry(0.03, 0.006, 0.12).rotateY(s * 0.5).translate(s * 0.04, 0.136, 0.08), reben),
+  ]);
+  return mergeGeometries([
+    warnakan(new BoxGeometry(0.42, 0.26, 0.32), balut),
+    warnakan(new BoxGeometry(0.426, 0.266, 0.055), reben),
+    warnakan(new BoxGeometry(0.055, 0.266, 0.326), reben),
+    ...simpul,
+  ]);
+}
+
 /** Bakul kurier berpemegang yang penuh dengan parsel; diskalakan oleh `sackSize`. */
 function bakulGeometry() {
   const kotak = (w: number, h: number, d: number, x: number, y: number, z: number, hex: string, putar = 0) =>
@@ -133,7 +150,8 @@ export function PlayerController() {
   const begRef = useRef<Group>(null);
   const begMakanan = useMemo(begMakananGeometry, []);
   const bakul = useMemo(bakulGeometry, []);
-  const parcel = useMemo(parcelGeometry, []);
+  const hadiah = useDeliveryStore((s) => s.session.cargo.some((p) => p.acara));
+  const parcel = useMemo(() => (hadiah ? hadiahGeometry() : parcelGeometry()), [hadiah]);
   useLayoutEffect(
     () => () => {
       parcel.dispose();

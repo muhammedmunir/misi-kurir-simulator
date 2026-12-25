@@ -1,4 +1,5 @@
 /** Senarai pesanan makanan dalam telefon kurier (Pelan 021, perkara 6). Peraturannya sendiri berada di `@/delivery/makanan`. */
+import { acaraMusim } from "@/acara/acara";
 import { type Pesanan, pesananDi } from "@/delivery/makanan";
 import { pendingCargo, zoneById } from "@/lib/delivery-system";
 import type { DeliverySession } from "@/types/delivery";
@@ -30,7 +31,7 @@ export function kerjaDahulu(session: DeliverySession): string | null {
   const baki = pendingCargo(session);
   const makanan = baki.find((p) => p.makanan);
   if (makanan)
-    return `Hantar ${makanan.khas ? "kiriman" : "makanan"} ke ${zoneById(session.targets[makanan.id])?.name ?? makanan.receiverAddress} dahulu.`;
+    return `Hantar ${acaraMusim(makanan.acara)?.barang ?? (makanan.khas ? "kiriman" : "makanan")} ke ${zoneById(session.targets[makanan.id])?.name ?? makanan.receiverAddress} dahulu.`;
   if (baki.length) return `${baki.length} parsel masih dalam muatan. Hantar, atau bawa balik ke gudang dahulu.`;
   if (session.phase === "loading") return "Muatan di meja isihan belum bertolak. Selesaikannya dahulu.";
   return session.phase === "idle" ? null : "Parsel sudah habis. Tutup manifest di meja isihan dahulu.";

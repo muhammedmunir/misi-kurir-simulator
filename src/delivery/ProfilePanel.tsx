@@ -1,3 +1,4 @@
+import { namaKenangan } from "@/acara/acara";
 import { formatMasa, rekodHariIni, sedangLumba, useLumba } from "@/cabaran/lumba";
 import { useSasaran } from "@/career/GarisSasaran";
 import { CIRI, TANGGA, gelaran, kunciCiri } from "@/career/ciri";
@@ -146,6 +147,18 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
           <KadHadir terkumpul={copKad(career.hadir)} />
           <h3>Kalendar musim</h3>
           <KalendarMusim />
+          {!!career.kenangan?.length && (
+            <>
+              <h3>Kenangan acara</h3>
+              <ul className="career-awards">
+                {career.kenangan.map((k) => (
+                  <li key={k} data-earned>
+                    <Ikon nama="hadiah" saiz={16} /> {namaKenangan(k)}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <h3>
             Lencana · {career.badges?.length ?? 0}/{badges.length}
           </h3>

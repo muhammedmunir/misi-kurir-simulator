@@ -1,4 +1,5 @@
 /** Tempat yang boleh dikunjungi di luar kerja: bilik sewa, bengkel dan gerai. */
+import { type Acara, DATARAN, acaraKini } from "@/acara/acara";
 import type { Pesanan } from "@/delivery/makanan";
 import { zoneById } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
@@ -8,7 +9,7 @@ import { create } from "zustand";
 import { WATAK, watakBertugas } from "./watak";
 
 type Titik = { x: number; z: number };
-export type JenisTempat = "rumah" | "bengkel" | "gerai" | "kiriman" | "din" | "penjual";
+export type JenisTempat = "rumah" | "bengkel" | "gerai" | "kiriman" | "acara" | "din" | "penjual";
 
 export interface Tempat {
   jenis: JenisTempat;
@@ -40,6 +41,29 @@ export const BENGKEL = diAlamat("zone-delivery-7", "bengkel");
 export const GERAI: readonly Tempat[] = [gerai("Gerai Pak Mat", -140, 20), gerai("Warung Tepi Jalan", 60, -140)];
 const SEMUA = [RUMAH, BENGKEL, ...GERAI];
 
+/** Rujukan yang sama bagi musim yang sama, kerana papan arah membandingkan tempat mengikut rujukan. */
+let ingatDataran: { acara: Acara; tempat: Tempat } | undefined;
+export function dataran(): Tempat | null {
+  const acara = acaraKini();
+  if (!acara) return null;
+  if (ingatDataran?.acara !== acara)
+    ingatDataran = {
+      acara,
+      tempat: {
+        jenis: "acara",
+        nama: acara.tempat,
+        position: { x: DATARAN.x, z: DATARAN.z + 3.4 },
+        parking: { x: DATARAN.x, z: 36 },
+        jejari: 2.6,
+      },
+    };
+  return ingatDataran.tempat;
+}
+const semuaSolo = (): readonly Tempat[] => {
+  const acara = dataran();
+  return acara ? [...SEMUA, acara] : SEMUA;
+};
+
 /** Orang yang boleh ditegur. Mereka tidak ditanda pada peta kerana semuanya di gudang. */
 const diOrang = (jenis: "din" | "penjual"): Tempat => {
   const { nama, x, z } = WATAK[jenis];
@@ -53,13 +77,14 @@ const jarak = (a: Titik, b: Titik) => Math.hypot(a.x - b.x, a.z - b.z);
 export function tempatTerbuka(online: boolean): readonly Tempat[] {
   if (online) return GERAI;
   const { kiriman } = useTempat.getState();
-  if (!kiriman) return SEMUA;
+  const semua = semuaSolo();
+  if (!kiriman) return semua;
   // Penghantar mungkin tinggal di bengkel atau di flat yang sama: kiriman didahulukan hanya apabila ia boleh diambil,
   // supaya bilik sewa dan bengkel kekal terbuka pada waktu lain.
   const boleh =
     useDeliveryStore.getState().session.phase === "idle" &&
     menerima(kiriman.zon ?? "", useGameStateStore.getState().worldMinutes);
-  return boleh ? [kiriman, ...SEMUA] : [...SEMUA, kiriman];
+  return boleh ? [kiriman, ...semua] : [...semua, kiriman];
 }
 
 export const kirimanDi = (zon: string, nama: string): Tempat => ({ ...diAlamat(zon, "kiriman", nama), zon });
@@ -80,15 +105,20 @@ export const LABEL_TEMPAT: Record<JenisTempat, string> = {
   bengkel: "BUKA BENGKEL",
   gerai: "SINGGAH GERAI",
   kiriman: "AMBIL KIRIMAN",
+  acara: "KE DATARAN",
   din: "MINTA NASIHAT",
   penjual: "TENGOK KENDERAAN",
 };
+
+export const labelTempat = (jenis: JenisTempat): string =>
+  (jenis === "acara" && acaraKini()?.label) || LABEL_TEMPAT[jenis];
 
 export const IKON_TEMPAT = {
   rumah: "rumah",
   bengkel: "sepana",
   gerai: "gerai",
   kiriman: "mesej",
+  acara: "hadiah",
   din: "gudang",
   penjual: "gudang",
 } as const;

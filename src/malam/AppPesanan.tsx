@@ -2,6 +2,7 @@ import { deringTelefon } from "@/audio/sound";
 import { kunciCiri } from "@/career/ciri";
 import { playerState } from "@/components/3d/player/world-state";
 import { Ikon } from "@/components/Ikon";
+import { ialahMakanan } from "@/delivery/carry";
 import { MASA_MAKANAN_MS } from "@/delivery/express";
 import { kenderaanPesanan, waktuPesanan } from "@/delivery/makanan";
 import { pendingCargo } from "@/lib/delivery-system";
@@ -137,7 +138,7 @@ export function NotisPesanan() {
     // Stor mengosongkan muatan selepas serahan dikira, jadi hantaran diingat sehingga kurier benar-benar lapang.
     let menghantar = false;
     const hentiSerah = useDeliveryStore.subscribe(({ session }) => {
-      if (pendingCargo(session).some((p) => p.makanan && !p.khas)) menghantar = true;
+      if (pendingCargo(session).some(ialahMakanan)) menghantar = true;
       else if (menghantar && session.phase === "idle") {
         menghantar = false;
         if (bolehPesan(useGameStateStore.getState())) setPapar("lagi");

@@ -1,3 +1,5 @@
+import { useAcara, useAcaraAktif } from "@/acara/PanelAcara";
+import { acaraKini } from "@/acara/acara";
 import { isMissionComplete } from "@/career/missions";
 import { grades, rank } from "@/career/ranks";
 import { playerState } from "@/components/3d/player/world-state";
@@ -83,7 +85,8 @@ export function NotisSyif({ online }: { online?: boolean }) {
 
 let musimDiumum = false;
 /** Solo sahaja, kerana kesan musim tidak dikira dalam bilik online. Diumumkan sekali setiap lawatan, selepas tutorial. */
-export function NotisMusim() {
+export function NotisMusim({ halang }: { halang: boolean }) {
+  const acara = useAcaraAktif();
   const online = useOnlineWorld((s) => s.active);
   const musim = online ? null : musimKini();
   const belajar = useTutorial((s) => s.mula && !s.selesai);
@@ -98,10 +101,28 @@ export function NotisMusim() {
   }, [musim, belajar]);
   useEffect(() => {
     if (!papar) return;
-    const tutup = window.setTimeout(() => setPapar(false), 8000);
+    const tutup = window.setTimeout(() => setPapar(false), acaraKini() ? 12_000 : 8000);
     return () => window.clearTimeout(tutup);
   }, [papar]);
-  return papar && musim ? <output className="notis notis--waktu">{notisMusim(musim, new Date())}</output> : null;
+  if (!papar || !musim) return null;
+  return (
+    <output className="notis notis--waktu">
+      {notisMusim(musim, new Date())}
+      {acara && (
+        <button
+          type="button"
+          className="notis__tekan"
+          disabled={halang}
+          onClick={() => {
+            setPapar(false);
+            useAcara.setState({ buka: true });
+          }}
+        >
+          {acara.tajuk}
+        </button>
+      )}
+    </output>
+  );
 }
 
 /** Solo sahaja. Ringkasan muncul sekali selepas 21:00, sebaik kenderaan berhenti dan tiada panel lain terbuka. */

@@ -411,11 +411,13 @@ export function interact(
   // Pelan 042: kotak pukal ke premis perniagaan sentiasa ada pekerja ("home").
   // Parsel biasa tidak berubah: zon tanpa penerima di rumah kekal "absent"
   // (override diabaikan), selain itu guna override/rollCustomer seperti dulu.
-  const mood = isBulk(packet)
-    ? "home"
-    : zone.receiverHome === false
-      ? "absent"
-      : (ctx?.nextCustomer ?? rollCustomer(deps.rng, zone));
+  // Barang acara juga: pekerja premis tahu ia akan sampai.
+  const mood =
+    isBulk(packet) || packet.acara
+      ? "home"
+      : zone.receiverHome === false
+        ? "absent"
+        : (ctx?.nextCustomer ?? rollCustomer(deps.rng, zone));
   const handover: DeliveryHandover = {
     packetId: packet.id,
     zoneId: zone.id,

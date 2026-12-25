@@ -4,7 +4,7 @@ import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
 import { useOnlineWorld } from "@/lib/online-world";
 import { isProfileOpen } from "@/lib/profile-panel";
-import { LABEL_TEMPAT, tempatDi, useTempat } from "@/malam/tempat";
+import { labelTempat, tempatDi, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf, namaKenderaan } from "@/vehicles/catalog";
@@ -110,7 +110,7 @@ export function readActionButton(): ButtonInfo {
     {
       onFoot: playerMutable.onFoot,
       nearMotor: playerMutable.onFoot && dekatKenderaan(),
-      atTempat: tempat && LABEL_TEMPAT[tempat.jenis],
+      atTempat: tempat && labelTempat(tempat.jenis),
       atPump: !useOnlineWorld.getState().active && !!availablePump(),
       atCharger: useOnlineWorld.getState().active ? undefined : availableCharger()?.kind,
       vehicle: vehicleLabel(),
