@@ -156,6 +156,42 @@ describe("Pilihan pelanggan pada panel serah terima", () => {
     expect(store().session.handover?.mood).toBe("neighbour");
     click("Batal");
     open(6000);
+    expect(store().session.handover?.mood, "jawapan pelanggan kekal selepas Batal").toBe("neighbour");
+  });
+
+  it("Batal tidak mengundi pelanggan semula", () => {
+    // 0.5 = ada di rumah, 0.95 = menolak, 0.8 = tiada orang.
+    prepare([0.5, 0.95]);
+    open();
+    click("Batal");
+    open(6000);
+    expect(store().session.handover?.mood).toBe("home");
+
+    prepare([0.8, 0.9, 0.5]);
+    open();
+    expect(store().session.handover).toMatchObject({ mood: "absent", neighbourAvailable: false });
+    click("Batal");
+    open(6000);
+    expect(store().session.handover).toMatchObject({ mood: "absent", neighbourAvailable: false });
+  });
+
+  it("COD dan bukti yang sudah diambil kekal selepas Batal", () => {
+    prepare([0.5], SHOP, true);
+    open();
+    act(() => store().collectCod(codChange(14), 5001));
+    act(() => store().takeProof());
+    click("Batal");
+    open(6000);
+    expect(store().session.handover).toMatchObject({ codCollected: true, proofTaken: true });
+  });
+
+  it("jawapan lama tidak dibawa ke manifest lain", () => {
+    prepare([0.8, 0.9]);
+    open();
+    click("Batal");
+    act(() => store().reset());
+    prepare([0.5]);
+    open();
     expect(store().session.handover?.mood).toBe("home");
   });
 });

@@ -106,12 +106,34 @@ function deliveryCredit(before: DeliverySession, after: DeliverySession, now: nu
   return { delta, goals };
 }
 
+/** Serah terima yang dibatalkan: pelanggan yang sama menjawab sama apabila pintu diketuk semula. */
+interface Tergendala {
+  manifest: string | undefined;
+  handover: DeliveryHandover;
+  /** Parsel dalam lawatan itu; bukti dan COD hanya kekal jika lawatan tidak berubah. */
+  parsel: string;
+}
+
+const senaraiLawatan = (s: DeliverySession) =>
+  visitPackets(s)
+    .map((p) => p.id)
+    .join();
+
+function sambungLawatan(s: DeliverySession, lama: Tergendala | undefined): DeliverySession {
+  const h = s.handover;
+  if (!h || !lama || lama.manifest !== s.manifest?.id || lama.handover.zoneId !== h.zoneId) return s;
+  if (lama.parsel === senaraiLawatan(s)) return { ...s, handover: lama.handover };
+  const { mood, neighbourAvailable } = lama.handover;
+  return { ...s, handover: { ...h, mood, neighbourAvailable } };
+}
+
 interface DeliveryStore {
   session: DeliverySession;
   zones: DeliveryZone[];
   /** Injected so tests can make ids/randomness deterministic. */
   deps: Deps;
   nextCustomer: CustomerMood | undefined;
+  tergendala?: Tergendala;
   handoverPreview?: { handover: DeliveryHandover; zone: DeliveryZone; packet: Packet };
 
   tick: (now: number) => void;
@@ -225,7 +247,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     interact: (now, ctx) => {
       const s = get().session;
       if (!s.nearbyZone) return { result: null };
-      const { deps, nextCustomer } = get();
+      const { deps, nextCustomer, tergendala } = get();
       const online = useOnlineWorld.getState().active;
       const { worldMinutes: minit, vehicles, activeVehicleId } = useGameStateStore.getState();
       const activeModel = modelBermuatan(activeVehicleOf(vehicles, activeVehicleId)) ?? modelOf(activeVehicleId);
@@ -275,7 +297,12 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         set({ session: siap, nextCustomer });
         return { result };
       }
-      set({ session, nextCustomer: result.action === "open_handover" ? undefined : nextCustomer });
+      const buka = result.action === "open_handover";
+      set({
+        session: buka && !nextCustomer && !pemanggil ? sambungLawatan(session, tergendala) : session,
+        nextCustomer: buka ? undefined : nextCustomer,
+        tergendala: buka ? undefined : tergendala,
+      });
       return { result };
     },
 
@@ -360,7 +387,13 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       set({ session: { ...s, nearbyZone: zone, panelOpen, handover } });
     },
 
-    reset: () => set({ session: createSession(), nextCustomer: undefined, handoverPreview: undefined }),
+    reset: () =>
+      set({
+        session: createSession(),
+        nextCustomer: undefined,
+        tergendala: undefined,
+        handoverPreview: undefined,
+      }),
 
     // Handover workflow
     takeProof: () => {
@@ -451,7 +484,13 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
     },
     cancelHandover: () => {
       if (get().handoverPreview) set({ handoverPreview: undefined });
-      else set((s) => ({ session: { ...s.session, handover: null } }));
+      else
+        set(({ session, tergendala }) => ({
+          session: { ...session, handover: null },
+          tergendala: session.handover
+            ? { manifest: session.manifest?.id, handover: session.handover, parsel: senaraiLawatan(session) }
+            : tergendala,
+        }));
     },
 
     acknowledgeSummary: () => {
