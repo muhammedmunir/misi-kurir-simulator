@@ -26,6 +26,8 @@ const SATU_KEMALANGAN = 1800;
 const CAMPAK = 1.75;
 
 let terakhir = Number.NEGATIVE_INFINITY;
+/** Orang dikira berasingan: terkena tiang sesaat sebelumnya tidak menghapuskan akibat melanggar orang. */
+let orangTerakhir = Number.NEGATIVE_INFINITY;
 let orangHariIni = { hari: -1, kali: 0 };
 
 function bunyi(kuat: number, sasaran: Sasaran) {
@@ -86,8 +88,10 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   const game = useGameStateStore.getState();
   const jenis = modelOf(game.activeVehicleId)?.kind ?? "motor";
   const { tahap, rosak } = nilaiHentaman(kmj, jenis, sasaran);
-  if (tahap === "sentuh" || kini - terakhir < SATU_KEMALANGAN) return "sentuh";
+  const sebelum = sasaran === "orang" ? orangTerakhir : terakhir;
+  if (tahap === "sentuh" || kini - sebelum < SATU_KEMALANGAN) return "sentuh";
   terakhir = kini;
+  if (sasaran === "orang") orangTerakhir = kini;
   bunyi(tahap === "jatuh" ? 1 : 0.3, sasaran);
   const duaRoda = !isCarLike(jenis);
   playerMutable.goyang = { t: 0, kuat: tahap === "jatuh" ? 1 : 0.5, sisi: condong < 0 ? -1 : 1 };
@@ -141,7 +145,7 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
 
 /** Untuk ujian dan permainan baharu. */
 export function lupaLanggar(): void {
-  terakhir = Number.NEGATIVE_INFINITY;
+  terakhir = orangTerakhir = Number.NEGATIVE_INFINITY;
   orangHariIni = { hari: -1, kali: 0 };
   playerMutable.jatuh = null;
   playerMutable.goyang = null;

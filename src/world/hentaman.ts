@@ -16,6 +16,9 @@ const SERAP: Record<Sasaran, number> = { benda: 1, kenderaan: 1, orang: 0.7 };
 /** Keadaan kenderaan tidak turun lebih rendah daripada ini akibat langgar: pemain sentiasa sampai ke bengkel. */
 export const KEADAAN_MINIMUM = 5;
 
+/** Laju (km/j) yang menjatuhkan pejalan kaki. Setiap orang yang jatuh ada akibatnya, walaupun motor hampir tidak terusik. */
+export const JATUH_ORANG = 9;
+
 const antara = (x: number, a: number, b: number) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 
 /** Komponen laju (km/j) ke arah benda; `n` ialah arah tolakan keluar yang tidak perlu dinormalkan. */
@@ -33,10 +36,11 @@ export function nilaiHentaman(
   sasaran: Sasaran = "benda",
 ): { tahap: Tahap; rosak: number } {
   const had = HAD[jenis === "basikal" ? "basikal" : "lain"];
-  if (kmj < had.goyang) return { tahap: "sentuh", rosak: 0 };
+  const goyang = sasaran === "orang" ? JATUH_ORANG : had.goyang;
+  if (kmj < goyang) return { tahap: "sentuh", rosak: 0 };
   const kuat = kmj * SERAP[sasaran];
   if (kuat < had.jatuh)
-    return { tahap: "goyang", rosak: Math.round(3 + 5 * antara(Math.max(kuat, had.goyang), had.goyang, had.jatuh)) };
+    return { tahap: "goyang", rosak: Math.round(3 + 5 * antara(Math.max(kuat, goyang), goyang, had.jatuh)) };
   return { tahap: "jatuh", rosak: Math.round(10 + 15 * antara(kuat, had.jatuh, had.penuh)) };
 }
 

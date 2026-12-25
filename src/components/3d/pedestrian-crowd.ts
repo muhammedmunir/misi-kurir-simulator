@@ -61,6 +61,12 @@ function createCrowd() {
     let vz = (position.z - lastPlayer.z) / step;
     if (Math.abs(vx) > 40) vx = 0;
     if (Math.abs(vz) > 40) vz = 0;
+    // Beza kedudukan mengecilkan laju kenderaan apabila bingkai tersekat; laju sebenarnya diketahui.
+    if (!playerState.isOnFoot()) {
+      const { heading, speed } = playerMutable.motor;
+      vx = Math.sin(heading) * speed;
+      vz = Math.cos(heading) * speed;
+    }
     lastPlayer = { x: position.x, z: position.z };
 
     const delivery = useDeliveryStore.getState();

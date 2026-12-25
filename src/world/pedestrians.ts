@@ -10,7 +10,7 @@
  */
 import { ROAD_LINES, WORLD_RING, streetLamps } from "@/components/3d/road-tiles";
 import type { NPCTrafficVehicle } from "@/lib/npc-traffic";
-import { JATUH } from "./hentaman";
+import { JATUH, JATUH_ORANG } from "./hentaman";
 
 type PedestrianState = "jalan" | "menunggu" | "melintas" | "berdiri" | "mengelak" | "jatuh";
 
@@ -122,9 +122,8 @@ const HEAR_RANGE = 9.5;
 const NOTICE_SIDE = 2.4;
 const REACT_MIN = 0.35;
 const REACT_RANGE = 0.3;
-/** Separuh lebar bahu (m), dan laju terendah (km/j) yang menjatuhkan orang. */
+/** Separuh lebar bahu (m). */
 const BODY_RADIUS = 0.22;
-const KNOCK_KMH = 9;
 /** Selepas bangun, orang itu berdiri menghadap pemain dan memarahinya. */
 export const MARAH_SECONDS = 2.8;
 const DODGE_BACK = 2;
@@ -496,7 +495,7 @@ export function stepPedestrians(list: readonly Pedestrian[], rawDt: number, ctx:
       const offset = ax * -uz + az * ux;
       if (player.badan && p.fade > 0.5 && touches(player.badan, player, p)) {
         const kmj = playerSpeed * 3.6;
-        if (kmj >= KNOCK_KMH) {
+        if (kmj >= JATUH_ORANG) {
           // Terdorong ke hadapan bersama kenderaan dan ke sisi laluannya.
           const maju = Math.min(4, playerSpeed * 0.36);
           let sisi = (offset >= 0 ? 1 : -1) * 3.2;

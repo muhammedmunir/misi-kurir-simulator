@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { JATUH, akibatLanggar, klipJatuh, kuasaHentaman, nilaiHentaman, rebah } from "./hentaman";
+import { JATUH, JATUH_ORANG, akibatLanggar, klipJatuh, kuasaHentaman, nilaiHentaman, rebah } from "./hentaman";
 
 const laju = (kmj: number, sudut = 0) => ({ x: (Math.sin(sudut) * kmj) / 3.6, z: (Math.cos(sudut) * kmj) / 3.6 });
 
@@ -25,6 +25,9 @@ it("basikal permulaan jatuh pada laju penuh, dan motor tidak pada laju yang sama
   // Melanggar orang: badannya menyerap hentaman.
   expect(nilaiHentaman(40, "motor", "orang").tahap).toBe("goyang");
   expect(nilaiHentaman(50, "motor", "orang").tahap).toBe("jatuh");
+  // Orang yang terjatuh tidak pernah tanpa akibat.
+  expect(nilaiHentaman(JATUH_ORANG, "motor", "orang").tahap).toBe("goyang");
+  expect(nilaiHentaman(JATUH_ORANG, "motor").tahap).toBe("sentuh");
 });
 
 it("kerosakan meningkat bersama hentaman dan kekal dalam julat", () => {
