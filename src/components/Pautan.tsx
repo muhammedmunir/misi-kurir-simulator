@@ -11,13 +11,22 @@ export function Pautan({ ke, children }: { ke: "privasi" | "terma" | "kredit"; c
   );
 }
 
-/** Sumbangan sukarela di halaman luar; tidak dipaparkan sehingga pemilik menetapkan alamatnya. */
-export function PautanSokongan() {
+/**
+ * Sumbangan sukarela di halaman luar; tidak dipaparkan sehingga pemilik menetapkan alamatnya.
+ * `ringkas` untuk kaki menu: label penuh turun ke baris kedua dan menolak nombor versi keluar dari skrin telefon.
+ */
+export function PautanSokongan({ ringkas = false }: { ringkas?: boolean }) {
   const alamat = alamatSokongan();
   if (!alamat) return null;
   return (
-    <a className="pautan" href={alamat} target="_blank" rel="noreferrer noopener">
-      Sokong permainan ini
+    <a
+      className="pautan"
+      href={alamat}
+      target="_blank"
+      rel="noreferrer noopener"
+      aria-label={ringkas ? "Sokong permainan ini" : undefined}
+    >
+      {ringkas ? "Sokong" : "Sokong permainan ini"}
     </a>
   );
 }

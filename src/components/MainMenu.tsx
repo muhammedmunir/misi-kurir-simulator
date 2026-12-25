@@ -173,7 +173,7 @@ export function MainMenu() {
         <Pautan ke="privasi">Dasar Privasi</Pautan>
         <Pautan ke="terma">Terma Penggunaan</Pautan>
         <Pautan ke="kredit">Kredit</Pautan>
-        <PautanSokongan />
+        <PautanSokongan ringkas />
         <span>© 2026 Misi Kurir Simulator · Versi {APP_VERSION}</span>
       </footer>
     </main>
