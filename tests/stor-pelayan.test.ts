@@ -309,7 +309,13 @@ it("rekod pemain yang dipadam meninggalkan tanda; nombor tanpa rekod tidak boleh
 
 describe.each([
   ["pelayan tiruan", () => new CabaranMemori()],
-  ["Worker", () => storCabaran({ PAPAN: { getByName: () => new PapanPendahulu(konteks() as never, {}) } } as never)],
+  [
+    "Worker",
+    () => {
+      const papan = new PapanPendahulu(konteks() as never, {});
+      return storCabaran({ PAPAN: { idFromName: () => "x", get: () => papan } } as never);
+    },
+  ],
 ])("Lumba Risalah pada %s", (_nama, bina) => {
   it("menyimpan masa terbaik, memberi tempat yang sama bagi masa seri, dan membuang hari lama", async () => {
     const satu = bina();

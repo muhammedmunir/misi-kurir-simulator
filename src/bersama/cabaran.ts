@@ -179,6 +179,7 @@ export class CabaranMemori implements StorCabaran {
   private skor = new Map<string, SkorCabaran & { hari: number; id: string }>();
   async mulaLarian(l: Larian) {
     for (const [k, lama] of this.larian) if (lama.id === l.id || lama.hari < l.hari - 1) this.larian.delete(k);
+    for (const [k, s] of this.skor) if (s.hari < l.hari - 1) this.skor.delete(k);
     this.larian.set(l.larian, l);
   }
   async ambilLarian(kunci: string) {
