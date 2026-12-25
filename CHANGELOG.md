@@ -2,6 +2,18 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [Unreleased]
+
+### Diubah
+
+- Harga kenderaan diturunkan supaya setiap jenis kenderaan boleh dicapai dalam beberapa jam bermain: kereta dari RM2,800, van RM6,500 dan lori RM18,000. Bayaran serahan tidak berubah. Harga naik taraf dan servis turut berkurang kerana ia mengikut harga kenderaan.
+- Penyisih automatik di gudang kini RM4,000.
+
+### Dibaiki
+
+- Menekan Batal semasa serah terima tidak lagi menukar keadaan pelanggan, dan wang COD yang sudah dikutip tidak diminta sekali lagi.
+- Baki yang sama dengan harga kini sentiasa cukup untuk membeli. Dahulu pecahan sen boleh menolak pembelian dengan mesej "Kurang RM0.00".
+
 ## [0.19.1] — 2026-12-25
 
 ### Ditambah

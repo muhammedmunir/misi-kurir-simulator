@@ -34,7 +34,7 @@ export const TAHAP_GUDANG: readonly TahapGudang[] = [
   },
   {
     nama: "Penyisih automatik",
-    harga: 6000,
+    harga: 4000,
     tambahan: 4,
     ekspres: 0.35,
     isihAuto: true,

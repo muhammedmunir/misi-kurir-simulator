@@ -19,7 +19,7 @@ describe("Lori kargo", () => {
     );
     expect(migrated.activeVehicleId).toBe(activeVehicleId);
     expect(migrated.vehicles.find((v) => v.id === id)).toMatchObject({ type: "lori", owned: false });
-    const purchase = buyVehicle(migrated.vehicles, 42050, id, 6);
+    const purchase = buyVehicle(migrated.vehicles, (modelOf(id)?.price ?? 0) + 50, id, 6);
     expect(purchase).toMatchObject({
       ok: true,
       money: 50,

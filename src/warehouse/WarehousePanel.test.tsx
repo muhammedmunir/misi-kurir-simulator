@@ -1,9 +1,11 @@
 import { generateBulkInbound } from "@/delivery/bulk";
 import { DELIVERY_ZONES, createSession } from "@/lib/delivery-system";
+import { formatRinggit } from "@/lib/utils";
 import { BENGKEL, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { INDUSTRI, testDeps } from "@/test/delivery-fixtures";
+import { modelOf } from "@/vehicles/catalog";
 import { advanceCharging } from "@/vehicles/charge-session";
 import { scooterOf } from "@/vehicles/scooter-economy";
 import { generateInbound } from "@/warehouse/warehouse-logic";
@@ -179,5 +181,5 @@ it("kad van di Pengedar: kumpulan Van, muatan 400 L / 250 kg, Kerja pukal dan ko
   expect(vanRow?.textContent).toContain("250 kg");
   expect(vanRow?.textContent).toContain("Kerja pukal");
   expect(vanRow?.textContent).toContain("RM 0.92/km");
-  expect(vanRow?.textContent).toContain("RM16,000.00");
+  expect(vanRow?.textContent).toContain(formatRinggit(modelOf("van-kargo")?.price ?? 0));
 });
