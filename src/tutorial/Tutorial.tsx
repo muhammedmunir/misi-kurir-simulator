@@ -1,7 +1,9 @@
+import { worldAudio } from "@/audio/sound";
 import { JENIS_NAIK, PERLU_SERVIS, naikTaraf } from "@/bengkel/naik-taraf";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
 import { playerState } from "@/components/3d/PlayerController";
 import { getWorldState } from "@/components/3d/player/world-state";
+import { RUPA_BAHARU } from "@/components/3d/rupa";
 import { Ikon } from "@/components/Ikon";
 import { shouldShowTouchControls } from "@/components/TouchJoystick";
 import { inHand, takeableFromMotor } from "@/delivery/carry";
@@ -10,7 +12,9 @@ import { EXPRESS_MIN_REPUTATION } from "@/delivery/express";
 import { mudahPecah } from "@/delivery/mudah-pecah";
 import { visitCod, visitPackets } from "@/delivery/visit";
 import { modPenguji } from "@/dev/full-mode";
+import { assetUrl } from "@/lib/asset-url";
 import { DELIVERY_ZONES, perluPulang, zoneById } from "@/lib/delivery-system";
+import { getar } from "@/lib/getar";
 import { formatRinggit } from "@/lib/utils";
 import { sasaranNav } from "@/navigation/laluan-semasa";
 import { useDeliveryStore } from "@/store/delivery";
@@ -20,15 +24,17 @@ import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { TAHAP_GUDANG, nomborTahap } from "@/warehouse/naik-gudang";
 import { syif } from "@/world/waktu-kerja";
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { KadHadir } from "./KadHadir";
 import { JUMLAH_LANGKAH, type Keadaan, type Langkah, langkahKini } from "./langkah";
+import { belon, usePanduan } from "./panduan";
 import { petuaSeterusnya } from "./petua";
 import { mulaTutorial, petuaDibaca, tamatTutorial, useBonus, useTutorial } from "./simpanan";
 import "./tutorial.css";
 
 const jarak = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
+const MUKA = RUPA_BAHARU ? "/aset/din.webp" : "/aset/din-ringan.webp";
 /** Pelataran tempat kenderaan diletak masih dikira gudang. */
 const DEKAT_MEJA = 20;
 
@@ -49,6 +55,8 @@ function baca(mula: { x: number; z: number }): Keadaan {
   return {
     phase: s.phase,
     bergerak: jarak(playerState.getPosition(), mula) > 2.5,
+    diMeja: playerState.isOnFoot() && s.nearbyZone?.type === "pickup",
+    diPintu: playerState.isOnFoot() && s.nearbyZone?.type === "delivery",
     meja: s.panelOpen
       ? { diimbas: s.inbound.filter((p) => p.status !== "received").length, dimuat: s.cargo.length }
       : null,
@@ -93,6 +101,107 @@ function Kad({
   return panel ? createPortal(kad, document.body) : kad;
 }
 
+/** Abang Din bercakap: ayat muncul huruf demi huruf dengan bunyi suara. Teks penuh sentiasa ada untuk pembaca skrin. */
+function Kata({ teks }: { teks: string }) {
+  const [n, setN] = useState(teks.length);
+  useLayoutEffect(() => {
+    if (useGameStateStore.getState().settings.reducedMotion) return setN(teks.length);
+    let i = 0;
+    setN(0);
+    usePanduan.setState({ cakap: true });
+    const id = window.setInterval(() => {
+      i += 1;
+      setN(i);
+      if (i % 3 === 1 && /[a-z]/i.test(teks[i] ?? ""))
+        worldAudio()?.note(150 + ((teks.charCodeAt(i) * 7) % 60), 0.07, 0.05, 0, undefined, 120);
+      if (i < teks.length) return;
+      window.clearInterval(id);
+      usePanduan.setState({ cakap: false });
+    }, 26);
+    return () => {
+      window.clearInterval(id);
+      usePanduan.setState({ cakap: false });
+    };
+  }, [teks]);
+  return (
+    <p>
+      <span className="din__baca">{teks}</span>
+      <span aria-hidden="true">
+        {teks.slice(0, n)}
+        <span className="din__nanti">{teks.slice(n)}</span>
+      </span>
+    </p>
+  );
+}
+
+function Din({ children, aksi, langkah }: { children: ReactNode; aksi?: ReactNode; langkah?: number }) {
+  const panel = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
+  const el = useRef<HTMLElement>(null);
+  // Hanya kata-kata tutorial melekat pada Abang Din; petua datang melalui telefon.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: portal memasang elemen baharu apabila panel dibuka.
+  useLayoutEffect(() => {
+    if (!langkah) return;
+    belon.el = el.current;
+    return () => {
+      belon.el = null;
+    };
+  }, [langkah, panel]);
+  const kad = (
+    <section
+      ref={el}
+      className={`ajar din ${langkah ? "" : "din--petua"} ${panel ? "ajar--panel" : ""}`}
+      aria-label="Abang Din"
+    >
+      <img className="din__muka" src={assetUrl(MUKA)} alt="" width={96} height={96} />
+      <div className="din__cakap">
+        <p className="din__nama">Abang Din</p>
+        <div className="ajar__isi" aria-live="polite">
+          {children}
+        </div>
+      </div>
+      {langkah && (
+        <div className="din__maju">
+          <span className="din__baca">
+            Tutorial {langkah}/{JUMLAH_LANGKAH}
+          </span>
+          {Array.from({ length: JUMLAH_LANGKAH }, (_, i) => i + 1).map((i) => (
+            <i key={i} data-siap={i < langkah || undefined} data-kini={i === langkah || undefined} />
+          ))}
+        </div>
+      )}
+      {aksi}
+    </section>
+  );
+  return panel ? createPortal(kad, document.body) : kad;
+}
+
+/** Butang yang betul menyala dalam panel; panel itu sendiri tidak perlu tahu tentang tutorial. */
+function nyalakan(l: Langkah | null) {
+  const nama = l?.tekan;
+  const butang =
+    nama && nama !== "tindakan"
+      ? [...document.querySelectorAll<HTMLButtonElement>(".wh-panel button, dialog button")].find(
+          (b) => !b.disabled && b.textContent?.trim().startsWith(nama),
+        )
+      : undefined;
+  for (const b of document.querySelectorAll("[data-ajak]")) if (b !== butang && b.closest(PANEL)) padam(b);
+  butang?.setAttribute("data-ajak", "");
+}
+const PANEL = ".wh-panel, dialog";
+const padam = (b: Element) => b.removeAttribute("data-ajak");
+
+/** Langkah selesai: nada naik selangkah demi selangkah, seperti tangga nada. */
+function raikan(nombor: number) {
+  const hz = [523, 587, 659, 698, 784, 880, 988, 1047][nombor - 1] ?? 1047;
+  worldAudio()?.note(hz, 0.16, 0.07);
+  worldAudio()?.note(hz * 1.5, 0.3, 0.05, 0.09);
+  getar("wang");
+}
+
+/** Tersangkut selama ini pada satu langkah: cara membuatnya disebut. */
+const TERSANGKUT_MS = 9000;
+const CEBISAN = Array.from({ length: 22 }, (_, i) => i);
+
 function Panduan() {
   const [mula] = useState(() => ({ ...playerState.getPosition() }));
   const [asal] = useState(() => useGameStateStore.getState().player?.successfulDeliveries ?? 0);
@@ -101,11 +210,14 @@ function Panduan() {
   const [faham, setFaham] = useState(() => asal > 0 && !useTutorial.getState().ulang);
   const [langkah, setLangkah] = useState<Langkah | null>(null);
   const [sudahPulang, setSudahPulang] = useState(false);
+  const bantu = usePanduan((s) => s.bantu);
+  const ganjaran = serahan > asal && !faham;
   useEffect(mulaTutorial, []);
   useEffect(() => {
     const kira = () => {
       const k = langkahKini(baca(mula), shouldShowTouchControls());
-      setLangkah((l) => (l?.teks === k?.teks ? l : k));
+      setLangkah((l) => (l?.teks === k?.teks && l?.bantu === k?.bantu && l?.tekan === k?.tekan ? l : k));
+      nyalakan(k);
       if (useDeliveryStore.getState().session.summary) setSudahPulang(true);
       else if (sudahPulang) tamatTutorial();
     };
@@ -113,46 +225,82 @@ function Panduan() {
     const id = window.setInterval(kira, 250);
     return () => window.clearInterval(id);
   }, [mula, sudahPulang]);
+  useEffect(
+    () => () => {
+      usePanduan.setState({ langkah: null, bantu: false });
+      nyalakan(null);
+    },
+    [],
+  );
+  useEffect(() => {
+    const lama = usePanduan.getState().langkah;
+    usePanduan.setState({ langkah: ganjaran ? null : langkah });
+    if (langkah && lama && langkah.nombor > lama.nombor) raikan(lama.nombor);
+  }, [langkah, ganjaran]);
+  const teks = langkah?.teks;
+  useEffect(() => {
+    usePanduan.setState({ bantu: false });
+    if (!teks) return;
+    const id = window.setTimeout(() => usePanduan.setState({ bantu: true }), TERSANGKUT_MS);
+    return () => window.clearTimeout(id);
+  }, [teks]);
+  useEffect(() => {
+    if (!ganjaran) return;
+    for (const [i, hz] of [523, 659, 784, 1047].entries()) worldAudio()?.note(hz, 0.32, 0.07, i * 0.11);
+  }, [ganjaran]);
 
-  if (serahan > asal && !faham)
+  if (ganjaran)
     return (
-      <Kad
-        kepala="Penghantaran pertama siap"
-        aksi={
-          <button type="button" className="ajar__tekan" onClick={() => setFaham(true)}>
-            Faham
-          </button>
-        }
-      >
+      <section className="ajar raikan" aria-label="Penghantaran pertama siap">
+        <div className="raikan__cebis" aria-hidden="true">
+          {CEBISAN.map((i) => (
+            <i key={i} style={{ "--i": i, "--x": (i * 37) % 100 } as CSSProperties} />
+          ))}
+        </div>
+        <p className="raikan__tajuk">Penghantaran pertama siap</p>
         <ul>
           <li>
-            <b>Wang</b> untuk membeli dan menaik taraf kenderaan.
+            <Ikon nama="hadiah" saiz={24} />
+            <b>Wang</b>
+            <span>Beli dan naik taraf kenderaan</span>
           </li>
           <li>
-            <b>XP</b> menaikkan tahap dan pangkat anda.
+            <Ikon nama="piala" saiz={24} />
+            <b>XP</b>
+            <span>Naik tahap dan pangkat</span>
           </li>
           <li>
-            <b>Bintang reputasi</b> menambah bayaran, 5% bagi setiap bintang.
+            <Ikon nama="bintang" saiz={24} />
+            <b>Reputasi</b>
+            <span>Setiap bintang tambah 5% bayaran</span>
           </li>
         </ul>
-      </Kad>
+        <button type="button" className="ajar__tekan" onClick={() => setFaham(true)}>
+          Teruskan
+        </button>
+      </section>
     );
   if (!langkah) return null;
   return (
-    <Kad
-      kepala={`Tutorial ${langkah.nombor}/${JUMLAH_LANGKAH}`}
+    <Din
+      langkah={langkah.nombor}
       aksi={
-        <button type="button" className="ajar__langkau" onClick={tamatTutorial}>
-          Langkau tutorial
+        <button type="button" className="ajar__langkau" aria-label="Langkau tutorial" onClick={tamatTutorial}>
+          Langkau
         </button>
       }
     >
-      <p>{langkah.teks}</p>
-    </Kad>
+      <Kata teks={bantu ? langkah.bantu : langkah.teks} />
+    </Din>
   );
 }
 
+/** Petua beredar sendiri selepas sempat dibaca, dan petua berikutnya menunggu supaya pemain dapat bermain dahulu. */
+const PETUA_MS = 14_000;
+const SELANG_PETUA_MS = 60_000;
+
 function Petua() {
+  const berikut = useRef(0);
   const [papar, setPapar] = useState<{ id: string; teks: string } | null>(null);
   const sibuk = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
   useEffect(() => {
@@ -195,29 +343,36 @@ function Petua() {
         },
         useTutorial.getState().petua,
       );
+      // Mata pemain di jalan: hanya tenaga yang hampir habis disebut semasa memandu.
+      const sibukMemandu = !playerState.isOnFoot() && petua?.id !== "tenaga";
+      if (sibukMemandu || Date.now() < berikut.current) return setPapar(null);
       setPapar((l) => (l?.id === petua?.id && l?.teks === petua?.teks ? l : petua));
     }, 1500);
     return () => window.clearInterval(id);
   }, [sibuk]);
+  const id = papar?.id;
+  const habis = useCallback(() => {
+    if (!id) return;
+    petuaDibaca(id);
+    berikut.current = Date.now() + SELANG_PETUA_MS;
+    setPapar(null);
+  }, [id]);
+  useEffect(() => {
+    if (!id) return;
+    const masa = window.setTimeout(habis, PETUA_MS);
+    return () => window.clearTimeout(masa);
+  }, [id, habis]);
   if (!papar || sibuk) return null;
   return (
-    <Kad
-      kepala="Petua"
+    <Din
       aksi={
-        <button
-          type="button"
-          className="ajar__tekan"
-          onClick={() => {
-            petuaDibaca(papar.id);
-            setPapar(null);
-          }}
-        >
+        <button type="button" className="ajar__tekan" onClick={habis}>
           Faham
         </button>
       }
     >
-      <p>{papar.teks}</p>
-    </Kad>
+      <Kata teks={papar.teks} />
+    </Din>
   );
 }
 

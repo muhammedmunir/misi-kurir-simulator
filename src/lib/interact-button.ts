@@ -11,6 +11,14 @@ export interface ButtonInfo {
   needsOnFoot?: boolean;
 }
 
+/** Keadaan yang patut diberitahu walaupun tindakan belum boleh dibuat. Label mati yang lain tidak dipaparkan. */
+export const PERLU_DIBACA: ReadonlySet<string> = new Set([
+  "AMBIL DI MOTOR",
+  TEKS_TUTUP,
+  "Berhenti di dok",
+  "Naik lori untuk punggah palet",
+]);
+
 /**
  * Delivery part of the action button. Mirrors `interact()` in delivery-system:
  * no zone → nothing to do; cooldown only matters while standing in a zone.

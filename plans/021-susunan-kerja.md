@@ -10,6 +10,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 |---|---|---|
 | 0.19.1 | Sandaran harian, pautan sokongan SociaBuzz | Terbit 2026-12-25 (`ced5e11`, Worker `a143a6b4`) |
 | 0.20.0 | Pelan 060 dan pepijat: Batal mengundi pelanggan semula, COD diminta dua kali, wang tidak dibundarkan ke sen | Terbit 2026-12-25 (`df78387`, Worker `533cd78f`) |
+| 0.21.0 | Musim dengan salji Krismas, cerita pelanggan, Lumba Risalah, sejarah kemas kini, perlanggaran kurier | Terbit 2026-12-25 (`403c36d`, Worker `3cfd9fa7`) |
 
 ## 2. Pelan lama yang belum siap (`HALA-TUJU.md`)
 
@@ -32,12 +33,23 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 4. **Acara bermusim** (kod siap, `src/world/musim.ts`, `src/components/3d/HiasanMusim.tsx`): Ramadan, Raya, Merdeka, tengkujuh. Ramadan dan Syawal dikira daripada kalendar Hijrah pelayar (Umm al-Qura tambah sehari untuk 1 Syawal); 2027 dan 2028 sepadan dengan tarikh yang diterbitkan, tetapi anak bulan boleh mengubahnya sehari. `?musim=raya` memaparkan satu musim. Pelayar ujian tidak bermusim.
 5. **Pelanggan bercerita** (siap, `src/cerita/`, ujian pelayar lulus): mesej pendek dan kerja khas selepas beberapa kunjungan.
 
-6. **App pesanan makanan dalam telefon** (dirancang untuk 0.22.0, idea pemilik 25 Disember 2026):
+6. **App pesanan makanan dalam telefon** (kod siap untuk 0.22.0, `src/malam/AppPesanan.tsx`; semakan bergambar belum; idea pemilik 25 Disember 2026):
    - Pukul 7 malam telefon kurier berbunyi: "Pesanan makanan dibuka". Tiada bunyi jika kenderaan aktif bukan basikal atau motor.
    - App menunjukkan senarai pesanan: gerai, penerima, jarak dan upah. Butang "Terima" menetapkan papan arah ke gerai.
    - Beg diambil di gerai, dihantar ke rumah, kemudian app menawarkan pesanan seterusnya.
    - Jika masih ada parsel, app menyebut apa yang perlu disiapkan dahulu. Pergi terus ke gerai masih boleh.
    - Selesai apabila pemain baharu boleh memulakan kerja malam tanpa mengetahui lokasi gerai terlebih dahulu.
+
+7. **Tutorial hidup** (sedang dibina untuk 0.22.0, arahan pemilik 25 Disember 2026): Abang Din memimpin kurier baharu dalam dunia; tiada kad arahan. App pesanan makanan (6) menyusul selepasnya.
+9. **Skrin telefon yang tenang** (arahan pemilik 25 Disember 2026, untuk 0.22.0, dibuat sebelum 8):
+   - Penjuru kanan bawah sentiasa butang gerak (Lari atau BREK). Butang kuning di sebelahnya muncul hanya apabila ada tindakan.
+   - Maklumat yang tidak membantu pada saat itu disembunyikan; Bonus, Mesej, Pesanan dan Lumba berada dalam satu butang Telefon.
+   - Diukur pada lima saiz telefon, kedua-dua rupa: sasaran sekurang-kurangnya 44 px, tiada pertindihan, dan bahagian skrin yang tertutup berkurang.
+8. **Sokongan yang kelihatan** (idea pemilik 25 Disember 2026; mula hanya selepas semua yang di atas siap):
+   - Ajakan menyokong pada saat gembira (ringkasan hari yang baik, naik pangkat), boleh ditutup dan jarang berulang.
+   - Penyokong mendapat hiasan sahaja: lencana nama atau topi. Tiada kelebihan dalam papan kedudukan.
+   - Papan iklan tepi jalan dan papan nama kedai penaja sebagai sebahagian dunia.
+   - Iklan ganjaran pilihan sendiri hanya apabila pemain sudah ramai. Tiada banner dan tiada pop-up.
 
 Digugurkan pemilik: 20 hingga 30 pemain sebilik, dan baling selipar.
 

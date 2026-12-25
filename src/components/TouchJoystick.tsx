@@ -1,10 +1,11 @@
 import { inHand } from "@/delivery/carry";
-import type { ButtonInfo } from "@/lib/interact-button";
+import { type ButtonInfo, PERLU_DIBACA } from "@/lib/interact-button";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { usePanduan } from "@/tutorial/panduan";
 import { namaKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
@@ -15,6 +16,13 @@ import { Ikon } from "./Ikon";
 
 const JOYSTICK_RADIUS = 60;
 const KNOB_RADIUS = 25;
+/** Tempat kayu kawalan menunggu, dari tepi kiri skrin. */
+const REHAT_X = 88;
+/** Tangan dengan jari telunjuk; hujung jari berada pada (0, 0). */
+const JARI =
+  typeof Path2D === "undefined"
+    ? (undefined as unknown as Path2D)
+    : new Path2D("M-6 6a6 6 0 0 1 12 0v17l13 3q7 2 6 9l-3 14q-1 5-6 5h-15q-4 0-6-3l-12-16q-2-4 2-6 3-2 6 1l3 3z");
 
 /** Touch controls are shown on coarse pointers, or forced with `?touch=1` for desktop testing. */
 export function shouldShowTouchControls(): boolean {
@@ -50,6 +58,10 @@ function TouchControls() {
   const carrying = useDeliveryStore((s) => inHand(s.session).length > 0);
   const tempatBuka = useTempat((s) => s.buka !== null);
   const paused = deliveryPaused || fuelOpen || chargeOpen || tempatBuka;
+
+  /** Di belakang panel tiada kayu kawalan untuk ditunjukkan. */
+  const rehat = useRef(false);
+  rehat.current = paused;
 
   const stopRun = useCallback(() => {
     runPointer.current = null;
@@ -128,25 +140,63 @@ function TouchControls() {
     observer.observe(canvas);
 
     let raf = 0;
+    const bulat = (x: number, y: number, jejari: number, isi: string, tepi?: string) => {
+      ctx.beginPath();
+      ctx.arc(x, y, jejari, 0, Math.PI * 2);
+      ctx.fillStyle = isi;
+      ctx.fill();
+      if (!tepi) return;
+      ctx.strokeStyle = tepi;
+      ctx.stroke();
+    };
     const draw = () => {
+      raf = requestAnimationFrame(draw);
       ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+      if (rehat.current) return;
       const base = baseRef.current;
       const knob = knobRef.current;
       if (base && knob) {
-        ctx.beginPath();
-        ctx.arc(base.x, base.y, JOYSTICK_RADIUS, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-        ctx.fill();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
         ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(knob.x, knob.y, KNOB_RADIUS, 0, Math.PI * 2);
-        ctx.fillStyle = "#ffc21a";
-        ctx.fill();
+        bulat(base.x, base.y, JOYSTICK_RADIUS, "rgba(255, 255, 255, 0.08)", "rgba(255, 255, 255, 0.35)");
+        bulat(knob.x, knob.y, KNOB_RADIUS, "#ffc21a");
+        return;
       }
-      raf = requestAnimationFrame(draw);
+      // Tidak disentuh: kayu kawalan kekal kelihatan di tempat ibu jari kiri.
+      const y = canvas.clientHeight - JOYSTICK_RADIUS - 4;
+      ctx.lineWidth = 2;
+      bulat(REHAT_X, y, JOYSTICK_RADIUS, "rgba(11, 14, 16, 0.28)", "rgba(255, 255, 255, 0.55)");
+      ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.translate(REHAT_X, y);
+        ctx.rotate((i * Math.PI) / 2);
+        ctx.beginPath();
+        ctx.moveTo(0, -JOYSTICK_RADIUS + 7);
+        ctx.lineTo(7, -JOYSTICK_RADIUS + 16);
+        ctx.lineTo(-7, -JOYSTICK_RADIUS + 16);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (!usePanduan.getState().langkah?.kayu) {
+        bulat(REHAT_X, y, KNOB_RADIUS, "rgba(255, 255, 255, 0.45)", "rgba(11, 14, 16, 0.4)");
+        return;
+      }
+      // Tutorial: jari menolak kayu ke atas, menahan, kemudian melepaskannya.
+      const t = (performance.now() / 1900) % 1;
+      const tolak = t < 0.3 ? 1 - (1 - t / 0.3) ** 3 : t < 0.75 ? 1 : 1 - (t - 0.75) / 0.25;
+      const ky = y - tolak * (JOYSTICK_RADIUS - 18);
+      bulat(REHAT_X, ky, KNOB_RADIUS + 5 * tolak, "rgba(255, 194, 26, 0.35)");
+      bulat(REHAT_X, ky, KNOB_RADIUS, "#ffc21a");
+      ctx.save();
+      ctx.translate(REHAT_X, ky - 4);
+      ctx.rotate(-0.22);
+      ctx.fillStyle = "#fff";
+      ctx.strokeStyle = "#151515";
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = "round";
+      ctx.fill(JARI);
+      ctx.stroke(JARI);
+      ctx.restore();
     };
     raf = requestAnimationFrame(draw);
 
@@ -209,6 +259,7 @@ function TouchControls() {
   const kenderaan = useGameStateStore((s) => namaKenderaan(s.activeVehicleId));
   const label = action.label.replace(/^(LETAK DALAM|AMBIL DI) MOTOR$/, `$1 ${kenderaan.toUpperCase()}`);
 
+  const ajak = usePanduan((s) => s.langkah?.tekan === "tindakan");
   const dariMata = usePandanganPenunggang((s) => s.pilih);
 
   const setBrake = (on: boolean) => {
@@ -231,6 +282,8 @@ function TouchControls() {
           type="button"
           className="touch-btn touch-btn--action"
           disabled={!action.enabled}
+          data-sembunyi={!(action.enabled || PERLU_DIBACA.has(action.label)) || undefined}
+          data-ajak={(ajak && action.enabled) || undefined}
           onPointerDown={(e) => {
             pressedMotor.current = motorAction && e.button === 0;
             jariKedua.current = !pressedMotor.current && !e.isPrimary ? e.pointerId : null;
@@ -308,21 +361,22 @@ function TouchControls() {
             <Ikon nama="mata" saiz={24} />
           </button>
         )}
-        <button
-          type="button"
-          className="touch-btn touch-btn--brake"
-          data-active={braking}
-          disabled={onFoot}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            e.currentTarget.setPointerCapture(e.pointerId);
-            setBrake(true);
-          }}
-          onPointerUp={() => setBrake(false)}
-          onPointerCancel={() => setBrake(false)}
-        >
-          BREK
-        </button>
+        {!onFoot && (
+          <button
+            type="button"
+            className="touch-btn touch-btn--brake"
+            data-active={braking}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.currentTarget.setPointerCapture(e.pointerId);
+              setBrake(true);
+            }}
+            onPointerUp={() => setBrake(false)}
+            onPointerCancel={() => setBrake(false)}
+          >
+            BREK
+          </button>
+        )}
       </div>
     </div>
   );

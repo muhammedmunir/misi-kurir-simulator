@@ -24,7 +24,14 @@
   background: var(--color-primary);
   color: var(--color-bg);
 }
-@media (max-width: 640px) {
+/* Telefon melintang: peta kecil berada di kiri atas, jadi panel ini di sebelahnya. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .full-panel {
+    left: calc(max(8px, env(safe-area-inset-left)) + 80px);
+    top: 60px;
+  }
+}
+@media (max-width: 640px) and (orientation: portrait) {
   .full-panel {
     top: 108px;
   }

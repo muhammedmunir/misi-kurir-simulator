@@ -50,3 +50,45 @@ test("pesanan makanan: diambil di gerai pada waktu malam dan diserahkan di pintu
   await expect.poll(async () => (await state(page))?.money ?? 0).toBeGreaterThanOrEqual(wang + 9);
   expect(await state(page)).toMatchObject({ phase: "idle", cargo: [] });
 });
+
+test("pesanan dipilih dalam telefon: papan arah ke gerai, kemudian makanan diambil di kaunter", async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(150_000);
+  await page.goto(isMobile ? "/?touch=1" : "/?touch=0");
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurier...").fill("Kurier Malam");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 60_000 })
+    .toBe("siap");
+  await page.evaluate(async () => {
+    const { useGameStateStore } = await import("/src/store/gamestate.ts" as string);
+    useGameStateStore.getState().updatePlayer(() => ({ successfulDeliveries: 1, totalDeliveries: 1 }));
+    window.__mks?.setWorldMinutes(19 * 60 + 5);
+  });
+  await expect(page.getByText("Pesanan makanan dibuka")).toBeVisible();
+  if (isMobile) await page.getByRole("button", { name: "Telefon" }).tap();
+  await page.getByRole("button", { name: "Pesanan", exact: true }).click();
+  const app = page.getByRole("region", { name: "Pesanan makanan" });
+  const terima = app.getByRole("button", { name: /^Terima: Gerai Pak Mat/ }).first();
+  // Telefon naik sambil membesar; saiz butang diukur selepas ia berhenti.
+  await app.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  for (const b of await app.getByRole("button").all()) {
+    await b.scrollIntoViewIfNeeded();
+    expect((await b.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  }
+  await terima.click();
+  await expect(app).toBeHidden();
+  await expect(page.locator(".nav-hud")).toContainText("Gerai Pak Mat");
+
+  await page.evaluate(() => window.__mks?.goToTempat("gerai"));
+  await expect.poll(async () => (await state(page))?.actionLabel).toBe("SINGGAH GERAI");
+  if (isMobile) await page.getByRole("button", { name: "SINGGAH GERAI", exact: true }).tap();
+  else await page.keyboard.press("KeyE");
+  const gerai = page.getByRole("region", { name: "Gerai Pak Mat" });
+  await expect(gerai).toContainText("Pesanan anda sudah siap");
+  await gerai.getByRole("button", { name: "Ambil pesanan" }).click();
+  await expect.poll(async () => (await state(page))?.carry.length).toBe(1);
+});

@@ -13,11 +13,12 @@ import { kenderaanPesanan } from "@/delivery/makanan";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { nextPending, nextTargetZone, pendingCargo, perluPulang } from "@/lib/delivery-system";
-import type { ButtonInfo } from "@/lib/interact-button";
+import { type ButtonInfo, PERLU_DIBACA } from "@/lib/interact-button";
 import { useOnline } from "@/lib/online-client";
 import { returnToOnlineLobby, useOnlineWorld } from "@/lib/online-world";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
+import { ButangPesanan, NotisPesanan, PanelPesanan, usePesanan } from "@/malam/AppPesanan";
 import { useTamat } from "@/malam/tamat";
 import { useTempat } from "@/malam/tempat";
 import { saveBackends } from "@/save/backend";
@@ -27,6 +28,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { ButangBonus, Tutorial } from "@/tutorial/Tutorial";
+import { usePanduan } from "@/tutorial/panduan";
 import { Scene } from "@/types/scene";
 import { isCarLike, modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
@@ -34,11 +36,12 @@ import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
-import { MINIT_SYIF, TEKS_TUTUP, kenderaanMalam, syif } from "@/world/waktu-kerja";
+import { MINIT_SYIF, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
 import { tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
 import { RUPA_BAHARU } from "./3d/rupa";
+import { AppTelefon } from "./AppTelefon";
 import { Ikon } from "./Ikon";
 import { ButangIsyarat, NotisIsyarat, PilihIsyarat } from "./IsyaratBilik";
 import { Meter, meterDigital } from "./Meter";
@@ -76,12 +79,9 @@ function ExpressTimer({ deadline }: { deadline: number }) {
 /** Label butang sentuh ditulis dengan huruf besar; gesaan papan kekunci memakai ayat biasa. */
 const ayat = (label: string) => (label === label.toUpperCase() ? label[0] + label.slice(1).toLowerCase() : label);
 
-/** Keadaan yang patut diberitahu walaupun tindakan belum boleh dibuat. */
-const PENTING = new Set(["AMBIL DI MOTOR", TEKS_TUTUP, "Berhenti di dok", "Naik lori untuk punggah palet"]);
-
 function gesaan(): ButtonInfo | null {
   const b = readActionButton();
-  return b.enabled || PENTING.has(b.label) ? b : null;
+  return b.enabled || PERLU_DIBACA.has(b.label) ? b : null;
 }
 
 /** Gesaan tindakan, mod pergerakan dan tugasan semasa. Sama dalam permainan solo dan online. */
@@ -124,6 +124,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const deadline = nextPacket ? expressDeadline(nextPacket) : null;
   const { interactionMessage } = session;
   const kiriman = useTempat((s) => s.kiriman);
+  const pesanan = useTempat((s) => s.pesanan);
   const lumba = useLumba((s) => ["sedia", "kira", "lumba"].includes(s.fasa));
 
   const [touch] = useState(shouldShowTouchControls);
@@ -132,6 +133,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const [stamina, setStamina] = useState(() => Math.ceil(playerState.getStamina().value));
   const [exhausted, setExhausted] = useState(() => playerState.getStamina().exhausted);
   const [prompt, setPrompt] = useState(gesaan);
+  const ajak = usePanduan((s) => s.langkah?.tekan === "tindakan");
   const dariMata = usePandanganPenunggang((s) => s.pilih);
 
   // Poll game state at 10 Hz so the status card tracks mounting/dismounting and
@@ -157,6 +159,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
         <p
           className="hud-gesaan"
           data-mati={!prompt.enabled || undefined}
+          data-ajak={(ajak && prompt.enabled) || undefined}
           data-penunggang={(!isOnFoot && dariMata && RUPA_BAHARU) || undefined}
         >
           {prompt.enabled && <kbd>E</kbd>}
@@ -168,6 +171,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
         <div
           className="hud-bottom__status"
           data-tunggang={!isOnFoot || undefined}
+          data-tenang={(isOnFoot && stamina >= 100 && !exhausted) || undefined}
           data-penunggang={(dariMata && RUPA_BAHARU) || undefined}
         >
           <p className="hud-bottom__mode">
@@ -244,11 +248,13 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                       ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
                       : session.phase === "returning"
                         ? "Semua parsel selesai"
-                        : rehat
-                          ? "Gudang buka 8 pagi"
-                          : kiriman
-                            ? `Ambil kiriman ${kiriman.nama}`
-                            : "Ambil parsel di gudang"}
+                        : pesanan
+                          ? `Ambil makanan di ${pesanan.gerai.nama}`
+                          : rehat
+                            ? "Gudang buka 8 pagi"
+                            : kiriman
+                              ? `Ambil kiriman ${kiriman.nama}`
+                              : "Ambil parsel di gudang"}
               </span>
             </p>
             {pulang && (
@@ -256,7 +262,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             )}
             {nextPacket && targetZone && (
               <>
-                <p>
+                <p className="hud-bottom__seterusnya">
                   Seterusnya: {targetZone.name}
                   {receiver && !isPallet(nextPacket) && !targetZone.name.includes(receiver) ? ` (${receiver})` : ""}
                 </p>
@@ -274,17 +280,19 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               <p className="hud-bottom__petunjuk">
                 {session.phase === "returning"
                   ? "Pulang ke gudang dan tutup manifest di meja isihan"
-                  : kiriman && !rehat
-                    ? "Berjalan ke pintunya, kemudian ambil barang"
-                    : rehat
-                      ? online
-                        ? "Singgah di gerai sementara menunggu pagi"
-                        : kenderaanPesanan(kind)
-                          ? "Hantar makanan dari gerai hingga 1 pagi, atau tidur di bilik sewa"
-                          : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
-                      : touch
-                        ? "Masuk gudang, ketik butang tindakan di meja isihan"
-                        : "Masuk gudang, tekan E di meja isihan"}
+                  : pesanan
+                    ? `Untuk ${pesanan.pesanan.zon.name}. Berjalan ke kaunter gerai`
+                    : kiriman && !rehat
+                      ? "Berjalan ke pintunya, kemudian ambil barang"
+                      : rehat
+                        ? online
+                          ? "Singgah di gerai sementara menunggu pagi"
+                          : kenderaanPesanan(kind)
+                            ? "Tekan Pesanan untuk hantar makanan hingga 1 pagi, atau tidur di bilik sewa"
+                            : "Tidur di bilik sewa, atau singgah di bengkel dan gerai"
+                        : touch
+                          ? "Masuk gudang, ketik butang tindakan di meja isihan"
+                          : "Masuk gudang, tekan E di meja isihan"}
               </p>
             )}
           </div>
@@ -308,8 +316,9 @@ function SoloHUD() {
   const tempatBuka = useTempat((s) => s.buka !== null);
   const lumbaBuka = useLumba((s) => s.buka);
   const mesejBuka = useMesej((s) => s.buka);
+  const pesananBuka = usePesanan((s) => s.buka);
   const otherPanelOpen =
-    lumbaBuka || mesejBuka || panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
+    lumbaBuka || mesejBuka || pesananBuka || panelOpen || fuelOpen || chargeOpen || tempatBuka || !!session.handover;
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const interactionMessage = session.interactionMessage && sebutKenderaan(session.interactionMessage, kenderaan);
   const completeMessage = session.completeMessage;
@@ -351,10 +360,10 @@ function SoloHUD() {
   }, [levelUpNotice, serahan]);
 
   useEffect(() => {
-    if (!missionNotice || serahan) return;
+    if (!missionNotice || serahan || levelUpNotice) return;
     const id = window.setTimeout(() => useGameStateStore.setState({ missionNotice: null }), 5500);
     return () => window.clearTimeout(id);
-  }, [missionNotice, serahan]);
+  }, [missionNotice, serahan, levelUpNotice]);
 
   // Profile panel: stop player movement while open
   useEffect(() => {
@@ -417,9 +426,12 @@ function SoloHUD() {
         </div>
 
         <div className="hud-top__actions">
-          <ButangBonus disabled={otherPanelOpen} />
-          <ButangMesej disabled={lain || ringkasan} />
-          <ButangLumba disabled={lain || ringkasan} />
+          <AppTelefon>
+            <ButangBonus disabled={otherPanelOpen} />
+            <ButangMesej disabled={lain || ringkasan} />
+            <ButangPesanan disabled={lain || ringkasan} />
+            <ButangLumba disabled={lain || ringkasan} />
+          </AppTelefon>
           <button type="button" onClick={() => void handleMenu()} title="Simpan dan buka menu">
             <Ikon nama="menu" />
             <span>Menu</span>
@@ -432,13 +444,14 @@ function SoloHUD() {
         <NotisSyif />
         <NotisMusim />
         <NotisPanggilan />
+        <NotisPesanan />
         {levelUpNotice && (
           <output className="notis" data-jenis="naik">
             Naik ke Lv.{levelUpNotice.level}
           </output>
         )}
         {missionNotice?.text && (
-          <output className="notis" data-jenis="siap">
+          <output className="notis" data-jenis="misi">
             {missionNotice.text}
           </output>
         )}
@@ -452,7 +465,12 @@ function SoloHUD() {
         {interactionMessage &&
           !session.panelOpen &&
           (!completeMessage || ["Tersimpan", "Gagal menyimpan", TAB_LAIN].includes(interactionMessage)) && (
-            <output className="notis">{interactionMessage}</output>
+            <output
+              className="notis"
+              data-jenis={["Gagal menyimpan", TAB_LAIN].includes(interactionMessage) ? "ralat" : undefined}
+            >
+              {interactionMessage}
+            </output>
           )}
       </div>
       <Promotion />
@@ -464,6 +482,7 @@ function SoloHUD() {
       <KiraanLumba />
       {lumbaBuka && <PanelLumba />}
       {mesejBuka && <PanelMesej />}
+      {pesananBuka && <PanelPesanan />}
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
   );

@@ -96,7 +96,8 @@ function PesananMakanan({ tempat }: { tempat: Tempat }) {
   const jenis = useGameStateStore((s) => modelOf(s.activeVehicleId)?.kind);
   const nombor = useGameStateStore((s) => s.player?.totalDeliveries ?? 0);
   const lapang = useDeliveryStore((s) => s.session.phase === "idle");
-  const pesanan = pesananDi(tempat.position, nombor);
+  const diterima = useTempat((s) => (s.pesanan?.gerai === tempat ? s.pesanan.pesanan : null));
+  const pesanan = diterima ?? pesananDi(tempat.position, nombor);
   const halangan = !buka
     ? `Pesanan dibuka ${waktuPesananTeks()}.`
     : !kenderaanPesanan(jenis)
@@ -106,7 +107,7 @@ function PesananMakanan({ tempat }: { tempat: Tempat }) {
         : null;
   return (
     <section className="pesanan">
-      <h3>Hantar makanan</h3>
+      <h3>{diterima ? "Pesanan anda sudah siap" : "Hantar makanan"}</h3>
       <p>
         {halangan ??
           `${pesanan.zon.name}, ${Math.round(pesanan.jarak / 10) * 10} m. Upah ${formatRinggit(pesanan.upah)}, tambah 50% jika sampai dalam ${MASA_MAKANAN_MS / 60_000} minit.`}

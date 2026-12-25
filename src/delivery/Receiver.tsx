@@ -2,8 +2,10 @@ import { orangBerbayang } from "@/components/3d/BayangSentuh";
 import { CharacterGLB, type CharacterKey } from "@/components/3d/CharacterGLB";
 import { parcelGeometry, playerState } from "@/components/3d/PlayerController";
 import { begMakananGeometry } from "@/components/3d/beg-makanan";
-import { TIMBUNAN } from "@/components/3d/parcel-pose";
+import { BULK_BOX_SIZE, TIMBUNAN } from "@/components/3d/parcel-pose";
+import { PINTU_RINGAN, arasPintu, buatPintu, pintuDekat, sasaranPintu } from "@/components/3d/pintu-masuk";
 import { solveTwoBoneIK } from "@/components/3d/rider-ik";
+import { surfaceLift } from "@/components/3d/surface-lift";
 import { isBulk } from "@/delivery/bulk";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { DELIVERY_ZONES, pendingCargo } from "@/lib/delivery-system";
@@ -20,6 +22,11 @@ import { expressOutcome } from "./express";
 import { receiverOutfit } from "./receiver-look";
 import { buatWang, isiWang } from "./wang-kertas";
 
+/** Laju berjalan (m/s), dan masa (s) penerima memegang parsel sebelum masuk semula. */
+const LAJU = 1.45;
+const SIMPAN = 1.55;
+/** Kotak pukal dilukis dengan geometri parsel biasa. */
+const SKALA_PUKAL = 1.6;
 /** Penerima keluar ke pintu bila pemain berada dalam jarak ini (m). */
 export const RECEIVER_SHOW_RADIUS = 45;
 const MODELS: Record<Jantina, CharacterKey> = { p: "receiverF", l: "receiverM" };
@@ -76,6 +83,7 @@ function Resident({
   reaction,
   bilangan,
   beg,
+  pukal = false,
 }: {
   spot: Spot;
   receive: boolean;
@@ -85,6 +93,8 @@ function Resident({
   bilangan: number;
   /** Pesanan makanan: beg digantung pada satu tangan. */
   beg: boolean;
+  /** Pekerja premis: sudah menunggu di luar, dan membawa masuk kotak pukal. */
+  pukal?: boolean;
 }) {
   const group = useRef<Group>(null);
   const kotak = useRef<Group>(null);
@@ -103,7 +113,17 @@ function Resident({
   const age = useRef(0);
   const done = useRef(0);
   // Sekali sahaja: kedudukan baharu selepas serahan akan melompatkan penerima kembali ke pintu.
-  const [mula] = useState<[number, number, number]>(() => [spot.x, 0, spot.z - (receive || preview ? 0 : 1.65)]);
+  const laluan = PINTU_RINGAN[premiseOf(spot.id)];
+  const [mula] = useState<[number, number, number]>(() =>
+    receive || preview || pukal ? [spot.x, 0, spot.z] : [spot.x + laluan.dalam[0], 0, spot.z + laluan.dalam[1]],
+  );
+  const daun = useMemo(() => {
+    const d = laluan.daun && buatPintu(laluan.daun);
+    d?.akar.position.add(new Vector3(spot.x, 0, spot.z));
+    return d;
+  }, [laluan, spot]);
+  useEffect(() => () => daun?.buang(), [daun]);
+  const jalan = useRef({ laju: 0, pintu: 0 });
   const outfit = receiverOutfit(premiseOf(spot.id));
   const grip = useMemo(() => ({ point: new Vector3(), pole: new Vector3() }), []);
   const restore = useRef<(() => void)[]>([]);
@@ -112,20 +132,39 @@ function Resident({
     if (!g) return;
     age.current += dt;
     done.current = reaction ? done.current + dt : 0;
-    const retreat = done.current > 1.55;
+    const retreat = done.current > SIMPAN;
     const player = playerState.getPosition();
     const approach = receive && !preview;
-    const k = 1 - Math.exp(-dt * (approach ? 7 : 3));
-    g.position.x += ((approach ? player.x : spot.x) - g.position.x) * k;
-    g.position.z += ((approach ? Math.max(spot.z, player.z - 1.12) : spot.z - (retreat ? 2.4 : 0)) - g.position.z) * k;
-    g.rotation.y += ((retreat ? Math.PI : 0) - g.rotation.y) * k;
+    const p = g.position;
+    const tujuan = approach ? { x: player.x, z: Math.max(spot.z, player.z - 1.12) } : spot;
+    const sasar = sasaranPintu(p, spot, laluan, retreat && !approach, tujuan);
+    const dx = sasar.x - p.x;
+    const dz = sasar.z - p.z;
+    const baki = Math.hypot(dx, dz);
+    const j = jalan.current;
+    const akhir = retreat && !approach ? 2 : Math.hypot(tujuan.x - p.x, tujuan.z - p.z);
+    j.laju = MathUtils.damp(j.laju, baki > 0.02 ? Math.min(LAJU, 0.3 + akhir * 3) : 0, 9, dt);
+    const langkah = Math.min(baki, j.laju * Math.min(dt, 0.1));
+    if (baki > 0.001) {
+      p.x += (dx / baki) * langkah;
+      p.z += (dz / baki) * langkah;
+    }
+    p.y = surfaceLift(p.x, p.z) + arasPintu(p.z, spot.z, laluan);
+    const hadap = j.laju > 0.25 && akhir > 0.3 ? Math.atan2(dx, dz) : 0;
+    const beza = Math.atan2(Math.sin(hadap - g.rotation.y), Math.cos(hadap - g.rotation.y));
+    g.rotation.y += beza * (1 - Math.exp(-dt * 8));
+    if (daun && laluan.daun) {
+      const buka = j.laju > 0.2 && pintuDekat(p, spot, laluan.daun, retreat && !approach);
+      j.pintu = MathUtils.clamp(j.pintu + (buka ? dt : -dt) / 0.4, 0, 1);
+      daun.buka(j.pintu);
+    }
   });
   function pose(root: Object3D) {
     const head = root.getObjectByName("head");
     if (!head) return;
     const t = age.current;
-    const wave = receive || reaction ? 0 : Math.sin(Math.PI * MathUtils.clamp((t - 0.6) / 2, 0, 1)) ** 2;
-    const strength = Math.sin(Math.PI * Math.min(1, done.current / 1.55));
+    const wave = receive || reaction || pukal ? 0 : Math.sin(Math.PI * MathUtils.clamp((t - 0.6) / 2, 0, 1)) ** 2;
+    const strength = Math.sin(Math.PI * Math.min(1, done.current / SIMPAN));
     const remember = (bone: Object3D) => {
       const q = bone.quaternion.clone();
       restore.current.push(() => bone.quaternion.copy(q));
@@ -154,7 +193,7 @@ function Resident({
         root.localToWorld(grip.pole.set(-0.6, 0.64, 0));
         solveTwoBoneIK(arm, elbow, hand, grip.point, grip.pole);
       } else if (box?.visible) {
-        box.localToWorld(grip.point.set(-side * 0.19, -0.055, 0.14));
+        box.localToWorld(grip.point.set(-side * (pukal && receive ? BULK_BOX_SIZE[0] / 2 : 0.19), -0.055, 0.14));
         root.localToWorld(grip.pole.set(side * 0.6, 0.64, 0));
         solveTwoBoneIK(arm, elbow, hand, grip.point, grip.pole);
       } else if (side === 1) {
@@ -165,34 +204,44 @@ function Resident({
     }
   }
   return (
-    <group ref={group} name={`penerima-${spot.id}`} position={mula}>
-      <Suspense fallback={null}>
-        <CharacterGLB
-          model={spot.model}
-          pickClip={() => ({ clip: receive ? "take" : done.current > 1.55 || age.current < 0.68 ? "walk" : "idle" })}
-          beforeAnimate={() => {
-            for (const undo of restore.current) undo();
-            restore.current.length = 0;
-          }}
-          afterAnimate={pose}
-        />
-      </Suspense>
-      <ReceiverClothes outfit={outfit} name={`pakaian-${outfit}`} female={spot.model === "receiverF"} />
-      {/* Parsel yang baru diterima dibawa masuk ke rumah. */}
-      <group ref={kotak} position={beg ? [-0.2, 0.92, 0.3] : [0, 1.04, 0.3]} visible={!!reaction}>
-        {TIMBUNAN.slice(0, beg ? 1 : bilangan).map(({ y, putar, skala }) => (
-          <mesh key={y} geometry={parsel} position={[0, y, 0]} rotation-y={putar} scale={skala} castShadow>
-            <meshStandardMaterial vertexColors roughness={0.9} />
-          </mesh>
-        ))}
+    <>
+      {daun && <primitive object={daun.akar} />}
+      <group ref={group} name={`penerima-${spot.id}`} position={mula}>
+        <Suspense fallback={null}>
+          <CharacterGLB
+            model={spot.model}
+            pickClip={() => ({
+              clip: receive && jalan.current.laju < 0.25 ? "take" : jalan.current.laju > 0.25 ? "walk" : "idle",
+            })}
+            beforeAnimate={() => {
+              for (const undo of restore.current) undo();
+              restore.current.length = 0;
+            }}
+            afterAnimate={pose}
+          />
+        </Suspense>
+        <ReceiverClothes outfit={outfit} name={`pakaian-${outfit}`} female={spot.model === "receiverF"} />
+        {/* Parsel yang baru diterima dibawa masuk ke rumah. */}
+        <group
+          ref={kotak}
+          position={beg ? [-0.2, 0.92, 0.3] : [0, 1.04, pukal ? 0.42 : 0.3]}
+          scale={pukal ? SKALA_PUKAL : 1}
+          visible={!!reaction}
+        >
+          {TIMBUNAN.slice(0, beg ? 1 : bilangan).map(({ y, putar, skala }) => (
+            <mesh key={y} geometry={parsel} position={[0, y, 0]} rotation-y={putar} scale={skala} castShadow>
+              <meshStandardMaterial vertexColors roughness={0.9} />
+            </mesh>
+          ))}
+        </group>
+        {cash && <primitive object={wang} position={[-0.32, 1.16, 0.56]} rotation={[0.35, Math.PI / 2 + 0.35, 0]} />}
       </group>
-      {cash && <primitive object={wang} position={[-0.32, 1.16, 0.56]} rotation={[0.35, Math.PI / 2 + 0.35, 0]} />}
-    </group>
+    </>
   );
 }
 
 /** Siapa yang perlu dilukis dan apa yang sedang berlaku pada mereka; kedua-dua rupa berkongsi keadaan ini. */
-export function useReceivers(reactionMs = 3100) {
+export function useReceivers(reactionMs = 5800) {
   const [reaction, setReaction] = useState<Reaction>();
   useEffect(() => {
     let timeout: number;
@@ -300,7 +349,6 @@ export function useReceivers(reactionMs = 3100) {
       bilangan: spot.id === reaction?.zone ? reaction.bilangan : 0,
       beg: spot.id === reaction?.zone ? reaction.makanan : makanan === spot.id,
     }));
-  const workers = workerSpots.filter((s) => workersShown.includes(s.id) && preview?.zone.id !== s.id);
   // Pekerja kekal sehingga kotak terakhir dibawa masuk, walaupun tiada lagi kotak untuk alamat itu.
   const penyambut = workerSpots
     .filter((s) => preview?.zone.id !== s.id && (workersShown.includes(s.id) || reaction?.zone === s.id))
@@ -309,25 +357,23 @@ export function useReceivers(reactionMs = 3100) {
       active: handoverZone === spot.id,
       receive: handoverZone === spot.id,
       cash: false,
+      preview: false,
+      bilangan: 1,
+      beg: false,
       reaction: spot.id === reaction?.zone ? reaction.kind : undefined,
     }));
-  return { residents, workers, penyambut };
+  return { residents, penyambut };
 }
 
 export function Receiver() {
-  const { residents, workers } = useReceivers();
+  const { residents, penyambut } = useReceivers();
   return (
     <group>
       {residents.map(({ active: _, ...r }) => (
         <Resident key={r.spot.id} {...r} />
       ))}
-      {workers.map((s) => (
-        <group key={`pekerja-${s.id}`} name={`penerima-${s.id}`} position={[s.x, 0, s.z]}>
-          <Suspense fallback={null}>
-            <CharacterGLB model="receiverM" clip="idle" />
-          </Suspense>
-          <ReceiverClothes outfit="baju-kerja" name="pakaian-baju-kerja" female={false} />
-        </group>
+      {penyambut.map(({ active: _, ...r }) => (
+        <Resident key={r.spot.id} {...r} pukal />
       ))}
     </group>
   );

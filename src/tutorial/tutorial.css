@@ -160,3 +160,331 @@
     visibility: hidden;
   }
 }
+
+/* Abang Din bercakap: belon kata putih dengan mukanya, bukan papan arahan. */
+.ajar.din:not(.ajar--panel) {
+  position: relative;
+  width: min(360px, 92vw);
+  padding: 10px 14px 10px 10px;
+}
+.ajar.din {
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  align-items: center;
+  border-radius: 18px;
+  background: var(--kertas);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.din__muka {
+  grid-row: 1 / span 2;
+  width: 56px;
+  height: 56px;
+  border: 3px solid var(--kuning);
+  border-radius: 50%;
+  background: #cfe0ee;
+  object-fit: cover;
+}
+.din__nama {
+  font: 700 0.9375rem / 1.1 var(--font-cetak);
+  color: #5a4300;
+}
+.din .ajar__isi {
+  font-weight: 600;
+  line-height: 1.25;
+}
+.din__nanti {
+  visibility: hidden;
+}
+.din__baca {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.din__maju {
+  display: flex;
+  grid-column: 2;
+  gap: 4px;
+  align-items: center;
+  height: 32px;
+  padding-right: 76px;
+}
+.din__maju i {
+  flex: 0 1 14px;
+  height: 5px;
+  border-radius: 3px;
+  background: #d5d9dc;
+}
+.din__maju i[data-siap] {
+  background: var(--papan);
+}
+.din__maju i[data-kini] {
+  background: var(--kuning);
+  box-shadow: 0 0 0 1px var(--dakwat);
+}
+.din .ajar__langkau {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 0.875rem;
+}
+.din .ajar__tekan {
+  grid-column: 2;
+}
+/* Petua datang melalui telefon: kad kecil di sisi, jauh daripada jalan, pemain dan ibu jari. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ajar.din.din--petua:not(.ajar--panel) {
+    position: fixed;
+    top: calc(56px + env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    grid-template-columns: auto 1fr;
+    gap: 0 8px;
+    width: min(290px, 38vw);
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+  .din--petua:not(.ajar--panel) .din__muka {
+    grid-row: 1;
+    align-self: start;
+    width: 36px;
+    height: 36px;
+    border-width: 2px;
+  }
+  .din--petua:not(.ajar--panel) .din__nama {
+    line-height: 36px;
+  }
+  /* Di sebelah nama: tiada baris tambahan yang menutup dunia. */
+  .din--petua:not(.ajar--panel) .ajar__tekan {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+}
+/* Melekat pada kepalanya: tanpa muka, dengan ekor yang menunjuk kepada penutur. */
+.ajar.din[data-lekat] {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  grid-template-columns: 1fr;
+  width: max-content;
+  max-width: 270px;
+  padding: 8px 14px 4px;
+}
+.din[data-lekat] .din__muka {
+  display: none;
+}
+.din[data-lekat] .din__maju {
+  grid-column: 1;
+}
+.din[data-lekat]::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: var(--ekor, 50%);
+  border: 9px solid transparent;
+  border-top: 12px solid var(--kertas);
+  border-bottom: 0;
+  transform: translateX(-50%);
+}
+.din.ajar--panel {
+  display: grid;
+}
+.din.ajar--panel .din__nama,
+.din.ajar--panel .din__maju {
+  display: none;
+}
+.din.ajar--panel .din__muka {
+  grid-row: 1;
+  width: 40px;
+  height: 40px;
+}
+
+/* Butang yang perlu ditekan sekarang. */
+[data-ajak] {
+  position: relative;
+}
+[data-ajak]:not(.hud-gesaan) {
+  outline: 3px solid var(--kuning);
+  outline-offset: 2px;
+}
+.touch-btn[data-ajak] {
+  outline-color: #fff;
+}
+/* Dalam panel, barisnya rapat: garis tidak boleh menutup maklumat di atas butang. */
+:is(.wh-panel, dialog) [data-ajak] {
+  --denyut: 2px;
+  outline-offset: 0;
+}
+.hud-gesaan[data-ajak] kbd {
+  outline: 3px solid #fff;
+}
+
+/* Serahan pertama. */
+.ajar.raikan {
+  position: relative;
+  gap: 8px;
+  justify-items: center;
+  width: min(420px, 92vw);
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: var(--kertas);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+  text-align: center;
+}
+.raikan__tajuk {
+  font: 800 1.75rem / 1 var(--font-cetak);
+}
+.raikan ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+.raikan li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+.raikan li .ikon {
+  box-sizing: content-box;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--kuning);
+}
+.raikan .ajar__tekan {
+  justify-self: stretch;
+  min-height: 44px;
+  background: var(--kuning);
+  color: var(--dakwat);
+  font-weight: 700;
+}
+.raikan .ajar__tekan:hover {
+  background: #ffd35c;
+}
+.raikan__cebis {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.raikan__cebis i {
+  position: absolute;
+  top: -10px;
+  left: calc(var(--x) * 1%);
+  width: 8px;
+  height: 13px;
+  background: var(--kuning);
+  opacity: 0;
+}
+.raikan__cebis i:nth-child(3n) {
+  background: var(--papan);
+}
+.raikan__cebis i:nth-child(3n + 1) {
+  background: var(--cop);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ajar.din:not([data-lekat]) {
+    animation: din-masuk 0.28s cubic-bezier(0.2, 1.5, 0.4, 1);
+  }
+  [data-ajak]:not(.hud-gesaan) {
+    animation: ajak 1.1s ease-in-out 5;
+  }
+  .hud-gesaan[data-ajak] kbd {
+    animation: ajak 1.1s ease-in-out 5;
+  }
+  .raikan li {
+    animation: din-masuk 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+  }
+  .raikan li:nth-child(2) {
+    animation-delay: 0.14s;
+  }
+  .raikan li:nth-child(3) {
+    animation-delay: 0.28s;
+  }
+  .raikan__cebis i {
+    animation: cebis 2.4s calc(var(--i) * 45ms) cubic-bezier(0.2, 0.6, 0.5, 1) both;
+  }
+}
+@keyframes din-masuk {
+  from {
+    opacity: 0;
+    scale: 0.82;
+  }
+}
+@keyframes ajak {
+  50% {
+    outline-offset: var(--denyut, 8px);
+  }
+}
+@keyframes cebis {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc((var(--x) - 50) * 0.8px), 260px) rotate(calc(var(--i) * 97deg));
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .ajar.din:not(.ajar--panel) {
+    position: fixed;
+    top: calc(56px + env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    grid-template-columns: auto 1fr;
+    gap: 0 8px;
+    width: min(290px, 38vw);
+    padding: 6px 10px 2px 6px;
+    font-size: 0.9375rem;
+  }
+  .ajar.din[data-lekat]:not(.ajar--panel) {
+    top: 0;
+    right: auto;
+    left: 0;
+    grid-template-columns: 1fr;
+    width: max-content;
+    max-width: 240px;
+    padding: 6px 12px 0;
+  }
+  .ajar.din:not(.ajar--panel) .ajar__isi {
+    grid-area: auto;
+    line-height: 1.22;
+  }
+  .ajar.din:not(.ajar--panel) .din__muka {
+    width: 46px;
+    height: 46px;
+  }
+  .ajar.din:not(.ajar--panel) .ajar__langkau {
+    right: 4px;
+    bottom: 0;
+    min-height: 44px;
+  }
+  /* Abang Din sudah menyebut langkah seterusnya; notis yang sama tidak bertindih di belakang kadnya. */
+  body:has(.ajar.raikan) .hud-notis > .notis,
+  body:has(.ajar.din:not(.din--petua)) .hud-notis > .notis:not([data-jenis="naik"], [data-jenis="ralat"]) {
+    display: none;
+  }
+  .ajar.raikan:not(.ajar--panel) {
+    position: fixed;
+    top: calc(58px + env(safe-area-inset-top));
+    right: 0;
+    left: 0;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    width: min(440px, 60vw);
+    margin-inline: auto;
+    padding: 10px 16px;
+  }
+}

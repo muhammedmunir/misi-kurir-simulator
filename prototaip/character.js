@@ -308,7 +308,8 @@ export function buildCharacter(id, withBike = false, dock = false) {
         oval(hair, 0.068 * Math.sin(t), 1.703 + 0.009 * Math.cos(5 * t), 0.089 * Math.cos(t), 0.035, 0.04, 0.036, 7, 5);
       }
       oval(hair, 0, 1.741, 0, 0.082, 0.037, 0.092, 12);
-    } else {
+    } else if (!dock) {
+      // Rambut depan menembusi topi keselamatan.
       for (let i = 0; i < 5; i++)
         paint(
           new T.SphereGeometry(1, 10, 5)

@@ -110,12 +110,15 @@ function diPintu(cod: number[], mood: CustomerMood) {
 it("baki tunai disebut walaupun hanya parsel kedua bagi alamat itu COD", () => {
   diPintu([0, 24], "home");
   render(<Tutorial />);
-  expect(teks()).toMatch(/Pilih baki/);
+  expect(teks()).toMatch(/Kira bakinya/);
 });
 
 it("pelanggan menolak: kad menyebut butang yang benar-benar ada", () => {
   diPintu([0, 0], "refuse");
   render(<Tutorial />);
+  expect(teks()).toMatch(/Dia tak nak pula/);
+  // Tersangkut: cara membuatnya disebut.
+  act(() => vi.advanceTimersByTime(9500));
   expect(teks()).toMatch(/Tekan Pelanggan menolak/);
   expect(teks()).not.toMatch(/jiran/);
 });
@@ -125,10 +128,10 @@ it("pemain ke alamat kedua dahulu: arahan mengikut parsel di situ, bukan sasaran
   di(CAFE.position);
   sesi({ ...s, carry: [] });
   render(<Tutorial />);
-  expect(teks()).toMatch(/mengambil parsel/);
+  expect(teks()).toMatch(/Ambil parsel dari bakul/);
   sesi({ ...s, carry: [s.cargo[1].id] });
   act(() => vi.advanceTimersByTime(300));
-  expect(teks()).toMatch(/bulatan kuning/);
+  expect(teks()).toMatch(/Bawa ke pintu rumah/);
 });
 
 it("parsel gagal di tangan disimpan semula sebelum perkara lain", () => {
@@ -136,17 +139,17 @@ it("parsel gagal di tangan disimpan semula sebelum perkara lain", () => {
   di(SHOP.position);
   sesi({ ...s, cargo: [{ ...s.cargo[0], status: "failed" }, s.cargo[1]], carry: [s.cargo[0].id] });
   render(<Tutorial />);
-  expect(teks()).toMatch(/Tutorial 7\/8.*menyimpannya semula/);
+  expect(teks()).toMatch(/Simpan semula dalam bakul.*Tutorial 7\/8/);
 });
 
 it("selepas 8 malam pemain di gudang dihantar ke meja isihan, bukan ke basikal", () => {
   jam(AKHIR);
   sesi({ ...deliveringTo([SHOP]), carry: [] });
   render(<Tutorial />);
-  expect(teks()).toMatch(/meja isihan.*memulangkan parsel/);
+  expect(teks()).toMatch(/Pulangkan parsel di meja isihan/);
   di({ x: -100, z: 20 });
   act(() => vi.advanceTimersByTime(300));
-  expect(teks()).toMatch(/pulang ke gudang sebelum 9 malam/);
+  expect(teks()).toMatch(/Alamat dah tutup\. Balik ke gudang/);
 });
 
 it("petua hilang sebaik nasihatnya diikuti", () => {

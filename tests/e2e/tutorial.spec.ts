@@ -44,23 +44,23 @@ test("tutorial membimbing penghantaran pertama hingga manifest ditutup", async (
   };
   const ke = (id: string) => page.evaluate((z) => window.__mks?.goTo(z), id);
 
-  await langkah(1, isMobile ? /kayu bedik/ : /W, A, S dan D/);
+  await langkah(1, isMobile ? /Abang Din|kayu kawalan/ : /Abang Din|W, A, S dan D/);
   await page.evaluate(() => window.__mks?.standAt(20, 14, 0));
-  await langkah(2, /meja isihan/);
+  await langkah(2, /di meja sana|meja isihan/);
   await ke("zone-pickup-1");
   await buat("BUKA GUDANG");
-  await langkah(3, /Tekan Imbas/);
+  await langkah(3, /Imbas satu parsel|Tekan Imbas/);
   await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
-  await langkah(3, /Tekan Muat/);
+  await langkah(3, /muat parsel|Tekan Muat/);
   await page.getByRole("button", { name: "Muat", exact: true }).first().click();
-  await langkah(3, /Tekan Bertolak/);
+  await langkah(3, /Jom bertolak|Tekan Bertolak/);
   await page.getByRole("button", { name: "Bertolak (1 parsel)" }).click();
-  await langkah(4, /Bawa parsel ke basikal/);
+  await langkah(4, /Bawa parsel ini ke basikal|sebelah basikal/);
   await page.evaluate(() => window.__mks?.goToMotor());
   await buat("LETAK DALAM MOTOR", "LETAK DALAM BASIKAL");
-  await langkah(5, /untuk naik/);
+  await langkah(5, /Naik basikal|sebelah basikal/);
   await buat("NAIK BASIKAL");
-  await langkah(5, /papan hijau/);
+  await langkah(5, /jejak kuning|untuk jalan/);
 
   const paket = (await state(page))?.cargo[0];
   if (!paket) throw new Error("Tiada parsel dalam muatan");
@@ -69,28 +69,28 @@ test("tutorial membimbing penghantaran pertama hingga manifest ditutup", async (
     window.__mks?.setNextCustomer("home");
     window.__mks?.parkAt(z);
   }, alamat);
-  await langkah(7, /mengambil parsel/);
+  await langkah(7, /Ambil parsel dari bakul|sebelah basikal/);
   await buat("AMBIL PARSEL");
-  await langkah(7, /bulatan kuning/);
+  await langkah(7, /Bawa ke pintu rumah|bulatan kuning/);
   await ke(alamat);
   await buat("SERAH PARSEL");
   if (paket.cod > 0) {
-    await langkah(7, /Pilih baki yang betul/);
+    await langkah(7, /Kira bakinya|tolak harga COD/);
     const nota = paket.cod <= 20 ? 20 : paket.cod <= 50 ? 50 : 100;
     await page.getByRole("button", { name: `Baki ${(nota - paket.cod).toFixed(2)}` }).click();
   }
-  await langkah(7, /Ambil bukti/);
+  await langkah(7, /sebagai bukti|Ambil bukti/);
   await page.getByRole("button", { name: "Ambil bukti" }).click();
   await langkah(7, /Serahkan parsel/);
   await page.getByRole("button", { name: /Serahkan/ }).click();
 
   await expect(kad(page)).toContainText("Penghantaran pertama siap");
   if (gambar) await page.screenshot({ path: `${gambar}/${info.project.name}-siap.png` });
-  await kad(page).getByRole("button", { name: "Faham" }).click();
-  await langkah(8, /Pulang ke gudang/);
+  await kad(page).getByRole("button", { name: "Teruskan" }).click();
+  await langkah(8, /Balik ke gudang|menutup manifest|untuk jalan/);
   await ke("zone-pickup-1");
   await buat("TUTUP MANIFEST");
-  await langkah(8, /Manifest baharu/);
+  await langkah(8, /Kerja pertama selesai|Manifest baharu/);
   await page.getByRole("button", { name: "Manifest baharu" }).click();
   await expect(page.getByText(/Tutorial \d\/8/)).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem("mks-tutorial"))).toContain('"selesai":true');

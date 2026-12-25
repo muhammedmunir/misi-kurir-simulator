@@ -7,6 +7,7 @@ const POLA = {
   jatuh: [90, 50, 140],
   serah: [25, 60, 25],
   wang: 30,
+  panggil: [60, 60, 60],
 } as const;
 
 /** Komputer riba kadang-kadang mempunyai API ini tanpa motor getar, jadi pilihan hanya ditunjukkan pada skrin sentuh. */

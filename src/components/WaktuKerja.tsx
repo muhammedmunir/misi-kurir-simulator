@@ -260,7 +260,7 @@ function Ringkasan() {
       )}
       {makanan && (
         <p className="wh-panel__note">
-          Gerai mencari penghantar makanan hingga 1 pagi. Basikal atau motor anda sesuai.
+          Gerai masih mencari penghantar makanan hingga 1 pagi. Tekan Pesanan di atas skrin untuk memilih.
         </p>
       )}
       <div className="wh-pilihan">

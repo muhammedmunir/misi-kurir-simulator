@@ -2,6 +2,31 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.22.0] — 2026-12-25
+
+### Ditambah
+
+- Tutorial hidup: Abang Din menunggu di gudang, berjalan bersama kurier baharu, menunjuk ke meja isihan dan basikal, dan bercakap melalui belon kata. Jejak kuning di jalan dan anak panah menunjukkan arah, dan cara mengawal hanya diterangkan apabila pemain tersekat.
+- Pesanan makanan dalam telefon: pukul 7 malam telefon berbunyi, dan butang Pesanan menyenaraikan gerai, alamat, jarak dan upah. "Terima" menghalakan papan arah ke gerai. Jika masih ada kerja lain, telefon menyebut apa yang perlu disiapkan dahulu. Untuk basikal dan motor dalam permainan solo.
+- Pintu premis terbuka apabila penerima keluar dan masuk, kemudian tertutup semula: pintu rumah, pintu kaca klinik, dan pengadang bengkel serta kilang.
+
+### Diubah
+
+- Skrin telefon lebih lapang: satu butang gerak yang tidak beralih di penjuru (Lari atau BREK), dan butang kuning di sebelahnya hanya muncul apabila ada tindakan. Tenaga yang penuh dan alamat yang sudah tertulis pada papan arah tidak lagi diulang di bawah.
+- Bonus, Mesej, Pesanan dan Lumba berkumpul dalam satu butang Telefon dengan nama penuh, apabila ada dua atau lebih.
+- Petua Abang Din menjadi kad kecil di sisi, beredar sendiri, menunggu seminit sebelum yang berikutnya, dan tidak muncul semasa memandu kecuali tenaga hampir habis. Telefon memaparkan satu notis pada satu masa.
+- Rupa ringan: pekerja kilang membawa kotak pukal masuk ke dalam, bukan lenyap sebaik menerimanya.
+
+### Dibaiki
+
+- Penerima tidak lagi menembusi dinding, pintu tertutup atau tiang semasa membawa parsel masuk, di semua sembilan alamat dan dalam kedua-dua rupa.
+- Rupa realistik: di kedai, kafe dan bengkel yang terbuka, penerima meletakkan parsel dan kekal di dalam, bukan lenyap di depan mata.
+- Rupa realistik: bumbung, tiang dan dinding gudang di antara kamera dan kurier menjadi kaca jernih, bukan corak titik berkotak.
+- Kamera tidak lagi melepasi dinding gudang ketika kurier berada di dalam.
+- Telefon kecil: nama pada papan arah tidak lagi terpotong, semua butang serah terima kelihatan tanpa menatal, dan butang sentuh tidak lagi terjulur di tepi peta.
+- Telefon: "Naik ke Lv." dan misi yang selesai sentiasa kelihatan, bersama hasil serahan.
+- Rupa ringan: rambut pekerja gudang tidak lagi terkeluar dari topi keselamatan.
+
 ## [0.21.0] — 2026-12-25
 
 ### Ditambah

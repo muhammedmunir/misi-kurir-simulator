@@ -4,10 +4,18 @@ import { useTempat } from "./tempat";
 
 const tutup = () => useTempat.setState({ buka: null });
 
-type Isi = { tajuk: string; anak?: ReactNode; bengkel?: boolean; onTutup?: () => void; children: ReactNode };
+/** `telefon`: panel dilukis sebagai skrin telefon kurier. */
+type Isi = {
+  tajuk: string;
+  anak?: ReactNode;
+  bengkel?: boolean;
+  telefon?: boolean;
+  onTutup?: () => void;
+  children: ReactNode;
+};
 
 /** Rangka panel tempat: fokus, Escape, dan kawalan pemain yang berhenti selagi panel terbuka. */
-export function Rangka({ tajuk, anak, bengkel, onTutup = tutup, children }: Isi) {
+export function Rangka({ tajuk, anak, bengkel, telefon, onTutup = tutup, children }: Isi) {
   const id = useId();
   const butang = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
@@ -25,7 +33,11 @@ export function Rangka({ tajuk, anak, bengkel, onTutup = tutup, children }: Isi)
     };
   }, [onTutup, id]);
   return (
-    <section className="wh-panel wh-station wh-tempat" data-bengkel={bengkel} aria-labelledby={id}>
+    <section
+      className={`wh-panel ${telefon ? "wh-app" : "wh-station"} wh-tempat`}
+      data-bengkel={bengkel}
+      aria-labelledby={id}
+    >
       <header className="wh-panel__head">
         <div>
           <h2 className="wh-panel__title" id={id}>

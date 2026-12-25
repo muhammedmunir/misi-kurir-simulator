@@ -20,6 +20,7 @@ import { startAutosave } from "@/save/autosave";
 import { saveBackends } from "@/save/backend";
 import { useGameStateStore } from "@/store/gamestate";
 import { siapMuat, useMuat } from "@/store/muat";
+import { PemanduTutorial } from "@/tutorial/PemanduTutorial";
 import { ChargePanel } from "@/vehicles/ChargePanel";
 import { FuelPanel } from "@/vehicles/FuelPanel";
 import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
@@ -210,6 +211,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             {/* Delivery system controller */}
             <DeliverySystemController />
             {bermain && !online && <PetiLumba />}
+            {!online && <PemanduTutorial />}
 
             {/* 3D overlay HUD */}
             {!online && <HUD3D />}

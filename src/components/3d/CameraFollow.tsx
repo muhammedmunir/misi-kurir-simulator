@@ -8,7 +8,15 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { PerspectiveCamera, Vector3 } from "three";
 import { playerState } from "./PlayerController";
-import { cameraObstacles, containing, lotCamera, occluders, vehicleCamera, viewBlockers } from "./camera-collision";
+import {
+  cameraObstacles,
+  containing,
+  dindingGudang,
+  lotCamera,
+  occluders,
+  vehicleCamera,
+  viewBlockers,
+} from "./camera-collision";
 import { followFraming, handoverAim, vehicleFollow } from "./camera-framing";
 import { setCameraOcclusion } from "./camera-occlusion";
 import { bindCameraOrbit, cameraOrbit, orbitCamera, stepCameraOrbit } from "./camera-orbit";
@@ -18,6 +26,7 @@ import { useCharacterSet } from "./character-style";
 import { campurPentas, kameraPentas, tamatCampur } from "./kamera-pentas";
 import { tetapkanPandangan } from "./pandangan";
 import { playerCarFit } from "./player-car-fit";
+import { dalamGudang } from "./player/colliders";
 import { hentiFoto, kameraFoto } from "./player/foto-bukti";
 import { kameraBengkel } from "./player/kamera-bengkel";
 import { kameraPenunggang } from "./player/kamera-penunggang";
@@ -33,6 +42,8 @@ const CAMERA_HEIGHT_FOOT = 2.3;
 const CAMERA_DISTANCE_FOOT = 4.7;
 const OBSTACLES = cameraObstacles();
 const LOTS = cameraObstacles("lots");
+/** Kurier di luar gudang: dindingnya juga menghalang. Di dalam, kamera bebas supaya pintu tidak menahannya. */
+const LOTS_LUAR = [...LOTS, ...dindingGudang()];
 const KABINET = kabinetTukar().map((b) => ({
   at: { x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2, heading: 0 },
   size: { w: b.maxX - b.minX, h: b.maxY, d: b.maxZ - b.minZ },
@@ -285,7 +296,7 @@ export function CameraFollow() {
         z: eye.z + dx * Math.sin(angle) + dz * Math.cos(angle),
         y: desired.y,
       },
-      LOTS,
+      dalamGudang(eye) ? LOTS : LOTS_LUAR,
     );
     if (isOnFoot) for (const k of KABINET) cam = vehicleCamera(eye, cam, k.at, k.size, 1.2);
     if (isOnFoot && !transition && isCarLike(activeKind)) cam = vehicleCamera(eye, cam, m, saizAktif());

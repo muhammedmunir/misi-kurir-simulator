@@ -565,11 +565,15 @@ export function createTestApi(): MksTestApi {
       const tempat = tempatTerbuka(false).find((t) => t.jenis === jenis);
       if (!tempat) throw new Error(`Tempat tidak ditemui: ${jenis}`);
       const kini = getWorldState();
-      restoreWorld({
-        pos: tempat.position,
-        onFoot: true,
-        motor: kenderaan ? { ...tempat.parking, heading: kini.motor.heading } : kini.motor,
-      });
+      // Ganti berjalan ke sana, bukan memuat simpanan: pesanan yang diterima dalam telefon kekal.
+      restoreWorld(
+        {
+          pos: tempat.position,
+          onFoot: true,
+          motor: kenderaan ? { ...tempat.parking, heading: kini.motor.heading } : kini.motor,
+        },
+        true,
+      );
       const delivery = useDeliveryStore.getState();
       delivery.setPlayerPosition(tempat.position);
       delivery.setNearbyZone(findNearbyInteractable(tempat.position, delivery.zones));

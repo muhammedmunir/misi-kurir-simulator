@@ -14,26 +14,30 @@ const asas: Keadaan = {
   ringkasan: false,
   kenderaan: "basikal",
 };
-const teks = (k: Partial<Keadaan>, sentuh = false) => langkahKini({ ...asas, ...k }, sentuh)?.teks ?? "";
+const teks = (k: Partial<Keadaan>, sentuh = false) => {
+  const l = langkahKini({ ...asas, ...k }, sentuh);
+  return l ? `${l.teks} ${l.bantu}` : "";
+};
 const nombor = (k: Partial<Keadaan>) => langkahKini({ ...asas, ...k }, false)?.nombor;
 
 describe("langkah tutorial", () => {
   it("penghantaran pertama dari berjalan hingga menutup manifest, nombor tidak pernah berundur", () => {
     const jalan: [Partial<Keadaan>, RegExp][] = [
       [{}, /W, A, S dan D/],
-      [{ bergerak: true }, /bulatan hijau/],
+      [{ bergerak: true }, /meja sana.*bulatan hijau/],
       [{ meja: { diimbas: 0, dimuat: 0 } }, /Imbas/],
       [{ meja: { diimbas: 1, dimuat: 0 } }, /Muat/],
       [{ meja: { diimbas: 1, dimuat: 1 } }, /Bertolak/],
-      [{ phase: "delivering", tangan: true, kePintu: 90 }, /dalam bakul/],
-      [{ phase: "delivering", kePintu: 90 }, /untuk naik/],
-      [{ phase: "delivering", menunggang: true, keParkir: 80, kePintu: 90 }, /garisan jingga/],
+      [{ phase: "delivering", tangan: true, kePintu: 90 }, /Bawa parsel ini ke basikal.*dalam bakul/],
+      [{ phase: "delivering", kePintu: 90 }, /Naik basikal/],
+      [{ phase: "delivering", menunggang: true, keParkir: 80, kePintu: 90 }, /jejak kuning/],
       [{ phase: "delivering", menunggang: true, keParkir: 9, kePintu: 18 }, /petak putih/],
-      [{ phase: "delivering", kePintu: 9 }, /mengambil parsel/],
+      [{ phase: "delivering", kePintu: 9 }, /Ambil parsel dari bakul/],
       [{ phase: "delivering", tangan: true, kePintu: 9 }, /bulatan kuning/],
+      [{ phase: "delivering", tangan: true, kePintu: 2, diPintu: true }, /Serahkan kepada pelanggan/],
       [{ phase: "delivering", serahan: { cod: false, bukti: false, terima: true } }, /Ambil bukti/],
       [{ phase: "delivering", serahan: { cod: false, bukti: true, terima: true } }, /Serahkan parsel/],
-      [{ phase: "returning" }, /menutup manifest/],
+      [{ phase: "returning" }, /Balik ke gudang.*menutup manifest/],
       [{ phase: "complete", ringkasan: true }, /Manifest baharu/],
     ];
     let lepas = 0;
@@ -57,6 +61,24 @@ describe("langkah tutorial", () => {
       expect(teks(k, true)).not.toMatch(/tekan E|\bW\b|tetikus/i);
   });
 
+  it("Abang Din bercakap pendek, dan setiap langkah menunjuk ke suatu tempat atau butang", () => {
+    for (const k of [
+      {},
+      { bergerak: true },
+      { bergerak: true, diMeja: true },
+      { meja: { diimbas: 0, dimuat: 0 } },
+      { phase: "delivering", tangan: true, kePintu: 90 },
+      { phase: "delivering", kePintu: 90 },
+      { phase: "delivering", menunggang: true },
+      { phase: "delivering", tangan: true, kePintu: 9 },
+      { phase: "returning" },
+    ] as Partial<Keadaan>[]) {
+      const l = langkahKini({ ...asas, ...k }, true);
+      expect(l?.teks.length).toBeLessThanOrEqual(45);
+      expect(l?.sasaran ?? l?.tekan).toBeTruthy();
+    }
+  });
+
   it("COD dan penerima tiada mempunyai arahan sendiri; kenderaan lain disebut dengan namanya", () => {
     expect(teks({ serahan: { cod: true, bukti: false, terima: true } })).toMatch(/baki/);
     expect(teks({ serahan: { cod: false, bukti: false, terima: false } })).toMatch(/jiran/);
@@ -69,9 +91,11 @@ describe("langkah tutorial", () => {
     const tolak = { cod: false, bukti: false, terima: false, tolak: true };
     expect(teks({ serahan: tolak })).toMatch(/Tekan Pelanggan menolak.*bakul/);
     for (const phase of ["delivering", "returning"] as const)
-      expect(teks({ phase, tangan: true, gagal: true })).toMatch(/menyimpannya semula/);
+      expect(teks({ phase, tangan: true, gagal: true })).toMatch(/Simpan semula dalam bakul/);
     expect(teks({ phase: "delivering", pulang: { dekat: true } })).toMatch(/meja isihan/);
-    expect(teks({ phase: "delivering", pulang: { dekat: false } })).toMatch(/Naik basikal dan pulang/);
+    expect(teks({ phase: "delivering", pulang: { dekat: false } })).toMatch(
+      /Alamat dah tutup.*Naik basikal dan pulang/,
+    );
   });
 });
 

@@ -209,20 +209,13 @@ button svg {
 
   .touch-controls .touch-buttons {
     bottom: 0;
-    max-width: calc(50% - 16px - env(safe-area-inset-right));
-  }
-
-  .touch-controls .touch-btn {
-    min-width: 44px;
-    overflow-wrap: anywhere;
   }
 }
 
-@media (orientation: landscape) and (max-height: 420px) {
+/* Kad di bawah hanya mengisi sebelah kiri (hud.css), jadi butang ibu jari turun ke penjuru skrin. */
+@media (orientation: landscape) and (max-height: 500px) {
   .touch-controls .touch-buttons {
-    flex-flow: row wrap;
-    justify-content: flex-end;
-    align-items: flex-end;
+    bottom: calc(0px - var(--hud-bottom-height, 0px));
   }
 }
 
@@ -236,15 +229,17 @@ button svg {
   touch-action: none;
 }
 
+/* Penjuru: butang gerak (Lari atau BREK) yang tidak pernah beralih. Tindakan muncul di kirinya, pandangan di atasnya. */
 .touch-buttons {
   position: absolute;
   right: calc(16px + env(safe-area-inset-right));
   bottom: var(--touch-bottom);
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  pointer-events: auto;
+  display: grid;
+  grid-template: "pandangan pandangan" auto "tindakan gerak" 76px / auto 76px;
+  align-items: center;
+  justify-items: end;
+  gap: 10px 14px;
+  pointer-events: none;
 }
 
 /* Tablet: kad tugasan di kanan bawah meninggi apabila alamat atau panggilan membalut (TouchJoystick mengukurnya). */
@@ -255,12 +250,12 @@ button svg {
 }
 
 .touch-btn {
-  min-width: 128px;
+  min-width: 48px;
   min-height: 48px;
-  padding: 0 16px;
-  border-radius: var(--radius-md);
-  font: 700 14px / 1 var(--font-main);
-  letter-spacing: 0.04em;
+  border-radius: 50%;
+  font: 700 15px / 1.15 var(--font-main);
+  letter-spacing: 0.02em;
+  pointer-events: auto;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -268,19 +263,24 @@ button svg {
 }
 
 .touch-btn:disabled {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: var(--hud-bg);
   color: var(--color-text-muted);
 }
 
 .touch-btn--action {
+  grid-area: tindakan;
+  max-width: 172px;
   min-height: 64px;
-  font-size: 15px;
+  padding: 8px 18px;
+  border-radius: 14px;
+  text-wrap: balance;
+}
+.touch-btn--action[data-sembunyi] {
+  visibility: hidden;
 }
 
 .touch-btn--action:enabled {
   background: var(--color-primary);
-  border: 1px solid var(--color-primary-strong);
   color: var(--dakwat);
 }
 
@@ -288,15 +288,19 @@ button svg {
   background: var(--color-primary-strong);
 }
 
-.touch-btn--run {
-  min-width: 44px;
-  background: var(--color-surface);
-  border: 2px solid var(--color-primary);
+.touch-btn--run,
+.touch-btn--brake {
+  grid-area: gerak;
+  width: 76px;
+  height: 76px;
+  background: var(--hud-bg);
+  border: 2px solid rgba(255, 255, 255, 0.6);
   color: var(--color-text);
 }
 
 .touch-btn--run[data-active="true"] {
   background: var(--color-primary);
+  border-color: var(--color-primary);
   color: var(--dakwat);
 }
 
@@ -306,29 +310,27 @@ button svg {
   box-shadow: 0 0 0 6px var(--color-bg);
 }
 
-.touch-btn--pandangan {
-  display: grid;
-  place-items: center;
-  background: var(--color-surface);
-  border: 2px solid var(--color-border);
-  color: var(--color-text);
-}
-
-.touch-btn--pandangan[aria-pressed="true"] {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--dakwat);
-}
-
-.touch-btn--brake:enabled {
-  background: var(--color-surface-elevated);
-  border: 2px solid var(--color-error);
-  color: var(--color-text);
+.touch-btn--brake {
+  border-color: var(--color-error);
 }
 
 .touch-btn--brake[data-active="true"] {
   background: var(--color-error);
   color: var(--color-bg);
+}
+
+.touch-btn--pandangan {
+  grid-area: pandangan;
+  display: grid;
+  place-items: center;
+  margin-right: 14px;
+  background: var(--hud-bg);
+  color: var(--color-text);
+}
+
+.touch-btn--pandangan[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--dakwat);
 }
 
 /* ── Warehouse panel (bottom sheet) ─────────────────────────── */
@@ -1138,9 +1140,9 @@ button svg {
 @media (orientation: landscape) and (max-height: 500px) {
   .serah__foto {
     position: absolute;
-    top: 76px;
+    top: 74px;
     right: 12px;
-    width: 74px;
+    width: 64px;
     border-width: 3px;
   }
 
@@ -1347,20 +1349,6 @@ body:has(.wh-panel) .hud-bottom__task {
     min-width: 44px;
     min-height: 44px;
   }
-
-  .touch-controls .touch-btn {
-    min-width: 44px;
-    min-height: 44px;
-    padding-inline: 10px;
-    font-size: 13px;
-  }
-}
-
-@media (max-width: 959px) and (orientation: portrait) {
-  .touch-controls .touch-buttons {
-    align-items: end;
-    gap: 8px;
-  }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1427,6 +1415,24 @@ body:has(.wh-panel) .hud-bottom__task {
     display: none;
   }
 
+  /* Telefon kecil: empat tab dan butang Bertolak kekal dalam satu baris. */
+  @media (max-width: 720px) {
+    .wh-panel[aria-label="Gudang: meja isihan"] .wh-tab {
+      flex-wrap: nowrap;
+      gap: 0;
+      padding-right: 124px;
+    }
+    .wh-panel[aria-label="Gudang: meja isihan"] .wh-tab .wh-btn {
+      padding-inline: 8px;
+      font-size: 0.875rem;
+    }
+    .wh-tab ~ .wh-isihan .wh-bertolak {
+      width: 118px;
+      font-size: 0.8125rem;
+      line-height: 1.15;
+    }
+  }
+
   .wh-isihan .wh-row__dest {
     font-size: 0.875rem;
     line-height: 1.25;
@@ -1464,14 +1470,14 @@ body:has(.wh-panel) .hud-bottom__task {
     inset: auto max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) auto;
     transform: none;
     margin: 0;
-    width: min(44%, 360px);
+    width: clamp(290px, 44%, 360px);
     max-height: calc(100dvh - 16px);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
   }
 }
 
-@media (orientation: landscape) and (min-width: 700px) and (max-height: 420px) {
+@media (orientation: landscape) and (max-height: 420px) {
   dialog.wh-panel[aria-label="Panel Serah Terima"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1539,7 +1545,7 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
   }
 }
 
-@media (orientation: landscape) and (min-width: 700px) and (max-height: 420px) {
+@media (orientation: landscape) and (max-height: 420px) {
   dialog.wh-panel[data-cod] {
     row-gap: 3px;
   }

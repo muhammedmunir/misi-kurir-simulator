@@ -110,7 +110,10 @@ export default function GudangBaharu() {
         (bumbung
           ? !diDalam || cam.y < TINGGI_DINDING - 0.3
           : containing(cam, [tinggi ? lapang(kotak) : kotak]).length === 0);
-      const pudar = a.sedia.pudar && occluders(mata, cam, [kotak]).length ? 1 : 0;
+      // Pintu sentiasa terbuka, jadi tiang dan bingkainya tidak pernah menghalang; bumbung hanya dari atas.
+      const menghalang =
+        nama !== "pintu" && !(bumbung && cam.y < TINGGI_DINDING) && occluders(mata, cam, [kotak]).length;
+      const pudar = a.sedia.pudar && menghalang ? 1 : 0;
       if (keadaan.getX(0) === pudar) continue;
       keadaan.setX(0, pudar);
       mesh.material = pudar ? a.pudar : a.bahan;

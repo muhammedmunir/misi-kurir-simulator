@@ -1,0 +1,66 @@
+import { TIANG_PINTU, WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { expect, it } from "vitest";
+import type { Langkah } from "./langkah";
+import { keLorong } from "./panduan";
+import { DI, HILANG, gerakkan, pemanduBaharu } from "./pemandu";
+
+const l = (nombor: number, sasaran?: Langkah["sasaran"]): Langkah => ({
+  nombor,
+  teks: `langkah ${nombor}`,
+  bantu: "",
+  sasaran,
+});
+function jalan(d: ReturnType<typeof pemanduBaharu>, langkah: Langkah, kurier: { x: number; z: number }, saat: number) {
+  const jejak: { x: number; z: number }[] = [];
+  for (let t = 0; t < saat; t += 1 / 60) {
+    gerakkan(d, langkah, { ...kurier, kaki: true }, null, 1 / 60);
+    jejak.push({ x: d.x, z: d.z });
+  }
+  return jejak;
+}
+
+it("menyambut di pintu, memimpin ke meja, kemudian ke basikal tanpa menembusi dinding atau tiang", () => {
+  const d = pemanduBaharu();
+  jalan(d, l(1), { x: 19, z: 10 }, 1);
+  expect(d.isyarat).toBe("lambai");
+  expect(d.s).toBeCloseTo(DI.pintu);
+  const jejak = [...jalan(d, l(2, "meja"), { x: 20, z: 18 }, 8), ...jalan(d, l(4, "kenderaan"), { x: 20, z: 13 }, 12)];
+  expect(d.s).toBeCloseTo(DI.kenderaan, 1);
+  const pintuZ = WAREHOUSE.center.z - WAREHOUSE.depth / 2;
+  for (const p of jejak.filter((q) => Math.abs(q.z - pintuZ) < 0.4))
+    for (const t of TIANG_PINTU) expect(Math.abs(p.x - (WAREHOUSE.center.x + t))).toBeGreaterThan(0.35);
+});
+
+it("menunggu dan memanggil kurier yang tertinggal", () => {
+  const d = pemanduBaharu();
+  jalan(d, l(2, "meja"), { x: 19, z: 4 }, 3);
+  expect(d.s).toBeGreaterThan(DI.meja + 3);
+  expect(d.isyarat).toBe("lambai");
+});
+
+it("hilang apabila kurier jauh dan menunggu di pintu apabila dia pulang", () => {
+  const d = pemanduBaharu();
+  jalan(d, l(4, "kenderaan"), { x: 20, z: 9 }, 8);
+  jalan(d, l(7), { x: 20 + HILANG + 5, z: 9 }, 0.1);
+  expect(d.tampak).toBe(false);
+  jalan(d, l(8, "jalan"), { x: 20, z: -8 }, 0.1);
+  expect(d).toMatchObject({ tampak: true });
+  expect(d.s).toBeCloseTo(DI.pintu);
+});
+
+it("jejak jalan berada di lorong kiri, termasuk di selekoh", () => {
+  // Menuju +z: kiri ialah +x. Kemudian menuju +x: kiri ialah −z.
+  const t = keLorong(
+    [
+      { x: 0, z: 0 },
+      { x: 0, z: 40 },
+      { x: 40, z: 40 },
+    ],
+    3,
+  );
+  expect(t).toEqual([
+    { x: 3, z: 0 },
+    { x: 3, z: 37 },
+    { x: 40, z: 37 },
+  ]);
+});
