@@ -45,6 +45,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
    - Penjuru kanan bawah sentiasa butang gerak (Lari atau BREK). Butang kuning di sebelahnya muncul hanya apabila ada tindakan.
    - Maklumat yang tidak membantu pada saat itu disembunyikan; Bonus, Mesej, Pesanan dan Lumba berada dalam satu butang Telefon.
    - Diukur pada lima saiz telefon, kedua-dua rupa: sasaran sekurang-kurangnya 44 px, tiada pertindihan, dan bahagian skrin yang tertutup berkurang.
+   **Didahulukan untuk 0.23.0:** kerjaya 50 level, sasaran dan tiga watak, `plans/022-kerjaya-dan-watak.md`.
 8. **Sokongan yang kelihatan** (idea pemilik 25 Disember 2026; dimulakan pada `cabaran-023` untuk 0.23.0). Kod siap: ajakan dalam ringkasan hari (`src/components/AjakSokong.tsx`) dan tiga papan iklan (`src/components/3d/PapanIklan.tsx`). Belum: semakan bergambar, dan hiasan penyokong, yang memerlukan cara mengesahkan sumbangan SociaBuzz:
    - Ajakan menyokong pada saat gembira (ringkasan hari yang baik, naik pangkat), boleh ditutup dan jarang berulang.
    - Penyokong mendapat hiasan sahaja: lencana nama atau topi. Tiada kelebihan dalam papan kedudukan.
