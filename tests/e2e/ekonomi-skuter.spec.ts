@@ -22,6 +22,8 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 15000 })
     .toBeGreaterThan(0);
   await page.evaluate(() => {
+    // Naik taraf kenderaan dibuka pada Lv.2.
+    window.__mks?.kurierLama(2);
     window.__mks?.clearLane();
     window.__mks?.prepareScooterRide();
   });

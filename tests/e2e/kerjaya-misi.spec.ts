@@ -166,6 +166,8 @@ test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page
     .poll(() => page.evaluate(() => window.__mks?.renderInfo()?.calls ?? 0), { timeout: 45_000 })
     .toBeGreaterThan(0);
   await page.evaluate(() => {
+    // Naik taraf kenderaan dibuka pada Lv.2.
+    window.__mks!.kurierLama(2);
     window.__mks!.prepareScooterRide();
     window.__mks!.goTo("zone-pickup-1");
   });

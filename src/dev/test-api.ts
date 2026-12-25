@@ -486,8 +486,8 @@ export function createTestApi(): MksTestApi {
     prepareVehicleRoute(route) {
       const pump = FUEL_STATIONS[0].position;
       if (route === "dinding") {
-        // Depan segmen dinding gudang kanan pintu (x 23..30, z 12.8..13.2), menghala +z.
-        restoreWorld({ pos: { x: 24.6, z: 7 }, onFoot: true, motor: { x: 26.5, z: 7, heading: 0 } });
+        // Depan segmen dinding gudang kiri pintu (x 10..17, z 12.8..13.2), menghala +z; pameran kenderaan di sebelah kanan.
+        restoreWorld({ pos: { x: 12.1, z: 7 }, onFoot: true, motor: { x: 14, z: 7, heading: 0 } });
         return;
       }
       if (route === "alamat") {

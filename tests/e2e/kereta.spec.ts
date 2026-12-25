@@ -263,7 +263,7 @@ test("G4: pandu ke dinding gudang, tiada bulatan menembusi", async ({ page, isMo
   });
   await arriveAtWarehouse(page, state);
   await page.evaluate(buyAndUse, hatchback.id);
-  // Depan segmen dinding kanan pintu gudang (x 23..30, z 12.8..13.2), kereta menghala +z.
+  // Depan segmen dinding kiri pintu gudang (x 10..17, z 12.8..13.2), kereta menghala +z.
   await page.evaluate(() => window.__mks?.prepareVehicleRoute("dinding"));
   await action("MASUK KERETA");
   await mounted(false);
@@ -273,8 +273,8 @@ test("G4: pandu ke dinding gudang, tiada bulatan menembusi", async ({ page, isMo
   });
   // Hentaman mengurangkan laju; pusat kereta kekal di luar dinding (bulatan depan r 0.9 + offset 1.3).
   await expect.poll(async () => (await state()).motor.z, { timeout: 15000 }).toBeLessThan(12.9);
-  expect((await state()).motor.x).toBeGreaterThan(22.9);
-  expect((await state()).motor.x).toBeLessThan(30.1);
+  expect((await state()).motor.x).toBeGreaterThan(9.9);
+  expect((await state()).motor.x).toBeLessThan(17.1);
 });
 
 // G5 — Hantar: dalam kereta di alamat tekan E → mesej "Keluar dari kereta dahulu" muncul.
