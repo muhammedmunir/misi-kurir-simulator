@@ -204,6 +204,8 @@ for (const [name, viewport] of [
     const wh = page.getByRole("region", { name: "Gudang: meja isihan" });
     await expect(wh).toBeVisible();
     await page.waitForTimeout(800);
+    // Pada mesin yang sibuk panel masih menganjak naik selepas 800 ms; ukuran hanya sah selepas ia berhenti.
+    await wh.evaluate((p) => Promise.all(p.getAnimations({ subtree: true }).map((a) => a.finished)));
     expect(await clutter(wh), `${name} gudang: unsur terpotong di tepi panel`).toEqual([]);
     {
       const rows = await wh.evaluate((panel) => {

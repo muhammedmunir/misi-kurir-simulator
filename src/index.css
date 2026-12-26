@@ -897,6 +897,10 @@ button svg {
   font-weight: 600;
 }
 
+.wh-row__dest > span + span {
+  margin-left: 6px;
+}
+
 .wh-row__meta {
   color: var(--color-text-muted);
   font-size: 0.8125rem;
