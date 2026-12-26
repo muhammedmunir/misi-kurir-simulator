@@ -18,7 +18,7 @@ Dipersetujui pemilik. Sekarang log masuk Google hanya ada di "Main bersama kawan
 
 ## 2. Pepijat dan ujian goyah yang diketahui
 
-- [ ] Acara Tahun Baru Cina: sekali gagal pada paparan telefon dengan `Cannot read properties of null (reading 'boundingSphere')`. Tidak berulang dalam 12 cubaan pada telefon sebenar. Punca belum dijumpai; `tests/e2e/acara.spec.ts` kini merekod tindanan penuh.
+- [x] Acara Tahun Baru Cina: `Cannot read properties of null (reading 'boundingSphere')` selepas limau diambil. Punca: buah limau tanpa indeks tidak boleh digabungkan dengan kotaknya, jadi barang di tangan tiada bentuk. Dibaiki sebelum 0.27.0; `src/components/3d/barang-acara.test.ts` menyemak barang semua musim.
 - [ ] `tests/e2e/hud-320.spec.ts` 640×360: ketikan NAIK BASIKAL tamat masa sekali. Permainan atau beban komputer, belum disahkan.
 - [ ] `tests/contract/e2e/bandar-online-bajet.spec.ts`: kanvas tidak muncul dalam 5 saat pada ujian pertama pelayan baharu, sekali.
 

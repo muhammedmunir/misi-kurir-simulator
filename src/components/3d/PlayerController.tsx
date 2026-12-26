@@ -21,7 +21,6 @@ import {
   CylinderGeometry,
   Float32BufferAttribute,
   type Group,
-  IcosahedronGeometry,
   type Object3D,
   SphereGeometry,
 } from "three";
@@ -136,7 +135,8 @@ const BARANG_ACARA: Readonly<Record<Musim, () => BufferGeometry>> = {
       warnakan(new BoxGeometry(0.38, 0.01, 0.28).translate(0, 0.07, 0), "#7a1620"),
       ...Array.from({ length: 12 }, (_, i) =>
         warnakan(
-          new IcosahedronGeometry(0.047, 1).translate(
+          // Polihedron three tiada indeks dan tidak boleh digabungkan dengan kotak.
+          new SphereGeometry(0.047, 10, 7).translate(
             -0.141 + (i % 4) * 0.094,
             0.09,
             -0.092 + Math.floor(i / 4) * 0.092,
