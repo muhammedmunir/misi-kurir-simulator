@@ -588,6 +588,20 @@
   .layar {
     padding-block: 10px;
   }
+  /* Kaki menu berada di bawah lipatan pada telefon melintang, jadi label ini duduk di atas pemandangan. */
+  .menu__kaki .pautan--sokong {
+    position: fixed;
+    top: max(12px, env(safe-area-inset-top));
+    right: max(16px, env(safe-area-inset-right));
+    padding: 0 16px;
+    border: 2px solid var(--dakwat);
+    border-radius: var(--radius-sm);
+    background: #fff;
+    color: var(--dakwat);
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
   .menu {
     --isi: 344px;
     gap: 6px;

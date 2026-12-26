@@ -2,6 +2,22 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.25.0] — 2026-12-26
+
+### Ditambah
+
+- Skrin **Sokong** (menu utama dan Tetapan) dengan kod penyokong. Pemain yang menampal kod itu dalam mesej sumbangan menerima corak topi Hati. Ia hiasan sahaja, tanpa kelebihan dalam permainan atau papan pendahulu.
+- Papan pemuka pemilik: bahagian Penyokong dengan alamat webhook SociaBuzz, masa makluman terakhir, dan senarai kod yang boleh ditambah atau dipadam.
+- Pelayan: `POST /penyokong` dan webhook sumbangan. Hanya kod dan masanya disimpan (Durable Object `Penyokong`, migrasi `v6`), dan kedua-duanya termasuk dalam sandaran harian berkunci.
+
+### Diubah
+
+- Ajakan dalam ringkasan hari menunjukkan kod penyokong dan menyalinnya apabila butang Belanja kopi ditekan.
+
+### Dibaiki
+
+- Barang acara yang tertinggal selepas musimnya tamat (contohnya hadiah Krismas yang dihantar pada 2 Januari) tidak lagi menanda alamat dalam acara musim baharu.
+
 ## [0.24.2] — 2026-12-26
 
 ### Ditambah

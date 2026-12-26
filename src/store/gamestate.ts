@@ -1,6 +1,6 @@
 import { JUMLAH_ACARA, acaraKini, catatSampai, kemajuanAcara } from "@/acara/acara";
 import { rememberAudio } from "@/audio/preferences";
-import { ingatTopi, kosTopi, kunciAcara, kunciTopi } from "@/bengkel/kedai-topi";
+import { ingatTopi, kosTopi, kunciAcara, kunciPenyokong, kunciTopi } from "@/bengkel/kedai-topi";
 import { type JenisNaik, hauskan, kosServis, naikTaraf } from "@/bengkel/naik-taraf";
 import { ciriGudang, kunciCiri } from "@/career/ciri";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
@@ -37,6 +37,7 @@ import { activeVehicleOf, buyVehicle, canSwitchVehicle, newGameVehicles } from "
 import { SCOOTER_BASE_ACCEL, type ScooterUpgradeKind, applyScooterUpgrade } from "@/vehicles/scooter-economy";
 import { TAHAP_GUDANG, nomborTahap } from "@/warehouse/naik-gudang";
 import { MINUTES_PER_DAY, START_MINUTES, advanceTime } from "@/world/daytime";
+import type { Musim } from "@/world/musim";
 import { namaPenerima } from "@/world/premises";
 import { create } from "zustand";
 
@@ -217,7 +218,8 @@ interface GameState {
   /** Bab cerita di alamat itu selesai: mesej dibalas, atau kirimannya sampai. */
   tamatBab: (zoneId: string, hadiah?: number) => void;
   /** Satu barang acara sampai. Memulakan bilangan yang sudah sampai. */
-  catatAcara: (zoneId: string) => void;
+  /** `musim`: musim barang yang dihantar. Barang musim lepas tidak mengisi acara musim ini. */
+  catatAcara: (zoneId: string, musim?: Musim) => void;
   /** Tutup acara di Dataran selepas semua barang sampai; `false` jika belum layak. */
   tamatAcara: () => boolean;
   rainModeOverride: GameSettings["rainMode"] | null;
@@ -359,8 +361,9 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     }));
     return k.tip;
   },
-  catatAcara: (zoneId) => {
+  catatAcara: (zoneId, musim) => {
     const acara = acaraKini();
+    if (musim && musim !== acara?.musim) return;
     const baharu = acara && catatSampai(kemajuanAcara(get().career, acara.musim), zoneId);
     if (!acara || !baharu) return;
     set((s) => ({
@@ -648,8 +651,9 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   },
 
   pakaiTopi: (gaya) => {
-    if (kunciTopi(get().player?.level ?? 1, gaya) || kunciAcara(get().player?.topi, gaya)) return false;
-    const { harga, baharu } = kosTopi(get().player?.topi, gaya);
+    const { level, topi } = get().player ?? { level: 1 };
+    if (kunciTopi(level, gaya) || kunciAcara(topi, gaya) || kunciPenyokong(topi, gaya)) return false;
+    const { harga, baharu } = kosTopi(topi, gaya);
     if (!get().spendMoney(harga)) return false;
     const kod = kodTopi(gaya);
     set(({ player, vehicleSaveRevision }) =>

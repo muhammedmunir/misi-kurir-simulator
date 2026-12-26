@@ -11,7 +11,8 @@
       { "name": "MAKLUM", "class_name": "Maklum" },
       { "name": "PAPAN", "class_name": "PapanPendahulu" },
       { "name": "KIRAAN", "class_name": "Kiraan" },
-      { "name": "SANDARAN", "class_name": "Sandaran" }
+      { "name": "SANDARAN", "class_name": "Sandaran" },
+      { "name": "PENYOKONG", "class_name": "Penyokong" }
     ]
   },
   "migrations": [
@@ -19,7 +20,8 @@
     { "tag": "v2", "new_sqlite_classes": ["Pemain", "Senarai"] },
     { "tag": "v3", "new_sqlite_classes": ["Maklum", "PapanPendahulu"] },
     { "tag": "v4", "new_sqlite_classes": ["Kiraan"] },
-    { "tag": "v5", "new_sqlite_classes": ["Sandaran"] }
+    { "tag": "v5", "new_sqlite_classes": ["Sandaran"] },
+    { "tag": "v6", "new_sqlite_classes": ["Penyokong"] }
   ],
   // Sandaran dihantar sekali sehari; setiap jam ialah peluang mencuba semula selepas gagal.
   "triggers": { "crons": ["17 * * * *"] },
@@ -40,7 +42,8 @@
           { "name": "MAKLUM", "class_name": "Maklum" },
           { "name": "PAPAN", "class_name": "PapanPendahulu" },
           { "name": "KIRAAN", "class_name": "Kiraan" },
-          { "name": "SANDARAN", "class_name": "Sandaran" }
+          { "name": "SANDARAN", "class_name": "Sandaran" },
+          { "name": "PENYOKONG", "class_name": "Penyokong" }
         ]
       },
       "vars": { "ALLOWED_ORIGINS": "https://muhammedmunir.github.io", "DEV_ORIGINS": "1", "IP_LIMITS": "0" }

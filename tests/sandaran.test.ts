@@ -16,6 +16,7 @@ import { Kiraan } from "../server/src/kiraan";
 import { Maklum } from "../server/src/maklum";
 import { PapanPendahulu } from "../server/src/papan";
 import { Pemain } from "../server/src/pemain";
+import { Penyokong } from "../server/src/penyokong";
 import { Sandaran } from "../server/src/sandaran";
 
 const JAM = 3_600_000;
@@ -84,6 +85,7 @@ function dunia(rahsia = true) {
     PAPAN: ruang(PapanPendahulu, env),
     MAKLUM: ruang(Maklum, env),
     KIRAAN: ruang(Kiraan, env),
+    PENYOKONG: ruang(Penyokong, env),
     SANDARAN: ruang(Sandaran, env),
   });
   const satu = <T>(nama: string) => (env[nama] as { get(n: string): T }).get("semua");
@@ -94,6 +96,7 @@ function dunia(rahsia = true) {
     papan: satu<PapanPendahulu>("PAPAN"),
     maklum: satu<Maklum>("MAKLUM"),
     kiraan: satu<Kiraan>("KIRAAN"),
+    penyokong: satu<Penyokong>("PENYOKONG"),
     sandaran: satu<Sandaran>("SANDARAN"),
     cron: () => pelayan.scheduled({} as never, env as never, {} as never),
     async penggera() {
@@ -131,10 +134,11 @@ it("sandaran berkunci memulihkan pemain, papan, maklum balas dan kiraan ke Worke
   await lama.maklum.tambah(maklumBalas);
   lama.maklum.tandakan("m1", true);
   lama.kiraan.catat({ mod: "solo", telefon: true, hari: true, minggu: true, bulan: true, baharu: true });
+  lama.penyokong.tambah("SK-7F3K-2Q9M");
   await lama.penggera();
   await lama.cron();
   expect(lama.sandaran.status()).toEqual({ berjaya: MULA, ralat: null });
-  expect(JSON.stringify(diterima)).not.toMatch(/Aina|Jalan|hash-|0000-4000/);
+  expect(JSON.stringify(diterima)).not.toMatch(/Aina|Jalan|hash-|0000-4000|7F3K/);
 
   const { isi } = await bukaSandaran(peribadi, "cap", diterima);
   const baharu = dunia();
@@ -155,6 +159,7 @@ it("sandaran berkunci memulihkan pemain, papan, maklum balas dan kiraan ke Worke
   expect(baharu.papan.senaraiPemilik()).toEqual(lama.papan.senaraiPemilik());
   expect(baharu.maklum.senarai()).toEqual(lama.maklum.senarai());
   expect(baharu.kiraan.ringkas()).toMatchObject({ jumlah: 1, hariIni: 1 });
+  expect(baharu.penyokong.ringkas().kod).toEqual([{ kod: "SK-7F3K-2Q9M", masa: MULA }]);
 
   // Ulangan tidak menindih kemajuan yang lebih baharu.
   baharu.pemain(id(1)).kredit({ resit: "r2", money: 60, xp: 0 });
@@ -230,4 +235,45 @@ it("tetapan yang rosak atau tanpa HTTPS tidak dipakai", () => {
   expect(bacaTetapan(JSON.stringify(tetapan))).toEqual(tetapan);
   expect(bacaTetapan(JSON.stringify({ ...tetapan, url: "http://kawan.test" }))).toBeNull();
   expect(bacaTetapan("{")).toBeNull();
+});
+
+it("makluman SociaBuzz menyimpan kod sahaja, dan hanya laluan rahsia diterima", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: MULA });
+  const d = dunia();
+  const minta = (laluan: string, init: RequestInit = {}) =>
+    pelayan.fetch(new Request(`https://p.test${laluan}`, init) as never, d.env as never);
+  const pemilik = { Authorization: `Bearer ${encodeURIComponent(PEMILIK)}`, "CF-Connecting-IP": "10.8.8.8" };
+  const ringkas = async () => (await (await minta("/pemilik/ringkasan", { headers: pemilik })).json()).penyokong;
+  const semak = async (kod: string) =>
+    (
+      await minta("/penyokong", {
+        method: "POST",
+        headers: { Origin: "https://laman.test" },
+        body: JSON.stringify({ kod }),
+      })
+    ).json();
+  // Ringkasan memerlukan senarai bilik awam, yang tidak diuji di sini.
+  d.env.SENARAI = { idFromName: () => "x", get: () => ({ ringkas: async () => null }) };
+  const badan = JSON.stringify({ name: "Ali Penuh", email: "ali@contoh.test", amount: 10, message: "sk-7f3k-2q9m" });
+
+  const { laluan } = await ringkas();
+  expect((await minta("/sumbangan/salah", { method: "POST", body: badan })).status).toBe(404);
+  expect((await minta(laluan)).status).toBe(405);
+  expect(await semak("SK-7F3K-2Q9M")).toEqual({ penyokong: false });
+  expect((await minta(laluan, { method: "POST", body: "x".repeat(20_000) })).status).toBe(413);
+  expect((await ringkas()).terakhir).toBeNull();
+  expect((await minta(laluan, { method: "POST", body: badan })).status).toBe(200);
+  expect(await semak("SK-7F3K-2Q9M")).toEqual({ penyokong: true });
+  expect(await ringkas()).toEqual({ laluan, terakhir: MULA, kod: [{ kod: "SK-7F3K-2Q9M", masa: MULA }] });
+  expect(JSON.stringify(d.penyokong.sandar())).not.toMatch(/Ali|contoh/);
+
+  // Pemilik boleh menambah dan membuang kod sendiri; orang lain tidak.
+  const urus = async (method: string, kod: string, headers: Record<string, string> = pemilik) =>
+    (await minta(`/pemilik/penyokong/${kod}`, { method, headers })).status;
+  expect(await urus("PUT", "SK-AAAA-BBBB", {})).toBe(401);
+  expect(await urus("PUT", "bukan-kod")).toBe(404);
+  expect(await urus("PUT", "SK-AAAA-BBBB")).toBe(204);
+  expect(await semak("SK-AAAA-BBBB")).toEqual({ penyokong: true });
+  expect(await urus("DELETE", "SK-AAAA-BBBB")).toBe(204);
+  expect(await semak("SK-AAAA-BBBB")).toEqual({ penyokong: false });
 });

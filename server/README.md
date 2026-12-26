@@ -55,6 +55,13 @@ Ujian tempatan: `npm run test:online-kekal` (pelayan tiruan dengan `BILIK_KEKAL=
 - `POST /papan` memberi papan pendahulu merentas bilik (minggu ini dan sepanjang masa) daripada Durable Object `PapanPendahulu`. Hanya serahan yang dibayar oleh pelayan dikira. Papan mingguan bermula semula pada Isnin 00:00 waktu Malaysia. Pemilik boleh membuang nama melalui `/pemilik`.
 - Janji kepada pemain ditulis dalam `public/privasi.html`. Kemas kini halaman itu sebelum menukar data yang disimpan, tempohnya, atau `observability` dalam `wrangler.jsonc`.
 
+## Kod penyokong
+
+- `POST /sumbangan/<rahsia>` menerima webhook SociaBuzz. Bahagian rahsia diterbitkan daripada `KUNCI_PEMILIK` dengan HMAC (`src/bersama/penyokong.ts`), jadi menukar kunci itu menukar alamatnya; salin alamat baharu dari `/pemilik`, bahagian Penyokong.
+- Bentuk makluman tidak diandaikan. Pelayan mencari kod `SK-XXXX-XXXX` dalam badan permintaan dan menyimpan kod serta masanya sahaja dalam Durable Object `Penyokong` (migrasi `v6`). Badan itu tidak disimpan atau dicatat dalam log.
+- `POST /penyokong` dengan badan `{ kod }` memberi `{ penyokong }`. Had: 60 sejam bagi setiap IP.
+- Pemilik boleh menambah atau memadam kod di `/pemilik` apabila penyokong terlupa menampalnya.
+
 ## Sandaran harian
 
 - Objek `Pemain` tidak boleh disenaraikan, jadi setiap satu menghantar salinan rekodnya ke Durable Object `Sandaran` (migrasi `v5`) paling kerap sejam sekali. Pemain lama diambil melalui papan pendahulu.

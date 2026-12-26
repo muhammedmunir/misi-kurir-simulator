@@ -2,6 +2,7 @@ import { HEX_TOPI, HEX_VISOR, aksenTopi } from "@/components/3d/cat-topi";
 import { type JenisTopi, jenisTopi } from "@/components/3d/jenis-topi";
 import { formatRinggit } from "@/lib/utils";
 import { CORAK_TOPI, type GayaTopi, VISOR_TOPI, WARNA_TOPI, gayaTopiDari, kodTopi } from "@/online/gaya-topi";
+import { adaHadiahPenyokong } from "@/sokong/penyokong";
 import { useGameStateStore } from "@/store/gamestate";
 import { type CSSProperties, useEffect, useId, useState } from "react";
 import { cubaTopi } from "./cuba-topi";
@@ -12,6 +13,7 @@ import {
   KEDAI_TOPI,
   kosTopi,
   kunciAcara,
+  kunciPenyokong,
   kunciTopi,
   sudahMilik,
 } from "./kedai-topi";
@@ -45,6 +47,8 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
   const { harga } = kosTopi(topi, gaya);
   const kunci = kunciTopi(level, gaya);
   const acara = kunciAcara(topi, gaya);
+  const penyokong = kunciPenyokong(topi, gaya);
+  const [adaPenyokong] = useState(adaHadiahPenyokong);
   const sama = kod === kodTopi(dipakai);
   const cat = gaya.warna === "asal" ? ASAL[jenis] : HEX_TOPI[gaya.warna];
   const contoh = (b: BahagianTopi, nilai: string): CSSProperties =>
@@ -77,6 +81,7 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
             {PILIHAN[b].map((nilai) => {
               const barang = (KEDAI_TOPI[b] as Record<string, Barang>)[nilai];
               const milik = sudahMilik(topi, b, nilai);
+              if (barang.penyokong && !milik && !adaPenyokong) return null;
               return (
                 <label key={nilai} className="kedai-topi__pilih">
                   <input
@@ -100,11 +105,13 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
                           ? milik
                             ? "Dimiliki"
                             : `Acara ${barang.acara}`
-                          : barang.harga === 0
-                            ? "Percuma"
-                            : milik
-                              ? "Dimiliki"
-                              : formatRinggit(barang.harga)}
+                          : barang.penyokong && !milik
+                            ? "Untuk penyokong"
+                            : barang.harga === 0 && !barang.penyokong
+                              ? "Percuma"
+                              : milik
+                                ? "Dimiliki"
+                                : formatRinggit(barang.harga)}
                     </span>
                   </span>
                 </label>
@@ -118,7 +125,7 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
         <button
           type="button"
           className="wh-btn wh-btn--primary wh-btn--wide"
-          disabled={sama || kunci !== null || acara !== null || money < harga}
+          disabled={sama || kunci !== null || acara !== null || penyokong || money < harga}
           onClick={() => {
             if (useGameStateStore.getState().pakaiTopi(gaya))
               beritahu(harga ? "Topi baharu dibeli dan dipakai" : "Topi ditukar");
@@ -130,9 +137,11 @@ export function KedaiTopi({ money, beritahu }: { money: number; beritahu: (mesej
               ? `Perlu Lv.${kunci}`
               : acara
                 ? `Tamatkan acara ${acara} dahulu`
-                : harga
-                  ? `Beli dan pakai · ${formatRinggit(harga)}`
-                  : "Pakai"}
+                : penyokong
+                  ? "Buka Sokong di menu utama"
+                  : harga
+                    ? `Beli dan pakai · ${formatRinggit(harga)}`
+                    : "Pakai"}
         </button>
       </div>
     </div>

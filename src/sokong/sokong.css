@@ -1,0 +1,77 @@
+.sokong .helaian__isi {
+  gap: 14px;
+  align-content: start;
+}
+.sokong__hadiah {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sokong__hadiah .kedai-topi__contoh {
+  margin: 14px;
+  scale: 2;
+}
+.sokong__hadiah strong {
+  display: block;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .sokong .helaian__isi {
+    gap: 8px;
+  }
+  .sokong__hadiah .kedai-topi__contoh {
+    margin: 8px;
+    scale: 1.5;
+  }
+}
+.sokong__kod {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 2px dashed var(--color-text);
+}
+.sokong__kod strong {
+  display: block;
+  font: 700 1.5rem / 1.2 var(--font-display);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  user-select: all;
+}
+.sokong__butang,
+.sokong__lain > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sokong a.wh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.sokong a.wh-btn--primary {
+  border: 2px solid var(--dakwat);
+  background: var(--color-primary);
+  color: var(--dakwat);
+}
+.sokong a.wh-btn--primary:hover {
+  background: #ffd35c;
+}
+.sokong a.wh-btn--primary:active {
+  translate: 0 1px;
+}
+.sokong__lain input {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.sokong__mesej:empty {
+  display: none;
+}
+button.pautan {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+}

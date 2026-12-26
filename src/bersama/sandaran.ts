@@ -10,6 +10,8 @@ export type IsiSandaran = {
   skor: BarisSandaran[];
   maklum: BarisSandaran[];
   hari: BarisSandaran[];
+  /** Tiada dalam salinan sebelum 0.25.0. */
+  penyokong?: BarisSandaran[];
 };
 export type BarisSandaran = Record<string, string | number | null>;
 /** Satu baris dalam jadual sandaran. */

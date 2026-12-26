@@ -153,6 +153,12 @@
   background: repeating-linear-gradient(0deg, var(--aksen) 0 3px, var(--cat) 3px 6px);
 }
 
+.kedai-topi__contoh[data-corak="hati"] {
+  background: radial-gradient(circle at 35% 40%, var(--aksen) 0 5px, transparent 5.5px),
+    radial-gradient(circle at 65% 40%, var(--aksen) 0 5px, transparent 5.5px),
+    conic-gradient(from -45deg at 50% 100%, var(--aksen) 90deg, transparent 0) 50% 82% / 17px 12px no-repeat, var(--cat);
+}
+
 /* Harga dan butang kekal kelihatan semasa senarai ditatal. */
 .kedai-topi__bayar {
   position: sticky;

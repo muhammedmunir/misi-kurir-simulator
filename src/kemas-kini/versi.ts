@@ -7,6 +7,14 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.25.0",
+    tarikh: "2026-12-26",
+    isi: [
+      "Suka permainan ini? Skrin Sokong di menu utama memberi anda kod penyokong untuk ditampal semasa menyumbang.",
+      "Penyokong menerima corak topi Hati. Ia hiasan sahaja; permainan kekal percuma dan sama untuk semua.",
+    ],
+  },
+  {
     versi: "0.24.2",
     tarikh: "2026-12-26",
     isi: [

@@ -533,7 +533,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         const khas = packets.find((p) => p.khas)?.khas;
         if (khas) useGameStateStore.getState().tamatBab(khas);
         const acara = acaraMusim(packets.find((p) => p.acara)?.acara);
-        if (acara && handover) useGameStateStore.getState().catatAcara(handover.zoneId);
+        if (acara && handover) useGameStateStore.getState().catatAcara(handover.zoneId, acara.musim);
         const nama = acara ? `${acara.barang[0].toUpperCase()}${acara.barang.slice(1)}` : khas ? "Kiriman" : "Makanan";
         session = {
           // Barang acara yang lain masih dalam muatan: manifest ditutup di alamat terakhir.

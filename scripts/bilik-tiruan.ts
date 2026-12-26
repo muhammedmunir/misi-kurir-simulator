@@ -6,6 +6,7 @@ import { KiraanMemori, bacaDenyut } from "@/bersama/kiraan";
 import { type MaklumPemilik, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { PapanMemori, bacaMintaPapan } from "@/bersama/papan";
 import { PemainKekal, type StorPemain } from "@/bersama/pemain-kekal";
+import { PenyokongMemori, bacaKod, bacaMintaKod, laluanSumbangan, samaLaluan } from "@/bersama/penyokong";
 import { RoomHost } from "@/bersama/room-host";
 import { SenaraiAwam } from "@/bersama/senarai-awam";
 import { bukaProfil, padamkan, pulihkan, selaraskanSolo, urusAct } from "@/bersama/urus-kekal";
@@ -85,6 +86,8 @@ const papan = new PapanMemori();
 const cabaran = new CabaranMemori();
 const maklum = new Map<string, MaklumPemilik>();
 const kiraan = new KiraanMemori();
+const penyokong = new PenyokongMemori();
+const KUNCI_PEMILIK = process.env.BILIK_KUNCI_PEMILIK ?? "";
 const awam = new SenaraiAwam();
 type Room = {
   core: RoomHost;
@@ -172,6 +175,14 @@ const server = createServer(async (request, response) => {
   } else if (KEKAL && request.method === "GET" && path === "/pemilik") {
     const halaman = halamanPemilik();
     response.writeHead(200, Object.fromEntries(halaman.headers)).end(await halaman.text());
+  } else if (KEKAL && request.method === "POST" && path?.startsWith("/sumbangan/")) {
+    const sah = samaLaluan(path, await laluanSumbangan(KUNCI_PEMILIK));
+    if (sah) penyokong.maklum(await bacaBadan(request), Date.now());
+    response.writeHead(sah ? 200 : 404).end();
+  } else if (KEKAL && request.method === "POST" && path === "/penyokong") {
+    const kod = bacaMintaKod(await bacaBadan(request));
+    if (kod) json(response, 200, { penyokong: penyokong.ada(kod) });
+    else response.writeHead(400).end();
   } else if (request.method === "POST" && path === "/kiraan") {
     const denyut = bacaDenyut(await bacaBadan(request));
     if (denyut) kiraan.catat(denyut, Date.now());
@@ -187,10 +198,14 @@ const server = createServer(async (request, response) => {
         kiraan: kiraan.ringkas(Date.now()),
         papan: papan.ringkas(kini()),
         awam: awam.ringkas(kini()),
+        penyokong: { ...penyokong.ringkas(), laluan: await laluanSumbangan(KUNCI_PEMILIK) },
       });
     }
     const entri = maklum.get(id);
+    const kod = bacaKod(id);
     if (bahagian === "papan") papan.padam(id);
+    else if (bahagian === "penyokong" && kod)
+      request.method === "PUT" ? penyokong.tambah(kod, Date.now()) : penyokong.buang(kod);
     else if (tanda && entri) entri.selesai = request.method === "PUT";
     else maklum.delete(id);
     response.writeHead(204).end();

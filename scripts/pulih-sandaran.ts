@@ -60,9 +60,9 @@ async function utama() {
     let pulih = 0;
     // Kumpulan kecil supaya satu permintaan tidak melepasi had Worker percuma.
     const kumpulan: IsiSandaran[] = [];
-    for (const jenis of ["skor", "maklum", "hari", "pemain"] as const)
+    for (const jenis of ["skor", "maklum", "hari", "penyokong", "pemain"] as const)
       for (let i = 0; i < semua[jenis].length; i += 40)
-        kumpulan.push({ pemain: [], skor: [], maklum: [], hari: [], [jenis]: semua[jenis].slice(i, i + 40) });
+        kumpulan.push({ pemain: [], skor: [], maklum: [], hari: [], [jenis]: semua[jenis]?.slice(i, i + 40) });
     for (const isi of kumpulan) {
       const jawapan = await fetch(`${values.hantar.replace(/\/$/, "")}/pemilik/pulih`, {
         method: "POST",

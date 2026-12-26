@@ -71,7 +71,7 @@ tr:last-child td{border-bottom:0}.data{max-height:320px;overflow:auto}.data th{p
 
 const ISI = `
 <header class="kepala"><div><h1><span>Misi Kurir</span> Papan pemuka</h1><p id="masa" hidden></p><button type="button" id="segar" hidden>Muat semula</button><button type="button" id="keluar" hidden>Kunci halaman</button></div></header>
-<nav class="jalur" id="nav" aria-label="Bahagian" hidden><ol><li><a href="#ringkasan">Ringkasan</a></li><li><a href="#maklum-balas">Maklum balas <b id="belum" hidden></b></a></li><li><a href="#kedudukan">Kedudukan</a></li></ol></nav>
+<nav class="jalur" id="nav" aria-label="Bahagian" hidden><ol><li><a href="#ringkasan">Ringkasan</a></li><li><a href="#maklum-balas">Maklum balas <b id="belum" hidden></b></a></li><li><a href="#kedudukan">Kedudukan</a></li><li><a href="#penyokong">Penyokong</a></li></ol></nav>
 <main><output id="mesej"></output>
 <form id="masuk" class="masuk"><h2>Masuk sebagai pemilik</h2><p class="nota">Halaman ini untuk anda sahaja. Kunci diingat sehingga tab ini ditutup.</p><label for="kunci">Kunci pemilik</label><input id="kunci" type="password" autocomplete="current-password" required><button class="utama">Buka papan pemuka</button></form>
 <section id="ringkasan" aria-label="Ringkasan" hidden>
@@ -91,6 +91,13 @@ const ISI = `
 <div class="slip"><header><h2>Papan pendahulu</h2><p class="nota">Buang nama yang melanggar Terma Penggunaan. Pemain itu muncul semula selepas penghantaran seterusnya.</p></header>
 <div class="alat"><label class="cari">Cari nama<input id="carinama" type="search"></label><label>Susun ikut<select id="susun"><option value="wang">Sepanjang masa</option><option value="wangMinggu">Minggu ini</option></select></label></div>
 <div class="gulung"><table id="jadualpapan"><thead><tr><th>Tempat</th><th class="kiri">Nama</th><th class="smua">Wang</th><th class="lebar">Penghantaran</th><th class="mgg">Wang minggu ini</th><th class="lebar">Penghantaran minggu ini</th><th>Tindakan</th></tr></thead><tbody id="papan"></tbody></table></div><p class="kosong" id="tiadapapan"></p></div>
+</section>
+<section id="penyokong" aria-label="Penyokong" hidden>
+<div class="slip"><header><h2>Sambungan SociaBuzz</h2><p class="nota">Di SociaBuzz, buka TRIBE, Edit &amp; Settings, Integrations, Webhook, kemudian tampal alamat ini. Jangan kongsi alamat ini dengan sesiapa.</p></header>
+<div class="alat"><label class="cari">Alamat webhook<input id="webhook" type="text" readonly></label><button type="button" id="salinwebhook" class="utama">Salin alamat</button></div><p class="nota" id="webhookapa"></p></div>
+<div class="slip"><header><h2>Kod penyokong</h2><p class="nota">Kod dalam mesej sumbangan ditambah sendiri. Jika penyokong terlupa menampalnya, masukkan kodnya di sini.</p></header>
+<form class="alat" id="tambahkod"><label class="cari">Kod penyokong<input id="kod" type="text" autocomplete="off" required></label><button class="utama">Tambah kod</button></form>
+<div class="gulung"><table id="jadualkod"><thead><tr><th class="kiri">Kod</th><th>Diterima</th><th>Tindakan</th></tr></thead><tbody id="bariskod"></tbody></table></div><p class="kosong" id="tiadakod"></p></div>
 </section></main>`;
 
 /** Halaman peribadi pemilik. Ia tidak mengandungi data; data hanya dihantar selepas kunci disahkan. */

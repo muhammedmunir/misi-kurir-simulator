@@ -22,6 +22,7 @@ const NOMBOR: Record<GayaTopi["corak"], number> = {
   bulan: 7,
   ketupat: 8,
   gemilang: 9,
+  hati: 10,
 };
 const GELAP = "#1b1d21";
 const CERAH = "#f3efe4";
@@ -44,6 +45,7 @@ export function aksenTopi(cat: string, corak: GayaTopi["corak"]): string {
   if (corak === "bulan") return cerah ? "#14574a" : "#f0c84a";
   if (corak === "ketupat") return cerah ? "#4f7d2a" : "#c4cc66";
   if (corak === "gemilang") return cerah ? "#b0121f" : "#f4f1e8";
+  if (corak === "hati") return cerah ? "#c3182c" : "#ffc9cf";
   return cerah ? GELAP : CERAH;
 }
 
@@ -125,6 +127,16 @@ const GLSL = `
       return mix(asas, aksenTopi, m);
     }
     vec3 w = asas;
+    if (corakTopi > 9.5) {
+      // Hati berselang-seli: segi empat serong dengan bulatan pada dua sisi atasnya.
+      vec2 c = vec2(az * 11.0 / 6.2831853, el * 2.7 + 0.25);
+      c.x += 0.5 * mod(floor(c.y), 2.0);
+      vec2 q = fract(c) - vec2(0.5, 0.46);
+      q.x = abs(q.x);
+      float s = 0.17, aw = aa * 2.7 / max(cos(el), 0.35);
+      float h = min(max(abs(q.x + q.y), abs(q.y - q.x)) * 0.7071 - s, length(q - vec2(s * 0.7071)) - s);
+      return mix(asas, aksenTopi, (1.0 - smoothstep(-aw, aw, h)) * (1.0 - smoothstep(1.0, 1.1, el)));
+    }
     if (corakTopi > 8.5) {
       // Jalur mendatar di keliling, dan bintang empat belas bucu di ubun-ubun.
       float j = smoothstep(-1.0, 1.0, sin(el * 26.0) / max(aa * 26.0, 0.001)) * (1.0 - smoothstep(0.72 - aa, 0.72 + aa, el));

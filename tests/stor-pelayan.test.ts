@@ -373,6 +373,7 @@ describe("laluan Worker", () => {
       PAPAN: objek({ ringkas: async () => "papan" }),
       SENARAI: objek({ ringkas: async () => "awam" }),
       SANDARAN: objek({ status: async () => "sandaran" }),
+      PENYOKONG: objek({ ringkas: async () => ({ terakhir: null, kod: [] }) }),
     };
     const hantar = async (body: string) =>
       (await minta("/kiraan", env, { method: "POST", headers: { Origin: "https://laman.test" }, body })).status;
@@ -390,6 +391,7 @@ describe("laluan Worker", () => {
       papan: "papan",
       awam: "awam",
       sandaran: "sandaran",
+      penyokong: { terakhir: null, kod: [], laluan: expect.stringMatching(/^\/sumbangan\/[0-9a-f]{40}$/) },
     });
   });
 
