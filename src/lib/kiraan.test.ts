@@ -49,7 +49,8 @@ describe("denyut dari peranti", () => {
       [false, false],
     ]);
     expect(Object.keys(badan[0]).sort()).toEqual(["baharu", "bulan", "hari", "minggu", "mod", "telefon"]);
-  });
+    // Modul dimuat semula dalam ujian ini; pada komputer yang sibuk itu sahaja melebihi 5 saat.
+  }, 20_000);
 
   it("tidak menghantar apa-apa tanpa pelayan", async () => {
     vi.stubEnv("VITE_ONLINE_URL", "");

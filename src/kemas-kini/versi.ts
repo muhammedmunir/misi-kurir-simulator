@@ -7,6 +7,14 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.24.2",
+    tarikh: "2026-12-26",
+    isi: [
+      "Butang Kembali telefon tidak lagi menutup permainan serta-merta: ia menutup panel dahulu, kemudian memberi amaran.",
+      "Balas mesej sekejap? Permainan solo yang ditutup telefon di latar kini disambung terus di bandar.",
+    ],
+  },
+  {
     versi: "0.24.1",
     tarikh: "2026-12-26",
     isi: [

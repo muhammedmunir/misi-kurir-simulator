@@ -2,6 +2,17 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.24.2] — 2026-12-26
+
+### Ditambah
+
+- Permainan solo yang dimatikan telefon di latar (contohnya semasa membalas mesej) disambung terus ke bandar, tanpa melalui menu.
+
+### Diubah
+
+- Butang Kembali telefon menutup panel yang terbuka dahulu. Semasa bermain ia memberi amaran, dan hanya tekanan kedua keluar.
+- Selepas pemasangan, Tetapan menerangkan bahawa ikon mengambil sedikit masa untuk muncul.
+
 ## [0.24.1] — 2026-12-26
 
 ### Diubah
