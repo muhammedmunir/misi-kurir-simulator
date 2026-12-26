@@ -203,6 +203,7 @@ const server = createServer(async (request, response) => {
     }
     const entri = maklum.get(id);
     const kod = bacaKod(id);
+    if (bahagian === "penyokong" && !kod) return response.writeHead(404).end();
     if (bahagian === "papan") papan.padam(id);
     else if (bahagian === "penyokong" && kod)
       request.method === "PUT" ? penyokong.tambah(kod, Date.now()) : penyokong.buang(kod);
