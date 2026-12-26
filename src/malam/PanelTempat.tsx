@@ -1,10 +1,10 @@
 import { PanelAcara } from "@/acara/PanelAcara";
 import { BengkelPanel } from "@/bengkel/BengkelPanel";
 import { PanelDin, PanelPenjual } from "@/career/PanelWatak";
-import { CIRI, kunciCiri } from "@/career/ciri";
+import { CIRI } from "@/career/ciri";
 import { kirimanDari } from "@/cerita/cerita";
 import { MASA_MAKANAN_MS } from "@/delivery/express";
-import { kenderaanPesanan, pesananDi, waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
+import { kenderaanPesanan, waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
 import { pendingCargo, zoneById } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
@@ -17,6 +17,7 @@ import { START_MINUTES } from "@/world/daytime";
 import { namaPenerima } from "@/world/premises";
 import { menerima, syif } from "@/world/waktu-kerja";
 import { Rangka } from "./Rangka";
+import { kunciMakanan, pesananGerai } from "./pesanan";
 import { useTamat } from "./tamat";
 import { type Tempat, useTempat } from "./tempat";
 
@@ -97,9 +98,7 @@ function Rumah() {
 const useBolehPesanan = () =>
   useGameStateStore(
     (s) =>
-      !kunciCiri(s.player, "makanan") &&
-      waktuPesanan(s.worldMinutes) &&
-      kenderaanPesanan(modelOf(s.activeVehicleId)?.kind),
+      !kunciMakanan(s.player) && waktuPesanan(s.worldMinutes) && kenderaanPesanan(modelOf(s.activeVehicleId)?.kind),
   );
 
 function PesananMakanan({ tempat }: { tempat: Tempat }) {
@@ -108,8 +107,8 @@ function PesananMakanan({ tempat }: { tempat: Tempat }) {
   const nombor = useGameStateStore((s) => s.player?.totalDeliveries ?? 0);
   const lapang = useDeliveryStore((s) => s.session.phase === "idle");
   const diterima = useTempat((s) => (s.pesanan?.gerai === tempat ? s.pesanan.pesanan : null));
-  const pesanan = diterima ?? pesananDi(tempat.position, nombor);
-  const kunci = useGameStateStore((s) => kunciCiri(s.player, "makanan"));
+  const pesanan = diterima ?? pesananGerai(tempat, nombor);
+  const kunci = useGameStateStore((s) => kunciMakanan(s.player));
   const halangan = kunci
     ? `Kerja ini dibuka pada Lv.${CIRI.makanan.level}.`
     : !buka

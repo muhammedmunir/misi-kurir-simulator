@@ -1,5 +1,6 @@
 import type { KemajuanAcara } from "@/acara/acara";
 import type { Cerita } from "@/cerita/cerita";
+import type { KemajuanMinggu } from "@/minggu/minggu";
 import { MINUTES_PER_DAY } from "@/world/daytime";
 import type { Hadir } from "./hadir";
 import type { Langganan } from "./langganan";
@@ -43,6 +44,8 @@ export interface Career {
   pasukan?: Pasukan;
   /** Acara bermusim yang sedang atau baru dimainkan. */
   acara?: KemajuanAcara;
+  /** Acara hujung minggu yang sedang atau baru dimainkan. */
+  minggu?: KemajuanMinggu;
   /** Acara yang pernah ditamatkan, contohnya `krismas-2026`. */
   kenangan?: string[];
 }

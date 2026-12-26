@@ -87,12 +87,15 @@ const MUSIM_LAIN = [
   { musim: "ramadan", tajuk: "Bubur Lambuk", label: "AMBIL BUBUR", butang: "Ambil bubur (3)" },
   { musim: "raya", tajuk: "Kuih Raya", label: "AMBIL KUIH", butang: "Ambil kuih (3)" },
   { musim: "merdeka", tajuk: "Kibar Bendera", label: "AMBIL BENDERA", butang: "Ambil bendera (3)" },
+  { musim: "cina", tajuk: "Limau Mandarin", label: "AMBIL LIMAU", butang: "Ambil limau (3)" },
+  { musim: "gawai", tajuk: "Beras Baharu", label: "AMBIL BERAS", butang: "Ambil beras (3)" },
+  { musim: "deepavali", tajuk: "Muruku Deepavali", label: "AMBIL MURUKU", butang: "Ambil muruku (3)" },
 ];
 for (const { musim, tajuk, label, butang } of MUSIM_LAIN)
   test(`acara ${musim}: barangnya diambil di Dataran tanpa ralat shader`, async ({ page, isMobile }) => {
     test.setTimeout(150_000);
     const ralat: string[] = [];
-    page.on("pageerror", (e) => ralat.push(e.message));
+    page.on("pageerror", (e) => ralat.push(e.stack ?? e.message));
     page.on("console", (m) => m.type() === "error" && /shader|webgl|program/i.test(m.text()) && ralat.push(m.text()));
     const { tindakan } = await mula(page, isMobile, musim);
     await page.evaluate(() => window.__mks?.goToTempat("acara"));

@@ -141,8 +141,8 @@ function sabit() {
   };
 }
 
-/** Kalungan daun pain dengan bebola, reben merah dan lampu kecil yang melilit tiang. */
-function kalungan() {
+/** Kumpul bahagian berwarna menjadi satu geometri. Warna yang salurannya penuh (`ff`) menyala seperti lampu. */
+function himpun() {
   const bahagian: THREE.BufferGeometry[] = [];
   const cat = (g: THREE.BufferGeometry, warna: string) => {
     const h = g.index ? g.toNonIndexed() : g;
@@ -154,6 +154,25 @@ function kalungan() {
     h.deleteAttribute("uv");
     bahagian.push(h);
   };
+  const siap = () => {
+    const g = mergeGeometries(bahagian);
+    for (const x of bahagian) x.dispose();
+    const bahan = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
+    bahan.onBeforeCompile = (s) => {
+      s.fragmentShader = s.fragmentShader.replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+      totalEmissiveRadiance += vColor.rgb * step(0.98, max(vColor.r, max(vColor.g, vColor.b))) * 1.3;`,
+      );
+    };
+    return { g, bahan };
+  };
+  return { cat, siap };
+}
+
+/** Kalungan daun pain dengan bebola, reben merah dan lampu kecil yang melilit tiang. */
+function kalungan() {
+  const { cat, siap } = himpun();
   const [cx, cy, r] = [0.78, 3.55, 0.46];
   // Ranting pendek yang bertindih memberi tepi berbulu, bukan gelang licin.
   for (let i = 0; i < 84; i++) {
@@ -190,17 +209,115 @@ function kalungan() {
       lampu[i % 4],
     );
   }
-  const g = mergeGeometries(bahagian);
-  for (const x of bahagian) x.dispose();
-  const bahan = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
-  bahan.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
-      "#include <emissivemap_fragment>",
-      `#include <emissivemap_fragment>
-      totalEmissiveRadiance += vColor.rgb * step(0.98, max(vColor.r, max(vColor.g, vColor.b))) * 1.3;`,
+  return siap();
+}
+
+type Cat = ReturnType<typeof himpun>["cat"];
+/** Dahan mendatar yang memegang hiasan pada tiang, sejauh `x` dan setinggi `y`. */
+const dahan = (cat: Cat, x: number, y: number) =>
+  cat(new THREE.BoxGeometry(x, 0.05, 0.05).translate(x / 2, y, 0), "#3a3f42");
+
+/** Dua tanglung merah bertulang emas dengan jambul. */
+function tanglung() {
+  const { cat, siap } = himpun();
+  dahan(cat, 0.86, 4.28);
+  for (const [y, r] of [
+    [3.72, 0.34],
+    [2.94, 0.25],
+  ]) {
+    const x = 0.72;
+    cat(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 4).translate(x, y + r + 0.12, 0), "#c99a35");
+    cat(new THREE.SphereGeometry(r, 14, 9).scale(1, 0.82, 1).translate(x, y, 0), "#ff2f1f");
+    for (let k = 0; k < 7; k++)
+      cat(
+        new THREE.TorusGeometry(r * 1.005, 0.008, 3, 18, Math.PI)
+          .rotateZ(-Math.PI / 2)
+          .scale(1, 0.82, 1)
+          .rotateY((k / 7) * Math.PI * 2)
+          .translate(x, y, 0),
+        "#d9a63c",
+      );
+    for (const s of [-1, 1])
+      cat(new THREE.CylinderGeometry(r * 0.46, r * 0.46, 0.07, 12).translate(x, y + s * r * 0.82, 0), "#d9a63c");
+    cat(new THREE.CylinderGeometry(0.018, 0.045, 0.34, 6).translate(x, y - r * 0.82 - 0.2, 0), "#d9a63c");
+  }
+  return siap();
+}
+
+/** Ikatan padi masak dengan reben manik. */
+function padi() {
+  const { cat, siap } = himpun();
+  dahan(cat, 0.8, 4.2);
+  const [x, y] = [0.66, 3.62];
+  cat(new THREE.CylinderGeometry(0.012, 0.012, 0.56, 4).translate(x, 3.92, 0), "#7a5230");
+  for (let k = 0; k < 34; k++) {
+    const a = k * 2.4;
+    const luar = 0.1 + ((k * 7) % 11) * 0.026;
+    const [cx, cz] = [Math.cos(a) * luar, Math.sin(a) * luar];
+    const panjang = 0.72 + ((k * 5) % 7) * 0.03;
+    // Batang diikat di atas dan terbuka ke bawah; tangkai padinya melentur keluar di hujung.
+    const condong = Math.atan2(luar, panjang);
+    const letak = (g: THREE.BufferGeometry) =>
+      g
+        .rotateZ(condong)
+        .rotateY(-a)
+        .translate(x + cx * 0.08, y, cz * 0.08);
+    cat(
+      letak(new THREE.CylinderGeometry(0.009, 0.011, panjang, 4).translate(0, -panjang / 2, 0)),
+      k % 2 ? "#b79a4a" : "#c9ab56",
     );
-  };
-  return { g, bahan };
+    cat(
+      letak(new THREE.ConeGeometry(0.042, 0.32, 5).rotateX(Math.PI).translate(0, -panjang - 0.08, 0)),
+      ["#dcae3e", "#e8c25a", "#cf9c30"][k % 3],
+    );
+  }
+  cat(new THREE.ConeGeometry(0.13, 0.24, 9).translate(x, y + 0.1, 0), "#b79a4a");
+  for (const [dy, warna] of [
+    [-0.06, "#b3202a"],
+    [-0.11, "#f2ede0"],
+    [-0.16, "#17191c"],
+    [-0.21, "#e0a02a"],
+  ] as const)
+    cat(new THREE.TorusGeometry(0.085, 0.032, 5, 14).rotateX(Math.PI / 2).translate(x, y + dy, 0), warna);
+  return siap();
+}
+
+/** Pelita gangsa gantung dengan kalungan bunga dan daun mempelam. */
+function pelitaGantung() {
+  const { cat, siap } = himpun();
+  dahan(cat, 1.28, 4.25);
+  const x = 0.7;
+  cat(new THREE.CylinderGeometry(0.014, 0.014, 0.72, 5).translate(x, 3.88, 0), "#c9952f");
+  const badan = [
+    [0.02, -0.16],
+    [0.09, -0.1],
+    [0.05, -0.04],
+    [0.22, 0.02],
+    [0.29, 0.1],
+    [0.27, 0.12],
+    [0.1, 0.07],
+    [0.05, 0.2],
+    [0.09, 0.28],
+    [0.02, 0.36],
+  ].map(([a, b]) => new THREE.Vector2(a, b));
+  cat(new THREE.LatheGeometry(badan, 16).translate(x, 3.18, 0), "#d3a03a");
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    cat(
+      new THREE.SphereGeometry(0.05, 6, 5).scale(1, 1.9, 1).translate(x + Math.cos(a) * 0.23, 3.37, Math.sin(a) * 0.23),
+      "#ffb84a",
+    );
+  }
+  // Kalungan dari tiang ke hujung dahan.
+  for (let k = 0; k <= 15; k++) {
+    const t = k / 15;
+    const [px, py] = [0.1 + t * 1.14, 4.2 - Math.sin(Math.PI * t) * 0.44];
+    for (const z of [-0.13, 0.13])
+      cat(new THREE.IcosahedronGeometry(0.06, 0).translate(px, py, z), k % 2 ? "#f0a41e" : "#e0591a");
+    if (k % 3 === 1)
+      cat(new THREE.SphereGeometry(0.1, 6, 4).scale(0.4, 1.4, 0.15).translate(px, py - 0.18, 0.13), "#2f7a3a");
+  }
+  return siap();
 }
 
 const BENTUK: Partial<Record<Musim, () => { g: THREE.BufferGeometry; bahan: THREE.MeshStandardMaterial }>> = {
@@ -208,6 +325,9 @@ const BENTUK: Partial<Record<Musim, () => { g: THREE.BufferGeometry; bahan: THRE
   raya: ketupat,
   ramadan: sabit,
   krismas: kalungan,
+  cina: tanglung,
+  gawai: padi,
+  deepavali: pelitaGantung,
 };
 
 export function HiasanMusim() {

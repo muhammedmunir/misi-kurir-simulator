@@ -193,6 +193,99 @@ export const ACARA: Readonly<Partial<Record<Musim, Acara>>> = {
       "zone-delivery-9": "Seluruh flat dah pasang. Rumah saya yang terakhir!",
     },
   },
+  cina: {
+    musim: "cina",
+    tajuk: "Limau Mandarin",
+    tempat: "Gerbang Tanglung",
+    label: "AMBIL LIMAU",
+    barang: "kotak limau",
+    ajakan:
+      "Sembilan kotak limau mandarin menunggu di Dataran. Setiap kotak yang sampai menyalakan satu tanglung di gerbang.",
+    kira: "tanglung menyala",
+    butang: "Ambil limau",
+    upah: 10,
+    tutup: {
+      ayat: "Semua limau sudah sampai. Tinggal tanglung emas di tengah gerbang.",
+      butang: "Nyalakan tanglung emas",
+      lihat: "LIHAT GERBANG",
+      siap: "Gerbang tanglung menyala sepenuhnya. Selamat Tahun Baru Cina, kurier!",
+    },
+    hadiah: { wang: 100, topi: "corak:plum", nama: "corak topi Bunga plum" },
+    pandang: 3.3,
+    terima: {
+      "zone-delivery-1": "Limau! Mak cik beri sebiji untuk setiap pelanggan hari ini.",
+      "zone-delivery-2": "Cantik warnanya. Saya susun di kaunter supaya nampak dari luar.",
+      "zone-delivery-3": "Untuk rakan-rakan kilang yang balik kampung esok. Terima kasih!",
+      "zone-delivery-4": "Kawan sekolah saya ajak datang rumah terbuka. Ini nak bawa ke sana!",
+      "zone-delivery-5": "Vitamin C untuk seluruh klinik. Selamat Tahun Baru Cina!",
+      "zone-delivery-6": "Gong Xi Fa Cai! Duduk dulu, malam ini saya sekeluarga makan besar.",
+      "zone-delivery-7": "Selamat Tahun Baru Cina, boss! Saya letak atas meja depan.",
+      "zone-delivery-8": "Jiran pak cik di pasar memang tunggu limau ini. Terima kasih, nak.",
+      "zone-delivery-9": "Satu flat dah pasang tanglung. Koridor pun jadi terang!",
+    },
+  },
+  gawai: {
+    musim: "gawai",
+    tajuk: "Beras Baharu",
+    tempat: "Pondok Tuaian",
+    label: "AMBIL BERAS",
+    barang: "guni beras",
+    ajakan:
+      "Padi sudah dituai. Hantar sembilan guni beras baharu dari Dataran. Setiap guni yang sampai menyalakan satu pelita pondok.",
+    kira: "pelita menyala",
+    butang: "Ambil beras",
+    upah: 10,
+    tutup: {
+      ayat: "Semua beras sudah sampai. Tinggal gong di tengah pondok.",
+      butang: "Palu gong",
+      lihat: "LIHAT PONDOK",
+      siap: "Gong sudah berbunyi dan pondok terang sepenuhnya. Selamat Kaamatan dan Gawai, kurier!",
+    },
+    hadiah: { wang: 100, topi: "corak:manik", nama: "corak topi Anyaman manik" },
+    pandang: 3.2,
+    terima: {
+      "zone-delivery-1": "Beras baharu memang wangi. Mak cik masak malam ini juga.",
+      "zone-delivery-2": "Saya nak buat menu nasi istimewa untuk seminggu ini.",
+      "zone-delivery-3": "Pekerja kami ramai dari Sarawak. Mereka mesti gembira.",
+      "zone-delivery-4": "Cikgu cerita tentang Kaamatan semalam. Sekarang saya dapat rasa berasnya!",
+      "zone-delivery-5": "Jururawat kami dari Sabah. Dia tunggu ini sejak pagi.",
+      "zone-delivery-6": "Nasi panas dengan telur goreng. Ringkas, tapi beras begini yang buat sedap.",
+      "zone-delivery-7": "Terima kasih, boss! Petang ini kami masak di bengkel.",
+      "zone-delivery-8": "Pak cik dulu pun menanam padi. Tahu penatnya. Terima kasih, nak.",
+      "zone-delivery-9": "Jiran saya orang Iban. Kami masak sama-sama malam ini.",
+    },
+  },
+  deepavali: {
+    musim: "deepavali",
+    tajuk: "Muruku Deepavali",
+    tempat: "Pelita Deepavali",
+    label: "AMBIL MURUKU",
+    barang: "tin muruku",
+    ajakan:
+      "Sembilan tin muruku menunggu di Dataran. Setiap tin yang sampai menyalakan sumbu pelita gangsa di tengah kolam.",
+    kira: "sumbu menyala",
+    butang: "Ambil muruku",
+    upah: 10,
+    tutup: {
+      ayat: "Semua muruku sudah sampai. Tinggal api di puncak pelita.",
+      butang: "Nyalakan api puncak",
+      lihat: "LIHAT PELITA",
+      siap: "Pelita Deepavali menyala sepenuhnya. Selamat Hari Deepavali, kurier!",
+    },
+    hadiah: { wang: 100, topi: "corak:kolam", nama: "corak topi Corak kolam" },
+    pandang: 3.0,
+    terima: {
+      "zone-delivery-1": "Muruku ini kalau dibuka, tak sempat sampai petang. Terima kasih, nak.",
+      "zone-delivery-2": "Rangup! Sesuai sangat dengan teh tarik di kafe.",
+      "zone-delivery-3": "Kami buka masa rehat. Selamat Hari Deepavali untuk semua!",
+      "zone-delivery-4": "Saya tolong kawan buat kolam semalam. Tangan masih ada warna!",
+      "zone-delivery-5": "Doktor kami cuti esok untuk Deepavali. Saya simpan satu bekas untuk dia.",
+      "zone-delivery-6": "Pelanggan tetap saya selalu bawa muruku. Tahun ini saya pula yang belanja.",
+      "zone-delivery-7": "Selamat Hari Deepavali, boss! Emak saya kata muruku ini mesti cukup rangup.",
+      "zone-delivery-8": "Dulu pak cik beratur beli muruku di pekan. Sekarang sampai ke pintu.",
+      "zone-delivery-9": "Dari tingkap saya nampak pelita itu. Cantik sungguh malam ini.",
+    },
+  },
 };
 
 export const acaraMusim = (musim: Musim | null | undefined): Acara | null => (musim && ACARA[musim]) || null;
@@ -252,7 +345,7 @@ export function labelAcara(acara: Acara, k: KemajuanAcara): string {
   return k.siap.length < JUMLAH_ACARA ? acara.label : acara.tutup.butang.toUpperCase();
 }
 
-const ID_SAH = /^(ramadan|raya|merdeka|tengkujuh|krismas)-20\d\d$/;
+const ID_SAH = new RegExp(`^(${Object.keys(NAMA_MUSIM).join("|")})-20\\d\\d$`);
 export function sahAcara(v: unknown): KemajuanAcara | undefined {
   if (typeof v !== "object" || v === null) return undefined;
   const { id, siap, tamat } = v as Record<string, unknown>;

@@ -3,6 +3,7 @@ import { waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { hujanAir, isRaining } from "./daytime";
 import {
+  NAMA_MUSIM,
   gambarUtama,
   jadualMusim,
   mulaMusim,
@@ -20,11 +21,20 @@ afterEach(() => mulaMusim("?musim=tiada", false));
 
 describe("musim", () => {
   it("mengikut tarikh sebenar di Malaysia", () => {
-    expect(pada("2027-02-07")).toBeNull();
+    expect(pada("2027-02-07")).toBe("cina");
     expect(pada("2027-02-08")).toBe("ramadan");
     expect(pada("2027-03-09")).toBe("ramadan");
     expect(pada("2027-03-10")).toBe("raya");
     expect(pada("2027-04-20")).toBeNull();
+    expect(pada("2028-01-26")).toBe("cina");
+    expect(pada("2028-01-28")).toBe("ramadan");
+    expect(pada("2027-05-19")).toBeNull();
+    expect(pada("2027-05-31")).toBe("gawai");
+    expect(pada("2027-06-06")).toBeNull();
+    expect(pada("2027-10-17")).toBeNull();
+    expect(pada("2027-10-18")).toBe("deepavali");
+    expect(pada("2027-10-28")).toBe("deepavali");
+    expect(pada("2027-11-01")).toBeNull();
     expect(pada("2028-02-26")).toBe("ramadan");
     expect(pada("2028-02-27")).toBe("raya");
     expect(pada("2027-08-31")).toBe("merdeka");
@@ -33,21 +43,31 @@ describe("musim", () => {
     expect(pada("2026-12-25")).toBe("krismas");
     expect(pada("2027-01-01")).toBe("krismas");
     expect(pada("2027-01-02")).toBe("tengkujuh");
-    expect(pada("2027-01-31")).toBe("tengkujuh");
+    expect(pada("2027-01-28")).toBe("tengkujuh");
+    expect(pada("2027-01-29")).toBe("cina");
   });
 
   it("memberitahu pemain tarikh setiap musim", () => {
     const krismas = new Date("2026-12-25T09:00:00");
     expect(jadualMusim(krismas).map((j) => [j.musim, tarikhMusim(j.mula), tarikhMusim(j.tamat)])).toEqual([
       ["krismas", "25 Disember", "1 Januari"],
-      ["tengkujuh", "2 Januari", "31 Januari"],
+      ["tengkujuh", "2 Januari", "28 Januari"],
+      ["cina", "29 Januari", "7 Februari"],
       ["ramadan", "8 Februari", "9 Mac"],
       ["raya", "10 Mac", "7 April"],
+      ["gawai", "20 Mei", "5 Jun"],
       ["merdeka", "16 Ogos", "16 September"],
+      ["deepavali", "18 Oktober", "31 Oktober"],
     ]);
     expect(notisMusim("krismas", krismas)).toMatch(/RM2\. Hingga 1 Januari\.$/);
     expect(notisMusim("krismas", new Date("2027-05-01T09:00:00"))).not.toContain("Hingga");
-    for (let bulan = 0; bulan < 36; bulan++) expect(jadualMusim(new Date(2026, bulan, 14))).toHaveLength(5);
+    for (let bulan = 0; bulan < 36; bulan++) {
+      const ada = new Set(jadualMusim(new Date(2026, bulan, 14)).map((j) => j.musim));
+      // Pada 2029 seluruh musim Tahun Baru Cina jatuh dalam Ramadan dan Syawal.
+      if (bulan < 25) ada.delete("cina") || expect.fail(`tiada Tahun Baru Cina dari bulan ${bulan}`);
+      ada.delete("cina");
+      expect(ada.size).toBe(7);
+    }
   });
 
   it("notis dan jadual berkongsi satu kalendar, kerana membinanya perlahan pada telefon", () => {
@@ -88,7 +108,7 @@ describe("musim", () => {
   });
 
   it("setiap musim mempunyai gambar pembuka dan hiasannya", () => {
-    for (const m of ["ramadan", "raya", "merdeka", "tengkujuh", "krismas"]) {
+    for (const m of Object.keys(NAMA_MUSIM)) {
       mulaMusim(`?musim=${m}`, false);
       for (const akhir of ["", "-1280", "-tegak"] as const)
         expect(existsSync(`public/${gambarUtama(akhir)}`)).toBe(true);

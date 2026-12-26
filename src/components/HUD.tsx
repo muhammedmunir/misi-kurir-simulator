@@ -6,7 +6,7 @@ import { ButangLumba, KadLumba, KiraanLumba, PanelLumba } from "@/cabaran/LumbaR
 import { batalLumba, useLumba } from "@/cabaran/lumba";
 import { GarisSasaran } from "@/career/GarisSasaran";
 import { Promotion } from "@/career/Promotion";
-import { dibukaAntara, kunciCiri } from "@/career/ciri";
+import { dibukaAntara } from "@/career/ciri";
 import { reputationStars } from "@/career/reputation";
 import { hadiahLevel } from "@/career/tahap";
 import { ButangMesej, PanelMesej, useMesej } from "@/cerita/Mesej";
@@ -26,8 +26,10 @@ import { returnToOnlineLobby, useOnlineWorld } from "@/lib/online-world";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
 import { ButangPesanan, NotisPesanan, PanelPesanan, usePesanan } from "@/malam/AppPesanan";
+import { kunciMakanan } from "@/malam/pesanan";
 import { useTamat } from "@/malam/tamat";
 import { useTempat } from "@/malam/tempat";
+import { NotisMinggu, SelarasGotong } from "@/minggu/PanelMinggu";
 import { ButangRadio, PanelRadio } from "@/radio/PanelRadio";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
@@ -126,7 +128,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const kini = useGameStateStore((s) => syif(s.worldMinutes));
   const waktu = MINIT_SYIF[kini];
   const rehat = kini === "malam" && !kenderaanMalam(kind);
-  const hantarMakanan = useGameStateStore((s) => !kunciCiri(s.player, "makanan")) && kenderaanPesanan(kind);
+  const hantarMakanan = useGameStateStore((s) => !kunciMakanan(s.player)) && kenderaanPesanan(kind);
   const pulang = perluPulang(session, waktu);
   const nextPacket = nextPending(session, waktu);
   const targetZone = nextTargetZone(session, waktu);
@@ -490,6 +492,7 @@ function SoloHUD() {
         {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
         <NotisSyif />
         {!berlumba && <NotisMusim halang={lain || ringkasan} />}
+        {!berlumba && <NotisMinggu halang={lain || ringkasan} />}
         {!berlumba && <NotisBandar />}
         <NotisIsyarat />
         <NotisPanggilan />
@@ -532,6 +535,7 @@ function SoloHUD() {
 
       <HandoverPanel />
       <ManifestSummaryPanel />
+      <SelarasGotong />
       <KiraanLumba />
       {lumbaBuka && <PanelLumba />}
       {mesejBuka && <PanelMesej />}

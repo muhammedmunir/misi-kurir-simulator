@@ -42,6 +42,9 @@ export const KEDAI_TOPI: {
     ketupat: { nama: "Anyaman ketupat", harga: 0, acara: "Hari Raya" },
     gemilang: { nama: "Jalur Merdeka", harga: 0, acara: "Merdeka" },
     hati: { nama: "Hati", harga: 0, penyokong: true },
+    plum: { nama: "Bunga plum", harga: 0, acara: "Tahun Baru Cina" },
+    manik: { nama: "Anyaman manik", harga: 0, acara: "Kaamatan dan Gawai" },
+    kolam: { nama: "Corak kolam", harga: 0, acara: "Deepavali" },
   },
   visor: {
     asal: { nama: "Gelap", harga: 0 },

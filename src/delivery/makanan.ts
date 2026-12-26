@@ -6,6 +6,7 @@
  */
 import { advance, createPacket } from "@/delivery/packet";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
+import { pasarBuka } from "@/minggu/minggu";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 import { dispatch, loadOntoVehicle } from "@/warehouse/warehouse-logic";
@@ -13,10 +14,11 @@ import { musimKini } from "@/world/musim";
 import { namaPenerima, premiseOf } from "@/world/premises";
 import type { CargoLimits } from "./manifest";
 
-/** Gerai menerima pesanan dari 7 malam hingga 1 pagi; pada bulan Ramadan, dari 4 petang. */
-const bukaPesanan = () => (musimKini() === "ramadan" ? 16 : 19) * 60;
+/** Gerai menerima pesanan dari 7 malam hingga 1 pagi; pada bulan Ramadan dari 4 petang, dan semasa Pasar Malam dari 5. */
+const jamBuka = () => (musimKini() === "ramadan" ? 16 : pasarBuka() ? 17 : 19);
+const bukaPesanan = () => jamBuka() * 60;
 const TUTUP_PESANAN = 60;
-export const waktuPesananTeks = () => `${musimKini() === "ramadan" ? "4 petang" : "7 malam"} hingga 1 pagi`;
+export const waktuPesananTeks = () => `${jamBuka() - 12} ${jamBuka() < 19 ? "petang" : "malam"} hingga 1 pagi`;
 const UPAH = { asas: 6, setiap: 25, maks: 16 };
 
 type Titik = { x: number; z: number };

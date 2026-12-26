@@ -6,7 +6,7 @@ import { rank } from "@/career/ranks";
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
 import { kirimanDari } from "@/cerita/cerita";
 import { bulkBatchFor } from "@/delivery/bulk";
-import { stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
+import { ialahMakanan, stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
 import { codChange, collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
 import { expressOutcome } from "@/delivery/express";
@@ -29,6 +29,7 @@ import { sendOnlineAct } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { useTempat } from "@/malam/tempat";
+import { TAMBAHAN_JUALAN, mingguAktif } from "@/minggu/minggu";
 import { actErrorText } from "@/online/protocol";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
@@ -276,7 +277,9 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         onFoot: ctx?.onFoot ?? false,
         vehicle: ctx?.vehicle,
         dock: ctx?.dock,
-        inboundBatch: online ? 0 : inboundBatchFor(activeModel) + gudang.tambahan,
+        inboundBatch: online
+          ? 0
+          : inboundBatchFor(activeModel) + gudang.tambahan + (mingguAktif()?.jenis === "jualan" ? TAMBAHAN_JUALAN : 0),
         peluangEkspres: gudang.ekspres,
         bulkBatch: online ? 0 : bulkBatchFor(activeModel),
         palletBatch: online ? 0 : palletBatchFor(activeModel),
@@ -299,6 +302,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         game.catatPendapatan(result.reward ?? 0);
         game.addXP(result.xpReward ?? 0);
         game.recordMissionEvents([...events, ...goals]);
+        game.catatMinggu(events.length);
         set({ session: withReputationFeedback(session, delta), nextCustomer: undefined });
         return { result };
       }
@@ -498,6 +502,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         total.xp += out.result.xpReward ?? 0;
         total.delta += delta;
       }
+      useGameStateStore.getState().catatMinggu(total.count, packets.some(ialahMakanan));
       if (total.count > 1) {
         const left = pendingCargo(session).length;
         session = {
