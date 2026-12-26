@@ -55,7 +55,7 @@ export const ACARA: Readonly<Partial<Record<Musim, Acara>>> = {
       lihat: "LIHAT POKOK",
       siap: "Pokok Krismas bandar menyala sepenuhnya. Terima kasih, kurier!",
     },
-    hadiah: { wang: 100, topi: "corak:salji", nama: "Corak topi Kepingan salji" },
+    hadiah: { wang: 100, topi: "corak:salji", nama: "corak topi Kepingan salji" },
     pandang: 4.9,
     terima: {
       "zone-delivery-1": "Hadiah untuk mak cik? Dah lama tak ada orang bagi. Terima kasih, nak.",
@@ -86,7 +86,7 @@ export const ACARA: Readonly<Partial<Record<Musim, Acara>>> = {
       lihat: "LIHAT PAYUNG",
       siap: "Semua orang sudah bersedia menghadapi hujan. Terima kasih, kurier!",
     },
-    hadiah: { wang: 100, topi: "corak:hujan", nama: "Corak topi Titisan hujan" },
+    hadiah: { wang: 100, topi: "corak:hujan", nama: "corak topi Titisan hujan" },
     pandang: 3.9,
     terima: {
       "zone-delivery-1": "Lampu suluh pun ada? Bagus, stok kedai mak cik dah habis.",
@@ -117,7 +117,7 @@ export const ACARA: Readonly<Partial<Record<Musim, Acara>>> = {
       lihat: "LIHAT WAKAF",
       siap: "Wakaf Ramadan bercahaya sepenuhnya. Terima kasih, kurier!",
     },
-    hadiah: { wang: 100, topi: "corak:bulan", nama: "Corak topi Bulan sabit" },
+    hadiah: { wang: 100, topi: "corak:bulan", nama: "corak topi Bulan sabit" },
     pandang: 3.4,
     terima: {
       "zone-delivery-1": "Wanginya! Mak cik simpan untuk berbuka nanti.",
@@ -148,7 +148,7 @@ export const ACARA: Readonly<Partial<Record<Musim, Acara>>> = {
       lihat: "LIHAT GERBANG",
       siap: "Gerbang panjut menyala sepenuhnya. Selamat Hari Raya, kurier!",
     },
-    hadiah: { wang: 100, topi: "corak:ketupat", nama: "Corak topi Anyaman ketupat" },
+    hadiah: { wang: 100, topi: "corak:ketupat", nama: "corak topi Anyaman ketupat" },
     pandang: 3.6,
     terima: {
       "zone-delivery-1": "Selamat Hari Raya! Marilah masuk, rendang masih panas.",
@@ -179,7 +179,7 @@ export const ACARA: Readonly<Partial<Record<Musim, Acara>>> = {
       lihat: "LIHAT BENDERA",
       siap: "Jalur Gemilang berkibar di tengah bandar. Merdeka!",
     },
-    hadiah: { wang: 100, topi: "corak:gemilang", nama: "Corak topi Jalur Merdeka" },
+    hadiah: { wang: 100, topi: "corak:gemilang", nama: "corak topi Jalur Merdeka" },
     pandang: 4.7,
     terima: {
       "zone-delivery-1": "Yang lama dah pudar. Mak cik pasang yang baharu hari ini juga.",

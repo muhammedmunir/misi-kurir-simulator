@@ -1256,6 +1256,11 @@ button svg {
   .serah:has(.serah__foto) .wh-panel__row {
     padding-right: 98px;
   }
+
+  /* Tanpa baris Penerima, maklumat lebih rendah daripada foto; butang di bawahnya tidak boleh ditindih. */
+  .serah:has(.serah__foto) .serah__kod + .wh-panel__row + .wh-handover__payment {
+    margin-bottom: 14px;
+  }
 }
 
 .bidik {
@@ -1315,6 +1320,10 @@ button svg {
 
 .serah__lain .wh-btn {
   flex: 1;
+}
+
+.serah__jiran {
+  grid-column: 1 / -1;
 }
 
 .serah .wh-btn {

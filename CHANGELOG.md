@@ -23,6 +23,13 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Butang Faham pada petua Abang Din tidak lagi menghimpit teksnya pada telefon melintang.
 - Petua Abang Din yang terlindung di belakang notis tidak lagi dikira sudah dibaca. Ia muncul selepas notis beredar.
 - Barang acara yang tertinggal selepas musimnya tamat (contohnya hadiah Krismas yang dihantar pada 2 Januari) tidak lagi menanda alamat dalam acara musim baharu.
+- Kayu kawalan yang sudah ditolak semasa kiraan mula Lumba, atau semasa menutup peta dan panel, terus berfungsi. Sebelum ini jari perlu digerakkan semula.
+- Notis musim tidak lagi menutup kiraan mula Lumba, dan notis pesanan makanan hilang apabila senarai pesanan dibuka.
+- Kata-kata beberapa pelanggan tidak lagi bergabung menjadi satu notis besar. Dua misi yang siap dalam satu lawatan kini kedua-duanya disebut.
+- Notis naik pangkat muncul selepas notis hasil serahan, di tempat yang sama, dan tidak lagi menutup kurier atau tertinggal di belakang panel. Ia hanya menyebut syarat yang belum cukup.
+- Serah Terima: apabila hanya ada satu langkah (Pelanggan menolak, atau Penerima tiada tanpa jiran), butang itu kini kuning. Foto bukti tidak lagi menindih butang Serahkan.
+- Selepas serahan gagal, kad tugas menyebut berapa parsel perlu dipulangkan, bukan "Semua parsel selesai".
+- Kayu kawalan dan butang Lari disembunyikan di belakang ringkasan manifest pada telefon.
 
 ## [0.24.2] — 2026-12-26
 

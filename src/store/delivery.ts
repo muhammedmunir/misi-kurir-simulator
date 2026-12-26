@@ -313,6 +313,8 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         return { result };
       }
       const buka = result.action === "open_handover";
+      // Notis serahan yang lalu tidak bercampur dengan notis serahan ini.
+      if (buka) useGameStateStore.setState({ missionNotice: null });
       set({
         session: buka && !nextCustomer && !pemanggil ? sambungLawatan(session, tergendala) : session,
         nextCustomer: buka ? undefined : nextCustomer,

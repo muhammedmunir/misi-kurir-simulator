@@ -116,7 +116,7 @@ export function HandoverPanel() {
         <>
           <p className="wh-panel__note">Tiada orang menjawab</p>
           {handover.neighbourAvailable && (
-            <button type="button" className="wh-btn wh-btn--primary" onClick={() => confirmHandover(now)}>
+            <button type="button" className="wh-btn wh-btn--primary serah__jiran" onClick={() => confirmHandover(now)}>
               Tinggal pada jiran
             </button>
           )}
@@ -186,7 +186,13 @@ export function HandoverPanel() {
 
       <div className="serah__lain">
         {!online && !bulk && !packet.makanan && mood !== "neighbour" && (
-          <button type="button" className="wh-btn wh-btn--sunyi" disabled={!!preview} onClick={() => reportAbsent(now)}>
+          <button
+            type="button"
+            // Tanpa jiran atau penerima, inilah satu-satunya langkah seterusnya.
+            className={`wh-btn ${mood === "refuse" || (mood === "absent" && !handover.neighbourAvailable) ? "wh-btn--primary" : "wh-btn--sunyi"}`}
+            disabled={!!preview}
+            onClick={() => reportAbsent(now)}
+          >
             {mood === "refuse" ? "Pelanggan menolak" : "Penerima tiada"}
           </button>
         )}

@@ -21,7 +21,11 @@ export function nextStep(p: Player) {
   if (!next) return "Pangkat tertinggi dicapai";
   let xp = 0;
   for (let i = Math.max(1, p.level); i < next.level; i++) xp += kosLevel(i);
-  return `${next.name} · Baki ${Math.max(0, xp - p.xp)} XP dan ${Math.max(0, next.rep - p.reputation)} mata reputasi`;
+  const baki = [
+    xp > p.xp && `${xp - p.xp} XP`,
+    next.rep > p.reputation && `${next.rep - p.reputation} mata reputasi`,
+  ].filter(Boolean);
+  return `${next.name} · Baki ${baki.join(" dan ")}`;
 }
 
 // Bilik hanya menerima serahan berjaya. Dua mata reputasi asas setiap satu.

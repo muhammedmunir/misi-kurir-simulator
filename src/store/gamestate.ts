@@ -447,7 +447,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
           },
           xp,
         ),
-        missionNotice: { text: notices.join(" · ") },
+        missionNotice: { text: [state.missionNotice?.text, ...notices].filter(Boolean).join(" · ") },
       };
     }),
   rainModeOverride: null,
