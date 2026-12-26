@@ -29,6 +29,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Notis naik pangkat muncul selepas notis hasil serahan, di tempat yang sama, dan tidak lagi menutup kurier atau tertinggal di belakang panel. Ia hanya menyebut syarat yang belum cukup.
 - Serah Terima: apabila hanya ada satu langkah (Pelanggan menolak, atau Penerima tiada tanpa jiran), butang itu kini kuning. Foto bukti tidak lagi menindih butang Serahkan.
 - Selepas serahan gagal, kad tugas menyebut berapa parsel perlu dipulangkan, bukan "Semua parsel selesai".
+- Bilik online pada telefon: butang Bertolak sentiasa kelihatan di bawah senarai parsel. Sebelum ini separuh terpotong.
 - Kayu kawalan dan butang Lari disembunyikan di belakang ringkasan manifest pada telefon.
 
 ## [0.24.2] — 2026-12-26

@@ -1508,9 +1508,10 @@ body:has(.wh-panel) .hud-bottom__task {
     display: none;
   }
 
+  /* Bilik online tiada barisan tab: butang melekat di bawah senarai yang ditatal. */
   .wh-bertolak {
-    position: static;
-    box-shadow: none;
+    margin-top: 6px;
+    box-shadow: 0 6px 0 4px var(--color-bg);
   }
 
   /* Sebaris dengan tab, supaya senarai tidak perlu ditatal untuk bertolak. */
@@ -1525,6 +1526,7 @@ body:has(.wh-panel) .hud-bottom__task {
     width: min(40%, 260px);
     padding-inline: 8px;
     margin: 0;
+    box-shadow: none;
   }
 
   .wh-panel[aria-label="Gudang: meja isihan"] .wh-tab {
