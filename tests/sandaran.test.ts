@@ -258,7 +258,8 @@ it("makluman SociaBuzz menyimpan kod sahaja, dan hanya laluan rahsia diterima", 
 
   const { laluan } = await ringkas();
   expect((await minta("/sumbangan/salah", { method: "POST", body: badan })).status).toBe(404);
-  expect((await minta(laluan)).status).toBe(405);
+  expect((await minta(laluan)).status).toBe(200);
+  expect((await minta(`${laluan}0`)).status).toBe(404);
   expect(await semak("SK-7F3K-2Q9M")).toEqual({ penyokong: false });
   expect((await minta(laluan, { method: "POST", body: "x".repeat(20_000) })).status).toBe(413);
   expect((await ringkas()).terakhir).toBeNull();

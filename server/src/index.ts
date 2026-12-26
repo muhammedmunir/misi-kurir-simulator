@@ -78,7 +78,6 @@ const padamSemua =
 /** Makluman SociaBuzz datang dari pelayan lain tanpa Origin; laluan rahsianya ialah bukti pengirim. */
 async function sumbangan(request: Request, env: Env, pathname: string): Promise<Response> {
   const headers = { "Cache-Control": "no-store" };
-  if (request.method !== "POST") return new Response(null, { status: 405, headers });
   if (!env.KUNCI_PEMILIK) return new Response(null, { status: 503, headers });
   const ip = ipDaripada(request);
   if (sumbanganSalah.penuh(ip, Date.now())) return new Response(null, { status: 429, headers });
@@ -86,6 +85,8 @@ async function sumbangan(request: Request, env: Env, pathname: string): Promise<
     sumbanganSalah.hit(ip, Date.now());
     return new Response(null, { status: 404, headers });
   }
+  // Penghantar mungkin menyemak alamat dengan GET sebelum menyimpannya.
+  if (request.method !== "POST") return Response.json({ ok: true }, { headers });
   const badan = await request.text();
   if (badan.length > BADAN_SUMBANGAN) return new Response(null, { status: 413, headers });
   await storPenyokong(env).maklum(badan);

@@ -22,7 +22,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 | 1 | 060 Imbangan ekonomi (kod siap) | Ukur masa bermain untuk setiap kenderaan dan tahap gudang, kemudian laraskan harga dan bayaran | Tiada kenderaan yang rugi dibeli, dan tiada jurang yang terlalu lama tanpa ganjaran |
 | 2 | 064 Prestasi dan kestabilan (sentakan: siap) | Sentakan semasa mula, memori telefon, ujian yang goyah | Diukur sebelum dan selepas |
 | 3 | 058 Main luar talian (siap, ujian pelayar lulus) | Solo boleh dibuka tanpa internet selepas lawatan pertama; boleh dipasang pada skrin utama | Dibuka dalam mod kapal terbang tanpa ralat, dan versi baharu masih diterima |
-| 4 | 062 Online lebih lengkap (isyarat: siap, ujian dua pemain lulus) | Isyarat cepat antara pemain; jatuh diuji dengan dua pemain sebenar | Tiada sembang bebas, supaya tidak perlu penyelia |
+| 4 | 062 Online lebih lengkap (isyarat: siap, ujian dua pemain lulus) | Isyarat cepat antara pemain; jatuh diuji dengan dua pemain sebenar. Had yang diterima: pemain lain melihat kurier berdiri di sebelah kenderaan, bukan animasi rebah, kerana mesej kedudukan tidak membawa keadaan jatuh | Tiada sembang bebas, supaya tidak perlu penyelia |
 | 5 | 061 Jenis kerja baharu (makanan malam: siap) | Hantar makanan dari gerai, 7 malam hingga 1 pagi, basikal dan motor, solo sahaja. Memakai aliran parsel ekspres, manifest ditutup di pintu (`src/delivery/makanan.ts`) | Dimainkan dari gerai hingga pintu rumah pada waktu malam |
 | 6 | 063 Perniagaan sendiri (siap) | Lima calon kurier, gaji, dua cawangan (`src/career/pasukan.ts`, `urus-pasukan.ts`, `src/warehouse/KurierUpahan.tsx`). Solo sahaja | Kurier diambil, bekerja sehari, dan hasilnya muncul pada kad pukul 9 malam |
 
@@ -49,11 +49,11 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
    - Maklumat yang tidak membantu pada saat itu disembunyikan; Bonus, Mesej, Pesanan dan Lumba berada dalam satu butang Telefon.
    - Diukur pada lima saiz telefon, kedua-dua rupa: sasaran sekurang-kurangnya 44 px, tiada pertindihan, dan bahagian skrin yang tertutup berkurang.
    **Didahulukan untuk 0.23.0:** kerjaya 50 level, sasaran dan tiga watak, `plans/022-kerjaya-dan-watak.md`.
-8. **Sokongan yang kelihatan** (idea pemilik 25 Disember 2026; dimulakan pada `cabaran-023` untuk 0.23.0). Kod siap: ajakan dalam ringkasan hari (`src/components/AjakSokong.tsx`) dan tiga papan iklan (`src/components/3d/PapanIklan.tsx`). Belum: semakan bergambar, dan hiasan penyokong, yang memerlukan cara mengesahkan sumbangan SociaBuzz:
+8. **Sokongan yang kelihatan** (idea pemilik 25 Disember 2026; dimulakan pada `cabaran-023` untuk 0.23.0). Kod siap: ajakan dalam ringkasan hari (`src/components/AjakSokong.tsx`) dan tiga papan iklan (`src/components/3d/PapanIklan.tsx`). Hiasan penyokong siap dalam 0.25.0: skrin **Sokong** memberi kod `SK-XXXX-XXXX`, webhook SociaBuzz menyimpan kod itu sahaja, dan penyokong menerima corak topi Hati (`src/sokong/`, `src/bersama/penyokong.ts`, `server/src/penyokong.ts`). Pemilik perlu menampal alamat webhook dari `/pemilik`, bahagian Penyokong, ke dalam SociaBuzz sekali sahaja; sebelum itu kod boleh dimasukkan dengan tangan. Bentuk makluman SociaBuzz yang sebenar belum dilihat:
    - Ajakan menyokong pada saat gembira (ringkasan hari yang baik, naik pangkat), boleh ditutup dan jarang berulang.
    - Penyokong mendapat hiasan sahaja: lencana nama atau topi. Tiada kelebihan dalam papan kedudukan.
    - Papan iklan tepi jalan dan papan nama kedai penaja sebagai sebahagian dunia.
-   - Iklan ganjaran pilihan sendiri hanya apabila pemain sudah ramai. Tiada banner dan tiada pop-up.
+   - Iklan ganjaran pilihan sendiri hanya apabila pemain sudah ramai (memerlukan akaun rangkaian iklan atas nama pemilik). Tiada banner dan tiada pop-up.
 
 9. **Acara bermusim yang boleh dimainkan** (idea pemilik 25 Disember 2026; Krismas dibina bersama 0.23.0, reka bentuk dan senarai dalam `plans/023-acara-musim.md`). Musim sekarang mengubah rupa bandar dan memberi tip; acara menambah kerja khas dengan permulaan, kemajuan dan hadiah kenangan yang kekal. Cadangan untuk direka kemudian:
    - Krismas: hantar hadiah ke semua sembilan alamat; setiap serahan menyalakan lampu pada pokok besar di padang.
