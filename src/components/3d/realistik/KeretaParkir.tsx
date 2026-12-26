@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
 import type { Placement } from "../city-blocks";
+import { kotakDalamCermin } from "../pandangan-belakang";
 import { PENGGANTI, gabungKereta, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
 import { type NamaModel, seragamKenderaan } from "./kenderaan";
 import { useSediaShader } from "./sedia-shader";
@@ -77,7 +78,10 @@ export default function KeretaParkir({ cars }: { cars: readonly Placement[] }) {
       for (const k of kereta) {
         const jarak = k.pusat.distanceTo(camera.position);
         const nampak =
-          jarak < JAUH && (alat.pandang.intersectsBox(k.kotak) || (jarak < 90 && sunlightView.intersectsBox(k.kotak)));
+          jarak < JAUH &&
+          (alat.pandang.intersectsBox(k.kotak) ||
+            kotakDalamCermin(k.kotak) ||
+            (jarak < 90 && sunlightView.intersectsBox(k.kotak)));
         tanda += nampak ? (jarak < DEKAT ? "1" : jarak < SEDERHANA ? "2" : "3") : "0";
       }
     if (tanda === a.tanda) return;

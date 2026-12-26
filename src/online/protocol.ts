@@ -5,6 +5,7 @@ import { type PosMessage, REMOTE_KINDS, type RemoteKind, WORLD_BOUNDS } from "./
 export const PROTOCOL_VERSION = 1;
 export const MAX_MESSAGE_CHARS = 2048;
 export const MAX_ROOM_PLAYERS = 8;
+export const TAHAP_PAPAR_MAKS = 50;
 
 export type HelloMessage = {
   t: "hello";
@@ -17,6 +18,10 @@ export type HelloMessage = {
   topi?: string;
   /** Simpan kemajuan pada pelayan (O3). Tanpa medan ini pemain ialah tetamu seperti sebelum O3. */
   kekal?: true;
+  /** Kehadiran sahaja: ekonominya berada dalam permainan solo, jadi bilik hanya menyampaikan kedudukan dan isyarat. */
+  hadir?: true;
+  /** Tahap kurier untuk dipaparkan di bawah nama. Tidak disahkan dan tidak memberi apa-apa kelebihan. */
+  lv?: number;
 };
 export type Parcel = {
   id: string;
@@ -76,7 +81,7 @@ export function actErrorText(code: ActError): string {
 
 export type ClientMessage = HelloMessage | PosMessage | ActMessage | KekalMessage | IsyaratMessage;
 export type SnapEntry = [id: string, x: number, z: number, h: number, vk: RemoteKind, s: number];
-export type RoomPlayer = { id: string; name: string; look?: string; topi?: string };
+export type RoomPlayer = { id: string; name: string; look?: string; topi?: string; lv?: number };
 
 const errors = {
   versi: "Versi permainan tidak sepadan. Muat semula halaman.",
@@ -189,7 +194,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
       name.length > 64
     )
       return null;
-    const { look, topi, kekal } = value as Record<string, unknown>;
+    const { look, topi, kekal, hadir, lv } = value as Record<string, unknown>;
     return {
       t,
       v,
@@ -198,7 +203,9 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
       name,
       ...(isLookCode(look) ? { look } : {}),
       ...(isKodTopi(topi) ? { topi } : {}),
-      ...(kekal === true ? { kekal } : {}),
+      // Kehadiran tidak pernah membuka rekod kekal.
+      ...(hadir === true ? { hadir } : kekal === true ? { kekal } : {}),
+      ...(typeof lv === "number" && Number.isInteger(lv) && lv >= 1 && lv <= TAHAP_PAPAR_MAKS ? { lv } : {}),
     };
   } catch {
     return null;

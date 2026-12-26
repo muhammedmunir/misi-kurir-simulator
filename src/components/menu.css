@@ -638,8 +638,9 @@
   }
   .menu__label button {
     min-height: 44px;
-    padding-block: 2px;
+    padding: 2px 12px;
     font-size: 1.0625rem;
+    white-space: nowrap;
   }
   .menu__label .menu__utama {
     min-height: 56px;
@@ -651,6 +652,7 @@
   .menu__butir {
     margin-top: 0;
     font-size: 0.8125rem;
+    letter-spacing: -0.005em;
   }
   .muat__isi {
     top: 96px;

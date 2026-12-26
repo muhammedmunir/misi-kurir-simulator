@@ -1,6 +1,7 @@
 import { playerMutable } from "@/components/3d/player/state";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
 import { onGrass } from "@/components/3d/surface-lift";
+import { radioNaik } from "@/radio/radio";
 import { useGameStateStore } from "@/store/gamestate";
 import { usePentas } from "@/store/pentas";
 import { modelOf } from "@/vehicles/catalog";
@@ -13,8 +14,15 @@ import { worldAudio } from "./sound";
 const { center, width, depth } = WAREHOUSE;
 
 export function EngineAudio() {
-  useEffect(() => () => worldAudio()?.stopWorld(), []);
+  useEffect(
+    () => () => {
+      worldAudio()?.stopWorld();
+      radioNaik(false);
+    },
+    [],
+  );
   useFrame(() => {
+    radioNaik(!playerMutable.onFoot && !playerMutable.transition && !usePentas.getState().aktif);
     const audio = worldAudio();
     if (!audio || document.hidden) return;
     // Rupa ringan berhenti melukis di belakang menu, jadi bunyi yang dimulakan di sini tidak akan dihentikan.

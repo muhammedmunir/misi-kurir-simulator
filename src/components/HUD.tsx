@@ -1,5 +1,7 @@
 import { ButangAcara, PanelAcara, useAcara } from "@/acara/PanelAcara";
 import { acaraMusim } from "@/acara/acara";
+import { ButangBandar, NotisBandar, PanelBandar } from "@/bandar/PanelBandar";
+import { useBandar } from "@/bandar/bandar";
 import { ButangLumba, KadLumba, KiraanLumba, PanelLumba } from "@/cabaran/LumbaRisalah";
 import { batalLumba, useLumba } from "@/cabaran/lumba";
 import { GarisSasaran } from "@/career/GarisSasaran";
@@ -26,6 +28,7 @@ import { formatRinggit } from "@/lib/utils";
 import { ButangPesanan, NotisPesanan, PanelPesanan, usePesanan } from "@/malam/AppPesanan";
 import { useTamat } from "@/malam/tamat";
 import { useTempat } from "@/malam/tempat";
+import { ButangRadio, PanelRadio } from "@/radio/PanelRadio";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { TAB_LAIN } from "@/save/tab";
@@ -206,6 +209,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               <kbd>V</kbd>
             </button>
           )}
+          {!isOnFoot && !touch && <ButangRadio />}
           {isOnFoot && (
             <div className="hud-stamina">
               <span id="stamina-label">Tenaga</span>
@@ -339,8 +343,10 @@ function SoloHUD() {
   const mesejBuka = useMesej((s) => s.buka);
   const pesananBuka = usePesanan((s) => s.buka);
   const acaraBuka = useAcara((s) => s.buka);
+  const bandarBuka = useBandar((s) => s.buka);
   const otherPanelOpen =
     acaraBuka ||
+    bandarBuka ||
     lumbaBuka ||
     mesejBuka ||
     pesananBuka ||
@@ -471,6 +477,7 @@ function SoloHUD() {
             <ButangMesej disabled={lain || ringkasan} />
             <ButangPesanan disabled={lain || ringkasan} />
             <ButangLumba disabled={lain || ringkasan} />
+            <ButangBandar disabled={lain || ringkasan} />
           </AppTelefon>
           <button type="button" onClick={() => void handleMenu()} title="Simpan dan buka menu">
             <Ikon nama="menu" />
@@ -483,6 +490,8 @@ function SoloHUD() {
         {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
         <NotisSyif />
         {!berlumba && <NotisMusim halang={lain || ringkasan} />}
+        {!berlumba && <NotisBandar />}
+        <NotisIsyarat />
         <NotisPanggilan />
         <NotisPesanan />
         {levelUpNotice && !tempatBuka && (
@@ -527,7 +536,9 @@ function SoloHUD() {
       {lumbaBuka && <PanelLumba />}
       {mesejBuka && <PanelMesej />}
       {pesananBuka && <PanelPesanan />}
+      <PanelRadio />
       {acaraBuka && <PanelAcara />}
+      <PanelBandar />
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>
   );

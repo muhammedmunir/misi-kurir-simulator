@@ -1,3 +1,4 @@
+import { tanyaBandar } from "@/bandar/bandar";
 import { grades, rank } from "@/career/ranks";
 import { bacaPeranti, sebabRingan } from "@/components/3d/rupa";
 import { modPenguji } from "@/dev/full-mode";
@@ -74,11 +75,13 @@ export function MainMenu() {
     // Permainan dalam memori didahulukan: keadaan semasa lebih tepat daripada
     // simpanan di disk yang mungkin lebih lama.
     if (useGameStateStore.getState().player) {
+      await tanyaBandar(useGameStateStore.getState().player?.name);
       navigate(Scene.GAME);
       return;
     }
     const r = await loadSaved(saveBackends.current);
     if (r.ok) {
+      await tanyaBandar(useGameStateStore.getState().player?.name);
       navigate(Scene.GAME);
     } else {
       setError(r.error);
@@ -116,20 +119,30 @@ export function MainMenu() {
         {boleh && (
           <button type="button" className="menu__utama" onClick={handleContinue}>
             <span>
-              <span className="menu__tajuk">Teruskan</span>
-              {ringkas && <span className="menu__butir">{ringkasan(ringkas)}</span>}
+              <span className="menu__tajuk">Main</span>
+              <span className="menu__butir">
+                <span className={ringkas ? "hanya-pembaca" : undefined}>Teruskan </span>
+                {ringkas && ringkasan(ringkas)}
+              </span>
             </span>
             <Ikon nama="main" saiz={40} />
           </button>
         )}
         <button type="button" className={boleh ? undefined : "menu__utama"} onClick={permainanBaru}>
-          <span className={boleh ? undefined : "menu__tajuk"}>Permainan Baru</span>
+          {boleh ? (
+            "Permainan Baru"
+          ) : (
+            <span>
+              <span className="menu__tajuk">Main</span>
+              <span className="menu__butir">Permainan Baru</span>
+            </span>
+          )}
           {!boleh && <Ikon nama="main" saiz={40} />}
         </button>
         {onlineUrl() && !modPenguji && (
           <>
             <button type="button" onClick={() => navigate(Scene.ONLINE)}>
-              Main bersama
+              Main bersama kawan
             </button>
             <button type="button" onClick={() => navigate(Scene.PAPAN)}>
               Papan pendahulu

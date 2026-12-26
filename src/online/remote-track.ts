@@ -4,6 +4,8 @@ export const INTERP_DELAY_MS = 150;
 export const MAX_EXTRAPOLATE_MS = 300;
 export const FADE_AFTER_MS = 3000;
 export const REMOVE_AFTER_MS = 4000;
+const LOMPAT_M = 12;
+const LAJU_MAKS = 45;
 type Pose = Pick<PosMessage, "x" | "z" | "h" | "vk" | "s">;
 type Sample = Pose & { at: number };
 export type RemoteTrack = Sample[];
@@ -16,7 +18,9 @@ export function pushSample(track: RemoteTrack, pose: Pose, at: number): void {
   const last = track.at(-1);
   if (last && at < last.at) return;
   if (last && at === last.at) track.pop();
-  if (last && at - last.at >= REMOVE_AFTER_MS) track.length = 0;
+  // Lompatan (tidur, dipindahkan) muncul terus di tempat baharu, bukan meluncur merentas bandar.
+  const lompat = last && Math.hypot(pose.x - last.x, pose.z - last.z) > LOMPAT_M + (LAJU_MAKS * (at - last.at)) / 1000;
+  if (last && (lompat || at - last.at >= REMOVE_AFTER_MS)) track.length = 0;
   track.push({ ...pose, at });
   if (track.length > 10) track.shift();
 }

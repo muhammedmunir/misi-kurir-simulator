@@ -22,6 +22,7 @@ import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
 import { pasangRumput, setSurface } from "../surface-lift";
 import { worldLamps } from "../world-lamps";
+import { cerminSisi } from "./cermin";
 // Muat turun kereta bermula bersama dunia, bukan selepas Rapier siap.
 import "./armada";
 import { susunShader } from "../susun-shader";
@@ -356,6 +357,7 @@ export function DuniaRealistik() {
     scene.updateMatrixWorld();
     scene.matrixWorldAutoUpdate = false;
     if (++keadaan.bingkai % aras.cerminSetiap === 0) dunia.jalan.kemas(gl, scene, camera);
+    cerminSisi.semasa?.lukis(gl, scene as THREE.Scene);
     dunia.pasca.lukis(keadaan.masa, seragam.lampu.value);
     scene.matrixWorldAutoUpdate = true;
   }, 1);

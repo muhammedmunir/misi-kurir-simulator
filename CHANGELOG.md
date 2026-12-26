@@ -2,6 +2,24 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.26.0] — 2026-12-26
+
+### Ditambah
+
+- Radio kenderaan: 19 stesen Malaysia, dimainkan terus dari pelayan stesen. Ia berbunyi hanya di atas kenderaan, mengikut kelantangan muzik, dan muat turunnya berhenti apabila turun, menutup bunyi atau meninggalkan halaman. Butang di sebelah pandangan penunggang pada telefon; kekunci R pada komputer.
+- Pemegang telefon berpengapit pada hendal basikal dan motor. Telefonnya, serta skrin pada papan pemuka kereta, van dan lori, memaparkan nama stesen dan keadaan sambungannya.
+- Meter kelajuan pada semua 11 kenderaan dalam pandangan penunggang rupa ringan; sebelum ini hanya rupa realistik memilikinya.
+- Cermin sisi memantulkan jalan, bangunan, kenderaan dan orang di belakang. Basikal kini mempunyai cermin.
+- Satu dunia: butang Main membawa permainan solo ke bandar awam. Pemain lain muncul di jalan bersama nama, tahap, kenderaan dan isyarat, sementara wang, parsel dan kemajuan kekal milik sendiri. Pemain ditanya sekali sahaja dan boleh bermain bersendirian; pilihan itu ada dalam Tetapan.
+- Panel Bandar dalam telefon kurier: senarai pemain, isyarat, dan pautan untuk mengajak kawan ke bandar yang sama.
+- Pelayan: mod kehadiran (`hadir`) yang hanya menyampaikan kedudukan dan isyarat. Ia tidak membuka rekod kekal dan tidak boleh menyentuh parsel bilik.
+- Dasar Privasi menerangkan bahawa stesen yang dipilih menerima alamat IP pemain.
+
+### Diubah
+
+- Mata penunggang basikal dan motor rupa ringan diundurkan ke kedudukan kepala sebenar, supaya hendal, meter dan kedua-dua cermin masuk ke dalam gambar.
+- Papan pemuka kereta, van dan lori ditinggikan hingga ke aras stereng.
+
 ## [0.25.0] — 2026-12-26
 
 ### Ditambah

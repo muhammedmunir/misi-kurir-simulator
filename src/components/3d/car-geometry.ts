@@ -12,6 +12,7 @@ import {
 import { trafficCarSize } from "./car-models";
 import { cabin, drivingTargets } from "./driving";
 import { bakeShade, vehicleFinish } from "./finishes";
+import { buatCermin, kelengkapanKereta, perumahMeter } from "./kelengkapan-ringan";
 import {
   articulated,
   bevel,
@@ -196,6 +197,7 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
   const roofWidth = x - (truck ? 0.108 : 0.174);
   const roofY = h - 0.116;
   const parts: BufferGeometry[] = [];
+  const alat = kelengkapanKereta(model);
   const windows = shell(glass, [
     [y, x - 0.085, back, front, 0.112],
     [
@@ -303,15 +305,17 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
       parts.push(block([side * (x - 0.023), 0.234, 0], [0.038, 0.042, d - 2.48], trim));
       if (van && player) parts.push(block([side * (x - 0.013), 0.792, -0.22], [0.039, 0.16, 2.75], "#f59e0b"));
     }
-    parts.push(
-      tube([sx, y + 0.036, front - 0.145], [side * (x + 0.065), y + 0.128, front - 0.208], 0.026, trim, 5),
-      oval(paint, 0.068, 0.126, 0.082, 0.37)
-        .rotateZ(side * 1.27)
-        .translate(side * (x + 0.078), y + 0.132, front - 0.209),
-      oval(glass, 0.087, 0.046, 0.012)
-        .rotateZ(-side * 0.27)
-        .translate(side * (x + 0.085), y + 0.132, front - 0.274),
-    );
+    if (player) parts.push(...buatCermin(alat.cermin, side, 0, paint, 0.02));
+    else
+      parts.push(
+        tube([sx, y + 0.036, front - 0.145], [side * (x + 0.065), y + 0.128, front - 0.208], 0.026, trim, 5),
+        oval(paint, 0.068, 0.126, 0.082, 0.37)
+          .rotateZ(side * 1.27)
+          .translate(side * (x + 0.078), y + 0.132, front - 0.209),
+        oval(glass, 0.087, 0.046, 0.012)
+          .rotateZ(-side * 0.27)
+          .translate(side * (x + 0.085), y + 0.132, front - 0.274),
+      );
   }
   for (const side of [-1, 1]) {
     const frontEnd = side === 1;
@@ -385,6 +389,8 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     } else parts.push(block([0, centerY + 0.044, -z - 0.006], [w - 1.005, 0.028, 0.024], chrome));
   }
   if (player) {
+    const papan = wheelY + 0.045;
+    const cerun = (aras: number) => front - ((front - roofFront) * (aras - y)) / (roofY - y);
     parts.push(block([0, roofY - 0.033, roofBack - 0.021], [0.374, 0.034, 0.083], tail));
     if (!truck) {
       for (const side of [-1, 1]) {
@@ -443,6 +449,14 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     }
     parts.push(
       block([0, y, front - 0.096], [w - 0.32, 0.105, 0.213], trim),
+      // Papan pemuka hingga ke aras stereng, dengan hujung hadapannya mengikut cerun cermin depan.
+      shell(trim, [
+        [y - 0.03, x - 0.2, front - 0.3, front - 0.06, 0.02],
+        [papan - 0.02, x - 0.215, front - 0.335, cerun(papan - 0.02) - 0.03, 0.02],
+        [papan, x - 0.23, front - 0.322, cerun(papan) - 0.04, 0.02],
+      ]),
+      block([0, papan - 0.05, front - 0.334], [w - 0.5, 0.006, 0.006], chrome),
+      perumahMeter(alat.meter),
       ...[-1, 1].map((s) =>
         bevel([s * 0.399, hip - (hip > 0.6 ? 0.166 : 0.131), seatZ + 0.057], [0.46, 0.112, 0.39], trim, 0.045),
       ),

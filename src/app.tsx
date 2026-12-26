@@ -1,4 +1,5 @@
 import { listenForSound } from "@/audio/sound";
+import { TanyaBandar } from "@/bandar/TanyaBandar";
 import { fullMode } from "@/dev/full-mode";
 import { dengarGetaran } from "@/lib/getar";
 import { onlineUrl } from "@/lib/online-client";
@@ -6,6 +7,7 @@ import { useOnlineWorld } from "@/lib/online-world";
 import { kodDaripadaPautan } from "@/lib/pautan-bilik";
 import { ambilSambung, dengarSambung } from "@/lib/sambung";
 import { kunciMelintang, useTegak } from "@/lib/skrin-melintang";
+import { dengarRadio } from "@/radio/radio";
 import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
@@ -101,6 +103,7 @@ function useHadiahPenyokong() {
 export function App() {
   useHadiahPenyokong();
   useEffect(listenForSound, []);
+  useEffect(dengarRadio, []);
   useEffect(dengarGetaran, []);
   useEffect(() => dengarSambung(bermainSolo), []);
   useTetapanPaparan();
@@ -157,6 +160,7 @@ export function App() {
       {currentScene === Scene.SOKONG && <PanelSokong />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
+      <TanyaBandar />
       {bermain && <SkrinMuat siap={siap} />}
       {bermain && tegak && <PusingTelefon />}
       {TestPanel && (

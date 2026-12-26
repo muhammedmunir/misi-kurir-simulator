@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
 import { useTrafficStep } from "../NPCTraffic";
 import { CAR_MODELS, carModelFor, carModelPath } from "../car-models";
+import { kotakDalamCermin } from "../pandangan-belakang";
 import { PENGGANTI, gabungKereta, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
 import { DATA, type NamaModel, bahagian, bahanAsal, bahanKenderaan, seragamKenderaan } from "./kenderaan";
 import { useSediaShader } from "./sedia-shader";
@@ -170,7 +171,7 @@ export default function TrafikBaharu({ count }: { count: number }) {
 
       asas.makeRotationY(npc.heading).setPosition(x, 0, z);
       kotak.copy(k.kotak).applyMatrix4(asas);
-      if (!pandang.intersectsBox(kotak) && !sunlightView.intersectsBox(kotak)) return;
+      if (!pandang.intersectsBox(kotak) && !kotakDalamCermin(kotak) && !sunlightView.intersectsBox(kotak)) return;
       const dekat = Math.hypot(x - camera.position.x, z - camera.position.z) < JAUH;
       const { mesh, cat, isyarat } = dekat ? k.badan : k.jauh;
       const w = warnaKereta(k.nama, i * 5 + 1);

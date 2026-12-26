@@ -1,12 +1,13 @@
 import { EngineAudio } from "@/audio/EngineAudio";
 import { worldAudio } from "@/audio/sound";
+import { mulaBandar } from "@/bandar/bandar";
 import { PetiLumba } from "@/cabaran/PetiLumba";
 import { sedangLumba } from "@/cabaran/lumba";
 import { Receiver } from "@/delivery/Receiver";
 import { FpsOverlay, shouldShowFps } from "@/dev/fps";
 import { RenderInfoProbe } from "@/dev/render-info";
 import { mulaKiraan } from "@/lib/kiraan";
-import { startOnlinePresence } from "@/lib/online-client";
+import { startOnlinePresence, useOnline } from "@/lib/online-client";
 import { langkahJam } from "@/lib/online-jam";
 import { useOnlineWorld } from "@/lib/online-world";
 import { mulaSelaras } from "@/lib/selaras";
@@ -16,6 +17,7 @@ import { pantauTamat } from "@/malam/tamat";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
 import { MAX_LABELS } from "@/online/remote-lod";
+import { radioNaik } from "@/radio/radio";
 import { startAutosave } from "@/save/autosave";
 import { saveBackends } from "@/save/backend";
 import { useGameStateStore } from "@/store/gamestate";
@@ -80,9 +82,12 @@ function SoloAutosave() {
  */
 export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const online = useOnlineWorld((state) => state.active);
+  /** Pemain lain ada dalam dunia ini: bilik online, atau bandar awam di sekeliling permainan solo. */
+  const ramai = useOnline((s) => s.players.length > 1) && bermain;
   const siap = useMuat((s) => s.siap);
   const characterSet = useCharacterSet((state) => state.id);
   useEffect(() => (online && bermain ? startOnlinePresence() : undefined), [online, bermain]);
+  useEffect(() => (bermain && !online ? mulaBandar() : undefined), [bermain, online]);
   useEffect(() => (bermain ? mulaKiraan() : undefined), [bermain]);
   const [paparan, setPaparan] = useState<"hidup" | "pulih" | "mati">("hidup");
   const contextLost = paparan !== "hidup";
@@ -135,7 +140,11 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
 
   // Kembali ke menu: tiada bingkai lagi untuk menghentikan bunyi enjin dan hujan.
   useEffect(() => {
-    if (bermain && !RUPA_BAHARU) return () => worldAudio()?.stopWorld();
+    if (!bermain) return;
+    return () => {
+      radioNaik(false);
+      if (!RUPA_BAHARU) worldAudio()?.stopWorld();
+    };
   }, [bermain]);
 
   useEffect(() => {
@@ -250,9 +259,9 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           </Physics>
         </Suspense>
 
-        {online && <RemotePlayers labels={labels} onNames={setRemoteNames} />}
+        {(online || ramai) && <RemotePlayers labels={labels} onNames={setRemoteNames} />}
       </Canvas>
-      {online &&
+      {(online || ramai) &&
         remoteLabelSlots.map(
           (slot) =>
             remoteNames[slot] && (

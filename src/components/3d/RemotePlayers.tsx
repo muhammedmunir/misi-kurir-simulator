@@ -101,7 +101,7 @@ function placeLabels(
   const occupied: LabelBox[] = [];
   if (candidates.some(Boolean)) {
     for (const hud of document.querySelectorAll(
-      ".online-room-bar, .online-room-board:not([hidden]), .nav-hud, .minimap",
+      ".online-room-bar, .online-room-board:not([hidden]), .hud-top__status, .hud-top__actions, .nav-hud, .minimap",
     )) {
       occupied.push(hud.getBoundingClientRect());
     }
@@ -216,7 +216,7 @@ export function RemotePlayers({
       assigned.set(id, slot);
     }
     slotOf.current = assigned;
-    const players = useOnline.getState().players;
+    const { players, grades } = useOnline.getState();
     const view: VisibleRemote[] = [];
     const names: RemoteLabel[] = labelSlots.map(() => undefined);
     const nextCouriers = slots.map<Courier | undefined>(() => undefined);
@@ -232,7 +232,7 @@ export function RemotePlayers({
       if (full < 0 && !lod.markers.includes(pose.id)) continue;
       const player = players.find(({ id }) => id === pose.id);
       if (!player?.name) continue;
-      const { name } = player;
+      const { name, lv } = player;
       const look = isLookCode(player.look) ? player.look : undefined;
       const topi = isKodTopi(player.topi) ? player.topi : undefined;
       const label = lod.labels.indexOf(pose.id);
@@ -270,7 +270,7 @@ export function RemotePlayers({
         fading ||= opacity < 1;
       }
       if (label >= 0) {
-        names[label] = { name, grade: teksIsyarat(id) ?? useOnline.getState().grades?.[id] ?? "Kurier Pelatih" };
+        names[label] = { name, grade: teksIsyarat(id) ?? (lv ? `Lv.${lv}` : (grades?.[id] ?? "Kurier Pelatih")) };
         const p = assets.point.set(x, vk === "lori" || vk === "van" ? 2.65 : 1.9, z).project(camera);
         // Titik di belakang kamera diunjurkan terbalik ke hadapan.
         if (p.z <= 1)

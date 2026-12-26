@@ -11,6 +11,7 @@ import { CHARACTER_SETS } from "./character-style";
 import { useCharacterSet } from "./character-style";
 import { CLIP_GROUND_SPEED } from "./courier-anim";
 import { dressCourier } from "./courier-look-mesh";
+import { sferaDalamCermin } from "./pandangan-belakang";
 import { type PedestrianBake, bakePedestrian, bingkaiJatuh } from "./pedestrian-bake";
 import { MAX_FRAME_DT, useCrowd } from "./pedestrian-crowd";
 import { SHIRT_BASE_CELL, pedestrianLook } from "./pedestrian-look";
@@ -386,7 +387,13 @@ export function Pedestrians({ realistic = false }: { realistic?: boolean }) {
       // Kekalkan slot dan fasa gerak, langkau bacaan tekstur pose di luar kamera.
       const ground = arasAsas(p.x, p.z);
       bounds.center.set(p.x, ground + 0.9, p.z);
-      model.mix.setXYZW(slot, campur, walkMix, weight, view.intersectsSphere(bounds) ? p.fade : 0);
+      model.mix.setXYZW(
+        slot,
+        campur,
+        walkMix,
+        weight,
+        view.intersectsSphere(bounds) || sferaDalamCermin(bounds) ? p.fade : 0,
+      );
       if (realistic)
         model.shift.setXY(
           slot,

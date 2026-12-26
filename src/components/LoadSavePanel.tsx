@@ -1,3 +1,4 @@
+import { tanyaBandar } from "@/bandar/bandar";
 import { ingatTopi } from "@/bengkel/kedai-topi";
 import { courierLookOf, lookCode } from "@/data/courier-look";
 import { KOD_ASAL } from "@/online/gaya-topi";
@@ -102,6 +103,7 @@ export function LoadSavePanel() {
 
   async function beginGame(name: string) {
     const { restoreWorld } = await import("./3d/player/world-state");
+    await tanyaBandar(name);
     lupakanAsal();
     restoreWorld(SOLO_START);
     createNewGame(name, supportsLook ? look : undefined);
