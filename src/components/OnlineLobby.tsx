@@ -253,20 +253,22 @@ export function OnlineLobby() {
                 </div>
               </fieldset>
               {reconnecting && <output>Menyambung semula…</output>}
-              <button
-                type="button"
-                className="online-lobby__primary"
-                disabled={reconnecting}
-                onClick={() => {
-                  const self = players.find((player) => player.id === you);
-                  if (enterOnlineWorld(vehicleId, self?.name, supportsLook ? look : undefined)) navigate(Scene.GAME);
-                }}
-              >
-                Masuk bandar
-              </button>
-              <button type="button" onClick={leaveRoom}>
-                Keluar bilik
-              </button>
+              <div className="online-lobby__tindakan">
+                <button type="button" onClick={leaveRoom}>
+                  Keluar bilik
+                </button>
+                <button
+                  type="button"
+                  className="online-lobby__primary"
+                  disabled={reconnecting}
+                  onClick={() => {
+                    const self = players.find((player) => player.id === you);
+                    if (enterOnlineWorld(vehicleId, self?.name, supportsLook ? look : undefined)) navigate(Scene.GAME);
+                  }}
+                >
+                  Masuk bandar
+                </button>
+              </div>
               <KemajuanOnline onBeli={setVehicleId} />
             </>
           ) : (

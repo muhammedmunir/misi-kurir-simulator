@@ -206,8 +206,20 @@
   list-style: none;
 }
 
-.online-lobby__primary + button {
-  margin-top: 8px;
+/* Melekat di bawah helaian: pemain yang baru mencipta bilik tidak perlu menatal untuk masuk. */
+.online-lobby__tindakan {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 0.75rem;
+  padding-block: 8px;
+  background: var(--color-bg);
+}
+.online-lobby .online-lobby__tindakan .online-lobby__primary {
+  margin-top: 0;
 }
 
 /* Kemajuan kekal: dompet, jualan dan kod pemulihan. */
