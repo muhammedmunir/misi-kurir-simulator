@@ -51,6 +51,7 @@
 .peta,
 .hud-bottom__task,
 .kertas,
+.replace-confirm,
 .helaian {
   --fokus: var(--cop);
   --jalur: #d2d2d2;
@@ -70,11 +71,11 @@
   color: var(--dakwat);
   color-scheme: light;
 }
-:root[data-buta-warna="true"] :is(.wh-panel, .peta, .hud-bottom__task, .kertas, .helaian) {
+:root[data-buta-warna="true"] :is(.wh-panel, .peta, .hud-bottom__task, .kertas, .replace-confirm, .helaian) {
   --color-success: #1f49b6;
   --color-error: #9a4300;
 }
-:root[data-kontras="true"] :is(.wh-panel, .peta, .hud-bottom__task, .kertas, .helaian) {
+:root[data-kontras="true"] :is(.wh-panel, .peta, .hud-bottom__task, .kertas, .replace-confirm, .helaian) {
   --color-border: #000;
   --garis: #6a6a6a;
   --color-text-muted: #333;
@@ -185,8 +186,10 @@ button svg {
 .volume-control span:last-child {
   text-align: right;
 }
-.wh-btn:not(.wh-btn--primary, .wh-btn--terang):enabled:hover {
-  background: var(--color-surface-elevated);
+@media (hover: hover) {
+  .wh-btn:not(.wh-btn--primary, .wh-btn--terang):enabled:hover {
+    background: var(--color-surface-elevated);
+  }
 }
 .touch-controls {
   --touch-bottom: calc(120px + env(safe-area-inset-bottom));
@@ -894,6 +897,10 @@ button svg {
   font-weight: 600;
 }
 
+.wh-row__dest > span + span {
+  margin-left: 6px;
+}
+
 .wh-row__meta {
   color: var(--color-text-muted);
   font-size: 0.8125rem;
@@ -940,13 +947,15 @@ button svg {
   color: var(--color-bg);
 }
 
-.wh-btn--terang:enabled:hover {
-  background: #444;
-  color: var(--color-bg);
-}
+@media (hover: hover) {
+  .wh-btn--terang:enabled:hover {
+    background: #444;
+    color: var(--color-bg);
+  }
 
-.wh-btn--primary:enabled:hover {
-  background: #ffd35c;
+  .wh-btn--primary:enabled:hover {
+    background: #ffd35c;
+  }
 }
 
 .wh-btn--primary:enabled {
@@ -957,6 +966,14 @@ button svg {
 
 .wh-btn--ghost {
   background: transparent;
+}
+
+/* Jalan keluar yang jarang dipakai: teks bergaris, supaya tidak bersaing dengan tindakan utama. */
+.wh-btn--sunyi {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .wh-btn--wide {
@@ -977,13 +994,23 @@ button svg {
 }
 
 .wh-btn:disabled {
+  border-color: var(--garis);
+  background: transparent;
   cursor: not-allowed;
   color: var(--color-text-muted);
+  text-decoration: none;
+}
+.wh-btn--sunyi:disabled {
+  border-color: transparent;
 }
 
 .wh-btn:focus-visible {
   outline: 3px solid var(--fokus);
   outline-offset: 2px;
+}
+/* Panel memindahkan fokus ke butangnya sendiri. Gelang itu hanya berguna kepada pemain papan kekunci. */
+:root[data-sentuh] :is(button, a, [tabindex]):focus-visible {
+  outline: none;
 }
 
 /* ── Profile Panel (Pelan 029 C) ────────────────────────────────── */
@@ -1233,6 +1260,11 @@ button svg {
   .serah:has(.serah__foto) .wh-panel__row {
     padding-right: 98px;
   }
+
+  /* Tanpa baris Penerima, maklumat lebih rendah daripada foto; butang di bawahnya tidak boleh ditindih. */
+  .serah:has(.serah__foto) .serah__kod + .wh-panel__row + .wh-handover__payment {
+    margin-bottom: 14px;
+  }
 }
 
 .bidik {
@@ -1292,6 +1324,10 @@ button svg {
 
 .serah__lain .wh-btn {
   flex: 1;
+}
+
+.serah__jiran {
+  grid-column: 1 / -1;
 }
 
 .serah .wh-btn {
@@ -1476,9 +1512,10 @@ body:has(.wh-panel) .hud-bottom__task {
     display: none;
   }
 
+  /* Bilik online tiada barisan tab: butang melekat di bawah senarai yang ditatal. */
   .wh-bertolak {
-    position: static;
-    box-shadow: none;
+    margin-top: 6px;
+    box-shadow: 0 6px 0 4px var(--color-bg);
   }
 
   /* Sebaris dengan tab, supaya senarai tidak perlu ditatal untuk bertolak. */
@@ -1493,6 +1530,7 @@ body:has(.wh-panel) .hud-bottom__task {
     width: min(40%, 260px);
     padding-inline: 8px;
     margin: 0;
+    box-shadow: none;
   }
 
   .wh-panel[aria-label="Gudang: meja isihan"] .wh-tab {
@@ -1529,6 +1567,11 @@ body:has(.wh-panel) .hud-bottom__task {
 
   .wh-isihan .wh-row__meta {
     line-height: 1.25;
+  }
+
+  /* Nombor penjejakan disebut semasa serah terima; tanpanya setiap parsel muat dalam dua baris. */
+  .wh-isihan .wh-row__jejak {
+    display: none;
   }
 }
 
@@ -1780,7 +1823,7 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
     max-height: 100dvh;
     padding: 8px 16px;
   }
-  .career .wh-panel__head > div {
+  .career .wh-panel__head > div:first-child {
     display: flex;
     gap: 12px;
     flex-direction: row-reverse;

@@ -91,3 +91,34 @@ it("skrin lain ditutup seperti Escape, dan rekod dibuang di menu", async () => {
   expect(tahap()).toBe(0);
   expect(esc).toHaveBeenCalledOnce();
 });
+
+it("Kembali dalam skrin penuh menutup panel sekali tekan, dan menukar aplikasi tidak menutup apa-apa", async () => {
+  let penuh: Element | null = document.body;
+  let nampak: DocumentVisibilityState = "visible";
+  Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => penuh });
+  Object.defineProperty(document, "visibilityState", { configurable: true, get: () => nampak });
+  const keluarPenuh = () =>
+    act(async () => {
+      penuh = null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+      await new Promise((r) => setTimeout(r, 300));
+    });
+  await ke(Scene.GAME);
+  sentuh();
+  setProfileOpen(true);
+  nampak = "hidden";
+  await keluarPenuh();
+  expect(esc).not.toHaveBeenCalled();
+  nampak = "visible";
+  await keluarPenuh();
+  expect(esc).toHaveBeenCalledOnce();
+  expect(tahap()).toBe(2);
+  setProfileOpen(false);
+  const siap = undur();
+  await keluarPenuh();
+  await act(() => siap);
+  expect(mesej()).toBe("Tekan Kembali sekali lagi untuk keluar");
+  expect(tahap()).toBe(0);
+  Reflect.deleteProperty(document, "fullscreenElement");
+  Reflect.deleteProperty(document, "visibilityState");
+});

@@ -23,8 +23,8 @@
 }
 
 .look-options__row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
   gap: 6px;
 }
 
@@ -36,7 +36,7 @@
   min-height: 44px;
   padding: 4px 8px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
   font-size: 0.875rem;
@@ -172,11 +172,19 @@
   line-height: 1.5;
 }
 
+/* Dua butang sama lebar: Batal di kiri, tindakan di kanan. */
 .replace-confirm__actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
   gap: 10px;
+}
+.replace-confirm__actions > .wh-btn--sunyi {
+  grid-column: 1 / -1;
+}
+.replace-confirm__actions > .wh-btn--bahaya:enabled {
+  border-color: var(--color-error);
+  background: var(--color-error);
+  color: #fff;
 }
 
 /* Rupa lama: pratonton di sebelah kawalan apabila helaian cukup lebar. */

@@ -2,6 +2,42 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.25.0] — 2026-12-26
+
+### Ditambah
+
+- Skrin **Sokong** (menu utama dan Tetapan) dengan kod penyokong. Pemain yang menampal kod itu dalam mesej sumbangan menerima corak topi Hati. Ia hiasan sahaja, tanpa kelebihan dalam permainan atau papan pendahulu.
+- Papan pemuka pemilik: bahagian Penyokong dengan alamat webhook SociaBuzz, masa makluman terakhir, dan senarai kod yang boleh ditambah atau dipadam.
+- Pelayan: `POST /penyokong` dan webhook sumbangan. Hanya kod dan masanya disimpan (Durable Object `Penyokong`, migrasi `v6`), dan kedua-duanya termasuk dalam sandaran harian berkunci.
+
+### Diubah
+
+- Ajakan dalam ringkasan hari menunjukkan kod penyokong dan menyalinnya apabila butang Belanja kopi ditekan.
+- Tetapan: setiap pilihan, suis dan butang mempunyai lebar dan tinggi yang sama, sebaris di sebelah kanan. Suis menunjukkan Tutup dan Buka serentak.
+- Panel dan dialog: butang yang belum boleh ditekan tidak lagi berisi warna, jalan keluar seperti Batal dalam Serah Terima menjadi teks bergaris, dan dialog pengesahan memakai kertas putih seperti panel lain dengan butang yang sama lebar.
+- Pilihan watak, warna seragam dan jenis topi sama lebar. Butang Tutup sentiasa di penjuru kanan, termasuk dalam Kerjaya.
+
+### Dibaiki
+
+- Pada skrin sentuh, gelang fokus papan kekunci tidak lagi muncul di sekeliling butang Tutup setiap kali panel dibuka, dan butang tidak kekal pucat selepas disentuh.
+- Butang Faham pada petua Abang Din tidak lagi menghimpit teksnya pada telefon melintang.
+- Petua Abang Din yang terlindung di belakang notis tidak lagi dikira sudah dibaca. Ia muncul selepas notis beredar.
+- Barang acara yang tertinggal selepas musimnya tamat (contohnya hadiah Krismas yang dihantar pada 2 Januari) tidak lagi menanda alamat dalam acara musim baharu.
+- Kayu kawalan yang sudah ditolak semasa kiraan mula Lumba, atau semasa menutup peta dan panel, terus berfungsi. Sebelum ini jari perlu digerakkan semula.
+- Notis musim tidak lagi menutup kiraan mula Lumba, dan notis pesanan makanan hilang apabila senarai pesanan dibuka.
+- Kata-kata beberapa pelanggan tidak lagi bergabung menjadi satu notis besar. Dua misi yang siap dalam satu lawatan kini kedua-duanya disebut.
+- Notis naik pangkat muncul selepas notis hasil serahan, di tempat yang sama, dan tidak lagi menutup kurier atau tertinggal di belakang panel. Ia hanya menyebut syarat yang belum cukup.
+- Serah Terima: apabila hanya ada satu langkah (Pelanggan menolak, atau Penerima tiada tanpa jiran), butang itu kini kuning. Foto bukti tidak lagi menindih butang Serahkan.
+- Selepas serahan gagal, kad tugas menyebut berapa parsel perlu dipulangkan, bukan "Semua parsel selesai".
+- Bilik online pada telefon: butang Bertolak sentiasa kelihatan di bawah senarai parsel. Sebelum ini separuh terpotong.
+- Meja isihan pada telefon: nombor penjejakan yang panjang tidak dipaparkan dalam senarai, jadi lebih banyak parsel kelihatan tanpa menatal.
+- Lobi bilik: butang Masuk bandar dan Keluar bilik sentiasa kelihatan di bawah skrin, tanpa perlu menatal melepasi senarai kenderaan.
+- Kayu kawalan dan butang Lari disembunyikan di belakang ringkasan manifest pada telefon.
+- Bandar dipasang semula sendiri apabila telefon mematikan proses grafik pelayar di latar. Kedudukan, parsel, panel dan bilik online kekal. Sebelum ini pemain melihat "Paparan 3D terhenti". Kegagalan berulang di hadapan pemain masih menunjukkan mesej itu, dan kemajuan kini disimpan sebelum memuat semula.
+- Dalam skrin penuh, satu tekanan butang Kembali menutup panel. Sebelum ini tekanan pertama hanya keluar dari skrin penuh. Skrin penuh kembali apabila skrin disentuh.
+- Peta kecil pada telefon: pin, garis laluan dan anak panah dikecilkan supaya jalan kelihatan.
+- Kotak pilihan dalam Tetapan mempunyai anak panah semula.
+
 ## [0.24.2] — 2026-12-26
 
 ### Ditambah

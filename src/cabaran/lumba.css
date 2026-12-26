@@ -27,7 +27,7 @@
 .lumba__papan li[data-saya] {
   background: #ffeab3;
 }
-.lumba .lumba__pilihan {
+.lumba .wh-pilihan.lumba__pilihan {
   grid-template-columns: 2fr 1fr;
 }
 .lumba .lumba__pilihan > .wh-btn--primary {

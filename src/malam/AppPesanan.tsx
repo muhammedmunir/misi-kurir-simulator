@@ -145,9 +145,14 @@ export function NotisPesanan() {
         if (bolehPesan(useGameStateStore.getState())) setPapar("lagi");
       }
     });
+    // Senarai yang dibuka terus dari butang Telefon juga menjawab notis ini.
+    const hentiPanel = usePesanan.subscribe((s) => {
+      if (s.buka) setPapar(undefined);
+    });
     return () => {
       henti();
       hentiSerah();
+      hentiPanel();
     };
   }, []);
   const kelihatan = useMasaNotis(papar, setPapar, 9000);

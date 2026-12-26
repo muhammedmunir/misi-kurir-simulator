@@ -25,6 +25,8 @@ import { PusingTelefon } from "./components/PusingTelefon";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { useButangKembali } from "./components/butang-kembali";
 import { useTetapanPaparan } from "./components/tetapan-paparan";
+import { PanelSokong } from "./sokong/PanelSokong";
+import { adaHadiahPenyokong, beriCorakPenyokong, semakKod, usePenyokong } from "./sokong/penyokong";
 import "./components/menu.css";
 import { FeedbackForm } from "./feedback/FeedbackForm";
 import { KemasKini } from "./kemas-kini/KemasKini";
@@ -84,7 +86,20 @@ function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
   return bermain || sedia;
 }
 
+/** Kod yang sudah disalin disemak sekali setiap kali permainan dibuka; coraknya diberi sebaik ada simpanan. */
+function useHadiahPenyokong() {
+  const sah = usePenyokong((s) => s.sah);
+  const adaPemain = useGameStateStore((s) => s.player !== null);
+  useEffect(() => {
+    if (usePenyokong.getState().disalin && !usePenyokong.getState().sah && adaHadiahPenyokong()) void semakKod();
+  }, []);
+  useEffect(() => {
+    if (sah && adaPemain) beriCorakPenyokong();
+  }, [sah, adaPemain]);
+}
+
 export function App() {
+  useHadiahPenyokong();
   useEffect(listenForSound, []);
   useEffect(dengarGetaran, []);
   useEffect(() => dengarSambung(bermainSolo), []);
@@ -139,6 +154,7 @@ export function App() {
       {currentScene === Scene.PAPAN && <PapanPendahulu />}
       {currentScene === Scene.KEMAS_KINI && <KemasKini />}
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
+      {currentScene === Scene.SOKONG && <PanelSokong />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
       {bermain && <SkrinMuat siap={siap} />}

@@ -5,6 +5,7 @@ import { bacaDenyut } from "@/bersama/kiraan";
 import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { bacaMintaPapan } from "@/bersama/papan";
 import type { PadamPemain, RekodPemain } from "@/bersama/pemain-kekal";
+import { BADAN_SUMBANGAN, bacaKod, bacaMintaKod, laluanSumbangan, samaLaluan } from "@/bersama/penyokong";
 import type { IsiSandaran } from "@/bersama/sandaran";
 import { padamkan, pulihkan, selaraskanSolo } from "@/bersama/urus-kekal";
 import { createLimiter, kunciIp } from "@/online/limiter";
@@ -15,6 +16,7 @@ import { type Kiraan, storKiraan } from "./kiraan";
 import { type Maklum, storMaklum } from "./maklum";
 import { type PapanPendahulu, storCabaran, storPapan } from "./papan";
 import { type Pemain, padamPemain, pulihPemain, storGoogle, storPemain } from "./pemain";
+import { type Penyokong, storPenyokong } from "./penyokong";
 import { type Sandaran, storSandaran } from "./sandaran";
 import { type Senarai, senaraiAwam } from "./senarai";
 
@@ -23,6 +25,7 @@ export { Kiraan } from "./kiraan";
 export { Maklum } from "./maklum";
 export { PapanPendahulu } from "./papan";
 export { Pemain } from "./pemain";
+export { Penyokong } from "./penyokong";
 export { Sandaran } from "./sandaran";
 export { Senarai } from "./senarai";
 
@@ -34,6 +37,7 @@ type Env = {
   PAPAN: DurableObjectNamespace<PapanPendahulu>;
   KIRAAN: DurableObjectNamespace<Kiraan>;
   SANDARAN: DurableObjectNamespace<Sandaran>;
+  PENYOKONG: DurableObjectNamespace<Penyokong>;
   /** Rahsia Worker yang ditetapkan oleh pemilik; tanpanya maklum balas diterima tetapi tidak boleh dibaca. */
   KUNCI_PEMILIK?: string;
   /** ID klien OAuth yang didaftarkan oleh pemilik; tanpanya log masuk Google ditutup. */
@@ -57,6 +61,8 @@ const syncs = createLimiter({ limit: 240, windowMs: HOUR_MS });
 const logins = createLimiter({ limit: 20, windowMs: HOUR_MS });
 const cariKunci = kunciGoogle((url) => fetch(url));
 const deletions = createLimiter({ limit: 10, windowMs: HOUR_MS });
+const sumbanganSalah = createLimiter({ limit: 20, windowMs: HOUR_MS });
+const semakanKod = createLimiter({ limit: 60, windowMs: HOUR_MS });
 const ownerKeys = createLimiter({ limit: 10, windowMs: HOUR_MS });
 const ipDaripada = (request: Request) => kunciIp(request.headers.get("CF-Connecting-IP") ?? "unknown");
 
@@ -68,6 +74,24 @@ const padamSemua =
     if (berjaya) await storPapan(env).padam(id);
     return berjaya;
   };
+
+/** Makluman SociaBuzz datang dari pelayan lain tanpa Origin; laluan rahsianya ialah bukti pengirim. */
+async function sumbangan(request: Request, env: Env, pathname: string): Promise<Response> {
+  const headers = { "Cache-Control": "no-store" };
+  if (!env.KUNCI_PEMILIK) return new Response(null, { status: 503, headers });
+  const ip = ipDaripada(request);
+  if (sumbanganSalah.penuh(ip, Date.now())) return new Response(null, { status: 429, headers });
+  if (!samaLaluan(pathname, await laluanSumbangan(env.KUNCI_PEMILIK))) {
+    sumbanganSalah.hit(ip, Date.now());
+    return new Response(null, { status: 404, headers });
+  }
+  // Penghantar mungkin menyemak alamat dengan GET sebelum menyimpannya.
+  if (request.method !== "POST") return Response.json({ ok: true }, { headers });
+  const badan = await request.text();
+  if (badan.length > BADAN_SUMBANGAN) return new Response(null, { status: 413, headers });
+  await storPenyokong(env).maklum(badan);
+  return Response.json({ ok: true }, { headers });
+}
 
 /** Laluan pemilik berada pada origin Worker sendiri, jadi ia tidak melalui senarai origin permainan. */
 async function pemilik(request: Request, env: Env, pathname: string): Promise<Response> {
@@ -82,13 +106,15 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
     return new Response(null, { status: 401, headers });
   }
   if (request.method === "GET" && pathname === "/pemilik/ringkasan") {
-    const [kiraan, papan, awam, sandaran] = await Promise.all([
+    const [kiraan, papan, awam, sandaran, penyokong, laluan] = await Promise.all([
       storKiraan(env).ringkas(),
       storPapan(env).ringkas(),
       senaraiAwam(env).ringkas(),
       storSandaran(env).status(),
+      storPenyokong(env).ringkas(),
+      laluanSumbangan(env.KUNCI_PEMILIK),
     ]);
-    return Response.json({ kiraan, papan, awam, sandaran }, { headers });
+    return Response.json({ kiraan, papan, awam, sandaran, penyokong: { ...penyokong, laluan } }, { headers });
   }
   if (request.method === "POST" && pathname === "/pemilik/pulih") {
     const isi = (await request.json()) as IsiSandaran;
@@ -97,6 +123,7 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
     if (isi.skor.length) await storPapan(env).pulih(isi.skor);
     if (isi.maklum.length) await storMaklum(env).pulih(isi.maklum);
     if (isi.hari.length) await storKiraan(env).pulih(isi.hari);
+    if (isi.penyokong?.length) await storPenyokong(env).pulih(isi.penyokong);
     return Response.json({ pemain }, { headers });
   }
   if (request.method === "GET" && pathname === "/pemilik/maklum-balas")
@@ -106,6 +133,12 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
   const pemain = /^\/pemilik\/papan\/([0-9a-f-]{36})$/.exec(pathname)?.[1];
   if (request.method === "DELETE" && pemain) {
     await storPapan(env).padam(pemain);
+    return new Response(null, { status: 204, headers });
+  }
+  const penyokong = bacaKod(/^\/pemilik\/penyokong\/([\w-]{1,20})$/.exec(pathname)?.[1]);
+  if ((request.method === "PUT" || request.method === "DELETE") && penyokong) {
+    if (request.method === "PUT") await storPenyokong(env).tambah(penyokong);
+    else await storPenyokong(env).buang(penyokong);
     return new Response(null, { status: 204, headers });
   }
   const id = /^\/pemilik\/maklum-balas\/([\w.+-]{1,40})$/.exec(pathname)?.[1];
@@ -226,6 +259,12 @@ async function laluan(
     );
     return Response.json(isi, { status, headers });
   }
+  if (request.method === "POST" && pathname === "/penyokong") {
+    if (limited && !semakanKod.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const kod = bacaMintaKod(await request.text());
+    if (!kod) return new Response(null, { status: 400, headers });
+    return Response.json({ penyokong: await storPenyokong(env).ada(kod) }, { headers });
+  }
   if (request.method === "POST" && pathname === "/kiraan") {
     if (limited && !denyut.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
     const d = bacaDenyut(await request.text());
@@ -261,6 +300,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (request.method === "GET" && pathname === "/sihat") return Response.json({ ok: true });
     if (pathname === "/pemilik" || pathname.startsWith("/pemilik/")) return pemilik(request, env, pathname);
+    if (pathname.startsWith("/sumbangan/")) return sumbangan(request, env, pathname);
     const origin = request.headers.get("Origin") ?? "";
     if (!allowedOrigin(origin, env)) return new Response(null, { status: 403 });
     const headers = {

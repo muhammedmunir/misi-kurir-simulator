@@ -1,8 +1,11 @@
+import { setProfileOpen } from "@/lib/profile-panel";
+import { touchInput } from "@/lib/touch";
 import { useGameStateStore } from "@/store/gamestate";
 import { STARTER_VEHICLE_ID } from "@/vehicles/catalog";
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { freezeInput } from "./3d/player/input";
 import { TouchJoystick } from "./TouchJoystick";
 
 const palsu = vi.hoisted(() => ({ label: "", hidup: true, kaki: true, tekan: vi.fn() }));
@@ -82,6 +85,35 @@ it.each(["NAIK MOTOR", "BUKA GUDANG"])("satu ketikan jari pertama memberi satu t
   const { hantar } = butang(label);
   for (const jenis of ["pointerdown", "pointerup", "click"]) hantar(jenis, true);
   expect(palsu.tekan).toHaveBeenCalledTimes(1);
+});
+
+it("kayu yang masih ditahan berfungsi semula selepas kawalan dibuka", () => {
+  vi.useFakeTimers();
+  butang("Tiada zon");
+  const kayu = hos.querySelector("canvas") as HTMLCanvasElement;
+  kayu.setPointerCapture = () => {};
+  const hantar = (jenis: string, clientY: number) =>
+    act(() => {
+      kayu.dispatchEvent(
+        Object.assign(new MouseEvent(jenis, { bubbles: true, clientX: 50, clientY }), { pointerId: 1 }),
+      );
+    });
+  hantar("pointerdown", 100);
+  hantar("pointermove", 20);
+  expect(touchInput.joystick).toMatchObject({ forward: 1, active: true });
+
+  setProfileOpen(true, "kira");
+  freezeInput();
+  act(() => vi.advanceTimersByTime(300));
+  expect(touchInput.joystick.active).toBe(false);
+
+  setProfileOpen(false, "kira");
+  act(() => vi.advanceTimersByTime(100));
+  expect(touchInput.joystick).toMatchObject({ forward: 1, active: true });
+
+  hantar("pointerup", 20);
+  act(() => vi.advanceTimersByTime(200));
+  expect(touchInput.joystick).toMatchObject({ forward: 0, active: false });
 });
 
 it("label muatan menyebut kenderaan yang dipakai", () => {

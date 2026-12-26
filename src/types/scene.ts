@@ -15,6 +15,7 @@ export enum Scene {
   ONLINE = "online",
   PAPAN = "papan",
   KEMAS_KINI = "kemas_kini",
+  SOKONG = "sokong",
 }
 
 export type AppStateAction =

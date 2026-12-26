@@ -3,6 +3,7 @@
  * permainan. Rekod sejarah ditambah selagi pemain berada di luar menu utama; Kembali memakan rekod itu dahulu.
  */
 import { isProfileOpen } from "@/lib/profile-panel";
+import { kunciMelintang } from "@/lib/skrin-melintang";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { Scene } from "@/types/scene";
@@ -13,9 +14,12 @@ import { useEffect } from "react";
 const TANDA = "mksKembali";
 /** Satu rekod untuk menutup panel dan satu untuk amaran. Rekod yang ditambah tanpa sentuhan dilangkau pelayar. */
 const PENUH = 2;
+/** Lebih lama daripada selang antara keluar skrin penuh dan halaman tersembunyi apabila pemain menukar aplikasi. */
+const TUNGGU_LATAR_MS = 250;
 const tahap = (): number => (history.state as Record<string, number> | null)?.[TANDA] ?? 0;
 let terakhir = tahap();
 let abai = false;
+let pernahPenuh = false;
 
 function undur(langkah: number) {
   abai = true;
@@ -40,6 +44,28 @@ function adaPanel(): boolean {
   );
 }
 
+/** Menutup apa-apa yang terbuka di atas permainan; palsu jika tiada. */
+function tutupPanel(): boolean {
+  const modal = [...document.querySelectorAll("dialog[open]")].reverse().find((d) => d.matches(":modal"));
+  if (modal instanceof HTMLDialogElement) {
+    if (modal.dispatchEvent(new Event("cancel", { cancelable: true }))) modal.close();
+    return true;
+  }
+  if (babak() === Scene.GAME && !adaPanel()) return false;
+  // Setiap skrin dan panel sudah tahu cara menutup dirinya dengan Escape.
+  const sasaran = document.activeElement ?? document.body;
+  sasaran.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
+  );
+  return true;
+}
+
+function amaran() {
+  // Baki rekod dibuang supaya tekanan kedua benar-benar keluar.
+  if (tahap() > 0) undur(tahap());
+  useDeliveryStore.getState().notify("Tekan Kembali sekali lagi untuk keluar", Date.now());
+}
+
 function kembali() {
   const kini = tahap();
   const maju = kini >= terakhir;
@@ -48,25 +74,28 @@ function kembali() {
     abai = false;
     return;
   }
-  const skrin = babak();
-  if (maju || skrin === Scene.MENU) return;
-  // Setiap skrin dan panel sudah tahu cara menutup dirinya dengan Escape.
-  if (skrin !== Scene.GAME || adaPanel()) {
-    const sasaran = document.activeElement ?? document.body;
-    sasaran.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }),
-    );
+  if (maju || babak() === Scene.MENU) return;
+  if (!tutupPanel()) amaran();
+}
+
+/** Dalam skrin penuh, tekanan pertama hanya mengeluarkan pemain daripada skrin penuh dan tidak menghantar `popstate`. */
+function skrinPenuh() {
+  if (document.fullscreenElement) {
+    pernahPenuh = true;
     return;
   }
-  // Baki rekod dibuang supaya tekanan kedua benar-benar keluar.
-  if (kini > 0) undur(kini);
-  useDeliveryStore.getState().notify("Tekan Kembali sekali lagi untuk keluar", Date.now());
+  if (tahap() === 0 || babak() === Scene.MENU) return;
+  setTimeout(() => {
+    if (document.visibilityState === "hidden" || document.fullscreenElement || babak() === Scene.MENU) return;
+    if (!tutupPanel()) amaran();
+  }, TUNGGU_LATAR_MS);
 }
 
 function sentuh(e: PointerEvent) {
   if (e.pointerType !== "touch" || babak() === Scene.MENU) return;
   for (let i = tahap() + 1; i <= PENUH; i++) history.pushState({ ...history.state, [TANDA]: i }, "");
   terakhir = tahap();
+  if (pernahPenuh && !document.fullscreenElement && babak() === Scene.GAME) void kunciMelintang();
 }
 
 export function useButangKembali(scene: Scene): void {
@@ -76,9 +105,11 @@ export function useButangKembali(scene: Scene): void {
   useEffect(() => {
     window.addEventListener("popstate", kembali);
     window.addEventListener("pointerup", sentuh, true);
+    document.addEventListener("fullscreenchange", skrinPenuh);
     return () => {
       window.removeEventListener("popstate", kembali);
       window.removeEventListener("pointerup", sentuh, true);
+      document.removeEventListener("fullscreenchange", skrinPenuh);
     };
   }, []);
 }

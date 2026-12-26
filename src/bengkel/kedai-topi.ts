@@ -12,8 +12,8 @@ import {
 } from "@/online/gaya-topi";
 import type { TopiPemain } from "@/types/game";
 
-/** `level`: ganjaran kerjaya. `acara`: kenangan acara bermusim. Kedua-duanya tidak dijual. */
-export type Barang = { nama: string; harga: number; level?: number; acara?: string };
+/** `level`: ganjaran kerjaya. `acara`: kenangan acara bermusim. `penyokong`: terima kasih kepada penyumbang. Tidak dijual. */
+export type Barang = { nama: string; harga: number; level?: number; acara?: string; penyokong?: true };
 
 export const KEDAI_TOPI: {
   warna: Record<(typeof WARNA_TOPI)[number], Barang>;
@@ -41,6 +41,7 @@ export const KEDAI_TOPI: {
     bulan: { nama: "Bulan sabit", harga: 0, acara: "Ramadan" },
     ketupat: { nama: "Anyaman ketupat", harga: 0, acara: "Hari Raya" },
     gemilang: { nama: "Jalur Merdeka", harga: 0, acara: "Merdeka" },
+    hati: { nama: "Hati", harga: 0, penyokong: true },
   },
   visor: {
     asal: { nama: "Gelap", harga: 0 },
@@ -55,8 +56,14 @@ export const BAHAGIAN_TOPI = Object.keys(KEDAI_TOPI) as BahagianTopi[];
 
 const barang = (b: BahagianTopi, id: string): Barang | undefined =>
   Object.hasOwn(KEDAI_TOPI[b], id) ? (KEDAI_TOPI[b] as Record<string, Barang>)[id] : undefined;
-export const sudahMilik = (topi: TopiPemain | undefined, b: BahagianTopi, id: string): boolean =>
-  (barang(b, id)?.harga === 0 && !barang(b, id)?.acara) || !!topi?.milik.includes(`${b}:${id}`);
+export function sudahMilik(topi: TopiPemain | undefined, b: BahagianTopi, id: string): boolean {
+  const b1 = barang(b, id);
+  return (b1?.harga === 0 && !b1.acara && !b1.penyokong) || !!topi?.milik.includes(`${b}:${id}`);
+}
+
+/** Benar jika gaya ini memakai hadiah penyokong yang belum diterima. */
+export const kunciPenyokong = (topi: TopiPemain | undefined, gaya: GayaTopi): boolean =>
+  BAHAGIAN_TOPI.some((b) => barang(b, gaya[b])?.penyokong && !sudahMilik(topi, b, gaya[b]));
 
 /** Acara yang perlu ditamatkan dahulu untuk memakai gaya ini, atau `null`. */
 export const kunciAcara = (topi: TopiPemain | undefined, gaya: GayaTopi): string | null =>

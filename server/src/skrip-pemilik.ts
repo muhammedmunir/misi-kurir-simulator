@@ -13,12 +13,13 @@ const lapor=(teks)=>{$("mesej").textContent=teks};
 const ingat=(k)=>{try{k?sessionStorage.setItem(SIMPAN,k):sessionStorage.removeItem(SIMPAN)}catch{}};
 
 /* Navigasi */
-const BAHAGIAN=["ringkasan","maklum-balas","kedudukan"];
+const BAHAGIAN=["ringkasan","maklum-balas","kedudukan","penyokong"];
 function buka(){
   const pilih=BAHAGIAN.includes(location.hash.slice(1))?location.hash.slice(1):"ringkasan";
   for(const b of BAHAGIAN)$(b).hidden=!kunci||!ringkasan||b!==pilih;
   for(const a of $("nav").querySelectorAll("a"))a.hash==="#"+pilih?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current");
   if(ringkasan&&pilih==="ringkasan")lukisRingkasan();
+  if(ringkasan&&pilih==="penyokong")lukisPenyokong();
 }
 addEventListener("hashchange",()=>{lapor("");buka();scrollTo(0,0)});
 
@@ -135,6 +136,19 @@ function lukisPapan(){
     r.append(buat("td",String(tempat)),buat("td",e.nama,"kiri nama"),buat("td",wang(e.wang),"smua"),buat("td",angka(e.serahan),"lebar"),buat("td",wang(e.wangMinggu),"mgg"),buat("td",angka(e.serahanMinggu),"lebar"),akhir);return r}))}
 $("carinama").addEventListener("input",lukisPapan);$("susun").addEventListener("input",lukisPapan);
 
+/* Penyokong */
+function lukisPenyokong(){
+  const p=ringkasan.penyokong;$("webhook").value=location.origin+p.laluan;
+  $("webhookapa").textContent=p.terakhir===null?"Belum ada makluman diterima. Selepas menampal alamat, tekan butang ujian di SociaBuzz, kemudian Muat semula di sini.":"Makluman terakhir diterima "+masa(p.terakhir)+".";
+  $("jadualkod").hidden=!p.kod.length;$("tiadakod").textContent=p.kod.length?"":"Belum ada kod penyokong.";
+  $("bariskod").replaceChildren(...p.kod.map((e)=>{const r=buat("tr"),akhir=buat("td");akhir.append(tombolPadam("Padam kod "+e.kod,()=>minta("/pemilik/penyokong/"+e.kod,"DELETE"),()=>{p.kod=p.kod.filter((x)=>x!==e);lukisPenyokong()}));
+    r.append(buat("td",e.kod,"kiri nama"),buat("td",masa(e.masa)),akhir);return r}))}
+$("salinwebhook").onclick=async()=>{$("webhook").select();const ok=await navigator.clipboard.writeText($("webhook").value).then(()=>true,()=>false);lapor(ok?"Alamat webhook disalin.":"Tekan Ctrl+C untuk menyalin alamat yang dipilih.")};
+$("tambahkod").onsubmit=async(ev)=>{ev.preventDefault();
+  const kod=$("kod").value.trim().toUpperCase().replace(/\s+/g,"-"),r=await minta("/pemilik/penyokong/"+encodeURIComponent(kod),"PUT").catch(()=>null);
+  if(!r||!r.ok){lapor(r&&r.status===404?"Kod tidak sah. Contoh: SK-7F3K-2Q9M.":"Tidak dapat menyimpan. Cuba lagi.");return}
+  $("kod").value="";await muat();lapor(kod+" kini penyokong.")};
+
 /* Muat dan kunci */
 function tandaMasa(){$("masa").textContent="Dikemas kini "+new Date().toLocaleTimeString("ms-MY",{hour:"numeric",minute:"2-digit"})}
 async function muat(){
@@ -159,7 +173,7 @@ $("keluar").onclick=()=>{ingat("");location.reload()};
 setInterval(async()=>{
   if(!ringkasan||document.hidden)return;
   const r=await minta("/pemilik/ringkasan").catch(()=>null);if(!r||!r.ok)return;
-  ringkasan=await r.json();tandaMasa();if(!$("ringkasan").hidden)lukisRingkasan()},60000);
+  ringkasan=await r.json();tandaMasa();if(!$("ringkasan").hidden)lukisRingkasan();if(!$("penyokong").hidden)lukisPenyokong()},60000);
 try{kunci=sessionStorage.getItem(SIMPAN)||""}catch{}
 if(kunci)muat();
 `;

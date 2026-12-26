@@ -53,7 +53,9 @@ function TouchControls() {
   const runKey = useRef<string | null>(null);
   const fuelOpen = useFuelStation((s) => s.station !== null);
   const chargeOpen = useCharging((s) => s.station !== null);
-  const deliveryPaused = useDeliveryStore((s) => !!(s.session.panelOpen || s.session.handover || s.handoverPreview));
+  const deliveryPaused = useDeliveryStore(
+    (s) => !!(s.session.panelOpen || s.session.handover || s.session.summary || s.handoverPreview),
+  );
 
   const carrying = useDeliveryStore((s) => inHand(s.session).length > 0);
   const tempatBuka = useTempat((s) => s.buka !== null);
@@ -102,18 +104,32 @@ function TouchControls() {
     return () => observer.disconnect();
   }, []);
 
+  /** Tolakan semasa pada kayu kawalan dihantar kepada simulasi. */
+  const hantarKayu = useCallback(() => {
+    const base = baseRef.current;
+    const knob = knobRef.current;
+    if (!base || !knob) return;
+    const jx = (knob.x - base.x) / JOYSTICK_RADIUS;
+    const jy = (knob.y - base.y) / JOYSTICK_RADIUS;
+    touchInput.joystick.forward = -jy;
+    touchInput.joystick.right = jx;
+    touchInput.joystick.active = Math.abs(jx) > 0.1 || Math.abs(jy) > 0.1;
+  }, []);
+
   // Poll game state at ~10 Hz; React only re-renders when the result changes.
   useEffect(() => {
     const id = window.setInterval(() => {
       const next = readActionButton();
       setAction((prev) => (prev.label === next.label && prev.enabled === next.enabled ? prev : next));
       setOnFoot(playerState.isOnFoot());
+      // Kiraan mula lumba, peta dan panel mengosongkan kayu kawalan; jari yang masih menahannya tidak menghantar gerakan baharu.
+      if (!isProfileOpen()) hantarKayu();
       if (isProfileOpen() || (!touchInput.sprint && (runPointer.current !== null || runKey.current !== null))) {
         stopRun();
       }
     }, 100);
     return () => window.clearInterval(id);
-  }, [stopRun]);
+  }, [stopRun, hantarKayu]);
 
   // Release the brake when leaving the motor so it never sticks on.
   useEffect(() => {
@@ -157,8 +173,16 @@ function TouchControls() {
       const knob = knobRef.current;
       if (base && knob) {
         ctx.lineWidth = 2;
-        bulat(base.x, base.y, JOYSTICK_RADIUS, "rgba(255, 255, 255, 0.08)", "rgba(255, 255, 255, 0.35)");
-        bulat(knob.x, knob.y, KNOB_RADIUS, "#ffc21a");
+        // Jari yang bermula dekat tepi kanvas: lukisan dianjak supaya tidak terpotong, tolakannya tidak berubah.
+        const anjak = (b: number, k: number, had: number) => {
+          const mula = Math.min(b - JOYSTICK_RADIUS, k - KNOB_RADIUS) - 1;
+          const akhir = Math.max(b + JOYSTICK_RADIUS, k + KNOB_RADIUS) + 1;
+          return mula < 0 ? -mula : Math.min(0, had - akhir);
+        };
+        const ax = anjak(base.x, knob.x, canvas.clientWidth);
+        const ay = anjak(base.y, knob.y, canvas.clientHeight);
+        bulat(base.x + ax, base.y + ay, JOYSTICK_RADIUS, "rgba(255, 255, 255, 0.08)", "rgba(255, 255, 255, 0.35)");
+        bulat(knob.x + ax, knob.y + ay, KNOB_RADIUS, "#ffc21a");
         return;
       }
       // Tidak disentuh: kayu kawalan kekal kelihatan di tempat ibu jari kiri.
@@ -232,11 +256,7 @@ function TouchControls() {
       dy = (dy / dist) * JOYSTICK_RADIUS;
     }
     knobRef.current = { x: base.x + dx, y: base.y + dy };
-    const jx = dx / JOYSTICK_RADIUS;
-    const jy = dy / JOYSTICK_RADIUS;
-    touchInput.joystick.forward = -jy;
-    touchInput.joystick.right = jx;
-    touchInput.joystick.active = Math.abs(jx) > 0.1 || Math.abs(jy) > 0.1;
+    hantarKayu();
   };
 
   const onStickUp = (e: React.PointerEvent<HTMLCanvasElement>) => {

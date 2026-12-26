@@ -4,12 +4,14 @@ import { type Kiraan, storKiraan } from "./kiraan";
 import { type Maklum, storMaklum } from "./maklum";
 import { type PapanPendahulu, storPapan } from "./papan";
 import type { Pemain } from "./pemain";
+import { type Penyokong, storPenyokong } from "./penyokong";
 
 type Env = {
   PEMAIN: DurableObjectNamespace<Pemain>;
   PAPAN: DurableObjectNamespace<PapanPendahulu>;
   MAKLUM: DurableObjectNamespace<Maklum>;
   KIRAAN: DurableObjectNamespace<Kiraan>;
+  PENYOKONG: DurableObjectNamespace<Penyokong>;
   /** Rahsia Worker (JSON `TetapanSandaran`) yang ditetapkan oleh `scripts/kunci-sandaran.ts`; tanpanya tiada apa-apa dihantar. */
   TETAPAN_SANDARAN?: string;
 };
@@ -58,16 +60,17 @@ export class Sandaran extends DurableObject<Env> {
     const masa = Date.now();
     if (!tetapan || (berjaya !== null && masa - berjaya < JARAK_MS)) return;
     try {
-      const [skor, maklum, hari] = await Promise.all([
+      const [skor, maklum, hari, penyokong] = await Promise.all([
         storPapan(this.env).sandar(),
         storMaklum(this.env).sandar(),
         storKiraan(this.env).sandar(),
+        storPenyokong(this.env).sandar(),
       ]);
       await this.lengkapkan(skor.map((s) => String(s.id)));
       const pemain = this.ctx.storage.sql
         .exec<{ id: string; rekod: string }>("SELECT id, rekod FROM pemain ORDER BY id")
         .toArray();
-      const isi = { pemain, skor, maklum, hari };
+      const isi = { pemain, skor, maklum, hari, penyokong };
       for (const hantar of await kunciSandaran(tetapan, crypto.randomUUID(), masa, isi))
         await panggilSandaran(tetapan, { hantar }, fetch);
       this.ctx.storage.kv.put(STATUS, { berjaya: masa, ralat: null } satisfies StatusSandaran);

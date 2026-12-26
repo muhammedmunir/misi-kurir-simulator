@@ -116,6 +116,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
       : pukal > 0
         ? { bil: `${muatan.length} kotak`, butir: ` (${pukal} pukal)` }
         : { bil: `${muatan.length} parsel`, butir: "" };
+  const gagal = session.cargo.filter((p) => p.status === "failed").length;
   const vehicleLabel = namaKenderaan(vehicle?.id);
   const hasPacket = pending.length > 0 || memuat;
   // Dilanggan sebagai syif, bukan minit, supaya HUD tidak dilukis semula setiap setengah saat.
@@ -255,7 +256,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
                       : pending.length > 0
                         ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
                         : session.phase === "returning"
-                          ? "Semua parsel selesai"
+                          ? gagal
+                            ? `Pulangkan ${gagal} parsel ke gudang`
+                            : "Semua parsel selesai"
                           : pesanan
                             ? `Ambil makanan di ${pesanan.gerai.nama}`
                             : rehat
@@ -332,6 +335,7 @@ function SoloHUD() {
   const ringkasan = useTamat((s) => s.ringkasan !== null);
   const tempatBuka = useTempat((s) => s.buka !== null);
   const lumbaBuka = useLumba((s) => s.buka);
+  const berlumba = useLumba((s) => ["sedia", "kira", "lumba"].includes(s.fasa));
   const mesejBuka = useMesej((s) => s.buka);
   const pesananBuka = usePesanan((s) => s.buka);
   const acaraBuka = useAcara((s) => s.buka);
@@ -478,7 +482,7 @@ function SoloHUD() {
       <div className="hud-notis">
         {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
         <NotisSyif />
-        <NotisMusim halang={lain || ringkasan} />
+        {!berlumba && <NotisMusim halang={lain || ringkasan} />}
         <NotisPanggilan />
         <NotisPesanan />
         {levelUpNotice && !tempatBuka && (
@@ -495,6 +499,7 @@ function SoloHUD() {
             {missionNotice.text}
           </output>
         )}
+        <Promotion tunggu={lain || ringkasan || !!levelUpNotice || !!missionNotice || !!completeMessage} />
         {completeMessage && (
           <output className="notis" data-jenis="siap">
             <Ikon nama="siap" />
@@ -513,7 +518,6 @@ function SoloHUD() {
             </output>
           )}
       </div>
-      <Promotion />
       <TamatKerja halang={lain} />
       <HudBawah panelTerbuka={otherPanelOpen || showProfile} />
 

@@ -28,11 +28,15 @@
   min-height: 48px;
   padding: 4px 10px;
   border: 1px solid var(--garis);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-surface);
   font-size: 0.875rem;
   line-height: 1.2;
   cursor: pointer;
+}
+
+.kedai-topi__jenis .kedai-topi__baris {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 .kedai-topi__jenis .kedai-topi__pilih {
@@ -151,6 +155,12 @@
 
 .kedai-topi__contoh[data-corak="gemilang"] {
   background: repeating-linear-gradient(0deg, var(--aksen) 0 3px, var(--cat) 3px 6px);
+}
+
+.kedai-topi__contoh[data-corak="hati"] {
+  background: radial-gradient(circle at 35% 40%, var(--aksen) 0 5px, transparent 5.5px),
+    radial-gradient(circle at 65% 40%, var(--aksen) 0 5px, transparent 5.5px),
+    conic-gradient(from -45deg at 50% 100%, var(--aksen) 90deg, transparent 0) 50% 82% / 17px 12px no-repeat, var(--cat);
 }
 
 /* Harga dan butang kekal kelihatan semasa senarai ditatal. */

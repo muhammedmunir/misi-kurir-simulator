@@ -35,7 +35,11 @@ export default defineConfig({
       name: "Vite",
       command: "npx vite --host 127.0.0.1 --port 5182 --strictPort",
       url: appUrl,
-      env: { VITE_ONLINE_URL: roomUrl, VITE_GOOGLE_CLIENT_ID: "ujian.apps.googleusercontent.com" },
+      env: {
+        VITE_ONLINE_URL: roomUrl,
+        VITE_SOKONGAN_URL: "https://contoh.test/sokong",
+        VITE_GOOGLE_CLIENT_ID: "ujian.apps.googleusercontent.com",
+      },
       timeout: 60_000,
     },
   ],

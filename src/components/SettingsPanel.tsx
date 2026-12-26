@@ -41,7 +41,8 @@ function Suis({
         {nota && <small>{nota}</small>}
       </span>
       <button type="button" className="suis" aria-label={label} aria-pressed={value} onClick={() => onChange(!value)}>
-        <span aria-hidden="true">{value ? "Buka" : "Tutup"}</span>
+        <span aria-hidden="true">Tutup</span>
+        <span aria-hidden="true">Buka</span>
       </button>
     </div>
   );
@@ -49,14 +50,24 @@ function Suis({
 
 function Pilih<K extends string>({
   label,
+  nota,
   value,
   options,
   onChange,
-}: { label: string; value: K; options: { value: K; label: string }[]; onChange: (v: K) => void }) {
+}: {
+  label: string;
+  nota?: string;
+  value: K;
+  options: { value: K; label: string }[];
+  onChange: (v: K) => void;
+}) {
   return (
     <label className="tetap">
-      <span>{label}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as K)}>
+      <span>
+        {label}
+        {nota && <small>{nota}</small>}
+      </span>
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as K)}>
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
             {opt.label}
@@ -116,6 +127,7 @@ function PilihRupa() {
     <>
       <Pilih<Rupa | "auto">
         label="Rupa dunia"
+        nota={sebab ? NOTA_AUTOMATIK[sebab] : "Automatik memilih Realistik pada peranti ini."}
         value={pilihan ?? "auto"}
         options={[
           { value: "auto", label: "Automatik" },
@@ -127,14 +139,17 @@ function PilihRupa() {
           else pilih(v === "auto" ? null : v);
         }}
       />
-      <div className="tetap tetap--nota">
-        <small>{sebab ? NOTA_AUTOMATIK[sebab] : "Automatik memilih Realistik pada peranti ini."}</small>
-        {!TELEFON && (
+      {!TELEFON && (
+        <div className="tetap">
+          <span>
+            Kad grafik
+            <small>Permainan lebih lancar apabila pelayar memakainya.</small>
+          </span>
           <button type="button" className="wh-btn" onClick={() => setDialog("panduan")}>
-            Cara hidupkan kad grafik
+            Cara hidupkan
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {dialog === "amaran" && sebab && (
         <AmaranRealistik
           sebab={sebab}
@@ -222,14 +237,25 @@ function PadamData() {
   }, []);
   return (
     <>
-      <p className="nota">
-        {ada
-          ? "Memadam kurier, wang, kenderaan dan kemajuan pada peranti ini."
-          : "Tiada permainan disimpan pada peranti ini."}
-      </p>
-      <button type="button" className="wh-btn wh-btn--bahaya" disabled={!ada} onClick={() => setTanya(true)}>
-        Padam data permainan
-      </button>
+      <div className="tetap">
+        <span>
+          Data permainan
+          <small>
+            {ada
+              ? "Kurier, wang, kenderaan dan kemajuan pada peranti ini."
+              : "Tiada permainan disimpan pada peranti ini."}
+          </small>
+        </span>
+        <button
+          type="button"
+          className="wh-btn wh-btn--bahaya"
+          aria-label="Padam data permainan"
+          disabled={!ada}
+          onClick={() => setTanya(true)}
+        >
+          Padam
+        </button>
+      </div>
       {mesej && <output className="wh-panel__msg">{mesej}</output>}
       {tanya && (
         <TanyaPadam
@@ -261,21 +287,26 @@ function PadamOnline() {
   if (!onlineUrl() || (!ada && !mesej)) return null;
   return (
     <>
-      <p className="nota">
-        Memadam wang, tahap, kenderaan, kod pemulihan dan nama anda pada papan pendahulu daripada pelayan. Permainan
-        solo tidak terjejas.
-      </p>
-      <button
-        type="button"
-        className="wh-btn wh-btn--bahaya"
-        disabled={!ada || sibuk}
-        onClick={() => {
-          setMesej("");
-          setTanya(true);
-        }}
-      >
-        {sibuk ? "Memadam…" : "Padam kemajuan online"}
-      </button>
+      <div className="tetap">
+        <span>
+          Kemajuan online
+          <small>
+            Wang, tahap, kenderaan, kod pemulihan dan nama anda pada papan pendahulu. Permainan solo tidak terjejas.
+          </small>
+        </span>
+        <button
+          type="button"
+          className="wh-btn wh-btn--bahaya"
+          aria-label="Padam kemajuan online"
+          disabled={!ada || sibuk}
+          onClick={() => {
+            setMesej("");
+            setTanya(true);
+          }}
+        >
+          {sibuk ? "Memadam…" : "Padam"}
+        </button>
+      </div>
       {mesej && <output className="wh-panel__msg">{mesej}</output>}
       {tanya && (
         <TanyaPadam

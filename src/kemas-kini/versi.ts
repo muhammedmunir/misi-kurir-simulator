@@ -7,6 +7,17 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.25.0",
+    tarikh: "2026-12-26",
+    isi: [
+      "Suka permainan ini? Skrin Sokong di menu utama memberi anda kod penyokong untuk ditampal semasa menyumbang.",
+      "Penyokong menerima corak topi Hati. Ia hiasan sahaja; permainan kekal percuma dan sama untuk semua.",
+      "Tetapan dan semua panel lebih kemas: kotak sama saiz, dan satu butang kuning menunjukkan langkah seterusnya.",
+      "Buka aplikasi lain sekejap, kemudian kembali: bandar dipasang semula sendiri di tempat anda berhenti.",
+      "Pin pada peta kecil telefon tidak lagi menutup jalan, dan kayu kawalan berfungsi terus selepas kiraan Lumba.",
+    ],
+  },
+  {
     versi: "0.24.2",
     tarikh: "2026-12-26",
     isi: [

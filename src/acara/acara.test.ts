@@ -105,7 +105,10 @@ it("bintang hanya selepas semua hadiah sampai; ganjaran sekali sahaja", () => {
   const acara = acaraKini();
   if (!acara) throw new Error("Acara krismas tiada");
   expect(game().tamatAcara()).toBe(false);
-  for (const z of ALAMAT_ACARA) game().catatAcara(z.id);
+  // Barang yang tertinggal dari musim lain tidak mengisi acara ini.
+  game().catatAcara(ALAMAT_ACARA[0].id, "merdeka");
+  expect(game().career.acara?.siap ?? []).toEqual([]);
+  for (const z of ALAMAT_ACARA) game().catatAcara(z.id, "krismas");
   const wang = game().player?.money ?? 0;
   expect(sudahMilik(game().player?.topi, "corak", "salji")).toBe(false);
   expect(game().pakaiTopi({ warna: "merah", corak: "salji", visor: "asal" })).toBe(false);
