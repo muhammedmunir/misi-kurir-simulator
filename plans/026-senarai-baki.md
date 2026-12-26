@@ -53,7 +53,7 @@ Dipersetujui pemilik. Sekarang log masuk Google hanya ada di "Main bersama kawan
 
 - [ ] Kekalkan atau buang "Main bersama kawan". Cadangan: kekalkan dahulu dan lihat penggunaannya.
 - [ ] Acara online selepas Gotong-royong. Cadangan: tunggu reaksi pemain.
-- [ ] Fail kunci sandaran ke Google Drive: pemilik menyeretnya sendiri. Jangan buka atau kongsi isinya.
+- [x] Fail kunci sandaran diletakkan dalam Google Drive oleh pemilik pada 26 Disember 2026. Jangan buka atau kongsi isinya.
 
 ## 6. Kemudian
 
