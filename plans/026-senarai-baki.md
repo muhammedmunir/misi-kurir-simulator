@@ -1,0 +1,65 @@
+# Pelan 026: senarai baki
+
+Arahan pemilik, 26 Disember 2026: semua yang belum dibuat, termasuk pepijat kecil, disimpan di sini dan dibuat kemudian. Selepas 0.27.0, kerja biasa ialah memantau dan membaiki pepijat yang dijumpai pemain atau kita sendiri. Tanda setiap baris apabila siap, dan tambah pepijat baharu di sini.
+
+## 1. Kerja pertama: Google menyimpan seluruh permainan (0.27.1)
+
+Dipersetujui pemilik. Sekarang log masuk Google hanya ada di "Main bersama kawan" dan membawa wang, XP dan kenderaan sahaja (`src/lib/selaras.ts`, `src/bersama/akaun.ts`, `src/bersama/pemain-kekal.ts`).
+
+- [ ] Pelayan menyimpan simpanan penuh (`SaveV1`): hari, misi, topi, cerita, kurier upahan, cawangan, acara, hujung minggu. Had saiz, pengesahan bentuk, dan padam bersama "Padam kemajuan online".
+- [ ] Peranti baharu yang log masuk membuka permainan itu terus dari menu.
+- [ ] Dua peranti dengan kemajuan berbeza: tunjukkan kedua-duanya (nama, hari, tahap, wang, tarikh) dan pemain memilih. Tiada yang ditimpa tanpa ditanya.
+- [ ] Wang dan XP tidak dikira dua kali apabila simpanan penuh dan penyelarasan lama berjalan bersama.
+- [ ] Menu utama: "Main" kekal butang utama untuk tetamu; "Log masuk Google" di bawahnya; "Simpan dengan Google" bagi yang sudah ada kemajuan. Tiada skrin pilihan sebelum menu.
+- [ ] Tetapan grafik dan bunyi kekal mengikut peranti.
+- [ ] Sandaran `Sandaran` dan `scripts/pulih-sandaran.ts` merangkumi data baharu; semak had pelan percuma Cloudflare.
+- [ ] Kemas kini `public/privasi.html` dan `public/terma.html`.
+- [ ] Ujian dua peranti, luar talian, akaun dipadam dan versi permainan yang berbeza. Worker diterbitkan sebelum laman.
+
+## 2. Pepijat dan ujian goyah yang diketahui
+
+- [ ] Acara Tahun Baru Cina: sekali gagal pada paparan telefon dengan `Cannot read properties of null (reading 'boundingSphere')`. Tidak berulang dalam 12 cubaan pada telefon sebenar. Punca belum dijumpai; `tests/e2e/acara.spec.ts` kini merekod tindanan penuh.
+- [ ] `tests/e2e/hud-320.spec.ts` 640×360: ketikan NAIK BASIKAL tamat masa sekali. Permainan atau beban komputer, belum disahkan.
+- [ ] `tests/contract/e2e/bandar-online-bajet.spec.ts`: kanvas tidak muncul dalam 5 saat pada ujian pertama pelayan baharu, sekali.
+
+## 3. Kecacatan kecil pada rupa
+
+- [ ] Tepi tingkap van bergerigi.
+- [ ] Cat sedan tidak rata.
+- [ ] Pemegang pintu hatchback ada kesan pelik.
+- [ ] Tepi putih pada topi keledar basikal.
+- [ ] Daun kaku di atas jalan bersalji.
+- [ ] Kalungan perayaan bertindih dengan papan iklan.
+- [ ] Joystick bertindih dengan tepi kiri radio kereta.
+- [ ] Meter kapcai separuh terlindung oleh petua HUD pada tetingkap komputer yang sempit.
+- [ ] Notis panggilan bertindih dengan peta mini pada 568×320.
+- [ ] Pautan undang-undang menu terlalu rapat dengan tepi bawah pada telefon melintang.
+- [ ] Butang utama panel musim terpotong sedikit pada telefon pendek (boleh ditatal).
+- [ ] Label "SERAH PARSEL" juga dipakai untuk makanan dan barang acara. Label ini dirujuk oleh ujian.
+
+## 4. Sudah dibina, belum diuji dalam keadaan sebenar
+
+- [ ] Sumbangan SociaBuzz sebenar hingga kod penyokong diterima.
+- [ ] Pulih sandaran ke Worker sebenar.
+- [ ] Rupa realistik pada telefon yang kuat.
+- [ ] Getaran pada telefon sebenar.
+- [ ] Simpanan kekal selepas aplikasi ditutup mengejut pada telefon sebenar.
+- [ ] Paparan 3D terhenti kerana GPU dimatikan oleh sistem, pada peranti sebenar.
+- [ ] Lumba Risalah terhadap Worker sebenar, dan pembersihan berjadual `kemasCabaran`.
+- [ ] Bilik penuh 8 pemain, dan 5 hingga 10 orang sebenar.
+
+## 5. Perlu keputusan atau tindakan pemilik
+
+- [ ] Kekalkan atau buang "Main bersama kawan". Cadangan: kekalkan dahulu dan lihat penggunaannya.
+- [ ] Acara online selepas Gotong-royong. Cadangan: tunggu reaksi pemain.
+- [ ] Fail kunci sandaran ke Google Drive: pemilik menyeretnya sendiri. Jangan buka atau kongsi isinya.
+
+## 6. Kemudian
+
+- [ ] Papan nama penyokong (belum dijanjikan kepada pemain).
+- [ ] Iklan ganjaran pilihan sendiri, apabila pemain sudah ramai.
+- [ ] Domain sendiri, selepas pemilik meluluskan kosnya.
+- [ ] Jadual `perayaan` dalam `src/world/musim.ts` tamat pada 2030; tambah tarikh Tahun Baru Cina dan Deepavali sebelum itu.
+- [ ] `plans/035-pakej.md` masih ada kotak kosong daripada pelan lama. Semak mana yang masih relevan, kemudian tutup.
+
+Digugurkan pemilik: 20 hingga 30 pemain sebilik, dan baling selipar.
