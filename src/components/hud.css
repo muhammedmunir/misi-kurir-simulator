@@ -526,6 +526,7 @@
   white-space: nowrap;
 }
 .hud-pandangan {
+  pointer-events: auto;
   display: flex;
   align-items: center;
   gap: 6px;

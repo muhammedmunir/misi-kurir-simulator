@@ -1,4 +1,3 @@
-import { bolehTukarPandangan } from "@/components/3d/player/kamera-penunggang";
 import { Ikon } from "@/components/Ikon";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { Rangka } from "@/malam/Rangka";
@@ -10,7 +9,7 @@ import "./radio.css";
 
 const tutup = () => useRadio.setState({ buka: false });
 const buka = () => {
-  if (bolehTukarPandangan() && !isProfileOpen()) useRadio.setState({ buka: true });
+  if (!isProfileOpen()) useRadio.setState({ buka: true });
 };
 
 const KEADAAN = {
