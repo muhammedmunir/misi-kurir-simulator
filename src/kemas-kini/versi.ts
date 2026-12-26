@@ -13,6 +13,8 @@ export const SEJARAH: readonly Versi[] = [
       "Suka permainan ini? Skrin Sokong di menu utama memberi anda kod penyokong untuk ditampal semasa menyumbang.",
       "Penyokong menerima corak topi Hati. Ia hiasan sahaja; permainan kekal percuma dan sama untuk semua.",
       "Tetapan dan semua panel lebih kemas: kotak sama saiz, dan satu butang kuning menunjukkan langkah seterusnya.",
+      "Buka aplikasi lain sekejap, kemudian kembali: bandar dipasang semula sendiri di tempat anda berhenti.",
+      "Pin pada peta kecil telefon tidak lagi menutup jalan, dan kayu kawalan berfungsi terus selepas kiraan Lumba.",
     ],
   },
   {

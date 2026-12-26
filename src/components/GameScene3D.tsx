@@ -19,7 +19,7 @@ import { MAX_LABELS } from "@/online/remote-lod";
 import { startAutosave } from "@/save/autosave";
 import { saveBackends } from "@/save/backend";
 import { useGameStateStore } from "@/store/gamestate";
-import { siapMuat, useMuat } from "@/store/muat";
+import { mulaMuat, siapMuat, useMuat } from "@/store/muat";
 import { PemanduTutorial } from "@/tutorial/PemanduTutorial";
 import { ChargePanel } from "@/vehicles/ChargePanel";
 import { FuelPanel } from "@/vehicles/FuelPanel";
@@ -56,6 +56,7 @@ import { WorldEnvironment } from "./3d/WorldEnvironment";
 import { useCharacterSet } from "./3d/character-style";
 import { detikDunia, jamMaju } from "./3d/jam-maju";
 import { bindInteractKey } from "./3d/player/input";
+import { bolehPulih, tungguKonteks } from "./3d/pulih-paparan";
 import { RESOLUSI_PENUH } from "./3d/resolusi";
 import { RUPA_BAHARU, TELEFON, tandaLambat } from "./3d/rupa";
 export { mulaPramuat } from "./3d/pramuat";
@@ -83,7 +84,8 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const characterSet = useCharacterSet((state) => state.id);
   useEffect(() => (online && bermain ? startOnlinePresence() : undefined), [online, bermain]);
   useEffect(() => (bermain ? mulaKiraan() : undefined), [bermain]);
-  const [contextLost, setContextLost] = useState(false);
+  const [paparan, setPaparan] = useState<"hidup" | "pulih" | "mati">("hidup");
+  const contextLost = paparan !== "hidup";
   const [resolusi, setResolusi] = useState(RESOLUSI_PENUH);
   // Seperti butang sentuh, kekunci interaksi tersedia bersama HUD semasa Rapier dimuat.
   useLayoutEffect(
@@ -96,12 +98,25 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const tegak = useTegak();
   const handleContextLost = useCallback((e: Event) => {
     e.preventDefault();
+    if (bolehPulih()) {
+      mulaMuat();
+      setPaparan("pulih");
+      return;
+    }
     // Muat semula selepas ini memakai rupa ringan, bukan mengulang kegagalan yang sama.
     if (RUPA_BAHARU && TELEFON) tandaLambat();
-    setContextLost(true);
+    setPaparan("mati");
     // Skrin pembuka tidak boleh menunggu bandar yang sudah hilang.
     siapMuat();
   }, []);
+
+  useEffect(() => {
+    if (paparan !== "pulih") return;
+    return tungguKonteks((ada) => {
+      setPaparan(ada ? "hidup" : "mati");
+      if (!ada) siapMuat();
+    });
+  }, [paparan]);
 
   useEffect(() => {
     // Solo berhenti seketika di belakang skrin "Pusingkan telefon"; jam online milik pelayan.
@@ -124,23 +139,26 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   }, [bermain]);
 
   useEffect(() => {
-    const canvas = document.querySelector("canvas");
+    // Kanvas yang dipasang semula ialah unsur baharu.
+    const canvas = contextLost ? null : document.querySelector("canvas");
     if (!canvas) return;
     canvas.addEventListener("webglcontextlost", handleContextLost);
     return () => canvas.removeEventListener("webglcontextlost", handleContextLost);
-  }, [handleContextLost]);
+  }, [handleContextLost, contextLost]);
 
-  if (contextLost) {
+  // Kekal dipasang tanpa paparan, supaya memuat semula dari skrin ralat menyimpan kemajuan dahulu.
+  const simpan = bermain && !online && <SoloAutosave />;
+  // Skrin muat menutup tempat ini.
+  if (paparan === "pulih") return simpan;
+  if (paparan === "mati") {
     return (
       <div className="ralat-penuh" role="alert">
         <h2>Paparan 3D terhenti</h2>
-        <p>
-          Pelayar kehabisan memori grafik atau tidak menyokong WebGL 2. Kemajuan anda disimpan pada penghantaran
-          terakhir.
-        </p>
+        <p>Pelayar kehabisan memori grafik atau tidak menyokong WebGL 2. Kemajuan anda disimpan.</p>
         <button type="button" className="wh-btn wh-btn--primary" onClick={() => window.location.reload()}>
           Muat semula permainan
         </button>
+        {simpan}
       </div>
     );
   }
@@ -255,7 +273,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
       {bermain && (
         <>
           <TouchJoystick />
-          {!online && <SoloAutosave />}
+          {simpan}
           <WarehousePanel />
           {!online && <FuelPanel />}
           {!online && <ChargePanel />}

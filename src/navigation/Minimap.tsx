@@ -19,6 +19,9 @@ import { SEMPADAN, WARNA, gambarBandar, lukisIkon, lukisLaluan, lukisPemain } fr
 import { MINIMAP_RANGE, clampToRadius, toMinimap } from "./minimap-math";
 import { deliveryNavPosition } from "./nav";
 
+/** Peta telefon separuh saiz peta desktop. Tanda sebesar desktop menutup jalan di bawahnya. */
+const PETA_KECIL = 120;
+
 /**
  * Minimap bulat, arah hadapan ke atas. Dilukis terus ke kanvas pada ~15 Hz
  * (tiada render semula React). Bandar dan laluan jalan, gudang, stesen, alamat dengan
@@ -55,6 +58,8 @@ export function Minimap() {
         canvas.height = Math.round(size * dpr);
       }
       const r = size / 2;
+      const kecil = size < PETA_KECIL;
+      const ikon = kecil ? 9 : 16;
       const p = playerState.getPosition();
       const k = r / (isIndustrialPosition(p) ? MINIMAP_RANGE * 1.5 : MINIMAP_RANGE);
       const h = playerState.getHeading();
@@ -83,7 +88,7 @@ export function Minimap() {
       lukisLaluan(
         ctx,
         laluanSemasa().map((t) => skrin(t.x, t.z)),
-        4,
+        kecil ? 3 : 4,
       );
 
       // Gudang.
@@ -95,20 +100,20 @@ export function Minimap() {
       ctx.arc(wh.x, wh.y, 5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      lukisIkon(ctx, "gudang", wh.x, wh.y, 16, settings.colorblindMode ? "#8cc4ff" : "#8fe0b5", "#151515");
+      lukisIkon(ctx, "gudang", wh.x, wh.y, kecil ? 12 : 16, settings.colorblindMode ? "#8cc4ff" : "#8fe0b5", "#151515");
 
       for (const { position } of FUEL_STATIONS) {
         const q = skrin(position.x, position.z);
-        lukisIkon(ctx, "minyak", q.x, q.y, 16, "#ffffff", "#151515");
+        lukisIkon(ctx, "minyak", q.x, q.y, ikon, "#ffffff", "#151515");
       }
       for (const { position } of CHARGE_STATIONS) {
         const q = skrin(position.x, position.z);
-        lukisIkon(ctx, "bateri", q.x, q.y, 16, "#ffffff", "#151515");
+        lukisIkon(ctx, "bateri", q.x, q.y, ikon, "#ffffff", "#151515");
       }
 
       for (const { jenis, position } of tempatTerbuka(useOnlineWorld.getState().active)) {
         const q = skrin(position.x, position.z);
-        lukisIkon(ctx, IKON_TEMPAT[jenis], q.x, q.y, 16, "#ffffff", "#151515");
+        lukisIkon(ctx, IKON_TEMPAT[jenis], q.x, q.y, ikon, "#ffffff", "#151515");
       }
 
       // Alamat: amber jika ada parsel menunggu, kelabu jika tidak.
@@ -126,7 +131,7 @@ export function Minimap() {
           if (z.areaCode === "industri") {
             ctx.rect(r + q.x * k - 3, r + q.y * k - 3, 6, 6);
           } else {
-            ctx.arc(r + q.x * k, r + q.y * k, 2.5, 0, Math.PI * 2);
+            ctx.arc(r + q.x * k, r + q.y * k, kecil ? 1.5 : 2.5, 0, Math.PI * 2);
           }
           ctx.fill();
           continue;
@@ -136,7 +141,7 @@ export function Minimap() {
         ctx.strokeStyle = "#0b0b10";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(r + c.x, r + c.y, c.clamped ? 4 : 5.5, 0, Math.PI * 2);
+        ctx.arc(r + c.x, r + c.y, c.clamped || kecil ? 4 : 5.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
@@ -157,7 +162,7 @@ export function Minimap() {
       ctx.globalAlpha = 1;
 
       // Pemain: anak panah di tengah, sentiasa ke atas.
-      lukisPemain(ctx, r, r, 0, 0.85);
+      lukisPemain(ctx, r, r, 0, kecil ? 0.6 : 0.85);
     };
 
     draw();

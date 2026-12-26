@@ -33,6 +33,10 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Meja isihan pada telefon: nombor penjejakan yang panjang tidak dipaparkan dalam senarai, jadi lebih banyak parsel kelihatan tanpa menatal.
 - Lobi bilik: butang Masuk bandar dan Keluar bilik sentiasa kelihatan di bawah skrin, tanpa perlu menatal melepasi senarai kenderaan.
 - Kayu kawalan dan butang Lari disembunyikan di belakang ringkasan manifest pada telefon.
+- Bandar dipasang semula sendiri apabila telefon mematikan proses grafik pelayar di latar. Kedudukan, parsel, panel dan bilik online kekal. Sebelum ini pemain melihat "Paparan 3D terhenti". Kegagalan berulang di hadapan pemain masih menunjukkan mesej itu, dan kemajuan kini disimpan sebelum memuat semula.
+- Dalam skrin penuh, satu tekanan butang Kembali menutup panel. Sebelum ini tekanan pertama hanya keluar dari skrin penuh. Skrin penuh kembali apabila skrin disentuh.
+- Peta kecil pada telefon: pin, garis laluan dan anak panah dikecilkan supaya jalan kelihatan.
+- Kotak pilihan dalam Tetapan mempunyai anak panah semula.
 
 ## [0.24.2] — 2026-12-26
 
