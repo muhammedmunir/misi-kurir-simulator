@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  GotongMemori,
-  HAD_GOTONG,
-  hujungMinggu,
-  mingguTertua,
-  nomborHujungMinggu,
-  peringkatDicapai,
-  tamatHujungMinggu,
-  urusGotong,
-} from "./gotong";
+import { GotongMemori, HAD_GOTONG, mingguTertua, peringkatDicapai, urusGotong } from "./gotong";
+import { hujungMinggu, nomborHujungMinggu, tamatHujungMinggu } from "./hujung-minggu";
 
 /** Sabtu 26 Disember 2026, 6 petang waktu Malaysia. */
 const SABTU = Date.UTC(2026, 11, 26, 10);

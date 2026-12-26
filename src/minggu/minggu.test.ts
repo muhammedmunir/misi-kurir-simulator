@@ -1,4 +1,5 @@
-import { HAD_GOTONG, nomborHujungMinggu, tamatHujungMinggu } from "@/bersama/gotong";
+import { HAD_GOTONG } from "@/bersama/gotong";
+import { nomborHujungMinggu, tamatHujungMinggu } from "@/bersama/hujung-minggu";
 import { restoreCareer } from "@/career/restore";
 import { waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -8,17 +9,8 @@ import { useGameStateStore } from "@/store/gamestate";
 import { useTutorial } from "@/tutorial/simpanan";
 import { mulaMusim } from "@/world/musim";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import {
-  ACARA_MINGGU,
-  UPAH_PASAR,
-  daripadaId,
-  idMinggu,
-  jenisMinggu,
-  mingguAktif,
-  mingguDepan,
-  mulaMinggu,
-  sahMinggu,
-} from "./minggu";
+import { jenisMinggu, mingguDepan, mulaMinggu } from "./giliran";
+import { ACARA_MINGGU, UPAH_PASAR, daripadaId, idMinggu, mingguAktif, sahMinggu } from "./minggu";
 
 const SABTU = Date.UTC(2026, 11, 26, 10);
 const RABU = Date.UTC(2026, 11, 23, 10);

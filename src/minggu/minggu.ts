@@ -1,11 +1,10 @@
 /** Acara hujung minggu yang bergilir: Jualan Mega, Gotong-royong dan Pasar Malam (Pelan 025). */
-import { HAD_GOTONG, PERINGKAT_GOTONG, hujungMinggu, nomborHujungMinggu, tamatHujungMinggu } from "@/bersama/gotong";
+import { HAD_GOTONG, PERINGKAT_GOTONG } from "@/bersama/gotong";
 import type { Career } from "@/career/missions";
 import { useOnlineWorld } from "@/lib/online-world";
 import { useTutorial } from "@/tutorial/simpanan";
-import { musimKini, musimPada } from "@/world/musim";
+import { type JenisMinggu, type MingguIni, mingguDipilih } from "./giliran";
 
-export type JenisMinggu = "jualan" | "gotong" | "pasar";
 export interface Anak {
   perlu: number;
   wang: number;
@@ -63,42 +62,13 @@ export const ACARA_MINGGU: Readonly<Record<JenisMinggu, AcaraMinggu>> = {
   },
 };
 
-/** Semasa musim, Dataran dipakai oleh binaan musim, jadi Pasar Malam dilangkau. */
-export const jenisMinggu = (minggu: number, bermusim: boolean): JenisMinggu =>
-  bermusim ? (["jualan", "gotong"] as const)[minggu % 2] : (["jualan", "gotong", "pasar"] as const)[minggu % 3];
-
-export interface MingguIni {
-  jenis: JenisMinggu;
-  minggu: number;
-}
-let semasa: MingguIni | null = null;
-
-/** `?acara=pasar` memaparkan satu acara. Pelayar automatik tidak beracara supaya ujian tidak bergantung pada hari. */
-export function mulaMinggu(carian: string, automatik: boolean, now = Date.now()): void {
-  const pilihan = new URLSearchParams(carian).get("acara");
-  const minggu = hujungMinggu(now);
-  if (pilihan !== null)
-    semasa = Object.hasOwn(ACARA_MINGGU, pilihan)
-      ? { jenis: pilihan as JenisMinggu, minggu: nomborHujungMinggu(now) }
-      : null;
-  else semasa = automatik || minggu === null ? null : { minggu, jenis: jenisMinggu(minggu, musimKini() !== null) };
-}
-
 /** Acara yang berjalan sekarang. Bilik online berkod tidak beracara, dan kurier baharu menghabiskan tutorialnya dahulu. */
 export function mingguAktif(): MingguIni | null {
-  if (!semasa || useOnlineWorld.getState().active) return null;
+  if (useOnlineWorld.getState().active) return null;
   const { mula, selesai } = useTutorial.getState();
-  return mula && !selesai ? null : semasa;
+  return mula && !selesai ? null : mingguDipilih();
 }
-/** Tanpa mengira tutorial, bagi binaan di Dataran. */
-export const mingguDipilih = (): MingguIni | null => semasa;
 export const pasarBuka = (): boolean => mingguAktif()?.jenis === "pasar";
-
-/** Acara pada hujung minggu berikutnya. */
-export function mingguDepan(now: number): JenisMinggu {
-  const minggu = nomborHujungMinggu(now) + 1;
-  return jenisMinggu(minggu, musimPada(new Date(tamatHujungMinggu(minggu) - 36 * 60 * 60 * 1000)) !== null);
-}
 
 export interface KemajuanMinggu {
   /** Contohnya `jualan-2973`. */

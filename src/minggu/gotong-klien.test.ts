@@ -1,9 +1,9 @@
-import { nomborHujungMinggu } from "@/bersama/gotong";
+import { nomborHujungMinggu } from "@/bersama/hujung-minggu";
 import { useGameStateStore } from "@/store/gamestate";
 import { useTutorial } from "@/tutorial/simpanan";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { mulaMinggu } from "./giliran";
 import { selaraskanGotong, useGotong } from "./gotong-klien";
-import { mulaMinggu } from "./minggu";
 
 const stor = () => useGameStateStore.getState();
 const kini = nomborHujungMinggu(Date.now());

@@ -9,17 +9,9 @@ import { useGameStateStore } from "@/store/gamestate";
 import { useTutorial } from "@/tutorial/simpanan";
 import { musimKini } from "@/world/musim";
 import { useEffect, useState } from "react";
+import { type MingguIni, mingguDepan } from "./giliran";
 import { selaraskanGotong, useGotong } from "./gotong-klien";
-import {
-  ACARA_MINGGU,
-  type MingguIni,
-  SYARAT_GOTONG,
-  idMinggu,
-  kemajuanMinggu,
-  mingguAktif,
-  mingguDepan,
-  mingguSelesai,
-} from "./minggu";
+import { ACARA_MINGGU, SYARAT_GOTONG, idMinggu, kemajuanMinggu, mingguAktif, mingguSelesai } from "./minggu";
 
 /** Acara yang masih boleh dimainkan; `null` selepas semua bonus diterima. */
 export function useMingguAktif(): MingguIni | null {

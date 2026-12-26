@@ -1,5 +1,6 @@
 /** Hantar sumbangan Gotong-royong dan ambil kiraan bandar. Tanpa sambungan, sumbangan menunggu dalam simpanan. */
-import { bacaGotong, tamatHujungMinggu } from "@/bersama/gotong";
+import { bacaGotong } from "@/bersama/gotong";
+import { tamatHujungMinggu } from "@/bersama/hujung-minggu";
 import { fullMode } from "@/dev/full-mode";
 import { onlineEndpoint, onlineUrl } from "@/lib/online-client";
 import { useGameStateStore } from "@/store/gamestate";

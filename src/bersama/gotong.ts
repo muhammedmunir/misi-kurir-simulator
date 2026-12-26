@@ -1,22 +1,9 @@
 /**
- * Acara hujung minggu (Pelan 025): kiraan minggu, dan Gotong-royong yang dikira bersama oleh pelayan.
+ * Gotong-royong (Pelan 025): hantaran semua kurier dikira bersama oleh pelayan.
  * Setiap peranti menghantar jumlah kumulatifnya, jadi permintaan yang diulang tidak mengira dua kali.
  */
 import { isPlayerId } from "@/online/protocol";
-import { hariCabaran } from "./cabaran";
-
-const HARI_MS = 24 * 60 * 60 * 1000;
-const UTC8_MS = 8 * 60 * 60 * 1000;
-/** 3 Januari 1970, Sabtu pertama. */
-const SABTU = 2;
-
-/** Nombor minggu yang bermula pada Sabtu, waktu Malaysia. */
-export const nomborHujungMinggu = (now: number): number => Math.floor((hariCabaran(now) - SABTU) / 7);
-/** Nombor minggu jika hari ini Sabtu atau Ahad, atau `null`. */
-export const hujungMinggu = (now: number): number | null =>
-  (hariCabaran(now) - SABTU) % 7 < 2 ? nomborHujungMinggu(now) : null;
-/** Tengah malam Ahad, waktu Malaysia. */
-export const tamatHujungMinggu = (minggu: number): number => (minggu * 7 + SABTU + 2) * HARI_MS - UTC8_MS;
+import { nomborHujungMinggu, tamatHujungMinggu } from "./hujung-minggu";
 
 /** Jumlah hantaran seluruh bandar bagi setiap peringkat. Peringkat pertama boleh dicapai oleh seorang kurier sahaja. */
 export const PERINGKAT_GOTONG = [30, 80, 160, 300, 600] as const;

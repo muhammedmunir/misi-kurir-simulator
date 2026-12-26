@@ -7,7 +7,7 @@ import { tutupPembuka } from "./components/pembuka";
 import { pantauCaraInput } from "./lib/cara-input";
 import { denganCubaSemula } from "./lib/cuba-semula";
 import { sediakanLuarTalian } from "./lib/luar-talian";
-import { mulaMinggu } from "./minggu/minggu";
+import { mulaMinggu } from "./minggu/giliran";
 import { mulaMusim } from "./world/musim";
 import "./index.css";
 

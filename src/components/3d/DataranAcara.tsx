@@ -1,7 +1,7 @@
 /** Binaan acara di Dataran. Setiap barang yang sampai menghidupkan satu bahagian, semasa pemain melihatnya. */
 import { DATARAN, acaraKini, kemajuanAcara } from "@/acara/acara";
 import { waktuPesanan } from "@/delivery/makanan";
-import { mingguDipilih } from "@/minggu/minggu";
+import { mingguDipilih } from "@/minggu/giliran";
 import { useGameStateStore } from "@/store/gamestate";
 import { dayPhase } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
