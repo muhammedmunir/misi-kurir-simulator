@@ -120,7 +120,10 @@ export function MainMenu() {
           <button type="button" className="menu__utama" onClick={handleContinue}>
             <span>
               <span className="menu__tajuk">Main</span>
-              <span className="menu__butir">Teruskan{ringkas && `: ${ringkasan(ringkas)}`}</span>
+              <span className="menu__butir">
+                <span className={ringkas ? "hanya-pembaca" : undefined}>Teruskan </span>
+                {ringkas && ringkasan(ringkas)}
+              </span>
             </span>
             <Ikon nama="main" saiz={40} />
           </button>
