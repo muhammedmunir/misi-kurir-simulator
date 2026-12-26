@@ -307,13 +307,6 @@
   border-radius: var(--radius-md);
   font: 600 0.9375rem / 1.2 var(--font-main);
 }
-.tetap > select {
-  padding-right: 36px;
-  appearance: none;
-  background: var(--color-surface)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23141414' stroke-width='2'/%3E%3C/svg%3E")
-    right 14px center / 12px no-repeat;
-}
 .tetap > span {
   min-width: 0;
 }
@@ -331,6 +324,16 @@
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
+}
+/* Anak panah mengikut warna teks, jadi ia turut kelihatan dalam kontras tinggi. */
+.tetap > select {
+  padding-right: 36px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(-45deg, transparent 50%, currentColor 50%);
+  background-position: right 19px center, right 14px center;
+  background-size: 5.5px 5.5px;
+  background-repeat: no-repeat;
 }
 .tetap__bahagian .volume-control {
   min-height: 52px;

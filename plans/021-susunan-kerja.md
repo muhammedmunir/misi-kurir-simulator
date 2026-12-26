@@ -14,6 +14,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 | 0.22.0 | Tutorial hidup dengan Abang Din, app pesanan makanan, skrin telefon yang tenang, pintu gudang dan rumah | Terbit 2026-12-25 (`32d72ee`, Worker kekal `3cfd9fa7`) |
 | 0.23.0 | Kerjaya 50 level, tiga watak bandar, acara Hadiah Krismas, papan iklan | Terbit 2026-12-26 (`b2d5f81`, Worker `79272bd8`) |
 | 0.24.0 | Acara Tengkujuh, Ramadan, Raya dan Merdeka, butang "Guna rupa ringan", pelanggan bengkel tidak lagi berulang-alik | Terbit 2026-12-26 (`51d967a`, Worker `34cdfffe`) |
+| 0.24.2 | Butang Kembali telefon, sambung semula selepas telefon mematikan tab, isi minyak dibaiki, badan motosikal rupa ringan (termasuk 0.24.1) | Terbit 2026-12-26 (`9c00f55`, tiada perubahan Worker) |
 
 ## 2. Pelan lama yang belum siap (`HALA-TUJU.md`)
 
