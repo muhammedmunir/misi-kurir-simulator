@@ -90,14 +90,27 @@ const LINTAS_BASIKAL_ASAS = { y: 1, z: -0.24 };
 const kutubLutut = new Vector3();
 const shoulder = new Vector3();
 const wrist = new Vector3();
-/** Condongkan badan setakat yang perlu supaya kedua-dua tangan sampai dengan siku masih bengkok. */
+/** Penunggang berlengan pendek duduk ke hadapan paling jauh sebanyak ini (m). */
+const MAJU_MAKS = 0.12;
+/**
+ * Condongkan badan setakat yang perlu supaya kedua-dua tangan sampai dengan siku masih bengkok. Bahu berpusing bersama
+ * hendal, dan baki jarak yang tidak dapat dicapai dengan condong ditutup dengan duduk lebih ke hadapan.
+ */
 export function leanToGrip(
   rig: Pick<NonNullable<ReturnType<typeof findRiderRig>>, "leftArm" | "rightArm" | "spine" | "spine1" | "head">,
   motor: Object3D,
   left: Vector3,
   right: Vector3,
+  akar?: Object3D,
+  belok = 0,
 ) {
-  for (let i = 0; i < 12; i++) {
+  if (belok) {
+    rig.spine.rotateY(belok);
+    rig.head?.rotateY(-belok);
+    rig.spine.updateWorldMatrix(false, true);
+  }
+  let maju = 0;
+  for (let i = 0; i < 16; i++) {
     let short = 0;
     for (const [arm, hand] of [
       [rig.leftArm, left],
@@ -108,6 +121,13 @@ export function leanToGrip(
       short = Math.max(short, arm[0].getWorldPosition(shoulder).distanceTo(wrist) - length * 0.955);
     }
     if (short < 0.002) return;
+    if (akar && i >= 6 && maju < MAJU_MAKS) {
+      const z = Math.min(short * 1.05, MAJU_MAKS - maju);
+      maju += z;
+      akar.position.z += z;
+      akar.updateWorldMatrix(false, true);
+      continue;
+    }
     const step = Math.min(0.09, short * 1.1);
     rig.spine.rotateX(step * 0.65);
     rig.spine1.rotateX(step * 0.35);
@@ -301,7 +321,15 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       }
       leftFoot.lerp(riderScratch.otherHip.set(bicycle ? 0.245 : 0.289, 0.046, -0.084), support);
     }
-    if (fit?.grip && !driver) leanToGrip(rig, motorGroup, leftHand, rightHand);
+    if (fit?.grip && !driver)
+      leanToGrip(
+        rig,
+        motorGroup,
+        leftHand,
+        rightHand,
+        root,
+        playerMutable.transition ? 0 : -motorSteer * RIDER_STEER_ANGLE,
+      );
     motorGroup.getWorldQuaternion(riderScratch.motorRotation);
     for (const [chain, target, arm] of [
       [rig.leftArm, leftHand, true],

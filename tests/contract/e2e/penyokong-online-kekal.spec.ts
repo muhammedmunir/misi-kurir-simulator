@@ -22,7 +22,10 @@ test("sumbangan yang membawa kod membuka corak topi Hati, dan pemilik mengurus k
   await pemilik.getByLabel("Kunci pemilik").fill("kunci-ujian-tempatan");
   await pemilik.getByRole("button", { name: "Buka papan pemuka" }).click();
   await pemilik.getByRole("link", { name: "Penyokong" }).click();
-  const webhook = await pemilik.getByLabel("Alamat webhook").inputValue();
+  const alamat = pemilik.getByLabel("Alamat webhook");
+  // Ringkasan dimuat selepas kunci diterima.
+  await expect(alamat).toHaveValue(/\/sumbangan\//, { timeout: 15_000 });
+  const webhook = await alamat.inputValue();
   expect(webhook.startsWith(`${PELAYAN}/sumbangan/`)).toBe(true);
 
   const hantar = await context.request.post(webhook, {

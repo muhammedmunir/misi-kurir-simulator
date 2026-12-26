@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.26.1",
+    tarikh: "2026-12-26",
+    isi: [
+      "Grafik realistik: kedua-dua cermin sisi kini kelihatan penuh pada semua basikal dan motor, pada telefon juga.",
+      "Tangan kurier tidak lagi terlepas daripada hendal semasa membelok.",
+      "Kemajuan anda disimpan dengan lebih selamat apabila halaman dimuat semula atau ditutup, dan kurier baharu disimpan sebaik bermula.",
+      "Pemain lain di jalan bergerak lebih kemas apabila talian tersekat.",
+    ],
+  },
+  {
     versi: "0.26.0",
     tarikh: "2026-12-26",
     isi: [

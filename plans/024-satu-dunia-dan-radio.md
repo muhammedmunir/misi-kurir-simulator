@@ -18,4 +18,4 @@ Dipersetujui pemilik pada 2026-12-26. Solo tidak dibuang; ia digabungkan supaya 
    - [x] Soalan sekali sahaja, suis Bandar awam dalam Tetapan, panel Bandar, pautan ajak kawan (`?bandar=KOD`).
    - [ ] Bilik kawan lama (parsel dan papan markah dikongsi) kekal di "Main bersama kawan". Putuskan kemudian sama ada ia masih diperlukan.
    - Had percuma: masa aktif Durable Object dikira selagi sekurang-kurangnya dua pemain bergerak dalam satu bilik. Apabila had harian dicapai, permainan diteruskan tanpa pemain lain.
-5. **Banyak acara online** (permintaan pemilik, selepas langkah 4). Acara direka untuk pelayan sejak awal.
+5. **Banyak acara online** (permintaan pemilik, selepas langkah 4). Acara direka untuk pelayan sejak awal. Bermula dengan Gotong-royong dalam `plans/025-acara-hujung-minggu.md`.

@@ -110,6 +110,8 @@ export class CerminBaharu {
   readonly kaca: THREE.Mesh;
   /** Bahagian yang tiada pada model: cermin basikal dan cermin tengah kereta. */
   readonly badan: THREE.Mesh | null = null;
+  /** Cermin motor sport melekat pada badan, jadi ia tidak berpusing bersama hendal. */
+  readonly padaBadan: boolean = false;
   private readonly sasaran = new THREE.WebGLRenderTarget(LEBAR, TINGGI, { type: THREE.HalfFloatType });
   private readonly bahan = new THREE.MeshBasicMaterial({ map: this.sasaran.texture, color: "#e3eaed", fog: false });
   private readonly kamera = new THREE.PerspectiveCamera(34, LEBAR / TINGGI, 0.2, JAUH);
@@ -146,6 +148,7 @@ export class CerminBaharu {
         const g = bahagian[n] && kacaModel(bahagian[n], nama, sisi);
         if (g) {
           kaca.push(g);
+          this.padaBadan = n === "badan";
           break;
         }
       }

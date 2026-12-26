@@ -1,4 +1,4 @@
-import { type PosMessage, wrapHeading } from "./presence";
+import { KIND_MAX_SPEED, type PosMessage, wrapHeading } from "./presence";
 
 export const INTERP_DELAY_MS = 150;
 export const MAX_EXTRAPOLATE_MS = 300;
@@ -6,6 +6,7 @@ export const FADE_AFTER_MS = 3000;
 export const REMOVE_AFTER_MS = 4000;
 const LOMPAT_M = 12;
 const LAJU_MAKS = 45;
+const LEBIHAN_LAJU = 1.5;
 type Pose = Pick<PosMessage, "x" | "z" | "h" | "vk" | "s">;
 type Sample = Pose & { at: number };
 export type RemoteTrack = Sample[];
@@ -23,6 +24,17 @@ export function pushSample(track: RemoteTrack, pose: Pose, at: number): void {
   if (last && (lompat || at - last.at >= REMOVE_AFTER_MS)) track.length = 0;
   track.push({ ...pose, at });
   if (track.length > 10) track.shift();
+}
+
+/**
+ * Pekali anjakan sampel terakhir untuk meramal `ms` ke hadapan. Dua mesej yang tiba bertindih (rangkaian
+ * tersekat, telefon perlahan) kelihatan seperti pecutan besar, jadi jaraknya dihadkan oleh kelajuan sebenar.
+ */
+function ramalan(prev: Sample, last: Sample, ms: number): number {
+  const langkah = Math.hypot(last.x - prev.x, last.z - prev.z);
+  if (langkah === 0) return 0;
+  const laju = Math.min(Math.abs(last.s), KIND_MAX_SPEED[last.vk]) * LEBIHAN_LAJU;
+  return Math.min(ms / (last.at - prev.at), (laju * ms) / 1000 / langkah);
 }
 
 export function sampleTrack(track: RemoteTrack, now: number): (Pose & { opacity: number }) | null {
@@ -49,7 +61,7 @@ export function sampleTrack(track: RemoteTrack, now: number): (Pose & { opacity:
     };
   }
   const prev = track.at(-2);
-  const f = prev && last.s !== 0 ? Math.min(display - last.at, MAX_EXTRAPOLATE_MS) / (last.at - prev.at) : 0;
+  const f = prev ? ramalan(prev, last, Math.min(display - last.at, MAX_EXTRAPOLATE_MS)) : 0;
   return {
     ...last,
     x: last.x + (last.x - (prev?.x ?? last.x)) * f,

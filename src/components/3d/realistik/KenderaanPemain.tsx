@@ -196,7 +196,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     d.kotak[2] - 0.2,
     kereta ? Math.max(1.2, d.kotak[4] * 0.7) : 1.25,
   );
-  (kereta ? akar : hendal).add(cermin.kaca, ...(cermin.badan ? [cermin.badan] : []));
+  (kereta || cermin.padaBadan ? akar : hendal).add(cermin.kaca, ...(cermin.badan ? [cermin.badan] : []));
   return { akar, d, ukur, s, cermin, hendal, roda, engkol, pintu, kabin, ekor, kod, buang, plat, peti: kotak };
 }
 
