@@ -30,6 +30,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Serah Terima: apabila hanya ada satu langkah (Pelanggan menolak, atau Penerima tiada tanpa jiran), butang itu kini kuning. Foto bukti tidak lagi menindih butang Serahkan.
 - Selepas serahan gagal, kad tugas menyebut berapa parsel perlu dipulangkan, bukan "Semua parsel selesai".
 - Bilik online pada telefon: butang Bertolak sentiasa kelihatan di bawah senarai parsel. Sebelum ini separuh terpotong.
+- Meja isihan pada telefon: nombor penjejakan yang panjang tidak dipaparkan dalam senarai, jadi lebih banyak parsel kelihatan tanpa menatal.
 - Lobi bilik: butang Masuk bandar dan Keluar bilik sentiasa kelihatan di bawah skrin, tanpa perlu menatal melepasi senarai kenderaan.
 - Kayu kawalan dan butang Lari disembunyikan di belakang ringkasan manifest pada telefon.
 

@@ -74,10 +74,10 @@ function PacketRow({
           )}
         </span>
         <span className="wh-row__meta">
-          {packet.trackingNumber}
+          <span className="wh-row__jejak">{packet.trackingNumber} · </span>
           {isBulk(packet) || isPallet(packet)
-            ? ` · ${packet.volume} L · ${packet.weight} kg`
-            : ` · ${packet.weight} kg · ${packet.volume} unit`}
+            ? `${packet.volume} L · ${packet.weight} kg`
+            : `${packet.weight} kg · ${packet.volume} unit`}
           {packet.paymentMethod === "cod" ? ` · COD ${formatRinggit(packet.codAmount)}` : ""}
         </span>
         <span className="wh-row__status" data-status={packet.status}>

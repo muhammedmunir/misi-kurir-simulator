@@ -1564,6 +1564,11 @@ body:has(.wh-panel) .hud-bottom__task {
   .wh-isihan .wh-row__meta {
     line-height: 1.25;
   }
+
+  /* Nombor penjejakan disebut semasa serah terima; tanpanya setiap parsel muat dalam dua baris. */
+  .wh-isihan .wh-row__jejak {
+    display: none;
+  }
 }
 
 /* Sembunyikan lapisan permainan semasa panel mengambil alih fokus pada telefon. */
