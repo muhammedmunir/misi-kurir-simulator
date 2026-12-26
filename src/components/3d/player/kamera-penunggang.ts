@@ -37,6 +37,8 @@ const TURUN_TELEFON = 0.18;
 /** Mata sekurang-kurangnya sejauh ini di belakang hendal; penunggang yang berhenti condong ke atasnya. */
 const JARAK_HENDAL = 0.24;
 const UNDUR_MAKS = 0.16;
+/** Rupa ringan: mata di kedudukan sebenar penunggang, cukup jauh untuk melihat meter dan kedua-dua cermin. */
+const RINGAN = { jarak: 0.36, undur: 0.28, near: 0.2 };
 const TURUN_MOTOR = 0.34;
 /** Beza tunduk antara komputer 16:9 dengan telefon melintang. */
 const TUNDUK_TELEFON = MathUtils.degToRad(11);
@@ -218,14 +220,18 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
     const meter = Math.atan(ARAS_METER * Math.tan(MathUtils.degToRad(fovRehat) / 2));
     rehat = MathUtils.clamp(Math.atan2(bawah, jarak) - meter, KABIN.tunduk, KABIN.tundukMaks);
   }
+  // Dari kedudukan itu dagu dan bahu sendiri berada di hadapan mata, lebih dekat daripada hendal, jadi ia dipotong.
+  const near = kereta || genggam ? NEAR : RINGAN.near;
   let turun = 0;
   let undur = 0;
   if (!kereta) {
     // Setiap motor mempunyai hendal dan badan penunggang yang berbeza, jadi sudutnya dikira daripada kedudukan sebenar.
-    const [y, z] = genggam ? [genggam.y, genggam.z] : [1, 0.45];
+    const [y, z] = genggam ? [genggam.y, genggam.z] : jenis === "basikal" ? [1.02, 0.36] : [1.04, 0.26];
     const bawah = tempat.y + NAIK_MATA - y;
     const jarak = z - tempat.z - HADAPAN_MUKA;
-    undur = MathUtils.clamp(JARAK_HENDAL - jarak, 0, UNDUR_MAKS);
+    undur = genggam
+      ? MathUtils.clamp(JARAK_HENDAL - jarak, 0, UNDUR_MAKS)
+      : MathUtils.clamp(RINGAN.jarak - jarak, 0, RINGAN.undur);
     const depan = Math.max(0.15, jarak + undur);
     const had = tundukMaks(kamera.aspect, fovRehat);
     const tepi = Math.atan(ARAS_HENDAL * Math.tan(MathUtils.degToRad(fovRehat) / 2));
@@ -261,9 +267,9 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
   kamera.lookAt(mata.add(arah));
 
   const fov = fovRehat + (tenang ? 0 : Math.min(5, laju * 0.2));
-  if (baharu || Math.abs(kamera.fov - fov) > 0.01 || kamera.near !== NEAR) {
+  if (baharu || Math.abs(kamera.fov - fov) > 0.01 || kamera.near !== near) {
     kamera.fov = baharu ? fov : kamera.fov + (fov - kamera.fov) * (1 - Math.exp(-4 * dt));
-    kamera.near = NEAR;
+    kamera.near = near;
     kamera.updateProjectionMatrix();
   }
   return true;

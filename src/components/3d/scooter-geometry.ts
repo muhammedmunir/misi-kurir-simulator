@@ -1,5 +1,6 @@
 import { Matrix4, TorusGeometry } from "three";
 import { bakeShade } from "./finishes";
+import { buatCermin, cerminMotor, meterMotor, perumahMeter } from "./kelengkapan-ringan";
 import { BOX_Y, BOX_Z } from "./player/constants";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
 import { RIDER_PEG, SCOOTER_GRIP, SCOOTER_PEG, SCOOTER_SEAT, VEHICLE_ROOT_Y } from "./scooter-layout";
@@ -231,7 +232,7 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini =
       petrol
         ? tube([0, 0.905, 0.1], [0, 0.9, 0.178], 0.074, lens, 18)
         : block([0, 0.9, 0.152], [0.17, 0.036, 0.04], lens),
-      bevel([0, 1.06, -0.03], [0.15, 0.03, 0.09], trim, 0.008),
+      bevel([0, 1.06, -0.04], [0.13, 0.03, 0.08], trim, 0.008),
     );
   else if (!besar)
     steering.push(
@@ -242,7 +243,19 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini =
         [1.083, 0.124, -0.08, 0.064],
       ]),
       oval(lens, 0.134, 0.062, 0.058, 0.34).rotateX(-0.23).translate(0, 0.997, 0.128),
+      // Papan hitam di hadapan penunggang; meter duduk di atasnya.
+      loft(
+        trim,
+        [
+          [1.0, 0.15, -0.118, -0.02],
+          [1.052, 0.158, -0.114, 0.012],
+          [1.088, 0.1, -0.082, 0.02],
+        ],
+        0.65,
+        8,
+      ),
     );
+  if (!mini) steering.push(perumahMeter(meterMotor(model), RIDER_STEER_PIVOT_Z));
   for (const side of [-1, 1]) {
     const axle: Point = [side * 0.083, axleY, rear];
     chassis.push(
@@ -258,13 +271,7 @@ export function buildScooter(paint: string, petrol: boolean, groundY = 0, mini =
       tube([side * 0.077, axleY, front], [side * 0.074, 0.49, 0.12], 0.032, trim),
       tube([0, 1, 0], [side * grip.x, grip.y, gz], 0.021, trim),
       tube([side * 0.225, grip.y, gz], [side * 0.334, grip.y, gz], 0.025, tyre),
-      tube([side * 0.17, 1.03, -0.112], [side * 0.293, 1.224, -0.083], 0.009, trim, 6),
-      oval(trim, 0.079, 0.05, 0.027)
-        .rotateZ(side * 0.28)
-        .translate(side * 0.317, 1.244, -0.083),
-      oval("#92adbc", 0.069, 0.042, 0.01)
-        .rotateZ(side * 0.28)
-        .translate(side * 0.317, 1.244, -0.103),
+      ...buatCermin(cerminMotor(model), side, RIDER_STEER_PIVOT_Z),
     );
   }
   for (const side of [-1, 1]) {

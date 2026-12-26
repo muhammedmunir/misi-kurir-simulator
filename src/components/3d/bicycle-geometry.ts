@@ -1,5 +1,6 @@
 import { TorusGeometry } from "three";
 import { type BicycleSet, bicyclePedal, bicycleSetFor } from "./bicycle-motion";
+import { CERMIN_BASIKAL, METER_BASIKAL, buatCermin, perumahMeter } from "./kelengkapan-ringan";
 import { type Point, block, cargo, chrome, colored, lens, merge, shell, tail, trim, tube, tyre } from "./vehicle-parts";
 
 const paint = "#157661";
@@ -89,6 +90,10 @@ export function buildBicycle(set: BicycleSet) {
     );
   }
   if (!mini) {
+    fork.push(
+      perumahMeter(METER_BASIKAL),
+      ...[-1, 1].flatMap((side) => buatCermin(CERMIN_BASIKAL, side, 0, trim, 0.0045)),
+    );
     // Chain runs from the chainring to the rear sprocket.
     frame.push(tube([0.046, axleY, rear], [0.078, axleY, rear], 0.043, trim, 12));
     for (const side of [-1, 1]) {

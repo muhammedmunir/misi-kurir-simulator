@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.26.0",
+    tarikh: "2026-12-26",
+    isi: [
+      "Radio semasa menunggang dan memandu: 19 stesen Malaysia, daripada ERA dan Suria hingga BFM dan RAAGA.",
+      "Pemegang telefon pada hendal basikal dan motor memaparkan nama stesen. Kereta, van dan lori ada skrinnya sendiri.",
+      "Pandangan penunggang kini ada meter kelajuan dan cermin sisi yang menunjukkan jalan di belakang, pada semua kenderaan.",
+      "Radio menggunakan data internet anda, dan berhenti sendiri apabila anda turun.",
+    ],
+  },
+  {
     versi: "0.25.0",
     tarikh: "2026-12-26",
     isi: [

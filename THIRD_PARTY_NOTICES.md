@@ -50,6 +50,10 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 
 **Nota privasi:** pelayar pemain menghubungi pelayan Google Fonts untuk memuat Barlow.
 
+## Siaran radio
+
+Pemain boleh memainkan siaran langsung stesen radio Malaysia. Pelayar pemain bersambung terus ke pelayan stesen (`src/radio/stesen.ts`); projek ini tidak menyimpan, merakam atau menyiarkan semula audionya. Nama stesen dipaparkan sebagai teks sahaja, tanpa logo. Siaran, lagu dan nama stesen milik pemilik masing-masing. Tiada kebenaran rasmi stesen diperoleh setakat ini; stesen yang membantah dikeluarkan.
+
 ## Aset media
 
 | Aset | Pencipta | Lesen | Sumber | Fail dalam repo | Kegunaan |

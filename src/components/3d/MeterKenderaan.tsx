@@ -14,6 +14,7 @@ import {
   Vector3,
 } from "three";
 import { PETAK, SAPU, meterDigital, skalaMeter } from "../Meter";
+import type { Kelengkapan } from "./kelengkapan-ringan";
 import { penunggang } from "./player/kamera-penunggang";
 import { playerMutable } from "./player/state";
 import { rideFit, steerPoint } from "./ride-fit";
@@ -114,7 +115,8 @@ function lukisSkrin(c: CanvasRenderingContext2D, laju: number, had: number, jam:
 
 const titik = new Vector3();
 
-export function MeterKenderaan() {
+/** `ringan` ialah kedudukan meter bagi rupa ringan, yang tidak menerbitkan ukuran tunggangan. */
+export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" | "paksiZ"> }) {
   const had = useGameStateStore((s) => speedKmh(modelOf(s.activeVehicleId)?.topSpeed || 14));
   const digital = useGameStateStore((s) => meterDigital(modelOf(s.activeVehicleId)));
   const mesh = useRef<Mesh>(null);
@@ -146,14 +148,24 @@ export function MeterKenderaan() {
 
   useFrame((state) => {
     const m = mesh.current;
-    const ukur = rideFit.current;
+    const ukur = ringan ? null : rideFit.current;
     if (!m) return;
     // Skrin basikal sentiasa menyala; meter bulat hanya untuk mata penunggang kerana motor sudah ada meternya sendiri.
-    m.visible = !!ukur && (penunggang.aktif || !!ukur.skrin);
-    if (!m.visible || !ukur) return;
-    const { skrin } = ukur;
+    m.visible = (!!ukur || !!ringan) && (penunggang.aktif || !!ukur?.skrin);
+    if (!m.visible) return;
+    const skrin = ukur?.skrin ?? ringan?.meter.skrin;
     m.geometry = skrin ? alat.skrin : alat.geometri;
-    if (skrin && ukur.axis) {
+    if (ringan) {
+      const { titik: t, condong, jejari } = ringan.meter;
+      const steer = ringan.paksiZ ? playerMutable.motorSteer : 0;
+      const z = ringan.paksiZ ?? 0;
+      m.position.copy(steerPoint({ y: 0, z, ya: 1, za: z }, steer, titik.set(...t)));
+      m.rotation.set(-condong, Math.PI - steer * RIDER_STEER_ANGLE, 0, "YXZ");
+      if (skrin) m.scale.set(skrin.lebar, skrin.tinggi, 1);
+      else m.scale.setScalar(jejari);
+    } else if (!ukur) return;
+    else if (ukur.skrin && ukur.axis) {
+      const { skrin } = ukur;
       const steer = playerMutable.onFoot ? 0 : playerMutable.motorSteer;
       m.position.copy(steerPoint(ukur.axis, steer, titik.set(0, skrin.y, skrin.z)));
       m.rotation.set(skrin.condong - Math.PI / 2, Math.PI - steer * RIDER_STEER_ANGLE, 0, "YXZ");

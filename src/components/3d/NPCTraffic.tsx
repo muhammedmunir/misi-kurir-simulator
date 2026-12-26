@@ -24,6 +24,7 @@ import { playerState } from "./PlayerController";
 import { trafficModel } from "./car-geometry";
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-models";
 import { fitMatrix, useMergedModels } from "./merged-model";
+import { kotakDalamCermin } from "./pandangan-belakang";
 import { playerMutable } from "./player/state";
 import { daftarPramuat } from "./pramuat";
 import { RUPA_BAHARU } from "./rupa";
@@ -209,7 +210,7 @@ function TrafficModels() {
       fitMatrix(model.box, { x, z, ...sizes[modelIndex], rotY: npc.heading }, matrix);
       matrix.elements[13] += VEHICLE_ROOT_Y;
       carBounds.copy(model.box).applyMatrix4(matrix);
-      if (!view.intersectsBox(carBounds)) return;
+      if (!view.intersectsBox(carBounds) && !kotakDalamCermin(carBounds)) return;
       model.motion.setXYZ(
         mesh.count,
         angles.current[i],

@@ -25,14 +25,17 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Bicycle } from "./Bicycle";
+import { CerminKenderaan } from "./CerminKenderaan";
 import { CharacterGLB } from "./CharacterGLB";
 import { MeterKenderaan } from "./MeterKenderaan";
 import { PlayerCar } from "./PlayerCar";
+import { RadioKenderaan } from "./RadioKenderaan";
 import { ScooterGLB } from "./ScooterGLB";
 import { begMakananGeometry } from "./beg-makanan";
 import { trafficCarSize } from "./car-models";
 import { useCharacterSet } from "./character-style";
 import { cabin } from "./driving";
+import { kelengkapanRingan } from "./kelengkapan-ringan";
 import { BULK_BOX_SIZE, LUBANG_PUKAL, TIMBUNAN } from "./parcel-pose";
 import { playerCarFit } from "./player-car-fit";
 import { aksi, poseAksi, pulihAksi } from "./player/aksi-stesen";
@@ -193,6 +196,11 @@ export function PlayerController() {
   const bicycle = activeId === STARTER_VEHICLE_ID;
   const car = isCarLike(modelOf(activeId)?.kind);
   const kenderaanBaharu = RUPA_BAHARU && characterSet === "realistik";
+  const ringan = useMemo(
+    () =>
+      kenderaanBaharu || characterSet === "mini" ? undefined : kelengkapanRingan(activeId ?? STARTER_VEHICLE_ID, car),
+    [kenderaanBaharu, characterSet, activeId, car],
+  );
   const driver = useMemo(() => (car ? cabin(playerCarFit(activeId).model) : null), [activeId, car]);
   const riderOffset = riderOffsetFor(quaternius, bicycle, characterSet === "mini");
   const boxRefs = useRef<(Group | null)[]>([]);
@@ -374,7 +382,9 @@ export function PlayerController() {
               depan={car ? trafficCarSize(playerCarFit(activeId).model).d / 2 : undefined}
             />
           )}
-          {kenderaanBaharu && <MeterKenderaan />}
+          <MeterKenderaan ringan={ringan} />
+          {ringan && <CerminKenderaan alat={ringan} />}
+          <RadioKenderaan realistik={kenderaanBaharu} />
           {/* Penunggang (postur duduk), disorok bila berjalan kaki. */}
 
           <group ref={riderRef} name="rider" position={riderOffset} visible={false}>

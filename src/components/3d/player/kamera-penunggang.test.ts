@@ -50,8 +50,12 @@ afterEach(() => {
 it("kamera berada di hadapan muka penunggang dan memandang ke hadapan kenderaan", () => {
   const kamera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
   expect(kameraPenunggang(kamera, adegan(), 0, 0.016)).toBe(true);
-  expect(kamera.position.z).toBeGreaterThan(5);
-  expect(kamera.position.y).toBeGreaterThan(1.6);
+  // Di hadapan leher (z 4.9) dan di belakang hendal (z 5.36).
+  expect(kamera.position.z).toBeGreaterThan(4.95);
+  expect(kamera.position.z).toBeLessThan(5.3);
+  // Di atas hendal basikal (1.02 m), tetapi di bawah ubun-ubun.
+  expect(kamera.position.y).toBeGreaterThan(1.2);
+  expect(kamera.position.y).toBeLessThan(1.7);
   const arah = kamera.getWorldDirection(new Vector3());
   expect(arah.z).toBeGreaterThan(0.8);
   expect(arah.y).toBeLessThan(0);
@@ -67,7 +71,7 @@ it("turun dari kenderaan memulangkan kanta asal", () => {
   const kamera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
   const scene = adegan();
   kameraPenunggang(kamera, scene, 0, 0.016);
-  expect(kamera.near).toBeLessThan(0.1);
+  expect(kamera.near).not.toBe(0.1);
   playerMutable.onFoot = true;
   expect(kameraPenunggang(kamera, scene, 0, 0.016)).toBe(false);
   expect(kamera.near).toBe(0.1);
