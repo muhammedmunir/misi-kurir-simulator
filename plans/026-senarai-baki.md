@@ -19,8 +19,9 @@ Dipersetujui pemilik. Sekarang log masuk Google hanya ada di "Main bersama kawan
 ## 2. Pepijat dan ujian goyah yang diketahui
 
 - [x] Acara Tahun Baru Cina: `Cannot read properties of null (reading 'boundingSphere')` selepas limau diambil. Punca: buah limau tanpa indeks tidak boleh digabungkan dengan kotaknya, jadi barang di tangan tiada bentuk. Dibaiki sebelum 0.27.0; `src/components/3d/barang-acara.test.ts` menyemak barang semua musim.
-- [ ] `tests/e2e/hud-320.spec.ts` 640×360: ketikan NAIK BASIKAL tamat masa sekali. Permainan atau beban komputer, belum disahkan.
-- [ ] `tests/contract/e2e/bandar-online-bajet.spec.ts`: kanvas tidak muncul dalam 5 saat pada ujian pertama pelayan baharu, sekali.
+- [ ] `tests/e2e/hud-320.spec.ts` 640×360: ketikan NAIK BASIKAL tamat masa sekali semasa dua set ujian berjalan serentak; lulus 6 daripada 6 selepas itu. Pantau.
+- [ ] `tests/contract/e2e/bandar-online-bajet.spec.ts`: kanvas tidak muncul dalam 5 saat pada ujian pertama pelayan baharu, sekali; lulus 4 daripada 4 selepas itu.
+- [ ] Skrin memuat tersangkut pada 92% selama lebih 60 saat, sekali, dalam `tests/e2e/musim.spec.ts` (Krismas, paparan telefon) semasa komputer sibuk; lulus 6 daripada 6 selepas itu. Semak jika pemain melaporkan skrin memuat yang tidak selesai: satu muat turun yang tergantung tidak dicuba semula.
 
 ## 3. Kecacatan kecil pada rupa
 
