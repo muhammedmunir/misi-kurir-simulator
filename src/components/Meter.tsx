@@ -45,7 +45,7 @@ function Jarum({ laju, had }: { laju: number; had: number }) {
   const sudut = (v: number) => (v / penuh - 0.5) * 180;
   const nilai = Array.from({ length: penuh / angka + 1 }, (_, i) => i * angka);
   // Dail kecil: pada skala yang panjang hanya selang satu angka ditulis.
-  const tulis = nilai.length > 7 ? 2 : 1;
+  const tulis = nilai.length > 6 ? 2 : 1;
   return (
     <svg viewBox="0 0 200 112" aria-hidden="true">
       <path className="meter__lengkung" d="M8 100a92 92 0 0 1 184 0" />

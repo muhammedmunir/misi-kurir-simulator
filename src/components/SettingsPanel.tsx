@@ -324,7 +324,7 @@ function PasangPermainan() {
     keadaan === "memasang"
       ? "Telefon sedang memasang. Tunggu hingga ikon Misi Kurir muncul pada skrin utama, kemudian buka ikon itu."
       : keadaan === "siap"
-        ? "Sudah dipasang. Buka ikon Misi Kurir pada skrin utama."
+        ? "Sudah dipasang. Ikon Misi Kurir muncul pada skrin utama sebentar lagi. Jika tiada, cari dalam senarai aplikasi telefon."
         : `${peristiwa ? "Buka terus dari skrin utama." : (cara ?? "Muat semula halaman untuk mencuba lagi.")} Permainan solo boleh dimainkan tanpa internet.`;
   return (
     <div className="tetap">

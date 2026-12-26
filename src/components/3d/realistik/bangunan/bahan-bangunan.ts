@@ -1,5 +1,6 @@
 import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
+import { RAK_GLSL, pandangan } from "../../pandangan";
 import { muatGambar, suntik } from "../bahan";
 import { WAKTU_KEDAI } from "../tempat-orang";
 import { BIDAI_PENUH, BIT_BIDAI } from "./pembina";
@@ -185,11 +186,17 @@ const PANCAR = `
   if (lapis == 6) totalEmissiveRadiance += arahB * vec3(1.0, 0.72, 0.42) * nyala * lampu * 1.5;
 `;
 
+const RAK = `
+  #ifdef RAK
+    if (rakTutup(vW, gl_FragCoord.xy)) discard;
+  #endif
+`;
+
 function buatBahan() {
   const fotoWarna = tekstur("Diffuse", true);
   const fotoNormal = tekstur("nor_gl", false);
   const suntikan = {
-    seragam: { fotoWarna: { value: fotoWarna }, fotoNormal: { value: fotoNormal } },
+    seragam: { fotoWarna: { value: fotoWarna }, fotoNormal: { value: fotoNormal }, pandangan },
     bucuAtas: `${BUCU_ATAS}\n varying vec4 vPutar;`,
     bucu: `vCat = cat; vDinding = catDinding; vAksen = catAksen; vPudar = keadaan.x; vBenih = keadaan.y;
       if (cat.a >= float(BIT_BIDAI)) {
@@ -202,8 +209,11 @@ function buatBahan() {
       // Putaran instans hanya pada paksi y.
       vec3 putarDunia(vec3 v) { return vec3(vPutar.x * v.x - vPutar.y * v.z, v.y, vPutar.y * v.x + vPutar.x * v.z); }
       vec3 vTempatPandang() { vec3 d = vW - cameraPosition; return vec3(vPutar.x * d.x + vPutar.y * d.z, d.y, -vPutar.y * d.x + vPutar.x * d.z); }
-      ${ATAS}`,
-    warna: WARNA,
+      ${ATAS}
+      #ifdef RAK
+        ${RAK_GLSL}
+      #endif`,
+    warna: `${RAK}${WARNA}`,
     kasar: KASAR,
     normal: NORMAL,
     pancar: PANCAR,
@@ -215,9 +225,14 @@ function buatBahan() {
     new THREE.MeshStandardMaterial({ envMapIntensity: 1, transparent: true, defines: { STANDARD: "", PUDAR: "" } }),
     suntikan,
   );
+  const isi = suntik(
+    new THREE.MeshStandardMaterial({ envMapIntensity: 1, defines: { STANDARD: "", RAK: "" } }),
+    suntikan,
+  );
   return {
     bahan,
     pudar,
+    isi,
     /** Benar selepas shader pudar siap disusun; sebelum itu bahan biasa dipakai supaya tiada sentakan. */
     sedia: { pudar: false },
     buang() {
@@ -225,6 +240,7 @@ function buatBahan() {
       fotoNormal.dispose();
       bahan.dispose();
       pudar.dispose();
+      isi.dispose();
     },
   };
 }
@@ -240,6 +256,8 @@ export function bahanBangunan() {
     bahan: milik.bahan,
     /** Untuk mesh yang sedang memudar sahaja. */
     pudar: milik.pudar,
+    /** Isi gudang: raknya menipis apabila menutup kurier. Bangunan lain tidak membayar kos `discard`. */
+    isi: milik.isi,
     sedia: milik.sedia,
     buang() {
       if (--milik.pengguna > 0) return;

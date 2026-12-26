@@ -2,7 +2,9 @@ import { listenForSound } from "@/audio/sound";
 import { fullMode } from "@/dev/full-mode";
 import { dengarGetaran } from "@/lib/getar";
 import { onlineUrl } from "@/lib/online-client";
+import { useOnlineWorld } from "@/lib/online-world";
 import { kodDaripadaPautan } from "@/lib/pautan-bilik";
+import { ambilSambung, dengarSambung } from "@/lib/sambung";
 import { kunciMelintang, useTegak } from "@/lib/skrin-melintang";
 import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
@@ -21,6 +23,7 @@ import { OnlineLobby } from "./components/OnlineLobby";
 import { PapanPendahulu } from "./components/PapanPendahulu";
 import { PusingTelefon } from "./components/PusingTelefon";
 import { SettingsPanel } from "./components/SettingsPanel";
+import { useButangKembali } from "./components/butang-kembali";
 import { useTetapanPaparan } from "./components/tetapan-paparan";
 import "./components/menu.css";
 import { FeedbackForm } from "./feedback/FeedbackForm";
@@ -44,6 +47,9 @@ function usePramuatRingan() {
 }
 
 const ADA_WEBGL = bacaPeranti().pelukis !== "";
+let sambung = ambilSambung();
+
+const bermainSolo = () => useSceneStore.getState().currentScene === Scene.GAME && !useOnlineWorld.getState().active;
 
 const TestPanel = fullMode ? lazy(() => import("./dev/FullPanel")) : null;
 
@@ -81,6 +87,7 @@ function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
 export function App() {
   useEffect(listenForSound, []);
   useEffect(dengarGetaran, []);
+  useEffect(() => dengarSambung(bermainSolo), []);
   useTetapanPaparan();
   usePramuatRingan();
   const { currentScene, nextScene, confirmScene } = useSceneStore();
@@ -91,6 +98,13 @@ export function App() {
   const bermain = currentScene === Scene.GAME;
   const pasang = useDuniaMenu(bermain, currentScene);
   const tegak = useTegak();
+  useButangKembali(currentScene);
+  useEffect(() => {
+    const { currentScene, nextScene, navigate } = useSceneStore.getState();
+    if (!siap || !sambung) return;
+    sambung = false;
+    if (currentScene === Scene.MENU && nextScene === null && useGameStateStore.getState().player) navigate(Scene.GAME);
+  }, [siap]);
   // Masih dalam tempoh ketikan "Mula Misi" atau "Teruskan", jadi pelayar membenarkan skrin penuh.
   useEffect(() => {
     if (bermain) void kunciMelintang();

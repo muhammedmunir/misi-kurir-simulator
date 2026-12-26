@@ -51,7 +51,7 @@ export function FuelPanel() {
   // Bar dan angka naik bersama minyak yang mengalir; pembaca skrin diberi jumlah akhir terus.
   const kelihatan = Math.max(0, fuel - belum);
   const percent = capacity > 0 ? Math.min(100, (kelihatan / capacity) * 100) : 0;
-  const sebabPenuh = belum > 0 ? "Sedang mengisi" : denyReason(full, fullCost, capacity, fuel, "penuh");
+  const sebabPenuh = belum > 0 ? null : denyReason(full, fullCost, capacity, fuel, "penuh");
   const buy = (choice: FuelChoice) => {
     const world = getWorldState();
     if (!world.onFoot || stationWithin(world.motor) !== station) return;
@@ -125,7 +125,7 @@ export function FuelPanel() {
                 disabled={!full.allowed}
                 onClick={() => buy("penuh")}
               >
-                Isi minyak · {fuel >= capacity ? "penuh" : formatRinggit(full.cost)}
+                {`Isi minyak · ${fuel < capacity ? formatRinggit(full.cost) : belum > 0 ? "sedang mengisi" : "penuh"}`}
               </button>
               {sebabPenuh && <span className="wh-fuel__reason">{sebabPenuh}</span>}
             </div>

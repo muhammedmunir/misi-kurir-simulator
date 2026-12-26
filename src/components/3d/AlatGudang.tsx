@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { buangBarang, buatTimbunan, buatTroli, gabung } from "./barang-gudang";
+import { tembusRak } from "./pandangan";
 import { buangPelanggar, tambahPelanggar } from "./player/colliders";
 import { playerMutable } from "./player/state";
 import type { Rect } from "./world-collision";
@@ -97,6 +98,7 @@ export function AlatGudang({ tahap }: { tahap: number }) {
     for (const [nama, senarai] of Object.entries(g) as [keyof typeof g, THREE.BufferGeometry[]][]) {
       if (!senarai.length) continue;
       const m = new THREE.MeshStandardMaterial({ color: warna[nama], roughness: 0.75 });
+      tembusRak(m);
       bahan.push(m);
       const mesh = new THREE.Mesh(gabung(senarai), m);
       mesh.receiveShadow = true;

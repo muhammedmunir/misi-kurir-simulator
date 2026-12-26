@@ -18,7 +18,7 @@ export const CAT_MOTOR: Partial<Record<string, string>> = {
   "e-moto-prestasi": "#7561aa",
   "kapcai-110": "#a33c28",
   "motor-150": "#254e8e",
-  "sport-250": "#d38c22",
+  "sport-250": "#b3202a",
 };
 
 export function ScooterGLB() {

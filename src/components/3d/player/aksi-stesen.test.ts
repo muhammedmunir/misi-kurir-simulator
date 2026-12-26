@@ -32,10 +32,10 @@ const isi = (id: string, nilai: number) =>
   }));
 
 /** Jalankan sehingga alat dipulangkan; pulangkan masa dan alat yang pernah dipegang. */
-function jalankan(had: number, setiap?: (t: number) => void) {
+function jalankan(had: number, setiap?: (t: number) => void, dt = DT) {
   const alat = new Set<string>();
-  for (let t = 0; t < had; t += DT) {
-    stepAksiStesen(DT, 0);
+  for (let t = 0; t < had; t += dt) {
+    stepAksiStesen(dt, 0);
     if (aksi.alat) alat.add(aksi.alat.jenis);
     expect(Number.isFinite(aksi.pos.x + aksi.pos.z + aksi.arah)).toBe(true);
     setiap?.(t);
@@ -77,6 +77,19 @@ describe("aksi stesen", () => {
         }
     },
   );
+
+  it.each([20, 60, 144, 240])("tangki kecil: meter naik sehingga penuh pada %i bingkai sesaat", (fps) => {
+    for (const nilai of [1, 6]) {
+      sedia("kapcai-110", FUEL_STATIONS[0], 0, 0);
+      useFuelStation.setState({ station: FUEL_STATIONS[0] });
+      stepAksiStesen(1 / fps, 0);
+      isi("kapcai-110", nilai);
+      jalankan(20, undefined, 1 / fps);
+      expect(useIsian.getState().belum).toBe(0);
+      useFuelStation.setState({ station: null });
+      stepAksiStesen(1 / fps, 0);
+    }
+  });
 
   it("palam kekal pada kenderaan selagi mengecas, kemudian dipulangkan", () => {
     const stesen = CHARGE_STATIONS.find((c) => c.kind === "cas");

@@ -346,6 +346,10 @@
   color: var(--color-primary);
   font: 700 1.25rem / 1.3 var(--font-display);
 }
+/* Petua Abang Din menunggu notis pergi, supaya kedua-duanya tidak menutup kurier. */
+.hud-notis:has(.notis:not([data-jenis="ralat"])) .din--petua {
+  display: none;
+}
 .notis__hadiah {
   text-wrap: balance;
   color: var(--color-text);

@@ -2,7 +2,8 @@
  * Daun di antara kamera dan pemain ditipiskan supaya pokok tidak menutup jalan. Dikira dalam shader pokok
  * kedua-dua rupa, jadi bayang pokok kekal dan tiada lukisan tambahan.
  */
-import { Vector4 } from "three";
+import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { type MeshStandardMaterial, Vector4 } from "three";
 
 /** xyz = kepala pemain, w = 1 semasa kamera mengikuti pemain dan 0 pada kamera lain. */
 export const pandangan = { value: new Vector4() };
@@ -27,3 +28,39 @@ float tutupPandangan(vec3 titik){
   float lebar = 0.9 + 1.5 * clamp(t, 0.0, 1.0);
   return pandangan.w * (1.0 - smoothstep(lebar * 0.7, lebar, jarak)) * (1.0 - smoothstep(1.0, 1.12, t));
 }`;
+
+const { center, width, depth } = WAREHOUSE;
+/** Jalur perabot tinggi di sepanjang dinding belakang dan sisi gudang; meja isihan di tengah tidak termasuk. */
+export const JALUR_RAK = { z: center.z + depth / 2 - 1.7, x: width / 2 - 1.45 } as const;
+
+/** `rakTutup(titikDunia, piksel)`: benar bagi piksel rak yang perlu dibuang kerana menutup kurier. */
+export const RAK_GLSL = `${PANDANGAN_GLSL}
+bool rakTutup(vec3 titik, vec2 piksel){
+  if (titik.z < ${JALUR_RAK.z.toFixed(2)} && abs(titik.x - ${center.x.toFixed(2)}) < ${JALUR_RAK.x.toFixed(2)}) return false;
+  return tutupPandangan(titik) > fract(52.9829189 * fract(dot(piksel, vec2(0.06711056, 0.00583715))));
+}`;
+
+/** Bahan perabot gudang: rak di antara kamera dan kurier ditipiskan. */
+export function tembusRak(bahan: MeshStandardMaterial | null) {
+  if (!bahan || bahan.userData.tembusRak) return;
+  bahan.userData.tembusRak = true;
+  bahan.onBeforeCompile = (p) => {
+    p.uniforms.pandangan = pandangan;
+    p.vertexShader = p.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 titikRak;").replace(
+      "#include <project_vertex>",
+      `#include <project_vertex>
+        { vec4 w = vec4(transformed, 1.0);
+          #ifdef USE_INSTANCING
+            w = instanceMatrix * w;
+          #endif
+          titikRak = (modelMatrix * w).xyz; }`,
+    );
+    p.fragmentShader = p.fragmentShader
+      .replace("#include <common>", `#include <common>\nvarying vec3 titikRak;\n${RAK_GLSL}`)
+      .replace(
+        "#include <color_fragment>",
+        "#include <color_fragment>\nif (rakTutup(titikRak, gl_FragCoord.xy)) discard;",
+      );
+  };
+  bahan.customProgramCacheKey = () => "tembus-rak";
+}

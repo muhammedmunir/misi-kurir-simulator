@@ -2,6 +2,7 @@ import { PlacementModels, batchPlacements } from "@/components/3d/PlacementModel
 import { playerState } from "@/components/3d/PlayerController";
 import { containing, occluders } from "@/components/3d/camera-collision";
 import { useNearVisibility } from "@/components/3d/near-visibility";
+import { tembusRak } from "@/components/3d/pandangan";
 import { PETAK_BESAR, PETAK_KECIL } from "@/components/3d/player/petak-gudang";
 import { daftarPramuat } from "@/components/3d/pramuat";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
@@ -216,7 +217,7 @@ function WarehouseBoxes({
       <instancedMesh ref={ref} name={name} args={[undefined, undefined, boxes.length]}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial
-          ref={dalam ? undefined : tandaSalji}
+          ref={dalam ? tembusRak : tandaSalji}
           color={color}
           map={map}
           roughness={roughness}

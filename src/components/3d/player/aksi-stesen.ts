@@ -228,9 +228,7 @@ function* ambil(p: Letak, jenis: JenisAlat): Skrip {
   yield* tunggu(0.3);
 }
 
-const letakBelum = (belum: number) => {
-  if (Math.abs(useIsian.getState().belum - belum) > 0.04 || belum === 0) useIsian.setState({ belum });
-};
+const letakBelum = (belum: number) => useIsian.setState({ belum });
 
 function* hos(p: Punca): Skrip {
   const keDalam = p.luar.clone().negate();
@@ -244,7 +242,14 @@ function* hos(p: Punca): Skrip {
   yield* tunggu(0.75);
   if (p.jenis === "muncung") {
     const kadar = MathUtils.clamp(useIsian.getState().belum / 2.6, 1.6, 40);
-    while (useIsian.getState().belum > 0) letakBelum(Math.max(0, useIsian.getState().belum - kadar * (yield)));
+    // Aliran setiap bingkai dikumpul dahulu: panel hanya dilukis semula setiap 0.04 L.
+    for (let alir = 0; useIsian.getState().belum > 0; ) {
+      alir += kadar * (yield);
+      const { belum } = useIsian.getState();
+      if (alir < 0.04 && alir < belum) continue;
+      letakBelum(Math.max(0, belum - alir));
+      alir = 0;
+    }
     yield* tunggu(0.25);
   } else {
     useIsian.setState({ menyambung: false });
