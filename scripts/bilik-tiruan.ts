@@ -3,6 +3,7 @@ import { type IncomingMessage, type ServerResponse, createServer } from "node:ht
 import { type StorGoogle, sambungGoogle } from "@/bersama/akaun-google";
 import { CabaranMemori, urusCabaran } from "@/bersama/cabaran";
 import { GotongMemori, urusGotong } from "@/bersama/gotong";
+import { nomborHujungMinggu, tamatHujungMinggu } from "@/bersama/hujung-minggu";
 import { KiraanMemori, bacaDenyut } from "@/bersama/kiraan";
 import { type MaklumPemilik, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { PapanMemori, bacaMintaPapan } from "@/bersama/papan";
@@ -162,7 +163,9 @@ const server = createServer(async (request, response) => {
     const { status, isi } = await urusCabaran(cabaran, stor, await bacaBadan(request), kini());
     json(response, status, isi);
   } else if (KEKAL && request.method === "POST" && path === "/gotong") {
-    const { status, isi } = await urusGotong(gotong, await bacaBadan(request), kini());
+    // Ujian berjalan pada mana-mana hari, jadi pelayan tiruan sentiasa berada pada hujung minggu.
+    const waktu = Math.min(kini(), tamatHujungMinggu(nomborHujungMinggu(kini())) - 1);
+    const { status, isi } = await urusGotong(gotong, await bacaBadan(request), waktu);
     json(response, status, isi);
   } else if (KEKAL && request.method === "POST" && path === "/papan") {
     const { id, mod } = bacaMintaPapan(await bacaBadan(request));

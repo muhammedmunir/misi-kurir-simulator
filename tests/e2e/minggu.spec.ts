@@ -77,3 +77,21 @@ test("Pasar Malam: gerai di Dataran memberi pesanan makanan dari 5 petang", asyn
   expect((await state(page))?.cargo).toHaveLength(1);
   expect(ralat).toEqual([]);
 });
+
+test("semasa musim, notis hujung minggu membuka acaranya sendiri dan butang Acara membuka kedua-duanya", async ({
+  page,
+  isMobile,
+}) => {
+  test.setTimeout(150_000);
+  const { bukaAcara } = await mula(page, isMobile, "gotong&musim=krismas");
+  await page.getByRole("button", { name: "Lihat acara Gotong-royong" }).click({ timeout: 60_000 });
+  const musim = page.getByRole("region", { name: "Hadiah Krismas" });
+  const minggu = page.getByRole("region", { name: "Gotong-royong" }).first();
+  await expect(minggu).toContainText("Sumbangan anda: 0");
+  await expect(musim).toHaveCount(0);
+  await minggu.getByRole("button", { name: "Tutup" }).click();
+  await expect(minggu).toBeHidden();
+  await bukaAcara();
+  await expect(musim).toContainText("0 daripada 9 lampu menyala");
+  await expect(musim).toContainText("Sumbangan anda: 0");
+});

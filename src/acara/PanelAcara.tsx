@@ -22,9 +22,12 @@ import {
 } from "./acara";
 import "./acara.css";
 
-/** Panel acara dalam telefon kurier; di Dataran panel yang sama dibuka melalui `useTempat`. */
-export const useAcara = create<{ buka: boolean }>(() => ({ buka: false }));
-const tutup = () => useAcara.setState({ buka: false });
+/**
+ * Panel acara dalam telefon kurier; di Dataran panel yang sama dibuka melalui `useTempat`.
+ * `minggu` memaparkan acara hujung minggu sahaja, apabila dibuka daripada notisnya semasa musim.
+ */
+export const useAcara = create<{ buka: boolean; minggu: boolean }>(() => ({ buka: false, minggu: false }));
+const tutup = () => useAcara.setState({ buka: false, minggu: false });
 
 const useKemajuan = (acara: Acara) => {
   const career = useGameStateStore((s) => s.career);
@@ -136,7 +139,8 @@ function Isi({ acara, diSini }: { acara: Acara; diSini: boolean }) {
 export function PanelAcara({ diSini = false }: { diSini?: boolean }) {
   const musim = useAcaraAktif();
   const minggu = diSini ? null : mingguAktif();
-  if (!musim && minggu)
+  const mingguSahaja = useAcara((s) => s.minggu);
+  if (minggu && (!musim || mingguSahaja))
     return (
       <Rangka tajuk={ACARA_MINGGU[minggu.jenis].tajuk} anak="Acara hujung minggu" onTutup={tutup} telefon>
         <IsiMinggu kini={minggu} />

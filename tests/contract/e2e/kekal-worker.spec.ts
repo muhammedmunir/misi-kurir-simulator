@@ -4,6 +4,7 @@
  * `playwright.online-kekal.config.ts` (pelayan tiruan dengan `BILIK_KEKAL=1`).
  */
 import { type APIRequestContext, expect, test } from "@playwright/test";
+import { nomborHujungMinggu, tamatHujungMinggu } from "../../../src/bersama/hujung-minggu";
 
 const ORIGIN = "http://127.0.0.1:5181";
 type Msg = { t: string; [key: string]: unknown };
@@ -89,4 +90,26 @@ test("dua pemain yang masuk bandar awam bertemu di bilik yang sama", async ({ re
   await a.terima("profil");
   expect(await bilik(request, "/awam")).toBe(satu);
   a.tutup();
+});
+
+test("Gotong-royong: jumlah kumulatif setiap kurier disimpan sekali dan dijumlahkan", async ({ request }) => {
+  const minggu = nomborHujungMinggu(Date.now());
+  const hantar = async (badan: object) => {
+    const r = await request.post(`${pelayan()}/gotong`, { data: badan, headers: { Origin: ORIGIN } });
+    return { status: r.status(), isi: await r.json() };
+  };
+  const asas = (await hantar({ minggu })).isi as { jumlah: number; kurier: number };
+  const [satu, dua] = [crypto.randomUUID(), crypto.randomUUID()];
+  await hantar({ minggu, id: satu, jumlah: 5 });
+  await hantar({ minggu, id: satu, jumlah: 9 });
+  await hantar({ minggu, id: satu, jumlah: 7 });
+  const akhir = await hantar({ minggu, id: dua, jumlah: 999 });
+  // Worker sebenar menutup sumbangan sehari selepas hujung minggu; pelayan tiruan sentiasa membukanya.
+  const tutup = akhir.isi.jumlah === asas.jumlah && Date.now() >= tamatHujungMinggu(minggu) + 86_400_000;
+  expect(akhir).toEqual({
+    status: 200,
+    isi: tutup ? asas : { minggu, jumlah: asas.jumlah + 9 + 60, kurier: asas.kurier + 2 },
+  });
+  expect((await hantar({ minggu })).isi).toEqual(akhir.isi);
+  expect((await hantar({ minggu: minggu + 1 })).status).toBe(400);
 });

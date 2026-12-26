@@ -86,7 +86,7 @@ export function IsiMinggu({ kini, bertajuk }: { kini: MingguIni; bertajuk?: bool
           className="wh-btn wh-btn--primary wh-btn--wide"
           onClick={() => {
             useTempat.setState({ tuju: PASAR });
-            useAcara.setState({ buka: false });
+            useAcara.setState({ buka: false, minggu: false });
           }}
         >
           Tunjuk jalan ke Pasar Malam
@@ -138,7 +138,7 @@ export function NotisMinggu({ halang }: { halang: boolean }) {
         disabled={halang}
         onClick={() => {
           setPapar(undefined);
-          useAcara.setState({ buka: true });
+          useAcara.setState({ buka: true, minggu: true });
         }}
       >
         Lihat
