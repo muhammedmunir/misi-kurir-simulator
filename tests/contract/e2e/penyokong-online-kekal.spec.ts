@@ -52,6 +52,7 @@ test("sumbangan yang membawa kod membuka corak topi Hati, dan pemilik mengurus k
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Penyokong Ujian");
   await page.getByRole("button", { name: "Mula Misi" }).click();
+  await page.getByRole("button", { name: "Main bersendirian" }).click();
   const milik = () =>
     page.evaluate(async (fail) => {
       const { useGameStateStore } = await import(fail);

@@ -1,3 +1,4 @@
+import { adaBandar, namaBandar, pilihBandar, tanyaBandar, useBandar } from "@/bandar/bandar";
 import { SOLO_START } from "@/components/3d/player/new-game-start";
 import { restoreWorld } from "@/components/3d/player/world-state";
 import {
@@ -372,6 +373,26 @@ function PasangPermainan() {
   );
 }
 
+/** Pemain lain muncul dalam permainan yang sama; mematikannya tidak mengubah kemajuan. */
+function BandarAwam() {
+  const pilihan = useBandar((s) => s.pilihan);
+  if (!adaBandar()) return null;
+  return (
+    <Bahagian tajuk="Bandar">
+      <Suis
+        label="Bandar awam"
+        nota="Pemain lain muncul di jalan dan nampak nama samaran anda. Kemajuan anda tidak berubah."
+        value={pilihan === "awam"}
+        onChange={(v) => {
+          if (!v) pilihBandar("sendiri");
+          else if (namaBandar() && pilihan) pilihBandar("awam");
+          else void tanyaBandar(useGameStateStore.getState().player?.name, true);
+        }}
+      />
+    </Bahagian>
+  );
+}
+
 export function SettingsPanel() {
   const navigate = useSceneStore((s) => s.navigate);
   const settings = useGameStateStore((s) => s.settings);
@@ -437,6 +458,8 @@ export function SettingsPanel() {
           onChange={(v) => updateSetting("fontScale", Number(v) as 1 | 1.25 | 1.5)}
         />
       </Bahagian>
+
+      <BandarAwam />
 
       <Bahagian tajuk="Bantuan">
         <UlangTutorial />

@@ -10,6 +10,9 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Pemegang telefon berpengapit pada hendal basikal dan motor. Telefonnya, serta skrin pada papan pemuka kereta, van dan lori, memaparkan nama stesen dan keadaan sambungannya.
 - Meter kelajuan pada semua 11 kenderaan dalam pandangan penunggang rupa ringan; sebelum ini hanya rupa realistik memilikinya.
 - Cermin sisi memantulkan jalan, bangunan, kenderaan dan orang di belakang. Basikal kini mempunyai cermin.
+- Satu dunia: butang Main membawa permainan solo ke bandar awam. Pemain lain muncul di jalan bersama nama, tahap, kenderaan dan isyarat, sementara wang, parsel dan kemajuan kekal milik sendiri. Pemain ditanya sekali sahaja dan boleh bermain bersendirian; pilihan itu ada dalam Tetapan.
+- Panel Bandar dalam telefon kurier: senarai pemain, isyarat, dan pautan untuk mengajak kawan ke bandar yang sama.
+- Pelayan: mod kehadiran (`hadir`) yang hanya menyampaikan kedudukan dan isyarat. Ia tidak membuka rekod kekal dan tidak boleh menyentuh parsel bilik.
 - Dasar Privasi menerangkan bahawa stesen yang dipilih menerima alamat IP pemain.
 
 ### Diubah

@@ -54,6 +54,7 @@ test("bermain solo dikira pada papan pemuka tanpa menghantar pengenalan", async 
   await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
   const denyut = page.waitForResponse((r) => r.url().endsWith("/kiraan") && r.status() === 204, { timeout: 60_000 });
   await page.getByRole("button", { name: "Mula Misi" }).click();
+  await page.getByRole("button", { name: "Main bersendirian" }).click();
   expect((await denyut).request().postDataJSON()).toEqual({
     mod: "solo",
     telefon: expect.any(Boolean),

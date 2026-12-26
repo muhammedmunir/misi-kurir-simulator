@@ -27,7 +27,7 @@ export type Outbound = { to: string[]; msg: ServerMessage };
 export type StoredPos = Omit<PosMessage, "t"> & { at: number; kredit?: number };
 /** Mesej yang tersekat pada rangkaian tiba serentak, jadi masa perjalanannya boleh dituntut selama ini sahaja. */
 const KREDIT_MAKS_MS = 3000;
-type KnownPlayer = RoomPlayer & { hash: string };
+type KnownPlayer = RoomPlayer & { hash: string; hadir?: true };
 export type RoomSnapshot = { known: KnownPlayer[]; sockets: [string, string][]; emptySince: number | null };
 type HelloResult = { ok: boolean; out: Outbound[]; close: string[] };
 
@@ -73,6 +73,7 @@ export class RoomCore {
         name: player?.name ?? "",
         ...(player?.look ? { look: player.look } : {}),
         ...(player?.topi ? { topi: player.topi } : {}),
+        ...(player?.lv ? { lv: player.lv } : {}),
       };
     });
   }
@@ -102,9 +103,9 @@ export class RoomCore {
     if (!previous && this.sockets.size >= MAX_ROOM_PLAYERS) return reject("bilik-penuh");
     // Watak dipilih sekali bagi setiap bilik; nilai yang dihantar semula tidak menggantikannya.
     const look = known?.look ?? msg.look;
-    const { topi } = msg;
-    const player = { id, name, ...(look ? { look } : {}), ...(topi ? { topi } : {}) };
-    this.known.set(id, { ...player, hash });
+    const { topi, lv } = msg;
+    const player = { id, name, ...(look ? { look } : {}), ...(topi ? { topi } : {}), ...(lv ? { lv } : {}) };
+    this.known.set(id, { ...player, hash, ...(msg.hadir ? { hadir: true as const } : {}) });
     this.emptySince = null;
     if (previous) {
       this.sockets = new Map(
@@ -131,6 +132,11 @@ export class RoomCore {
     if (known) this.known.set(id, { ...known, hash });
   }
 
+  /** Pemain ini hanya hadir; permainannya sendiri berjalan pada peranti. */
+  protected hanyaHadir(id: string | undefined): boolean {
+    return id !== undefined && this.known.get(id)?.hadir === true;
+  }
+
   hasSocket(socket: string): boolean {
     return this.sockets.has(socket);
   }
@@ -155,9 +161,12 @@ export class RoomCore {
     const id = this.sockets.get(socket);
     const prev = this.posOf(socket);
     if (id === undefined || (prev && msg.seq <= prev.seq)) return [];
-    const valid = prev
-      ? plausibleMove({ ...prev, at: prev.kredit ?? prev.at }, msg, now)
-      : Math.hypot(msg.x - ONLINE_SPAWN.x, msg.z - ONLINE_SPAWN.z) <= SPAWN_RADIUS;
+    // Permainan solo boleh memindahkan pemain (tidur, balik ke bilik sewa), dan kedudukan ini tidak bernilai wang.
+    const valid = this.hanyaHadir(id)
+      ? true
+      : prev
+        ? plausibleMove({ ...prev, at: prev.kredit ?? prev.at }, msg, now)
+        : Math.hypot(msg.x - ONLINE_SPAWN.x, msg.z - ONLINE_SPAWN.z) <= SPAWN_RADIUS;
     if (!valid) {
       const lastFix = this.fixes.get(socket);
       if (lastFix !== undefined && now - lastFix < FIX_INTERVAL_MS) return [];
@@ -200,6 +209,8 @@ export class RoomCore {
     const id = this.sockets.get(socket);
     if (id === undefined) return [];
     this.sockets.delete(socket);
+    // Identiti kehadiran dijana semula setiap kali permainan dibuka, jadi ia tidak disimpan.
+    if (this.hanyaHadir(id)) this.known.delete(id);
     if (this.sockets.size === 0) {
       this.emptySince = now;
       return [];

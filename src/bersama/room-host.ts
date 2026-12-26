@@ -58,7 +58,11 @@ export class RoomHost extends RoomCore {
   }
 
   private board(): Outbound {
-    const p = this.delivery.board(this.players().map((p) => p.id));
+    const p = this.delivery.board(
+      this.players()
+        .map((p) => p.id)
+        .filter((id) => !this.hanyaHadir(id)),
+    );
     return { to: this.socketIds(), msg: { t: "board", p, xp: p.map(([id]) => this.delivery.wallet(id).xp) } };
   }
 
@@ -70,7 +74,8 @@ export class RoomHost extends RoomCore {
 
   override hello(socket: string, msg: HelloMessage, hash: string, now: number, profil?: Profil) {
     const previous = this.socketIds().find((id) => this.playerOf(id) === msg.playerId);
-    const previousPos = previous === undefined ? undefined : this.posOf(previous);
+    // Kedudukan kehadiran tidak disahkan, jadi ia tidak boleh dibawa ke permainan yang menghantar parsel di pelayan.
+    const previousPos = previous === undefined || this.hanyaHadir(msg.playerId) ? undefined : this.posOf(previous);
     // Kod pemulihan menukar kunci peranti dalam rekod kekal, dan bilik mengikutnya. Tetamu tiada rekod: tempatnya tidak
     // boleh diambil oleh orang yang membuka rekod baharu dengan nombor pemainnya.
     if (profil && this.profil.has(msg.playerId)) this.tukarKunci(msg.playerId, hash);
@@ -78,6 +83,7 @@ export class RoomHost extends RoomCore {
     if (!result.ok) return result;
     const welcome = result.out[0].msg;
     if (welcome.t === "welcome") welcome.now = now;
+    if (msg.hadir) return result;
     if (profil) {
       this.profil.set(msg.playerId, [...profil.vehicles]);
       this.delivery.setWallet(msg.playerId, profil);
@@ -108,7 +114,7 @@ export class RoomHost extends RoomCore {
     now: number,
   ): { out: Outbound[]; changed: boolean; serahan?: Serahan } | undefined {
     const player = this.playerOf(socket);
-    if (!player) return undefined;
+    if (!player || this.hanyaHadir(player)) return undefined;
     const { reply, pool, board } = this.delivery.act(player, this.posOf(socket), msg, now, this.profil.get(player));
     if (msg.a === "lobi") this.clearPosition(socket);
     const out: Outbound[] = [{ to: [socket], msg: reply }];
@@ -133,8 +139,9 @@ export class RoomHost extends RoomCore {
   override leave(socket: string, now: number, keep = false): Outbound[] {
     const id = this.playerOf(socket);
     const pos = this.posOf(socket);
+    const hadir = this.hanyaHadir(id);
     const out = super.leave(socket, now);
-    if (!id) return out;
+    if (!id || hadir) return out;
     if (keep && (pos || this.delivery.held(id).length)) this.away.set(id, [id, now + HOLD_MS, pos ?? null]);
     const dropped = !keep && this.delivery.drop(id);
     if (!out.length) return out;

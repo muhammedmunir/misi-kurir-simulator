@@ -1,4 +1,5 @@
 import { listenForSound } from "@/audio/sound";
+import { TanyaBandar } from "@/bandar/TanyaBandar";
 import { fullMode } from "@/dev/full-mode";
 import { dengarGetaran } from "@/lib/getar";
 import { onlineUrl } from "@/lib/online-client";
@@ -159,6 +160,7 @@ export function App() {
       {currentScene === Scene.SOKONG && <PanelSokong />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
+      <TanyaBandar />
       {bermain && <SkrinMuat siap={siap} />}
       {bermain && tegak && <PusingTelefon />}
       {TestPanel && (

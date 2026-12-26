@@ -1,6 +1,7 @@
 import { playerState } from "@/components/3d/PlayerController";
 import { Ikon, type NamaIkon } from "@/components/Ikon";
 import { DELIVERY_ZONES, pendingCargo } from "@/lib/delivery-system";
+import { useOnline } from "@/lib/online-client";
 import { remoteColor, remoteView } from "@/lib/online-remotes";
 import { useOnlineWorld } from "@/lib/online-world";
 import { isProfileOpen, setMapOpen } from "@/lib/profile-panel";
@@ -110,6 +111,7 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
   const session = useDeliveryStore((s) => s.session);
   const butaWarna = useGameStateStore((s) => s.settings.colorblindMode);
   const online = useOnlineWorld((s) => s.active);
+  const ramai = useOnline((s) => s.players.length > 1);
   const hantar = useMemo(() => giliran(session), [session]);
   const pemain = playerState.getPosition();
   const jarak = (t: Tempat) => formatDistance(panjang(cariLaluan({ x: pemain.x, z: pemain.z }, t.masuk)));
@@ -225,12 +227,12 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
     if (kanvas.current) saiz.observe(kanvas.current);
     void document.fonts?.ready.then(semula);
     // Pemain lain bergerak semasa peta dibuka.
-    const id = online ? window.setInterval(semula, 200) : 0;
+    const id = ramai ? window.setInterval(semula, 200) : 0;
     return () => {
       saiz.disconnect();
       window.clearInterval(id);
     };
-  }, [online]);
+  }, [ramai]);
 
   const zum = (faktor: number, titik?: { x: number; y: number }) => {
     const c = kanvas.current;

@@ -61,6 +61,7 @@ test("satu akaun: solo, papan pendahulu dan bilik online berkongsi kemajuan", as
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Aina Solo");
   await page.getByRole("button", { name: "Mula Misi" }).click();
+  await page.getByRole("button", { name: "Main bersendirian" }).click();
   await siap(page);
   await page.evaluate(() => {
     window.__mks?.kurierLama(20);

@@ -10,8 +10,12 @@ Dipersetujui pemilik pada 2026-12-26. Solo tidak dibuang; ia digabungkan supaya 
    - [x] Panel dan butang (telefon: di kiri butang pandangan; komputer: kekunci R). ERA, Suria dan BFM diuji berbunyi pada Redmi 9.
    - [x] Rupa ringan: pemegang telefon berpengapit, radio papan pemuka, meter dan cermin sisi hidup pada semua 11 kenderaan (`kelengkapan-ringan.ts`, `CerminKenderaan.tsx`). Dilihat satu demi satu pada Redmi 9; kos cermin kira-kira 3 bingkai sesaat.
    - [ ] Rupa realistik: semak pemegang telefon, meter dan cermin setiap kenderaan pada komputer.
-   - [ ] Ujian e2e panel, dasar privasi (alamat IP pemain dilihat oleh stesen), nota lesen.
+   - [x] Ujian e2e panel, dasar privasi (alamat IP pemain dilihat oleh stesen), nota lesen.
    - Kebenaran stesen belum diperoleh. Nama sahaja dipaparkan, tanpa logo atau rakaman. Stesen yang membantah dibuang dari `stesen.ts`.
-3. **Satu butang Main dan satu kemajuan.** Butang Main memasuki bandar awam yang paling ramai. Tanpa internet, permainan berjalan seperti solo. Kemajuan solo sedia ada mesti dipindahkan, bukan dipadam.
-4. **Pindahkan ciri solo ke online satu demi satu:** minyak dan cas, bengkel, pesanan makanan, Lumba, acara musim, cawangan. Pelayan memegang wang dan hadiah.
+3. **Satu butang Main dan satu kemajuan** serta 4. **semua ciri solo di bandar awam** diselesaikan bersama melalui *kehadiran* (`src/bandar/`): permainan solo kekal seperti sedia ada, dan sambungan ke bilik awam hanya memunculkan pemain lain di dalamnya. Tiada kemajuan yang perlu dipindahkan, dan minyak, bengkel, makanan, Lumba, acara serta cawangan terus boleh dimainkan.
+   - [x] Pelayan: `hello.hadir` (tiada rekod kekal, tiada parsel bilik, kedudukan bebas, identiti dibuang apabila keluar).
+   - [x] Klien: sambung semula senyap, tiada mesej semasa bersendirian (had percuma Cloudflare), bandar yang sama dicuba dahulu.
+   - [x] Soalan sekali sahaja, suis Bandar awam dalam Tetapan, panel Bandar, pautan ajak kawan (`?bandar=KOD`).
+   - [ ] Bilik kawan lama (parsel dan papan markah dikongsi) kekal di "Main bersama kawan". Putuskan kemudian sama ada ia masih diperlukan.
+   - Had percuma: masa aktif Durable Object dikira selagi sekurang-kurangnya dua pemain bergerak dalam satu bilik. Apabila had harian dicapai, permainan diteruskan tanpa pemain lain.
 5. **Banyak acara online** (permintaan pemilik, selepas langkah 4). Acara direka untuk pelayan sejak awal.
