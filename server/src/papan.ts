@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { BARIS_CABARAN, type Larian, type SkorCabaran, type StorCabaran, hariCabaran } from "@/bersama/cabaran";
+import { type StorGotong, mingguTertua } from "@/bersama/gotong";
 import {
   BARIS_PAPAN,
   type Catatan,
@@ -35,6 +36,9 @@ export class PapanPendahulu extends DurableObject<unknown> {
         hari INTEGER NOT NULL, id TEXT NOT NULL, nama TEXT NOT NULL, ms INTEGER NOT NULL, PRIMARY KEY (hari, id)
       );
       CREATE INDEX IF NOT EXISTS cabaran_masa ON cabaran (hari, ms);
+      CREATE TABLE IF NOT EXISTS gotong (
+        minggu INTEGER NOT NULL, id TEXT NOT NULL, jumlah INTEGER NOT NULL, PRIMARY KEY (minggu, id)
+      );
     `);
   }
 
@@ -79,6 +83,27 @@ export class PapanPendahulu extends DurableObject<unknown> {
     const semalam = hariCabaran(Date.now()) - 1;
     for (const jadual of ["larian", "cabaran"])
       this.ctx.storage.sql.exec(`DELETE FROM ${jadual} WHERE hari < ?`, semalam);
+    this.ctx.storage.sql.exec("DELETE FROM gotong WHERE minggu <= ?", mingguTertua(Date.now()));
+  }
+
+  /** `id` ialah nombor rawak bagi satu minggu, bukan nombor pemain. */
+  sumbangGotong(minggu: number, id: string, jumlah: number): void {
+    this.ctx.storage.sql.exec(
+      `INSERT INTO gotong (minggu, id, jumlah) VALUES (?1, ?2, ?3)
+       ON CONFLICT (minggu, id) DO UPDATE SET jumlah = MAX(jumlah, ?3)`,
+      minggu,
+      id,
+      jumlah,
+    );
+  }
+
+  kiraGotong(minggu: number): { jumlah: number; kurier: number } {
+    return this.ctx.storage.sql
+      .exec<{ jumlah: number; kurier: number }>(
+        "SELECT COALESCE(SUM(jumlah), 0) AS jumlah, COUNT(*) AS kurier FROM gotong WHERE minggu = ?",
+        minggu,
+      )
+      .one();
   }
 
   ambilLarian(larian: string): Larian | null {
@@ -208,5 +233,13 @@ export function storCabaran(env: { PAPAN: DurableObjectNamespace<PapanPendahulu>
     ambilLarian: async (l) => papan.ambilLarian(l),
     catatCabaran: async (...a) => papan.catatCabaran(...a),
     bacaCabaran: async (...a) => papan.bacaCabaran(...a),
+  };
+}
+
+export function storGotong(env: { PAPAN: DurableObjectNamespace<PapanPendahulu> }): StorGotong {
+  const papan = storPapan(env);
+  return {
+    sumbang: async (...a) => papan.sumbangGotong(...a),
+    kira: async (minggu) => papan.kiraGotong(minggu),
   };
 }

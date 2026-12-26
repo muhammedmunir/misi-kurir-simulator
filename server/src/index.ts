@@ -1,6 +1,7 @@
 import { sambungGoogle } from "@/bersama/akaun-google";
 import { urusCabaran } from "@/bersama/cabaran";
 import { akaunDaripadaToken, kunciGoogle } from "@/bersama/google";
+import { urusGotong } from "@/bersama/gotong";
 import { bacaDenyut } from "@/bersama/kiraan";
 import { bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { bacaMintaPapan } from "@/bersama/papan";
@@ -14,7 +15,7 @@ import type { Bilik } from "./bilik";
 import { halamanPemilik } from "./halaman-pemilik";
 import { type Kiraan, storKiraan } from "./kiraan";
 import { type Maklum, storMaklum } from "./maklum";
-import { type PapanPendahulu, storCabaran, storPapan } from "./papan";
+import { type PapanPendahulu, storCabaran, storGotong, storPapan } from "./papan";
 import { type Pemain, padamPemain, pulihPemain, storGoogle, storPemain } from "./pemain";
 import { type Penyokong, storPenyokong } from "./penyokong";
 import { type Sandaran, storSandaran } from "./sandaran";
@@ -257,6 +258,11 @@ async function laluan(
       await request.text(),
       Date.now(),
     );
+    return Response.json(isi, { status, headers });
+  }
+  if (request.method === "POST" && pathname === "/gotong") {
+    if (limited && !boards.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    const { status, isi } = await urusGotong(storGotong(env), await request.text(), Date.now());
     return Response.json(isi, { status, headers });
   }
   if (request.method === "POST" && pathname === "/penyokong") {

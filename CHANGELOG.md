@@ -2,6 +2,17 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.27.0] — 2026-12-26
+
+### Ditambah
+
+- Acara hujung minggu, bergilir setiap Sabtu dan Ahad waktu Malaysia. Ia berjalan bersama acara musim; bilik berkod dan tutorial tidak terlibat.
+- Jualan Mega: tiga parsel tambahan setiap kali gudang mengisi meja isihan, dan bonus tunai pada 5, 12 dan 25 hantaran.
+- Gotong-royong: hantaran semua kurier dijumlahkan oleh pelayan, dan setiap peringkat yang dicapai dibayar kepada kurier yang membuat sekurang-kurangnya tiga hantaran. Tanpa sambungan, sumbangan disimpan dan dihantar kemudian.
+- Pasar Malam: empat gerai di Dataran, pesanan makanan dari 5 petang dengan upah tambahan RM5, dibuka kepada semua level. Ia berehat semasa musim kerana Dataran dipakai oleh binaan musim.
+- Tiga musim baharu dengan acara, binaan Dataran, hiasan tiang lampu, gambar menu, barang dan corak topi sendiri: Tahun Baru Cina (Limau Mandarin), Kaamatan dan Gawai (Beras Baharu), Deepavali (Muruku Deepavali).
+- Pelayan: `POST /gotong` dengan nombor rawak bagi setiap minggu, tanpa nama atau nombor pemain. Dasar Privasi dikemas kini.
+
 ## [0.26.1] — 2026-12-26
 
 ### Dibaiki

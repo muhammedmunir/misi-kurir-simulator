@@ -1,5 +1,4 @@
 import { deringTelefon } from "@/audio/sound";
-import { kunciCiri } from "@/career/ciri";
 import { playerState } from "@/components/3d/player/world-state";
 import { Ikon } from "@/components/Ikon";
 import { useMasaNotis } from "@/components/masa-notis";
@@ -15,7 +14,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 import { Rangka } from "./Rangka";
-import { type Tawaran, kerjaDahulu, tawaran } from "./pesanan";
+import { type Tawaran, kerjaDahulu, kunciMakanan, tawaran } from "./pesanan";
 import { useTempat } from "./tempat";
 import "./pesanan.css";
 
@@ -25,7 +24,7 @@ const tutup = () => usePesanan.setState({ buka: false });
 /** App hanya untuk basikal dan motor, pada waktu gerai menerima pesanan. Kurier baharu menghabiskan serahan pertamanya dahulu. */
 const bolehPesan = ({ player, worldMinutes, activeVehicleId }: ReturnType<typeof useGameStateStore.getState>) =>
   (player?.successfulDeliveries ?? 0) > 0 &&
-  !kunciCiri(player, "makanan") &&
+  !kunciMakanan(player) &&
   waktuPesanan(worldMinutes) &&
   kenderaanPesanan(modelOf(activeVehicleId)?.kind);
 

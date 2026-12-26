@@ -7,6 +7,17 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.27.0",
+    tarikh: "2026-12-26",
+    isi: [
+      "Acara baharu setiap hujung minggu: Jualan Mega, Gotong-royong dan Pasar Malam bergilir-gilir.",
+      "Jualan Mega memberi lebih banyak parsel dan bonus tunai hingga RM150.",
+      "Gotong-royong mengira hantaran semua kurier di bandar bersama. Hadiahnya dikongsi.",
+      "Pasar Malam membuka gerai di Dataran dari 5 petang, dan kurier baharu juga boleh menghantar makanannya.",
+      "Tiga perayaan baharu akan tiba pada musimnya: Tahun Baru Cina, Kaamatan dan Gawai, serta Deepavali.",
+    ],
+  },
+  {
     versi: "0.26.1",
     tarikh: "2026-12-26",
     isi: [

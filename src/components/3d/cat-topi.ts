@@ -23,6 +23,9 @@ const NOMBOR: Record<GayaTopi["corak"], number> = {
   ketupat: 8,
   gemilang: 9,
   hati: 10,
+  plum: 11,
+  manik: 12,
+  kolam: 13,
 };
 const GELAP = "#1b1d21";
 const CERAH = "#f3efe4";
@@ -45,6 +48,9 @@ export function aksenTopi(cat: string, corak: GayaTopi["corak"]): string {
   if (corak === "bulan") return cerah ? "#14574a" : "#f0c84a";
   if (corak === "ketupat") return cerah ? "#4f7d2a" : "#c4cc66";
   if (corak === "gemilang") return cerah ? "#b0121f" : "#f4f1e8";
+  if (corak === "plum") return cerah ? "#c2183c" : "#ff9db4";
+  if (corak === "manik") return cerah ? "#a8321c" : "#f0b02e";
+  if (corak === "kolam") return cerah ? "#8a2a86" : "#ffd9ec";
   if (corak === "hati") return cerah ? "#c3182c" : "#ffc9cf";
   return cerah ? GELAP : CERAH;
 }
@@ -95,6 +101,21 @@ const GLSL = `
     float bintang = 1.0 - smoothstep(-a, a, length(b) - mix(0.32, 0.13, bucu));
     return mix(warna, aksenTopi, max(sabit, bintang) * n);
   }
+  vec3 plumTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
+    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
+    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
+    float r = length(q), n = step(0.0, dot(d, pusat)), a = aa / saiz;
+    // Lima kelopak bulat yang sama dilipat menjadi satu.
+    float s = mod(atan(q.y, q.x) + putar, 1.2566371) - 0.6283185;
+    vec2 p = r * vec2(cos(s), sin(s));
+    float jauh = length(p - vec2(0.56, 0.0));
+    float bunga = (1.0 - smoothstep(0.4 - a, 0.4 + a, jauh)) * n;
+    warna = mix(warna, aksenTopi * (0.7 + 0.3 * smoothstep(0.15, 0.7, r)), bunga);
+    float sari = max(garisTopi(p.y, 0.028, a) * step(0.0, p.x) * (1.0 - smoothstep(0.4, 0.4 + a, r)),
+      1.0 - smoothstep(0.07 - a, 0.07 + a, length(p - vec2(0.44, 0.0))));
+    warna = mix(warna, vec3(0.95, 0.66, 0.1), sari * n);
+    return mix(warna, vec3(0.55, 0.05, 0.1), (1.0 - smoothstep(0.13 - a, 0.13 + a, r)) * n);
+  }
   vec3 catkanTopi(vec3 asas){
     vec3 d = normalize(vTopi);
     float aa = clamp(length(fwidth(d)) * 0.75, 0.002, 0.2);
@@ -127,6 +148,32 @@ const GLSL = `
       return mix(asas, aksenTopi, m);
     }
     vec3 w = asas;
+    if (corakTopi > 12.5) {
+      // Kolam: titik dengan garis yang melingkari setiap satunya tanpa putus.
+      vec2 c = vec2(az * 10.0 / 6.2831853, el * 1.75);
+      float f = cos(6.2831853 * c.x) + cos(6.2831853 * c.y), aw = aa * 20.0 / max(cos(el), 0.35);
+      float m = max(garisTopi(f - 0.42, 0.13, aw), garisTopi(f + 0.42, 0.13, aw));
+      m = max(m, smoothstep(1.86 - aw * 0.4, 1.86 + aw * 0.4, abs(f)));
+      m *= 1.0 - smoothstep(1.02, 1.08, el);
+      return mix(asas, aksenTopi, max(m, garisTopi(el - 1.1, 0.02, aa)));
+    }
+    if (corakTopi > 11.5) {
+      // Manik kecil dalam jalur siku-siku; bulatannya larut menjadi warna rata dari jauh.
+      vec2 c = vec2(az * 48.0 / 6.2831853, el * 10.0), k = floor(c);
+      float siku = abs(mod(k.x, 8.0) - 4.0), jalur = mod(k.y + siku, 6.0), aw = aa * 10.0 / max(cos(el), 0.35);
+      float r = length(fract(c) - 0.5), bulat = mix(1.0 - smoothstep(0.42 - aw, 0.42 + aw, r), 0.75, smoothstep(0.25, 0.6, aw));
+      vec3 manik = jalur < 2.0 ? aksenTopi : jalur < 3.0 ? vec3(0.9, 0.87, 0.78) : jalur < 5.0 ? vec3(0.45, 0.02, 0.03) : vec3(0.02);
+      return mix(asas, mix(asas * 0.35, manik * (1.12 - r * 0.6), bulat), 1.0 - smoothstep(0.86, 0.88, el));
+    }
+    if (corakTopi > 10.5) {
+      w = plumTopi(w, d, normalize(vec3(0.86, 0.42, -0.22)), 0.36, 0.3, aa);
+      w = plumTopi(w, d, normalize(vec3(-0.86, 0.42, -0.22)), 0.36, 1.1, aa);
+      w = plumTopi(w, d, normalize(vec3(0.62, 0.02, -0.78)), 0.22, 0.6, aa);
+      w = plumTopi(w, d, normalize(vec3(-0.6, 0.1, -0.8)), 0.24, 0.2, aa);
+      w = plumTopi(w, d, normalize(vec3(0.05, 0.56, -0.83)), 0.32, 0.9, aa);
+      w = plumTopi(w, d, normalize(vec3(0.32, 0.86, 0.4)), 0.26, 0.2, aa);
+      return plumTopi(w, d, normalize(vec3(-0.36, 0.88, 0.1)), 0.24, 0.7, aa);
+    }
     if (corakTopi > 9.5) {
       // Hati berselang-seli: segi empat serong dengan bulatan pada dua sisi atasnya.
       vec2 c = vec2(az * 11.0 / 6.2831853, el * 2.7 + 0.25);

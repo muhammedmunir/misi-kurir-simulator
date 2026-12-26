@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import { type StorGoogle, sambungGoogle } from "@/bersama/akaun-google";
 import { CabaranMemori, urusCabaran } from "@/bersama/cabaran";
+import { GotongMemori, urusGotong } from "@/bersama/gotong";
 import { KiraanMemori, bacaDenyut } from "@/bersama/kiraan";
 import { type MaklumPemilik, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { PapanMemori, bacaMintaPapan } from "@/bersama/papan";
@@ -84,6 +85,7 @@ async function padamRekod(id: string, hash: string) {
 }
 const papan = new PapanMemori();
 const cabaran = new CabaranMemori();
+const gotong = new GotongMemori();
 const maklum = new Map<string, MaklumPemilik>();
 const kiraan = new KiraanMemori();
 const penyokong = new PenyokongMemori();
@@ -158,6 +160,9 @@ const server = createServer(async (request, response) => {
     json(response, status, isi);
   } else if (stor && request.method === "POST" && path === "/cabaran") {
     const { status, isi } = await urusCabaran(cabaran, stor, await bacaBadan(request), kini());
+    json(response, status, isi);
+  } else if (KEKAL && request.method === "POST" && path === "/gotong") {
+    const { status, isi } = await urusGotong(gotong, await bacaBadan(request), kini());
     json(response, status, isi);
   } else if (KEKAL && request.method === "POST" && path === "/papan") {
     const { id, mod } = bacaMintaPapan(await bacaBadan(request));

@@ -2,6 +2,7 @@ import { JUMLAH_ACARA, acaraKini, catatSampai, kemajuanAcara } from "@/acara/aca
 import { rememberAudio } from "@/audio/preferences";
 import { ingatTopi, kosTopi, kunciAcara, kunciPenyokong, kunciTopi } from "@/bengkel/kedai-topi";
 import { type JenisNaik, hauskan, kosServis, naikTaraf } from "@/bengkel/naik-taraf";
+import { peringkatDicapai } from "@/bersama/gotong";
 import { ciriGudang, kunciCiri } from "@/career/ciri";
 import { copMenunggu, hariSebenar } from "@/career/hadir";
 import { kunjungan } from "@/career/langganan";
@@ -26,6 +27,15 @@ import { jedaMasa } from "@/delivery/express";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit, generateId, keSen } from "@/lib/utils";
 import { useTempat } from "@/malam/tempat";
+import {
+  ACARA_MINGGU,
+  SYARAT_GOTONG,
+  WANG_GOTONG,
+  kemajuanMinggu,
+  mingguAktif,
+  mingguSelesai,
+  tambahMinggu,
+} from "@/minggu/minggu";
 import { type GayaTopi, KOD_ASAL, kodTopi } from "@/online/gaya-topi";
 import { useDeliveryStore } from "@/store/delivery";
 import { createSettings, ingatPaparan } from "@/store/settings";
@@ -222,6 +232,10 @@ interface GameState {
   catatAcara: (zoneId: string, musim?: Musim) => void;
   /** Tutup acara di Dataran selepas semua barang sampai; `false` jika belum layak. */
   tamatAcara: () => boolean;
+  /** Hantaran yang dikira dalam acara hujung minggu; Pasar Malam mengira pesanan makanan sahaja. */
+  catatMinggu: (bil: number, makanan?: boolean) => void;
+  /** Kiraan bandar daripada pelayan: bayar setiap peringkat Gotong-royong yang baru dicapai. */
+  kiraGotong: (id: string, jumlah: number, ubah: { dihantar?: number; lepas: boolean }) => void;
   rainModeOverride: GameSettings["rainMode"] | null;
   isNewGame: boolean;
   /** Bertambah apabila kemajuan mesti terus disimpan: kenderaan, gudang, makan atau tidur. */
@@ -398,6 +412,53 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       vehicleSaveRevision: s.vehicleSaveRevision + 1,
     }));
     return true;
+  },
+  catatMinggu: (bil, makanan = false) => {
+    const kini = mingguAktif();
+    if (!kini || bil < 1 || (kini.jenis === "pasar" && !makanan)) return;
+    const lama = kemajuanMinggu(get().career, kini);
+    if (mingguSelesai(lama, kini)) return;
+    const { k, wang } = tambahMinggu(lama, kini, bil, () => crypto.randomUUID());
+    if (wang) {
+      get().addMoney(wang);
+      get().catatPendapatan(wang);
+    }
+    const { tajuk, tahap } = ACARA_MINGGU[kini.jenis];
+    const nota = mingguSelesai(k, kini) ? "Semua bonus diterima" : `${k.dibayar} daripada ${tahap.length} bonus`;
+    set((s) => ({
+      career: { ...s.career, minggu: k },
+      ...(wang > 0 && {
+        vehicleSaveRevision: s.vehicleSaveRevision + 1,
+        missionNotice: {
+          text: [s.missionNotice?.text, `${tajuk}: +${formatRinggit(wang)}. ${nota}`].filter(Boolean).join(" · "),
+        },
+      }),
+    }));
+  },
+  kiraGotong: (id, jumlah, { dihantar, lepas }) => {
+    const k = get().career.minggu;
+    if (k?.id !== id) return;
+    const dicapai = k.siap >= SYARAT_GOTONG ? Math.max(k.dibayar, peringkatDicapai(jumlah)) : k.dibayar;
+    const wang = (dicapai - k.dibayar) * WANG_GOTONG;
+    if (wang) {
+      get().addMoney(wang);
+      get().catatPendapatan(wang);
+    }
+    const ubah = wang > 0 || dihantar !== undefined || lepas;
+    set((s) => ({
+      career: {
+        ...s.career,
+        minggu: { ...k, dibayar: dicapai, ...(dihantar !== undefined && { dihantar }), ...(lepas && { tutup: true }) },
+      },
+      ...(ubah && { vehicleSaveRevision: s.vehicleSaveRevision + 1 }),
+      ...(wang > 0 && {
+        missionNotice: {
+          text: [s.missionNotice?.text, `Gotong-royong: bandar capai ${jumlah} hantaran, +${formatRinggit(wang)}`]
+            .filter(Boolean)
+            .join(" · "),
+        },
+      }),
+    }));
   },
   tamatBab: (zoneId, hadiah = 0) => {
     const { career } = get();

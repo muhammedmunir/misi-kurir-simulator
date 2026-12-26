@@ -2,6 +2,7 @@
 import { type Acara, DATARAN, acaraKini, kemajuanAcara, labelAcara } from "@/acara/acara";
 import type { Pesanan } from "@/delivery/makanan";
 import { zoneById } from "@/lib/delivery-system";
+import { pasarBuka } from "@/minggu/minggu";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { menerima } from "@/world/waktu-kerja";
@@ -40,6 +41,15 @@ export const RUMAH = diAlamat("zone-delivery-9", "rumah", "Bilik sewa anda");
 export const BENGKEL = diAlamat("zone-delivery-7", "bengkel");
 export const GERAI: readonly Tempat[] = [gerai("Gerai Pak Mat", -140, 20), gerai("Warung Tepi Jalan", 60, -140)];
 const SEMUA = [RUMAH, BENGKEL, ...GERAI];
+/** Gerai Pasar Malam di Dataran; dibuka pada hujung minggunya sahaja. */
+export const PASAR: Tempat = {
+  jenis: "gerai",
+  nama: "Pasar Malam",
+  position: { x: DATARAN.x, z: DATARAN.z + 3.4 },
+  parking: { x: DATARAN.x, z: 36 },
+  jejari: 2.6,
+};
+export const geraiBuka = (): readonly Tempat[] => (pasarBuka() ? [...GERAI, PASAR] : GERAI);
 
 /** Rujukan yang sama bagi musim yang sama, kerana papan arah membandingkan tempat mengikut rujukan. */
 let ingatDataran: { acara: Acara; tempat: Tempat } | undefined;
@@ -61,7 +71,8 @@ export function dataran(): Tempat | null {
 }
 const semuaSolo = (): readonly Tempat[] => {
   const acara = dataran();
-  return acara ? [...SEMUA, acara] : SEMUA;
+  if (acara) return [...SEMUA, acara];
+  return pasarBuka() ? [...SEMUA, PASAR] : SEMUA;
 };
 
 /** Orang yang boleh ditegur. Mereka tidak ditanda pada peta kerana semuanya di gudang. */
@@ -95,7 +106,7 @@ export const tempatDi = (p: Titik, online: boolean): Tempat | undefined =>
   );
 
 export const geraiTerdekat = (p: Titik): Tempat =>
-  GERAI.reduce((a, b) => (jarak(p, b.position) < jarak(p, a.position) ? b : a));
+  geraiBuka().reduce((a, b) => (jarak(p, b.position) < jarak(p, a.position) ? b : a));
 
 /** Kenderaan berada di hadapan bengkel, termasuk petak parkir di tepi jalan. */
 export const kenderaanDiBengkel = (m: Titik) => jarak(m, BENGKEL.position) <= 16;

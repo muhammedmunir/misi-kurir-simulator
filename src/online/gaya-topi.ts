@@ -12,6 +12,9 @@ export const CORAK_TOPI = [
   "ketupat",
   "gemilang",
   "hati",
+  "plum",
+  "manik",
+  "kolam",
 ] as const;
 export const VISOR_TOPI = ["asal", "jernih", "biru", "emas"] as const;
 

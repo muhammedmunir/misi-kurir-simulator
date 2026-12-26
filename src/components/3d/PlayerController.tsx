@@ -21,7 +21,9 @@ import {
   CylinderGeometry,
   Float32BufferAttribute,
   type Group,
+  IcosahedronGeometry,
   type Object3D,
+  SphereGeometry,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Bicycle } from "./Bicycle";
@@ -126,6 +128,45 @@ const BARANG_ACARA: Readonly<Record<Musim, () => BufferGeometry>> = {
       ),
       warnakan(new BoxGeometry(0.426, 0.03, 0.326).translate(0, 0.117, 0), "#0c1c6e"),
       warnakan(new BoxGeometry(0.16, 0.004, 0.16).rotateY(Math.PI / 4).translate(0, 0.134, 0), "#ffc91f"),
+    ]),
+  cina: () =>
+    mergeGeometries([
+      warnakan(new BoxGeometry(0.42, 0.2, 0.32).translate(0, -0.03, 0), "#b3202a"),
+      warnakan(new BoxGeometry(0.424, 0.045, 0.324).translate(0, -0.03, 0), "#e0b04a"),
+      warnakan(new BoxGeometry(0.38, 0.01, 0.28).translate(0, 0.07, 0), "#7a1620"),
+      ...Array.from({ length: 12 }, (_, i) =>
+        warnakan(
+          new IcosahedronGeometry(0.047, 1).translate(
+            -0.141 + (i % 4) * 0.094,
+            0.09,
+            -0.092 + Math.floor(i / 4) * 0.092,
+          ),
+          i % 5 === 2 ? "#f59a2e" : "#ee8420",
+        ),
+      ),
+    ]),
+  gawai: () =>
+    mergeGeometries([
+      warnakan(new SphereGeometry(0.21, 18, 12).scale(1, 0.6, 0.76).translate(0, -0.005, 0), "#d3bd8c"),
+      warnakan(new CylinderGeometry(0.212, 0.212, 0.03, 18).scale(1, 1, 0.765).translate(0, -0.005, 0), "#a8321c"),
+      ...[-1, 1].map((s) =>
+        warnakan(new CylinderGeometry(0.028, 0.045, 0.07, 8).rotateZ(-s * 1.25).translate(s * 0.2, 0.05, 0), "#c2aa76"),
+      ),
+      warnakan(new CylinderGeometry(0.07, 0.07, 0.008, 16).translate(0, 0.121, 0), "#a8321c"),
+    ]),
+  deepavali: () =>
+    mergeGeometries([
+      warnakan(new CylinderGeometry(0.19, 0.19, 0.2, 22).translate(0, -0.03, 0), "#7a3fa0"),
+      warnakan(new CylinderGeometry(0.193, 0.193, 0.05, 22).translate(0, -0.03, 0), "#e0a02a"),
+      warnakan(new CylinderGeometry(0.197, 0.197, 0.05, 22).translate(0, 0.095, 0), "#d6336c"),
+      ...Array.from({ length: 8 }, (_, i) => {
+        const a = (i / 8) * Math.PI * 2;
+        return warnakan(
+          new CylinderGeometry(0.03, 0.03, 0.006, 10).translate(Math.cos(a) * 0.12, 0.122, Math.sin(a) * 0.12),
+          i % 2 ? "#f4f1ea" : "#f2b51d",
+        );
+      }),
+      warnakan(new CylinderGeometry(0.05, 0.05, 0.006, 12).translate(0, 0.122, 0), "#f2b51d"),
     ]),
 };
 export const barangAcaraGeometry = (musim: Musim): BufferGeometry => BARANG_ACARA[musim]();

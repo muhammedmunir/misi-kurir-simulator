@@ -4,6 +4,8 @@ import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { Rangka } from "@/malam/Rangka";
 import { dataran, useTempat } from "@/malam/tempat";
+import { IsiMinggu, useMingguAktif } from "@/minggu/PanelMinggu";
+import { ACARA_MINGGU, mingguAktif } from "@/minggu/minggu";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { useTutorial } from "@/tutorial/simpanan";
@@ -40,9 +42,11 @@ export function useAcaraAktif(): Acara | null {
 
 export function ButangAcara({ disabled }: { disabled: boolean }) {
   const acara = useAcaraAktif();
-  if (!acara) return null;
+  const minggu = useMingguAktif();
+  const tajuk = acara?.tajuk ?? (minggu && ACARA_MINGGU[minggu.jenis].tajuk);
+  if (!tajuk) return null;
   return (
-    <button type="button" title={acara.tajuk} disabled={disabled} onClick={() => useAcara.setState({ buka: true })}>
+    <button type="button" title={tajuk} disabled={disabled} onClick={() => useAcara.setState({ buka: true })}>
       <Ikon nama="hadiah" />
       <span>Acara</span>
     </button>
@@ -130,6 +134,14 @@ function Isi({ acara, diSini }: { acara: Acara; diSini: boolean }) {
 }
 
 export function PanelAcara({ diSini = false }: { diSini?: boolean }) {
+  const musim = useAcaraAktif();
+  const minggu = diSini ? null : mingguAktif();
+  if (!musim && minggu)
+    return (
+      <Rangka tajuk={ACARA_MINGGU[minggu.jenis].tajuk} anak="Acara hujung minggu" onTutup={tutup} telefon>
+        <IsiMinggu kini={minggu} />
+      </Rangka>
+    );
   const acara = acaraKini();
   if (!acara) return null;
   return (
@@ -140,6 +152,7 @@ export function PanelAcara({ diSini = false }: { diSini?: boolean }) {
       {...(!diSini && { onTutup: tutup, telefon: true })}
     >
       <Isi acara={acara} diSini={diSini} />
+      {minggu && <IsiMinggu kini={minggu} bertajuk />}
     </Rangka>
   );
 }
