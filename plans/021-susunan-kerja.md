@@ -16,7 +16,8 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 | 0.24.0 | Acara Tengkujuh, Ramadan, Raya dan Merdeka, butang "Guna rupa ringan", pelanggan bengkel tidak lagi berulang-alik | Terbit 2026-12-26 (`51d967a`, Worker `34cdfffe`) |
 | 0.24.2 | Butang Kembali telefon, sambung semula selepas telefon mematikan tab, isi minyak dibaiki, badan motosikal rupa ringan (termasuk 0.24.1) | Terbit 2026-12-26 (`9c00f55`, tiada perubahan Worker) |
 | 0.25.0 | Skrin Sokong dan kod penyokong, corak topi Hati, susun atur Tetapan dan dialog, paparan 3D pulih selepas telefon mematikan grafik | Terbit 2026-12-26 (`0a398dd`, Worker `c1cd9338` dahulu) |
-| 0.26.0 | Satu dunia, radio, meter, cermin sisi dan pemegang telefon ([Pelan 024](024-satu-dunia-dan-radio.md)) | Kod siap di `cabaran-027`; ujian penuh berjalan |
+| 0.26.0 | Satu dunia, radio, meter, cermin sisi dan pemegang telefon ([Pelan 024](024-satu-dunia-dan-radio.md)) | Terbit 2026-12-26 (`db2f401`, Worker `261fc5cb` dahulu) |
+| 0.26.1 | Rupa realistik: kedua-dua cermin dalam gambar, tangan kekal pada hendal, cermin Sport 250 | Kod siap di `cabaran-028`; ujian penuh berjalan |
 
 ## 2. Pelan lama yang belum siap (`HALA-TUJU.md`)
 

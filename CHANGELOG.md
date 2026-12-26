@@ -2,6 +2,14 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.26.1] — 2026-12-26
+
+### Dibaiki
+
+- Rupa realistik: mata penunggang berada di kedudukan kepala sebenar, jadi kedua-dua cermin sisi dan meter masuk ke dalam gambar pada semua basikal dan motor, termasuk pada skrin telefon.
+- Tangan kurier perempuan kekal memegang hendal. Lengannya lebih pendek dan sebelum ini terlepas hingga 9 cm pada Sport 250 semasa membelok. Bahu kini berpusing bersama hendal; pemain lain mendapat pose yang sama.
+- Kaca cermin Sport 250 kekal pada bingkainya semasa membelok.
+
 ## [0.26.0] — 2026-12-26
 
 ### Ditambah

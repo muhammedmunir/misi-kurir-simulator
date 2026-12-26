@@ -62,7 +62,7 @@ export function poseJauh(
     kakiKanan.set(-fit.peg.x, fit.peg.y + 0.117, fit.peg.z - 0.055);
   }
   kakiKiri.lerp(lain.set(basikal ? 0.245 : 0.289, 0.096, -0.084), tongkat);
-  leanToGrip(rig, motor, kiri, kanan);
+  leanToGrip(rig, motor, kiri, kanan, akar, -steer * RIDER_STEER_ANGLE);
   motor.getWorldQuaternion(putaran);
   const yaw = -steer * RIDER_STEER_ANGLE;
   for (const [r, sasar, sisi, lengan] of [

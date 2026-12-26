@@ -34,11 +34,8 @@ const TUNDUK_MAKS = MathUtils.degToRad(26);
 const TURUN_MAKS = 0.34;
 /** Skrin telefon kurang menunduk, jadi mata turun lebih jauh supaya hendal basikal kekal dalam gambar. */
 const TURUN_TELEFON = 0.18;
-/** Mata sekurang-kurangnya sejauh ini di belakang hendal; penunggang yang berhenti condong ke atasnya. */
-const JARAK_HENDAL = 0.24;
-const UNDUR_MAKS = 0.16;
-/** Rupa ringan: mata di kedudukan sebenar penunggang, cukup jauh untuk melihat meter dan kedua-dua cermin. */
-const RINGAN = { jarak: 0.36, undur: 0.28, near: 0.2 };
+/** Mata di kedudukan sebenar penunggang, cukup jauh di belakang hendal untuk melihat meter dan kedua-dua cermin. */
+const HENDAL = { jarak: 0.36, undur: 0.28, near: 0.2 };
 const TURUN_MOTOR = 0.34;
 /** Beza tunduk antara komputer 16:9 dengan telefon melintang. */
 const TUNDUK_TELEFON = MathUtils.degToRad(11);
@@ -221,7 +218,7 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
     rehat = MathUtils.clamp(Math.atan2(bawah, jarak) - meter, KABIN.tunduk, KABIN.tundukMaks);
   }
   // Dari kedudukan itu dagu dan bahu sendiri berada di hadapan mata, lebih dekat daripada hendal, jadi ia dipotong.
-  const near = kereta || genggam ? NEAR : RINGAN.near;
+  const near = kereta ? NEAR : genggam && jenis === "basikal" ? 0.25 : HENDAL.near;
   let turun = 0;
   let undur = 0;
   if (!kereta) {
@@ -229,9 +226,7 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
     const [y, z] = genggam ? [genggam.y, genggam.z] : jenis === "basikal" ? [1.02, 0.36] : [1.04, 0.26];
     const bawah = tempat.y + NAIK_MATA - y;
     const jarak = z - tempat.z - HADAPAN_MUKA;
-    undur = genggam
-      ? MathUtils.clamp(JARAK_HENDAL - jarak, 0, UNDUR_MAKS)
-      : MathUtils.clamp(RINGAN.jarak - jarak, 0, RINGAN.undur);
+    undur = MathUtils.clamp(HENDAL.jarak - jarak, 0, HENDAL.undur);
     const depan = Math.max(0.15, jarak + undur);
     const had = tundukMaks(kamera.aspect, fovRehat);
     const tepi = Math.atan(ARAS_HENDAL * Math.tan(MathUtils.degToRad(fovRehat) / 2));
