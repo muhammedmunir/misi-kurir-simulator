@@ -56,6 +56,8 @@ Dipersetujui pemilik. Sekarang log masuk Google hanya ada di "Main bersama kawan
 
 ## 6. Kemudian
 
+- [ ] Penampilan kurier: kulit, rambut, misai, janggut, tudung, pakaian, kasut dan aksesori. `plans/027-penampilan-dan-idea-besar.md`, Bahagian A. Kerja ciri pertama selepas bahagian 1.
+- [ ] Pilih idea besar daripada Bahagian B pelan yang sama.
 - [ ] Papan nama penyokong (belum dijanjikan kepada pemain).
 - [ ] Iklan ganjaran pilihan sendiri, apabila pemain sudah ramai.
 - [ ] Domain sendiri, selepas pemilik meluluskan kosnya.
