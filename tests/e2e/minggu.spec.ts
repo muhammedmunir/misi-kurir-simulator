@@ -64,6 +64,7 @@ test("Pasar Malam: gerai di Dataran memberi pesanan makanan dari 5 petang", asyn
   await bukaAcara();
   const acara = page.getByRole("region", { name: "Pasar Malam" }).first();
   const tunjuk = acara.getByRole("button", { name: "Tunjuk jalan ke Pasar Malam" });
+  await acara.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   await tunjuk.scrollIntoViewIfNeeded();
   expect((await tunjuk.boundingBox())?.height).toBeGreaterThanOrEqual(44);
   await tunjuk.click();

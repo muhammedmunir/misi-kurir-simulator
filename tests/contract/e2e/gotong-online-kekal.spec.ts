@@ -3,7 +3,7 @@ import { type Page, expect, test } from "@playwright/test";
 
 const PELAYAN = process.env.MKS_KEKAL_URL ?? "http://127.0.0.1:8788";
 const STOR = "/src/store/gamestate.ts";
-const MINGGU = "/src/bersama/gotong.ts";
+const MINGGU = "/src/bersama/hujung-minggu.ts";
 
 const catat = (page: Page, bil: number) =>
   page.evaluate(
@@ -26,6 +26,7 @@ test("sumbangan dihantar sekali, dijumlahkan dengan kurier lain, dan hadiah band
   await expect
     .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 60_000 })
     .toBe("siap");
+  await page.getByRole("button", { name: "Langkau tutorial" }).click();
   const minggu = await page.evaluate(
     async (fail) => (await import(fail)).nomborHujungMinggu(Date.now()) as number,
     MINGGU,
