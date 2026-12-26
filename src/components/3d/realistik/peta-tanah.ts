@@ -1,4 +1,5 @@
 import { DATARAN, acaraKini } from "@/acara/acara";
+import { mingguDipilih } from "@/minggu/giliran";
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 /**
@@ -208,7 +209,7 @@ export function tampalan(): Tampal[] {
 function tampalanAsas(): Tampal[] {
   const t: Tampal[] = [];
   // Dataran acara dikosongkan daripada rumput, gelanggang dan kebun.
-  if (acaraKini())
+  if (acaraKini() || mingguDipilih()?.jenis === "pasar")
     t.push({ saluran: 0, x: DATARAN.x, z: DATARAN.z + 1, hx: DATARAN.jejari + 0.3, hz: DATARAN.jejari + 1.3 });
   const kotak = (b: { minX: number; maxX: number; minZ: number; maxZ: number }, lebih: number, kuat = 1) =>
     t.push({

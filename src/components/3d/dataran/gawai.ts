@@ -25,6 +25,27 @@ function ikatanPadi(tambah: Tambah, x: number, z: number, r: () => number, y = L
   tambah(new THREE.TorusGeometry(0.065, 0.022, 5, 12).rotateX(Math.PI / 2).translate(x, y + 0.42, z), "#b3202a");
 }
 
+/** Guni berdiri: badan berisi, leher berikat tali merah dan mulut yang mengembang. */
+function guni(tambah: Tambah, x: number, z: number, a: number) {
+  const garis = [
+    [0.02, 0],
+    [0.17, 0.01],
+    [0.21, 0.1],
+    [0.2, 0.26],
+    [0.13, 0.38],
+    [0.055, 0.43],
+    [0.1, 0.52],
+    [0.02, 0.5],
+  ].map(([r, y]) => new THREE.Vector2(r, y));
+  const letak = (g: THREE.BufferGeometry) =>
+    g
+      .scale(1.08, 1, 0.82)
+      .rotateY(a)
+      .translate(x, LANTAI + 0.09, z);
+  tambah(letak(new THREE.LatheGeometry(garis, 14)), "#b39a63", JENIS.biasa, 0, "#c9b27c");
+  tambah(letak(new THREE.TorusGeometry(0.062, 0.016, 5, 12).rotateX(Math.PI / 2).translate(0, 0.43, 0)), "#a8321c");
+}
+
 function tajau(tambah: Tambah, x: number, z: number, s: number, warna: string) {
   const garis = [
     [0.12, 0],
@@ -79,7 +100,7 @@ function bina(tambah: Tambah, r: () => number) {
             .rotateX(-s * (Math.PI / 2 - condong - 0.05))
             .rotateZ((r() - 0.5) * 0.05)
             .translate(-1.73 + l * 0.385, y, z + s * 0.03),
-          ["#8f7a4a", "#9c8652", "#7f6b40", "#a8915a"][(k + l * 3) % 4],
+          ["#8a7547", "#917b4b", "#857044", "#957f4e"][Math.floor(r() * 4)],
           JENIS.dahan,
           Math.min(8, l),
         );
@@ -127,16 +148,7 @@ function bina(tambah: Tambah, r: () => number) {
     [0.74, 0.4, -0.25],
     [0.04, 0.72, 0.1],
   ])
-    tambah(
-      new THREE.SphereGeometry(0.24, 14, 10)
-        .scale(1, 0.72, 0.8)
-        .rotateY(a)
-        .translate(x, LANTAI + 0.25, z),
-      "#cdb88a",
-      JENIS.biasa,
-      0,
-      "#e0cfa6",
-    );
+    guni(tambah, x, z, a);
 }
 
 export const GAWAI: RupaDataran = { puncak: PUNCAK, bina };

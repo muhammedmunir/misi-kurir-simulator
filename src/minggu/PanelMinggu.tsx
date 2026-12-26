@@ -46,7 +46,8 @@ function Bandar({ siap }: { siap: number }) {
 
 export function IsiMinggu({ kini, bertajuk }: { kini: MingguIni; bertajuk?: boolean }) {
   const acara = ACARA_MINGGU[kini.jenis];
-  const k = useGameStateStore((s) => kemajuanMinggu(s.career, kini));
+  const career = useGameStateStore((s) => s.career);
+  const k = kemajuanMinggu(career, kini);
   const bandar = useGotong((s) => (s.minggu === kini.minggu ? s.jumlah : 0));
   const gotong = kini.jenis === "gotong";
   const dicapai = gotong ? Math.max(k.dibayar, peringkatDicapai(bandar)) : k.dibayar;
