@@ -16,6 +16,7 @@ import { pantauTamat } from "@/malam/tamat";
 import { Minimap } from "@/navigation/Minimap";
 import { NavArrow } from "@/navigation/NavArrow";
 import { MAX_LABELS } from "@/online/remote-lod";
+import { radioNaik } from "@/radio/radio";
 import { startAutosave } from "@/save/autosave";
 import { saveBackends } from "@/save/backend";
 import { useGameStateStore } from "@/store/gamestate";
@@ -135,7 +136,11 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
 
   // Kembali ke menu: tiada bingkai lagi untuk menghentikan bunyi enjin dan hujan.
   useEffect(() => {
-    if (bermain && !RUPA_BAHARU) return () => worldAudio()?.stopWorld();
+    if (!bermain) return;
+    return () => {
+      radioNaik(false);
+      if (!RUPA_BAHARU) worldAudio()?.stopWorld();
+    };
   }, [bermain]);
 
   useEffect(() => {

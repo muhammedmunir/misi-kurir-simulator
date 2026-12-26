@@ -26,6 +26,7 @@ import { formatRinggit } from "@/lib/utils";
 import { ButangPesanan, NotisPesanan, PanelPesanan, usePesanan } from "@/malam/AppPesanan";
 import { useTamat } from "@/malam/tamat";
 import { useTempat } from "@/malam/tempat";
+import { ButangRadio, PanelRadio } from "@/radio/PanelRadio";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { TAB_LAIN } from "@/save/tab";
@@ -206,6 +207,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               <kbd>V</kbd>
             </button>
           )}
+          {!isOnFoot && !touch && <ButangRadio />}
           {isOnFoot && (
             <div className="hud-stamina">
               <span id="stamina-label">Tenaga</span>
@@ -527,6 +529,7 @@ function SoloHUD() {
       {lumbaBuka && <PanelLumba />}
       {mesejBuka && <PanelMesej />}
       {pesananBuka && <PanelPesanan />}
+      <PanelRadio />
       {acaraBuka && <PanelAcara />}
       {showProfile && <ProfilePanel onClose={() => setShowProfile(false)} />}
     </div>

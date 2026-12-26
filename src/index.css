@@ -238,7 +238,7 @@ button svg {
   right: calc(16px + env(safe-area-inset-right));
   bottom: var(--touch-bottom);
   display: grid;
-  grid-template: "pandangan pandangan" auto "tindakan gerak" 76px / auto 76px;
+  grid-template: "radio pandangan" auto "tindakan gerak" 76px / auto 76px;
   align-items: center;
   justify-items: end;
   gap: 10px 14px;
@@ -320,6 +320,18 @@ button svg {
 .touch-btn--brake[data-active="true"] {
   background: var(--color-error);
   color: var(--color-bg);
+}
+
+.touch-btn--radio {
+  grid-area: radio;
+  display: grid;
+  place-items: center;
+  background: var(--hud-bg);
+  color: var(--color-text);
+}
+
+.touch-btn--radio[data-main] {
+  color: var(--color-primary);
 }
 
 .touch-btn--pandangan {

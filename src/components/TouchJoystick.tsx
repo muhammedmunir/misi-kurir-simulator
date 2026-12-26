@@ -3,6 +3,7 @@ import { type ButtonInfo, PERLU_DIBACA } from "@/lib/interact-button";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { touchInput } from "@/lib/touch";
 import { useTempat } from "@/malam/tempat";
+import { ButangRadio } from "@/radio/PanelRadio";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { usePanduan } from "@/tutorial/panduan";
@@ -370,6 +371,7 @@ function TouchControls() {
             Lari
           </button>
         )}
+        {!onFoot && <ButangRadio sentuh />}
         {!onFoot && (
           <button
             type="button"

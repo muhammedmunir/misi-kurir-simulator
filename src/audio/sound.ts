@@ -1,3 +1,4 @@
+import { radioBerbunyi } from "@/radio/radio";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { createEngineSound } from "./engine-sound";
@@ -97,7 +98,7 @@ function mix(ctx: AudioContext) {
       }
       nextBird = t + (night ? 3.3 : 7.7);
     }
-    if (t > nextNote) {
+    if (t > nextNote && !radioBerbunyi()) {
       note(tune[beat++ % tune.length], 1.6, 0.023, 0, music);
       nextNote = t + 1.2;
     }
