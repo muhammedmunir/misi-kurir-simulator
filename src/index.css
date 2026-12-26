@@ -51,6 +51,7 @@
 .peta,
 .hud-bottom__task,
 .kertas,
+.replace-confirm,
 .helaian {
   --fokus: var(--cop);
   --jalur: #d2d2d2;
@@ -70,11 +71,11 @@
   color: var(--dakwat);
   color-scheme: light;
 }
-:root[data-buta-warna="true"] :is(.wh-panel, .peta, .hud-bottom__task, .kertas, .helaian) {
+:root[data-buta-warna="true"] :is(.wh-panel, .peta, .hud-bottom__task, .kertas, .replace-confirm, .helaian) {
   --color-success: #1f49b6;
   --color-error: #9a4300;
 }
-:root[data-kontras="true"] :is(.wh-panel, .peta, .hud-bottom__task, .kertas, .helaian) {
+:root[data-kontras="true"] :is(.wh-panel, .peta, .hud-bottom__task, .kertas, .replace-confirm, .helaian) {
   --color-border: #000;
   --garis: #6a6a6a;
   --color-text-muted: #333;
@@ -185,8 +186,10 @@ button svg {
 .volume-control span:last-child {
   text-align: right;
 }
-.wh-btn:not(.wh-btn--primary, .wh-btn--terang):enabled:hover {
-  background: var(--color-surface-elevated);
+@media (hover: hover) {
+  .wh-btn:not(.wh-btn--primary, .wh-btn--terang):enabled:hover {
+    background: var(--color-surface-elevated);
+  }
 }
 .touch-controls {
   --touch-bottom: calc(120px + env(safe-area-inset-bottom));
@@ -940,13 +943,15 @@ button svg {
   color: var(--color-bg);
 }
 
-.wh-btn--terang:enabled:hover {
-  background: #444;
-  color: var(--color-bg);
-}
+@media (hover: hover) {
+  .wh-btn--terang:enabled:hover {
+    background: #444;
+    color: var(--color-bg);
+  }
 
-.wh-btn--primary:enabled:hover {
-  background: #ffd35c;
+  .wh-btn--primary:enabled:hover {
+    background: #ffd35c;
+  }
 }
 
 .wh-btn--primary:enabled {
@@ -957,6 +962,14 @@ button svg {
 
 .wh-btn--ghost {
   background: transparent;
+}
+
+/* Jalan keluar yang jarang dipakai: teks bergaris, supaya tidak bersaing dengan tindakan utama. */
+.wh-btn--sunyi {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .wh-btn--wide {
@@ -977,13 +990,23 @@ button svg {
 }
 
 .wh-btn:disabled {
+  border-color: var(--garis);
+  background: transparent;
   cursor: not-allowed;
   color: var(--color-text-muted);
+  text-decoration: none;
+}
+.wh-btn--sunyi:disabled {
+  border-color: transparent;
 }
 
 .wh-btn:focus-visible {
   outline: 3px solid var(--fokus);
   outline-offset: 2px;
+}
+/* Panel memindahkan fokus ke butangnya sendiri. Gelang itu hanya berguna kepada pemain papan kekunci. */
+:root[data-sentuh] :is(button, a, [tabindex]):focus-visible {
+  outline: none;
 }
 
 /* ── Profile Panel (Pelan 029 C) ────────────────────────────────── */
@@ -1780,7 +1803,7 @@ dialog.wh-panel[data-cod] .wh-cod__options .wh-btn {
     max-height: 100dvh;
     padding: 8px 16px;
   }
-  .career .wh-panel__head > div {
+  .career .wh-panel__head > div:first-child {
     display: flex;
     gap: 12px;
     flex-direction: row-reverse;

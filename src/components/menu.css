@@ -298,11 +298,24 @@
   padding-block: 4px;
   border-bottom: 1px solid var(--garis);
 }
-.tetap--nota {
-  flex-wrap: wrap;
+/* Semua kawalan satu saiz, supaya tepi kiri dan kanannya sebaris dari atas ke bawah. */
+.tetap > :is(select, .suis, .wh-btn) {
+  flex: 0 0 clamp(148px, 42%, 208px);
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  font: 600 0.9375rem / 1.2 var(--font-main);
 }
-.tetap--nota small {
-  flex: 1 1 180px;
+.tetap > select {
+  padding-right: 36px;
+  appearance: none;
+  background: var(--color-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23141414' stroke-width='2'/%3E%3C/svg%3E")
+    right 14px center / 12px no-repeat;
+}
+.tetap > span {
+  min-width: 0;
 }
 .tetap small {
   display: block;
@@ -320,39 +333,30 @@
   color: var(--color-text);
 }
 .tetap__bahagian .volume-control {
+  min-height: 52px;
   border-bottom: 1px solid var(--garis);
 }
 .suis {
-  position: relative;
-  flex: none;
-  width: 92px;
-  padding: 0 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
   border: 1px solid var(--color-border);
-  border-radius: 22px;
   background: var(--color-surface);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-align: right;
 }
-.suis::before {
-  content: "";
-  position: absolute;
-  top: 5px;
-  left: 5px;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+.suis > span {
+  display: grid;
+  place-content: center;
+  border-radius: calc(var(--radius-md) - 4px);
+  color: var(--color-text-muted);
+}
+.suis[aria-pressed="false"] > :first-child {
   background: var(--color-text-muted);
-  transition: left 140ms;
+  color: #fff;
 }
-.suis[aria-pressed="true"] {
-  border-color: var(--color-success);
-  background: var(--color-surface-elevated);
-  text-align: left;
-}
-.suis[aria-pressed="true"]::before {
-  left: calc(100% - 37px);
+.suis[aria-pressed="true"] > :last-child {
   background: var(--color-success);
+  color: #fff;
 }
 .kredit {
   display: grid;

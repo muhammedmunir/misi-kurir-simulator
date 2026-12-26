@@ -38,7 +38,7 @@ export function AjakSokong({ hasil }: { hasil: Parameters<typeof bolehAjak>[0] }
         >
           Belanja kopi
         </a>
-        <button type="button" className="wh-btn wh-btn--ghost" onClick={jawab}>
+        <button type="button" className="wh-btn wh-btn--sunyi" onClick={jawab}>
           Tidak sekarang
         </button>
       </div>

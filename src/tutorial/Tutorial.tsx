@@ -298,6 +298,7 @@ function Panduan() {
 
 /** Petua beredar sendiri selepas sempat dibaca, dan petua berikutnya menunggu supaya pemain dapat bermain dahulu. */
 const PETUA_MS = 14_000;
+const PETUA_SEMAK_MS = 500;
 const SELANG_PETUA_MS = 60_000;
 
 function Petua() {
@@ -362,8 +363,14 @@ function Petua() {
   }, [id]);
   useEffect(() => {
     if (!id) return;
-    const masa = window.setTimeout(habis, PETUA_MS);
-    return () => window.clearTimeout(masa);
+    // Notis menyembunyikan kad ini. Masa hanya dikira semasa pemain dapat membacanya.
+    let baki = PETUA_MS / PETUA_SEMAK_MS;
+    const masa = window.setInterval(() => {
+      if (document.querySelector(".din--petua")?.getClientRects().length === 0) return;
+      baki -= 1;
+      if (baki <= 0) habis();
+    }, PETUA_SEMAK_MS);
+    return () => window.clearInterval(masa);
   }, [id, habis]);
   if (!papar || sibuk) return null;
   return (

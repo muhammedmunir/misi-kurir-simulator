@@ -13,9 +13,15 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Diubah
 
 - Ajakan dalam ringkasan hari menunjukkan kod penyokong dan menyalinnya apabila butang Belanja kopi ditekan.
+- Tetapan: setiap pilihan, suis dan butang mempunyai lebar dan tinggi yang sama, sebaris di sebelah kanan. Suis menunjukkan Tutup dan Buka serentak.
+- Panel dan dialog: butang yang belum boleh ditekan tidak lagi berisi warna, jalan keluar seperti Batal dalam Serah Terima menjadi teks bergaris, dan dialog pengesahan memakai kertas putih seperti panel lain dengan butang yang sama lebar.
+- Pilihan watak, warna seragam dan jenis topi sama lebar. Butang Tutup sentiasa di penjuru kanan, termasuk dalam Kerjaya.
 
 ### Dibaiki
 
+- Pada skrin sentuh, gelang fokus papan kekunci tidak lagi muncul di sekeliling butang Tutup setiap kali panel dibuka, dan butang tidak kekal pucat selepas disentuh.
+- Butang Faham pada petua Abang Din tidak lagi menghimpit teksnya pada telefon melintang.
+- Petua Abang Din yang terlindung di belakang notis tidak lagi dikira sudah dibaca. Ia muncul selepas notis beredar.
 - Barang acara yang tertinggal selepas musimnya tamat (contohnya hadiah Krismas yang dihantar pada 2 Januari) tidak lagi menanda alamat dalam acara musim baharu.
 
 ## [0.24.2] — 2026-12-26

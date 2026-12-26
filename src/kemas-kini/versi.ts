@@ -12,6 +12,7 @@ export const SEJARAH: readonly Versi[] = [
     isi: [
       "Suka permainan ini? Skrin Sokong di menu utama memberi anda kod penyokong untuk ditampal semasa menyumbang.",
       "Penyokong menerima corak topi Hati. Ia hiasan sahaja; permainan kekal percuma dan sama untuk semua.",
+      "Tetapan dan semua panel lebih kemas: kotak sama saiz, dan satu butang kuning menunjukkan langkah seterusnya.",
     ],
   },
   {

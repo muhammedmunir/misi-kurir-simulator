@@ -239,13 +239,13 @@
     top: calc(56px + env(safe-area-inset-top));
     right: max(8px, env(safe-area-inset-right));
     left: auto;
-    grid-template-columns: auto 1fr;
-    gap: 0 8px;
+    grid-template-columns: auto 1fr auto;
+    gap: 4px 8px;
     width: min(290px, 38vw);
-    padding: 8px 10px;
+    padding: 10px;
     border-radius: 14px;
   }
-  .din--petua:not(.ajar--panel) .din__muka {
+  .ajar.din.din--petua:not(.ajar--panel) .din__muka {
     grid-row: 1;
     align-self: start;
     width: 36px;
@@ -255,11 +255,24 @@
   .din--petua:not(.ajar--panel) .din__nama {
     line-height: 36px;
   }
-  /* Di sebelah nama: tiada baris tambahan yang menutup dunia. */
+  .din--petua:not(.ajar--panel) .din__cakap {
+    display: contents;
+  }
+  .ajar.din.din--petua:not(.ajar--panel) .ajar__isi {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  /* Di sebelah nama: tiada baris tambahan yang menutup dunia. Kawasan sentuhnya melepasi tepi butang hingga 48 px. */
   .din--petua:not(.ajar--panel) .ajar__tekan {
+    position: relative;
+    grid-row: 1;
+    grid-column: 3;
+    min-height: 32px;
+  }
+  .din--petua:not(.ajar--panel) .ajar__tekan::after {
+    content: "";
     position: absolute;
-    top: 4px;
-    right: 4px;
+    inset: -8px;
   }
 }
 /* Melekat pada kepalanya: tanpa muka, dengan ekor yang menunjuk kepada penutur. */

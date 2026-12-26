@@ -39,17 +39,17 @@ export function AmaranRealistik({
       <p>{AMARAN[sebab]}</p>
       <p>Jika tersekat semasa memuat, tekan "Guna rupa ringan". Dalam permainan, pilih Automatik dalam Tetapan.</p>
       <div className="replace-confirm__actions">
+        <button type="button" className="wh-btn wh-btn--primary" onClick={onBatal}>
+          Batal
+        </button>
         <button type="button" className="wh-btn" onClick={onTerus}>
           Guna juga
         </button>
         {!TELEFON && (
-          <button type="button" className="wh-btn" onClick={onPanduan}>
+          <button type="button" className="wh-btn wh-btn--sunyi" onClick={onPanduan}>
             Cara hidupkan kad grafik
           </button>
         )}
-        <button type="button" className="wh-btn wh-btn--primary" onClick={onBatal}>
-          Batal
-        </button>
       </div>
     </Kotak>
   );
