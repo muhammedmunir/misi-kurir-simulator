@@ -22,7 +22,7 @@ Pemain hanya memilih lelaki atau perempuan dan tiga warna seragam (`src/online/c
 | Kasut | Kasut kerja | Kasut sukan, but, selipar |
 | Aksesori | Cermin mata, jam | Beg silang, sarung tangan, topi biasa, cermin mata hitam |
 
-"Dibeli" bermaksud wang dalam permainan (RM kurier), bukan wang sebenar. Ini andaian perancang; sahkan dengan pemilik sebelum dibina. Tiada pakaian yang memberi kelebihan kelajuan, bayaran atau papan kedudukan.
+"Dibeli" bermaksud wang dalam permainan (RM kurier), bukan wang sebenar. Disahkan pemilik pada 26 Disember 2026. Tiada topup wang sebenar; pemilik mungkin menimbang semula hanya jika pemain sudah ramai. Tiada pakaian yang memberi kelebihan kelajuan, bayaran atau papan kedudukan.
 
 ### Skrin pilih watak
 
