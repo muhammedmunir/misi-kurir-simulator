@@ -65,6 +65,10 @@
   flex: 1 1 160px;
   min-width: 0;
 }
+.sokong__syarat {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
 .sokong__mesej:empty {
   display: none;
 }

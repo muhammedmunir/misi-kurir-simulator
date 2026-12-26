@@ -58,7 +58,7 @@ export function PanelSokong() {
               style={{ "--cat": cat, "--aksen": aksenTopi(cat, "hati") } as CSSProperties}
             />
             <p>
-              <strong>{sah ? "Anda penyokong Misi Kurir" : "Hadiah: corak topi Hati"}</strong>
+              <strong>{sah ? "Anda penyokong Misi Kurir" : "Tanda terima kasih: corak topi Hati"}</strong>
               {sah
                 ? "Pakai corak Hati di kedai topi, Bengkel Motor Raju."
                 : "Hiasan sahaja, tanpa kelebihan dalam permainan."}
@@ -92,6 +92,11 @@ export function PanelSokong() {
           <output ref={refMesej} className="sokong__mesej">
             {mesej}
           </output>
+          {!sah && (
+            <p className="sokong__syarat">
+              Penyumbang mesti berumur 18 tahun ke atas. Mesej anda boleh dilihat orang lain di SociaBuzz.
+            </p>
+          )}
           {!sah && (
             <form
               className="medan sokong__lain"
