@@ -125,9 +125,7 @@ export function FuelPanel() {
                 disabled={!full.allowed}
                 onClick={() => buy("penuh")}
               >
-                {fuel >= capacity && belum > 0
-                  ? "Sedang mengisi"
-                  : `Isi minyak · ${fuel >= capacity ? "penuh" : formatRinggit(full.cost)}`}
+                {`Isi minyak · ${fuel < capacity ? formatRinggit(full.cost) : belum > 0 ? "sedang mengisi" : "penuh"}`}
               </button>
               {sebabPenuh && <span className="wh-fuel__reason">{sebabPenuh}</span>}
             </div>

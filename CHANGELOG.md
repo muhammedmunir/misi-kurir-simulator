@@ -25,7 +25,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Dibaiki
 
 - Mengisi minyak pada peranti yang melukis 60 bingkai sesaat atau lebih: meter tangki kecil tidak bergerak dan kurier memegang hos tanpa henti sehingga panel ditutup.
-- Butang stesen menulis "penuh" semasa minyak atau bateri masih dalam proses; kini ia menulis "Sedang mengisi" dan "Menukar bateri".
+- Butang stesen menulis "penuh" semasa minyak atau bateri masih dalam proses; kini ia menulis "sedang mengisi" dan "Menukar bateri".
 - Angka 0 dan 20, serta 100 dan 120, tidak lagi bertindih pada meter kelajuan motor dan kereta.
 
 ## [0.24.0] — 2026-12-26
