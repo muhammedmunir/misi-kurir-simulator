@@ -66,16 +66,21 @@ export function pilihBandar(pilihan: Pilihan, nama?: string): void {
 let namaSesi = "";
 export const namaBandar = (): string | null => cleanName(namaSesi || namaSamaran());
 
-/** Selesai serta-merta jika pemain sudah memilih, atau tiada pelayan. */
+/** Kod daripada pautan kawan dipakai sekali; bilik yang penuh atau tamat membawa pemain ke bandar awam. */
+let jemputan: string | null | undefined;
+
+/** Selesai serta-merta jika pemain sudah memilih, atau tiada pelayan. Jemputan kawan ditanya walaupun pemain biasanya bersendirian. */
 export function tanyaBandar(namaKurier = "", paksa = false): Promise<void> {
   const { pilihan } = useBandar.getState();
-  if (!adaBandar() || (!paksa && (pilihan === "sendiri" || (pilihan === "awam" && namaBandar()))))
+  const dijemput = jemputan === undefined && kodJemputan() !== null;
+  if (!adaBandar() || (!paksa && ((pilihan === "sendiri" && !dijemput) || (pilihan === "awam" && namaBandar()))))
     return Promise.resolve();
   return new Promise((selesai) => {
     useBandar.setState({
       tanya: {
         nama: namaBandar() ?? cleanName(namaKurier) ?? "",
         selesai: () => {
+          if (useBandar.getState().pilihan === "sendiri") jemputan = null;
           useBandar.setState({ tanya: null });
           selesai();
         },
@@ -120,9 +125,6 @@ function berita(teks: string) {
   useBandar.setState({ berita: teks });
   jamBerita = setTimeout(() => useBandar.setState({ berita: null }), BERITA_MS);
 }
-
-/** Kod daripada pautan kawan dipakai sekali; bilik yang penuh atau tamat membawa pemain ke bandar awam. */
-let jemputan: string | null | undefined;
 
 export function mulaBandar(): () => void {
   const nama = namaBandar();

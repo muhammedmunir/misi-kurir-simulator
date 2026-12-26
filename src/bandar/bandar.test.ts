@@ -133,6 +133,21 @@ describe("klien", () => {
     expect(minta).not.toHaveBeenCalled();
   });
 
+  it("jemputan kawan ditanya sekali walaupun pemain biasanya bersendirian", async () => {
+    // Jemputan diingat oleh modul sepanjang halaman terbuka, jadi ujian ini bermula dengan halaman baharu.
+    vi.resetModules();
+    const { pilihBandar, tanyaBandar, useBandar } = await import("./bandar");
+    pilihBandar("sendiri");
+    history.replaceState(null, "", "?bandar=ABC234");
+    void tanyaBandar("Aina");
+    expect(useBandar.getState().tanya).not.toBeNull();
+    pilihBandar("sendiri");
+    useBandar.getState().tanya?.selesai();
+    await tanyaBandar("Aina");
+    expect(useBandar.getState().tanya).toBeNull();
+    history.replaceState(null, "", "/");
+  });
+
   it("senyap semasa bersendirian, dan menghantar kedudukan sebaik ada pemain lain", async () => {
     const ws = await masuk();
     expect(ws.dihantar[0]).toMatchObject({ t: "hello", hadir: true, name: "Aina" });
