@@ -1,0 +1,217 @@
+/**
+ * Pantulan jalan di belakang pada cermin sisi, dalam pandangan penunggang sahaja. Kaca diambil daripada segi tiga cermin
+ * model itu sendiri, jadi bentuk dan arahnya tepat; bingkai model kekal kelihatan di sekelilingnya.
+ */
+import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { type CerminRingan, buatCermin } from "../kelengkapan-ringan";
+import { aturPandanganBelakang, letakKameraBelakang, pandanganBelakang } from "../pandangan-belakang";
+import { penunggang } from "../player/kamera-penunggang";
+import { playerMutable } from "../player/state";
+import { bevel, trim, tube } from "../vehicle-parts";
+
+const LEBAR = 512;
+const TINGGI = 196;
+const JAUH = 120;
+/** Bahagian gambar belakang dalam setiap cermin sisi; cermin tengah kereta memaparkan semuanya. */
+const HIRIS = 0.6;
+/** Kaca lebih kecil daripada muka cermin, supaya bingkainya kelihatan. */
+const MUAT = 0.88;
+
+/** Kotak yang mengandungi cermin kiri pada model: [x, x, y, y, z, z]. Cermin kanan ialah pantulannya. */
+const PADA_MODEL: Record<string, [number, number, number, number, number, number]> = {
+  "gen-2-matic": [0.27, 0.5, 1.24, 1.4, 0.2, 0.4],
+  "e-moto-pantas": [0.32, 0.5, 1.25, 1.4, 0.2, 0.4],
+  "motor-150": [0.29, 0.46, 1.12, 1.25, 0.2, 0.29],
+  "sport-250": [0.27, 0.48, 1, 1.2, 0.38, 0.5],
+  hatchback: [0.8, 0.9, 0.9, 1.1, 0.4, 0.65],
+  sedan: [0.82, 0.92, 0.93, 1.1, 0.5, 0.7],
+  van: [0.86, 0.95, 1.05, 1.35, 1.25, 1.45],
+  lori: [0.98, 1.14, 1.2, 1.9, 2.2, 3],
+};
+/** Motor yang dilukis dengan kod: kaca bujur pada hendal, [x, y, z, separuh lebar, separuh tinggi]. */
+const BUJUR: Record<string, [number, number, number, number, number]> = {
+  "kapcai-110": [0.27, 1.178, 0.219, 0.06, 0.034],
+  "e-moto-prestasi": [0.29, 1.165, 0.346, 0.055, 0.028],
+};
+export const CERMIN_BASIKAL_BAHARU: CerminRingan = {
+  titik: [0.31, 1.2, 0.36],
+  pangkal: [0.262, 1.07, 0.27],
+  lebar: 0.046,
+  tinggi: 0.038,
+  paling: 0.3,
+};
+/**
+ * Cermin tengah di atas papan pemuka: [y, z], di sebelah dalam cermin depan. Pada bumbung ia berada di luar gambar,
+ * kerana pemandu duduk hampir di bawahnya.
+ */
+const TENGAH: Record<string, [number, number]> = { hatchback: [1.07, 0.74], sedan: [1.08, 0.78], van: [1.42, 1.36] };
+
+/** Koordinat gambar mengikut kedudukan mendatar dalam ruang kenderaan; kiri jalan sentiasa di kiri (+x). */
+function petakan(g: THREE.BufferGeometry, dari: number, lebar: number) {
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox as THREE.Box3;
+  const p = g.attributes.position;
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++)
+    uv.set(
+      [dari + (lebar * (p.getX(i) - min.x)) / (max.x - min.x), 0.08 + (0.84 * (p.getY(i) - min.y)) / (max.y - min.y)],
+      i * 2,
+    );
+  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return g;
+}
+const petakanSisi = (g: THREE.BufferGeometry, sisi: number) => petakan(g, sisi > 0 ? 1 - HIRIS : 0, HIRIS);
+
+/** Segi tiga cermin model yang menghadap ke belakang, dikecilkan dan diangkat sedikit daripada mukanya. */
+export function kacaModel(badan: THREE.BufferGeometry, nama: string, sisi: number): THREE.BufferGeometry | null {
+  const had = PADA_MODEL[nama];
+  if (!had || !badan.index) return null;
+  const { position } = badan.attributes;
+  const t = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const [normal, tepi, pusat] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const arah = new THREE.Vector3();
+  const titik: THREE.Vector3[] = [];
+  for (let i = 0; i < badan.index.count; i += 3) {
+    t.forEach((v, k) => v.fromBufferAttribute(position, (badan.index as THREE.BufferAttribute).getX(i + k)));
+    pusat.copy(t[0]).add(t[1]).add(t[2]).divideScalar(3);
+    const x = pusat.x * sisi;
+    if (x < had[0] || x > had[1] || pusat.y < had[2] || pusat.y > had[3] || pusat.z < had[4] || pusat.z > had[5])
+      continue;
+    normal.subVectors(t[1], t[0]).cross(tepi.subVectors(t[2], t[0]));
+    if (normal.z > -0.75 * normal.length()) continue;
+    arah.add(normal);
+    titik.push(...t.map((v) => v.clone()));
+  }
+  if (!titik.length) return null;
+  arah.normalize();
+  const tengah = new THREE.Box3().setFromPoints(titik).getCenter(new THREE.Vector3());
+  // Muka cermin model sedikit cembung, jadi hanya tepinya ditarik masuk dan kedalamannya dikekalkan.
+  for (const v of titik) {
+    const dalam = v.dot(arah);
+    v.sub(tengah).multiplyScalar(MUAT).add(tengah);
+    v.addScaledVector(arah, dalam - v.dot(arah) + 0.0025);
+  }
+  return petakanSisi(new THREE.BufferGeometry().setFromPoints(titik), sisi);
+}
+
+function kacaBujur(x: number, y: number, z: number, a: number, b: number, sisi: number, paling = 0) {
+  const g = new THREE.CircleGeometry(1, 28).scale(a, b, 1).rotateY(Math.PI + sisi * paling);
+  return petakanSisi(g.toNonIndexed().translate(sisi * x, y, z), sisi);
+}
+
+/** Cangkerang cermin tengah dan tangkainya ke cermin depan. */
+const buatTengah = () => [
+  bevel([0, 0, 0], [0.23, 0.07, 0.024], trim, 0.006),
+  tube([0, 0, 0.008], [0, -0.012, 0.085], 0.009, trim, 10),
+];
+
+export class CerminBaharu {
+  readonly kaca: THREE.Mesh;
+  /** Bahagian yang tiada pada model: cermin basikal dan cermin tengah kereta. */
+  readonly badan: THREE.Mesh | null = null;
+  private readonly sasaran = new THREE.WebGLRenderTarget(LEBAR, TINGGI, { type: THREE.HalfFloatType });
+  private readonly bahan = new THREE.MeshBasicMaterial({ map: this.sasaran.texture, color: "#e3eaed", fog: false });
+  private readonly kamera = new THREE.PerspectiveCamera(34, LEBAR / TINGGI, 0.2, JAUH);
+  private bingkai = 0;
+
+  constructor(
+    nama: string,
+    bahagian: Record<string, THREE.BufferGeometry>,
+    private readonly belakang: number,
+    private readonly aras: number,
+  ) {
+    const kaca: THREE.BufferGeometry[] = [];
+    const cangkerang: THREE.BufferGeometry[] = [];
+    for (const sisi of [1, -1]) {
+      const bujur = BUJUR[nama];
+      if (bujur) kaca.push(kacaBujur(...bujur, sisi));
+      if (nama === "basikal") {
+        const { titik, lebar, tinggi, paling } = CERMIN_BASIKAL_BAHARU;
+        const undur = 0.0215;
+        kaca.push(
+          kacaBujur(
+            titik[0] - undur * Math.sin(paling),
+            titik[1],
+            titik[2] - undur * Math.cos(paling),
+            lebar * 0.93,
+            tinggi * 0.9,
+            sisi,
+            paling,
+          ),
+        );
+        cangkerang.push(...buatCermin(CERMIN_BASIKAL_BAHARU, sisi));
+      }
+      for (const n of ["stereng", "badan"]) {
+        const g = bahagian[n] && kacaModel(bahagian[n], nama, sisi);
+        if (g) {
+          kaca.push(g);
+          break;
+        }
+      }
+    }
+    const tengah = TENGAH[nama];
+    if (tengah) {
+      const [y, z] = tengah;
+      // Dipalingkan ke arah pemandu di sebelah kanan kabin.
+      const letak = (g: THREE.BufferGeometry) => g.rotateX(0.12).rotateY(-0.32).translate(0, y, z);
+      kaca.push(
+        petakan(
+          letak(new THREE.PlaneGeometry(0.212, 0.054).rotateY(Math.PI).translate(0, 0, -0.0126)).toNonIndexed(),
+          0,
+          1,
+        ),
+      );
+      cangkerang.push(...buatTengah().map(letak));
+    }
+    for (const g of kaca)
+      for (const n of Object.keys(g.attributes)) if (n !== "position" && n !== "uv") g.deleteAttribute(n);
+    this.kaca = new THREE.Mesh(mergeGeometries(kaca), this.bahan);
+    this.kaca.name = "cermin-sisi";
+    this.kaca.userData.noShadow = true;
+    this.kaca.visible = false;
+    for (const g of kaca) g.dispose();
+    if (cangkerang.length) {
+      this.badan = new THREE.Mesh(
+        mergeGeometries(cangkerang),
+        new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 }),
+      );
+      this.badan.userData.noShadow = true;
+      for (const g of cangkerang) g.dispose();
+    }
+  }
+
+  /** Dipanggil selepas matriks dunia dikira dan sebelum gambar utama dilukis. */
+  lukis(gl: THREE.WebGLRenderer, scene: THREE.Scene) {
+    this.kaca.visible = penunggang.aktif;
+    if (!penunggang.aktif) {
+      this.bingkai = 0;
+      pandanganBelakang.aktif = false;
+      return;
+    }
+    letakKameraBelakang(this.kamera, playerMutable.motor, this.belakang, this.aras);
+    aturPandanganBelakang(this.kamera);
+    if (this.bingkai++ % pandanganBelakang.setiap !== 1) return;
+    const [asal, bayang] = [gl.getRenderTarget(), gl.shadowMap.autoUpdate];
+    gl.shadowMap.autoUpdate = false;
+    this.kaca.visible = false;
+    gl.setRenderTarget(this.sasaran);
+    gl.clear();
+    gl.render(scene, this.kamera);
+    gl.setRenderTarget(asal);
+    gl.shadowMap.autoUpdate = bayang;
+    this.kaca.visible = true;
+  }
+
+  buang() {
+    pandanganBelakang.aktif = false;
+    this.sasaran.dispose();
+    this.bahan.dispose();
+    this.kaca.geometry.dispose();
+    this.badan?.geometry.dispose();
+    (this.badan?.material as THREE.Material | undefined)?.dispose();
+  }
+}
+
+/** Cermin kenderaan yang sedang dipandu; dilukis oleh `DuniaRealistik` bersama laluan lukisan yang lain. */
+export const cerminSisi: { semasa: CerminBaharu | null } = { semasa: null };

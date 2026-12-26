@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
 import { onCameraOcclusion } from "../camera-occlusion";
+import { kotakDalamCermin } from "../pandangan-belakang";
 import { tambahPelanggar } from "../player/colliders";
 import { playerState } from "../player/world-state";
 import { segmentIntersectsBox } from "../station-geometry";
@@ -252,7 +253,9 @@ export default function BangunanBaharu() {
         const nampak =
           !a.sorok.has(i.b.halangan) &&
           d < JAUH &&
-          (alat.pandang.intersectsBox(i.kotak) || (d < 120 && sunlightView.intersectsBox(i.kotak)));
+          (alat.pandang.intersectsBox(i.kotak) ||
+            kotakDalamCermin(i.kotak) ||
+            (d < 120 && sunlightView.intersectsBox(i.kotak)));
         tanda += !nampak
           ? "0"
           : (d < DEKAT && k.tahap[1] ? 2 : 1) +

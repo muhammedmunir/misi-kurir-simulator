@@ -19,6 +19,7 @@ import { rideFit } from "../ride-fit";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { buatBasikal } from "./basikal-moden";
 import type { BadanDua } from "./bentuk";
+import { CerminBaharu, cerminSisi } from "./cermin";
 import { Gantungan } from "./gantungan";
 import { buatKapcai } from "./kapcai";
 import {
@@ -189,7 +190,14 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   akar.traverse((o) => {
     if ((o as THREE.Mesh).isMesh && o.userData.noShadow !== true) o.castShadow = o.receiveShadow = true;
   });
-  return { akar, d, ukur, s, hendal, roda, engkol, pintu, kabin, ekor, kod, buang, plat, peti: kotak };
+  const cermin = new CerminBaharu(
+    nama,
+    LUKIS[nama] ? {} : g,
+    d.kotak[2] - 0.2,
+    kereta ? Math.max(1.2, d.kotak[4] * 0.7) : 1.25,
+  );
+  (kereta ? akar : hendal).add(cermin.kaca, ...(cermin.badan ? [cermin.badan] : []));
+  return { akar, d, ukur, s, cermin, hendal, roda, engkol, pintu, kabin, ekor, kod, buang, plat, peti: kotak };
 }
 
 const paksi = new THREE.Vector3();
@@ -256,6 +264,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
   useLayoutEffect(() => {
     rideFit.current = k.ukur;
     muatan.peti = k.peti;
+    cerminSisi.semasa = k.cermin;
     // Kapasiti yang dinaik taraf kelihatan: peti lebih lebar setiap tahap.
     k.peti?.scale.set(1 + 0.08 * muatanNaik, 1 + 0.03 * muatanNaik, 1);
     // Alat ukur sentuhan tangan dan kaki (dev).
@@ -263,12 +272,14 @@ export default function KenderaanPemain({ id }: { id: string }) {
     return () => {
       if (rideFit.current === k.ukur) rideFit.current = null;
       if (muatan.peti === k.peti) muatan.peti = null;
+      if (cerminSisi.semasa === k.cermin) cerminSisi.semasa = null;
     };
   }, [k, muatanNaik]);
   useEffect(
     () => () => {
       lampuDepan.intensity = 0;
       for (const b of k.buang) b.dispose();
+      k.cermin.buang();
       buangGeometri(k.plat, k.ekor?.akar, k.engkol?.akar, k.peti, k.kod?.tetap, k.kod?.hendal);
     },
     [k],

@@ -16,6 +16,17 @@ export function aturPandanganBelakang(kamera: PerspectiveCamera) {
   );
   pandanganBelakang.aktif = true;
 }
+/** Kamera di hujung belakang kenderaan, memandang jalan di belakang dan sedikit ke bawah. */
+export function letakKameraBelakang(
+  kamera: PerspectiveCamera,
+  { x, z, heading }: { x: number; z: number; heading: number },
+  belakang: number,
+  aras: number,
+) {
+  const [s, c] = [Math.sin(heading), Math.cos(heading)];
+  kamera.position.set(x + s * belakang, aras, z + c * belakang);
+  kamera.lookAt(x + s * (belakang - 10), aras - 0.5, z + c * (belakang - 10));
+}
 export const kotakDalamCermin = (kotak: Box3) =>
   pandanganBelakang.aktif && pandanganBelakang.frustum.intersectsBox(kotak);
 export const sferaDalamCermin = (sfera: Sphere) =>

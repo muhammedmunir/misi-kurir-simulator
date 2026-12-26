@@ -17,7 +17,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { CerminRingan, Kelengkapan } from "./kelengkapan-ringan";
-import { aturPandanganBelakang, pandanganBelakang } from "./pandangan-belakang";
+import { aturPandanganBelakang, letakKameraBelakang, pandanganBelakang } from "./pandangan-belakang";
 import { penunggang } from "./player/kamera-penunggang";
 import { playerMutable } from "./player/state";
 import { RIDER_STEER_ANGLE } from "./rider-ik";
@@ -89,10 +89,7 @@ export function CerminKenderaan({ alat: { cermin, paksiZ = 0, belakang, aras } }
       return;
     }
     if (paksiZ) g.rotation.y = -playerMutable.motorSteer * RIDER_STEER_ANGLE;
-    const { x, z, heading } = playerMutable.motor;
-    const [s, c] = [Math.sin(heading), Math.cos(heading)];
-    kamera.position.set(x + s * belakang, aras, z + c * belakang);
-    kamera.lookAt(x + s * (belakang - 10), aras - 0.5, z + c * (belakang - 10));
+    letakKameraBelakang(kamera, playerMutable.motor, belakang, aras);
     // Bingkai pertama hanya menandakan kawasan belakang; bendanya sedia untuk dilukis mulai bingkai berikutnya.
     aturPandanganBelakang(kamera);
     if (bingkai.current++ % pandanganBelakang.setiap !== 1) return;

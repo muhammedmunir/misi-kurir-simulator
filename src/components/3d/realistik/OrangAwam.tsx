@@ -6,6 +6,7 @@ import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { sferaDalamCermin } from "../pandangan-belakang";
 import { useCrowd } from "../pedestrian-crowd";
 import { playerMutable } from "../player/state";
 import { surfaceLift } from "../surface-lift";
@@ -188,7 +189,8 @@ export default function OrangAwam() {
       const y = surfaceLift(p.x, p.z);
       bola.center.set(p.x, y + 0.9, p.z);
       const jauh = camera.position.distanceTo(bola.center);
-      const nampak = p.fade > 0.01 && jauh < JARAK_LUKIS && pandangan.intersectsSphere(bola);
+      const nampak =
+        p.fade > 0.01 && jauh < JARAK_LUKIS && (pandangan.intersectsSphere(bola) || sferaDalamCermin(bola));
       t.kumpulan.visible = nampak;
       if (!nampak) {
         t.tersorok = true;
