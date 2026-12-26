@@ -20,6 +20,7 @@ import { MAX_LABELS } from "@/online/remote-lod";
 import { radioNaik } from "@/radio/radio";
 import { startAutosave } from "@/save/autosave";
 import { saveBackends } from "@/save/backend";
+import { saveNow } from "@/save/save-game";
 import { useGameStateStore } from "@/store/gamestate";
 import { mulaMuat, siapMuat, useMuat } from "@/store/muat";
 import { PemanduTutorial } from "@/tutorial/PemanduTutorial";
@@ -72,6 +73,10 @@ const remoteLabelSlots = Array.from({ length: MAX_LABELS }, (_, slot) => slot);
 
 function SoloAutosave() {
   useEffect(() => startAutosave(saveBackends.current), []);
+  // Titik selamat pertama hanya tiba semasa bertolak; kurier baharu tidak boleh hilang sebelum itu.
+  useEffect(() => {
+    if (useGameStateStore.getState().jamAkhir === null) void saveNow(saveBackends.current, Date.now(), true);
+  }, []);
   useEffect(() => mulaSelaras(), []);
   return null;
 }
@@ -103,6 +108,8 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const tegak = useTegak();
   const handleContextLost = useCallback((e: Event) => {
     e.preventDefault();
+    // Pelayar yang kehabisan memori mungkin mematikan halaman ini pula.
+    void saveNow(saveBackends.current, Date.now(), true);
     if (bolehPulih()) {
       mulaMuat();
       setPaparan("pulih");

@@ -111,3 +111,40 @@ test("serahan kekal selepas lima muat semula segera", async ({ page, isMobile },
     });
   }
 });
+
+test("kurier baharu sudah disimpan sebelum bertolak, dan kekal selepas muat semula", async ({ page, isMobile }) => {
+  test.setTimeout(150_000);
+  await page.goto(isMobile ? "/?touch=1" : "/");
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurier...").fill("Baru Mula");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  await ready(page);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<string | undefined>((resolve, reject) => {
+            const open = indexedDB.open("misikurir-db", 2);
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const get = open.result.transaction("saves").objectStore("saves").get("current");
+              get.onerror = () => reject(get.error);
+              get.onsuccess = () => {
+                open.result.close();
+                resolve(get.result?.data.player.name);
+              };
+            };
+          }),
+      ),
+    )
+    .toBe("Baru Mula");
+
+  // Wang yang berubah selepas titik selamat terakhir hanya ditulis semasa halaman ditutup.
+  await page.evaluate(() => {
+    window.__mks?.setMoney(321);
+    window.location.reload();
+  });
+  await page.getByRole("button", { name: /Teruskan/ }).click();
+  await ready(page);
+  expect((await state(page))?.money).toBe(321);
+});

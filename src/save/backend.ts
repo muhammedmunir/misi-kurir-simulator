@@ -12,6 +12,45 @@ const STORE_NAME = "saves";
 
 const KEY = fullMode ? "ujian-penuh" : "current";
 
+/**
+ * Salinan tulisan yang belum disahkan oleh IndexedDB. Pelayar boleh membuang transaksi yang bermula semasa halaman
+ * ditutup, manakala localStorage ditulis serta-merta. Salinan dibuang sebaik transaksinya siap.
+ */
+const SALINAN = `mks-simpanan-${KEY}`;
+
+function salin(data: unknown): string | null {
+  try {
+    const teks = JSON.stringify(data);
+    localStorage.setItem(SALINAN, teks);
+    return teks;
+  } catch {
+    return null;
+  }
+}
+
+/** Tanpa `teks`, salinan dibuang walaupun milik tab lain. */
+function buangSalinan(teks?: string): void {
+  try {
+    if (teks === undefined || localStorage.getItem(SALINAN) === teks) localStorage.removeItem(SALINAN);
+  } catch {}
+}
+
+function bacaSalinan(): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(SALINAN) ?? "null");
+  } catch {
+    return null;
+  }
+}
+
+const masaSimpan = (data: unknown) => Number((data as { savedAt?: unknown } | null)?.savedAt ?? 0) || 0;
+
+/** Salinan hanya menang apabila ia lebih baharu: tulisan selepasnya mungkin sudah siap. */
+const terbaharu = (data: unknown) => {
+  const salinan = bacaSalinan();
+  return masaSimpan(salinan) > masaSimpan(data) ? salinan : data;
+};
+
 let connection: IDBDatabase | undefined;
 let opening: Promise<IDBDatabase> | undefined;
 
@@ -65,19 +104,22 @@ const idbBackend: SaveBackend = {
         new Promise((resolve, reject) => {
           const tx = db.transaction(STORE_NAME, "readonly");
           const request = tx.objectStore(STORE_NAME).get(KEY);
-          request.onsuccess = () => resolve(request.result?.data ?? null);
+          request.onsuccess = () => resolve(terbaharu(request.result?.data ?? null));
           request.onerror = () => reject(request.error);
         }),
     );
   },
 
-  write(data) {
-    return mutate((store) => store.put({ id: KEY, data }));
+  async write(data) {
+    const teks = salin(data);
+    await mutate((store) => store.put({ id: KEY, data }));
+    if (teks !== null) buangSalinan(teks);
   },
 
   clear() {
     // Tab lain yang masih terbuka tidak boleh menulis semula permainan yang dipadam.
     ambilSimpanan();
+    buangSalinan();
     return mutate((store) => store.delete(KEY));
   },
 };

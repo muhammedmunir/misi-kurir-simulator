@@ -9,6 +9,9 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Rupa realistik: mata penunggang berada di kedudukan kepala sebenar, jadi kedua-dua cermin sisi dan meter masuk ke dalam gambar pada semua basikal dan motor, termasuk pada skrin telefon.
 - Tangan kurier perempuan kekal memegang hendal. Lengannya lebih pendek dan sebelum ini terlepas hingga 9 cm pada Sport 250 semasa membelok. Bahu kini berpusing bersama hendal; pemain lain mendapat pose yang sama.
 - Kaca cermin Sport 250 kekal pada bingkainya semasa membelok.
+- Kemajuan tidak lagi hilang apabila halaman dimuat semula atau ditutup. Pelayar kadangkala membuang transaksi IndexedDB yang bermula semasa halaman ditutup (6 daripada 24 cubaan); setiap tulisan kini mempunyai salinan serta-merta sehingga transaksinya siap.
+- Kurier baharu disimpan sebaik masuk ke bandar, bukan hanya selepas bertolak kali pertama.
+- Skrin "Paparan 3D terhenti" menyimpan permainan dahulu, seperti yang dikatakan oleh mesejnya.
 
 ## [0.26.0] — 2026-12-26
 
