@@ -19,6 +19,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 | 0.26.0 | Satu dunia, radio, meter, cermin sisi dan pemegang telefon ([Pelan 024](024-satu-dunia-dan-radio.md)) | Terbit 2026-12-26 (`db2f401`, Worker `261fc5cb` dahulu) |
 | 0.26.1 | Rupa realistik: kedua-dua cermin dalam gambar, tangan kekal pada hendal, cermin Sport 250. Simpanan tidak hilang semasa muat semula | Terbit 2026-12-26 (`505aa0d`, tiada perubahan Worker) |
 | 0.27.0 | Acara hujung minggu (Jualan Mega, Gotong-royong, Pasar Malam) dan musim Tahun Baru Cina, Kaamatan dan Gawai, Deepavali ([Pelan 025](025-acara-hujung-minggu.md)) | **Terbit 2026-12-26** (`0b7170e`, Worker `10de08e7`) |
+| 0.27.1 | Google menyimpan seluruh permainan, log masuk dari menu utama, dan had pelan percuma dalam dashboard ([Pelan 026](026-senarai-baki.md) bahagian 1) | **Terbit 2026-12-28** (`73ce0da`, Worker `8fba5fc1`) |
 
 ## 2. Pelan lama yang belum siap (`HALA-TUJU.md`)
 
