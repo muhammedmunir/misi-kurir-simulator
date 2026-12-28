@@ -61,11 +61,13 @@ Contoh dibuat dalam `.playwright-mcp/r37` (tidak dikomit); menunggu pandangan pe
 - Kedudukan mata, hidung dan mulut pada tekstur sama bagi semua kepala. Janggut `Male_Adult_17`, `19` dan `15` boleh dipindahkan sebagai satu tekstur alfa ke mana-mana muka lelaki.
 - Warna kulit dan rambut ditukar dalam shader dengan satu topeng (R kulit, G rambut) bagi setiap kepala. Mata dikecualikan.
 - Calon lelaki: `Male_Adult_10`, `08`, `01`, `Business_Male_02`, `06`. Calon wanita: `Female_Adult_08`, `12`, `05`, `11`; tudung `Female_Adult_06`. Sebahagiannya sudah dimuat turun sebagai orang awam.
-- Belum selesai: lengan panjang apabila bertudung, buang rumbai tudung, garis kelabu di dahi pada kulit paling gelap, topi keledar di atas setiap rambut dan tudung, menunggang, jatuh, saiz fail, draw call, dan padanan dalam rupa ringan.
+- Diselesaikan dalam peringkat 1: lengan panjang apabila bertudung, rumbai tudung, topi keledar, menunggang dan padanan dalam rupa ringan.
+- Pemilik bersetuju dengan contoh pada 28 Disember 2026.
+- Untuk peringkat 2: model baharu mesti mendapat kumpulan induk baharu (`key={w.akar.uuid}` dalam `WatakKurier.tsx`). Tanpanya, pose penunggang memegang tulang lama dan kurier tercampak dari motor apabila rupa ditukar semasa bermain. Bilik Main bersama masih mengunci rupa pertama (`pemain-kekal.ts` `buka`, `room-core.ts` `hello`).
 
 ### Susunan
 
-1. Skrin baharu, warna kulit, rambut, misai, janggut, tudung dan aksesori asas (percuma).
+1. ~~Skrin baharu, warna kulit, rambut, misai, janggut, tudung dan aksesori asas (percuma).~~ Siap dibina dalam 0.28.0 pada 28 Disember 2026; status terbitan dalam `SERAHAN.md`. Topi keledar, menunggang, pandangan penunggang, saiz fail dan rupa ringan sudah disemak.
 2. Kedai gunting, salon dan butik dengan pembelian.
 3. Pakaian perayaan dan set tersimpan.
 
