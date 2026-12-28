@@ -67,6 +67,7 @@ import {
   readPedalGap,
   readReceiverInfo,
   readRenderInfo,
+  readRiderGap,
   readRigProportions,
 } from "./render-info";
 
@@ -184,6 +185,7 @@ export interface MksTestApi {
    * dalam m, `crank` sudut engkol (rad); `null` jika tidak menunggang basikal.
    */
   pedalGap(): ReturnType<typeof readPedalGap>;
+  riderGap(): number | null;
   /** Nisbah kadar badan setiap watak Mini yang dipaparkan (dev, Pelan 041b C). */
   rigProportions(): RigProportion[];
   renderInfo(): { calls: number; triangles: number } | null;
@@ -736,6 +738,7 @@ export function createTestApi(): MksTestApi {
       delivery.setNearbyZone(findNearbyInteractable(pos, delivery.zones));
     },
     pedalGap: readPedalGap,
+    riderGap: readRiderGap,
     rigProportions: readRigProportions,
     renderInfo() {
       // Bandar juga dilukis di belakang menu; ukuran hanya bermakna semasa bermain.

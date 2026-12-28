@@ -155,8 +155,9 @@ export default function WatakKurier(p: Prop) {
       (pegang && !memanggil) || skrin || alat,
     );
   });
+  // Pose penunggang, parsel dan telefon mengingati tulang mengikut akar ini, jadi model baharu mendapat akar baharu.
   return (
-    <group ref={root} name={`character-${p.model}`} userData={{ characterModel: p.model, watak: w }}>
+    <group key={w.akar.uuid} ref={root} name={`character-${p.model}`} userData={{ characterModel: p.model, watak: w }}>
       <primitive object={w.akar} />
     </group>
   );

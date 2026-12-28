@@ -72,3 +72,30 @@ test("tab dan pilihan boleh dikendalikan dengan papan kekunci; sasaran sentuh cu
     await expect(page.getByRole("button", { name: "Mula Misi" }), nama).toBeInViewport({ ratio: 1 });
   }
 });
+
+test("menukar rupa tanpa memuat semula: penunggang kekal di atas kenderaan", async ({ page, isMobile }) => {
+  await page.goto(`/?touch=${isMobile ? 1 : 0}`);
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurier...").fill("Tukar");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  await expect(page.locator("[data-bermain]")).toHaveCount(1, { timeout: 60_000 });
+  await page.evaluate(() => {
+    window.__mks?.prepareVehicleRoute("jalan");
+    window.__mks?.goToMotor();
+  });
+  await page.keyboard.press("KeyE");
+  await expect.poll(() => page.evaluate(() => window.__mks?.state().onFoot), { timeout: 30_000 }).toBe(false);
+  await page.evaluate(() => window.__mks?.finishMotorTransition());
+  const jarak = () => page.evaluate(() => window.__mks?.riderGap() ?? 999);
+  await expect.poll(jarak).toBeLessThan(2);
+  for (const look of ["perempuan-merah-35101", "lelaki-hijau"]) {
+    await page.evaluate(async (look) => {
+      const src = "/src/store/gamestate.ts";
+      const { useGameStateStore } = await import(/* @vite-ignore */ src);
+      useGameStateStore.setState((s: { player: object }) => ({ player: { ...s.player, look } }));
+    }, look);
+    // Model baharu dipasang di latar; pose lama memerlukan beberapa bingkai untuk tersasar.
+    await page.waitForTimeout(2000);
+    expect(await jarak(), look).toBeLessThan(2);
+  }
+});

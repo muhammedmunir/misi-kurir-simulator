@@ -362,8 +362,9 @@ function CharacterInstance({
     if (root.current) afterAnimate?.(root.current, dt);
   });
 
+  // Pose penunggang, parsel dan telefon mengingati tulang mengikut akar ini, jadi model baharu mendapat akar baharu.
   return (
-    <group ref={root} name={`character-${model}`} userData={{ characterModel: model }}>
+    <group key={instance.uuid} ref={root} name={`character-${model}`} userData={{ characterModel: model }}>
       <primitive object={instance} />
     </group>
   );

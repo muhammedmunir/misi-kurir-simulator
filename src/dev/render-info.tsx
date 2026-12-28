@@ -137,6 +137,15 @@ export function readPedalGap(): { left: number; right: number; crank: number } |
   };
 }
 
+/** Jarak (m) badan penunggang dari kenderaannya; `null` jika tiada penunggang kelihatan. */
+export function readRiderGap(): number | null {
+  const motor = activeScene?.getObjectByName("motor");
+  const rider = motor?.getObjectByName("rider");
+  const bone = rider?.getObjectByProperty("type", "Bone");
+  if (!motor || !rider?.visible || !bone) return null;
+  return bone.getWorldPosition(new Vector3()).distanceTo(motor.getWorldPosition(new Vector3()));
+}
+
 export function readHandGap(): { left: number; right: number } | null {
   if (useCharacterSet.getState().id !== "mini" || playerState.isOnFoot() || playerState.motorTransition()) return null;
   const motor = activeScene?.getObjectByName("motor");
