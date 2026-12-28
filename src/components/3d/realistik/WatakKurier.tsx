@@ -1,10 +1,10 @@
 import { courierLookOf } from "@/data/courier-look";
 import { assetUrl } from "@/lib/asset-url";
 import { klipJatuh } from "@/world/hentaman";
-import { useGLTF } from "@react-three/drei";
+import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
-import type * as THREE from "three";
+import { useDeferredValue, useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
 import type { CharacterGLB } from "../CharacterGLB";
 import type { Clip } from "../character-style";
 import { aksi } from "../player/aksi-stesen";
@@ -12,6 +12,7 @@ import { playerMutable } from "../player/state";
 import { pegangTelefon } from "../player/telefon";
 import { surfaceLift } from "../surface-lift";
 import { Watak } from "./orang";
+import { failKepala, kepalaUntuk, rakitKurier } from "./rupa-kurier";
 import { useSediaShader } from "./sedia-shader";
 import { SERAH, serah } from "./serah";
 import { terangGudang } from "./terang-gudang";
@@ -29,15 +30,43 @@ function pilihModel({ model, look, dockWorker }: Prop) {
   if (dockWorker) return { nama: "dok", jantina: "l" as const, warna: undefined };
   if (model === "receiverF") return { nama: "terima-p1", jantina: "p" as const, warna: undefined };
   if (model === "receiverM") return { nama: "terima-l1", jantina: "l" as const, warna: undefined };
-  const { model: jenis, color: warna } = courierLookOf(look);
-  const jantina = jenis === "perempuan" ? ("p" as const) : ("l" as const);
-  return { nama: `kurier-${jantina}`, jantina, warna };
+  const rupa = courierLookOf(look);
+  const jantina = rupa.model === "perempuan" ? ("p" as const) : ("l" as const);
+  return { nama: `kurier-${jantina}`, jantina, warna: rupa.color, rupa };
+}
+
+/** Badan kurier dengan kepala pilihan pemain; orang lain dan kurier lama memakai modelnya sendiri. */
+function useSumber({ nama, jantina, rupa }: ReturnType<typeof pilihModel>): THREE.Object3D {
+  const sendiri = assetUrl(failOrang(nama));
+  const fail = rupa && kepalaUntuk(rupa);
+  const badan = useGLTF(sendiri).scene;
+  // Bilangan hook tetap sama: tanpa pilihan, model sendiri dibaca semula daripada cache.
+  const kepala = useGLTF(fail ? assetUrl(failKepala(fail)) : sendiri).scene;
+  const kaca = useGLTF(rupa?.gaya?.kaca ? assetUrl(failKepala("kaca.glb")) : sendiri).scene;
+  const [topengBadan, janggut] = useTexture([
+    assetUrl(failKepala(`badan-${jantina}.webp`)),
+    assetUrl(failKepala("janggut.webp")),
+  ]);
+  return useMemo(() => {
+    const gaya = rupa?.gaya;
+    if (!rupa || !gaya) return badan;
+    for (const t of [topengBadan, janggut]) {
+      t.flipY = false;
+      t.colorSpace = THREE.NoColorSpace;
+      t.anisotropy = 4;
+      t.needsUpdate = true;
+    }
+    return rakitKurier({ ...rupa, gaya }, { badan, kepala, kaca: gaya.kaca ? kaca : null, topengBadan, janggut });
+  }, [rupa, badan, kepala, kaca, topengBadan, janggut]);
 }
 
 /** Pengganti `CharacterGLB` dalam rupa baharu, dengan prop dan urutan bingkai yang sama. */
 export default function WatakKurier(p: Prop) {
-  const { nama, jantina, warna } = pilihModel(p);
-  const orang = useGLTF(assetUrl(failOrang(nama)));
+  // Kepala lain dimuat di latar; kurier yang sedang kelihatan kekal sehingga gantinya sedia.
+  const look = useDeferredValue(p.look);
+  const pilihan = pilihModel({ ...p, look });
+  const { jantina, warna } = pilihan;
+  const sumber = useSumber(pilihan);
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${jantina}`)));
   const topi = useGLTF(assetUrl("/aset/jalan/topi.glb"));
   sediaTopi(topi.scene);
@@ -45,8 +74,8 @@ export default function WatakKurier(p: Prop) {
   const root = useRef<THREE.Group>(null);
   const lutsinar = !!getOpacity;
   const w = useMemo(
-    () => new Watak(orang.scene, gerak, { warna, lutsinar, tanpaBayang: noShadow, dalaman: !noShadow }),
-    [orang, gerak, warna, lutsinar, noShadow],
+    () => new Watak(sumber, gerak, { warna, lutsinar, tanpaBayang: noShadow, dalaman: !noShadow }),
+    [sumber, gerak, warna, lutsinar, noShadow],
   );
   useSediaShader(w.akar);
   const klip = useRef<Clip>("idle");

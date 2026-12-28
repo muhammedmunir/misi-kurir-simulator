@@ -1,8 +1,9 @@
-// node sudut/alat/susun-watak.mjs [--klip] [--orang]
+// node sudut/alat/susun-watak.mjs [--klip] [--orang] [--kepala]
 // Bina watak dan klip gerak untuk permainan daripada Rocketbox (MIT) dan Quaternius UAL (CC0).
 // Semua watak berkongsi satu rangka normal, jadi satu set klip setiap jantina mencukupi.
 import sharp from "sharp";
 import * as T from "three";
+import { topengBadan, warnaKepala } from "./kepala.mjs";
 import { TULANG, bacaGlb, penulis, pohon, rangka, sampel } from "./rangka.mjs";
 
 const RB = "assets-src/r1/rocketbox/";
@@ -39,6 +40,24 @@ const ORANG = {
   "awam-p4": ["Female_Adult_05", "p"],
 };
 
+const KEPALA_SASAR = process.env.SASAR_KEPALA ?? "public/aset/kepala/";
+/** Kepala yang boleh dipasang pada badan kurier (Pelan 027). Semua muka berkongsi susunan UV dan rangka. */
+const KEPALA = {
+  "l-kemas": ["Male_Adult_10", "l"],
+  "l-cepak": ["Business_Male_06", "l"],
+  "l-pacak": ["Male_Adult_08", "l"],
+  "l-tegak": ["Business_Male_02", "l"],
+  "l-jambul": ["Male_Adult_01", "l"],
+  "p-lepas": ["Female_Adult_08", "p"],
+  "p-bob": ["Female_Adult_05", "p"],
+  "p-sanggul": ["Female_Adult_11", "p"],
+  "p-poni": ["Female_Adult_12", "p"],
+  "p-ekor": ["Female_Adult_01", "p"],
+  "p-tudung": ["Female_Adult_06", "p"],
+  kaca: ["Business_Female_02", "p"],
+};
+const BADAN = { l: "Male_Adult_17", p: "Female_Adult_01" };
+
 const MORF = {
   kelip: ["AK_09_EyeBlinkLeft", "AK_10_EyeBlinkRight"],
   senyum: ["AK_44_MouthSmileLeft", "AK_45_MouthSmileRight"],
@@ -60,11 +79,113 @@ function hsv(r, g, b) {
 
 const gred = (x, a, b) => T.MathUtils.smoothstep(x, a, b);
 
-async function orang(nama, [fail, jantina, kain]) {
+/** Baca bucu sebuah primitif dalam ruang rehat (meter), bersama nama sendi dan beratnya. */
+function rehat(glb, r, nod, pr) {
+  const { g, mentah, nombor } = glb;
+  const skin = g.skins[nod.skin];
+  const ibm = nombor(skin.inverseBindMatrices);
+  const M = skin.joints.map((j, k) => {
+    const n = r.nama.get(r.nod[j]);
+    if (!n) return null;
+    return new T.Matrix4()
+      .compose(...r.putaran.get(r.nod[j]), new T.Vector3(1, 1, 1))
+      .multiply(new T.Matrix4().fromArray(ibm, k * 16));
+  });
+  const nama = skin.joints.map((j) => {
+    let o = r.nod[j];
+    while (o && !r.nama.has(o)) o = o.parent;
+    return o ? r.nama.get(o) : "pelvis";
+  });
+  const a = pr.attributes;
+  const [J, W] = [mentah(a.JOINTS_0), nombor(a.WEIGHTS_0)];
+  // Pose rehat memutar setiap anggota sendiri, jadi matriksnya dicampur bagi setiap bucu.
+  const matriks = new Map(skin.joints.map((j, k) => [r.nama.get(r.nod[j]), M[k]]));
+  const bagi = (sendi, berat) => {
+    const e = new Array(16).fill(0);
+    const jumlah = berat.reduce((x, y) => x + y);
+    for (const [k, n] of sendi.entries())
+      for (let i = 0; i < 16; i++) e[i] += (matriks.get(n).elements[i] * berat[k]) / jumlah;
+    return new T.Matrix4().fromArray(e);
+  };
+  const empat = [0, 1, 2, 3];
+  const ke = (i) =>
+    bagi(
+      empat.map((k) => nama[J[i * 4 + k]]),
+      empat.map((k) => W[i * 4 + k]),
+    );
+  return {
+    ke,
+    bagi,
+    nama,
+    P: nombor(a.POSITION),
+    N: nombor(a.NORMAL),
+    UV: nombor(a.TEXCOORD_0),
+    J,
+    W,
+    I: mentah(pr.indices),
+  };
+}
+
+/** Leher dan dada kepala asal kurier: menutup celah kolar di bawah kepala lain. Dikecutkan 4 mm ke dalam. */
+function leherAsal(jantina) {
+  const glb = bacaGlb(`${RB}semua/${BADAN[jantina]}.mid.glb`);
+  const r = rangka(glb, "rb");
+  for (const nod of glb.g.nodes) {
+    if (nod.mesh === undefined) continue;
+    for (const pr of glb.g.meshes[nod.mesh].primitives) {
+      if (!/head/.test(glb.g.materials[pr.material].name)) continue;
+      const { ke, nama, P, N, UV, J, W, I } = rehat(glb, r, nod, pr);
+      const kepala = (i) => {
+        let w = 0;
+        for (let k = 0; k < 4; k++) if (!/^(spine|clavicle|shoulder)/.test(nama[J[i * 4 + k]])) w += W[i * 4 + k];
+        return w;
+      };
+      const o = { p: [], n: [], uv: [], sendi: [], berat: [], indeks: [] };
+      const peta = new Map();
+      for (let i = 0; i < I.length; i += 3) {
+        const t = [I[i], I[i + 1], I[i + 2]];
+        if (!t.every((v) => kepala(v) < 0.93)) continue;
+        for (const v of t) {
+          if (!peta.has(v)) {
+            peta.set(v, peta.size);
+            const m = ke(v);
+            const n = new T.Vector3()
+              .fromArray(N, v * 3)
+              .applyMatrix3(new T.Matrix3().getNormalMatrix(m))
+              .normalize();
+            const q = new T.Vector3()
+              .fromArray(P, v * 3)
+              .applyMatrix4(m)
+              .addScaledVector(n, -0.004);
+            o.p.push(...q.toArray());
+            o.n.push(...n.toArray());
+            // Bahagian dada kepala lain bukan kulit, jadi UV dada dimampatkan ke leher yang sama pada semua kepala.
+            const [x, y] = [UV[v * 2], UV[v * 2 + 1]];
+            const t = gred(y, 0.54, 0.62);
+            o.uv.push(0.5 + (x - 0.5) * (1 - 0.78 * t), T.MathUtils.lerp(y, 0.625 + (y - 0.54) * 0.12, t));
+            for (let k = 0; k < 4; k++) {
+              o.sendi.push(nama[J[v * 4 + k]]);
+              o.berat.push(Math.round(W[v * 4 + k] * 255));
+            }
+          }
+          o.indeks.push(peta.get(v));
+        }
+      }
+      return o;
+    }
+  }
+  throw Error("Tiada leher");
+}
+
+const leher = {};
+
+async function orang(nama, [fail, jantina, kain], kepala = false) {
   const glb = bacaGlb(`${RB}semua/${fail}.mid.glb`);
   const { g, mentah, nombor, imej } = glb;
   const r = rangka(glb, "rb");
   const p = penulis();
+  p.jantina = jantina;
+  p.nama = nama;
   const urutan = TULANG.filter(([n]) => r.kedudukan.has(n));
   const indeksTulang = new Map(urutan.map(([n], i) => [n, i]));
   for (const [n, induk] of urutan) {
@@ -107,16 +228,22 @@ async function orang(nama, [fail, jantina, kain]) {
     if (petaBahan.has(i)) return petaBahan.get(i);
     const b = structuredClone(g.materials[i]);
     const badan = /body/.test(b.name);
+    const lut = /BLEND|MASK/.test(b.alphaMode ?? "");
+    let warna;
+    const sumberImej = (t) => {
+      const s = g.textures[t.index];
+      return s.extensions?.EXT_texture_webp?.source ?? s.source;
+    };
     const tekstur = async (t, px, q, ubah) => {
       if (!t) return undefined;
-      const s = g.textures[t.index];
-      const k = s.extensions?.EXT_texture_webp?.source ?? s.source;
+      const k = sumberImej(t);
       let d = sharp(imej(k)).resize(px, px, { fit: "inside", withoutEnlargement: true });
       if (ubah) d = await ubah(d);
       return { index: p.imej(await d.webp({ quality: q, alphaQuality: 90 }).toBuffer(), g.images[k].name) };
     };
-    const kurier = nama.startsWith("kurier");
+    const kurier = nama.startsWith("kurier") || (kepala && !lut);
     const s = b.pbrMetallicRoughness;
+    if (kepala && !badan && !lut) warna = await warnaKepala(nama, imej(sumberImej(s.baseColorTexture)));
     const cerah = [0, 0];
     const topeng = async (d) => {
       const { data, info } = await d.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -141,18 +268,27 @@ async function orang(nama, [fail, jantina, kain]) {
       }
       return sharp(data, { raw: info });
     };
-    const lut = /BLEND|MASK/.test(b.alphaMode ?? "");
     const px = kurier ? 1024 : 768;
     const baru = {
       name: badan ? "badan" : lut ? "rambut" : "kepala",
       pbrMetallicRoughness: {
         metallicFactor: 0,
         roughnessFactor: s.roughnessFactor ?? 1,
-        baseColorTexture: await tekstur(s.baseColorTexture, px, 84, badan && kain ? topeng : undefined),
+        baseColorTexture: await tekstur(
+          s.baseColorTexture,
+          px,
+          84,
+          warna ? () => warna.gambar : badan && kain ? topeng : undefined,
+        ),
         metallicRoughnessTexture: await tekstur(s.metallicRoughnessTexture, 512, 70),
       },
       normalTexture: await tekstur(b.normalTexture, kurier ? 1024 : 512, 82),
       ...(lut && { alphaMode: "MASK", alphaCutoff: 0.4, doubleSided: true }),
+      // Slot oklusi membawa topeng: R kain tudung, G rambut, B mata dan mulut yang kekal asal.
+      ...(warna && {
+        occlusionTexture: { index: p.imej(await warna.topeng.webp({ quality: 88 }).toBuffer(), "topeng") },
+        extras: { kulit: warna.kulit, rambut: warna.rambut },
+      }),
       ...(badan && kain && { extras: { kain: +(cerah[0] / cerah[1]).toFixed(4) } }),
     };
     p.g.materials.push(baru);
@@ -168,6 +304,14 @@ async function orang(nama, [fail, jantina, kain]) {
     const namaMorf = m.extras?.targetNames ?? [];
     for (const pr of m.primitives) {
       const a = pr.attributes;
+      const namaBahan = g.materials[pr.material].name;
+      if (kepala && (nama === "kaca" ? !/glasses/.test(namaBahan) : /body/.test(namaBahan))) continue;
+      // Kepala bertudung tidak memakai rumbai di tepi kain.
+      if (kepala && nama === "p-tudung" && /opacity/.test(namaBahan)) continue;
+      if (kepala && nama !== "kaca" && nama !== "p-ekor" && nama !== "p-tudung" && /head/.test(namaBahan)) {
+        segi += await kepalaBerleher(p, glb, r, nod, pr, indeksTulang, petaSkin, bahan);
+        continue;
+      }
       const kedudukan = mentah(a.POSITION);
       const acP = g.accessors[a.POSITION];
       const J = Uint8Array.from(mentah(a.JOINTS_0), (v) => petaSkin[nod.skin][v]);
@@ -218,9 +362,127 @@ async function orang(nama, [fail, jantina, kain]) {
     }
   }
   p.g.scenes[0].extras = { jantina };
-  const bait = p.tulis(`${SASAR}${nama}.glb`);
+  const bait = p.tulis(`${kepala ? KEPALA_SASAR : SASAR}${nama}.glb`);
   console.log(nama.padEnd(10), fail.padEnd(22), `${segi} segi tiga`, `${(bait / 1024).toFixed(0)} KB`);
   return bait;
+}
+
+/** Kepala tanpa pengkuantuman, dicantum dengan leher asal kurier supaya kedua-duanya satu panggilan lukis. */
+async function kepalaBerleher(p, glb, r, nod, pr, indeksTulang, petaSkin, bahan) {
+  const { bagi, P, N, UV, J, W, I: semua } = rehat(glb, r, nod, pr);
+  // Tindik `Female_Adult_12` memakai cakera kelabu dalam tekstur; ia bukan sebahagian daripada rupa yang dipilih.
+  const tindik = (i) => UV[i * 2] > 0.29 && UV[i * 2] < 0.44 && UV[i * 2 + 1] > 0.78 && UV[i * 2 + 1] < 0.92;
+  const I = p.nama === "p-poni" ? semua.filter((_, i) => !tindik(semua[i - (i % 3)])) : semua;
+  const { g, nombor } = glb;
+  const jantina = p.jantina;
+  leher[jantina] ??= leherAsal(jantina);
+  const L = leher[jantina];
+  const n = P.length / 3;
+  const jumlah = n + L.p.length / 3;
+  const letak = new Float32Array(jumlah * 3);
+  const normal = new Float32Array(jumlah * 3);
+  letak.set(P);
+  normal.set(N);
+  for (let i = 0; i < L.p.length; i += 3) {
+    const k = (i / 3) * 4;
+    const balik = bagi(L.sendi.slice(k, k + 4), L.berat.slice(k, k + 4)).invert();
+    const putar = new T.Matrix3().getNormalMatrix(balik);
+    new T.Vector3()
+      .fromArray(L.p, i)
+      .applyMatrix4(balik)
+      .toArray(letak, n * 3 + i);
+    new T.Vector3()
+      .fromArray(L.n, i)
+      .applyMatrix3(putar)
+      .normalize()
+      .toArray(normal, n * 3 + i);
+  }
+  const sasaran = [];
+  const targetNames = [];
+  const morf = g.meshes[nod.mesh].extras?.targetNames ?? [];
+  for (const [k, senarai] of Object.entries(MORF)) {
+    const d = new Float32Array(jumlah * 3);
+    for (const s of senarai) {
+      const i = morf.indexOf(s);
+      if (i < 0) continue;
+      const v = nombor(pr.targets[i].POSITION);
+      for (let q = 0; q < v.length; q++) d[q] += v[q];
+    }
+    if (!d.some((v) => Math.abs(v) > 1e-5)) continue;
+    targetNames.push(k);
+    // Anjakan kecil: 16 bit mencukupi dan jauh lebih mudah dimampatkan.
+    sasaran.push({
+      POSITION: p.akses(
+        Int16Array.from(d, (v) => Math.round(v * 32767)),
+        "VEC3",
+        { normalized: true },
+      ),
+    });
+  }
+  const indeks = new Uint16Array(I.length + L.indeks.length);
+  indeks.set(I);
+  indeks.set(
+    L.indeks.map((v) => v + n),
+    I.length,
+  );
+  const prim = {
+    attributes: {
+      POSITION: p.akses(
+        Float32Array.from(letak, (v) => Math.fround(Math.round(v * 65536) / 65536)),
+        "VEC3",
+        {
+          minmax: true,
+        },
+      ),
+      NORMAL: p.akses(
+        Int8Array.from(normal, (v) => Math.round(v * 127)),
+        "VEC3",
+        { normalized: true },
+      ),
+      TEXCOORD_0: p.akses(
+        Uint16Array.from([...UV, ...L.uv], (v) => Math.round(v * 65535)),
+        "VEC2",
+        {
+          normalized: true,
+        },
+      ),
+      JOINTS_0: p.akses(
+        Uint8Array.from([...Array.from(J, (v) => petaSkin[nod.skin][v]), ...L.sendi.map((s) => indeksTulang.get(s))]),
+        "VEC4",
+      ),
+      WEIGHTS_0: p.akses(Uint8Array.from([...Array.from(W, (v) => Math.round(v * 255)), ...L.berat]), "VEC4", {
+        normalized: true,
+      }),
+    },
+    indices: p.akses(indeks, "SCALAR", { indeks: true }),
+    material: await bahan(pr.material),
+    ...(sasaran.length && { targets: sasaran }),
+  };
+  p.g.meshes.push({
+    name: "kepala",
+    primitives: [prim],
+    ...(sasaran.length && { weights: targetNames.map(() => 0), extras: { targetNames } }),
+  });
+  p.g.nodes.push({ name: `kulit-${p.g.meshes.length}`, mesh: p.g.meshes.length - 1, skin: nod.skin });
+  p.g.scenes[0].nodes.push(p.g.nodes.length - 1);
+  return indeks.length / 3;
+}
+
+/** Topeng kulit dan lengan bagi tekstur badan kurier. */
+async function badanKurier(jantina) {
+  const glb = bacaGlb(`${RB}semua/${BADAN[jantina]}.mid.glb`);
+  const r = rangka(glb, "rb");
+  for (const nod of glb.g.nodes) {
+    if (nod.mesh === undefined) continue;
+    for (const pr of glb.g.meshes[nod.mesh].primitives) {
+      const b = glb.g.materials[pr.material];
+      if (!/body/.test(b.name)) continue;
+      const s = glb.g.textures[b.pbrMetallicRoughness.baseColorTexture.index];
+      const gambar = glb.imej(s.extensions?.EXT_texture_webp?.source ?? s.source);
+      const siku = [1, -1].map((k) => [r.kedudukan.get(`elbow${k}`), r.kedudukan.get(`wrist${k}`)]);
+      return topengBadan(rehat(glb, r, nod, pr), siku, gambar, jantina, `${KEPALA_SASAR}badan-${jantina}`);
+    }
+  }
 }
 
 /**
@@ -815,4 +1077,8 @@ function klip(j) {
 let jumlah = 0;
 if (buat("klip")) for (const j of ["l", "p"]) jumlah += klip(j);
 if (buat("orang")) for (const x of Object.entries(ORANG)) jumlah += await orang(...x);
+if (buat("kepala")) {
+  for (const j of ["l", "p"]) jumlah += await badanKurier(j);
+  for (const [n, x] of Object.entries(KEPALA)) jumlah += await orang(n, x, true);
+}
 console.log("JUMLAH", (jumlah / 1048576).toFixed(1), "MB");

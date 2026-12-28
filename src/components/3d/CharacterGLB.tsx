@@ -20,6 +20,7 @@ import { clothMaps } from "./cloth-maps";
 export { CHARACTER_URL, type CharacterKey, type Clip };
 
 import { courierUrl, dressCourier, removeCrutches } from "./courier-look-mesh";
+import { type LookBergaya, WARNA_SERAGAM, failGaya, geometriGaya } from "./gaya-ringan";
 import { buildMiniCourierRig } from "./mini-courier-rig";
 import { RUPA_BAHARU } from "./rupa";
 
@@ -200,6 +201,9 @@ function CharacterInstance({
           ? courierUrl(appearance)
           : characterUrl(model, set);
   const { scene, animations } = useGLTF(assetUrl(url));
+  const bergaya = realisticCourier && !dockWorker && appearance.gaya ? (appearance as LookBergaya) : null;
+  // Kurier lama tidak memuat turun fail gaya; URL yang sama dipulangkan daripada cache.
+  const { scene: gaya } = useGLTF(assetUrl(bergaya ? failGaya(bergaya.model) : url));
   const clips = useMemo(() => retargetClips(animations, model === "courier", set), [animations, model, set]);
   const root = useRef<THREE.Group>(null);
   const instance = useMemo(() => {
@@ -214,12 +218,12 @@ function CharacterInstance({
     } satisfies Record<CharacterKey, number>;
     if (realisticCourier) {
       const body = c.getObjectByName("body-mesh") as THREE.SkinnedMesh;
-      body.geometry = body.geometry.clone();
+      body.geometry = bergaya ? geometriGaya(gaya, bergaya) : body.geometry.clone();
       const colors = body.geometry.attributes.color;
       const original = new THREE.Color(body.userData.shirt);
-      const uniform = new THREE.Color({ biru: 0x235ca1, hijau: 0x116356, merah: 0xb52c38 }[appearance.color]);
+      const uniform = new THREE.Color(WARNA_SERAGAM[appearance.color]);
       const sampleColor = new THREE.Color();
-      for (let i = 0; i < colors.count; i++) {
+      for (let i = 0; i < (bergaya ? 0 : colors.count); i++) {
         sampleColor.fromBufferAttribute(colors, i);
         if (
           Math.abs(sampleColor.r - original.r) +
@@ -263,7 +267,7 @@ function CharacterInstance({
       }
     });
     return c;
-  }, [scene, clips, model, set, miniCourier, realisticCourier, appearance, noShadow, getOpacity]);
+  }, [scene, clips, model, set, miniCourier, realisticCourier, appearance, bergaya, gaya, noShadow, getOpacity]);
   useEffect(() => {
     if (set !== "mini" && !realisticCourier) return;
     const clonedAll = model === "courier";
