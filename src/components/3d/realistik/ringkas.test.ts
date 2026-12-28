@@ -20,6 +20,21 @@ describe("ringkas", () => {
   });
 });
 
+describe("ringkas pada watak", () => {
+  it("mengekalkan ekspresi muka dan berat tulang supaya shader yang sama digunakan", () => {
+    const asal = new THREE.SphereGeometry(0.12, 48, 32);
+    const n = asal.attributes.position.count;
+    asal.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Uint16Array(n * 4), 4));
+    asal.morphAttributes.position = [new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3)];
+    asal.morphTargetsRelative = true;
+    const g = ringkas(asal, 0.04);
+    expect(g.attributes.skinIndex).toBe(asal.attributes.skinIndex);
+    expect(g.morphAttributes.position).toBe(asal.morphAttributes.position);
+    expect(g.morphTargetsRelative).toBe(true);
+    expect(segi(g)).toBeLessThan(segi(asal) / 3);
+  });
+});
+
 describe("pecah", () => {
   it("mengekalkan setiap segi tiga dan memberi setiap petak sempadannya sendiri", () => {
     const asal = new THREE.PlaneGeometry(100, 100, 20, 20).rotateX(-Math.PI / 2);

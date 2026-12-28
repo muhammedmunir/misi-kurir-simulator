@@ -4,6 +4,7 @@ import { clone as klonKulit } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { JenisTopi } from "../jenis-topi";
 import { buatCawan, buatTelefon, geometriBertopi } from "./barang-watak";
 import { KunciKaki, type NamaKlip, type TulangWatak, agihPuntiran } from "./gerak";
+import { ringkas } from "./ringkas";
 import { type ResipiRupa, SHADER_RUPA, resipi } from "./rupa-kurier";
 import { buatTopi } from "./topi";
 
@@ -243,6 +244,16 @@ function bahanRupa(asal: THREE.MeshStandardMaterial, r: ResipiRupa, pudar: boole
 const kotak = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.25);
 
 /** Satu orang: model, campuran klip mengikut kelajuan sebenar, kunci kaki, pandangan, muka dan tangan. */
+const jauhSiap = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** Dikongsi antara semua orang yang memakai model yang sama. */
+export function badanJauh(asal: THREE.BufferGeometry): THREE.BufferGeometry {
+  const ada = jauhSiap.get(asal);
+  if (ada) return ada;
+  const g = ringkas(asal, 0.04);
+  jauhSiap.set(asal, g);
+  return g;
+}
+
 export class Watak {
   readonly akar: THREE.Object3D;
   readonly tulang: TulangWatak = {};
@@ -313,6 +324,7 @@ export class Watak {
   private topiMesh?: THREE.Object3D;
   private topiKini: JenisTopi | false = false;
   private gayaKini = "";
+  private ringan = false;
   private geometriAsal = new Map<THREE.SkinnedMesh, THREE.BufferGeometry>();
 
   constructor(sumber: THREE.Object3D, gerak: Gerak, pilihan: Pilihan = {}) {
@@ -728,6 +740,17 @@ export class Watak {
 
   bayang(ada: boolean) {
     for (const m of this.kulit) m.castShadow = ada;
+  }
+
+  /** Badan ringan bagi orang yang jauh. Hanya untuk watak tanpa topi. */
+  jauhkan(jauh: boolean) {
+    if (jauh === this.ringan || this.topiKini) return;
+    this.ringan = jauh;
+    for (const m of this.kulit) {
+      const asal = this.geometriAsal.get(m) ?? m.geometry;
+      this.geometriAsal.set(m, asal);
+      m.geometry = jauh ? badanJauh(asal) : asal;
+    }
   }
 
   buang() {

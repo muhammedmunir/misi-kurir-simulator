@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { sferaDalamCermin } from "../pandangan-belakang";
 import { useCrowd } from "../pedestrian-crowd";
 import { playerMutable } from "../player/state";
+import { TELEFON } from "../rupa";
 import { surfaceLift } from "../surface-lift";
 import { failOrang } from "./WatakKurier";
 import { seragam } from "./bahan";
@@ -38,8 +39,10 @@ const RUPA = [
 ];
 // Pejalan kaki dipasang seorang demi seorang, tetapi fail mereka dimuat sebelum menu dibuka.
 for (const nama of RUPA) useGLTF.preload(assetUrl(failOrang(nama)));
-const JARAK_BAYANG = 26;
+const JARAK_BAYANG = TELEFON ? 16 : 26;
 const JARAK_LUKIS = 95;
+/** Telefon: orang lebih jauh daripada ini setinggi kurang 100 piksel. */
+const JARAK_RINGAN = 12;
 const REHAT: (NamaKlip | null)[] = ["mesej", null, "telefon", "silang", "minum", "mesej", null];
 
 interface Tempat {
@@ -253,6 +256,7 @@ export default function OrangAwam() {
       }
       t.w.kelegapan(p.fade);
       t.w.bayang(jauh < JARAK_BAYANG);
+      if (TELEFON) t.w.jauhkan(jauh > JARAK_RINGAN);
     }
     payung.siap();
   });
