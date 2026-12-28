@@ -63,6 +63,7 @@ function mintaFailKecil() {
   for (const berat of [500, 600, 700])
     void document.fonts?.load(`${berat} 1em "Barlow Semi Condensed"`).catch(() => {});
   void document.fonts?.load('800 1em "Barlow Condensed"').catch(() => {});
+  new Image().src = assetUrl(`aset/kepala/ikon-${RUPA_BAHARU ? "baharu" : "asas"}.webp`);
   // Hanya rupa realistik memaparkan gambar kenderaan di Pengedar.
   for (const { id } of RUPA_BAHARU ? VEHICLE_CATALOG : []) new Image().src = assetUrl(`aset/kenderaan/kad/${id}.webp`);
 }

@@ -116,7 +116,7 @@ export interface MksState {
 
 export interface MksTestApi {
   state(): MksState;
-  onlineDemo(others: number, vk?: RemoteKind): void;
+  onlineDemo(others: number, vk?: RemoteKind, rupa?: string[]): void;
   onlineDrop(): void;
   pedestrians(): unknown[];
   onlineWorld(): { active: boolean; remotes: typeof remoteView.current };
@@ -230,7 +230,7 @@ export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
     onlineDrop: dropOnlineConnection,
     pedestrians: () => livePeds.current,
-    onlineDemo(others, vk) {
+    onlineDemo(others, vk, rupa = ["lelaki-biru", "perempuan-merah", "perempuan-hijau"]) {
       leaveRoom();
       if (!enterOnlineWorld(SCOOTER_ID)) return;
       const positions = [
@@ -245,7 +245,7 @@ export function createTestApi(): MksTestApi {
       const players = Array.from({ length: Math.min(7, Math.max(0, others)) }, (_, i) => ({
         id: `demo-${i + 1}`,
         name: `Demo ${i + 1}`,
-        look: ["lelaki-biru", "perempuan-merah", "perempuan-hijau"][i % 3],
+        look: rupa[i % rupa.length],
       }));
       const entries = players.map<SnapEntry>(({ id }, i) => {
         const [x, z] = positions[i];

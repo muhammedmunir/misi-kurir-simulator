@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.28.0",
+    tarikh: "2026-12-28",
+    isi: [
+      "Bina rupa kurier anda sendiri: warna kulit, gaya dan warna rambut, misai, janggut dan cermin mata.",
+      "Kurier wanita boleh memakai tudung dalam enam warna, lengkap dengan lengan panjang.",
+      "Skrin pilih watak baharu: lihat muka dari dekat, pusingkan kurier, atau tekan Cuba rupa lain.",
+      "Kurier sedia ada kekal dengan rupa asalnya.",
+    ],
+  },
+  {
     versi: "0.27.1",
     tarikh: "2026-12-28",
     isi: [

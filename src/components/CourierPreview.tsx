@@ -1,12 +1,9 @@
-import { assetUrl } from "@/lib/asset-url";
 import { pusingan } from "@/store/pentas";
-import { useGLTF } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Suspense, useDeferredValue, useEffect, useRef } from "react";
 import { type Group, MathUtils, Vector3 } from "three";
 import { CharacterGLB } from "./3d/CharacterGLB";
 import { useCharacterSet } from "./3d/character-style";
-import { failGaya } from "./3d/gaya-ringan";
 
 // Badan penuh memandang y ≈ 0.7, bukan asal: kepala tidak terpotong dan kasut masih dalam bingkai.
 const BADAN = { kamera: new Vector3(0, 0.83, 3.05), pandang: new Vector3(0, 0.7, 0) };
@@ -68,10 +65,6 @@ export default function CourierPreview({
 }: { look?: string; still: boolean; dekat?: boolean }) {
   // Model lama kekal kelihatan sehingga gantinya dimuat.
   const kini = useDeferredValue(look);
-  const realistic = useCharacterSet((s) => s.id === "realistik");
-  useEffect(() => {
-    if (realistic) for (const m of ["lelaki", "perempuan"] as const) useGLTF.preload(assetUrl(failGaya(m)));
-  }, [realistic]);
   return (
     <Canvas
       style={{ width: "100%", height: "100%", position: "absolute", inset: 0 }}

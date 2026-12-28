@@ -1,4 +1,4 @@
-import { courierLookOf } from "@/data/courier-look";
+import { RAMBUT, courierLookOf } from "@/data/courier-look";
 import { assetUrl } from "@/lib/asset-url";
 import { usePentas } from "@/store/pentas";
 import { klipJatuh } from "@/world/hentaman";
@@ -36,6 +36,8 @@ function pilihModel({ model, look, dockWorker }: Prop) {
   return { nama: `kurier-${jantina}`, jantina, warna: rupa.color, rupa };
 }
 
+const failTopeng = (jantina: "l" | "p") => [failKepala(`badan-${jantina}.webp`), failKepala("janggut.webp")];
+
 /** Badan kurier dengan kepala pilihan pemain; orang lain dan kurier lama memakai modelnya sendiri. */
 function useSumber({ nama, jantina, rupa }: ReturnType<typeof pilihModel>): THREE.Object3D {
   const sendiri = failOrang(nama);
@@ -44,7 +46,7 @@ function useSumber({ nama, jantina, rupa }: ReturnType<typeof pilihModel>): THRE
   // Bilangan hook tetap sama: tanpa pilihan, model sendiri dibaca semula daripada cache.
   const kepala = useGLTF(assetUrl(fail ? failKepala(fail) : sendiri)).scene;
   const kaca = useGLTF(assetUrl(rupa?.gaya?.kaca ? failKepala("kaca.glb") : sendiri)).scene;
-  const topeng = [failKepala(`badan-${jantina}.webp`), failKepala("janggut.webp")];
+  const topeng = failTopeng(jantina);
   const [topengBadan, janggut] = useTexture(topeng.map(assetUrl));
   return useMemo(() => {
     const gaya = rupa?.gaya;
@@ -58,6 +60,16 @@ function useSumber({ nama, jantina, rupa }: ReturnType<typeof pilihModel>): THRE
     return rakitKurier({ ...rupa, gaya }, { badan, kepala, kaca: gaya.kaca ? kaca : null, topengBadan, janggut });
   }, [rupa, badan, kepala, kaca, topengBadan, janggut]);
 }
+
+// Semua gaya sudah ada sebelum menu dibuka, jadi memilih rupa tidak memuat turun apa-apa.
+for (const [j, model] of [
+  ["l", "lelaki"],
+  ["p", "perempuan"],
+] as const) {
+  for (const rambut of RAMBUT[model]) useGLTF.preload(assetUrl(failKepala(`${j}-${rambut}.glb`)));
+  useTexture.preload(failTopeng(j).map(assetUrl));
+}
+useGLTF.preload(assetUrl(failKepala("kaca.glb")));
 
 /** Pada skrin pilih watak kurier memandang pemain. */
 function dipilih() {

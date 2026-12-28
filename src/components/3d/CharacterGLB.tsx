@@ -374,6 +374,7 @@ function CharacterInstance({
 const preloadedSet = useCharacterSet.getState().id;
 for (const model of RUPA_BAHARU ? [] : (Object.keys(CHARACTER_URL) as CharacterKey[]))
   useGLTF.preload(assetUrl(characterUrl(model, preloadedSet)));
-// Kurier perempuan dan pekerja kilang: dipilih atau ditemui selepas menu dibuka.
+// Kurier perempuan, penampilan dan pekerja kilang: dipilih atau ditemui selepas menu dibuka.
 if (!RUPA_BAHARU && preloadedSet === "realistik")
-  for (const url of [KURIER_PEREMPUAN, PEKERJA_DOK]) useGLTF.preload(assetUrl(url));
+  for (const url of [KURIER_PEREMPUAN, PEKERJA_DOK, failGaya("lelaki"), failGaya("perempuan")])
+    useGLTF.preload(assetUrl(url));
