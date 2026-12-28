@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { steeringAngle } from "../driving";
 import { boarding } from "../motor-transition";
 import { readInput } from "../player/input";
+import { penunggang } from "../player/kamera-penunggang";
 import { muatan } from "../player/muatan";
 import { playerMutable } from "../player/state";
 import { rideFit } from "../ride-fit";
@@ -46,7 +47,7 @@ import {
   buatPalet,
   buatPlat,
 } from "./kenderaan-bahagian";
-import { KABIN, ukuranTunggang } from "./kenderaan-ukuran";
+import { ukuranTunggang } from "./kenderaan-ukuran";
 import { lampuDepan } from "./lampu-depan";
 import { buatMotoElektrik } from "./moto-elektrik";
 import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
@@ -69,14 +70,6 @@ const LUKIS: Partial<Record<string, () => BadanDua>> = {
   "kapcai-110": () => buatKapcai(),
   "e-moto-prestasi": () => buatMotoElektrik(),
 };
-
-/** Separuh lebar model papan pemuka (m) selepas hujungnya diratakan. */
-const HUJUNG_PAPAN = 0.62;
-/** Jalur bergerigi pada tepi jauhnya (m). */
-const TEPI_PAPAN = 0.05;
-
-/** Kereta yang bahagian dalamnya dilukis dengan kod; yang lain masih memakai papan pemuka imbasan. */
-const KABIN_KOD: ReadonlySet<string> = new Set(["hatchback"]);
 
 /** Kabin: tempat duduk, papan pemuka dan stereng yang berpusing. */
 function buatKabin(
@@ -103,41 +96,14 @@ function buatKabin(
   stereng.rotation.x = 0.49;
   const roda = new THREE.Mesh(g.stereng, bahan.stereng);
   stereng.add(roda);
-  if (KABIN_KOD.has(nama)) {
-    const dalam = binaKabin(kabin, nama);
-    const teduh = [kerusi, roda].map((m) => {
-      const b = bahanKabin(kabin, nama, dalam.surya, (m.material as THREE.MeshStandardMaterial).clone());
-      m.material = b;
-      return b;
-    });
-    akar.add(kerusi, dalam.akar, stereng);
-    return { akar, roda, dalam, buang: teduh };
-  }
-  // Plastik pudar: pantulan langit pada papan pemuka memutihkannya dari tempat duduk pemandu.
-  const plastik = (bahan.papan as THREE.MeshStandardMaterial).clone();
-  plastik.roughness = 1;
-  plastik.roughnessMap = null;
-  plastik.metalness = 0;
-  plastik.metalnessMap = null;
-  // Matahari menembusi bumbung kerana kabin tidak menerima bayang, jadi warnanya digelapkan.
-  plastik.color.multiplyScalar(0.22);
-  plastik.envMapIntensity = 0.35;
-  // Hujung model papan pemuka bergerigi; bucunya ditarik ke satu satah supaya rata dilihat dari tempat duduk.
-  const titik = g.papan.attributes.position;
-  g.papan.computeBoundingBox();
-  const depan = (g.papan.boundingBox as THREE.Box3).max.z;
-  for (let i = 0; i < titik.count; i++) {
-    titik.setX(i, THREE.MathUtils.clamp(titik.getX(i), -HUJUNG_PAPAN, HUJUNG_PAPAN));
-    // Tepi jauh di bawah cermin depan turut diluruskan.
-    if (titik.getZ(i) > depan - TEPI_PAPAN) titik.setZ(i, depan);
-  }
-  titik.needsUpdate = true;
-  const papan = new THREE.Mesh(g.papan, plastik);
-  // Bahagian atas papan pemuka separas bawah stereng; hujungnya berhenti di pangkal cermin depan.
-  papan.position.set(0, kabin.wheelY - 0.38, kabin.wheelZ - 0.05);
-  papan.scale.set((kabin.edge * 2 - 0.26) / (HUJUNG_PAPAN * 2), 0.92, (KABIN[nama].kaca - kabin.wheelZ) / 0.7);
-  akar.add(kerusi, papan, stereng);
-  return { akar, roda, dalam: null, buang: [plastik] };
+  const dalam = binaKabin(kabin, nama);
+  const teduh = [kerusi, roda].map((m) => {
+    const b = bahanKabin(kabin, nama, dalam.surya, (m.material as THREE.MeshStandardMaterial).clone());
+    m.material = b;
+    return b;
+  });
+  akar.add(kerusi, dalam.akar, stereng);
+  return { akar, roda, dalam, buang: teduh };
 }
 
 function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
@@ -294,7 +260,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
       lampuDepan.intensity = 0;
       for (const b of k.buang) b.dispose();
       k.cermin.buang();
-      k.kabin?.dalam?.buang();
+      k.kabin?.dalam.buang();
       buangGeometri(k.plat, k.ekor?.akar, k.engkol?.akar, k.peti, k.kod?.tetap, k.kod?.hendal);
     },
     [k],
@@ -360,7 +326,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
     if (k.engkol && Math.abs(motor.speed) < 0.05) p.bicycleCrank = keSedia(p.bicycleCrank, dt);
     k.engkol?.putar(p.bicycleCrank);
     if (k.kabin) k.kabin.roda.rotation.z = steeringAngle(steer);
-    k.kabin?.dalam?.kemas();
+    k.kabin?.dalam.kemas(penunggang.aktif);
 
     if (k.pintu && d.pintu && ukur.cabin) {
       const titik = t?.kind === "mounting" ? t.side : t?.end;
@@ -370,7 +336,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
           ? Math.sign((titik.x - motor.x) * Math.cos(motor.heading) - (titik.z - motor.z) * Math.sin(motor.heading))
           : 0;
       s.sisi.value = sisi;
-      for (const [n, panel] of k.kabin?.dalam?.pintu ?? []) panel.visible = n !== sisi;
+      for (const [n, panel] of k.kabin?.dalam.pintu ?? []) panel.visible = n !== sisi;
       k.pintu.visible = sisi !== 0;
       if (sisi) {
         const x = sisi * ukur.cabin.edge;

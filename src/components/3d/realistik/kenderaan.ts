@@ -137,9 +137,9 @@ export function calarCat(bahan: THREE.MeshPhysicalMaterial, s: SeragamKenderaan)
 type Bukaan = { depan: number[]; sisi: number[]; tiang: number[]; dalam?: boolean };
 export const BUKAAN: Record<string, Bukaan> = {
   hatchback: { depan: [1, 1.36, 0.56, 0.465], sisi: [0.96, 1.0, 1.33, -0.3], tiang: [0.68, -1.5], dalam: true },
-  sedan: { depan: [0.96, 1.315, 0.61, 0.5], sisi: [0.96, 0.96, 1.3, -0.14], tiang: [0.8, -1.25] },
-  van: { depan: [1.15, 1.65, 0.69, 0.645], sisi: [1.08, 1.2, 1.63, 0.73], tiang: [1.5, -0.97] },
-  lori: { depan: [1.42, 2.25, 0.735, 0.67], sisi: [1.52, 1.64, 2.24, 1.8], tiang: [3.0, -0.52] },
+  sedan: { depan: [0.96, 1.315, 0.61, 0.5], sisi: [0.96, 0.96, 1.3, -0.14], tiang: [0.8, -1.25], dalam: true },
+  van: { depan: [1.15, 1.65, 0.69, 0.645], sisi: [1.08, 1.2, 1.63, 0.73], tiang: [1.5, -0.97], dalam: true },
+  lori: { depan: [1.42, 2.25, 0.735, 0.67], sisi: [1.52, 1.64, 2.24, 1.8], tiang: [3.0, -0.52], dalam: true },
 };
 const BUKAAN_GLSL = `
   uniform vec4 bukaDepan, bukaSisi; uniform vec2 bukaTiang;

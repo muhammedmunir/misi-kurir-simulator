@@ -24,6 +24,11 @@ Diukur pada tetapan Poco M8 Pro (924×427 CSS, nisbah 3, sentuh) dengan GPU komp
 
 Setiap langkah: gambar sebelum dan selepas dari sudut kamera yang sama, komputer dan saiz Poco.
 
+## Keadaan
+
+- Langkah 1 (separuh, cabang `realistik-030`): purata segi tiga setiap bingkai pada saiz Poco turun daripada 1,687 ribu kepada 883 hingga 1,121 ribu, dan resolusi naik daripada 1081×499 kepada 1663×769. Sasaran 500 ribu belum tercapai; FPS belum diukur pada Poco sebenar.
+- Langkah 2: hatchback, sedan, van dan lori siap (papan pemuka, tiang, cermin, tangan mengikut stereng). Panel pintu, tiang dan bumbung dalam hanya dilukis dalam pandangan pemandu, kerana ia menembusi badan apabila dilihat dari luar. Baki: tangan kanan motor-150 dan basikal kelihatan terbuka; segi tiga gelap kecil di pangkal tiang depan van dari luar.
+
 ## Rujukan pemilik
 
 - World Night Ride: Three.js r187 WebGPU. GENG Online: Three.js r186. Kedua-duanya hanya sampai skrin memuat dalam pelayar ujian. Desk Battle: Three.js r170, menu sahaja dilihat. Roost gagal dimuat.

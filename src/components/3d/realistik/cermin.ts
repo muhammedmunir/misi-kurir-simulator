@@ -45,7 +45,7 @@ export const CERMIN_BASIKAL_BAHARU: CerminRingan = {
  * Cermin tengah di atas papan pemuka: [y, z], di sebelah dalam cermin depan. Pada bumbung ia berada di luar gambar,
  * kerana pemandu duduk hampir di bawahnya.
  */
-const TENGAH: Record<string, [number, number]> = { hatchback: [1.16, 0.56], sedan: [1.08, 0.78], van: [1.42, 1.36] };
+const TENGAH: Record<string, [number, number]> = { hatchback: [1.16, 0.56], sedan: [1.16, 0.7], van: [1.46, 1.25] };
 
 /**
  * Kereta dengan kabin yang dilukis dengan kod: cermin sisinya juga dilukis semula, kerana cermin model terlalu kasar dari
@@ -53,6 +53,9 @@ const TENGAH: Record<string, [number, number]> = { hatchback: [1.16, 0.56], seda
  */
 const SARUNG: Record<string, [number, number, number, number, number, number]> = {
   hatchback: [0.812, 1.004, 0.462, 0.172, 0.158, 0.14],
+  sedan: [0.835, 1.012, 0.526, 0.172, 0.152, 0.15],
+  van: [0.87, 1.196, 1.315, 0.19, 0.29, 0.115],
+  lori: [1.046, 1.605, 2.86, 0.19, 0.3, 0.07],
 };
 /** Cermin dipalingkan ke arah pemandu (rad). */
 const KE_PEMANDU = 0.17;
