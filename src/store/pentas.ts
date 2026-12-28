@@ -5,7 +5,8 @@ import { setStaged } from "@/lib/profile-panel";
 import { useGameStateStore } from "@/store/gamestate";
 import { create } from "zustand";
 
-export type Sudut = "menu" | "watak" | "sisi";
+/** `muka` mendekati kepala semasa pemain memilih rambut dan janggut. */
+export type Sudut = "menu" | "watak" | "muka" | "sisi";
 
 /** Kurier menghadap kamera di pelataran gudang; jalan utama dan trafik di belakangnya. */
 export const TEMPAT_PENTAS = {
@@ -23,6 +24,9 @@ interface Pentas {
   /** Watak yang sedang dicuba dalam Permainan Baru. */
   look?: string;
 }
+
+/** Pusingan kurier (rad) semasa pemain menyeretnya pada skrin pilih watak. Dibaca setiap bingkai. */
+export const pusingan = { sasar: 0 };
 
 export const usePentas = create<Pentas>(() => ({ aktif: false, sudut: "menu" }));
 
@@ -50,6 +54,7 @@ export function pentasSemula(): void {
 export function turunPentas(): void {
   if (!usePentas.getState().aktif) return;
   setStaged(false);
+  pusingan.sasar = 0;
   usePentas.setState({ aktif: false, look: undefined });
   if (asal) restoreWorld(asal, true);
   asal = null;

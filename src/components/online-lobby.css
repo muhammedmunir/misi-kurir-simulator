@@ -26,7 +26,7 @@
 }
 
 .online-lobby input:not([type="radio"]),
-.online-lobby button {
+.online-lobby button:where(:not(.look-tab button)) {
   min-height: 44px;
   min-width: 44px;
   border: 1px solid var(--color-border);
@@ -40,7 +40,7 @@
   width: 100%;
   background: var(--color-surface);
 }
-.online-lobby button {
+.online-lobby button:where(:not(.look-tab button)) {
   background: transparent;
   font-weight: 600;
 }
@@ -48,7 +48,7 @@
   padding: 0;
   border: 0;
 }
-.online-lobby button:enabled:hover {
+.online-lobby button:enabled:where(:not(.look-tab button)):hover {
   background: var(--color-surface-elevated);
 }
 .online-lobby button.online-lobby__primary:enabled:hover {
@@ -142,6 +142,11 @@
   margin: 14px 0 0;
   padding: 0;
   border: 0;
+}
+
+.online-lobby .courier-preview {
+  height: clamp(120px, 22dvh, 200px);
+  margin-bottom: 12px;
 }
 
 .online-lobby__vehicles legend {
@@ -322,6 +327,25 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 20px;
   }
+  /* Kurier mendapat lajurnya sendiri dan kekal kelihatan semasa pilihan ditatal. */
+  .online-lobby form:has(.courier-preview) {
+    grid-template-columns: minmax(120px, 0.6fr) minmax(0, 1.4fr);
+  }
+  .online-lobby form:has(.courier-preview) > * {
+    grid-column: 2;
+  }
+  .online-lobby form > .courier-preview {
+    position: sticky;
+    top: 0;
+    grid-row: 1 / span 9;
+    grid-column: 1;
+    align-self: start;
+    height: clamp(150px, 58dvh, 320px);
+    margin: 0;
+  }
+  .online-lobby form:has(.courier-preview) .online-lobby__masuk {
+    margin-top: 0.75rem;
+  }
   .online-lobby__jemputan {
     grid-column: 1 / -1;
     margin-bottom: 0.5rem;
@@ -334,5 +358,15 @@
   }
   .online-lobby__join {
     margin-top: 0.5rem;
+  }
+  /* Rupa realistik: tinggalkan ruang di kanan supaya kurier di pentas kelihatan semasa dipilih. */
+  .layar.online-lobby:has(.look-picker):not(:has(.courier-preview)) {
+    --isi: 480px;
+  }
+  .online-lobby:has(.look-picker):not(:has(.courier-preview)) .helaian {
+    width: min(100%, 480px);
+  }
+  .online-lobby:has(.look-picker):not(:has(.courier-preview)) form {
+    display: block;
   }
 }

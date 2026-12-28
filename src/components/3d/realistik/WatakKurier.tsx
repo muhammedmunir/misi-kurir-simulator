@@ -1,5 +1,6 @@
 import { courierLookOf } from "@/data/courier-look";
 import { assetUrl } from "@/lib/asset-url";
+import { usePentas } from "@/store/pentas";
 import { klipJatuh } from "@/world/hentaman";
 import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
@@ -37,16 +38,14 @@ function pilihModel({ model, look, dockWorker }: Prop) {
 
 /** Badan kurier dengan kepala pilihan pemain; orang lain dan kurier lama memakai modelnya sendiri. */
 function useSumber({ nama, jantina, rupa }: ReturnType<typeof pilihModel>): THREE.Object3D {
-  const sendiri = assetUrl(failOrang(nama));
+  const sendiri = failOrang(nama);
   const fail = rupa && kepalaUntuk(rupa);
-  const badan = useGLTF(sendiri).scene;
+  const badan = useGLTF(assetUrl(sendiri)).scene;
   // Bilangan hook tetap sama: tanpa pilihan, model sendiri dibaca semula daripada cache.
-  const kepala = useGLTF(fail ? assetUrl(failKepala(fail)) : sendiri).scene;
-  const kaca = useGLTF(rupa?.gaya?.kaca ? assetUrl(failKepala("kaca.glb")) : sendiri).scene;
-  const [topengBadan, janggut] = useTexture([
-    assetUrl(failKepala(`badan-${jantina}.webp`)),
-    assetUrl(failKepala("janggut.webp")),
-  ]);
+  const kepala = useGLTF(assetUrl(fail ? failKepala(fail) : sendiri)).scene;
+  const kaca = useGLTF(assetUrl(rupa?.gaya?.kaca ? failKepala("kaca.glb") : sendiri)).scene;
+  const topeng = [failKepala(`badan-${jantina}.webp`), failKepala("janggut.webp")];
+  const [topengBadan, janggut] = useTexture(topeng.map(assetUrl));
   return useMemo(() => {
     const gaya = rupa?.gaya;
     if (!rupa || !gaya) return badan;
@@ -58,6 +57,12 @@ function useSumber({ nama, jantina, rupa }: ReturnType<typeof pilihModel>): THRE
     }
     return rakitKurier({ ...rupa, gaya }, { badan, kepala, kaca: gaya.kaca ? kaca : null, topengBadan, janggut });
   }, [rupa, badan, kepala, kaca, topengBadan, janggut]);
+}
+
+/** Pada skrin pilih watak kurier memandang pemain. */
+function dipilih() {
+  const { aktif, sudut } = usePentas.getState();
+  return aktif && (sudut === "watak" || sudut === "muka");
 }
 
 /** Pengganti `CharacterGLB` dalam rupa baharu, dengan prop dan urutan bingkai yang sama. */
@@ -77,7 +82,7 @@ export default function WatakKurier(p: Prop) {
     () => new Watak(sumber, gerak, { warna, lutsinar, tanpaBayang: noShadow, dalaman: !noShadow }),
     [sumber, gerak, warna, lutsinar, noShadow],
   );
-  useSediaShader(w.akar);
+  useSediaShader(w.akar, { terus: true });
   const klip = useRef<Clip>("idle");
   const selesai = useRef(Number.NEGATIVE_INFINITY);
   useEffect(() => {
@@ -86,7 +91,7 @@ export default function WatakKurier(p: Prop) {
     if (import.meta.env.DEV) Object.assign(window, { [`__watak_${p.pickClip?.name ?? p.model}`]: w });
     return () => w.buang();
   }, [w, p.pickClip, p.model]);
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
     p.beforeAnimate?.();
     const { clip } = p.pickClip?.() ?? { clip: p.clip ?? "idle" };
     if (clip === "pickup" && klip.current !== "pickup") w.angkatBarang();
@@ -122,7 +127,7 @@ export default function WatakKurier(p: Prop) {
       jatuh: p.pickClip && !pandu && !getOpacity && playerMutable.jatuh ? klipJatuh(playerMutable.jatuh.t) : null,
       bercakap: memanggil || (clip === "take" && sejak % 6.4 > 3.6) || melambai,
       senyum: clip === "take" || melambai ? 0.6 : 0.12,
-      pandang: berhadapan ? serah.mata : null,
+      pandang: berhadapan ? serah.mata : p.pickClip && !getOpacity && dipilih() ? camera.position : null,
       tanah: permukaan,
       pentas: !p.pickClip && !!noShadow,
     });

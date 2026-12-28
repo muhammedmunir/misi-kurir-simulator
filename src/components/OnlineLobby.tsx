@@ -1,4 +1,4 @@
-import { courierLookOf, isLookCode, lookCode } from "@/data/courier-look";
+import { isLookCode } from "@/data/courier-look";
 import { KUNCI_WATAK, KUNCI_WATAK_TETAP, ingatWatak } from "@/data/watak-online";
 import { createRoom, joinPublic, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
@@ -17,10 +17,12 @@ import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
 import { RUPA_BAHARU } from "./3d/rupa";
 import { AkaunGoogle } from "./AkaunGoogle";
-import { CourierLookPicker, lookLabel } from "./CourierLookPicker";
+import { CourierLookPicker, LOOK_MULA, lookLabel } from "./CourierLookPicker";
 import { Ikon } from "./Ikon";
 import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan";
 import { Pautan } from "./Pautan";
+import { PratontonKurier } from "./PratontonKurier";
+import { useSeretKurier } from "./seret-kurier";
 import "./online-lobby.css";
 
 /** Ditulis sebaik pemain masuk bilik pertama; selepas itu watak tidak boleh ditukar pada peranti ini. */
@@ -99,7 +101,7 @@ export function OnlineLobby() {
     if (!inside || !supportsLook) return;
     setLocked(true);
     try {
-      localStorage.setItem(KUNCI_WATAK, lookCode(courierLookOf(look)));
+      localStorage.setItem(KUNCI_WATAK, look ?? LOOK_MULA);
       localStorage.setItem(KUNCI_WATAK_TETAP, "1");
     } catch {
       // Tanpa storan, pilihan kekal untuk sesi ini sahaja.
@@ -116,11 +118,15 @@ export function OnlineLobby() {
     if (!inside && !locked && isLookCode(watakSolo)) setLook((kini) => kini ?? watakSolo);
   }, [inside, locked, watakSolo]);
   // Rupa baharu: kurier di dunia belakang memakai pilihan ini terus.
-  const kodWatak = lookCode(courierLookOf(look));
+  const kodWatak = look ?? LOOK_MULA;
   useEffect(() => {
     if (RUPA_BAHARU && supportsLook) usePentas.setState({ look: kodWatak });
   }, [kodWatak, supportsLook]);
   useEffect(() => () => usePentas.setState({ look: undefined }), []);
+  const memilih = !inside && !locked && supportsLook;
+  const [dekat, setDekat] = useState(false);
+  useEffect(() => usePentas.setState({ sudut: !memilih ? "sisi" : dekat ? "muka" : "watak" }), [memilih, dekat]);
+  useSeretKurier(memilih);
 
   async function submit(cara: "cipta" | "sertai" | "awam") {
     const join = cara === "sertai";
@@ -144,8 +150,8 @@ export function OnlineLobby() {
     await selaraskan(true);
     setMenyelaras(false);
     if (!dipasang.current) return;
-    if (join && normalized) joinRoom(normalized, cleaned, supportsLook ? look : undefined);
-    else void (cara === "awam" ? joinPublic : createRoom)(cleaned, supportsLook ? look : undefined);
+    if (join && normalized) joinRoom(normalized, cleaned, supportsLook ? kodWatak : undefined);
+    else void (cara === "awam" ? joinPublic : createRoom)(cleaned, supportsLook ? kodWatak : undefined);
   }
 
   /** Watak daripada rekod yang baru dibuka pada peranti ini. */
@@ -257,7 +263,8 @@ export function OnlineLobby() {
                   disabled={reconnecting}
                   onClick={() => {
                     const self = players.find((player) => player.id === you);
-                    if (enterOnlineWorld(vehicleId, self?.name, supportsLook ? look : undefined)) navigate(Scene.GAME);
+                    if (enterOnlineWorld(vehicleId, self?.name, supportsLook ? kodWatak : undefined))
+                      navigate(Scene.GAME);
                   }}
                 >
                   Masuk bandar
@@ -274,6 +281,7 @@ export function OnlineLobby() {
                   submit("sertai");
                 }}
               >
+                {memilih && <PratontonKurier look={kodWatak} dekat={dekat} />}
                 {jemputan && (
                   <p className="online-lobby__jemputan">
                     Anda dijemput ke bilik <strong>{jemputan}</strong>. Isi nama samaran, kemudian tekan Sertai.
@@ -296,12 +304,15 @@ export function OnlineLobby() {
                     }}
                   />
                   {supportsLook && locked && (
-                    <p className="online-lobby__look look-kekal">Watak anda: {lookLabel(look)}. Pilihan ini kekal.</p>
+                    <p className="online-lobby__look look-kekal">
+                      Watak anda: {lookLabel(kodWatak)}. Pilihan ini kekal.
+                    </p>
                   )}
                   {supportsLook && !locked && (
                     <fieldset className="online-lobby__look" disabled={connecting}>
                       <CourierLookPicker
                         value={look}
+                        onDekat={setDekat}
                         onChange={(code) => {
                           setLook(code);
                           try {

@@ -155,15 +155,22 @@ export function contohWatak(): THREE.Object3D {
   const peta = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
   const warna = peta.clone();
   warna.colorSpace = THREE.SRGBColorSpace;
-  for (const [jenis, senarai] of Object.entries(VARIAN_WATAK)) {
+  const semua = [
+    ...Object.entries(VARIAN_WATAK).map(([jenis, senarai]) => ({ jenis, senarai, rupa: false })),
+    ...(["badan", "kepala", "rambut"] as const).map((jenis) => ({ jenis, senarai: VARIAN_RUPA[jenis], rupa: true })),
+  ];
+  for (const { jenis, senarai, rupa } of semua) {
     const rambut = jenis === "rambut";
-    const bahan = new THREE.MeshStandardMaterial({
+    const asas = new THREE.MeshStandardMaterial({
       map: warna,
       ...(rambut
         ? { alphaTest: 0.4, side: THREE.DoubleSide }
         : { normalMap: peta, roughnessMap: peta, metalnessMap: peta }),
     });
-    tajamkan(bahan, true);
+    tajamkan(asas, true);
+    const bahan = rupa
+      ? bahanRupa(asas, { jenis: jenis as ResipiRupa["jenis"], uniform: {} }, false, new THREE.Color(0, 0, 0))
+      : asas;
     for (const mimik of senarai) {
       const g = new THREE.BufferGeometry();
       const tambah = (n: string, saiz: number) =>
