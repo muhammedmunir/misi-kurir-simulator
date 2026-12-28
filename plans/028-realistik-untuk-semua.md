@@ -35,7 +35,7 @@ Setiap langkah: gambar sebelum dan selepas dari sudut kamera yang sama, komputer
   4. [siap] Berhenti dari larian: lutut menyerap berat dan badan tegak semula. Berdiri diam: berat berpindah kaki dan dada bernafas, tapak kaki dikunci.
   5. [siap] Kenderaan menunduk lebih jelas ketika brek dan mendongak ketika memecut; roda depan lori mendapat lengkung roda di dalam ambang pintu.
   6. Naik dan turun van dan lori, dan membawa parsel: disemak, tiada kecacatan.
-  7. Belum dirakam: angkat dan letak parsel pada kenderaan, serahan, pusing di tempat, kurier wanita, pejalan kaki.
+  7. Memuat parsel ke peti, serahan, pusing di tempat, kurier wanita dan topi di atas tudung: disemak, tiada kecacatan. Pejalan kaki hanya dilihat sebagai latar.
 
 ## Rujukan pemilik
 
