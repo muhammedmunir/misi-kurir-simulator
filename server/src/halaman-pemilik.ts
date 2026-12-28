@@ -52,6 +52,7 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--garis);text-align:right;wh
 th{font-size:.875rem;color:var(--pudar)}td.kiri,th.kiri{text-align:left}td.nama{font-weight:600;white-space:normal;overflow-wrap:anywhere}
 tr:last-child td{border-bottom:0}.data{max-height:320px;overflow:auto}.data th{position:sticky;top:0;background:var(--kertas)}
 .fakta{display:grid;gap:0}.fakta div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--garis)}.fakta div:last-child{border:0}.fakta dd{font-weight:700;text-align:right}
+.had .palang{margin-bottom:6px}.had.penuh{outline:3px solid #a3161c}.had.penuh .palang i{background:#a3161c}.had.penuh .nota{color:#a3161c;font-weight:600}
 .alat{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}.alat label{display:grid;gap:4px;font-size:.875rem;font-weight:600}.alat .cari{flex:1 1 14rem}.alat input{width:100%}.alat>button{margin-left:auto}
 .purata{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}.purata>p strong{display:block;font:800 4rem/.95 var(--tajuk)}
 .bintang{display:grid;gap:2px}.bintang button{display:grid;grid-template-columns:4.5rem 1fr 2.5rem;gap:10px;align-items:center;width:100%;min-height:44px;padding:0 8px;border-color:transparent;background:transparent;text-align:left}
@@ -77,6 +78,7 @@ const ISI = `
 <section id="ringkasan" aria-label="Ringkasan" hidden>
 <div class="angka"><div class="kini"><h2>Sedang bermain</h2><p><strong id="kini">0</strong><span id="kiniapa"></span></p><p id="kinibilik"></p></div>
 <dl class="empat"><div><dt>Hari ini</dt><dd><strong id="hari">0</strong><span class="nota" id="hariapa"></span></dd></div><div><dt>Minggu ini</dt><dd><strong id="minggu">0</strong><span class="nota" id="mingguapa"></span></dd></div><div><dt>Bulan ini</dt><dd><strong id="bulan">0</strong><span class="nota">pemain berbeza</span></dd></div><div><dt>Jumlah pemain</dt><dd><strong id="jumlah">0</strong><span class="nota" id="jumlahapa"></span></dd></div></dl></div>
+<div class="slip had"><header><h2>Had pelan percuma</h2><p class="nota" id="hadapa"></p></header><div class="palang" id="hadpalang"><i></i></div><dl class="fakta" id="fakthad"></dl></div>
 <div class="slip"><header><h2>Pemain setiap hari</h2><p class="petunjuk"><span>Pernah bermain</span><span class="b">Kali pertama</span></p></header><div class="carta" id="cartahari"></div><p class="kosong" id="tiadahari"></p><details id="jadualhari"><summary>Lihat sebagai jadual</summary><div class="data gulung"><table><thead><tr><th class="kiri">Tarikh</th><th>Pemain</th><th>Kali pertama</th><th>Minit bermain</th></tr></thead><tbody id="barishari"></tbody></table></div></details></div>
 <div class="dua"><div class="slip"><header><h2>Waktu paling ramai</h2><p class="nota">Purata pemain serentak, 30 hari terakhir</p></header><div class="carta rendah" id="cartajam"></div><p class="kosong" id="tiadajam"></p></div>
 <div class="slip"><header><h2>Cara mereka bermain</h2></header><dl class="fakta" id="fakta"></dl></div></div>
