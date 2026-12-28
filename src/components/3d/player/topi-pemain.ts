@@ -12,7 +12,9 @@ export const gayaTopiPemain = (): string => useGameStateStore.getState().player?
 const titik = new Vector3();
 /** Selepas pose kurier yang berjalan kaki. Topi keledar kekal di kepala dari jatuh hingga kembali ke kenderaan. */
 export function poseCubaTopi(akar: Object3D): void {
-  const terjatuh = !!playerMutable.jatuh || playerMutable.rebah !== 0;
+  const { transition } = playerMutable;
+  const mengangkat = transition?.kind === "mounting" && !!transition.angkat;
+  const terjatuh = !!playerMutable.jatuh || playerMutable.rebah !== 0 || mengangkat;
   const pakai = terjatuh ? jenisTopi(useGameStateStore.getState().activeVehicleId) : undefined;
   const { gaya, jenis } = pakai ? { gaya: gayaTopiPemain(), jenis: pakai } : cubaTopi;
   const orang = akar.userData.watak as { topi: false | JenisTopi; gayaTopi: string } | undefined;

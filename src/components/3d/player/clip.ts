@@ -11,6 +11,7 @@ import { courierClip } from "../courier-anim";
 import { RUPA_BAHARU } from "../rupa";
 import { jenisDiTangan, laluanMuatan, muatan, parselDiTangan } from "./muatan";
 import { playerMutable } from "./state";
+import { kemajuanAngkat } from "./transition";
 
 const MINI_PICKUP_MS = 480;
 
@@ -24,6 +25,8 @@ export function pickCourierClip() {
   const carrying = parselDiTangan() > 0 && (!muatan.aktif || laluanMuatan().pegang);
   if (set === "realistik" && carrying && miniPickupPhase() < 1)
     return { clip: "pickup" as const, timeScale: 850 / MINI_PICKUP_MS };
+  const angkat = kemajuanAngkat();
+  if (set === "realistik" && !RUPA_BAHARU && angkat > 0 && angkat < 1) return { clip: "pickup" as const, timeScale: 1 };
   if (set === "mini" && carrying && miniPickupPhase() < 1) return { clip: "pickup" as const, timeScale: 0.7 };
   // Klip serahan rupa ringan menghulur dua tangan; beg makanan dihulur dengan satu tangan sahaja.
   const satuTangan = !RUPA_BAHARU && jenisDiTangan() === "beg";

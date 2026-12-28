@@ -31,6 +31,8 @@ import { flushVehicleDistance } from "./vehicle";
 const APPROACH_SPEED = 1.46;
 const JOG_SPEED = { motor: 2.5, car: 3.4 };
 const JOG_FROM = 1.8;
+/** Kenderaan yang terbaring diangkat dahulu dari sisinya sebelum dinaiki (s). */
+const ANGKAT_S = 1.05;
 const DOCK_BOXES = INDUSTRIAL_ZONES.flatMap(({ id, parking }) => (parking ? [{ zoneId: id, box: parking }] : []));
 
 /** Kenderaan aktif ialah kereta atau van (Pelan 041/042): pintu pemandu kanan, badan lebih lebar. */
@@ -117,7 +119,8 @@ export function toggleMotor(): void {
       start,
       side,
       end: s.pos.clone(),
-      approachTime: metres / approachSpeed,
+      approachTime: metres / approachSpeed + (s.rebah ? ANGKAT_S : 0),
+      angkat: s.rebah ? ANGKAT_S : 0,
       approachSpeed,
       route,
     };
@@ -207,6 +210,14 @@ export function finishMotorTransition(): void {
   }
 }
 
+/** Kemajuan mengangkat kenderaan yang terbaring: 0 semasa kurier masih berjalan, 1 apabila tegak. */
+export function kemajuanAngkat(): number {
+  const t = playerMutable.transition;
+  if (t?.kind !== "mounting" || !t.angkat) return t?.kind === "mounting" ? 1 : 0;
+  const k = (t.elapsed - (t.approachTime - t.angkat)) / (t.angkat * 0.9);
+  return Math.min(1, Math.max(0, k));
+}
+
 /** Hasil satu langkah peralihan; jenis ini tidak dieksport kerana hanya digunakan di sini. */
 type TransitionFrame = {
   /** Kamera sedang menyusul ke sisi motor, belum sampai ke tempat duduk. */
@@ -239,7 +250,12 @@ export function stepTransition(dt: number): TransitionFrame {
       i++;
     }
     const travel = s.transitionPosition.subVectors(route[i], route[i - 1]);
-    const heading = Math.atan2(travel.x, travel.z);
+    let heading = Math.atan2(travel.x, travel.z);
+    // Kurier menghadap kenderaan semasa mengangkatnya.
+    if (active.angkat) {
+      const pusing = motorTransitionProgress(active.elapsed - approachTime + active.angkat + 0.2, 0.24);
+      heading += angleDelta(Math.atan2(s.motor.x - active.side.x, s.motor.z - active.side.z), heading) * pusing;
+    }
     s.transitionHeading =
       heading +
       angleDelta(s.motor.heading, heading) * motorTransitionProgress(active.elapsed - approachTime + 0.24, 0.24);
@@ -262,6 +278,6 @@ export function stepTransition(dt: number): TransitionFrame {
     s.seatBlend = mounting ? progress : 1 - progress;
   }
   s.lastThrottle = 0;
-  s.footSpeed = approaching ? approachSpeed : 0;
+  s.footSpeed = approaching && !(mounting && active.angkat && kemajuanAngkat() > 0) ? approachSpeed : 0;
   return { approaching, progress };
 }

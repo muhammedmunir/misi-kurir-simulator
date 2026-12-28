@@ -10,7 +10,7 @@ import type { Stamina } from "../stamina";
  */
 import { MOTOR_START, MOTOR_Y } from "./constants";
 
-type MotorTransition = { duration?: number } & (
+export type MotorTransition = { duration?: number } & (
   | {
       kind: "mounting";
       elapsed: number;
@@ -19,6 +19,8 @@ type MotorTransition = { duration?: number } & (
       end: Vector3;
       approachTime: number;
       approachSpeed?: number;
+      /** Masa (s) pada hujung pendekatan untuk mengangkat kenderaan yang terbaring; 0 jika sudah tegak. */
+      angkat?: number;
       route?: Vector3[];
     }
   | { kind: "dismounting"; elapsed: number; start: Vector3; end: Vector3 }
