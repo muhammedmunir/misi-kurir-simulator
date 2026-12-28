@@ -249,7 +249,7 @@ const jauhSiap = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
 export function badanJauh(asal: THREE.BufferGeometry): THREE.BufferGeometry {
   const ada = jauhSiap.get(asal);
   if (ada) return ada;
-  const g = ringkas(asal, 0.04);
+  const g = ringkas(asal, 0.04, 6);
   jauhSiap.set(asal, g);
   return g;
 }

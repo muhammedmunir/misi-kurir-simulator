@@ -55,26 +55,35 @@ export function warnaKereta(nama: NamaModel, benih: number): THREE.Color {
 }
 
 /** Petak cantuman bagi kereta jauh: lekuk pintu dan jejari roda tidak kelihatan pada jarak itu. */
-const SEL_JAUH = TELEFON ? 0.18 : 0.13;
-/** Telefon melangkau model penuh: yang dekat memakai badan 5,000 segi tiga, dan yang sederhana dicantum halus. */
-const SEL_SEDERHANA = 0.06;
+const SEL_JAUH = 0.13;
+/** Tekstur kereta dibahagi 16 x 16 semasa mencantum, supaya cat, cermin dan lampu tidak bercampur. */
+const PETAK_UV = 16;
+/** Telefon melangkau model penuh: yang dekat memakai badan 5,000 segi tiga, yang sederhana pula roda yang dicantum. */
+const SEL_RODA = 0.05;
 
 /** Badan dan empat roda sebagai satu geometri, untuk kereta yang tidak bergerak. Tahap 2 ialah untuk jarak jauh. */
 export function gabungKereta(nama: NamaModel, adegan: THREE.Object3D, lod: 0 | 1 | 2): THREE.BufferGeometry {
-  if (lod === 2) return ringkas(gabungAsal(nama, adegan, "~1"), SEL_JAUH);
+  if (lod === 2) return ringkas(gabungAsal(nama, adegan, "~1"), SEL_JAUH, PETAK_UV);
   if (!TELEFON) return gabungAsal(nama, adegan, lod ? "~1" : "");
-  const g = gabungAsal(nama, adegan, "~1");
-  return lod ? ringkas(g, SEL_SEDERHANA) : g;
+  return gabungAsal(nama, adegan, "~1", lod === 1);
 }
 
-function gabungAsal(nama: NamaModel, adegan: THREE.Object3D, ekor: "" | "~1"): THREE.BufferGeometry {
+function gabungAsal(
+  nama: NamaModel,
+  adegan: THREE.Object3D,
+  ekor: "" | "~1",
+  rodaRingan = false,
+): THREE.BufferGeometry {
   const g = bahagian(adegan);
   const [depan, belakang] = DATA[nama].roda;
   const semua = [
     g[`badan${ekor}`].clone(),
     ...(["depan-kiri", "depan-kanan", "belakang-kiri", "belakang-kanan"] as const).map((n) => {
       const r = n.startsWith("depan") ? depan : belakang;
-      return g[`roda-${n}${ekor}`].clone().translate(n.endsWith("kiri") ? r.x : -r.x, r.y, r.z);
+      const asal = g[`roda-${n}${ekor}`];
+      return (rodaRingan ? ringkas(asal, SEL_RODA, PETAK_UV) : asal)
+        .clone()
+        .translate(n.endsWith("kiri") ? r.x : -r.x, r.y, r.z);
     }),
   ];
   const satu = mergeGeometries(semua);
