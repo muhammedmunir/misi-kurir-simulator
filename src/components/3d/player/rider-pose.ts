@@ -12,7 +12,7 @@ import { courierClip } from "../courier-anim";
  * bukan stor React. Objekscrik dikongsi dengan `PlayerController` supaya tiada
  * alokasi baharu setiap frame.
  */
-import { type Cabin, drivingTargets } from "../driving";
+import { type Cabin, drivingTargets, steeringAngle } from "../driving";
 import { type JenisTopi, jenisTopi } from "../jenis-topi";
 import { boarding } from "../motor-transition";
 import { rideFit, steerPoint } from "../ride-fit";
@@ -76,6 +76,14 @@ export function reachPalm(target: Vector3, side: number, yaw: number, wheel: boo
   target.y += wheel ? 0.016 : 0.045;
   target.z -= 0.084 * Math.cos(yaw);
 }
+
+/** Paksi roda stereng dalam ruang kenderaan; condongnya sama dengan 0.49 rad dalam `drivingTargets`. */
+const PAKSI_STERENG = new Vector3(0, -Math.sin(0.49), Math.cos(0.49));
+/** Tangan mengikut sebahagian pusingan rim, kemudian rim menggelongsor di dalam genggaman. */
+const IKUT_RIM = 0.7;
+const TIADA_PUTARAN = new Quaternion();
+const putarStereng = new Quaternion();
+const pusatStereng = new Vector3();
 
 /** Hendal model baharu: titik genggam diputar pada paksi kemudi sebenar. */
 function gripFit(left: Vector3, right: Vector3, steer: number): void {
@@ -353,7 +361,14 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
         if (arm) {
           // Local palm centre, rotated by the same wrist pitch and yaw as the mesh.
           const yaw = -motorSteer * RIDER_STEER_ANGLE;
-          if (person) reachPalm(target, side, yaw, !!driver);
+          if (person && driver) {
+            // Tangan mengikut rim: dikira pada stereng lurus, kemudian diputar bersama pada paksi stereng.
+            target.copy(drivingTargets(driver, 0)[side === 1 ? "leftHand" : "rightHand"]);
+            reachPalm(target, side, 0, true);
+            target.sub(pusatStereng.set(driver.x, driver.wheelY, driver.wheelZ));
+            target.applyQuaternion(putarStereng.setFromAxisAngle(PAKSI_STERENG, steeringAngle(motorSteer) * IKUT_RIM));
+            target.add(pusatStereng);
+          } else if (person) reachPalm(target, side, yaw, false);
           else {
             target.x -= 0.055 * Math.sin(yaw);
             target.y += 0.0095;
@@ -373,12 +388,13 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       }
       riderScratch.endEuler.set(
         realistic ? (arm ? -1.4 : 0) : arm ? Math.PI / 2 : Math.PI / 2 - 0.18,
-        arm ? -motorSteer * RIDER_STEER_ANGLE : 0,
+        arm && !(person && driver) ? -motorSteer * RIDER_STEER_ANGLE : 0,
         0,
       );
       chain[1].getWorldQuaternion(riderScratch.endRotation).invert();
       chain[2].quaternion
         .setFromEuler(riderScratch.endEuler)
+        .premultiply(person && driver && arm ? putarStereng : TIADA_PUTARAN)
         .premultiply(riderScratch.motorRotation)
         .premultiply(riderScratch.endRotation);
       if (person && arm && !driver) chain[2].quaternion.multiply(turnPalm(side));

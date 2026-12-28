@@ -133,9 +133,10 @@ export function calarCat(bahan: THREE.MeshPhysicalMaterial, s: SeragamKenderaan)
  * cermin depan, [bawah di hadapan, bawah di belakang, atas, tepi belakang] tingkap pintu, dan [z, cerun] tiang depan.
  * Topeng tekstur bergerigi apabila tepinya hanya sejengkal dari mata, jadi permukaan dalam memakai bentuk licin ini.
  */
-type Bukaan = { depan: number[]; sisi: number[]; tiang: number[] };
+/** `dalam`: permukaan dalam badan memakai warna kemasan kabin yang dilukis dengan kod, bukan hitam. */
+type Bukaan = { depan: number[]; sisi: number[]; tiang: number[]; dalam?: boolean };
 export const BUKAAN: Record<string, Bukaan> = {
-  hatchback: { depan: [1, 1.36, 0.56, 0.465], sisi: [0.96, 1.0, 1.33, -0.3], tiang: [0.68, -1.5] },
+  hatchback: { depan: [1, 1.36, 0.56, 0.465], sisi: [0.96, 1.0, 1.33, -0.3], tiang: [0.68, -1.5], dalam: true },
   sedan: { depan: [0.96, 1.315, 0.61, 0.5], sisi: [0.96, 0.96, 1.3, -0.14], tiang: [0.8, -1.25] },
   van: { depan: [1.15, 1.65, 0.69, 0.645], sisi: [1.08, 1.2, 1.63, 0.73], tiang: [1.5, -0.97] },
   lori: { depan: [1.42, 2.25, 0.735, 0.67], sisi: [1.52, 1.64, 2.24, 1.8], tiang: [3.0, -0.52] },
@@ -227,6 +228,7 @@ export function bahanKenderaan(
           : "float kacaDalam = texture2D(topeng, vMapUv, 3.0).r; if (!gl_FrontFacing) tp.r = kacaDalam;"
       }
       ${buka ? "if (!gl_FrontFacing && vP.z > bukaSisi.w) tp.r = bukaan(vP) < 0.0 ? 1.0 : 0.0;" : ""}
+      ${buka?.dalam && mod === "badan" ? "if (gl_FrontFacing && vP.z > bukaSisi.w && bukaan(vP) < 0.0) tp.r = 1.0;" : ""}
       kKaca = smoothstep(0.35, 0.65, tp.r); kLampu = smoothstep(0.35, 0.65, tp.b); kCat = clamp((tp.a - 0.25) / 0.75, 0.0, 1.0);
       ${mod === "badan" ? "if (kKaca > 0.5 || (tp.g > 0.5 && vP.x * sisi > 0.0)) discard;" : ""}
       ${mod === "pintu" ? "if (kKaca > 0.5 || tp.g < 0.5 || vP.x * sisi <= 0.0) discard;" : ""}
@@ -242,7 +244,7 @@ export function bahanKenderaan(
       ${licin ? "float gores = goresan(vP) * kCat; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.39), gores * 0.8);" : ""}
       float kotor = smoothstep(0.62, 0.1, vP.y) * (0.18 + 0.75 * smoothstep(0.42, 0.7, fbm(vP.zy * 9.0 + vP.x * 5.0))) * (1.0 - 0.6 * basah);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.145, 0.115), kotor * 0.42);
-      if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.022, 0.021, 0.02);`,
+      if (!gl_FrontFacing) diffuseColor.rgb = ${buka?.dalam ? "vec3(0.16, 0.155, 0.145)" : "vec3(0.022, 0.021, 0.02)"};`,
     kasar: `
       roughnessFactor = mix(roughnessFactor, ${licin ? "0.42" : "0.24"}, kCat * 0.85);
       metalnessFactor = mix(metalnessFactor, 0.0, kCat);

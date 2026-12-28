@@ -45,7 +45,77 @@ export const CERMIN_BASIKAL_BAHARU: CerminRingan = {
  * Cermin tengah di atas papan pemuka: [y, z], di sebelah dalam cermin depan. Pada bumbung ia berada di luar gambar,
  * kerana pemandu duduk hampir di bawahnya.
  */
-const TENGAH: Record<string, [number, number]> = { hatchback: [1.07, 0.74], sedan: [1.08, 0.78], van: [1.42, 1.36] };
+const TENGAH: Record<string, [number, number]> = { hatchback: [1.16, 0.56], sedan: [1.08, 0.78], van: [1.42, 1.36] };
+
+/**
+ * Kereta dengan kabin yang dilukis dengan kod: cermin sisinya juga dilukis semula, kerana cermin model terlalu kasar dari
+ * jarak sehasta. [pusat x, pusat y, z muka, lebar, tinggi, dalam]; sarungnya menutup cermin model.
+ */
+const SARUNG: Record<string, [number, number, number, number, number, number]> = {
+  hatchback: [0.812, 1.004, 0.462, 0.172, 0.158, 0.14],
+};
+/** Cermin dipalingkan ke arah pemandu (rad). */
+const KE_PEMANDU = 0.17;
+/** Bentuk kaca: segi empat bulat yang lebih rendah di hujung luar. `x` positif ialah hujung luar. */
+function bentukCermin(w: number, h: number) {
+  const s = new THREE.Shape();
+  s.moveTo(-w * 0.5, -h * 0.2);
+  s.bezierCurveTo(-w * 0.5, -h * 0.46, -w * 0.4, -h * 0.5, -w * 0.2, -h * 0.5);
+  s.bezierCurveTo(w * 0.24, -h * 0.5, w * 0.5, -h * 0.46, w * 0.5, -h * 0.08);
+  s.bezierCurveTo(w * 0.5, h * 0.36, w * 0.36, h * 0.44, w * 0.1, h * 0.48);
+  s.bezierCurveTo(-w * 0.3, h * 0.53, -w * 0.5, h * 0.5, -w * 0.5, h * 0.2);
+  return s;
+}
+/** Sarung yang menirus ke hadapan dan kaca yang duduk sedikit di dalam bibirnya. */
+export function cerminKemas(nama: string, sisi: number) {
+  const [x, y, z, w, h, d] = SARUNG[nama];
+  const garis = bentukCermin(w, h).getPoints(9);
+  const keratan = [
+    [0.93, 0.006],
+    [0.97, 0],
+    [1, 0.008],
+    [1, d * 0.4],
+    [0.9, d * 0.75],
+    [0.62, d],
+    [0, d * 1.04],
+  ];
+  const n = garis.length;
+  const titik: number[] = [];
+  for (const [skala, dalam] of keratan) for (const p of garis) titik.push(sisi * p.x * skala, p.y * skala, dalam);
+  const indeks: number[] = [];
+  for (let k = 0; k < keratan.length - 1; k++)
+    for (let i = 0; i < n; i++) {
+      const [a, b] = [k * n + i, k * n + ((i + 1) % n)];
+      if (sisi > 0) indeks.push(a, b, a + n, b, b + n, a + n);
+      else indeks.push(a, a + n, b, b, a + n, b + n);
+    }
+  const sarung = new THREE.BufferGeometry();
+  sarung.setAttribute("position", new THREE.Float32BufferAttribute(titik, 3));
+  sarung.setIndex(indeks);
+  sarung.computeVertexNormals();
+  const kaca = new THREE.ShapeGeometry(bentukCermin(w * 0.93, h * 0.93), 9);
+  const muka = kaca.toNonIndexed().rotateY(Math.PI);
+  kaca.dispose();
+  if (sisi > 0) muka.scale(-1, 1, 1);
+  if (sisi > 0) {
+    const p = muka.attributes.position;
+    for (let i = 0; i < p.count; i += 3) {
+      const [a, b] = [new THREE.Vector3().fromBufferAttribute(p, i), new THREE.Vector3().fromBufferAttribute(p, i + 1)];
+      p.setXYZ(i, b.x, b.y, b.z);
+      p.setXYZ(i + 1, a.x, a.y, a.z);
+    }
+  }
+  return {
+    kaca: petakanSisi(
+      muka
+        .translate(0, 0, 0.005)
+        .rotateY(sisi * KE_PEMANDU)
+        .translate(sisi * x, y, z),
+      sisi,
+    ),
+    sarung: sarung.rotateY(sisi * KE_PEMANDU).translate(sisi * x, y, z),
+  };
+}
 
 /** Koordinat gambar mengikut kedudukan mendatar dalam ruang kenderaan; kiri jalan sentiasa di kiri (+x). */
 function petakan(g: THREE.BufferGeometry, dari: number, lebar: number) {
@@ -103,13 +173,15 @@ function kacaBujur(x: number, y: number, z: number, a: number, b: number, sisi: 
 /** Cangkerang cermin tengah dan tangkainya ke cermin depan. */
 const buatTengah = () => [
   bevel([0, 0, 0], [0.23, 0.07, 0.024], trim, 0.006),
-  tube([0, 0, 0.008], [0, -0.012, 0.085], 0.009, trim, 10),
+  tube([0, 0, 0.008], [0, 0.038, 0.06], 0.008, trim, 10),
+  tube([0, 0.034, 0.052], [0, 0.042, 0.07], 0.021, trim, 18),
 ];
 
 export class CerminBaharu {
   readonly kaca: THREE.Mesh;
   /** Bahagian yang tiada pada model: cermin basikal dan cermin tengah kereta. */
   readonly badan: THREE.Mesh | null = null;
+  private readonly sarung: THREE.Mesh | null = null;
   /** Cermin motor sport melekat pada badan, jadi ia tidak berpusing bersama hendal. */
   readonly padaBadan: boolean = false;
   private readonly sasaran = new THREE.WebGLRenderTarget(LEBAR, TINGGI, { type: THREE.HalfFloatType });
@@ -125,6 +197,7 @@ export class CerminBaharu {
   ) {
     const kaca: THREE.BufferGeometry[] = [];
     const cangkerang: THREE.BufferGeometry[] = [];
+    const sarung: THREE.BufferGeometry[] = [];
     for (const sisi of [1, -1]) {
       const bujur = BUJUR[nama];
       if (bujur) kaca.push(kacaBujur(...bujur, sisi));
@@ -143,6 +216,13 @@ export class CerminBaharu {
           ),
         );
         cangkerang.push(...buatCermin(CERMIN_BASIKAL_BAHARU, sisi));
+      }
+      if (SARUNG[nama]) {
+        const c = cerminKemas(nama, sisi);
+        kaca.push(c.kaca);
+        sarung.push(c.sarung);
+        this.padaBadan = true;
+        continue;
       }
       for (const n of ["stereng", "badan"]) {
         const g = bahagian[n] && kacaModel(bahagian[n], nama, sisi);
@@ -174,6 +254,16 @@ export class CerminBaharu {
     this.kaca.userData.noShadow = true;
     this.kaca.visible = false;
     for (const g of kaca) g.dispose();
+    if (sarung.length) {
+      // Anak kepada kaca: hanya wujud dalam pandangan pemandu, jadi rupa kereta dari luar tidak berubah.
+      this.sarung = new THREE.Mesh(
+        mergeGeometries(sarung),
+        new THREE.MeshStandardMaterial({ color: "#1b1d1f", roughness: 0.38, side: THREE.DoubleSide }),
+      );
+      this.sarung.userData.noShadow = true;
+      this.kaca.add(this.sarung);
+      for (const g of sarung) g.dispose();
+    }
     if (cangkerang.length) {
       this.badan = new THREE.Mesh(
         mergeGeometries(cangkerang),
@@ -211,8 +301,10 @@ export class CerminBaharu {
     this.sasaran.dispose();
     this.bahan.dispose();
     this.kaca.geometry.dispose();
-    this.badan?.geometry.dispose();
-    (this.badan?.material as THREE.Material | undefined)?.dispose();
+    for (const m of [this.badan, this.sarung]) {
+      m?.geometry.dispose();
+      (m?.material as THREE.Material | undefined)?.dispose();
+    }
   }
 }
 
