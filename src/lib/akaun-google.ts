@@ -1,3 +1,4 @@
+import type { RingkasPermainan } from "@/bersama/awan";
 import { isLookCode } from "@/data/courier-look";
 import { errorText, hashSecret, isPlayerId } from "@/online/protocol";
 import { onlineEndpoint, onlineUrl } from "./online-client";
@@ -14,7 +15,7 @@ type Ringkas = { money: number; xp: number; vehicles: number };
 export type HasilMasuk =
   | { jenis: "dipaut" }
   | { jenis: "masuk"; look?: string }
-  | { jenis: "tanya"; akaun: Ringkas; peranti: Ringkas; token: string }
+  | { jenis: "tanya"; akaun: Ringkas; peranti: Ringkas; permainan?: RingkasPermainan; token: string }
   | { jenis: "ralat"; teks: string };
 
 type ButangGoogle = {
@@ -112,7 +113,13 @@ export async function masukGoogle(token: string, ganti = false): Promise<HasilMa
     const isi = ((await jawapan.json()) ?? {}) as Record<string, unknown>;
     if (jawapan.status === 409)
       return ringkas(isi.akaun) && ringkas(isi.peranti)
-        ? { jenis: "tanya", akaun: isi.akaun, peranti: isi.peranti, token }
+        ? {
+            jenis: "tanya",
+            akaun: isi.akaun,
+            peranti: isi.peranti,
+            ...(isi.permainan ? { permainan: isi.permainan as RingkasPermainan } : {}),
+            token,
+          }
         : { jenis: "ralat", teks: errorText("pelayan") };
     if (isi.hasil === "masuk") {
       if (!isPlayerId(isi.playerId)) return { jenis: "ralat", teks: errorText("pelayan") };

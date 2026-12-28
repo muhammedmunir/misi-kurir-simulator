@@ -9,6 +9,15 @@ import type { RalatKekal } from "@/online/protocol";
 import { ROOM_CODE_ALPHABET } from "@/online/room-code";
 import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
 import { type JejakSolo, type LaporanSolo, gabungSolo } from "./akaun";
+import {
+  type BacaanAwan,
+  type HantarSimpanan,
+  type KepalaAwan,
+  type RingkasPermainan,
+  type SimpananAwan,
+  bolehTindih,
+  kepalaAwan,
+} from "./awan";
 
 export type Profil = { money: number; xp: number; delivered: number; vehicles: string[]; look?: string };
 export type RekodPemain = Profil & {
@@ -20,8 +29,12 @@ export type RekodPemain = Profil & {
   resit?: string[];
   solo?: JejakSolo[];
   kreditPapan?: number;
+  /** Simpanan penuh permainan solo; hanya bagi akaun yang dipautkan dengan Google. */
+  awan?: SimpananAwan;
 };
-export type HasilSelaras = { profil: Profil; papan: { serahan: number; wang: number } | null };
+export type HasilSelaras = { profil: Profil; papan: { serahan: number; wang: number } | null; rev?: number };
+/** Akaun memegang permainan yang belum dilihat oleh peranti ini; tiada apa-apa yang diubah. */
+export type KonflikAwan = { konflik: KepalaAwan };
 export type RalatBeli = Exclude<RalatKekal, "tetamu">;
 export type HasilBeli = { ok: true; profil: Profil } | { ok: false; e: RalatBeli };
 /** `resit` unik bagi setiap serahan, supaya kredit yang diulang selepas ralat rangkaian tidak dibayar dua kali. */
@@ -100,12 +113,49 @@ export class PemainKekal {
   }
 
   /** Serapkan kemajuan solo. `null` = kunci peranti tidak sepadan. */
-  selaras(hash: string, solo: LaporanSolo, now: number): HasilSelaras | "dipadam" | null {
+  selaras(
+    hash: string,
+    solo: LaporanSolo,
+    now: number,
+    diterima?: HantarSimpanan,
+  ): HasilSelaras | KonflikAwan | "dipadam" | null {
     if (this.dipadam) return "dipadam";
     if (!this.buka(hash)) return null;
+    const lama = this.rekod?.awan;
+    // Dasar Privasi: simpanan penuh hanya disimpan bagi akaun yang dipautkan oleh pemain.
+    const hantar = this.rekod?.google ? diterima : undefined;
+    if (hantar && lama && !bolehTindih(lama, hantar.asas, hash, solo.salasilah)) return { konflik: kepalaAwan(lama) };
     const { akaun, papan } = gabungSolo(this.rekod as RekodPemain, solo, now);
-    this.tulis({ ...(this.rekod as RekodPemain), ...akaun });
-    return { profil: this.profil() as Profil, papan };
+    const awan: SimpananAwan | undefined = hantar && {
+      rev: (lama?.rev ?? 0) + 1,
+      hash,
+      salasilah: solo.salasilah,
+      data: hantar.data,
+      ringkas: { ...hantar.ringkas, pada: now },
+    };
+    this.tulis({ ...(this.rekod as RekodPemain), ...akaun, ...(awan ? { awan } : {}) });
+    return { profil: this.profil() as Profil, papan, ...(awan ? { rev: awan.rev } : {}) };
+  }
+
+  /** Simpanan penuh akaun ini. Isinya tidak diulang apabila peranti sudah memegang `rev` itu. */
+  bacaAwan(hash: string, rev: number): BacaanAwan | "dipadam" | null {
+    if (this.dipadam) return "dipadam";
+    if (this.rekod && !this.kenal(hash)) return null;
+    const awan = this.rekod?.awan;
+    if (!awan) return { rev: 0 };
+    return {
+      ...kepalaAwan(awan),
+      ...(awan.rev === rev ? {} : { simpanan: awan.data }),
+      ...(awan.hash === hash ? { sendiri: true } : {}),
+    };
+  }
+
+  ringkasAwan(): RingkasPermainan | undefined {
+    return this.rekod?.awan?.ringkas;
+  }
+
+  terpautGoogle(): boolean {
+    return !!this.rekod?.google;
   }
 
   kredit({ resit, money, xp }: Serahan): void {
@@ -181,9 +231,16 @@ export type PadamPemain = (id: string, hash: string) => Promise<boolean>;
 /** Storan semua pemain, seperti yang dilihat oleh bilik dan laluan pemulihan. */
 export interface StorPemain {
   buka(id: string, hash: string, look?: string): Promise<Profil | null>;
-  selaras(id: string, hash: string, solo: LaporanSolo): Promise<HasilSelaras | "dipadam" | null>;
+  selaras(
+    id: string,
+    hash: string,
+    solo: LaporanSolo,
+    hantar?: HantarSimpanan,
+  ): Promise<HasilSelaras | KonflikAwan | "dipadam" | null>;
   kredit(id: string, serahan: Serahan): Promise<void>;
   beli(id: string, kenderaan: string): Promise<HasilBeli>;
   tetapkanKod(id: string, kodHash: string): Promise<void>;
-  pulih(kodHash: string, hash: string): Promise<{ playerId: string; look?: string } | null>;
+  pulih(kodHash: string, hash: string): Promise<{ playerId: string; look?: string; google?: true } | null>;
 }
+
+export type BacaAwan = (id: string, hash: string, rev: number) => Promise<BacaanAwan | "dipadam" | null>;

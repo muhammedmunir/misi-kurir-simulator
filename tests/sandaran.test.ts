@@ -137,7 +137,7 @@ it("sandaran berkunci memulihkan pemain, papan, maklum balas dan kiraan ke Worke
   lama.penyokong.tambah("SK-7F3K-2Q9M");
   await lama.penggera();
   await lama.cron();
-  expect(lama.sandaran.status()).toEqual({ berjaya: MULA, ralat: null });
+  expect(lama.sandaran.ringkas()).toEqual({ berjaya: MULA, ralat: null, bahagian: 1, had: 50, google: 1 });
   expect(JSON.stringify(diterima)).not.toMatch(/Aina|Jalan|hash-|0000-4000|7F3K/);
 
   const { isi } = await bukaSandaran(peribadi, "cap", diterima);

@@ -18,7 +18,7 @@ Had: tiada kos bulanan. Perbelanjaan kecil sekali-sekala (contohnya domain) perl
 | 0.25.0 | Skrin Sokong dan kod penyokong, corak topi Hati, susun atur Tetapan dan dialog, paparan 3D pulih selepas telefon mematikan grafik | Terbit 2026-12-26 (`0a398dd`, Worker `c1cd9338` dahulu) |
 | 0.26.0 | Satu dunia, radio, meter, cermin sisi dan pemegang telefon ([Pelan 024](024-satu-dunia-dan-radio.md)) | Terbit 2026-12-26 (`db2f401`, Worker `261fc5cb` dahulu) |
 | 0.26.1 | Rupa realistik: kedua-dua cermin dalam gambar, tangan kekal pada hendal, cermin Sport 250. Simpanan tidak hilang semasa muat semula | Terbit 2026-12-26 (`505aa0d`, tiada perubahan Worker) |
-| 0.27.0 | Acara hujung minggu (Jualan Mega, Gotong-royong, Pasar Malam) dan musim Tahun Baru Cina, Kaamatan dan Gawai, Deepavali ([Pelan 025](025-acara-hujung-minggu.md)) | Kod siap di `cabaran-028`; ujian penuh berjalan |
+| 0.27.0 | Acara hujung minggu (Jualan Mega, Gotong-royong, Pasar Malam) dan musim Tahun Baru Cina, Kaamatan dan Gawai, Deepavali ([Pelan 025](025-acara-hujung-minggu.md)) | **Terbit 2026-12-26** (`0b7170e`, Worker `10de08e7`) |
 
 ## 2. Pelan lama yang belum siap (`HALA-TUJU.md`)
 

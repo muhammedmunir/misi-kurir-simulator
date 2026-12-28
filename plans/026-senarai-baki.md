@@ -6,21 +6,24 @@ Arahan pemilik, 26 Disember 2026: semua yang belum dibuat, termasuk pepijat keci
 
 Dipersetujui pemilik. Sekarang log masuk Google hanya ada di "Main bersama kawan" dan membawa wang, XP dan kenderaan sahaja (`src/lib/selaras.ts`, `src/bersama/akaun.ts`, `src/bersama/pemain-kekal.ts`).
 
-- [ ] Pelayan menyimpan simpanan penuh (`SaveV1`): hari, misi, topi, cerita, kurier upahan, cawangan, acara, hujung minggu. Had saiz, pengesahan bentuk, dan padam bersama "Padam kemajuan online".
-- [ ] Peranti baharu yang log masuk membuka permainan itu terus dari menu.
-- [ ] Dua peranti dengan kemajuan berbeza: tunjukkan kedua-duanya (nama, hari, tahap, wang, tarikh) dan pemain memilih. Tiada yang ditimpa tanpa ditanya.
-- [ ] Wang dan XP tidak dikira dua kali apabila simpanan penuh dan penyelarasan lama berjalan bersama.
-- [ ] Menu utama: "Main" kekal butang utama untuk tetamu; "Log masuk Google" di bawahnya; "Simpan dengan Google" bagi yang sudah ada kemajuan. Tiada skrin pilihan sebelum menu.
-- [ ] Tetapan grafik dan bunyi kekal mengikut peranti.
-- [ ] Sandaran `Sandaran` dan `scripts/pulih-sandaran.ts` merangkumi data baharu; semak had pelan percuma Cloudflare.
-- [ ] Kemas kini `public/privasi.html` dan `public/terma.html`.
-- [ ] Ujian dua peranti, luar talian, akaun dipadam dan versi permainan yang berbeza. Worker diterbitkan sebelum laman.
+- [x] Pelayan menyimpan simpanan penuh (`SaveV1`): hari, misi, topi, cerita, kurier upahan, cawangan, acara, hujung minggu. Had saiz, pengesahan bentuk, dan padam bersama "Padam kemajuan online".
+- [x] Peranti baharu yang log masuk membuka permainan itu terus dari menu.
+- [x] Dua peranti dengan kemajuan berbeza: tunjukkan kedua-duanya (nama, hari, tahap, wang, tarikh) dan pemain memilih. Tiada yang ditimpa tanpa ditanya.
+- [x] Wang dan XP tidak dikira dua kali apabila simpanan penuh dan penyelarasan lama berjalan bersama.
+- [x] Menu utama: "Main" kekal butang utama untuk tetamu; "Log masuk Google" di bawahnya; "Simpan dengan Google" bagi yang sudah ada kemajuan. Tiada skrin pilihan sebelum menu.
+- [x] Tetapan grafik dan bunyi kekal mengikut peranti.
+- [x] Sandaran `Sandaran` dan `scripts/pulih-sandaran.ts` merangkumi data baharu; semak had pelan percuma Cloudflare.
+- [x] Kemas kini `public/privasi.html` dan `public/terma.html`.
+- [x] Ujian dua peranti, luar talian, akaun dipadam dan versi permainan yang berbeza. Worker diterbitkan sebelum laman.
+
+Had untuk dipantau: sandaran harian menghantar bahagian 44 KB, dan pelan percuma Cloudflare membenarkan 50 permintaan luar bagi setiap panggilan, jadi lebih kurang 2.2 MB selepas dimampatkan. Simpanan baharu ialah 1.4 KB termampat; simpanan lama lebih besar. Pecahkan sandaran kepada beberapa jam sebelum bilangan akaun Google menghampiri 1,000. `/pemilik` menunjukkan bilangan akaun Google dan "Ruang sandaran dipakai" (amaran pada 35 daripada 50), serta ralat jika sandaran gagal.
 
 ## 2. Pepijat dan ujian goyah yang diketahui
 
 - [x] Acara Tahun Baru Cina: `Cannot read properties of null (reading 'boundingSphere')` selepas limau diambil. Punca: buah limau tanpa indeks tidak boleh digabungkan dengan kotaknya, jadi barang di tangan tiada bentuk. Dibaiki sebelum 0.27.0; `src/components/3d/barang-acara.test.ts` menyemak barang semua musim.
-- [ ] `tests/e2e/hud-320.spec.ts` 640×360: ketikan NAIK BASIKAL tamat masa sekali. Permainan atau beban komputer, belum disahkan.
-- [ ] `tests/contract/e2e/bandar-online-bajet.spec.ts`: kanvas tidak muncul dalam 5 saat pada ujian pertama pelayan baharu, sekali.
+- [ ] `tests/e2e/hud-320.spec.ts` 640×360: ketikan NAIK BASIKAL tamat masa sekali semasa dua set ujian berjalan serentak; lulus 6 daripada 6 selepas itu. Pantau.
+- [ ] `tests/contract/e2e/bandar-online-bajet.spec.ts`: kanvas tidak muncul dalam 5 saat pada ujian pertama pelayan baharu, sekali; lulus 4 daripada 4 selepas itu.
+- [ ] Skrin memuat tersangkut pada 92% selama lebih 60 saat, sekali, dalam `tests/e2e/musim.spec.ts` (Krismas, paparan telefon) semasa komputer sibuk; lulus 6 daripada 6 selepas itu. Semak jika pemain melaporkan skrin memuat yang tidak selesai: satu muat turun yang tergantung tidak dicuba semula.
 
 ## 3. Kecacatan kecil pada rupa
 
@@ -52,7 +55,7 @@ Dipersetujui pemilik. Sekarang log masuk Google hanya ada di "Main bersama kawan
 
 - [ ] Kekalkan atau buang "Main bersama kawan". Cadangan: kekalkan dahulu dan lihat penggunaannya.
 - [ ] Acara online selepas Gotong-royong. Cadangan: tunggu reaksi pemain.
-- [ ] Fail kunci sandaran ke Google Drive: pemilik menyeretnya sendiri. Jangan buka atau kongsi isinya.
+- [x] Fail kunci sandaran diletakkan dalam Google Drive oleh pemilik pada 26 Disember 2026. Jangan buka atau kongsi isinya.
 
 ## 6. Kemudian
 

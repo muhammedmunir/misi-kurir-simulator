@@ -1,6 +1,7 @@
 import { listenForSound } from "@/audio/sound";
 import { TanyaBandar } from "@/bandar/TanyaBandar";
 import { fullMode } from "@/dev/full-mode";
+import { mulaSemak } from "@/lib/awan-urus";
 import { dengarGetaran } from "@/lib/getar";
 import { onlineUrl } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -22,6 +23,7 @@ import { Latar, SkrinMuat } from "./components/Latar";
 import { LoadSavePanel } from "./components/LoadSavePanel";
 import { MainMenu } from "./components/MainMenu";
 import { OnlineLobby } from "./components/OnlineLobby";
+import { PanelAkaun } from "./components/PanelAkaun";
 import { PapanPendahulu } from "./components/PapanPendahulu";
 import { PusingTelefon } from "./components/PusingTelefon";
 import { SettingsPanel } from "./components/SettingsPanel";
@@ -72,7 +74,7 @@ function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
     const pasang = () => hidup && setSedia(true);
     // Simpanan rosak dilaporkan apabila pemain menekan Teruskan, bukan di sini.
     if (useGameStateStore.getState().player) pasang();
-    else loadSaved(saveBackends.current).then(pasang, pasang);
+    else loadSaved(saveBackends.current).then(pasang, pasang).then(mulaSemak);
     return () => {
       hidup = false;
     };
@@ -158,6 +160,7 @@ export function App() {
       {currentScene === Scene.KEMAS_KINI && <KemasKini />}
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
       {currentScene === Scene.SOKONG && <PanelSokong />}
+      {currentScene === Scene.AKAUN && <PanelAkaun />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
       <TanyaBandar />

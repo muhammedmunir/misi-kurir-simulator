@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { type StatusSandaran, bacaTetapan, kunciSandaran, panggilSandaran } from "@/bersama/sandaran";
+import { BAHAGIAN_MAKS, type StatusSandaran, bacaTetapan, kunciSandaran, panggilSandaran } from "@/bersama/sandaran";
 import { type Kiraan, storKiraan } from "./kiraan";
 import { type Maklum, storMaklum } from "./maklum";
 import { type PapanPendahulu, storPapan } from "./papan";
@@ -40,6 +40,15 @@ export class Sandaran extends DurableObject<Env> {
     return this.ctx.storage.kv.get<StatusSandaran>(STATUS) ?? { berjaya: null, ralat: null };
   }
 
+  ringkas(): StatusSandaran & { had: number; google: number } {
+    const { google } = this.ctx.storage.sql
+      .exec<{ google: number }>(
+        "SELECT COUNT(*) AS google FROM pemain WHERE json_extract(rekod, '$.google') IS NOT NULL",
+      )
+      .one();
+    return { ...this.status(), had: BAHAGIAN_MAKS, google };
+  }
+
   /** Pemain yang direkodkan sebelum sandaran wujud belum pernah menghantar salinannya sendiri. */
   private async lengkapkan(ids: string[]) {
     const ada = new Set(
@@ -56,7 +65,7 @@ export class Sandaran extends DurableObject<Env> {
 
   async jalankan(): Promise<void> {
     const tetapan = bacaTetapan(this.env.TETAPAN_SANDARAN);
-    const { berjaya } = this.status();
+    const { berjaya, bahagian } = this.status();
     const masa = Date.now();
     if (!tetapan || (berjaya !== null && masa - berjaya < JARAK_MS)) return;
     try {
@@ -71,12 +80,12 @@ export class Sandaran extends DurableObject<Env> {
         .exec<{ id: string; rekod: string }>("SELECT id, rekod FROM pemain ORDER BY id")
         .toArray();
       const isi = { pemain, skor, maklum, hari, penyokong };
-      for (const hantar of await kunciSandaran(tetapan, crypto.randomUUID(), masa, isi))
-        await panggilSandaran(tetapan, { hantar }, fetch);
-      this.ctx.storage.kv.put(STATUS, { berjaya: masa, ralat: null } satisfies StatusSandaran);
+      const semua = await kunciSandaran(tetapan, crypto.randomUUID(), masa, isi);
+      for (const hantar of semua) await panggilSandaran(tetapan, { hantar }, fetch);
+      this.ctx.storage.kv.put(STATUS, { berjaya: masa, ralat: null, bahagian: semua.length } satisfies StatusSandaran);
     } catch (ralat) {
       const mesej = ralat instanceof Error ? ralat.message.slice(0, 120) : "tidak diketahui";
-      this.ctx.storage.kv.put(STATUS, { berjaya, ralat: mesej } satisfies StatusSandaran);
+      this.ctx.storage.kv.put(STATUS, { berjaya, ralat: mesej, bahagian } satisfies StatusSandaran);
     }
   }
 }

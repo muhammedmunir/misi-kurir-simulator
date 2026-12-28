@@ -1,18 +1,24 @@
 /** Paut dan masuk dengan akaun Google. Aliran yang sama dalam Worker dan pelayan tiruan. */
 import { hashSecret, isPlayerId, isSecret } from "@/online/protocol";
+import type { RingkasPermainan } from "./awan";
 import type { PadamPemain, Profil, StorPemain } from "./pemain-kekal";
 
 export type StorGoogle = Pick<StorPemain, "buka"> & {
   pemilik(akaun: string): Promise<string | null>;
   /** Pautkan akaun kepada pemain. `false` apabila pemain itu sudah dipautkan dengan akaun Google lain. */
   paut(akaun: string, id: string): Promise<boolean>;
-  keadaan(id: string, hash: string): Promise<{ status: "ada" | "tiada" | "salah"; profil: Profil | null }>;
+  keadaan(id: string, hash: string): Promise<KeadaanRekod>;
   tambahPeranti(id: string, hash: string): Promise<Profil | null>;
   padam: PadamPemain;
 };
+export type KeadaanRekod = {
+  status: "ada" | "tiada" | "salah";
+  profil: Profil | null;
+  permainan?: RingkasPermainan;
+};
 export type HasilGoogle =
   | { status: 200; isi: { hasil: "dipaut" } | { hasil: "masuk"; playerId: string; look?: string } }
-  | { status: 409; isi: { code: "ganti"; akaun: Ringkas; peranti: Ringkas } }
+  | { status: 409; isi: { code: "ganti"; akaun: Ringkas; peranti: Ringkas; permainan?: RingkasPermainan } }
   | { status: 401 | 403 | 422; isi: { code: "token" | "kunci-salah" | "akaun-lain" } };
 type Ringkas = { money: number; xp: number; vehicles: number };
 
@@ -44,8 +50,17 @@ export async function sambungGoogle(
     const peranti = pemilik === playerId ? null : await stor.keadaan(playerId, hash);
     const kemajuan = peranti?.status === "ada" ? peranti.profil : null;
     if (adaKemajuan(kemajuan) && ganti !== true) {
-      const { profil } = await stor.keadaan(pemilik, hash);
-      if (profil) return { status: 409, isi: { code: "ganti", akaun: ringkas(profil), peranti: ringkas(kemajuan) } };
+      const { profil, permainan } = await stor.keadaan(pemilik, hash);
+      if (profil)
+        return {
+          status: 409,
+          isi: {
+            code: "ganti",
+            akaun: ringkas(profil),
+            peranti: ringkas(kemajuan),
+            ...(permainan ? { permainan } : {}),
+          },
+        };
     }
     const profil = await stor.tambahPeranti(pemilik, hash);
     if (profil) {

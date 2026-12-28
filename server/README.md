@@ -51,6 +51,8 @@ Ujian tempatan: `npm run test:online-kekal` (pelayan tiruan dengan `BILIK_KEKAL=
   npx wrangler secret put KUNCI_PEMILIK --config server/wrangler.jsonc
   ```
 
+- `POST /pemain/selaras` turut menerima `simpanan` (permainan penuh, had 120,000 aksara) dan `asas` (nombor `rev` terakhir yang dilihat oleh peranti). Ia disimpan hanya jika rekod dipautkan dengan Google. Jika `asas` bukan yang terkini, pelayan memberi 409 `konflik` dan tidak mengubah apa-apa, termasuk wang.
+- `POST /pemain/simpanan` membaca permainan itu dengan kunci peranti dan `rev`; isi penuh ditinggalkan jika `rev` sama. Ia dipadam bersama rekod pemain.
 - `POST /pemain/padam` memadam rekod pemain dan membatalkan kod pemulihannya. Ia memerlukan kunci peranti pemain itu. Had: 10 sejam bagi setiap IP. Nombor pemain yang rekodnya dipadam tidak boleh dicipta semula: `POST /pemain/selaras` memberi 403 `dipadam`, dan peranti lain yang berkongsi akaun itu melupakan identitinya.
 - `POST /papan` memberi papan pendahulu merentas bilik (minggu ini dan sepanjang masa) daripada Durable Object `PapanPendahulu`. Hanya serahan yang dibayar oleh pelayan dikira. Papan mingguan bermula semula pada Isnin 00:00 waktu Malaysia. Pemilik boleh membuang nama melalui `/pemilik`.
 - Janji kepada pemain ditulis dalam `public/privasi.html`. Kemas kini halaman itu sebelum menukar data yang disimpan, tempohnya, atau `observability` dalam `wrangler.jsonc`.

@@ -1,4 +1,5 @@
 import { sambungGoogle } from "@/bersama/akaun-google";
+import { SIMPANAN_MAKS } from "@/bersama/awan";
 import { urusCabaran } from "@/bersama/cabaran";
 import { akaunDaripadaToken, kunciGoogle } from "@/bersama/google";
 import { urusGotong } from "@/bersama/gotong";
@@ -8,7 +9,7 @@ import { bacaMintaPapan } from "@/bersama/papan";
 import type { PadamPemain, RekodPemain } from "@/bersama/pemain-kekal";
 import { BADAN_SUMBANGAN, bacaKod, bacaMintaKod, laluanSumbangan, samaLaluan } from "@/bersama/penyokong";
 import type { IsiSandaran } from "@/bersama/sandaran";
-import { padamkan, pulihkan, selaraskanSolo } from "@/bersama/urus-kekal";
+import { bacaSimpananAwan, jawapanAkaun, padamkan, pulihkan, selaraskanSolo } from "@/bersama/urus-kekal";
 import { createLimiter, kunciIp } from "@/online/limiter";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Bilik } from "./bilik";
@@ -16,7 +17,7 @@ import { halamanPemilik } from "./halaman-pemilik";
 import { type Kiraan, storKiraan } from "./kiraan";
 import { type Maklum, storMaklum } from "./maklum";
 import { type PapanPendahulu, storCabaran, storGotong, storPapan } from "./papan";
-import { type Pemain, padamPemain, pulihPemain, storGoogle, storPemain } from "./pemain";
+import { type Pemain, bacaAwanPemain, padamPemain, pulihPemain, storGoogle, storPemain } from "./pemain";
 import { type Penyokong, storPenyokong } from "./penyokong";
 import { type Sandaran, storSandaran } from "./sandaran";
 import { type Senarai, senaraiAwam } from "./senarai";
@@ -48,8 +49,9 @@ type Env = {
   IP_LIMITS?: string;
 };
 const HOUR_MS = 60 * 60 * 1000;
-/** Badan terbesar yang sah ialah log masuk Google (8 KB). */
+/** Log masuk Google (8 KB) ialah badan terbesar, kecuali penyelarasan yang membawa simpanan penuh. */
 const BADAN_MAKS = 16 * 1024;
+const BADAN_SELARAS = 4 * SIMPANAN_MAKS;
 const creations = createLimiter({ limit: 5, windowMs: HOUR_MS });
 const wrongCodes = createLimiter({ limit: 20, windowMs: HOUR_MS });
 const entries = createLimiter({ limit: 60, windowMs: HOUR_MS });
@@ -111,7 +113,7 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
       storKiraan(env).ringkas(),
       storPapan(env).ringkas(),
       senaraiAwam(env).ringkas(),
-      storSandaran(env).status(),
+      storSandaran(env).ringkas(),
       storPenyokong(env).ringkas(),
       laluanSumbangan(env.KUNCI_PEMILIK),
     ]);
@@ -183,8 +185,14 @@ async function laluan(
 ): Promise<Response> {
   const ip = ipDaripada(request);
   const limited = env.DEV_ORIGINS !== "1" || env.IP_LIMITS !== "0";
-  if (Number(request.headers.get("Content-Length") ?? 0) > BADAN_MAKS)
+  if (
+    Number(request.headers.get("Content-Length") ?? 0) > (pathname === "/pemain/selaras" ? BADAN_SELARAS : BADAN_MAKS)
+  )
     return new Response(null, { status: 413, headers });
+  const akaun = (hasil: Parameters<typeof jawapanAkaun>[0]) => {
+    const { status, isi } = jawapanAkaun(hasil);
+    return isi ? Response.json(isi, { status, headers }) : new Response(null, { status, headers });
+  };
   const lookup = (code: string) => env.BILIK.get(env.BILIK.idFromName(code));
   if (request.method === "POST" && pathname === "/bilik") {
     if (limited && !creations.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
@@ -216,9 +224,11 @@ async function laluan(
     const hasil = await selaraskanSolo(storPemain(env.PEMAIN), await request.text(), async (c) =>
       storPapan(env).catat(c),
     );
-    if (hasil === "dipadam") return Response.json({ code: "dipadam" }, { status: 403, headers });
-    if (hasil === "kunci") return Response.json({ code: "kunci-salah" }, { status: 403, headers });
-    return hasil ? Response.json(hasil, { headers }) : new Response(null, { status: 400, headers });
+    return akaun(hasil);
+  }
+  if (request.method === "POST" && pathname === "/pemain/simpanan") {
+    if (limited && !syncs.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });
+    return akaun(await bacaSimpananAwan(bacaAwanPemain(env.PEMAIN), await request.text()));
   }
   if (request.method === "POST" && pathname === "/pemain/pulih") {
     if (limited && !recoveries.hit(ip, Date.now())) return Response.json({ code: "kadar" }, { status: 429, headers });

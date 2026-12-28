@@ -5,6 +5,7 @@
  */
 import { cleanName, isPlayerId, isSecret } from "@/online/protocol";
 import { modelOf } from "@/vehicles/catalog";
+import { type HantarSimpanan, SIMPANAN_MAKS, bacaSimpanan } from "./awan";
 
 export const WANG_MAKS = 10_000_000;
 export const XP_MAKS = 1_000_000_000;
@@ -32,25 +33,36 @@ export type LaporanSolo = {
 export type JejakSolo = Pick<LaporanSolo, "salasilah" | "bersihWang" | "bersihXp" | "serahan" | "hasil"> & {
   pada: number;
 };
-export type PermintaanSelaras = { playerId: string; secret: string; nama: string | null; solo: LaporanSolo };
+export type PermintaanSelaras = {
+  playerId: string;
+  secret: string;
+  nama: string | null;
+  solo: LaporanSolo;
+  awan?: HantarSimpanan;
+};
 
 const nombor = (v: unknown, min: number, maks: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= maks;
 
+const LAPORAN_MAKS = 2_048;
+
 /** Badan `POST /pemain/selaras`. */
 export function bacaSelaras(badan: string): PermintaanSelaras | null {
-  if (badan.length > 2_048) return null;
+  if (badan.length > LAPORAN_MAKS + SIMPANAN_MAKS) return null;
   let v: Record<string, unknown>;
   try {
     v = JSON.parse(badan) ?? {};
   } catch {
     return null;
   }
+  if (badan.length > LAPORAN_MAKS && !v.simpanan) return null;
   const s = (v.solo ?? {}) as Record<string, unknown>;
   if (!isPlayerId(v.playerId) || !isSecret(v.secret) || !isPlayerId(s.salasilah)) return null;
   if (!nombor(s.wang, 0, WANG_MAKS) || !nombor(s.xp, 0, XP_MAKS)) return null;
   if (!nombor(s.bersihWang, -WANG_MAKS, WANG_MAKS) || !nombor(s.bersihXp, -XP_MAKS, XP_MAKS)) return null;
   if (!nombor(s.serahan, 0, 1e9) || !nombor(s.hasil, 0, 1e12) || !Array.isArray(s.kenderaan)) return null;
+  const awan = v.simpanan ? bacaSimpanan(v.simpanan, v.asas, s.salasilah) : undefined;
+  if (awan === null) return null;
   const kenderaan = s.kenderaan.filter((id): id is string => typeof id === "string" && modelOf(id) !== undefined);
   return {
     playerId: v.playerId,
@@ -66,6 +78,7 @@ export function bacaSelaras(badan: string): PermintaanSelaras | null {
       hasil: s.hasil,
       kenderaan: [...new Set(kenderaan)],
     },
+    ...(awan ? { awan } : {}),
   };
 }
 
@@ -89,7 +102,11 @@ const sen = (v: number) => Math.round(v * 100) / 100;
 export function gabungSolo(akaun: Akaun, solo: LaporanSolo, now: number): HasilGabung {
   const jejak = akaun.solo?.find((j) => j.salasilah === solo.salasilah);
   const lain = (akaun.solo ?? []).filter((j) => j !== jejak);
-  const { salasilah, bersihWang, bersihXp, serahan, hasil } = solo;
+  const { salasilah, bersihWang, bersihXp } = solo;
+  // Peranti yang membuka salinan lama permainan yang sama melaporkan kiraan yang lebih rendah. Kiraan tertinggi
+  // diingati supaya penghantaran yang sudah berada pada papan tidak dikira sekali lagi.
+  const serahan = Math.max(solo.serahan, jejak?.serahan ?? 0);
+  const hasil = Math.max(solo.hasil, jejak?.hasil ?? 0);
   // Kelonggaran ialah baki yang dihabiskan; permintaan berulang atau permainan solo baharu tidak mengisinya semula.
   const kredit = akaun.kreditPapan ?? (jejak?.pada ?? now) - LONGGAR * SELA_SERAHAN_MS;
   const n = jejak

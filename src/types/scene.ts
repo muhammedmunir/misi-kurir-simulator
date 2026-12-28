@@ -16,6 +16,7 @@ export enum Scene {
   PAPAN = "papan",
   KEMAS_KINI = "kemas_kini",
   SOKONG = "sokong",
+  AKAUN = "akaun",
 }
 
 export type AppStateAction =

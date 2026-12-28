@@ -40,6 +40,13 @@ export function naikPentas(): void {
   usePentas.setState({ aktif: true });
 }
 
+/** Permainan lain dimuat semasa menu dibuka: tempatnya menjadi tempat asal, dan kurier kembali ke pentas. */
+export function pentasSemula(): void {
+  if (!usePentas.getState().aktif) return;
+  asal = getWorldState();
+  restoreWorld(TEMPAT_PENTAS, true);
+}
+
 export function turunPentas(): void {
   if (!usePentas.getState().aktif) return;
   setStaged(false);

@@ -1,17 +1,26 @@
 import { randomUUID } from "node:crypto";
 import { type IncomingMessage, type ServerResponse, createServer } from "node:http";
 import { type StorGoogle, sambungGoogle } from "@/bersama/akaun-google";
+import { SIMPANAN_MAKS } from "@/bersama/awan";
 import { CabaranMemori, urusCabaran } from "@/bersama/cabaran";
 import { GotongMemori, urusGotong } from "@/bersama/gotong";
 import { nomborHujungMinggu, tamatHujungMinggu } from "@/bersama/hujung-minggu";
 import { KiraanMemori, bacaDenyut } from "@/bersama/kiraan";
 import { type MaklumPemilik, bacaMaklum, kunciPemilikSah } from "@/bersama/maklum-kekal";
 import { PapanMemori, bacaMintaPapan } from "@/bersama/papan";
-import { PemainKekal, type StorPemain } from "@/bersama/pemain-kekal";
+import { type BacaAwan, PemainKekal, type StorPemain } from "@/bersama/pemain-kekal";
 import { PenyokongMemori, bacaKod, bacaMintaKod, laluanSumbangan, samaLaluan } from "@/bersama/penyokong";
 import { RoomHost } from "@/bersama/room-host";
 import { SenaraiAwam } from "@/bersama/senarai-awam";
-import { bukaProfil, padamkan, pulihkan, selaraskanSolo, urusAct } from "@/bersama/urus-kekal";
+import {
+  bacaSimpananAwan,
+  bukaProfil,
+  jawapanAkaun,
+  padamkan,
+  pulihkan,
+  selaraskanSolo,
+  urusAct,
+} from "@/bersama/urus-kekal";
 import { type ErrorCode, hashSecret, parseClientMessage } from "@/online/protocol";
 import { makeRoomCode, normaliseRoomCode } from "@/online/room-code";
 import type { Outbound } from "@/online/room-core";
@@ -46,7 +55,7 @@ const stor: StorPemain | undefined = KEKAL
         r.kredit({ resit: "ujian", money: WANG_UJIAN, xp: XP_UJIAN });
         return r.profil();
       },
-      selaras: async (id, hash, solo) => rekod(id).selaras(hash, solo, kini()),
+      selaras: async (id, hash, solo, hantar) => rekod(id).selaras(hash, solo, kini(), hantar),
       kredit: async (id, serahan) => rekod(id).kredit(serahan),
       beli: async (id, kenderaan) => rekod(id).beli(kenderaan),
       async tetapkanKod(id, hash) {
@@ -57,7 +66,9 @@ const stor: StorPemain | undefined = KEKAL
       async pulih(kodHash, hash) {
         const playerId = kodPemilik.get(kodHash);
         const profil = playerId && rekod(playerId).pindah(hash);
-        return playerId && profil ? { playerId, ...(profil.look ? { look: profil.look } : {}) } : null;
+        if (!playerId || !profil) return null;
+        const google = rekod(playerId).terpautGoogle();
+        return { playerId, ...(profil.look ? { look: profil.look } : {}), ...(google ? { google } : {}) };
       },
     }
   : undefined;
@@ -70,7 +81,10 @@ const storGoogle: StorGoogle = {
     googlePemilik.set(akaun, id);
     return true;
   },
-  keadaan: async (id, hash) => ({ status: rekod(id).keadaan(hash), profil: rekod(id).profil() }),
+  keadaan: async (id, hash) => {
+    const permainan = rekod(id).ringkasAwan();
+    return { status: rekod(id).keadaan(hash), profil: rekod(id).profil(), ...(permainan ? { permainan } : {}) };
+  },
   tambahPeranti: async (id, hash) => rekod(id).tambahPeranti(hash),
   padam: padamRekod,
 };
@@ -120,7 +134,7 @@ function ciptaBilik(now: number, umum = false): string | null {
 
 async function bacaBadan(request: IncomingMessage) {
   let badan = "";
-  for await (const bahagian of request) if (badan.length <= 8192) badan += bahagian;
+  for await (const bahagian of request) if (badan.length <= 2 * SIMPANAN_MAKS) badan += bahagian;
   return badan;
 }
 
@@ -172,10 +186,14 @@ const server = createServer(async (request, response) => {
     json(response, 200, papan.baca(id, kini(), mod));
   } else if (stor && request.method === "POST" && path === "/pemain/selaras") {
     const hasil = await selaraskanSolo(stor, await bacaBadan(request), async (c) => papan.catat(c, kini()));
-    if (hasil === "dipadam" || hasil === "kunci")
-      json(response, 403, { code: hasil === "dipadam" ? hasil : "kunci-salah" });
-    else if (hasil) json(response, 200, hasil);
-    else response.writeHead(400).end();
+    const { status, isi } = jawapanAkaun(hasil);
+    if (isi) json(response, status, isi);
+    else response.writeHead(status).end();
+  } else if (KEKAL && request.method === "POST" && path === "/pemain/simpanan") {
+    const baca: BacaAwan = async (id, hash, rev) => rekod(id).bacaAwan(hash, rev);
+    const { status, isi } = jawapanAkaun(await bacaSimpananAwan(baca, await bacaBadan(request)));
+    if (isi) json(response, status, isi);
+    else response.writeHead(status).end();
   } else if (KEKAL && request.method === "POST" && path === "/maklum-balas") {
     const entri = bacaMaklum(await bacaBadan(request), kini());
     if (entri && !maklum.has(entri.id)) maklum.set(entri.id, { ...entri, selesai: false });

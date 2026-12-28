@@ -30,5 +30,5 @@ Selepas itu: **Tahun Baru Cina**, **Gawai dan Kaamatan**, **Deepavali**, memakai
 - [x] Jualan Mega
 - [x] Gotong-royong: pelayan, klien, panel, ujian dua pemain
 - [x] Pasar Malam: kedua-dua rupa, belanjawan lukisan telefon
-- [ ] Semakan bergambar pada telefon dan komputer, ujian penuh, terbitan
+- [x] Semakan bergambar pada telefon dan komputer, ujian penuh, terbitan 0.27.0 pada 2026-12-26
 - [x] Tiga perayaan. Jadual tarikh dalam `musimPada` tamat pada 2030 dan perlu ditambah sebelum itu
