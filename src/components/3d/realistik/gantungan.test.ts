@@ -29,8 +29,8 @@ describe("gantungan", () => {
   it("kekal terhad pada 10 FPS", () => {
     const g = new Gantungan(true);
     const { min, maks } = jalankan(g, 6, (t) => (Math.floor(t) % 2 ? 0 : 20), 0.1, 1);
-    expect(min).toBeGreaterThanOrEqual(-0.055);
-    expect(maks).toBeLessThanOrEqual(0.055);
+    expect(min).toBeGreaterThanOrEqual(-0.06);
+    expect(maks).toBeLessThanOrEqual(0.06);
     expect(Math.abs(g.golek)).toBeLessThanOrEqual(0.05);
   });
 });

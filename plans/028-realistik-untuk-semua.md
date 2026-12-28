@@ -33,7 +33,9 @@ Setiap langkah: gambar sebelum dan selepas dari sudut kamera yang sama, komputer
   2. [siap] Topi keledar muncul dan hilang serta-merta. Kini kurier memakai dan menanggalkannya dengan dua tangan dalam masa naik dan turun yang sama (1.8 saat).
   3. [bukan kecacatan] Pintu kereta: dirakam dari sebelah pemandu, tangan memegang pemegang sebelum pintu terbuka dan ketika menutupnya, semasa masuk dan keluar.
   4. [siap] Berhenti dari larian: lutut menyerap berat dan badan tegak semula. Berdiri diam: berat berpindah kaki dan dada bernafas, tapak kaki dikunci.
-  5. Belum dirakam: keluar kereta, naik van dan lori, brek, badan kereta di selekoh, angkat dan letak parsel, serahan, pusing di tempat, kurier wanita, pejalan kaki.
+  5. [siap] Kenderaan menunduk lebih jelas ketika brek dan mendongak ketika memecut; roda depan lori mendapat lengkung roda di dalam ambang pintu.
+  6. Naik dan turun van dan lori, dan membawa parsel: disemak, tiada kecacatan.
+  7. Belum dirakam: angkat dan letak parsel pada kenderaan, serahan, pusing di tempat, kurier wanita, pejalan kaki.
 
 ## Rujukan pemilik
 
