@@ -372,7 +372,7 @@ describe("laluan Worker", () => {
       KIRAAN: objek({ catat: async (d: Denyut) => diterima.push(d), ringkas: async () => "kiraan" }),
       PAPAN: objek({ ringkas: async () => "papan" }),
       SENARAI: objek({ ringkas: async () => "awam" }),
-      SANDARAN: objek({ status: async () => "sandaran" }),
+      SANDARAN: objek({ ringkas: async () => "sandaran" }),
       PENYOKONG: objek({ ringkas: async () => ({ terakhir: null, kod: [] }) }),
     };
     const hantar = async (body: string) =>
