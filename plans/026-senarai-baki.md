@@ -16,7 +16,7 @@ Dipersetujui pemilik. Sekarang log masuk Google hanya ada di "Main bersama kawan
 - [x] Kemas kini `public/privasi.html` dan `public/terma.html`.
 - [x] Ujian dua peranti, luar talian, akaun dipadam dan versi permainan yang berbeza. Worker diterbitkan sebelum laman.
 
-Had untuk dipantau: sandaran harian menghantar bahagian 44 KB, dan pelan percuma Cloudflare membenarkan 50 permintaan luar bagi setiap panggilan, jadi lebih kurang 2.2 MB selepas dimampatkan. Simpanan baharu ialah 1.4 KB termampat; simpanan lama lebih besar. Pecahkan sandaran kepada beberapa jam sebelum bilangan akaun Google menghampiri 1,000. Kegagalan muncul sebagai ralat sandaran pada `/pemilik`.
+Had untuk dipantau: sandaran harian menghantar bahagian 44 KB, dan pelan percuma Cloudflare membenarkan 50 permintaan luar bagi setiap panggilan, jadi lebih kurang 2.2 MB selepas dimampatkan. Simpanan baharu ialah 1.4 KB termampat; simpanan lama lebih besar. Pecahkan sandaran kepada beberapa jam sebelum bilangan akaun Google menghampiri 1,000. `/pemilik` menunjukkan bilangan akaun Google dan "Ruang sandaran dipakai" (amaran pada 35 daripada 50), serta ralat jika sandaran gagal.
 
 ## 2. Pepijat dan ujian goyah yang diketahui
 

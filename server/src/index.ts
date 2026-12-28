@@ -113,7 +113,7 @@ async function pemilik(request: Request, env: Env, pathname: string): Promise<Re
       storKiraan(env).ringkas(),
       storPapan(env).ringkas(),
       senaraiAwam(env).ringkas(),
-      storSandaran(env).status(),
+      storSandaran(env).ringkas(),
       storPenyokong(env).ringkas(),
       laluanSumbangan(env.KUNCI_PEMILIK),
     ]);

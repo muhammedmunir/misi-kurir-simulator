@@ -29,7 +29,10 @@ export type TetapanSandaran = {
   cap: string;
   kunciAwam: JsonWebKey;
 };
-export type StatusSandaran = { berjaya: number | null; ralat: string | null };
+/** `bahagian`: bilangan permintaan yang dipakai oleh sandaran terakhir. */
+export type StatusSandaran = { berjaya: number | null; ralat: string | null; bahagian?: number };
+/** Pelan percuma Cloudflare membenarkan 50 permintaan luar bagi setiap panggilan. */
+export const BAHAGIAN_MAKS = 50;
 
 export const HARI_SIMPAN_SANDARAN = 30;
 /** Server sandaran menolak permintaan melebihi 64 KB; base64 menambah satu pertiga. */

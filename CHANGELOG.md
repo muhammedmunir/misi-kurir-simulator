@@ -11,6 +11,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Jika akaun dan peranti memegang permainan berlainan, kedua-duanya ditunjukkan (nama, hari, tahap, wang, masa) dan pemain memilih. Tiada yang diganti sebelum itu.
 - Skrin Akaun Google: masa simpanan terakhir dan log keluar pada peranti ini.
 - Pelayan: `POST /pemain/simpanan`, dan `simpanan` dengan `asas` dalam `POST /pemain/selaras`. Permainan dan wang diubah dalam satu tulisan, jadi wang tidak dikira dua kali.
+- Dashboard pemilik: bilangan akaun Google dan ruang sandaran yang dipakai daripada had pelan percuma.
 
 ### Diubah
 
