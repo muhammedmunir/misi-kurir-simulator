@@ -1,6 +1,6 @@
 # Pelan 028: rupa realistik yang lancar, tajam dan meyakinkan
 
-Arahan pemilik, 28 Disember 2026. Didahulukan sebelum Pelan 027 peringkat 2. **Menunggu persetujuan pemilik.**
+Arahan pemilik, 28 Disember 2026. Didahulukan sebelum Pelan 027 peringkat 2. **Disetujui pemilik 28 Disember 2026.**
 
 ## Dapatan
 
