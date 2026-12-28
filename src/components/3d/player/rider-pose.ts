@@ -67,7 +67,13 @@ export function findRiderRig(root: Object3D) {
 }
 
 /** Watak rupa baharu: tapak tangan sebenar, jari dan topi keledar. */
-type Person = { genggam: [number | null, number | null]; topi: false | JenisTopi; gayaTopi: string };
+type Person = {
+  genggam: [number | null, number | null];
+  topi: false | JenisTopi;
+  gayaTopi: string;
+  angkatTopi: number;
+  sisiTopi(sisi: number, hasil: Vector3): Vector3;
+};
 const personOf = (root: Object3D) => root.userData.watak as Person | undefined;
 
 /** Pergelangan diletakkan supaya hendal berada di pangkal jari, bukan di dalam tulang tangan. */
@@ -400,6 +406,7 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       if (person && arm && !driver) chain[2].quaternion.multiply(turnPalm(side));
     }
   };
+  if (person) person.angkatTopi = 0;
   if (!playerMutable.transition) {
     solvePose();
     return;
@@ -426,7 +433,12 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
       return;
     }
     const t = playerMutable.transition;
-    const { up, phase, push, advance, lead, trail, grip, angle: swing } = boarding(t, !!driver);
+    const { up, phase, push, advance, lead, trail, grip: hendal, angle: swing } = boarding(t, !!driver);
+    // Topi dipakai sebelum memegang hendal, dan ditanggalkan selepas hendal dilepaskan. Selepas jatuh ia masih di kepala.
+    const bertopi = !!person?.topi && !(t.kind === "mounting" && t.angkat);
+    if (person && bertopi) person.angkatTopi = up ? 1 - phase(0.05, 0.23) : phase(0.79, 0.96);
+    const pegangTopi = !bertopi ? 0 : up ? phase(0, 0.06) - phase(0.23, 0.35) : phase(0.7, 0.8) - phase(0.94, 1);
+    const grip = !bertopi ? hendal : up ? phase(0.23, 0.36) : 1 - phase(0.66, 0.77);
     const angle = swing * (fit?.cabin?.swing ?? 1);
     const origin = motorGroup.worldToLocal((up && t.kind === "mounting" ? t.side : t.end).clone());
     const sign = Math.sign(origin.x);
@@ -566,14 +578,16 @@ export function poseRider(root: Object3D, ctx: RiderPoseContext): void {
           target.z -= 0.055;
         }
         target.lerp(motorGroup.worldToLocal(chain[2].getWorldPosition(new Vector3())), 1 - weight);
+        if (person && pegangTopi > 0)
+          target.lerp(motorGroup.worldToLocal(person.sisiTopi(side, new Vector3())), pegangTopi);
       }
       const pole = riderScratch.pole.copy(target);
       pole.z += arm ? -0.55 : 0.62;
       pole.y += arm ? -0.33 : 0.12;
       pole.x += side * (arm ? (driver ? 0.11 : 0.42) : driver ? 0.11 : 0.54);
       if (arm && !driver && side === sign) {
-        pole.x += sign * 0.54 * (1 - push);
-        pole.z += 1.05 * (1 - push);
+        pole.x += sign * 0.54 * (1 - push) * (1 - pegangTopi);
+        pole.z += 1.05 * (1 - push) * (1 - pegangTopi);
       }
       if (lintas && !arm) {
         // Lutut ke hadapan dan ke atas; menjelang duduk ia menghala ke kutub pose menunggang.

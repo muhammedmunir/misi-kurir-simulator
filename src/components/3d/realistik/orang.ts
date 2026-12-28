@@ -254,6 +254,12 @@ export function badanJauh(asal: THREE.BufferGeometry): THREE.BufferGeometry {
   return g;
 }
 
+/** Topi naik dari hadapan dada, melepasi dahi, kemudian turun ke kepala (ruang tulang kepala). */
+function laluanTopi(k: number, hasil: THREE.Vector3): THREE.Vector3 {
+  const lengkung = 2 * k * (1 - k);
+  return hasil.set(0, 0.45 * lengkung - 0.4 * k * k, 0.3 * lengkung + 0.34 * k * k);
+}
+
 export class Watak {
   readonly akar: THREE.Object3D;
   readonly tulang: TulangWatak = {};
@@ -270,6 +276,10 @@ export class Watak {
   topi: JenisTopi | false = false;
   /** Kod gaya topi; "asal" bagi watak yang bukan pemain. */
   gayaTopi: string = KOD_ASAL;
+  /** Topi di tangan semasa memakai atau menanggalkannya: 0 di kepala, 1 di hadapan dada dan belum kelihatan. */
+  angkatTopi = 0;
+  private topiLonggar = false;
+  private readonly topiAsas = new THREE.Vector3();
   /** 0–1: badan membongkok ke peti kenderaan. Ditetapkan setiap bingkai oleh pose parsel. */
   tunduk = 0;
   private bongkok = 0;
@@ -713,7 +723,13 @@ export class Watak {
         .setFromAxisAngle(X, -0.35 * g)
         .multiply(q1.setFromAxisAngle(Z, -s * 0.5 * g));
     }
-    if (this.topi !== this.topiKini || (this.topi && this.gayaTopi !== this.gayaKini)) this.pakaiTopi(this.topi);
+    const longgar = this.angkatTopi > 0.15;
+    if (this.topi !== this.topiKini || (this.topi && (this.gayaTopi !== this.gayaKini || longgar !== this.topiLonggar)))
+      this.pakaiTopi(this.topi, longgar);
+    if (this.topiMesh) {
+      this.topiMesh.visible = this.angkatTopi < 0.999;
+      this.topiMesh.position.copy(laluanTopi(this.angkatTopi, v1)).add(this.topiAsas);
+    }
   }
 
   private barang(aksi: NamaKlip | null) {
@@ -730,16 +746,28 @@ export class Watak {
     if (this.cawan) this.cawan.visible = (this.berat.get("minum") ?? 0) > 0.3;
   }
 
-  private pakaiTopi(pakai: JenisTopi | false) {
+  /** Pergelangan tangan pada sisi topi (dunia), mengikut `angkatTopi`. */
+  sisiTopi(sisi: number, hasil: THREE.Vector3): THREE.Vector3 {
+    laluanTopi(this.angkatTopi, hasil).add(v2.set(sisi * 0.155, 0.045, -0.03));
+    this.tulang.head.updateWorldMatrix(true, false);
+    return this.tulang.head.localToWorld(hasil);
+  }
+
+  private pakaiTopi(pakai: JenisTopi | false, longgar = false) {
     this.topiKini = pakai;
+    this.topiLonggar = longgar;
     this.gayaKini = this.gayaTopi;
     this.topiMesh?.removeFromParent();
     this.topiMesh = pakai ? buatTopi(pakai, this.gayaTopi) : undefined;
-    if (this.topiMesh) this.tulang.head.add(this.topiMesh);
+    if (this.topiMesh) {
+      this.tulang.head.add(this.topiMesh);
+      this.topiAsas.copy(this.topiMesh.position);
+    }
     for (const m of this.kulit) {
       const asal = this.geometriAsal.get(m) ?? m.geometry;
       this.geometriAsal.set(m, asal);
-      m.geometry = pakai ? geometriBertopi(m, asal, pakai) : asal;
+      // Rambut hanya dipotong apabila topi sudah menutupinya.
+      m.geometry = pakai && !longgar ? geometriBertopi(m, asal, pakai) : asal;
     }
   }
 

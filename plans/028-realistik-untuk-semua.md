@@ -30,7 +30,7 @@ Setiap langkah: gambar sebelum dan selepas dari sudut kamera yang sama, komputer
 - Langkah 2: hatchback, sedan, van dan lori siap (papan pemuka, tiang, cermin, tangan mengikut stereng). Panel pintu, tiang dan bumbung dalam hanya dilukis dalam pandangan pemandu, kerana ia menembusi badan apabila dilihat dari luar. Tangan menggenggam hendal dengan betul pada ketujuh-tujuh kenderaan roda dua (disemak dari dekat). Baki: segi tiga gelap kecil di pangkal tiang depan van dari luar.
 - Langkah 3, senarai kecacatan daripada jalur gambar (ikut keutamaan):
   1. [siap] Motor dan basikal yang rebah tegak sendiri. Kini kurier membongkok, memegang dan mengangkatnya; topi keledar kekal di kepala.
-  2. Topi keledar muncul dan hilang serta-merta semasa naik dan turun biasa.
+  2. [siap] Topi keledar muncul dan hilang serta-merta. Kini kurier memakai dan menanggalkannya dengan dua tangan dalam masa naik dan turun yang sama (1.8 saat).
   3. Pintu kereta terbuka sebelum tangan menyentuhnya, dan tertutup tanpa disentuh.
   4. Berhenti dari larian terlalu mendadak; berdiri diam terlalu kaku.
   5. Belum dirakam: keluar kereta, naik van dan lori, brek, badan kereta di selekoh, angkat dan letak parsel, serahan, pusing di tempat, kurier wanita, pejalan kaki.
