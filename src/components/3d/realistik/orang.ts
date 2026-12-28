@@ -323,6 +323,10 @@ export class Watak {
   private beratJatuh = { jatuh: 0, bangun: 0 };
   private baring = 0;
   private angkat = -1;
+  /** Badan mengendap apabila berhenti dari larian: kedudukan dan laju pegas. */
+  private endap = 0;
+  private lajuEndap = 0;
+  private readonly rentak = Math.random() * 60;
   /** Membongkok untuk mengangkat kenderaan: 0 berdiri, 1 paling rendah. */
   rendah = 0;
   private toleh = 8 + Math.random() * 14;
@@ -579,6 +583,31 @@ export class Watak {
     t.neck.rotateX(this.bongkok * 0.1);
     t.spine.rotateZ(sisi * 0.45);
     t.spine2.rotateY(had(this.belok * 0.035, -0.14, 0.14) * kaki);
+    // Brek dari larian: lutut menyerap berat, kemudian badan tegak semula.
+    const tolak = this.pecut < -3 ? had(-this.pecut / 9, 0, 1) * kaki * (1 - this.baring) : 0;
+    this.lajuEndap += (tolak * 95 - this.endap * 70 - this.lajuEndap * 11) * dt;
+    this.endap = had(this.endap + this.lajuEndap * dt, -0.25, 1);
+    if (Math.abs(this.endap) > 0.004) {
+      const s = this.endap;
+      t.pelvis.position.y -= 0.13 * Math.max(0, s);
+      t.pelvis.position.z -= 0.05 * s;
+      t.spine0.rotateX(0.16 * s);
+      t.neck.rotateX(-0.08 * s);
+    }
+    // Berdiri: berat berpindah perlahan dari kaki ke kaki dan dada bernafas. Tapak kaki kekal dikunci.
+    const rehat = a.pentas ? 0 : (1 - lembut(this.laju, 0.05, 0.5)) * kaki * (1 - this.baring);
+    if (rehat > 0.01) {
+      const m = this.masa + this.rentak;
+      const alih = Math.tanh(2.2 * Math.sin(m * 0.62)) * rehat;
+      const nafas = Math.sin(m * 1.7) * rehat;
+      t.pelvis.position.x += 0.034 * alih;
+      t.pelvis.position.y -= 0.007 * Math.abs(alih);
+      t.pelvis.rotateOnAxis(Z, 0.05 * alih);
+      t.spine0.rotateZ(-0.045 * alih);
+      t.spine.rotateX(-0.012 * nafas);
+      t.spine2.rotateX(-0.016 * nafas);
+      t.neck.rotateX(0.02 * nafas);
+    }
     if (this.rendah > 0.005) {
       const s = this.rendah;
       t.pelvis.position.y -= 0.24 * s;

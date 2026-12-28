@@ -31,8 +31,8 @@ Setiap langkah: gambar sebelum dan selepas dari sudut kamera yang sama, komputer
 - Langkah 3, senarai kecacatan daripada jalur gambar (ikut keutamaan):
   1. [siap] Motor dan basikal yang rebah tegak sendiri. Kini kurier membongkok, memegang dan mengangkatnya; topi keledar kekal di kepala.
   2. [siap] Topi keledar muncul dan hilang serta-merta. Kini kurier memakai dan menanggalkannya dengan dua tangan dalam masa naik dan turun yang sama (1.8 saat).
-  3. Pintu kereta terbuka sebelum tangan menyentuhnya, dan tertutup tanpa disentuh.
-  4. Berhenti dari larian terlalu mendadak; berdiri diam terlalu kaku.
+  3. [bukan kecacatan] Pintu kereta: dirakam dari sebelah pemandu, tangan memegang pemegang sebelum pintu terbuka dan ketika menutupnya, semasa masuk dan keluar.
+  4. [siap] Berhenti dari larian: lutut menyerap berat dan badan tegak semula. Berdiri diam: berat berpindah kaki dan dada bernafas, tapak kaki dikunci.
   5. Belum dirakam: keluar kereta, naik van dan lori, brek, badan kereta di selekoh, angkat dan letak parsel, serahan, pusing di tempat, kurier wanita, pejalan kaki.
 
 ## Rujukan pemilik
