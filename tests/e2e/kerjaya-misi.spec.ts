@@ -5,7 +5,12 @@ import type { Player } from "../../src/types/game";
 test("ganjaran ekspres dan misi COD kekal selepas muat semula", async ({ page, isMobile }, info) => {
   test.setTimeout(180_000);
   await page.addInitScript(() => {
-    Math.random = () => 0.1;
+    // Nilai hampir tetap: nilai yang sama tepat memberi setiap bahan three.js ID yang sama, lalu bahannya tertukar.
+    let n = 0;
+    Math.random = () => {
+      n = (n + 1) % 1e6;
+      return 0.1 + n * 1e-9;
+    };
   });
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();

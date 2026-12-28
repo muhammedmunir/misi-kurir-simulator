@@ -53,7 +53,12 @@ test("satu akaun: solo, papan pendahulu dan bilik online berkongsi kemajuan", as
   page.setDefaultTimeout(30_000);
   // Parsel prabayar ke alamat yang sama setiap kali.
   await page.addInitScript(() => {
-    Math.random = () => 0.95;
+    // Nilai hampir tetap: nilai yang sama tepat memberi setiap bahan three.js ID yang sama, lalu bahannya tertukar.
+    let n = 0;
+    Math.random = () => {
+      n = (n + 1) % 1e6;
+      return 0.95 + n * 1e-9;
+    };
   });
   const permintaan: string[] = [];
   page.on("request", (r) => r.method() === "POST" && permintaan.push(new URL(r.url()).pathname));
