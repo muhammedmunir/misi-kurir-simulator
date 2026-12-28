@@ -11,7 +11,7 @@ Diukur pada tetapan Poco M8 Pro (924×427 CSS, nisbah 3, sentuh) dengan GPU komp
 - Kanvas dihadkan pada nisbah 1.5 (1386×640), kemudian dunia bermula pada skala 0.78 (`arasMula` memberi aras 2 kepada semua telefon). Skrin 2772×1280 menerima kira-kira 15% pikselnya.
 - `mutu.ts` menurunkan resolusi walaupun puncanya segi tiga, jadi permainan boleh menjadi kabur tanpa menjadi lancar.
 - Pandangan memandu: satu kabin (`kabin.glb`, 195 KB) untuk semua kereta. Tiang bergerigi, papan pemuka rata tanpa tekstur, radio dan cermin terapung, meter terpotong stereng, tangan tidak menggenggam ketika membelok.
-- Watak ada 17 klip asas. Belum disemak satu demi satu dalam gerakan.
+- Watak ada 16 klip asas. Belum disemak satu demi satu dalam gerakan.
 - Satu halaman ujian ranap sekali semasa bertukar kenderaan dengan beberapa pelayar GPU berjalan. Ulangan sport-250 tidak ranap. Punca belum diketahui.
 
 ## Susunan
