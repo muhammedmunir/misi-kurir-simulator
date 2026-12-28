@@ -71,8 +71,14 @@ function lukisRingkasan(){
     const jam=(j)=>(j%12||12)+(j<12?" pagi":j<19?" petang":" malam");
     carta($("cartajam"),k.jam.map((n,j)=>({label:String(j).padStart(2,"0"),nilai:[n],petua:jam(j)+"\n"+angka(n,1)+" pemain serentak"})),"Purata pemain serentak mengikut jam. Paling ramai pada "+jam(k.jam.indexOf(Math.max(...k.jam)))+".",false);
   }
-  const fakta=[["Masa bermain seorang, sehari",k.minitPurata===null?"Belum ada":angka(k.minitPurata)+" minit"],["Bermain pada telefon",k.telefon===null?"Belum ada":k.telefon+"%"],["Akaun pada papan pendahulu",angka(p.akaun)],["Akaun aktif minggu ini",angka(p.aktif)],["Penghantaran akaun, minggu ini",angka(p.serahanMinggu)],["Penghantaran akaun, semua",angka(p.serahan)],["Sandaran data",!s?"Tiada":(s.berjaya?"Berjaya "+tarikh(s.berjaya,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Belum pernah")+(s.ralat?". Cubaan terakhir gagal: "+s.ralat:"")],["Akaun Google",s?angka(s.google):"Tiada"],["Ruang sandaran dipakai",!s||s.bahagian===undefined?"Dikira pada sandaran seterusnya":angka(s.bahagian)+" daripada "+s.had+(s.bahagian>=s.had*.7?". Hampir penuh, sandaran perlu dipecahkan":"")]];
-  $("fakta").replaceChildren(...fakta.map(([n,v])=>{const d=buat("div");d.append(buat("dt",n),buat("dd",v));return d}));
+  const fakta=[["Masa bermain seorang, sehari",k.minitPurata===null?"Belum ada":angka(k.minitPurata)+" minit"],["Bermain pada telefon",k.telefon===null?"Belum ada":k.telefon+"%"],["Akaun pada papan pendahulu",angka(p.akaun)],["Akaun aktif minggu ini",angka(p.aktif)],["Penghantaran akaun, minggu ini",angka(p.serahanMinggu)],["Penghantaran akaun, semua",angka(p.serahan)]];
+  const baris=(senarai)=>senarai.map(([n,v])=>{const d=buat("div");d.append(buat("dt",n),buat("dd",v));return d});
+  $("fakta").replaceChildren(...baris(fakta));
+  const kira=s&&s.bahagian!==undefined,penuh=kira&&s.bahagian>=s.had*.7,gagal=s&&s.ralat;
+  $("hadpalang").parentElement.classList.toggle("penuh",Boolean(penuh||gagal));
+  $("hadapa").textContent=gagal?"Sandaran terakhir gagal. Beritahu Claude.":penuh?"Hampir penuh. Beritahu Claude supaya sandaran dipecahkan.":kira?"Masih banyak ruang. Tiada apa perlu dibuat.":"Ruang dikira pada sandaran seterusnya.";
+  $("hadpalang").hidden=!kira;$("hadpalang").firstElementChild.style.width=(kira?Math.min(100,100*s.bahagian/s.had):0)+"%";
+  $("fakthad").replaceChildren(...baris([["Ruang sandaran dipakai",kira?angka(s.bahagian)+" daripada "+s.had:"Belum dikira"],["Akaun Google",s?angka(s.google):"Tiada"],["Sandaran data",!s?"Tiada":(s.berjaya?"Berjaya "+tarikh(s.berjaya,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Belum pernah")+(s.ralat?". Cubaan terakhir gagal: "+s.ralat:"")]]));
 }
 
 function tombolPadam(nama,padam,siap){
