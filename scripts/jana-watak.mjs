@@ -176,7 +176,24 @@ async function exportModel(name, id, lod = false) {
   if (tris > (lod ? 3000 : 8000) || data.byteLength > 600000) throw Error(name);
   await writeFile(new URL(`${name}.glb`, dir), new Uint8Array(data));
 }
-if (isMainThread) {
+/** Badan tanpa rambut dan setiap gaya sebagai mesh sendiri. Susunan tulangnya sama dengan `courier.glb`. */
+async function exportGaya(name, id) {
+  const akar = new T.Group();
+  for (const g of buildCharacter(id, false, false, true)) {
+    g.normalizeNormals();
+    const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true }));
+    m.name = g.name;
+    akar.add(m);
+    if (g.name === "badan" && g.index.count / 3 > 6500) throw Error(name);
+  }
+  const data = await new GLTFExporter().parseAsync(akar, { binary: true });
+  if (data.byteLength > 900000) throw Error(`${name} ${data.byteLength}`);
+  await writeFile(new URL(`${name}.glb`, dir), new Uint8Array(data));
+}
+if (process.argv.includes("--gaya")) {
+  await exportGaya("gaya-l", 0);
+  await exportGaya("gaya-p", 3);
+} else if (isMainThread) {
   await exportModel("dock-worker", 0);
   await exportModel("courier", 0);
   await exportModel("courier-f", 3);

@@ -37,6 +37,18 @@ describe("kehadiran di pelayan", () => {
     expect(r.act("a", { t: "act", a: "drop" }, 40)).toBeUndefined();
   });
 
+  it("permainan solo baharu membawa rupa baharunya, dan pemain lain diberitahu", () => {
+    const r = new RoomHost("ABCDEF", 0);
+    r.hello("a", hello(1, { hadir: true, look: "lelaki-biru" }), "h1", 0);
+    r.hello("b", hello(2, { hadir: true }), "h2", 0);
+    const hasil = r.hello("a2", hello(1, { hadir: true, look: "perempuan-hijau-35101" }), "h1", 10);
+    expect(r.players()[0]).toMatchObject({ look: "perempuan-hijau-35101" });
+    expect(hasil.ok && hasil.out).toContainEqual({
+      to: ["b"],
+      msg: { t: "join", player: expect.objectContaining({ look: "perempuan-hijau-35101" }) },
+    });
+  });
+
   it("kedudukan yang tidak disahkan tidak dibawa ke permainan bilik biasa", () => {
     const r = new RoomHost("ABCDEF", 0);
     r.hello("a", hello(1, { hadir: true }), "h1", 0);

@@ -12,6 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MainMenu } from "./MainMenu";
 import { OnlineLobby } from "./OnlineLobby";
 
+// Kanvas 3D tidak boleh dilukis dalam jsdom; `pilih-watak.spec.ts` mengujinya dalam pelayar.
+vi.mock("./PratontonKurier", () => ({ PratontonKurier: () => null }));
+
 let root: Root;
 let host: HTMLDivElement;
 
@@ -176,7 +179,7 @@ describe("lobi online", () => {
     const radio = (value: string) => host.querySelector<HTMLInputElement>(`input[type="radio"][value="${value}"]`);
     act(() => radio("perempuan")?.click());
     act(() => radio("hijau")?.click());
-    expect(localStorage.getItem("mks-online-look")).toBe("perempuan-hijau");
+    expect(localStorage.getItem("mks-online-look")).toBe("perempuan-hijau-20000");
     act(() => root.unmount());
     root = createRoot(host);
     act(() => root.render(<OnlineLobby />));
@@ -191,7 +194,7 @@ describe("lobi online", () => {
     click("Sertai");
     await tunggu(() => socket);
     act(() => socket?.dispatchEvent(new Event("open")));
-    expect(JSON.parse(send.mock.calls[0][0])).toMatchObject({ t: "hello", look: "perempuan-hijau" });
+    expect(JSON.parse(send.mock.calls[0][0])).toMatchObject({ t: "hello", look: "perempuan-hijau-20000" });
     act(() =>
       socket?.dispatchEvent(
         new MessageEvent("message", {

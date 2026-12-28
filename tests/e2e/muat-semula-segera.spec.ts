@@ -19,7 +19,12 @@ test("serahan kekal selepas lima muat semula segera", async ({ page, isMobile },
   test.setTimeout(180_000);
   // Paket prabayar ke alamat yang mempunyai penerima.
   await page.addInitScript(() => {
-    Math.random = () => 0.62;
+    // Nilai hampir tetap: nilai yang sama tepat memberi setiap bahan three.js ID yang sama, lalu bahannya tertukar.
+    let n = 0;
+    Math.random = () => {
+      n = (n + 1) % 1e6;
+      return 0.62 + n * 1e-9;
+    };
   });
   await page.goto(isMobile ? "/?touch=1" : "/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();

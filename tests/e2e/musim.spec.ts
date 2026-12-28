@@ -19,7 +19,12 @@ for (const { musim, notis, hadiah } of [
     await page.addInitScript(() => {
       // 0.95: parsel prabayar ke Flat Sri Mawar. Stor menyimpan `Math.random` semasa dimuatkan, jadi nilainya
       // ditukar melalui `dataset` dan bukan dengan menggantikan fungsi itu sekali lagi.
-      Math.random = () => Number(document.documentElement?.dataset.rawak ?? 0.95);
+      // Nilai hampir tetap: nilai yang sama tepat memberi setiap bahan three.js ID yang sama, lalu bahannya tertukar.
+      let n = 0;
+      Math.random = () => {
+        n = (n + 1) % 1e6;
+        return Number(document.documentElement?.dataset.rawak ?? 0.95) + n * 1e-9;
+      };
       // Notis musim menunggu kurier baharu habis belajar.
       localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true }));
     });

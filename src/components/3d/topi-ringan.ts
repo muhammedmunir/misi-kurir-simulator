@@ -33,7 +33,7 @@ const jauhDariMuka = (az: number) => Math.abs(((az + 540) % 360) - 180);
 const BIBIR: Record<JenisTopi, (az: number) => number> = {
   basikal: (az) => 12 + 9 * Math.cos(degToRad(az)),
   terbuka: (az) => lerp(24, -44, smoothstep(jauhDariMuka(az), 48, 84)),
-  penuh: () => -52,
+  penuh: () => -58,
 };
 
 function bina(jenis: JenisTopi, kod: string): THREE.BufferGeometry {
@@ -77,12 +77,18 @@ function ukurKepala(akar: THREE.Object3D, kepala: THREE.Object3D): THREE.Matrix4
   const titik: THREE.Vector3[] = [];
   const v = new THREE.Vector3();
   let songsang: THREE.Matrix4 | undefined;
+  let tetap: THREE.Box3 | undefined;
   akar.traverse((o) => {
     const m = o as THREE.SkinnedMesh;
     if (!m.isSkinnedMesh) return;
     const i = m.skeleton.bones.indexOf(kepala as THREE.Bone);
     if (i < 0) return;
     songsang = m.skeleton.boneInverses[i];
+    tetap = m.geometry.userData.kepala;
+    if (tetap) {
+      kotak.copy(tetap);
+      return;
+    }
     const { position, skinIndex, skinWeight } = m.geometry.attributes;
     for (let k = 0; k < position.count; k++) {
       let berat = 0;
@@ -111,6 +117,38 @@ function ukurKepala(akar: THREE.Object3D, kepala: THREE.Object3D): THREE.Matrix4
   );
 }
 
+/** Rambut, sanggul dan tudung yang terkeluar daripada topi ditekan ke dalamnya; bahagian di bawah bibir topi kekal. */
+function muatkanRambut(akar: THREE.Object3D, p: Pakaian, jenis: JenisTopi | undefined) {
+  if (!p.letak) return;
+  const v = new THREE.Vector3();
+  akar.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (!m.isSkinnedMesh || !m.geometry.userData.kepala) return;
+    const i = m.skeleton.bones.indexOf(p.kepala as THREE.Bone);
+    const { position, skinIndex, skinWeight } = m.geometry.attributes;
+    m.geometry.userData.asal ??= new Float32Array(position.array);
+    const asal: Float32Array = m.geometry.userData.asal;
+    (position.array as Float32Array).set(asal);
+    position.needsUpdate = true;
+    if (!jenis) return;
+    const keluar = new THREE.Matrix4().multiplyMatrices(
+      m.skeleton.boneInverses[i].clone().invert(),
+      p.letak as THREE.Matrix4,
+    );
+    const masuk = keluar.clone().invert();
+    for (let k = 0; k < position.count; k++) {
+      if (skinIndex.getX(k) !== i || skinWeight.getX(k) < 0.6) continue;
+      v.fromBufferAttribute(position, k).applyMatrix4(masuk);
+      const jauh = v.length();
+      const az = THREE.MathUtils.radToDeg(Math.atan2(v.x, v.z));
+      const el = THREE.MathUtils.radToDeg(Math.asin(v.y / jauh));
+      if (jauh < 0.95 || el < BIBIR[jenis](az)) continue;
+      v.multiplyScalar(0.95 / jauh).applyMatrix4(keluar);
+      position.setXYZ(k, v.x, v.y, v.z);
+    }
+  });
+}
+
 /** Semua jenis topi berkongsi satu shader, jadi satu contoh cukup untuk menyusunnya di belakang skrin muat. */
 export function meshTopi(jenis: JenisTopi, gaya: string): THREE.Mesh {
   const bahan = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, side: THREE.DoubleSide });
@@ -137,6 +175,7 @@ export function pakaiTopiRingan(akar: THREE.Object3D, jenis: JenisTopi | undefin
   const kunci = jenis ? `${jenis}:${gaya}` : "";
   if (kunci === p.kunci) return;
   p.kunci = kunci;
+  muatkanRambut(akar, p, jenis);
   if (p.mesh) {
     p.mesh.removeFromParent();
     p.mesh.geometry.dispose();

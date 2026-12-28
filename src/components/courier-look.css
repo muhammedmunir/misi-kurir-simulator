@@ -27,11 +27,64 @@
   grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
   gap: 6px;
 }
+.look-options__row--warna {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.look-options__row--ikon {
+  grid-template-columns: repeat(var(--bilangan), minmax(44px, 84px));
+}
+
+/* Tab ialah penanda fail: yang aktif bergaris hitam tebal. */
+.look-tab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 0 4px;
+  border-bottom: 2px solid var(--dakwat);
+}
+.look-tab__senarai {
+  display: flex;
+  flex: 1 1 auto;
+}
+.look-tab__alat {
+  display: flex;
+  margin-left: auto;
+}
+.look-tab button {
+  min-height: 44px;
+  padding: 0 clamp(6px, 1.7vw, 12px);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: 600 1rem / 1 var(--font-main);
+  cursor: pointer;
+}
+.look-tab [role="tab"][aria-selected="true"] {
+  background: var(--dakwat);
+  color: #fff;
+}
+.look-tab .look-alat {
+  padding-inline: 6px;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.look-tab button:active {
+  background: var(--color-brand);
+}
+.look-panel {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
 
 .look-choice {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  position: relative;
   min-width: 44px;
   min-height: 44px;
   padding: 4px 8px;
@@ -48,6 +101,51 @@
   accent-color: var(--dakwat);
   cursor: pointer;
 }
+/* Warna dan gambar menggantikan bulatan radio; radio kekal untuk papan kekunci dan pembaca skrin. */
+.look-choice:is(.look-choice--warna, .look-choice--ikon) input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.look-choice__sorok {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.look-choice--warna {
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 5px;
+  border-color: transparent;
+  border-width: 3px;
+  background: none;
+}
+.look-warna {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--warna);
+}
+.look-choice--ikon {
+  flex-direction: column;
+  gap: 0;
+  padding: 0 2px 4px;
+  overflow: hidden;
+  font-size: 0.8125rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.look-ikon {
+  width: 100%;
+  max-width: 84px;
+  aspect-ratio: 1;
+  background-size: 600% 300%;
+  background-repeat: no-repeat;
+}
 
 .look-choice:has(input:checked) {
   border-color: var(--dakwat);
@@ -55,17 +153,30 @@
   color: var(--dakwat);
   font-weight: 700;
 }
-.look-choice:hover {
-  background: var(--color-surface-elevated);
+@media (hover: hover) {
+  .look-choice:not(:has(input:checked)):hover,
+  .look-tab button:not([aria-selected="true"]):hover {
+    background: var(--color-surface-elevated);
+  }
 }
 .look-choice:active {
   background: var(--color-brand);
 }
 .look-choice:has(input:focus-visible),
+.look-tab button:focus-visible,
 .new-courier button:focus-visible,
 .new-courier input:focus-visible {
   outline: 3px solid var(--fokus);
   outline-offset: 2px;
+}
+
+/* Pemandangan di sebelah helaian boleh diseret untuk memusing kurier. */
+.layar:has(.look-picker),
+.courier-preview {
+  touch-action: pan-y;
+}
+.courier-preview {
+  cursor: grab;
 }
 
 .look-swatch {
@@ -95,6 +206,15 @@
   display: grid;
   gap: 10px;
   min-width: 0;
+}
+/* Nama dan "Mula Misi" sentiasa kelihatan walaupun pilihan rupa perlu ditatal. */
+.new-courier__kaki {
+  display: grid;
+  gap: 10px;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #fff;
 }
 .new-courier__name {
   display: grid;
@@ -203,25 +323,56 @@
 @media (orientation: landscape) and (max-height: 400px) {
   /* Nama dan "Mula Misi" berkongsi satu baris: jimat 44 px supaya butang muat tanpa skrol.
      Kawasan sentuh kekal >= 44 px dan pratonton >= 120 px. */
-  .new-courier__controls {
-    gap: 4px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-  }
+  .new-courier__controls,
   .new-courier__controls .look-picker {
     gap: 4px;
+  }
+  .new-courier__kaki {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px;
+    align-items: end;
+  }
+  /* Nota berkongsi baris dengan label nama. */
+  .new-courier__kaki > .look-kekal {
+    position: absolute;
+    top: 1px;
+    right: 0;
+  }
+  .new-courier__form:has(.courier-preview) {
+    grid-template-columns: minmax(120px, 0.6fr) minmax(0, 1.4fr);
+  }
+  .new-courier__controls .look-panel {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 12px;
+  }
+  .new-courier__controls
+    :is(
+      .look-options--kulit,
+      .look-options--rambut,
+      .look-options--warna,
+      .look-options--janggut,
+      .look-options--kaca
+    ) {
     grid-column: 1 / -1;
   }
-  .new-courier__controls .look-options:first-child legend {
-    float: left;
-    margin-right: 8px;
-  }
-  .new-courier__controls .look-options:first-child legend span {
+  .new-courier__controls .look-options legend {
     position: absolute;
     clip-path: inset(50%);
   }
-  .new-courier__controls .look-options legend {
-    margin-bottom: 0;
+  .new-courier__controls .look-options__row--teks {
+    display: flex;
+    gap: 4px;
+  }
+  .new-courier__controls .look-options__row--ikon {
+    grid-template-columns: repeat(var(--bilangan), minmax(44px, 64px));
+    gap: 4px;
+  }
+  .new-courier__controls .look-choice--teks {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .new-courier__controls .look-ikon {
+    width: 44px;
   }
   .new-courier__name {
     gap: 2px;
@@ -232,6 +383,16 @@
   }
   .new-courier__start {
     grid-column: 2;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 340px) {
+  .new-courier__controls,
+  .new-courier__controls :is(.look-picker, .look-panel) {
+    row-gap: 2px;
+  }
+  .new-courier__controls .look-ikon {
+    width: 34px;
   }
 }
 

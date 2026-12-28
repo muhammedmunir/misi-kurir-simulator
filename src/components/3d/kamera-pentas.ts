@@ -23,12 +23,14 @@ interface Bingkai {
 const LEBAR: Record<Sudut, Bingkai> = {
   menu: { sudut: Math.PI + 0.42, jejari: 5.7, tinggi: 1.5, geser: 0.05, aras: 1.1, fov: 42 },
   watak: { sudut: Math.PI + 0.12, jejari: 4.1, tinggi: 1.35, geser: 0.2, aras: 0.98, fov: 32 },
+  muka: { sudut: Math.PI + 0.3, jejari: 2.05, tinggi: 1.66, geser: 0.2, aras: 1.56, fov: 28 },
   sisi: { sudut: Math.PI + 0.42, jejari: 5.7, tinggi: 1.5, geser: 0.1, aras: 1.1, fov: 42 },
 };
 /** Potret: kurier di separuh atas, kandungan di bawah. */
 const TEGAK: Record<Sudut, Bingkai> = {
   menu: { sudut: Math.PI - 1, jejari: 4.9, tinggi: 1.6, geser: -0.12, aras: 0.25, fov: 55 },
-  watak: { sudut: Math.PI + 0.12, jejari: 5.2, tinggi: 1.5, geser: 0, aras: -0.35, fov: 46 },
+  watak: { sudut: Math.PI + 0.12, jejari: 5.6, tinggi: 1.5, geser: 0, aras: -0.76, fov: 54 },
+  muka: { sudut: Math.PI + 0.3, jejari: 2.2, tinggi: 1.6, geser: 0, aras: 1.1, fov: 40 },
   sisi: { sudut: Math.PI - 1, jejari: 4.9, tinggi: 1.6, geser: -0.12, aras: 0.25, fov: 55 },
 };
 
@@ -78,6 +80,9 @@ function tetapFov(camera: PerspectiveCamera, fov: number) {
   camera.updateProjectionMatrix();
 }
 
+/** Lebar kotak kuning dalam piksel: `--kotak` dalam `menu.css` dengan helaian 480 px. */
+const ruangMenu = () => Math.min(72, Math.max(16, window.innerWidth * 0.05)) + 540;
+
 /** Benar apabila menu memegang kamera; `CameraFollow` melangkau susulannya. */
 export function kameraPentas(camera: PerspectiveCamera, masa: number, dt: number): boolean {
   const { aktif, sudut } = usePentas.getState();
@@ -92,8 +97,11 @@ export function kameraPentas(camera: PerspectiveCamera, masa: number, dt: number
     return false;
   }
   const sasar = (camera.aspect < 0.9 ? TEGAK : LEBAR)[sudut];
+  // Skrin pilih watak: kurier berada di tengah ruang yang tidak ditutup oleh kotak menu.
+  const pilih = sudut === "watak" || sudut === "muka";
+  const geser = pilih && camera.aspect >= 0.9 ? Math.min(0.4, ruangMenu() / (2 * window.innerWidth)) : sasar.geser;
   const k = hidup && !senyap() ? 1 - Math.exp(-3.2 * dt) : 1;
-  for (const n of Object.keys(kini) as (keyof Bingkai)[]) kini[n] += (sasar[n] - kini[n]) * k;
+  for (const n of Object.keys(kini) as (keyof Bingkai)[]) kini[n] += ((n === "geser" ? geser : sasar[n]) - kini[n]) * k;
   hidup = true;
   // Hanyut perlahan supaya gambar tidak kelihatan beku; dimatikan oleh "Kurangkan pergerakan".
   const hanyut = senyap() ? 0 : 0.035 * Math.sin(masa * 0.22);

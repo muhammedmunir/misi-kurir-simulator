@@ -589,6 +589,19 @@
   .helaian:is(.new-courier, .new-courier:has(.courier-preview)) {
     width: auto;
   }
+  /* Kepala kurier berada di tempat penutup kotak, jadi penutup itu tinggal bibirnya sahaja. */
+  .layar:has(.look-picker):not(:has(.courier-preview))::before {
+    height: 14px;
+  }
+  .layar:has(.look-picker):not(:has(.courier-preview))::after {
+    top: 4px;
+  }
+  .online-lobby:has(.look-picker):not(:has(.courier-preview)) .helaian {
+    position: absolute;
+    inset: auto 16px max(16px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 61%;
+  }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {

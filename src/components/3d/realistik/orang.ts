@@ -4,6 +4,7 @@ import { clone as klonKulit } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { JenisTopi } from "../jenis-topi";
 import { buatCawan, buatTelefon, geometriBertopi } from "./barang-watak";
 import { KunciKaki, type NamaKlip, type TulangWatak, agihPuntiran } from "./gerak";
+import { type ResipiRupa, SHADER_RUPA, resipi } from "./rupa-kurier";
 import { buatTopi } from "./topi";
 
 export type WarnaSeragam = "biru" | "hijau" | "merah";
@@ -142,6 +143,8 @@ export function langkauTersembunyi(g: THREE.Object3D) {
 
 /** Bilangan mimik bagi setiap jenis bahan dalam `public/aset/orang`; setiap satu memerlukan shader sendiri. */
 export const VARIAN_WATAK = { badan: [0, 4], kepala: [0, 2, 8], rambut: [0, 1, 2, 3, 7] } as const;
+/** Varian yang sama bagi kepala dan badan kurier yang dipilih pemain. */
+export const VARIAN_RUPA = { badan: [0, 4], kepala: [0, 2, 8], rambut: [0, 1, 2, 3, 7], kaca: [0] } as const;
 
 /**
  * Tidak pernah dilukis: shader orang yang modelnya tiba selepas tirai dibuka disusun awal melalui contoh ini.
@@ -152,15 +155,22 @@ export function contohWatak(): THREE.Object3D {
   const peta = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
   const warna = peta.clone();
   warna.colorSpace = THREE.SRGBColorSpace;
-  for (const [jenis, senarai] of Object.entries(VARIAN_WATAK)) {
+  const semua = [
+    ...Object.entries(VARIAN_WATAK).map(([jenis, senarai]) => ({ jenis, senarai, rupa: false })),
+    ...(["badan", "kepala", "rambut"] as const).map((jenis) => ({ jenis, senarai: VARIAN_RUPA[jenis], rupa: true })),
+  ];
+  for (const { jenis, senarai, rupa } of semua) {
     const rambut = jenis === "rambut";
-    const bahan = new THREE.MeshStandardMaterial({
+    const asas = new THREE.MeshStandardMaterial({
       map: warna,
       ...(rambut
         ? { alphaTest: 0.4, side: THREE.DoubleSide }
         : { normalMap: peta, roughnessMap: peta, metalnessMap: peta }),
     });
-    tajamkan(bahan, true);
+    tajamkan(asas, true);
+    const bahan = rupa
+      ? bahanRupa(asas, { jenis: jenis as ResipiRupa["jenis"], uniform: {} }, false, new THREE.Color(0, 0, 0))
+      : asas;
     for (const mimik of senarai) {
       const g = new THREE.BufferGeometry();
       const tambah = (n: string, saiz: number) =>
@@ -210,6 +220,23 @@ function bahanSeragam(asal: THREE.MeshStandardMaterial, warna: WarnaSeragam, pud
       );
   };
   b.customProgramCacheKey = () => `seragam-${terang}-${pudar}`;
+  return b;
+}
+
+/** Kulit, rambut, janggut dan seragam yang dipilih pemain. */
+function bahanRupa(asal: THREE.MeshStandardMaterial, r: ResipiRupa, pudar: boolean, cahayaDalam: THREE.Color) {
+  const b = asal.clone();
+  const { uniform, warna } = SHADER_RUPA[r.jenis];
+  b.onBeforeCompile = (p) => {
+    Object.assign(p.uniforms, r.uniform, { cahayaDalam: { value: cahayaDalam } });
+    p.fragmentShader = p.fragmentShader
+      .replace("#include <common>", `#include <common>\nuniform vec3 cahayaDalam;\n${uniform}`)
+      .replace("#include <emissivemap_fragment>", CAHAYA_DALAM)
+      .replace("#include <map_fragment>", `${pudar ? PUDAR : ""}${warna.replaceAll("PINCANG", PINCANG)}`);
+  };
+  // Hanya supaya `hantarTekstur` menemui peta yang dipakai melalui uniform.
+  Object.assign(b, { petaTopeng: r.topeng ?? null, petaJanggut: r.janggut ?? null });
+  b.customProgramCacheKey = () => `rupa-${r.jenis}-${pudar}`;
   return b;
 }
 
@@ -298,8 +325,10 @@ export class Watak {
       this.kulit.push(m);
       m.boundingSphere = kotak;
       const bahan = m.material as THREE.MeshStandardMaterial;
+      const rupa = resipi.get(bahan);
       tajamkan(bahan);
-      if (bahan.userData.kain && pilihan.warna)
+      if (rupa) m.material = bahanRupa(bahan, rupa, this.lutsinar, this.cahayaDalam);
+      else if (bahan.userData.kain && pilihan.warna)
         m.material = bahanSeragam(bahan, pilihan.warna, this.lutsinar, this.cahayaDalam);
       else if (pilihan.lutsinar || pilihan.dalaman) {
         // Klon tidak membawa `onBeforeCompile`.

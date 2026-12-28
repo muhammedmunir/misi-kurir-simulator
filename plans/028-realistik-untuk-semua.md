@@ -1,0 +1,32 @@
+# Pelan 028: rupa realistik yang lancar, tajam dan meyakinkan
+
+Arahan pemilik, 28 Disember 2026. Didahulukan sebelum Pelan 027 peringkat 2. **Menunggu persetujuan pemilik.**
+
+## Dapatan
+
+Diukur pada tetapan Poco M8 Pro (924×427 CSS, nisbah 3, sentuh) dengan GPU komputer. FPS tidak dipakai kerana ujian lain sedang berjalan; telefon sebenar belum diukur.
+
+- 1.35 hingga 2.15 juta segi tiga dan 256 hingga 392 panggilan lukis setiap bingkai, termasuk bayang dan cermin.
+- Adegan: bangunan 437 ribu, rumput 234 ribu, tanah 122 ribu, banjaran 67 ribu. Pembuang bayang 816 ribu.
+- Kanvas dihadkan pada nisbah 1.5 (1386×640), kemudian dunia bermula pada skala 0.78 (`arasMula` memberi aras 2 kepada semua telefon). Skrin 2772×1280 menerima kira-kira 15% pikselnya.
+- `mutu.ts` menurunkan resolusi walaupun puncanya segi tiga, jadi permainan boleh menjadi kabur tanpa menjadi lancar.
+- Pandangan memandu: satu kabin (`kabin.glb`, 195 KB) untuk semua kereta. Tiang bergerigi, papan pemuka rata tanpa tekstur, radio dan cermin terapung, meter terpotong stereng, tangan tidak menggenggam ketika membelok.
+- Watak ada 16 klip asas. Belum disemak satu demi satu dalam gerakan.
+- Satu halaman ujian ranap sekali semasa bertukar kenderaan dengan beberapa pelayar GPU berjalan. Ulangan sport-250 tidak ranap. Punca belum diketahui.
+
+## Susunan
+
+1. **Lancar dan tajam pada telefon.** Versi jauh bagi bangunan, tanah dan banjaran; bayang memakai bentuk ringkas; mutu menurunkan geometri dahulu dan resolusi terakhir. Sasaran: bawah 500 ribu segi tiga, sekurang-kurangnya 60% resolusi skrin pada setiap paksi, 40 FPS ke atas pada Poco.
+2. **Pandangan memandu.** Satu kereta contoh dahulu, pemilik lihat, kemudian hatchback, sedan, van, lori dan motor.
+3. **Gerakan kenderaan dan watak.** Rakam setiap gerakan sebagai jalur gambar, senaraikan kecacatan, baiki mengikut keutamaan.
+4. **Aras Jimat untuk telefon lemah, kemudian buang rupa ringan.** Hanya selepas aras Jimat dibuktikan pada telefon lemah sebenar.
+5. **Kemasan sinematik.** Cahaya, pantulan jalan basah, warna dan malam. Kabur gerakan dan TAA pada komputer sahaja.
+
+Setiap langkah: gambar sebelum dan selepas dari sudut kamera yang sama, komputer dan saiz Poco.
+
+## Rujukan pemilik
+
+- World Night Ride: Three.js r187 WebGPU. GENG Online: Three.js r186. Kedua-duanya hanya sampai skrin memuat dalam pelayar ujian. Desk Battle: Three.js r170, menu sahaja dilihat. Roost gagal dimuat.
+- Humanoit: alat menyunting watak dalam pelayar komputer, kod MIT, mengeluarkan GLB; aset pihak ketiganya berlesen berasingan.
+- arXiv 2407.12501 (EmoFace): animasi muka daripada suara, bukan badan atau kenderaan.
+- Berpindah ke WebGPU memerlukan shader khas dan pasca-proses ditulis semula; tidak dicadangkan sekarang.

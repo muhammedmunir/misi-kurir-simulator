@@ -2,6 +2,19 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.28.0] — 2026-12-29
+
+### Ditambah
+
+- Penampilan kurier: enam warna kulit, lima gaya rambut lelaki, lima gaya rambut wanita dan tudung dalam enam warna, warna rambut, misai dan janggut, serta cermin mata. Kurier bertudung memakai lengan panjang. Kedua-dua rupa grafik menyokong pilihan yang sama, termasuk dengan topi keledar dan bagi pemain lain.
+- Skrin pilih watak baharu dengan tab Badan, Rambut dan Muka, gambar setiap gaya, kamera yang mendekati muka, kurier yang boleh dipusing dan butang "Cuba rupa lain". Lobi Main bersama memakai skrin yang sama.
+- Kod rupa `<model>-<seragam>-<5 angka>`. Pelayan mesti dikemas kini sebelum laman.
+
+### Diubah
+
+- Kurier baharu bermula dengan penampilan baharu. Kurier lama kekal dengan rupa asalnya.
+- "Mula Misi" sentiasa kelihatan pada telefon melintang walaupun pilihan ditatal.
+
 ## [0.27.1] — 2026-12-28
 
 ### Ditambah

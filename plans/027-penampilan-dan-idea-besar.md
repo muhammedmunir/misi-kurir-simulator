@@ -53,9 +53,21 @@ Pemain hanya memilih lelaki atau perempuan dan tiga warna seragam (`src/online/c
 - [ ] Semakan bergambar: berjalan, berlari, menunggang semua jenis kenderaan, membawa parsel, jatuh, dan pandangan penunggang.
 - [ ] Semua aset baharu dibuat sendiri atau berlesen CC0/MIT, dan dicatat dalam `THIRD_PARTY_NOTICES.md`.
 
+### Dapatan kajian bentuk, 28 Disember 2026
+
+Contoh dibuat dalam `.playwright-mcp/r37` (tidak dikomit); menunggu pandangan pemilik.
+
+- Rupa realistik: **tukar seluruh kepala**, bukan menampal rambut. Koleksi Rocketbox (MIT) sudah ada dalam `assets-src/r1/rocketbox/semua`; semua kepala berkongsi rangka, jadi ia boleh diikat pada badan kurier.
+- Kedudukan mata, hidung dan mulut pada tekstur sama bagi semua kepala. Janggut `Male_Adult_17`, `19` dan `15` boleh dipindahkan sebagai satu tekstur alfa ke mana-mana muka lelaki.
+- Warna kulit dan rambut ditukar dalam shader dengan satu topeng (R kulit, G rambut) bagi setiap kepala. Mata dikecualikan.
+- Calon lelaki: `Male_Adult_10`, `08`, `01`, `Business_Male_02`, `06`. Calon wanita: `Female_Adult_08`, `12`, `05`, `11`; tudung `Female_Adult_06`. Sebahagiannya sudah dimuat turun sebagai orang awam.
+- Diselesaikan dalam peringkat 1: lengan panjang apabila bertudung, rumbai tudung, topi keledar, menunggang dan padanan dalam rupa ringan.
+- Pemilik bersetuju dengan contoh pada 28 Disember 2026.
+- Untuk peringkat 2: model baharu mesti mendapat kumpulan induk baharu (`key={w.akar.uuid}` dalam `WatakKurier.tsx`). Tanpanya, pose penunggang memegang tulang lama dan kurier tercampak dari motor apabila rupa ditukar semasa bermain. Bilik Main bersama masih mengunci rupa pertama (`pemain-kekal.ts` `buka`, `room-core.ts` `hello`).
+
 ### Susunan
 
-1. Skrin baharu, warna kulit, rambut, misai, janggut, tudung dan aksesori asas (percuma).
+1. ~~Skrin baharu, warna kulit, rambut, misai, janggut, tudung dan aksesori asas (percuma).~~ Siap dibina dalam 0.28.0 pada 28 Disember 2026; status terbitan dalam `SERAHAN.md`. Topi keledar, menunggang, pandangan penunggang, saiz fail dan rupa ringan sudah disemak.
 2. Kedai gunting, salon dan butik dengan pembelian.
 3. Pakaian perayaan dan set tersimpan.
 

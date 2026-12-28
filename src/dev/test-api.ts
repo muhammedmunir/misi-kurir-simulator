@@ -67,6 +67,7 @@ import {
   readPedalGap,
   readReceiverInfo,
   readRenderInfo,
+  readRiderGap,
   readRigProportions,
 } from "./render-info";
 
@@ -116,7 +117,7 @@ export interface MksState {
 
 export interface MksTestApi {
   state(): MksState;
-  onlineDemo(others: number, vk?: RemoteKind): void;
+  onlineDemo(others: number, vk?: RemoteKind, rupa?: string[]): void;
   onlineDrop(): void;
   pedestrians(): unknown[];
   onlineWorld(): { active: boolean; remotes: typeof remoteView.current };
@@ -184,6 +185,7 @@ export interface MksTestApi {
    * dalam m, `crank` sudut engkol (rad); `null` jika tidak menunggang basikal.
    */
   pedalGap(): ReturnType<typeof readPedalGap>;
+  riderGap(): number | null;
   /** Nisbah kadar badan setiap watak Mini yang dipaparkan (dev, Pelan 041b C). */
   rigProportions(): RigProportion[];
   renderInfo(): { calls: number; triangles: number } | null;
@@ -230,7 +232,7 @@ export function createTestApi(): MksTestApi {
   const api: MksTestApi = {
     onlineDrop: dropOnlineConnection,
     pedestrians: () => livePeds.current,
-    onlineDemo(others, vk) {
+    onlineDemo(others, vk, rupa = ["lelaki-biru", "perempuan-merah", "perempuan-hijau"]) {
       leaveRoom();
       if (!enterOnlineWorld(SCOOTER_ID)) return;
       const positions = [
@@ -245,7 +247,7 @@ export function createTestApi(): MksTestApi {
       const players = Array.from({ length: Math.min(7, Math.max(0, others)) }, (_, i) => ({
         id: `demo-${i + 1}`,
         name: `Demo ${i + 1}`,
-        look: ["lelaki-biru", "perempuan-merah", "perempuan-hijau"][i % 3],
+        look: rupa[i % rupa.length],
       }));
       const entries = players.map<SnapEntry>(({ id }, i) => {
         const [x, z] = positions[i];
@@ -736,6 +738,7 @@ export function createTestApi(): MksTestApi {
       delivery.setNearbyZone(findNearbyInteractable(pos, delivery.zones));
     },
     pedalGap: readPedalGap,
+    riderGap: readRiderGap,
     rigProportions: readRigProportions,
     renderInfo() {
       // Bandar juga dilukis di belakang menu; ukuran hanya bermakna semasa bermain.

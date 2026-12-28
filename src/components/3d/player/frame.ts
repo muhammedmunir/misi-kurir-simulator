@@ -13,6 +13,7 @@ import { useDeliveryStore } from "@/store/delivery";
  * kekal sebagai penyambung sahaja.
  */
 import { useGameStateStore } from "@/store/gamestate";
+import { pusingan, usePentas } from "@/store/pentas";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { advanceCharging, useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
@@ -225,6 +226,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
       group.rotation.y = pusingKe(group.rotation.y, aksi.arah, dt);
       // Mencuba topi: kurier menghadap jalan, tempat kamera berada.
     } else if (cubaTopi.gaya !== null) group.rotation.y = pusingKe(group.rotation.y, 0, dt);
+    else if (usePentas.getState().aktif) group.rotation.y = pusingKe(group.rotation.y, pusingan.sasar, dt);
     group.visible = s.onFoot;
     // Pentas menu memindahkan kurier dan kenderaan sementara simulasi beku.
     if (motorGroup) {

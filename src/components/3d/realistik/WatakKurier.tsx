@@ -1,10 +1,11 @@
-import { courierLookOf } from "@/data/courier-look";
+import { RAMBUT, courierLookOf } from "@/data/courier-look";
 import { assetUrl } from "@/lib/asset-url";
+import { usePentas } from "@/store/pentas";
 import { klipJatuh } from "@/world/hentaman";
-import { useGLTF } from "@react-three/drei";
+import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
-import type * as THREE from "three";
+import { useDeferredValue, useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
 import type { CharacterGLB } from "../CharacterGLB";
 import type { Clip } from "../character-style";
 import { aksi } from "../player/aksi-stesen";
@@ -12,6 +13,7 @@ import { playerMutable } from "../player/state";
 import { pegangTelefon } from "../player/telefon";
 import { surfaceLift } from "../surface-lift";
 import { Watak } from "./orang";
+import { failKepala, kepalaUntuk, rakitKurier } from "./rupa-kurier";
 import { useSediaShader } from "./sedia-shader";
 import { SERAH, serah } from "./serah";
 import { terangGudang } from "./terang-gudang";
@@ -29,15 +31,59 @@ function pilihModel({ model, look, dockWorker }: Prop) {
   if (dockWorker) return { nama: "dok", jantina: "l" as const, warna: undefined };
   if (model === "receiverF") return { nama: "terima-p1", jantina: "p" as const, warna: undefined };
   if (model === "receiverM") return { nama: "terima-l1", jantina: "l" as const, warna: undefined };
-  const { model: jenis, color: warna } = courierLookOf(look);
-  const jantina = jenis === "perempuan" ? ("p" as const) : ("l" as const);
-  return { nama: `kurier-${jantina}`, jantina, warna };
+  const rupa = courierLookOf(look);
+  const jantina = rupa.model === "perempuan" ? ("p" as const) : ("l" as const);
+  return { nama: `kurier-${jantina}`, jantina, warna: rupa.color, rupa };
+}
+
+const failTopeng = (jantina: "l" | "p") => [failKepala(`badan-${jantina}.webp`), failKepala("janggut.webp")];
+
+/** Badan kurier dengan kepala pilihan pemain; orang lain dan kurier lama memakai modelnya sendiri. */
+function useSumber({ nama, jantina, rupa }: ReturnType<typeof pilihModel>): THREE.Object3D {
+  const sendiri = failOrang(nama);
+  const fail = rupa && kepalaUntuk(rupa);
+  const badan = useGLTF(assetUrl(sendiri)).scene;
+  // Bilangan hook tetap sama: tanpa pilihan, model sendiri dibaca semula daripada cache.
+  const kepala = useGLTF(assetUrl(fail ? failKepala(fail) : sendiri)).scene;
+  const kaca = useGLTF(assetUrl(rupa?.gaya?.kaca ? failKepala("kaca.glb") : sendiri)).scene;
+  const topeng = failTopeng(jantina);
+  const [topengBadan, janggut] = useTexture(topeng.map(assetUrl));
+  return useMemo(() => {
+    const gaya = rupa?.gaya;
+    if (!rupa || !gaya) return badan;
+    for (const t of [topengBadan, janggut]) {
+      t.flipY = false;
+      t.colorSpace = THREE.NoColorSpace;
+      t.anisotropy = 4;
+      t.needsUpdate = true;
+    }
+    return rakitKurier({ ...rupa, gaya }, { badan, kepala, kaca: gaya.kaca ? kaca : null, topengBadan, janggut });
+  }, [rupa, badan, kepala, kaca, topengBadan, janggut]);
+}
+
+// Semua gaya sudah ada sebelum menu dibuka, jadi memilih rupa tidak memuat turun apa-apa.
+for (const [j, model] of [
+  ["l", "lelaki"],
+  ["p", "perempuan"],
+] as const) {
+  for (const rambut of RAMBUT[model]) useGLTF.preload(assetUrl(failKepala(`${j}-${rambut}.glb`)));
+  useTexture.preload(failTopeng(j).map(assetUrl));
+}
+useGLTF.preload(assetUrl(failKepala("kaca.glb")));
+
+/** Pada skrin pilih watak kurier memandang pemain. */
+function dipilih() {
+  const { aktif, sudut } = usePentas.getState();
+  return aktif && (sudut === "watak" || sudut === "muka");
 }
 
 /** Pengganti `CharacterGLB` dalam rupa baharu, dengan prop dan urutan bingkai yang sama. */
 export default function WatakKurier(p: Prop) {
-  const { nama, jantina, warna } = pilihModel(p);
-  const orang = useGLTF(assetUrl(failOrang(nama)));
+  // Kepala lain dimuat di latar; kurier yang sedang kelihatan kekal sehingga gantinya sedia.
+  const look = useDeferredValue(p.look);
+  const pilihan = pilihModel({ ...p, look });
+  const { jantina, warna } = pilihan;
+  const sumber = useSumber(pilihan);
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${jantina}`)));
   const topi = useGLTF(assetUrl("/aset/jalan/topi.glb"));
   sediaTopi(topi.scene);
@@ -45,10 +91,10 @@ export default function WatakKurier(p: Prop) {
   const root = useRef<THREE.Group>(null);
   const lutsinar = !!getOpacity;
   const w = useMemo(
-    () => new Watak(orang.scene, gerak, { warna, lutsinar, tanpaBayang: noShadow, dalaman: !noShadow }),
-    [orang, gerak, warna, lutsinar, noShadow],
+    () => new Watak(sumber, gerak, { warna, lutsinar, tanpaBayang: noShadow, dalaman: !noShadow }),
+    [sumber, gerak, warna, lutsinar, noShadow],
   );
-  useSediaShader(w.akar);
+  useSediaShader(w.akar, { terus: true });
   const klip = useRef<Clip>("idle");
   const selesai = useRef(Number.NEGATIVE_INFINITY);
   useEffect(() => {
@@ -57,7 +103,7 @@ export default function WatakKurier(p: Prop) {
     if (import.meta.env.DEV) Object.assign(window, { [`__watak_${p.pickClip?.name ?? p.model}`]: w });
     return () => w.buang();
   }, [w, p.pickClip, p.model]);
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
     p.beforeAnimate?.();
     const { clip } = p.pickClip?.() ?? { clip: p.clip ?? "idle" };
     if (clip === "pickup" && klip.current !== "pickup") w.angkatBarang();
@@ -93,7 +139,7 @@ export default function WatakKurier(p: Prop) {
       jatuh: p.pickClip && !pandu && !getOpacity && playerMutable.jatuh ? klipJatuh(playerMutable.jatuh.t) : null,
       bercakap: memanggil || (clip === "take" && sejak % 6.4 > 3.6) || melambai,
       senyum: clip === "take" || melambai ? 0.6 : 0.12,
-      pandang: berhadapan ? serah.mata : null,
+      pandang: berhadapan ? serah.mata : p.pickClip && !getOpacity && dipilih() ? camera.position : null,
       tanah: permukaan,
       pentas: !p.pickClip && !!noShadow,
     });
@@ -109,8 +155,9 @@ export default function WatakKurier(p: Prop) {
       (pegang && !memanggil) || skrin || alat,
     );
   });
+  // Pose penunggang, parsel dan telefon mengingati tulang mengikut akar ini, jadi model baharu mendapat akar baharu.
   return (
-    <group ref={root} name={`character-${p.model}`} userData={{ characterModel: p.model, watak: w }}>
+    <group key={w.akar.uuid} ref={root} name={`character-${p.model}`} userData={{ characterModel: p.model, watak: w }}>
       <primitive object={w.akar} />
     </group>
   );

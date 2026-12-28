@@ -11,9 +11,11 @@ export const styles = [
   ["Sara", "berisi", "sanggul", 2, 0x544778, 0x302749, 0xd6b4ce, 0x634052],
 ];
 const v = (...p) => new T.Vector3(...p);
-export function buildCharacter(id, withBike = false, dock = false) {
+export function buildCharacter(id, withBike = false, dock = false, bergaya = false) {
   const batches = [[], [], [], []];
   const bones = [];
+  // Kurier bergaya dieksport sebagai bahagian berasingan yang dicantum dan diwarnakan oleh `gaya-ringan.ts`.
+  let bahagian = "badan";
   let batch = 0;
   let joint = 0;
   let parent = -1;
@@ -32,6 +34,12 @@ export function buildCharacter(id, withBike = false, dock = false) {
     hinge = p[1];
     return b;
   }
+  // Warna yang ditukar semasa main: 1 kulit, 2 rambut atau tudung, 3 baju, 4 jalur baju, 5 bibir, 6 helaian terang.
+  function peranan(c) {
+    if (/^(rambut|janggut)/.test(bahagian)) return c === 0x392b27 ? 6 : 2;
+    if (bahagian === "lengan-panjang") return c === shirt ? 3 : 2;
+    return c === skin ? 1 : c === shirt ? 3 : c === dark ? 4 : c === 0xa14d49 || c === 0x87493f ? 5 : 0;
+  }
   function paint(g, c, blend = 0) {
     g.deleteAttribute("uv");
     const pos = g.attributes.position;
@@ -45,7 +53,7 @@ export function buildCharacter(id, withBike = false, dock = false) {
       colors.push(...color.toArray());
       if (batch === 0) {
         // Reserve the right quarter for skin and hard accessories.
-        uv.push(fabric ? 0.375 + pos.getX(i) + pos.getZ(i)*0.13 : c === skin ? 0.84 : 0.96, pos.getY(i)/1.8);
+        uv.push(fabric ? 0.375 + pos.getX(i) + pos.getZ(i) * 0.13 : c === skin ? 0.84 : 0.96, pos.getY(i) / 1.8);
         // Positive widths favour the parent above the pivot, negative below.
         const f = blend ? T.MathUtils.smoothstep(0.5 + (pos.getY(i) - hinge) / (blend * 1.32), 0, 1) : 0;
         idx.push(joint, Math.max(0, parent), 0, 0);
@@ -53,6 +61,10 @@ export function buildCharacter(id, withBike = false, dock = false) {
       }
     }
     g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    if (bergaya) {
+      g.setAttribute("peranan", new T.Float32BufferAttribute(new Array(pos.count).fill(peranan(c)), 1));
+      g.userData.bahagian = bahagian;
+    }
     if (!batch) {
       g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
       g.setAttribute("skinIndex", new T.Uint16BufferAttribute(idx, 4));
@@ -105,7 +117,8 @@ export function buildCharacter(id, withBike = false, dock = false) {
   const tones = [0xf1c29c, 0xd89568, 0xb9754f, 0x925539, 0x663c30];
   const [, build, cut, tone, shirt, dark, trim, denim] = styles[id];
   const female = id % 2 === 1;
-  const covered = cut === "tudung";
+  const covered = cut === "tudung" && !bergaya;
+  const labuh = cut === "tudung";
   const size = { kurus: -1, sederhana: 0, berisi: 1 }[build];
   const waist = 0.158 + size * 0.032 - (female ? 0.014 : 0);
   const width = 0.17 + size * 0.021 + (female ? 0.022 : 0);
@@ -135,6 +148,7 @@ export function buildCharacter(id, withBike = false, dock = false) {
       const data = Array.from(attr.array);
       for (const src of copies.keys()) {
         if (name === "color") data.push(...new T.Color(c).toArray());
+        else if (name === "peranan") data.push(peranan(c));
         else data.push(...attr.array.slice(src * attr.itemSize, (src + 1) * attr.itemSize));
       }
       g.setAttribute(name, new T.BufferAttribute(new attr.array.constructor(data), attr.itemSize));
@@ -167,7 +181,7 @@ export function buildCharacter(id, withBike = false, dock = false) {
     24,
     -0.14,
     (point, j, t) => {
-      if (covered && j < 4) {
+      if (labuh && j < 4) {
         point.y -= (4 - j) * 0.021;
         point.x *= 1 + (4 - j) * 0.022;
         point.z *= 1 + (4 - j) * 0.038;
@@ -214,14 +228,18 @@ export function buildCharacter(id, withBike = false, dock = false) {
   }
   const head = bone("head", [0, 1.52, 0.01], chest);
   if (dock) {
-    form(gold, [
-      [1.665, 0.119, 0.153, 0.018],
-      [1.676, 0.12, 0.154, 0.018],
-      [1.68, 0.107, 0.128],
-      [1.734, 0.097, 0.113],
-      [1.77, 0.073, 0.093],
-      [1.788, 0.031, 0.047],
-    ], 24);
+    form(
+      gold,
+      [
+        [1.665, 0.119, 0.153, 0.018],
+        [1.676, 0.12, 0.154, 0.018],
+        [1.68, 0.107, 0.128],
+        [1.734, 0.097, 0.113],
+        [1.77, 0.073, 0.093],
+        [1.788, 0.031, 0.047],
+      ],
+      24,
+    );
     oval(gold, 0, 1.777, 0, 0.015, 0.021, 0.085, 10, 6);
   }
   form(
@@ -238,7 +256,270 @@ export function buildCharacter(id, withBike = false, dock = false) {
     ],
     20,
   );
-  if (covered) {
+  // Kepala tanpa rambut diikuti setiap gaya sebagai bahagian sendiri.
+  function semuaGaya() {
+    const terang = 0x392b27;
+    const kepala = (rings, shape = null) => form(hair, rings, 24, 0, shape);
+    const depan = (t) => Math.max(0, Math.cos(t));
+    // `garis` membentuk garis rambut di dahi dan pelipis.
+    const licin = (garis = null) =>
+      kepala(
+        [
+          [1.544, 0.057, 0.044, -0.054],
+          [1.605, 0.085, 0.071, -0.032],
+          [1.667, 0.088, 0.101, -0.009],
+          [1.695, 0.088, 0.11, 0.001],
+          [1.728, 0.078, 0.099, 0.001],
+          [1.752, 0.052, 0.07],
+          [1.761, 0.018, 0.028],
+        ],
+        (p, j, t) => {
+          if (j !== 3) return;
+          p.y += 0.012 * depan(t) ** 3 - 0.028 * Math.sin(t) ** 2;
+          garis?.(p, t);
+        },
+      );
+    const belahTepi = (p, t) => {
+      p.y += 0.014 * depan(t + 0.5) ** 4 - 0.022 * depan(t - 0.75) ** 2;
+      p.z += 0.006 * depan(t - 0.75) ** 2;
+    };
+    // Rambut lepas membingkai muka: titik di hadapan ditolak ke dalam leher dan kepala.
+    const tirai = (rings) =>
+      kepala(rings, (p, _j, t) => {
+        const u = Math.abs(t > Math.PI ? t - 2 * Math.PI : t);
+        const w = T.MathUtils.smoothstep(u, 0.95, 1.3);
+        p.x *= T.MathUtils.lerp(0.4, 1, w);
+        p.z = T.MathUtils.lerp(Math.min(p.z, 0.02), p.z, w) - 0.003 * w * Math.cos(12 * t);
+      });
+    const pendek = (naik = 0, garis = null) =>
+      kepala(
+        [
+          [1.572, 0.064, 0.052, -0.048],
+          [1.62, 0.0855, 0.079, -0.025],
+          [1.667, 0.0862, 0.099, -0.006],
+          [1.698, 0.084, 0.106, 0.003],
+          [1.728 + naik * 0.4, 0.073 + naik * 0.15, 0.093 + naik * 0.2, 0.002],
+          [1.748 + naik, 0.051 + naik * 0.35, 0.068 + naik * 0.4],
+          [1.756 + naik, 0.018 + naik * 0.4, 0.028 + naik * 0.5],
+        ],
+        (p, j, t) => {
+          if (j === 3) {
+            p.y += 0.01 * depan(t) ** 3 - 0.03 * Math.sin(t) ** 2;
+            garis?.(p, t);
+          }
+          if (naik && j > 3) p.y += naik * 0.35 * Math.cos(t);
+        },
+      );
+    // Tocang bermula di belakang kepala dan jatuh di atas kolar.
+    const helaian = (n, x0, z0, tinggi, jejari, condong) => {
+      for (let i = 0; i < n; i++) {
+        const t = i * 2.4;
+        const q = Math.sqrt((i + 0.5) / n);
+        const [x, z] = [x0 * q * Math.sin(t), z0 * q * Math.cos(t)];
+        const y = 1.752 - 0.05 * ((x / 0.075) ** 2 + (z / 0.1) ** 2) * 0.8;
+        const h = tinggi * (1 - 0.35 * q);
+        bar(
+          i % 4 === 1 ? terang : hair,
+          [x, y - 0.014, z],
+          [x * 1.25, y + h, z * 1.12 + condong],
+          jejari,
+          6,
+          jejari * 0.2,
+        );
+      }
+    };
+    const tocang = (y) => {
+      const titik = [
+        [0, y, -0.098, 0.022],
+        [0, y - 0.012, -0.142, 0.031],
+        [0, y - 0.09, -0.16, 0.034],
+        [0, y - 0.18, -0.148, 0.026],
+        [0, y - 0.235, -0.135, 0.006],
+      ];
+      for (let i = 1; i < titik.length; i++) {
+        const [a, b] = [titik[i - 1], titik[i]];
+        bar(hair, a.slice(0, 3), b.slice(0, 3), a[3], 10, b[3]);
+        if (i < titik.length - 1) oval(hair, ...b.slice(0, 3), b[3], b[3], b[3], 10, 6);
+      }
+      for (const s of [-1, 1])
+        bar(terang, [s * 0.014, y - 0.02, -0.168], [s * 0.012, y - 0.15, -0.178], 0.009, 5, 0.004);
+    };
+    if (female) {
+      bahagian = "rambut-lepas";
+      licin(belahTepi);
+      tirai([
+        [1.335, 0.07, 0.092, -0.044],
+        [1.37, 0.092, 0.1, -0.036],
+        [1.44, 0.103, 0.104, -0.026],
+        [1.52, 0.105, 0.104, -0.018],
+        [1.59, 0.104, 0.108, -0.01],
+        [1.655, 0.099, 0.113, -0.005],
+        [1.7, 0.087, 0.108, 0],
+      ]);
+      bahagian = "rambut-bob";
+      licin(belahTepi);
+      tirai([
+        [1.52, 0.088, 0.088, -0.012],
+        [1.54, 0.102, 0.102, -0.012],
+        [1.59, 0.107, 0.109, -0.008],
+        [1.655, 0.101, 0.114, -0.004],
+        [1.7, 0.088, 0.108, 0],
+      ]);
+      bahagian = "rambut-sanggul";
+      licin();
+      oval(hair, 0, 1.712, -0.116, 0.056, 0.052, 0.05, 14, 8);
+      paint(new T.TorusGeometry(0.036, 0.008, 6, 16).translate(0, 1.704, -0.087), terang);
+      bahagian = "rambut-poni";
+      licin((p, t) => {
+        const d = depan(t) ** 0.7;
+        p.y -= (0.05 - 0.004 * Math.cos(12 * t)) * d;
+        p.z += 0.011 * d;
+        p.x *= 1 + 0.05 * d;
+      });
+      tocang(1.66);
+      bahagian = "rambut-ekor";
+      licin();
+      tocang(1.71);
+      bahagian = "rambut-tudung";
+      // Satu helai kain: bukaan muka dibentuk dengan menggeser titik ke tepi bukaan, dan selebihnya jatuh ke bahu.
+      const rings = [
+        [1.295, 0.176, 0.158, 0.012],
+        [1.365, 0.172, 0.152, 0.01],
+        [1.42, 0.14, 0.134, 0.006],
+        [1.465, 0.112, 0.118, 0.004],
+        [1.5, 0.102, 0.117, 0.004],
+        [1.522, 0.1, 0.117, 0.002],
+        [1.55, 0.101, 0.117, -0.001],
+        [1.59, 0.103, 0.119, -0.003],
+        [1.63, 0.104, 0.121, -0.002],
+        [1.665, 0.102, 0.122, 0],
+        [1.69, 0.098, 0.121, 0.001],
+        [1.715, 0.089, 0.111, 0.001],
+        [1.745, 0.07, 0.089],
+        [1.764, 0.043, 0.057],
+        [1.772, 0.014, 0.022],
+      ];
+      form(hair, rings, 32, 0.21, (p, j, t) => {
+        const [y, a, b, c] = rings[j];
+        const s = t > Math.PI ? t - 2 * Math.PI : t;
+        const bukaan = 0.8 * Math.cbrt(Math.max(0, 1 - Math.abs((y - 1.598) / 0.083) ** 3));
+        if (bukaan) {
+          const [u, had] = [Math.abs(s), 0.55];
+          const k = Math.sign(s) * (u < had ? bukaan : T.MathUtils.lerp(bukaan, Math.PI, (u - had) / (Math.PI - had)));
+          const dalam = u < had ? 0.6 * (u / had) : 1;
+          p.x = a * Math.sin(k) * dalam;
+          p.z = u < had ? 0.03 : c + b * Math.cos(k);
+        }
+        if (j > 3) return;
+        const kain = 1 - j / 4;
+        const fold = Math.cos(7 * s + j * 0.7);
+        p.y += kain * (0.085 * Math.sin(s) ** 2 - 0.045 * Math.cos(s) ** 2 + 0.005 * fold);
+        p.z += Math.cos(s) * (0.008 * fold + 0.012) * kain;
+      });
+    } else {
+      bahagian = "rambut-kemas";
+      rambut("sikat");
+      bahagian = "rambut-cepak";
+      pendek();
+      bahagian = "rambut-pacak";
+      pendek();
+      helaian(22, 0.03, 0.082, 0.046, 0.02, 0.012);
+      bahagian = "rambut-tegak";
+      pendek(0.008);
+      helaian(46, 0.066, 0.092, 0.024, 0.016, 0.004);
+      bahagian = "rambut-jambul";
+      pendek(0.01, (p, t) => {
+        const d = depan(t - 0.15) ** 0.8;
+        p.y -= (0.036 + 0.012 * Math.sin(t) - 0.006 * Math.cos(11 * t)) * d;
+        p.z += 0.014 * d;
+        p.x *= 1 + 0.05 * d;
+      });
+      for (let i = 0; i < 7; i++) {
+        const t = (i - 2.6) * 0.27;
+        bar(
+          i % 3 === 1 ? terang : hair,
+          [0.05 * Math.sin(t) - 0.012, 1.752, 0.045 * Math.cos(t)],
+          [0.088 * Math.sin(t) + 0.008, 1.69 - 0.002 * i, 0.012 + 0.108 * Math.cos(t)],
+          0.017,
+          7,
+          0.007,
+        );
+      }
+      // Lapisan nipis mengikut rahang; `bawah` dan `atas` memberi ketinggian pada setiap sudut.
+      const jambang = (bawah, atas) => {
+        const muka = [
+          [1.49, 0.02, 0.032, 0.056],
+          [1.509, 0.031, 0.046, 0.058],
+          [1.535, 0.064, 0.077, 0.032],
+          [1.574, 0.077, 0.093, 0.019],
+          [1.609, 0.084, 0.099, 0.014],
+          [1.638, 0.082, 0.096, 0.012],
+        ];
+        const pts = [];
+        const faces = [];
+        const [kolum, baris] = [22, 4];
+        for (let i = 0; i <= kolum; i++) {
+          const t = T.MathUtils.lerp(-1.62, 1.62, i / kolum);
+          for (let k = 0; k <= baris; k++) {
+            const y = T.MathUtils.lerp(bawah(Math.abs(t)), atas(Math.abs(t)), k / baris);
+            const j = Math.max(
+              1,
+              muka.findIndex((m) => m[0] >= y),
+            );
+            const [a, b] = [muka[j - 1], muka[j]];
+            const u = (y - a[0]) / (b[0] - a[0]);
+            const [x, z, c] = [1, 2, 3].map((n) => T.MathUtils.lerp(a[n], b[n], u));
+            const tebal = k === 0 || k === baris ? 0.0005 : 0.0045;
+            pts.push((x + tebal) * Math.sin(t), y, c + (z + tebal) * Math.cos(t));
+            if (i && k) {
+              const q = i * (baris + 1) + k;
+              const w = q - baris - 1;
+              faces.push(w - 1, q - 1, w, w, q - 1, q);
+            }
+          }
+        }
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+        g.setIndex(faces);
+        g.computeVertexNormals();
+        paint(g, hair);
+      };
+      const misai = () => {
+        for (const s of [-1, 1]) bar(hair, [0, 1.5755, 0.1135], [s * 0.029, 1.5685, 0.105], 0.0055, 7, 0.0025);
+      };
+      const naik = T.MathUtils.smoothstep;
+      bahagian = "janggut-misai";
+      misai();
+      bahagian = "janggut-goti";
+      misai();
+      for (const s of [-1, 1]) bar(hair, [s * 0.029, 1.5685, 0.105], [s * 0.022, 1.53, 0.101], 0.0045, 6, 0.006);
+      oval(hair, 0, 1.522, 0.098, 0.024, 0.019, 0.013, 12, 8);
+      bahagian = "janggut-penuh";
+      misai();
+      jambang(
+        (t) => 1.503 + 0.045 * naik(t, 0.5, 1.5),
+        (t) => 1.549 + 0.026 * naik(t, 0.22, 0.42) + 0.058 * naik(t, 0.8, 1.5),
+      );
+      bahagian = "janggut-sisi";
+      jambang(
+        (t) => 1.503 + 0.055 * naik(t, 0.4, 1.3),
+        (t) => 1.526 + 0.026 * naik(t, 0.3, 0.9) + 0.081 * naik(t, 1.05, 1.5),
+      );
+    }
+    bahagian = "kaca";
+    for (const s of [-1, 1]) {
+      paint(
+        new T.TorusGeometry(0.0205, 0.0021, 5, 18)
+          .scale(1.12, 0.86, 1)
+          .rotateY(s * 0.2)
+          .translate(s * 0.034, 1.623, 0.117),
+        0x1c1d20,
+      );
+      bar(0x1c1d20, [s * 0.056, 1.627, 0.112], [s * 0.088, 1.628, 0.004], 0.002, 5);
+    }
+    bar(0x1c1d20, [-0.012, 1.627, 0.12], [0.012, 1.627, 0.12], 0.002, 5);
+  }
+  function tudung() {
     // Folded fabric wraps behind the jaw and falls onto both shoulders.
     const scarf = 0xb97558;
     form(
@@ -276,7 +557,8 @@ export function buildCharacter(id, withBike = false, dock = false) {
         if (j === 3) p.y -= 0.036 * Math.sin(t) ** 2;
       },
     );
-  } else {
+  }
+  function rambut(cut) {
     const curly = cut === "ikal";
     const bun = cut === "sanggul";
     form(
@@ -298,7 +580,7 @@ export function buildCharacter(id, withBike = false, dock = false) {
       },
     );
     if (bun) {
-      for (const s of [-1,1]) bar(0x392b27,[s*0.083,1.671,0.043],[s*0.059,1.724,-0.064],0.006,6,0.012);
+      for (const s of [-1, 1]) bar(0x392b27, [s * 0.083, 1.671, 0.043], [s * 0.059, 1.724, -0.064], 0.006, 6, 0.012);
       oval(hair, 0, 1.705, -0.111, 0.071, 0.062, 0.063, 14, 8);
       for (const side of [-1, 1])
         bar(hair, [side * 0.076, 1.665, 0.046], [side * 0.081, 1.594, 0.035], 0.012, 7, 0.003);
@@ -320,6 +602,10 @@ export function buildCharacter(id, withBike = false, dock = false) {
         );
     }
   }
+  if (bergaya) semuaGaya();
+  else if (covered) tudung();
+  else rambut(cut);
+  bahagian = "badan";
   form(
     skin,
     [
@@ -332,7 +618,9 @@ export function buildCharacter(id, withBike = false, dock = false) {
   oval(female ? 0xa14d49 : 0x87493f, 0, 1.562, 0.111, 0.021, 0.0038, 0.0034);
   const limbs = [];
   for (const s of [-1, 1]) {
+    bahagian = "telinga";
     if (!covered) oval(skin, s * 0.084, 1.609, 0.004, 0.014, 0.026, 0.016);
+    bahagian = "badan";
     paint(
       new T.SphereGeometry(1, 12, 6)
         .scale(0.016, 0.006, 0.0045)
@@ -370,22 +658,33 @@ export function buildCharacter(id, withBike = false, dock = false) {
     bands(sleeve, 16, [0, 1], trim);
     const cloth = covered || id === 5;
     const elbow = bone(`elbow${s}`, [x, 1.064, 0], arm);
-    const forearm = form(
-      cloth ? dark : skin,
-      [
-        [0.795, 0.028, 0.034, 0.048, x],
-        [0.818, 0.027, 0.032, 0.044, x],
-        [0.895, 0.034, 0.04, 0.029, x],
-        [0.996, 0.046, 0.051, 0.01, x],
-        [1.048, 0.041, 0.045, 0, x],
-        [1.066, 0.04, 0.045, 0, x],
-        [1.1, 0.047, 0.052, 0, x],
-        [1.18, 0.051, 0.054, 0, x],
-      ],
-      12,
-      0.114,
-    );
-    if (cloth) bands(forearm, 12, [0, 1], shirt);
+    const lengan = (cloth) => {
+      const forearm = form(
+        cloth ? dark : skin,
+        [
+          [0.795, 0.028, 0.034, 0.048, x],
+          [0.818, 0.027, 0.032, 0.044, x],
+          [0.895, 0.034, 0.04, 0.029, x],
+          [0.996, 0.046, 0.051, 0.01, x],
+          [1.048, 0.041, 0.045, 0, x],
+          [1.066, 0.04, 0.045, 0, x],
+          [1.1, 0.047, 0.052, 0, x],
+          [1.18, 0.051, 0.054, 0, x],
+        ],
+        12,
+        0.114,
+      );
+      if (cloth && !bergaya) bands(forearm, 12, [0, 1], shirt);
+    };
+    if (bergaya) {
+      bahagian = "lengan-pendek";
+      lengan(false);
+      if (female) {
+        bahagian = "lengan-panjang";
+        lengan(true);
+      }
+      bahagian = "badan";
+    } else lengan(cloth);
     if (s < 0) bar(shoe, [x, 0.814, 0.046], [x, 0.842, 0.04], 0.036, 10);
     const wrist = bone(`wrist${s}`, [x, 0.801, 0.048], elbow);
     form(
@@ -636,6 +935,14 @@ export function buildCharacter(id, withBike = false, dock = false) {
         .translate(0, 0.302, 0.62),
       painted,
     );
+  }
+  if (bergaya) {
+    const nama = [...new Set(batches[0].map((g) => g.userData.bahagian))];
+    return nama.map((n) => {
+      const g = mergeGeometries(batches[0].filter((p) => p.userData.bahagian === n));
+      g.name = n;
+      return g;
+    });
   }
   const bike = new T.Group();
   const objects = batches

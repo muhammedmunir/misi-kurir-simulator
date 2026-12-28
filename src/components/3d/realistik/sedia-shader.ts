@@ -1,6 +1,6 @@
 /** Shader dan tekstur model yang masuk selepas tirai dibuka disediakan di latar, supaya permainan tidak tersentak. */
 import { useThree } from "@react-three/fiber";
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import * as THREE from "three";
 import { susunShader } from "../susun-shader";
 
@@ -41,12 +41,24 @@ export async function hantarTekstur(gl: THREE.WebGLRenderer, objek: THREE.Object
 }
 
 /** Sorokkan `objek` sehingga shadernya siap. Semasa tirai masih ditutup, penyusunan tirai sudah meliputinya. */
-export function useSediaShader(objek: THREE.Object3D, { tambahan }: { tambahan?: () => THREE.Object3D } = {}) {
+export function useSediaShader(
+  objek: THREE.Object3D,
+  {
+    tambahan,
+    terus,
+  }: {
+    tambahan?: () => THREE.Object3D /** Shader penggantinya sudah disusun; jangan berkelip. */;
+    terus?: boolean;
+  } = {},
+) {
+  const pernah = useRef(false);
   const { gl, scene } = useThree();
   const camera = useThree((s) => s.camera);
   // biome-ignore lint/correctness/useExhaustiveDependencies: hanya model baharu memerlukan penyediaan baharu.
   useLayoutEffect(() => {
-    if (!sasaranLukis.current) return;
+    const ganti = pernah.current;
+    pernah.current = true;
+    if (!sasaranLukis.current || (terus && ganti)) return;
     let hidup = true;
     objek.visible = false;
     const siap = () => {
