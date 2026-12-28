@@ -10,7 +10,7 @@ import {
 import type { Outbound } from "@/online/room-core";
 import { bacaSelaras } from "./akaun";
 import type { Catatan } from "./papan";
-import { type PadamPemain, type Serahan, type StorPemain, buatKod, kemasKod } from "./pemain-kekal";
+import { type BacaAwan, type PadamPemain, type Serahan, type StorPemain, buatKod, kemasKod } from "./pemain-kekal";
 import type { RoomHost } from "./room-host";
 
 export type HasilAct = { out: Outbound[]; changed: boolean };
@@ -78,13 +78,28 @@ export async function padamkan(padam: PadamPemain, badan: string): Promise<boole
 export async function selaraskanSolo(stor: StorPemain, badan: string, catat: (c: Catatan) => Promise<void>) {
   const minta = bacaSelaras(badan);
   if (!minta) return null;
-  const hasil = await stor.selaras(minta.playerId, await hashSecret(minta.secret), minta.solo);
+  const hasil = await stor.selaras(minta.playerId, await hashSecret(minta.secret), minta.solo, minta.awan);
   if (!hasil) return "kunci";
-  if (hasil === "dipadam") return hasil;
+  if (hasil === "dipadam" || "konflik" in hasil) return hasil;
   if (hasil.papan && minta.nama)
     await catat({ id: minta.playerId, nama: minta.nama, ...hasil.papan, solo: true }).catch(() => {});
   const { money, xp, vehicles } = hasil.profil;
-  return { money, xp, vehicles };
+  return { money, xp, vehicles, ...(hasil.rev ? { rev: hasil.rev } : {}) };
+}
+
+/** Jawapan HTTP bagi `selaraskanSolo` dan `bacaSimpananAwan`, sama dalam Worker dan pelayan tiruan. */
+export function jawapanAkaun(hasil: object | "dipadam" | "kunci" | null): { status: number; isi?: object } {
+  if (hasil === "dipadam" || hasil === "kunci")
+    return { status: 403, isi: { code: hasil === "kunci" ? "kunci-salah" : hasil } };
+  if (!hasil) return { status: 400 };
+  return { status: "konflik" in hasil ? 409 : 200, isi: hasil };
+}
+
+/** `POST /pemain/simpanan` dengan badan `{ playerId, secret, rev }`: simpanan penuh yang lebih baharu daripada `rev`. */
+export async function bacaSimpananAwan(baca: BacaAwan, badan: string) {
+  const { playerId, secret, rev } = objek(badan) ?? {};
+  if (!isPlayerId(playerId) || !isSecret(secret)) return null;
+  return (await baca(playerId, await hashSecret(secret), typeof rev === "number" ? rev : 0)) ?? "kunci";
 }
 
 /** `POST /pemain/pulih` dengan badan `{ kod, secret }`: peranti ini mengambil alih rekod pemilik kod. */

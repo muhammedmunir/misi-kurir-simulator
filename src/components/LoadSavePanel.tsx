@@ -1,6 +1,8 @@
 import { tanyaBandar } from "@/bandar/bandar";
 import { ingatTopi } from "@/bengkel/kedai-topi";
 import { courierLookOf, lookCode } from "@/data/courier-look";
+import { tulisJejak } from "@/lib/awan";
+import { terpautGoogle } from "@/lib/online-identity";
 import { KOD_ASAL } from "@/online/gaya-topi";
 import { saveBackends } from "@/save/backend";
 import { inspectSave } from "@/save/save-game";
@@ -123,7 +125,9 @@ export function LoadSavePanel() {
     const inspection = await inspectSave(saveBackends.current);
     const memoryName = useGameStateStore.getState().player?.name;
     if (inspection.kind === "tiada" && memoryName === undefined) {
-      // Tiada simpanan dan tiada permainan dalam memori: bermula terus tanpa dialog.
+      // Tiada simpanan dan tiada permainan dalam memori: bermula terus tanpa dialog. Permainan yang mungkin ada dalam
+      // akaun Google belum dilihat, jadi pemain ditanya sebelum ia diganti.
+      tulisJejak(undefined);
       try {
         await beginGame(name);
       } catch {
@@ -234,9 +238,10 @@ export function LoadSavePanel() {
             <h2 id="replace-confirm-title">Ganti permainan lama?</h2>
             <p id="replace-confirm-body">
               {confirm.readError ? "Simpanan lama tidak dapat dibaca. " : ""}
-              {confirm.oldName
-                ? `Kurier ${confirm.oldName} akan diganti. Wang, kenderaan dan kemajuannya akan hilang.`
-                : "Permainan lama akan diganti. Wang, kenderaan dan kemajuannya akan hilang."}
+              {confirm.oldName ? `Kurier ${confirm.oldName}` : "Permainan lama"} akan diganti.{" "}
+              {terpautGoogle()
+                ? "Simpanan Google anda juga diganti: hari, misi, cerita, topi dan kurier upahan bermula semula. Wang, tahap dan kenderaan akaun kekal."
+                : "Wang, kenderaan dan kemajuannya akan hilang."}
             </p>
             <div className="replace-confirm__actions">
               <button ref={cancelRef} type="button" className="wh-btn" onClick={() => setConfirm(null)}>

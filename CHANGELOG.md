@@ -2,6 +2,21 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.27.1] — 2026-12-28
+
+### Ditambah
+
+- Log masuk Google di menu utama, di bawah Main. Tetamu masih boleh bermain terus.
+- Seluruh permainan disimpan dalam akaun Google: hari, misi, cerita, wang, kenderaan, topi, parsel, kurier upahan, cawangan dan acara. Log masuk di peranti lain membukanya terus dari menu. Tetapan grafik dan bunyi kekal mengikut peranti.
+- Jika akaun dan peranti memegang permainan berlainan, kedua-duanya ditunjukkan (nama, hari, tahap, wang, masa) dan pemain memilih. Tiada yang diganti sebelum itu.
+- Skrin Akaun Google: masa simpanan terakhir dan log keluar pada peranti ini.
+- Pelayan: `POST /pemain/simpanan`, dan `simpanan` dengan `asas` dalam `POST /pemain/selaras`. Permainan dan wang diubah dalam satu tulisan, jadi wang tidak dikira dua kali.
+
+### Diubah
+
+- Papan pendahulu mengambil jumlah tertinggi bagi setiap permainan, jadi salinan lama pada peranti lain tidak mengira hantaran yang sama semula.
+- Dasar Privasi dan Terma menerangkan simpanan penuh.
+
 ## [0.27.0] — 2026-12-26
 
 ### Ditambah

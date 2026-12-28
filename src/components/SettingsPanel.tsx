@@ -13,7 +13,7 @@ import {
 import { bolehGetar } from "@/lib/getar";
 import { caraPasang, pasang, sudahDipasang, usePasang } from "@/lib/luar-talian";
 import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
-import { adaIdentiti } from "@/lib/online-identity";
+import { adaIdentiti, terpautGoogle } from "@/lib/online-identity";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { diambilTabLain } from "@/save/tab";
@@ -261,7 +261,11 @@ function PadamData() {
       {tanya && (
         <TanyaPadam
           tajuk="Padam permainan ini?"
-          isi="Kurier, wang, kenderaan dan kemajuan akan hilang. Ini tidak boleh dibatalkan."
+          isi={
+            terpautGoogle()
+              ? "Permainan pada peranti ini akan hilang. Simpanan Google anda kekal dan akan dibuka semula di menu; untuk membuangnya juga, padam kemajuan online."
+              : "Kurier, wang, kenderaan dan kemajuan akan hilang. Ini tidak boleh dibatalkan."
+          }
           onBatal={() => setTanya(false)}
           onPadam={() => {
             setTanya(false);
@@ -292,7 +296,8 @@ function PadamOnline() {
         <span>
           Kemajuan online
           <small>
-            Wang, tahap, kenderaan, kod pemulihan dan nama anda pada papan pendahulu. Permainan solo tidak terjejas.
+            Simpanan Google, wang, tahap, kenderaan, kod pemulihan dan nama anda pada papan pendahulu. Permainan pada
+            peranti ini tidak terjejas.
           </small>
         </span>
         <button

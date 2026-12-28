@@ -1,9 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
 import type { LaporanSolo } from "@/bersama/akaun";
-import type { StorGoogle } from "@/bersama/akaun-google";
+import type { KeadaanRekod, StorGoogle } from "@/bersama/akaun-google";
+import type { BacaanAwan, HantarSimpanan } from "@/bersama/awan";
 import {
+  type BacaAwan,
   type HasilBeli,
   type HasilSelaras,
+  type KonflikAwan,
   type PadamPemain,
   type PautanRekod,
   PemainKekal,
@@ -79,8 +82,14 @@ export class Pemain extends DurableObject<Env> {
   buka(hash: string, look?: string): Profil | null {
     return this.rekod.buka(hash, look);
   }
-  selaras(hash: string, solo: LaporanSolo): HasilSelaras | "dipadam" | null {
-    return this.rekod.selaras(hash, solo, Date.now());
+  selaras(hash: string, solo: LaporanSolo, hantar?: HantarSimpanan): HasilSelaras | KonflikAwan | "dipadam" | null {
+    return this.rekod.selaras(hash, solo, Date.now(), hantar);
+  }
+  bacaAwan(hash: string, rev: number): BacaanAwan | "dipadam" | null {
+    return this.rekod.bacaAwan(hash, rev);
+  }
+  terpautGoogle(): boolean {
+    return this.rekod.terpautGoogle();
   }
   kredit(serahan: Serahan): void {
     this.rekod.kredit(serahan);
@@ -94,8 +103,9 @@ export class Pemain extends DurableObject<Env> {
   pindah(hash: string): Profil | null {
     return this.rekod.pindah(hash);
   }
-  keadaan(hash: string): { status: "ada" | "tiada" | "salah"; profil: Profil | null } {
-    return { status: this.rekod.keadaan(hash), profil: this.rekod.profil() };
+  keadaan(hash: string): KeadaanRekod {
+    const permainan = this.rekod.ringkasAwan();
+    return { status: this.rekod.keadaan(hash), profil: this.rekod.profil(), ...(permainan ? { permainan } : {}) };
   }
   tetapkanGoogle(google: string): boolean {
     return this.rekod.tetapkanGoogle(google);
@@ -164,12 +174,17 @@ export function storGoogle(ruang: DurableObjectNamespace<Pemain>, padam: PadamPe
   };
 }
 
+export const bacaAwanPemain =
+  (ruang: DurableObjectNamespace<Pemain>): BacaAwan =>
+  async (id, hash, rev) =>
+    ruang.get(ruang.idFromName(id)).bacaAwan(hash, rev);
+
 export function storPemain(ruang: DurableObjectNamespace<Pemain>): StorPemain {
   const pemain = (id: string) => ruang.get(ruang.idFromName(id));
   const kod = (hash: string) => ruang.get(ruang.idFromName(`kod:${hash}`));
   return {
     buka: async (id, hash, look) => pemain(id).buka(hash, look),
-    selaras: async (id, hash, solo) => pemain(id).selaras(hash, solo),
+    selaras: async (id, hash, solo, hantar) => pemain(id).selaras(hash, solo, hantar),
     kredit: async (id, serahan) => pemain(id).kredit(serahan),
     beli: async (id, kenderaan) => pemain(id).beli(kenderaan),
     async tetapkanKod(id, hash) {
@@ -181,7 +196,9 @@ export function storPemain(ruang: DurableObjectNamespace<Pemain>): StorPemain {
       const playerId = await kod(kodHash).pemilik();
       if (!playerId) return null;
       const profil = await pemain(playerId).pindah(hash);
-      return profil && { playerId, ...(profil.look ? { look: profil.look } : {}) };
+      if (!profil) return null;
+      const google = await pemain(playerId).terpautGoogle();
+      return { playerId, ...(profil.look ? { look: profil.look } : {}), ...(google ? { google } : {}) };
     },
   };
 }

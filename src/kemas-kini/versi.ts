@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.27.1",
+    tarikh: "2026-12-28",
+    isi: [
+      "Log masuk Google kini ada di menu utama. Anda masih boleh bermain terus tanpanya.",
+      "Akaun Google menyimpan seluruh permainan: hari, misi, cerita, wang, kenderaan, topi dan kurier upahan.",
+      "Tukar telefon atau komputer, log masuk, dan sambung permainan yang sama dari menu.",
+      "Jika dua peranti ada permainan berlainan, anda memilih yang mana mahu disambung.",
+    ],
+  },
+  {
     versi: "0.27.0",
     tarikh: "2026-12-26",
     isi: [

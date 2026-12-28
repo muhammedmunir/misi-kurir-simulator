@@ -4,7 +4,11 @@ import { bacaPeranti, sebabRingan } from "@/components/3d/rupa";
 import { modPenguji } from "@/dev/full-mode";
 import { APP_VERSION } from "@/feedback/store";
 import { catatVersi, versiDibaca } from "@/kemas-kini/versi";
+import { idKlienGoogle } from "@/lib/akaun-google";
+import { useAwan } from "@/lib/awan";
+import { semakDiMenu, tungguSemakan } from "@/lib/awan-urus";
 import { onlineUrl } from "@/lib/online-client";
+import { terpautGoogle } from "@/lib/online-identity";
 import { formatRinggit } from "@/lib/utils";
 import { saveBackends } from "@/save/backend";
 import { loadSaved, saveSummary } from "@/save/save-game";
@@ -12,6 +16,7 @@ import { TAB_LAIN } from "@/save/tab";
 import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
+import { useMuat } from "@/store/muat";
 import { Scene } from "@/types/scene";
 import { modelOf } from "@/vehicles/catalog";
 import { musimKini, salamMusim } from "@/world/musim";
@@ -21,6 +26,7 @@ import { Ikon, Logo } from "./Ikon";
 import { KodBar } from "./KodBar";
 import { PanduanGrafik } from "./PanduanGrafik";
 import { Pautan, PautanSokongan } from "./Pautan";
+import { PilihPermainanAwan, waktuSimpan } from "./PilihPermainan";
 
 type Ringkasan = NonNullable<ReturnType<typeof saveSummary>>;
 
@@ -55,6 +61,10 @@ export function MainMenu() {
   const [error, setError] = useState<string | null>(null);
   const [tanpaKad] = useState(() => sebabRingan(bacaPeranti()) === "perisian");
   const [panduan, setPanduan] = useState(false);
+  const { konflik, sebab, masa } = useAwan();
+  const [ditangguh, setDitangguh] = useState(false);
+  const [menyambung, setMenyambung] = useState(false);
+  const siap = useMuat((s) => s.siap);
 
   useEffect(() => {
     let cancelled = false;
@@ -71,7 +81,14 @@ export function MainMenu() {
     };
   }, []);
 
+  useEffect(semakDiMenu, []);
+
   const handleContinue = async () => {
+    setMenyambung(true);
+    await tungguSemakan(2_500);
+    setMenyambung(false);
+    // Pemain memilih permainannya dahulu; dialognya sudah terbuka.
+    if (useAwan.getState().konflik && !ditangguh) return;
     // Permainan dalam memori didahulukan: keadaan semasa lebih tepat daripada
     // simpanan di disk yang mungkin lebih lama.
     if (useGameStateStore.getState().player) {
@@ -117,12 +134,12 @@ export function MainMenu() {
           <KodBar teks={ringkas?.player.name ?? "MISI KURIR"} />
         </div>
         {boleh && (
-          <button type="button" className="menu__utama" onClick={handleContinue}>
+          <button type="button" className="menu__utama" disabled={menyambung} onClick={handleContinue}>
             <span>
               <span className="menu__tajuk">Main</span>
               <span className="menu__butir">
                 <span className={ringkas ? "hanya-pembaca" : undefined}>Teruskan </span>
-                {ringkas && ringkasan(ringkas)}
+                {menyambung ? "Menyemak akaun Google…" : ringkas && ringkasan(ringkas)}
               </span>
             </span>
             <Ikon nama="main" saiz={40} />
@@ -139,6 +156,22 @@ export function MainMenu() {
           )}
           {!boleh && <Ikon nama="main" saiz={40} />}
         </button>
+        {idKlienGoogle() && !modPenguji && (
+          <button type="button" onClick={() => (konflik ? setDitangguh(false) : navigate(Scene.AKAUN))}>
+            {konflik
+              ? "Pilih permainan"
+              : !terpautGoogle()
+                ? boleh
+                  ? "Simpan dengan Google"
+                  : "Log masuk Google"
+                : sebab === "keluar"
+                  ? "Log masuk semula"
+                  : "Akaun Google"}
+            {!konflik && !sebab && masa && terpautGoogle() && (
+              <span className="menu__butir">Disimpan {waktuSimpan(masa)}</span>
+            )}
+          </button>
+        )}
         {onlineUrl() && !modPenguji && (
           <>
             <button type="button" onClick={() => navigate(Scene.ONLINE)}>
@@ -191,6 +224,7 @@ export function MainMenu() {
           </button>
         </div>
       )}
+      {siap && konflik && !ditangguh && <PilihPermainanAwan onNanti={() => setDitangguh(true)} />}
       {panduan && <PanduanGrafik onTutup={() => setPanduan(false)} />}
 
       <footer className="menu__kaki">

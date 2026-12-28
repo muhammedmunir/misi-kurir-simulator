@@ -1,4 +1,5 @@
 import { courierLookOf, isLookCode, lookCode } from "@/data/courier-look";
+import { KUNCI_WATAK, KUNCI_WATAK_TETAP, ingatWatak } from "@/data/watak-online";
 import { createRoom, joinPublic, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
 import { kodDaripadaPautan, pautanWhatsApp } from "@/lib/pautan-bilik";
@@ -22,9 +23,7 @@ import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan
 import { Pautan } from "./Pautan";
 import "./online-lobby.css";
 
-const lookKey = "mks-online-look";
 /** Ditulis sebaik pemain masuk bilik pertama; selepas itu watak tidak boleh ditukar pada peranti ini. */
-const lockKey = "mks-online-look-kekal";
 
 export function OnlineLobby() {
   const navigate = useSceneStore((state) => state.navigate);
@@ -39,7 +38,7 @@ export function OnlineLobby() {
   const supportsLook = useCharacterSet((s) => s.id === "mini" || s.id === "realistik");
   const [look, setLook] = useState(() => {
     try {
-      const stored = localStorage.getItem(lookKey);
+      const stored = localStorage.getItem(KUNCI_WATAK);
       return isLookCode(stored) ? stored : undefined;
     } catch {
       return undefined;
@@ -47,7 +46,7 @@ export function OnlineLobby() {
   });
   const [locked, setLocked] = useState(() => {
     try {
-      return localStorage.getItem(lockKey) === "1" && isLookCode(localStorage.getItem(lookKey));
+      return localStorage.getItem(KUNCI_WATAK_TETAP) === "1" && isLookCode(localStorage.getItem(KUNCI_WATAK));
     } catch {
       return false;
     }
@@ -100,8 +99,8 @@ export function OnlineLobby() {
     if (!inside || !supportsLook) return;
     setLocked(true);
     try {
-      localStorage.setItem(lookKey, lookCode(courierLookOf(look)));
-      localStorage.setItem(lockKey, "1");
+      localStorage.setItem(KUNCI_WATAK, lookCode(courierLookOf(look)));
+      localStorage.setItem(KUNCI_WATAK_TETAP, "1");
     } catch {
       // Tanpa storan, pilihan kekal untuk sesi ini sahaja.
     }
@@ -154,12 +153,7 @@ export function OnlineLobby() {
     if (!pulihan) return;
     setLook(pulihan);
     setLocked(true);
-    try {
-      localStorage.setItem(lookKey, pulihan);
-      localStorage.setItem(lockKey, "1");
-    } catch {
-      // Pelayan masih menetapkan watak yang sama semasa masuk bilik.
-    }
+    ingatWatak(pulihan);
   }
 
   async function copyCode() {
@@ -311,7 +305,7 @@ export function OnlineLobby() {
                         onChange={(code) => {
                           setLook(code);
                           try {
-                            localStorage.setItem(lookKey, code);
+                            localStorage.setItem(KUNCI_WATAK, code);
                           } catch {
                             // Pilihan sesi ini masih boleh digunakan tanpa storan.
                           }

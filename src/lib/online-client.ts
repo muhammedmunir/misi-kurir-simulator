@@ -29,7 +29,14 @@ import type { Packet } from "@/types/game";
 import { modelOf } from "@/vehicles/catalog";
 import { create } from "zustand";
 import { terimaIsyarat } from "./isyarat";
-import { adoptIdentity, createSecret, lupaGoogle, lupakanIdentiti, onlineIdentity } from "./online-identity";
+import {
+  adoptIdentity,
+  createSecret,
+  lupaGoogle,
+  lupakanIdentiti,
+  onlineIdentity,
+  tandaGoogle,
+} from "./online-identity";
 import { padamJam, terimaJam } from "./online-jam";
 import { receiveSnapshot, remoteTracks } from "./online-remotes";
 import { returnToOnlineLobby, useOnlineWorld } from "./online-world";
@@ -204,11 +211,12 @@ export async function pulihKemajuan(kod: string): Promise<{ look?: string } | { 
     if (response.status === 429) return { ralat: errorText("kadar") };
     if (response.status === 404) return { ralat: "Kod pemulihan tidak ditemui. Semak semula 16 aksara itu." };
     if (!response.ok) return { ralat: errorText("pelayan") };
-    const { playerId, look } = (await response.json()) as { playerId?: unknown; look?: unknown };
+    const { playerId, look, google } = (await response.json()) as Record<string, unknown>;
     if (!isPlayerId(playerId)) return { ralat: networkError };
     adoptIdentity({ playerId, secret });
     // Rekod yang dipulihkan mungkin tidak dipautkan dengan akaun Google yang pernah dipakai di sini.
     lupaGoogle();
+    if (google === true) tandaGoogle();
     return typeof look === "string" && isLookCode(look) ? { look } : {};
   } catch {
     return { ralat: networkError };

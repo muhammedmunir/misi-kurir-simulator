@@ -95,7 +95,7 @@ describe("lobi online", () => {
     tandaGoogle();
     act(() => root.render(<OnlineLobby />));
     click("Log masuk Google semula");
-    expect(host.querySelector(".online-lobby__google-butang")).not.toBeNull();
+    expect(host.querySelector(".akaun__butang")).not.toBeNull();
     const playerId = "00000000-0000-4000-8000-000000000009";
     vi.stubGlobal("fetch", async () => Response.json({ playerId }));
     const kod = host.querySelector<HTMLInputElement>('input[name="recovery"]');
@@ -107,7 +107,7 @@ describe("lobi online", () => {
     click("Pulihkan kemajuan");
     await act(() => new Promise<void>((siap) => setTimeout(siap, 50)));
     expect(host.textContent).toContain("Kemajuan dipulihkan");
-    expect(host.querySelector(".online-lobby__google-butang")).toBeNull();
+    expect(host.querySelector(".akaun__butang")).toBeNull();
     expect(host.textContent).toContain("Sambung akaun Google");
   });
 
