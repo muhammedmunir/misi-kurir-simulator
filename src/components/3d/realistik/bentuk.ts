@@ -1,11 +1,16 @@
 /** Pembina bentuk licin untuk kenderaan yang dilukis dengan kod: badan sapuan, helaian melengkung dan paip. */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { TELEFON } from "../rupa";
+
+/** Bilangan ruas lengkung: kira-kira separuh pada telefon, tetapi tidak pernah di bawah `sedikit`. */
+export const ruas = (n: number, sedikit = 6) => (TELEFON ? Math.max(Math.min(n, sedikit), Math.round(n * 0.55)) : n);
 
 type Keratan = [y: number, z: number, separuhLebar: number, separuhTinggi: number];
 
 /** Badan licin melalui keratan elips super yang berserenjang dengan laluannya. */
-export function sapu(keratan: Keratan[], kuasa = 2.5, langkah = 40, sisi = 28) {
+export function sapu(keratan: Keratan[], kuasa = 2.5, langkahPenuh = 40, sisiPenuh = 28) {
+  const [langkah, sisi] = [ruas(langkahPenuh, 12), ruas(sisiPenuh, 14)];
   const titik = keratan.map(([y, z]) => new THREE.Vector3(0, y, z));
   const laluan = new THREE.CatmullRomCurve3(titik, false, "centripetal");
   const ukuran = new THREE.CatmullRomCurve3(
@@ -159,7 +164,7 @@ export const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z
 
 /** Paip bulat yang melalui semua titik. */
 export const paip = (titik: THREE.Vector3[], r: number, langkah = 28, sisi = 12) =>
-  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(titik, false, "centripetal"), langkah, r, sisi);
+  new THREE.TubeGeometry(new THREE.CatmullRomCurve3(titik, false, "centripetal"), ruas(langkah, 4), r, ruas(sisi));
 
 /** Sepasang paip kiri dan kanan; titik diberi bagi sebelah kiri. */
 export const paipDua = (titik: THREE.Vector3[], r: number, langkah = 28, sisi = 12) =>
@@ -174,7 +179,7 @@ export const paipDua = (titik: THREE.Vector3[], r: number, langkah = 28, sisi = 
 
 /** Bujur telur untuk kanta, isyarat dan loceng. */
 export const telur = (rx: number, ry: number, rz: number, x: number, y: number, z: number) =>
-  new THREE.SphereGeometry(1, 24, 16).scale(rx, ry, rz).translate(x, y, z);
+  new THREE.SphereGeometry(1, ruas(24, 12), ruas(16, 8)).scale(rx, ry, rz).translate(x, y, z);
 
 /** Sepatbor: jalur melengkung di atas tayar. Sudut (darjah) dikira dari hadapan ke atas. */
 export function sepatbor(
@@ -195,8 +200,8 @@ export function sepatbor(
       return v3(s * separuh * hujung, pusat.y + r * Math.sin(a), pusat.z + r * Math.cos(a));
     },
     0.003,
-    40,
-    10,
+    ruas(40, 20),
+    ruas(10),
   );
 }
 

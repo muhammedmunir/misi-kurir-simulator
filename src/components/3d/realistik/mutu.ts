@@ -65,16 +65,19 @@ export const ARAS: readonly Aras[] = [
   },
 ];
 
+/** Had nisbah piksel kanvas. Skrin telefon padat (2.75 hingga 3.5), jadi 1.5 kelihatan kabur. */
+export const NISBAH_KANVAS = { komputer: 1.5, telefon: 2 } as const;
+
 /**
- * Telefon melukis kira-kira 0.7 juta piksel, sepertiga skrin komputer, jadi skalanya kekal tinggi dan
- * penjimatan datang daripada bayang, rumput, pokok dan pasca-proses.
+ * Beban telefon datang daripada segi tiga dan bayang, bukan piksel. Kerana itu setiap aras mengurangkan rumput, pokok
+ * dan bayang dahulu; ketajaman hanya dikorbankan pada aras terakhir.
  */
 export const ARAS_TELEFON: readonly Aras[] = (
   [
     [1, 2048, 2, 10, 3, 0.4, 0.6, true],
-    [0.9, 1024, 2, 16, 4, 0.26, 0.45, false],
-    [0.78, 1024, 3, 24, 6, 0.16, 0.34, false],
-    [0.66, 1024, 3, 30, 8, 0.08, 0.26, false],
+    [0.94, 1024, 2, 16, 4, 0.28, 0.45, true],
+    [0.9, 1024, 3, 24, 6, 0.18, 0.34, false],
+    [0.68, 1024, 4, 40, 8, 0.08, 0.24, false],
   ] as const
 ).map(([skala, bayang, bayangSetiap, jauhSetiap, cerminSetiap, rumput, pokok, bloom]) => ({
   skala,
@@ -104,6 +107,8 @@ const TETINGKAP = 40;
  * dan mediannya kekal 16.7 walaupun gerakan jelas tersentak.
  */
 const LAMBAT = 18.2;
+/** Telefon: 45 FPS dengan gambar tajam lebih baik daripada mengejar 60 FPS dengan gambar kabur. */
+export const HAD_TELEFON = { lambat: 22.5, lapang: 18.5 } as const;
 /** Skrin 60 Hz memberi 16.7 ms walaupun GPU lapang, jadi naik hanya dicuba sekali-sekala. */
 const LAPANG = 17.2;
 /** Bingkai terlambat yang diabaikan dalam setiap tetingkap: muatan sekali-sekala, bukan GPU yang sesak. */
@@ -129,7 +134,10 @@ export class PengawalMutu {
 
   private julat: readonly [number, number] = JULAT.medium;
 
-  constructor(public aras: number) {}
+  constructor(
+    public aras: number,
+    private readonly had: { lambat: number; lapang: number } = { lambat: LAMBAT, lapang: LAPANG },
+  ) {}
 
   /** Pilihan pemain mengehadkan julat; pulangkan true apabila aras berubah. */
   hadkan(julat: readonly [number, number]): boolean {
@@ -154,7 +162,7 @@ export class PengawalMutu {
     const purata = biasa.reduce((a, b) => a + b) / biasa.length;
     this.sampel.length = 0;
     this.gagal = purata > TERLALU_LAMBAT && this.aras === ARAS.length - 1 ? this.gagal + 1 : 0;
-    if (purata > LAMBAT) {
+    if (purata > this.had.lambat) {
       this.lapangSejak = Number.NaN;
       if (++this.lambat < 2 || this.aras >= this.julat[1]) return false;
       this.lambat = 0;
@@ -163,7 +171,7 @@ export class PengawalMutu {
       return true;
     }
     this.lambat = 0;
-    if (purata > LAPANG) this.lapangSejak = Number.NaN;
+    if (purata > this.had.lapang) this.lapangSejak = Number.NaN;
     else if (Number.isNaN(this.lapangSejak)) this.lapangSejak = kini;
     else if (this.aras > this.siling && kini - this.lapangSejak > SELANG_CUBA) {
       this.lapangSejak = Number.NaN;

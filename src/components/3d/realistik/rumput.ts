@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { TELEFON } from "../rupa";
 import { rawak, suntik, tembus } from "./bahan";
 import { BENTUK_GLSL, JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
 import { TEPI_BANDAR, bacaPeta } from "./peta-tanah";
@@ -183,9 +184,16 @@ export class Rumput {
       benih: number,
       skala: string,
     ) => this.tambahLapis(dari, hingga, g, bilangan, benih, (s) => bahan(dari, hingga, skala, s));
-    tambah(-9, 21, geometriRumpun(9, 3, 0.011, 0.75, 19), 2100, 7, "(0.05 + tb * 0.56)");
-    tambah(15, 48, geometriRumpun(6, 2, 0.026, 1.2, 23), 760, 11, "(0.06 + tb * 0.62)");
-    tambah(42, 108, geometriRumpun(5, 1, 0.07, 1.9, 29), 190, 13, "(0.1 + tb * 0.72)");
+    if (TELEFON) {
+      // Helai lebih lebar dan kurang ruas: skrin telefon tidak menunjukkan bezanya, tetapi segi tiganya seperlima.
+      tambah(-9, 17, geometriRumpun(6, 2, 0.017, 0.85, 19), 2100, 7, "(0.05 + tb * 0.56)");
+      tambah(11, 40, geometriRumpun(5, 1, 0.045, 1.4, 23), 760, 11, "(0.06 + tb * 0.62)");
+      tambah(34, 74, geometriRumpun(3, 1, 0.12, 1.9, 29), 190, 13, "(0.1 + tb * 0.72)");
+    } else {
+      tambah(-9, 21, geometriRumpun(9, 3, 0.011, 0.75, 19), 2100, 7, "(0.05 + tb * 0.56)");
+      tambah(15, 48, geometriRumpun(6, 2, 0.026, 1.2, 23), 760, 11, "(0.06 + tb * 0.62)");
+      tambah(42, 108, geometriRumpun(5, 1, 0.07, 1.9, 29), 190, 13, "(0.1 + tb * 0.72)");
+    }
     this.tambahBunga();
   }
 

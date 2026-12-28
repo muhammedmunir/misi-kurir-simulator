@@ -4,14 +4,15 @@ import * as THREE from "three";
 import { sunlightView } from "../Atmosphere";
 import type { Placement } from "../city-blocks";
 import { kotakDalamCermin } from "../pandangan-belakang";
+import { TELEFON } from "../rupa";
 import { PENGGANTI, gabungKereta, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
 import { type NamaModel, seragamKenderaan } from "./kenderaan";
 import { useSediaShader } from "./sedia-shader";
 
 /** Kereta parkir yang lebih dekat daripada jarak ini memakai geometri penuh. */
-const DEKAT = 24;
+const DEKAT = TELEFON ? 11 : 24;
 /** Lebih jauh daripada ini geometri ringkas digunakan. */
-const SEDERHANA = 42;
+const SEDERHANA = TELEFON ? 24 : 42;
 const JAUH = 260;
 
 /** Kereta parkir di lot, kawasan letak kereta dan halaman gudang. */

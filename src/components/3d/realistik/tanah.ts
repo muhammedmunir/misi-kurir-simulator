@@ -1,6 +1,7 @@
 import { alam } from "@/audio/kampung";
 import { INDUSTRIAL_ACCESS_Z } from "@/world/industrial";
 import * as THREE from "three";
+import { TELEFON } from "../rupa";
 import { gabung, pbr, seragam, suntik, tekstur, uvDunia } from "./bahan";
 import { JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
 import { PUSAT_BLOK } from "./jalan";
@@ -40,7 +41,8 @@ function paksi(sempadan: number[], hujung: number) {
   const hasil: number[] = [];
   for (let i = 1; i < s.length; i++) {
     const [a, b] = [s[i - 1], s[i]];
-    const jauh = Math.min(Math.abs(a), Math.abs(b)) > 330 ? 16 : 5;
+    const dari = Math.min(Math.abs(a), Math.abs(b));
+    const jauh = dari > 330 ? (TELEFON ? 26 : 16) : 5;
     const n = Math.max(1, Math.round((b - a) / jauh));
     for (let k = 0; k < n; k++) hasil.push(a + ((b - a) * k) / n);
   }

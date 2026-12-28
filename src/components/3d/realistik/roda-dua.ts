@@ -116,6 +116,15 @@ function aloi(reka: Reka, dalam: number, luar: number, lebar: number) {
   return g;
 }
 
+/** Lubang 3 mm: lapan sisi sudah kelihatan bulat. Lengkung penuh menelan 8,000 segi tiga bagi satu cakera. */
+const lubang = (x: number, y: number, r: number) =>
+  new THREE.Path().setFromPoints(
+    Array.from({ length: 8 }, (_, i) => {
+      const a = (-i / 8) * Math.PI * 2;
+      return new THREE.Vector2(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }),
+  );
+
 /** Cakera brek berlubang pada satah tegak. */
 export function cakera(luar: number, x: number) {
   const s = new THREE.Shape().absarc(0, 0, luar, 0, Math.PI * 2);
@@ -123,7 +132,7 @@ export function cakera(luar: number, x: number) {
   for (let i = 0; i < 24; i++) {
     const a = (i / 24) * Math.PI * 2;
     const r = luar * (i % 2 ? 0.74 : 0.87);
-    s.holes.push(new THREE.Path().absarc(Math.cos(a) * r, Math.sin(a) * r, luar * 0.035, 0, Math.PI * 2, true));
+    s.holes.push(lubang(Math.cos(a) * r, Math.sin(a) * r, luar * 0.035));
   }
   const g = new THREE.ExtrudeGeometry(s, { depth: 0.004, bevelEnabled: false, curveSegments: 40 });
   const lengan = Array.from({ length: 5 }, (_, i) =>

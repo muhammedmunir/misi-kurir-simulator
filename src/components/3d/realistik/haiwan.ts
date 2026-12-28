@@ -2,6 +2,7 @@ import { alam } from "@/audio/kampung";
 import * as THREE from "three";
 import { COLLIDERS } from "../player/colliders";
 import { playerMutable } from "../player/state";
+import { TELEFON } from "../rupa";
 import { resolveCircle } from "../world-collision";
 import { seragam, suntik } from "./bahan";
 import { ayam, kucing, kucingDuduk, merpati } from "./bentuk-haiwan";
@@ -13,7 +14,7 @@ import { tempatOrang } from "./tempat-orang";
 const HAD = 24;
 const HIDUP = 48;
 /** Lebih jauh daripada ini haiwan setinggi beberapa piksel, jadi jasad ringkas sudah mencukupi. */
-const RINGKAS = 11;
+const RINGKAS = TELEFON ? 5 : 11;
 /** Bingkai antara dua jasad yang dibina. */
 const JEDA = 6;
 const WARNA = {

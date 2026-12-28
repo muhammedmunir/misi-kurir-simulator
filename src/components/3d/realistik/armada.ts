@@ -3,6 +3,7 @@ import { assetUrl } from "@/lib/asset-url";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { TELEFON } from "../rupa";
 import {
   DATA,
   MODEL,
@@ -54,13 +55,20 @@ export function warnaKereta(nama: NamaModel, benih: number): THREE.Color {
 }
 
 /** Petak cantuman bagi kereta jauh: lekuk pintu dan jejari roda tidak kelihatan pada jarak itu. */
-const SEL_JAUH = 0.13;
+const SEL_JAUH = TELEFON ? 0.18 : 0.13;
+/** Telefon melangkau model penuh: yang dekat memakai badan 5,000 segi tiga, dan yang sederhana dicantum halus. */
+const SEL_SEDERHANA = 0.06;
 
 /** Badan dan empat roda sebagai satu geometri, untuk kereta yang tidak bergerak. Tahap 2 ialah untuk jarak jauh. */
 export function gabungKereta(nama: NamaModel, adegan: THREE.Object3D, lod: 0 | 1 | 2): THREE.BufferGeometry {
-  if (lod === 2) return ringkas(gabungKereta(nama, adegan, 1), SEL_JAUH);
+  if (lod === 2) return ringkas(gabungAsal(nama, adegan, "~1"), SEL_JAUH);
+  if (!TELEFON) return gabungAsal(nama, adegan, lod ? "~1" : "");
+  const g = gabungAsal(nama, adegan, "~1");
+  return lod ? ringkas(g, SEL_SEDERHANA) : g;
+}
+
+function gabungAsal(nama: NamaModel, adegan: THREE.Object3D, ekor: "" | "~1"): THREE.BufferGeometry {
   const g = bahagian(adegan);
-  const ekor = lod ? "~1" : "";
   const [depan, belakang] = DATA[nama].roda;
   const semua = [
     g[`badan${ekor}`].clone(),

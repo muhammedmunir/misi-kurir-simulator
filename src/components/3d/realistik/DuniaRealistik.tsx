@@ -33,7 +33,7 @@ import { Haiwan } from "./haiwan";
 import { type Jalan, buatJalan } from "./jalan";
 import { buatJalanContoh } from "./jalan-contoh";
 import { buatBanjaran } from "./latar";
-import { ARAS as ARAS_KOMPUTER, ARAS_TELEFON, JULAT, PengawalMutu, arasMula } from "./mutu";
+import { ARAS as ARAS_KOMPUTER, ARAS_TELEFON, HAD_TELEFON, JULAT, NISBAH_KANVAS, PengawalMutu, arasMula } from "./mutu";
 import { contohWatak } from "./orang";
 import { buatPasca } from "./pasca";
 import { bacaPeta, buatPetaTanah, tinggiPermukaan } from "./peta-tanah";
@@ -50,6 +50,8 @@ pasangShader();
 
 const ARAS = TELEFON ? ARAS_TELEFON : ARAS_KOMPUTER;
 
+/** Telefon: pantulan pada jalan basah hanya memerlukan langit, bangunan, pokok dan kenderaan yang bergerak. */
+const TIDAK_DIPANTUL = TELEFON ? ["tanah-realistik", "banjaran", "pejalan-kaki", "kereta-parkir", "pameran"] : [];
 const WAJIB = ["character-courier", "player-vehicle", "kereta-parkir", "trafik"];
 /** Muat turun yang langsung tidak bergerak selama ini dianggap tersangkut. */
 const HAD_SEKAT_MS = 45_000;
@@ -108,7 +110,7 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
   const pasca = buatPasca(gl, scene, camera);
   const maklumat = gl.getContext().getExtension("WEBGL_debug_renderer_info");
   const pelukis = maklumat ? String(gl.getContext().getParameter(maklumat.UNMASKED_RENDERER_WEBGL)) : "";
-  const mutu = new PengawalMutu(arasMula(pelukis));
+  const mutu = new PengawalMutu(arasMula(pelukis), TELEFON ? HAD_TELEFON : undefined);
   const dunia = { akar, cahaya, jalan, rumput, jenis, pasca, mutu, cuaca, haiwan, contoh, rumputPada };
   pakaiMutu(dunia);
   return dunia;
@@ -130,7 +132,10 @@ function pakaiMutu({
 /** Kanvas kekal pada resolusi skrin; hanya dunia dilukis lebih kecil, kemudian dibesarkan oleh pasca-proses. */
 function saizKanvas(gl: THREE.WebGLRenderer) {
   // R3F menetapkan semula nisbah piksel apabila kanvas dipasang semula, jadi ia disemak setiap bingkai.
-  const nisbah = Math.min(1.5, Math.max(1, window.devicePixelRatio));
+  const nisbah = Math.min(
+    TELEFON ? NISBAH_KANVAS.telefon : NISBAH_KANVAS.komputer,
+    Math.max(1, window.devicePixelRatio),
+  );
   if (Math.abs(gl.getPixelRatio() - nisbah) > 0.001) gl.setPixelRatio(nisbah);
 }
 type Dunia = ReturnType<typeof bina>;
@@ -324,6 +329,12 @@ export function DuniaRealistik() {
       k.tanda = k.masa;
       setWindowNight(lampu > 0, minit);
       markShadows(scene, true, k.dilihat);
+      const { tanpaPantulan } = dunia.jalan;
+      for (const nama of TIDAK_DIPANTUL) {
+        if (tanpaPantulan.some((o) => o.name === nama)) continue;
+        const o = scene.getObjectByName(nama);
+        if (o) tanpaPantulan.push(o);
+      }
     }
   });
 

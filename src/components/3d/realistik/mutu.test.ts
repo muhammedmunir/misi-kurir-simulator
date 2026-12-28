@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARAS, ARAS_TELEFON, PengawalMutu, arasMula } from "./mutu";
+import { ARAS, ARAS_TELEFON, HAD_TELEFON, NISBAH_KANVAS, PengawalMutu, arasMula } from "./mutu";
 
 /** Jalankan `saat` dengan masa bingkai yang bergantung pada aras semasa. */
 function main(p: PengawalMutu, saat: number, ms: (aras: number) => number, mula = 0) {
@@ -20,6 +20,14 @@ describe("kualiti automatik", () => {
     expect(arasMula("ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638))")).toBe(2);
     expect(arasMula("ANGLE (Intel, Intel(R) UHD Graphics 620)")).toBe(2);
     for (const p of ["Adreno (TM) 740", "Mali-G78", "Immortalis-G925", "Apple GPU"]) expect(arasMula(p), p).toBe(2);
+  });
+
+  it("telefon mengekalkan gambar tajam pada 45 FPS", () => {
+    const p = new PengawalMutu(1, HAD_TELEFON);
+    main(p, 20, () => 21);
+    expect(p.aras).toBe(1);
+    main(p, 20, () => 26, 20_000);
+    expect(p.aras).toBeGreaterThan(1);
   });
 
   it("turun sehingga lancar, kemudian berhenti", () => {
@@ -70,6 +78,8 @@ describe("kualiti automatik", () => {
   });
 
   it("setiap aras lebih ringan daripada yang sebelumnya", () => {
+    // Skrin 2.75 hingga 3: sekurang-kurangnya 60% ketajaman setiap paksi pada aras mula telefon.
+    expect((ARAS_TELEFON[2].skala * NISBAH_KANVAS.telefon) / 3).toBeGreaterThanOrEqual(0.6);
     expect(ARAS_TELEFON).toHaveLength(ARAS.length);
     for (const senarai of [ARAS, ARAS_TELEFON])
       for (let i = 1; i < senarai.length; i++) {
