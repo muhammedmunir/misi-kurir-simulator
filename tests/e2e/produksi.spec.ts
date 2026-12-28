@@ -15,7 +15,12 @@ test("preview Pages: hantar parsel dan pulihkan baki melalui Teruskan", async ({
 
   // Destinasi dan jenis penerima stabil tanpa mengubah stor permainan atau simpanan.
   await page.addInitScript(() => {
-    Math.random = () => 0.05;
+    // Nilai hampir tetap: nilai yang sama tepat memberi setiap bahan three.js ID yang sama, lalu bahannya tertukar.
+    let n = 0;
+    Math.random = () => {
+      n = (n + 1) % 1e6;
+      return 0.05 + n * 1e-9;
+    };
     // Rekod pusat penanda yang benar-benar dilukis, sebelum ditindih oleh anak panah pemain.
     const arc = CanvasRenderingContext2D.prototype.arc;
     CanvasRenderingContext2D.prototype.arc = function (...args: Parameters<typeof arc>) {

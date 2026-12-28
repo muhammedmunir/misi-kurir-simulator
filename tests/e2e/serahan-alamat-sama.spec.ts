@@ -7,7 +7,12 @@ test("Dua parsel ke Flat Sri Mawar diambil sekali dan diserahkan dalam satu lawa
   test.setTimeout(120_000);
   // Semua paket prabayar ke alamat yang sama.
   await page.addInitScript(() => {
-    Math.random = () => 0.95;
+    // Nilai hampir tetap: nilai yang sama tepat memberi setiap bahan three.js ID yang sama, lalu bahannya tertukar.
+    let n = 0;
+    Math.random = () => {
+      n = (n + 1) % 1e6;
+      return 0.95 + n * 1e-9;
+    };
   });
   await page.goto("/");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();

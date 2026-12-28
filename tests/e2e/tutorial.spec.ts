@@ -9,7 +9,12 @@ const kad = (page: Page) => page.locator(".ajar");
 
 async function mula(page: Page, isMobile: boolean) {
   await page.addInitScript(() => {
-    Math.random = () => 0.62;
+    // Nilai hampir tetap: nilai yang sama tepat memberi setiap bahan three.js ID yang sama, lalu bahannya tertukar.
+    let n = 0;
+    Math.random = () => {
+      n = (n + 1) % 1e6;
+      return 0.62 + n * 1e-9;
+    };
   });
   await page.goto(`/?touch=${isMobile ? 1 : 0}`);
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
