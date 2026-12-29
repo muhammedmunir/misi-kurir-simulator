@@ -7,6 +7,19 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.29.0",
+    tarikh: "2026-12-29",
+    isi: [
+      "Kawalan telefon baharu: hendal atau stereng di kiri, pedal minyak, kuasa atau kayuh dan brek di kanan, mengikut kenderaan anda.",
+      "Grafik realistik lebih tajam dan lebih lancar di telefon, dan menu terbuka lebih cepat.",
+      "Pandangan memandu dibina semula: papan pemuka, tiang, cermin dan tangan yang mengikut stereng.",
+      "Kenderaan digilap semula: lampu, gril, tayar, cat, dan katil lori. Badan kereta kini senget dengan betul di selekoh.",
+      "Kurier memakai topi keledar dengan tangan, dan membongkok untuk mengangkat motor yang rebah.",
+      "Pilih penampilan kurier dengan melihat gambar modelnya.",
+      "Kebun sayur dan taman bunga baharu, serta cahaya pagi dan petang yang lebih lembut.",
+    ],
+  },
+  {
     versi: "0.28.0",
     tarikh: "2026-12-29",
     isi: [
