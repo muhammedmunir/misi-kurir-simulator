@@ -75,7 +75,7 @@ function gabungAsal(
   ekor: "" | "~1",
   rodaRingan = false,
 ): THREE.BufferGeometry {
-  const g = bahagian(adegan);
+  const g = bahagian(adegan, nama);
   const [depan, belakang] = DATA[nama].roda;
   const semua = [
     g[`badan${ekor}`].clone(),

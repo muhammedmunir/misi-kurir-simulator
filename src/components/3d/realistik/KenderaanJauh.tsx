@@ -30,7 +30,7 @@ const GEAR = 2.3;
 export function binaKenderaan(id: string, adegan: THREE.Object3D) {
   const nama = MODEL[id];
   const d = DATA[nama];
-  const g = bahagian(adegan);
+  const g = bahagian(adegan, nama);
   const s = seragamKenderaan();
   const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: d.cat, ...khas(nama) });
   const akar = new THREE.Group();

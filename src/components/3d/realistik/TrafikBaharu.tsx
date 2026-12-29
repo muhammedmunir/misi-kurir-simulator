@@ -95,7 +95,7 @@ export default function TrafikBaharu({ count }: { count: number }) {
     const muat = NAMA.map((_, j) => initial.filter((_, i) => carModelFor(i) === j).length + LEBIH);
     const kumpulan = NAMA.map((nama, j) => {
       const adegan = model[nama] as THREE.Object3D;
-      const g = bahagian(adegan);
+      const g = bahagian(adegan, nama);
       const badan = instansKereta(g.badan, nama, adegan, s, muat[j]);
       const ringan = gabungKereta(nama, adegan, 2);
       const jauh = instansKereta(ringan, nama, adegan, s, muat[j]);

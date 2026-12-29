@@ -78,7 +78,7 @@ function buatKabin(
   kabin: NonNullable<ReturnType<typeof ukuranTunggang>["cabin"]>,
   nama: string,
 ) {
-  const g = bahagian(adegan);
+  const g = bahagian(adegan, nama);
   const bahan: Record<string, THREE.Material> = {};
   adegan.traverse((o) => {
     const m = o as THREE.Mesh;
@@ -111,7 +111,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   const nama = MODEL[id];
   const d = DATA[nama];
   const ukur = ukuranTunggang(id);
-  const g = bahagian(adegan);
+  const g = bahagian(adegan, nama);
   const asal = bahanAsal(adegan);
   const s = seragamKenderaan();
   const kereta = !!ukur.cabin;
