@@ -35,6 +35,9 @@
 .look-options__row--ikon {
   grid-template-columns: repeat(var(--bilangan), minmax(44px, 84px));
 }
+.look-options--kaca .look-options__row--ikon {
+  grid-template-columns: repeat(2, minmax(84px, 140px));
+}
 
 /* Tab ialah penanda fail: yang aktif bergaris hitam tebal. */
 .look-tab {
@@ -143,7 +146,7 @@
   width: 100%;
   max-width: 84px;
   aspect-ratio: 1;
-  background-size: 600% 300%;
+  background-size: 600% 700%;
   background-repeat: no-repeat;
 }
 
@@ -177,24 +180,6 @@
 }
 .courier-preview {
   cursor: grab;
-}
-
-.look-swatch {
-  flex: none;
-  width: 10px;
-  height: 10px;
-  border: 1px solid #e8e8f0;
-  border-radius: 2px;
-}
-
-.look-swatch--biru {
-  background: #3064bc;
-}
-.look-swatch--hijau {
-  background: #388b4a;
-}
-.look-swatch--merah {
-  background: #bb4545;
 }
 
 .new-courier__form {
@@ -359,20 +344,21 @@
     position: absolute;
     clip-path: inset(50%);
   }
-  .new-courier__controls .look-options__row--teks {
-    display: flex;
-    gap: 4px;
-  }
   .new-courier__controls .look-options__row--ikon {
     grid-template-columns: repeat(var(--bilangan), minmax(44px, 64px));
     gap: 4px;
   }
-  .new-courier__controls .look-choice--teks {
-    gap: 4px;
-    padding-inline: 6px;
+  .new-courier__controls :is(.look-options--model, .look-options--color) .look-options__row {
+    grid-template-columns: repeat(var(--bilangan), 72px);
+  }
+  .new-courier__controls .look-options--kaca .look-options__row {
+    grid-template-columns: repeat(2, 132px);
   }
   .new-courier__controls .look-ikon {
     width: 44px;
+  }
+  .new-courier__controls :is(.look-options--model, .look-options--color, .look-options--kaca) .look-ikon {
+    width: 60px;
   }
   .new-courier__name {
     gap: 2px;
@@ -391,7 +377,8 @@
   .new-courier__controls :is(.look-picker, .look-panel) {
     row-gap: 2px;
   }
-  .new-courier__controls .look-ikon {
+  .new-courier__controls .look-ikon,
+  .new-courier__controls :is(.look-options--model, .look-options--color, .look-options--kaca) .look-ikon {
     width: 34px;
   }
 }

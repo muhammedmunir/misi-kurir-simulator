@@ -15,7 +15,9 @@ for (const [width, height] of [
     await expect(page.locator("canvas[data-engine]")).toBeVisible();
 
     const lari = page.getByRole("button", { name: "Lari", exact: true });
-    const brake = page.getByRole("button", { name: "BREK", exact: true });
+    // Diam: pijakan baharu pada pedal kiri mengundur.
+    const brek = page.getByRole("button", { name: "UNDUR", exact: true });
+    const kayuh = page.getByRole("button", { name: "KAYUH", exact: true });
     const action = page.locator(".touch-btn--action");
     const stick = page.locator(".touch-stick");
     const instructions = page.locator(".hud-bottom");
@@ -53,11 +55,18 @@ for (const [width, height] of [
     await page.evaluate(() => window.__mks?.goToMotor());
     await expect(action).toHaveText("NAIK BASIKAL");
     await checkLayout("berjalan", lari);
-    const penjuru = await lari.boundingBox();
     await action.tap();
     await expect(action).toHaveText("TURUN BASIKAL", { timeout: 30_000 });
-    await checkLayout("menunggang", brake);
-    expect(await brake.boundingBox(), "butang gerak tidak beralih").toEqual(penjuru);
+    await checkLayout("menunggang", kayuh);
+    await checkLayout("menunggang", brek);
+    const kotak = await Promise.all([stick, action, brek, kayuh].map((l) => l.boundingBox()));
+    for (let i = 1; i < kotak.length; i++) {
+      const [kiri, kanan] = [kotak[i - 1], kotak[i]];
+      expect(
+        (kiri?.x ?? 0) + (kiri?.width ?? 0),
+        "stereng, tindakan, brek dan gas tidak bertindih",
+      ).toBeLessThanOrEqual(kanan?.x ?? 0);
+    }
     if (process.env.MKS_CAPTURE_HUD === "1" && testInfo.errors.length === 0) {
       await page.screenshot({ path: `.playwright-mcp/plan-030/hud-${width}x${height}.png`, scale: "css" });
     }

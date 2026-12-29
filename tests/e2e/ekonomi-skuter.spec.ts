@@ -108,11 +108,10 @@ test("ekonomi skuter: tunggang, cas, naik taraf, muat dan sambung simpanan", asy
   const meter = page.getByRole("meter", { name: "Bateri skuter" });
   await expect(meter).toHaveAttribute("aria-valuenow", "100");
   if (isMobile && cdp) {
-    const box = (await page.locator(".touch-stick").boundingBox())!;
+    const box = (await page.locator(".touch-btn--gas").boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y - 42 }] });
   } else await page.keyboard.down("KeyW");
   try {
     // Tenaga dipotong dalam ketulan 50 m; margin 10 m memastikan potongan kedua berlaku.

@@ -18,7 +18,7 @@ import { assetUrl } from "@/lib/asset-url";
 import { pusingan } from "@/store/pentas";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { RUPA_BAHARU } from "./3d/rupa";
-import { WARNA_KULIT, warnaRambut } from "./3d/warna-gaya";
+import { warnaRambut } from "./3d/warna-gaya";
 import "./courier-look.css";
 
 /** Permainan baharu bermula dengan rupa ini, jadi pemain boleh terus menekan "Mula Misi". */
@@ -83,9 +83,15 @@ export function lookLabel(value?: string): string {
 const TAB = ["badan", "rambut", "muka"] as const;
 type Tab = (typeof TAB)[number];
 
+/** Lajur pertama seragam: tiga lelaki, kemudian tiga perempuan. */
+const mula = (model: CourierLook["model"]) => (model === "perempuan" ? 3 : 0);
+
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
-/** Satu petak daripada helaian ikon 6 × 3; baris: rambut lelaki, rambut wanita, muka. */
+/** Baris dalam helaian gambar 6 × 7, dirakam daripada model kurier yang sebenar. */
+const BARIS = { rambut: { lelaki: 0, perempuan: 1 }, muka: 2, seragam: 3, kulit: { lelaki: 4, perempuan: 5 }, kaca: 6 };
+
+/** Satu petak daripada helaian itu. */
 function Ikon({ lajur, baris }: { lajur: number; baris: number }) {
   return (
     <span
@@ -93,7 +99,7 @@ function Ikon({ lajur, baris }: { lajur: number; baris: number }) {
       className="look-ikon"
       style={{
         backgroundImage: `url("${assetUrl(`/aset/kepala/ikon-${RUPA_BAHARU ? "baharu" : "asas"}.webp`)}")`,
-        backgroundPosition: `${lajur * 20}% ${baris * 50}%`,
+        backgroundPosition: `${lajur * 20}% ${(baris * 100) / 6}%`,
       }}
     />
   );
@@ -126,7 +132,7 @@ export function CourierLookPicker({
     kini: X | undefined,
     nama: Record<X, string>,
     pilih: (x: X) => void,
-    { rupa = "teks", hias }: { rupa?: "teks" | "warna" | "ikon"; hias?: (x: X) => ReactNode } = {},
+    { rupa, hias, sorok = rupa === "warna" }: { rupa: "warna" | "ikon"; hias: (x: X) => ReactNode; sorok?: boolean },
   ) => (
     <fieldset className={`look-options look-options--${key}`} role="radiogroup" aria-labelledby={`${id}-${key}`}>
       <legend>
@@ -137,11 +143,7 @@ export function CourierLookPicker({
         style={{ "--bilangan": options.length } as CSSProperties}
       >
         {options.map((option) => (
-          <label
-            key={option}
-            className={`look-choice look-choice--${rupa}`}
-            title={rupa === "warna" ? nama[option] : undefined}
-          >
+          <label key={option} className={`look-choice look-choice--${rupa}`} title={sorok ? nama[option] : undefined}>
             <input
               type="radio"
               name={`${id}-${key}`}
@@ -149,8 +151,8 @@ export function CourierLookPicker({
               checked={kini === option}
               onChange={() => pilih(option)}
             />
-            {hias?.(option)}
-            <span className={rupa === "warna" ? "look-choice__sorok" : undefined}>{nama[option]}</span>
+            {hias(option)}
+            <span className={sorok ? "look-choice__sorok" : undefined}>{nama[option]}</span>
           </label>
         ))}
       </div>
@@ -204,9 +206,13 @@ export function CourierLookPicker({
       <div className="look-panel" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`}>
         {tab === "badan" && (
           <>
-            {group("model", "Watak", COURIER_MODELS, model, LABEL, (m) => m !== model && tukar(ubahModel(look, m)))}
+            {group("model", "Watak", COURIER_MODELS, model, LABEL, (m) => m !== model && tukar(ubahModel(look, m)), {
+              rupa: "ikon",
+              hias: (m) => <Ikon lajur={COURIER_COLORS.indexOf(look.color) + mula(m)} baris={BARIS.seragam} />,
+            })}
             {group("color", "Warna seragam", COURIER_COLORS, look.color, LABEL, (color) => tukar({ ...look, color }), {
-              hias: (c) => <span aria-hidden="true" className={`look-swatch look-swatch--${c}`} />,
+              rupa: "ikon",
+              hias: (c) => <Ikon lajur={COURIER_COLORS.indexOf(c) + mula(model)} baris={BARIS.seragam} />,
             })}
             {group(
               "kulit",
@@ -216,8 +222,9 @@ export function CourierLookPicker({
               NAMA_KULIT,
               (kulit) => tukar(ubahGaya(look, { kulit })),
               {
-                rupa: "warna",
-                hias: (k) => <Warna nilai={WARNA_KULIT[k]} />,
+                rupa: "ikon",
+                sorok: true,
+                hias: (k) => <Ikon lajur={KULIT.indexOf(k)} baris={BARIS.kulit[model]} />,
               },
             )}
           </>
@@ -234,7 +241,7 @@ export function CourierLookPicker({
               {
                 rupa: "ikon",
                 hias: (r) => (
-                  <Ikon lajur={(RAMBUT[model] as readonly string[]).indexOf(r)} baris={model === "perempuan" ? 1 : 0} />
+                  <Ikon lajur={(RAMBUT[model] as readonly string[]).indexOf(r)} baris={BARIS.rambut[model]} />
                 ),
               },
             )}
@@ -262,7 +269,7 @@ export function CourierLookPicker({
                 gaya?.janggut,
                 NAMA_JANGGUT,
                 (janggut) => tukar(ubahGaya(look, { janggut })),
-                { rupa: "ikon", hias: (j) => <Ikon lajur={JANGGUT.indexOf(j)} baris={2} /> },
+                { rupa: "ikon", hias: (j) => <Ikon lajur={JANGGUT.indexOf(j)} baris={BARIS.muka} /> },
               )}
             {group(
               "kaca",
@@ -271,6 +278,12 @@ export function CourierLookPicker({
               gaya && (gaya.kaca ? "pakai" : "tanpa"),
               { tanpa: "Tanpa cermin mata", pakai: "Pakai cermin mata" },
               (k) => tukar(ubahGaya(look, { kaca: k === "pakai" })),
+              {
+                rupa: "ikon",
+                hias: (k) => (
+                  <Ikon lajur={(k === "pakai" ? 1 : 0) + (model === "perempuan" ? 2 : 0)} baris={BARIS.kaca} />
+                ),
+              },
             )}
           </>
         )}

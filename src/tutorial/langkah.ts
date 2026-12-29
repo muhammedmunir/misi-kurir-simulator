@@ -40,7 +40,7 @@ export interface Langkah {
   sasaran?: Sasaran;
   /** Butang yang menyala: butang tindakan, atau permulaan nama butang dalam panel. */
   tekan?: "tindakan" | "Imbas" | "Muat" | "Bertolak" | "Ambil bukti" | "Serahkan" | "Pelanggan menolak" | "Manifest";
-  /** Tunjukkan cara menolak kayu kawalan. */
+  /** Tunjukkan cara bergerak: menolak kayu kawalan, atau memijak pedal gas. */
   kayu?: boolean;
 }
 
@@ -48,7 +48,7 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
   const tekan = sentuh ? "ketik butang kuning" : "tekan E";
   const bekas = k.kenderaan === "basikal" ? "bakul" : k.kenderaan;
   const memandu = sentuh
-    ? "Tolak kayu kawalan ke atas untuk jalan, ke bawah untuk brek."
+    ? `Tahan ${k.kenderaan === "basikal" ? "KAYUH" : "pedal kanan"} untuk jalan, leret stereng di kiri untuk belok, BREK untuk berhenti.`
     : "W untuk jalan, S untuk brek, A dan D untuk belok.";
   if (k.ringkasan)
     return {

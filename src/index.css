@@ -232,7 +232,7 @@ button svg {
   touch-action: none;
 }
 
-/* Penjuru: butang gerak (Lari atau BREK) yang tidak pernah beralih. Tindakan muncul di kirinya, pandangan di atasnya. */
+/* Penjuru: butang gerak (Lari, atau pedal gas semasa memandu). Tindakan muncul di kirinya, pandangan di atasnya. */
 .touch-buttons {
   position: absolute;
   right: calc(16px + env(safe-area-inset-right));
@@ -243,6 +243,20 @@ button svg {
   justify-items: end;
   gap: 10px 14px;
   pointer-events: none;
+}
+
+/* Memandu: brek di kiri pedal gas, seperti dalam kereta. */
+.touch-buttons[data-pandu] {
+  grid-template: "radio radio pandangan" auto "tindakan gerak gas" 92px / auto 68px 68px;
+  gap: 10px;
+}
+.touch-buttons[data-pandu] .touch-btn--action {
+  /* Telefon kecil: tidak masuk ke separuh kiri, iaitu kawasan stereng. */
+  max-width: min(124px, calc(50vw - 176px));
+  padding-inline: 10px;
+}
+.touch-buttons[data-pandu] .touch-btn--pandangan {
+  margin-right: 10px;
 }
 
 /* Tablet: kad tugasan di kanan bawah meninggi apabila alamat atau panggilan membalut (TouchJoystick mengukurnya). */
@@ -291,8 +305,7 @@ button svg {
   background: var(--color-primary-strong);
 }
 
-.touch-btn--run,
-.touch-btn--brake {
+.touch-btn--run {
   grid-area: gerak;
   width: 76px;
   height: 76px;
@@ -313,13 +326,97 @@ button svg {
   box-shadow: 0 0 0 6px var(--color-bg);
 }
 
-.touch-btn--brake {
-  border-color: var(--color-error);
+/* Pedal: gambarnya ialah butangnya, dan ia tertekan ke belakang apabila dipijak. */
+.pedal {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  gap: 3px;
+  width: 68px;
+  height: 92px;
+  padding: 0 0 2px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  font-size: 13px;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
 }
-
-.touch-btn--brake[data-active="true"] {
-  background: var(--color-error);
-  color: var(--color-bg);
+.touch-btn--brake {
+  grid-area: gerak;
+}
+.touch-btn--gas {
+  grid-area: gas;
+}
+.pedal__gambar {
+  width: 100%;
+  height: 72px;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  transition: transform 90ms ease-out;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.45));
+}
+.pedal[data-active="true"] .pedal__gambar {
+  transform: perspective(160px) rotateX(24deg) translateY(3px);
+  transition-duration: 40ms;
+}
+.pedal :is(path, rect, circle) {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pedal .pedal__logam {
+  fill: rgb(25 28 31 / 0.9);
+  stroke: rgb(255 255 255 / 0.72);
+  stroke-width: 2;
+}
+.pedal .pedal__alur {
+  stroke: #cfd4d8;
+  stroke-width: 3;
+}
+.pedal .pedal__tangkai {
+  fill: #8d959b;
+}
+.pedal .pedal__batang {
+  stroke: #aeb5ba;
+  stroke-width: 7;
+}
+.pedal .pedal__getah {
+  stroke: #17191b;
+  stroke-width: 13;
+}
+.pedal .pedal__tuil {
+  stroke: #dfe3e6;
+  stroke-width: 6;
+}
+.pedal .pedal__gigi {
+  stroke: #dfe3e6;
+  stroke-width: 4;
+  stroke-dasharray: 3 2.4;
+  stroke-linecap: butt;
+}
+.pedal .pedal__arah {
+  stroke: #fff;
+  stroke-width: 4;
+}
+.pedal__engkol {
+  transform-origin: 30px 30px;
+}
+.touch-btn--gas[data-active="true"] :is(.pedal__logam, .pedal__gigi) {
+  stroke: var(--kuning);
+}
+.touch-btn--brake[data-active="true"] :is(.pedal__logam, .pedal__tuil) {
+  stroke: var(--color-error);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pedal[data-active="true"] .pedal__engkol {
+    animation: kayuh 0.8s linear infinite;
+  }
+}
+@keyframes kayuh {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .touch-btn--radio {

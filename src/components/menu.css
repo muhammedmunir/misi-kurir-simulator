@@ -150,6 +150,25 @@
   font: 600 1.125rem / 1.2 var(--font-display);
   text-align: left;
 }
+.menu__label .menu__google {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Tanda G berwarna mesti berdiri di atas putih, juga semasa butang bertukar warna. */
+.menu__google .ikon,
+.akaun__google .ikon {
+  flex: none;
+  padding: 2px;
+  border-radius: 3px;
+  background: #fff;
+}
+.akaun__google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
 .menu__label button:hover {
   background: #ffe08a;
 }

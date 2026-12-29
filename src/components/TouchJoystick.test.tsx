@@ -8,10 +8,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { freezeInput } from "./3d/player/input";
 import { TouchJoystick } from "./TouchJoystick";
 
-const palsu = vi.hoisted(() => ({ label: "", hidup: true, kaki: true, tekan: vi.fn() }));
+const palsu = vi.hoisted(() => ({ label: "", hidup: true, kaki: true, laju: 0, tekan: vi.fn() }));
 vi.mock("./3d/PlayerController", () => ({
   performInteract: palsu.tekan,
-  playerState: { isOnFoot: () => palsu.kaki },
+  playerState: { isOnFoot: () => palsu.kaki, getSpeed: () => palsu.laju },
   readActionButton: () => ({ label: palsu.label, enabled: palsu.hidup }),
 }));
 
@@ -33,6 +33,7 @@ beforeEach(() => {
   palsu.tekan.mockClear();
   palsu.hidup = true;
   palsu.kaki = true;
+  palsu.laju = 0;
   hos = document.createElement("div");
   document.body.append(hos);
   akar = createRoot(hos);
@@ -136,13 +137,70 @@ it("tindakan yang tidak boleh dibuat disembunyikan, kecuali yang memberitahu ses
 });
 
 it.each([
+  ["kapcai-110", ["BREK", "MINYAK"]],
+  ["gen-2-matic", ["BREK", "KUASA"]],
+  [STARTER_VEHICLE_ID, ["BREK", "KAYUH"]],
+])("pedal mengikut kenderaan: %s", (id, ada) => {
+  vi.useFakeTimers();
+  palsu.kaki = false;
+  palsu.laju = 8;
+  useGameStateStore.setState({ activeVehicleId: id });
+  butang("TURUN MOTOR");
+  act(() => void vi.advanceTimersByTime(300));
+  expect([...hos.querySelectorAll(".pedal")].map((p) => p.textContent)).toEqual(ada);
+  expect(hos.querySelector(".touch-btn--run")).toBeNull();
+});
+
+it("gas memecut sambil stereng membelok; brek memberhentikan, kemudian pijakan baharu mengundur", () => {
+  vi.useFakeTimers();
+  palsu.kaki = false;
+  palsu.laju = 8;
+  butang("TURUN MOTOR");
+  act(() => void vi.advanceTimersByTime(300));
+  const pijak = (kelas: string, jenis: string) => {
+    const b = hos.querySelector(kelas) as HTMLButtonElement;
+    b.setPointerCapture = () => {};
+    act(() => void b.dispatchEvent(Object.assign(new MouseEvent(jenis, { bubbles: true }), { pointerId: 5 })));
+  };
+  const kayu = hos.querySelector("canvas") as HTMLCanvasElement;
+  kayu.setPointerCapture = () => {};
+  const leret = (jenis: string, clientX: number) =>
+    act(
+      () =>
+        void kayu.dispatchEvent(
+          Object.assign(new MouseEvent(jenis, { bubbles: true, clientX, clientY: 50 }), { pointerId: 1 }),
+        ),
+    );
+  pijak(".touch-btn--gas", "pointerdown");
+  leret("pointerdown", 80);
+  leret("pointermove", 200);
+  expect(touchInput.joystick).toEqual({ forward: 1, right: 1, active: true });
+  leret("pointerup", 200);
+  expect(touchInput.joystick).toEqual({ forward: 1, right: 0, active: true });
+  pijak(".touch-btn--gas", "pointerup");
+  expect(touchInput.joystick.active).toBe(false);
+
+  pijak(".touch-btn--brake", "pointerdown");
+  palsu.laju = 0;
+  act(() => void vi.advanceTimersByTime(300));
+  expect(touchInput).toMatchObject({ brake: true, joystick: { forward: 0 } });
+  pijak(".touch-btn--brake", "pointerup");
+  expect(hos.querySelector(".touch-btn--brake")?.textContent).toBe("UNDUR");
+  pijak(".touch-btn--brake", "pointerdown");
+  expect(touchInput).toMatchObject({ brake: false, joystick: { forward: -1 } });
+  pijak(".touch-btn--brake", "pointerup");
+  expect(touchInput).toMatchObject({ brake: false, joystick: { forward: 0, active: false } });
+});
+
+it.each([
   [true, ["Lari"]],
-  [false, ["BREK"]],
-])("satu butang gerak sahaja (berjalan: %s)", (kaki, ada) => {
+  [false, ["UNDUR", "MINYAK"]],
+])("butang gerak mengikut keadaan (berjalan: %s)", (kaki, ada) => {
   vi.useFakeTimers();
   palsu.kaki = kaki;
+  useGameStateStore.setState({ activeVehicleId: "kapcai-110" });
   butang("NAIK MOTOR");
   act(() => void vi.advanceTimersByTime(300));
-  const gerak = [...hos.querySelectorAll(".touch-btn--run, .touch-btn--brake")];
+  const gerak = [...hos.querySelectorAll(".touch-btn--run, .pedal")];
   expect(gerak.map((g) => g.textContent)).toEqual(ada);
 });

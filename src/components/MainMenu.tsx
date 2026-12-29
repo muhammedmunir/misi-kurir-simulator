@@ -22,7 +22,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { musimKini, salamMusim } from "@/world/musim";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { Ikon, Logo } from "./Ikon";
+import { Ikon, IkonGoogle, Logo } from "./Ikon";
 import { KodBar } from "./KodBar";
 import { PanduanGrafik } from "./PanduanGrafik";
 import { Pautan, PautanSokongan } from "./Pautan";
@@ -157,19 +157,26 @@ export function MainMenu() {
           {!boleh && <Ikon nama="main" saiz={40} />}
         </button>
         {idKlienGoogle() && !modPenguji && (
-          <button type="button" onClick={() => (konflik ? setDitangguh(false) : navigate(Scene.AKAUN))}>
-            {konflik
-              ? "Pilih permainan"
-              : !terpautGoogle()
-                ? boleh
-                  ? "Simpan dengan Google"
-                  : "Log masuk Google"
-                : sebab === "keluar"
-                  ? "Log masuk semula"
-                  : "Akaun Google"}
-            {!konflik && !sebab && masa && terpautGoogle() && (
-              <span className="menu__butir">Disimpan {waktuSimpan(masa)}</span>
-            )}
+          <button
+            type="button"
+            className="menu__google"
+            onClick={() => (konflik ? setDitangguh(false) : navigate(Scene.AKAUN))}
+          >
+            <IkonGoogle />
+            <span>
+              {konflik
+                ? "Pilih permainan"
+                : !terpautGoogle()
+                  ? boleh
+                    ? "Simpan dengan Google"
+                    : "Log masuk Google"
+                  : sebab === "keluar"
+                    ? "Log masuk semula"
+                    : "Akaun Google"}
+              {!konflik && !sebab && masa && terpautGoogle() && (
+                <span className="menu__butir">Disimpan {waktuSimpan(masa)}</span>
+              )}
+            </span>
           </button>
         )}
         {onlineUrl() && !modPenguji && (

@@ -8,6 +8,7 @@ import { selaraskan } from "@/lib/selaras";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
 import { useEffect, useRef, useState } from "react";
+import { IkonGoogle } from "./Ikon";
 import { PilihPermainan, PilihPermainanAwan } from "./PilihPermainan";
 import "./akaun.css";
 
@@ -108,7 +109,8 @@ export function AkaunGoogle({
       )}
       {!terpaut && <p>Pilihan sahaja. Kami tidak menyimpan e-mel atau nama sebenar anda.</p>}
       {!buka && !sibuk && !skrin && (
-        <button type="button" onClick={() => setBuka(true)}>
+        <button type="button" className="akaun__google" onClick={() => setBuka(true)}>
+          <IkonGoogle saiz={20} />
           {terpaut ? "Log masuk Google semula" : "Sambung akaun Google"}
         </button>
       )}
