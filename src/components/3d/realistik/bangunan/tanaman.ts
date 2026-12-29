@@ -58,6 +58,17 @@ function helai(
   return g;
 }
 
+/** Kelopak hanya dilihat dari atas: normalnya condong ke langit supaya warnanya terang dan sekata. */
+function keLangit(g: THREE.BufferGeometry) {
+  const normal = g.attributes.normal;
+  for (let j = 0; j < normal.count; j++) {
+    v.fromBufferAttribute(normal, j);
+    v.y += 1;
+    normal.setXYZ(j, ...v.normalize().toArray());
+  }
+  return g;
+}
+
 /** Dua muka daun, dengan cahaya yang menembusinya: normal kedua-dua muka condong ke langit. */
 function duaMuka(senarai: THREE.BufferGeometry[]) {
   const depan = mergeGeometries(senarai);
@@ -92,7 +103,7 @@ function sawi(r: () => number, halus: boolean): Bahagian[] {
     const tinggi = 0.1 + t * 0.03;
     const p = helai(
       { panjang: 0.13 + t * 0.05, lebar: 0.105, naik, kulai: 1.1, alun: 0.16, sudu: 0.4 },
-      halus ? 4 : 2,
+      halus ? 3 : 2,
       halus ? 2 : 1,
       i,
     );
@@ -112,12 +123,12 @@ function sawi(r: () => number, halus: boolean): Bahagian[] {
 
 /** Kubis: kepala padat, daun luar terbuka mengelilinginya. */
 function kubis(r: () => number, halus: boolean): Bahagian[] {
-  const kepala = new THREE.SphereGeometry(0.085, halus ? 14 : 8, halus ? 9 : 5)
+  const kepala = new THREE.SphereGeometry(0.085, halus ? 12 : 8, halus ? 7 : 5)
     .scale(1, 0.86, 1)
     .translate(0, 0.095, 0);
   const dalam: THREE.BufferGeometry[] = [];
   const luar: THREE.BufferGeometry[] = [];
-  for (let i = 0; i < (halus ? 11 : 8); i++) {
+  for (let i = 0; i < (halus ? 10 : 8); i++) {
     const daun = i < 4;
     const g = helai(
       daun
@@ -145,16 +156,20 @@ function kubis(r: () => number, halus: boolean): Bahagian[] {
 }
 
 /** Rimbunan daun kecil di sekeliling batang; dipakai oleh cili, bunga dan kacang. */
-function rimbun(r: () => number, n: number, tinggi: number, jejari: number, daun: number, lebar: number, mula = 0.25) {
+function rimbun(
+  r: () => number,
+  n: number,
+  tinggi: number,
+  jejari: number,
+  daun: number,
+  lebar: number,
+  mula = 0.25,
+  melintang = n > 15 ? 2 : 1,
+) {
   return Array.from({ length: n }, (_, i) => {
     const t = mula + (1 - mula) * ((i + 0.5) / n);
     const jarak = jejari * Math.sin(Math.PI * (0.18 + t * 0.7)) * (0.35 + r() * 0.65);
-    return helai(
-      { panjang: daun * (0.8 + r() * 0.4), lebar, naik: 0.5 + rosak(r, 0.6), kulai: 1.1 },
-      2,
-      n > 15 ? 2 : 1,
-      i,
-    )
+    return helai({ panjang: daun * (0.8 + r() * 0.4), lebar, naik: 0.5 + rosak(r, 0.6), kulai: 1.1 }, 2, melintang, i)
       .translate(0, tinggi * t, jarak)
       .rotateY(i * EMAS + r());
   });
@@ -179,7 +194,7 @@ function cili(r: () => number, halus: boolean): Bahagian[] {
     );
   return [
     {
-      g: duaMuka(rimbun(r, halus ? 34 : 12, 0.42, 0.17, halus ? 0.085 : 0.13, halus ? 0.04 : 0.075)),
+      g: duaMuka(rimbun(r, halus ? 24 : 12, 0.42, 0.17, halus ? 0.095 : 0.13, halus ? 0.046 : 0.075)),
       warna: "#3d6b2b",
     },
     { g: mergeGeometries([0, 2.1, 4.2].map((a) => batang(0.3, 0.007, 0.28, a))), warna: "#6b7a44" },
@@ -190,7 +205,7 @@ function cili(r: () => number, halus: boolean): Bahagian[] {
 
 /** Kacang panjang pada junjung: daun tiga serangkai dan buah yang panjang tergantung. */
 function kacang(r: () => number, halus: boolean): Bahagian[] {
-  const daun = rimbun(r, halus ? 26 : 9, 1.5, 0.16, halus ? 0.12 : 0.19, halus ? 0.085 : 0.15, 0.08);
+  const daun = rimbun(r, halus ? 20 : 9, 1.5, 0.16, halus ? 0.12 : 0.19, halus ? 0.085 : 0.15, 0.08);
   const buah = Array.from({ length: halus ? 6 : 2 }, (_, i) =>
     new THREE.CylinderGeometry(0.004, 0.0055, 0.34, 4, 2, true)
       .translate(rosak(r, 0.02), 0.75 + r() * 0.6, 0.1 + r() * 0.06)
@@ -210,40 +225,35 @@ function bunga(r: () => number, halus: boolean, warna: string): Bahagian[] {
   const kelopak: THREE.BufferGeometry[] = [];
   const tengah: THREE.BufferGeometry[] = [];
   const tangkai: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < (halus ? 6 : 4); k++) {
-    const [a, d, h] = [k * EMAS + r(), 0.03 + r() * 0.1, 0.24 + r() * 0.09];
+  for (let k = 0; k < (halus ? 6 : 3); k++) {
+    const [a, d, h] = [k * EMAS + r(), 0.02 + r() * 0.09, 0.22 + r() * 0.08];
     const letak = (g: THREE.BufferGeometry) =>
       g
-        .rotateX(0.3 + r() * 0.2)
+        .rotateX(0.2 + r() * 0.25)
         .translate(0, h, d)
         .rotateY(a);
-    const kuntum = Array.from({ length: halus ? 12 : 5 }, (_, i) => {
-      const atas = halus && i >= 7;
-      return helai(
-        {
-          panjang: atas ? 0.022 : 0.034,
-          lebar: halus ? 0.021 : 0.038,
-          naik: atas ? 0.75 : 0.22,
-          kulai: 0.5,
-          sudu: 0.6,
-        },
-        2,
-        1,
-        i,
-      ).rotateY(atas ? i * (Math.PI * 0.4) : (i * Math.PI * 2) / (halus ? 7 : 5));
-    });
+    if (!halus) {
+      // Dari jauh kuntum hanya beberapa piksel: satu cakera sudah cukup dan tangkainya tidak kelihatan.
+      kelopak.push(letak(new THREE.CircleGeometry(0.036, 5).rotateX(-Math.PI / 2).deleteAttribute("uv")));
+      continue;
+    }
+    const kuntum = Array.from({ length: 6 }, (_, i) =>
+      helai({ panjang: 0.038, lebar: 0.036, naik: 0.32, kulai: 0.6, sudu: 0.7 }, 2, 1, i).rotateY((i * Math.PI) / 3),
+    );
     kelopak.push(letak(mergeGeometries(kuntum)));
-    if (halus) tengah.push(new THREE.SphereGeometry(0.0085, 6, 4).translate(0, h + 0.006, d).rotateY(a));
+    tengah.push(letak(new THREE.ConeGeometry(0.011, 0.012, 5, 1, true).translate(0, 0.008, 0)));
     tangkai.push(batang(h, 0.003, Math.atan2(d, h), a));
   }
+  const daun = halus ? rimbun(r, 24, 0.2, 0.075, 0.115, 0.058, 0.08, 1) : rimbun(r, 5, 0.2, 0.09, 0.16, 0.1, 0.12);
   return [
-    {
-      g: duaMuka(rimbun(r, halus ? 22 : 8, 0.24, 0.13, halus ? 0.095 : 0.14, halus ? 0.04 : 0.08, 0.12)),
-      warna: "#41702f",
-    },
-    { g: mergeGeometries(tangkai), warna: "#5d7f3d" },
-    { g: duaMuka(kelopak), warna },
-    ...(halus ? [{ g: mergeGeometries(tengah), warna: "#d8a322" }] : []),
+    { g: duaMuka(daun), warna: "#41702f" },
+    { g: halus ? keLangit(mergeGeometries(kelopak)) : duaMuka(kelopak), warna },
+    ...(halus
+      ? [
+          { g: mergeGeometries(tangkai), warna: "#5d7f3d" },
+          { g: mergeGeometries(tengah), warna: "#d8a322" },
+        ]
+      : []),
   ];
 }
 

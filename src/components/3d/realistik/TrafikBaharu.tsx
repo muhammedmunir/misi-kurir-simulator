@@ -9,7 +9,7 @@ import { useTrafficStep } from "../NPCTraffic";
 import { CAR_MODELS, carModelFor, carModelPath } from "../car-models";
 import { kotakDalamCermin } from "../pandangan-belakang";
 import { PENGGANTI, gabungKereta, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
-import { DATA, type NamaModel, TOPENG_KOTOR, bahagian, bahanAsal, bahanKenderaan, seragamKenderaan } from "./kenderaan";
+import { DATA, type NamaModel, bahagian, bahanAsal, bahanKenderaan, khas, seragamKenderaan } from "./kenderaan";
 import { useSediaShader } from "./sedia-shader";
 
 const { clamp, damp } = THREE.MathUtils;
@@ -102,7 +102,7 @@ export default function TrafikBaharu({ count }: { count: number }) {
       ringan.dispose();
       const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, {
         catAsal: DATA[nama].cat,
-        ketat: TOPENG_KOTOR.has(nama),
+        ...khas(nama),
       });
       const roda = new THREE.InstancedMesh(g["roda-depan-kiri"], bahan, muat[j] * 4);
       roda.count = 0;

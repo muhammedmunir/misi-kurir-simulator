@@ -73,8 +73,8 @@ export function bahagian(adegan: THREE.Object3D): Record<string, THREE.BufferGeo
     g.setAttribute("position", new THREE.BufferAttribute(f, 3));
     // Semua bahagian memakai jenis normal yang sama, kerana trafik mencantum badan dengan roda.
     licinkanNormal(g, m.name.startsWith("badan") ? 3 : 0);
-    const sisi = /^roda-.*-(kiri|kanan)$/.exec(m.name)?.[1];
-    if (sisi) g = kemasRoda(g, sisi === "kiri" ? 1 : -1);
+    const roda = /^roda-.*-(kiri|kanan)(~1)?$/.exec(m.name);
+    if (roda) g = kemasRoda(g, roda[1] === "kiri" ? 1 : -1, !!roda[2]);
     g.computeBoundingBox();
     g.computeBoundingSphere();
     hasil[m.name] = g;
@@ -169,9 +169,9 @@ const BUKAAN_GLSL = `
 type Mod = "badan" | "pintu" | "pejal";
 
 const ATAS = `
-  uniform sampler2D topeng; uniform float brek, malam, sisi, ketat; uniform vec3 catAsal;
+  uniform sampler2D topeng; uniform float brek, malam, sisi, ketat; uniform vec3 catAsal, lencana;
   varying vec3 vP; varying vec3 vCat; varying vec2 vIsyarat;
-  vec4 tp; float kCat, kKaca, kLampu;`;
+  vec4 tp; float kCat, kKaca, kLampu, kLencana;`;
 const BUCU_ATAS = `
   varying vec3 vP; varying vec3 vCat; varying vec2 vIsyarat;
   uniform vec3 cat; uniform float brek, malam;
@@ -180,7 +180,11 @@ const BUCU_ATAS = `
   #endif`;
 
 /** Model yang topeng catnya bertompok; lihat `ketat` dalam `bahanKenderaan`. */
-export const TOPENG_KOTOR: ReadonlySet<string> = new Set(["motor-150"]);
+const TOPENG_KOTOR: ReadonlySet<string> = new Set(["motor-150"]);
+/** Lencana pada gril yang kosong dalam model asal: tinggi, jejari dan z paling belakang (meter). */
+const LENCANA: Readonly<Record<string, readonly [number, number, number]>> = { van: [0.747, 0.09, 2.2] };
+/** Pelarasan bahan yang khusus kepada satu model. */
+export const khas = (nama: string) => ({ ketat: TOPENG_KOTOR.has(nama), lencana: LENCANA[nama] });
 
 export function bahanKenderaan(
   asal: THREE.MeshStandardMaterial,
@@ -192,7 +196,15 @@ export function bahanKenderaan(
     instans = false,
     buka,
     ketat = false,
-  }: { catAsal: number[]; cat?: THREE.Color; instans?: boolean; buka?: Bukaan; ketat?: boolean },
+    lencana,
+  }: {
+    catAsal: number[];
+    cat?: THREE.Color;
+    instans?: boolean;
+    buka?: Bukaan;
+    ketat?: boolean;
+    lencana?: readonly [number, number, number];
+  },
 ): THREE.MeshPhysicalMaterial {
   const licin = mod !== "pejal";
   const tukar = instans || !!cat;
@@ -220,6 +232,7 @@ export function bahanKenderaan(
       calar: s.calar,
       catAsal: { value: new THREE.Vector3(...catAsal) },
       ketat: { value: ketat ? 1 : 0 },
+      lencana: { value: new THREE.Vector3(...(lencana ?? [0, 0, 0])) },
       cat: { value: cat ?? new THREE.Color(...(catAsal as [number, number, number])) },
       ...(buka && {
         bukaDepan: { value: new THREE.Vector4(...buka.depan) },
@@ -264,6 +277,22 @@ export function bahanKenderaan(
       diffuseColor.rgb = mix(diffuseColor.rgb, ${tukar ? "vCat" : "catAsal"} * nadaCat * garisCat, kCat);`
       }
       ${mod === "pejal" ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.016, 0.018), kKaca);" : ""}
+      kLencana = 0.0;
+      if (lencana.y > 0.0 && vP.z > lencana.z) {
+        // Kotak parsel Misi Kurir dalam gelang krom.
+        vec2 q = vec2(vP.x, vP.y - lencana.x) / lencana.y;
+        float jejari = length(q), aa = fwidth(jejari) + 0.02;
+        if (jejari < 1.15) {
+          float enam = jejari * cos(mod(atan(q.x, q.y), 1.0471976) - 0.5235988);
+          float jari = min(q.y < 0.0 ? abs(q.x) : 9.0, q.y > 0.0 ? abs(abs(q.x) * 0.5 - q.y * 0.8660254) : 9.0);
+          float garis = min(abs(enam - 0.56), enam < 0.56 ? jari : 9.0);
+          float krom = max(1.0 - smoothstep(0.06, 0.06 + aa, garis), smoothstep(0.84 - aa, 0.84, jejari));
+          float dalam = 1.0 - smoothstep(1.08 - aa, 1.08, jejari);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.02), vec3(0.72), krom), dalam);
+          kCat *= 1.0 - dalam;
+          kLencana = krom * dalam;
+        }
+      }
       ${licin ? "float gores = goresan(vP) * kCat; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.39), gores * 0.8);" : ""}
       float kotor = smoothstep(0.62, 0.1, vP.y) * (0.18 + 0.75 * smoothstep(0.42, 0.7, fbm(vP.zy * 9.0 + vP.x * 5.0))) * (1.0 - 0.6 * basah);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.145, 0.115), kotor * 0.42);
@@ -271,6 +300,7 @@ export function bahanKenderaan(
     kasar: `
       roughnessFactor = mix(roughnessFactor, ${licin ? "0.5" : "0.24"}, kCat);
       metalnessFactor = mix(metalnessFactor, 0.0, kCat);
+      roughnessFactor = mix(roughnessFactor, 0.2, kLencana); metalnessFactor = mix(metalnessFactor, 0.9, kLencana);
       ${licin ? "roughnessFactor = mix(roughnessFactor, 0.8, gores);" : ""}
       ${mod === "pejal" ? "roughnessFactor = mix(roughnessFactor, 0.05, kKaca); metalnessFactor *= 1.0 - kKaca;" : ""}
       roughnessFactor = mix(roughnessFactor, 0.85, kotor * 0.7) * (1.0 - 0.35 * basah);

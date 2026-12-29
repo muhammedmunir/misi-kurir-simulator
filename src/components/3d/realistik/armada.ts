@@ -9,12 +9,12 @@ import {
   MODEL,
   type NamaModel,
   type SeragamKenderaan,
-  TOPENG_KOTOR,
   bahagian,
   bahanAsal,
   bahanKenderaan,
   failBadan,
   failJalan,
+  khas,
   teksturPlat,
 } from "./kenderaan";
 import { ringkas } from "./ringkas";
@@ -110,7 +110,7 @@ export function instansKereta(
   const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, {
     catAsal: DATA[nama].cat,
     instans: true,
-    ketat: TOPENG_KOTOR.has(nama),
+    ...khas(nama),
   });
   const mesh = new THREE.InstancedMesh(g, bahan, muat);
   mesh.count = 0;

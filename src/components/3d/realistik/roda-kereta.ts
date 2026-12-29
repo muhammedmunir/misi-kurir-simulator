@@ -11,9 +11,9 @@ const persentil = (a: number[], k: number) => a.sort((x, y) => x - y)[Math.min(a
 /**
  * Bahagian tayar yang terlindung oleh ambang roda tidak pernah wujud dalam model asal; tepinya bergerigi dan
  * lubangnya kelihatan apabila roda berpusing. Muka rim dikekalkan, tayar dan dinding dalam dibina semula.
- * `sisi` ialah arah luar pada paksi x: 1 bagi roda kiri, -1 bagi roda kanan.
+ * `sisi` ialah arah luar pada paksi x: 1 bagi roda kiri, -1 bagi roda kanan. `jauh`: tanpa alur tapak.
  */
-export function kemasRoda(g: THREE.BufferGeometry, sisi: 1 | -1): THREE.BufferGeometry {
+export function kemasRoda(g: THREE.BufferGeometry, sisi: 1 | -1, jauh = false): THREE.BufferGeometry {
   const p = g.attributes.position;
   const jejari = (i: number) => Math.hypot(p.getY(i), p.getZ(i));
   // Separuh bawah roda sentiasa lengkap; semua ukuran diambil dari situ.
@@ -52,7 +52,7 @@ export function kemasRoda(g: THREE.BufferGeometry, sisi: 1 | -1): THREE.BufferGe
   ];
   const dari = xDalam + c;
   const jarak = lebar - 2 * c;
-  for (const k of [0.25, 0.5, 0.75]) {
+  for (const k of jauh ? [] : [0.25, 0.5, 0.75]) {
     const x = dari + jarak * k;
     garis.push([r, x - 0.008], [r - ALUR, x - 0.005], [r - ALUR, x + 0.005], [r, x + 0.008]);
   }
@@ -68,7 +68,7 @@ export function kemasRoda(g: THREE.BufferGeometry, sisi: 1 | -1): THREE.BufferGe
   );
   const tayar = new THREE.LatheGeometry(
     garis.map(([j, x]) => new THREE.Vector2(j, x)),
-    RUAS,
+    jauh ? 20 : RUAS,
   );
   // Lathe berputar pada paksi y; paksi roda ialah x.
   tayar.applyMatrix4(new THREE.Matrix4().set(0, sisi, 0, 0, 1, 0, 0, 0, 0, 0, -sisi, 0, 0, 0, 0, 1));

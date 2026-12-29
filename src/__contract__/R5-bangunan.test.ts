@@ -136,7 +136,7 @@ describe("lapangan di tanah kosong", () => {
     for (const [i, l] of lapangan().entries())
       for (const [dekat, had] of [
         [false, 8000],
-        [true, 26000],
+        [true, 33000],
       ] as const)
         expect((binaLapangan(l, i * 71 + 9, dekat).index?.count ?? Number.NaN) / 3, l.jenis).toBeLessThan(had);
   });

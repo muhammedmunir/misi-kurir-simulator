@@ -69,7 +69,7 @@ function taman(b: Pembina, { w, d }: Lapangan, benih: number) {
     b.kotak("konkrit", [w - 0.6, 0.2, 0.9], [0, 0, z], "#a4583f");
     b.dalam(0, 0.15, z, 0, () => batas(b, w - 0.8, 0.72, 0.09, 0, r));
     // Bunga ditanam berkelompok mengikut warna, bukan bercampur satu demi satu.
-    for (let x = -w / 2 + 0.55; x < w / 2 - 0.45; x += 0.2) {
+    for (let x = -w / 2 + 0.55; x < w / 2 - 0.45; x += 0.24) {
       const warna = Math.floor((x + w) / 1.3 + (s > 0 ? 2 : 0)) % 4;
       tanam(b, `bunga${warna}` as Tanaman, [x, 0.21, z + (r() - 0.5) * 0.42], r);
     }

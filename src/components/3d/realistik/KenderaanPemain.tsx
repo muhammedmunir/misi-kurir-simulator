@@ -28,7 +28,6 @@ import {
   BUKAAN,
   DATA,
   MODEL,
-  TOPENG_KOTOR,
   bahagian,
   bahanAsal,
   bahanKaca,
@@ -37,6 +36,7 @@ import {
   darjahCalar,
   failBadan,
   failJalan,
+  khas,
   seragamKenderaan,
 } from "./kenderaan";
 import {
@@ -122,7 +122,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     catAsal: d.cat,
     cat,
     buka: BUKAAN[nama],
-    ketat: TOPENG_KOTOR.has(nama),
+    ...khas(nama),
   });
   const kod = LUKIS[nama]?.() ?? null;
   akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
