@@ -193,7 +193,12 @@ export function DuniaRealistik() {
       for (const j of Object.values(d.jenis)) j.kemas(camera);
     };
     // Shader disusun serentak dengan muat turun tekstur, selepas bingkai pertama menetapkan cahaya sekitar.
-    const awal = new Promise((r) => window.setTimeout(r, 100)).then(() => {
+    // Pada telefon bingkai itu boleh lewat; shader yang disusun tanpanya terbuang dan disusun sekali lagi.
+    const adaSekitar = async () => {
+      do await new Promise((r) => window.setTimeout(r, 25));
+      while (hidup && !scene.environment);
+    };
+    const awal = adaSekitar().then(() => {
       if (!hidup) return;
       kemasTumbuhan();
       // Pasca-proses dahulu: selepas shader dunia beratur, ia menunggu di belakang semuanya dan menyekat dua saat.
