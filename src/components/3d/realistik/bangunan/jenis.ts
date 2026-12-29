@@ -11,6 +11,7 @@ import {
   kerusi,
   meja,
   paip,
+  papanAlat,
   pasu,
   penyaman,
   petiBuah,
@@ -394,18 +395,16 @@ function barangKedai(
   } else if (guna === "bengkel") {
     for (let i = 0; i < 4; i++) tayar(b, x - w * 0.36, 0.2 + i * 0.17, muka + 0.4, true);
     for (let i = 0; i < 3; i++) tayar(b, x + w * 0.36 - i * 0.06, 0.2 + i * 0.17, muka + 0.45, true);
-    b.kotak("cat", [w * 0.6, 1.2, 0.03], [x, 1.1, muka - 2.33], "#a5522f");
-    b.kotak("besi", [0.7, 0.85, 0.42], [x + w * 0.2, 0.2, muka - 2], "#a8231c");
+    papanAlat(b, x - w * 0.06, 1.25, muka - 2.31, w * 0.5, 1.15);
+    // Meja kerja dengan ragum di bawah papan alat.
+    b.kotak("kayu", [w * 0.42, 0.06, 0.55], [x - w * 0.1, 1.0, muka - 2.02], "#7b5c3c");
+    for (const s of [-1, 1])
+      b.kotak("besi", [0.07, 0.8, 0.45], [x - w * 0.1 + s * w * 0.18, 0.2, muka - 2.02], "#4a5557");
+    b.kotak("besi", [0.14, 0.12, 0.2], [x - w * 0.24, 1.06, muka - 1.9], "#2d5a7a");
+    b.kotak("besi", [0.7, 0.85, 0.42], [x + w * 0.3, 0.2, muka - 2], "#a8231c");
     if (b.dekat) {
       for (let i = 0; i < 4; i++)
-        b.kotak("besi", [0.62, 0.02, 0.02], [x + w * 0.2, 0.34 + i * 0.2, muka - 1.78], "#d2d2cc");
-      for (let i = 0; i < 9; i++)
-        b.kotak(
-          "besi",
-          [0.05, 0.3 + r() * 0.35, 0.025],
-          [x + ((i + 0.5) / 9 - 0.5) * w * 0.52, 1.35, muka - 2.3],
-          "#c3c7c5",
-        );
+        b.kotak("besi", [0.62, 0.02, 0.02], [x + w * 0.3, 0.34 + i * 0.2, muka - 1.78], "#d2d2cc");
     }
   } else if (guna === "buku") {
     b.kotak("kayu", [1.3, 0.75, 0.5], [x - w * 0.22, 0.22, muka + 0.42], "#8a6a45");
@@ -661,7 +660,7 @@ function pejabat(b: Pembina, s: Saiz, gaya: 0 | 1 | 2 | 3, benih: number): Papan
 /** Alat, tayar dan tong minyak di petak kiri bengkel. */
 function isiBengkel(b: Pembina, w: number, depan: number) {
   const kiri = -w / 4;
-  b.kotak("cat", [2.4, 1.3, 0.04], [kiri, 1.1, depan - 4.52], "#9c4a2a");
+  papanAlat(b, kiri, 1.2, depan - 4.5, 2.3, 1.2);
   b.kotak("besi", [2.2, 0.08, 0.6], [kiri, 0.92, depan - 4.2], "#6b716f");
   b.kotak("besi", [0.9, 0.9, 0.5], [kiri - 1.4, 0.12, depan - 3.9], "#a8231c");
   for (let i = 0; i < 5; i++) tayar(b, kiri + 1.75, 0.12 + i * 0.17, depan - 1.1, true);
@@ -674,8 +673,6 @@ function isiBengkel(b: Pembina, w: number, depan: number) {
     if (b.dekat) for (const y of [0.4, 0.7]) b.tiang("besi", 0.305, 0.03, [x, y, depan - 3.9], c, 18);
   }
   if (b.dekat) {
-    for (let i = 0; i < 12; i++)
-      b.kotak("besi", [0.05, 0.25 + (i % 4) * 0.12, 0.03], [kiri - 1.05 + i * 0.19, 1.5, depan - 4.48], "#c9cdca");
     b.kotak("cat", [1.4, 0.05, 0.12], [kiri, 3.05, depan - 2.2], "#f2f0e4");
     b.kotak("cat", [0.16, 0.02, 0.6], [kiri + 0.3, 0.125, depan - 2], "#2b2a28");
   }

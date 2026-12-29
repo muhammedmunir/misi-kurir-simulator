@@ -464,3 +464,66 @@ export function tayar(b: Pembina, x: number, y: number, z: number, baring: boole
   if (baring) g.rotateX(Math.PI / 2);
   b.tambah("cat", g.translate(x, y + (baring ? 0.085 : 0.32), z), "#1d1e1e");
 }
+
+/**
+ * Papan alat bengkel: papan bertebuk berbingkai dengan set sepana mengikut saiz, pemutar skru, tukul dan playar yang
+ * bergantung pada cangkuk. (x, y) ialah tengah bawah papan; `z` ialah permukaannya.
+ */
+export function papanAlat(b: Pembina, x: number, y: number, z: number, w: number, h: number) {
+  b.kotak("cat", [w, h, 0.03], [x, y, z - 0.015], "#46584f");
+  for (const s of [-1, 1]) {
+    b.kotak("kayu", [w + 0.08, 0.05, 0.05], [x, s > 0 ? y + h - 0.02 : y - 0.03, z], "#6d5034");
+    b.kotak("kayu", [0.05, h, 0.05], [x + s * (w / 2 + 0.015), y, z], "#6d5034");
+  }
+  const keluli = "#d3d7d8";
+  const muka = z + 0.02;
+  const cincin = (px: number, py: number, r: number) =>
+    b.tambah("besi", new THREE.TorusGeometry(r, r * 0.36, 5, 12).translate(px, py, muka), keluli);
+  if (!b.dekat) {
+    for (let i = 0; i < 6; i++)
+      b.kotak("besi", [0.03, 0.2 + i * 0.05, 0.02], [x + w * (-0.44 + i * 0.07), y + h * 0.42, muka], keluli);
+    return;
+  }
+  // Sepana daripada kecil ke besar: mata cincin di atas, mata terbuka di bawah.
+  const atas = y + h * 0.88;
+  for (let i = 0; i < 8; i++) {
+    const px = x + w * (-0.45 + i * 0.062);
+    const panjang = 0.15 + i * 0.032;
+    const r = 0.013 + i * 0.0022;
+    cincin(px, atas, r);
+    b.kotak("besi", [r * 1.1, panjang, 0.008], [px, atas - r - panjang, muka], keluli);
+    for (const s of [-1, 1])
+      b.kotak("besi", [r * 0.75, r * 2.6, 0.01], [px + s * r * 0.95, atas - r - panjang - r * 1.7, muka], keluli, {
+        putarZ: s * -0.25,
+      });
+  }
+  // Pemutar skru: pemegang berwarna, batang nipis.
+  for (let i = 0; i < 5; i++) {
+    const px = x + w * (0.1 + i * 0.05);
+    b.tiang("cat", 0.016, 0.11, [px, atas - 0.1, muka + 0.01], ["#b5281f", "#24508a", "#d8a21f"][i % 3], 7);
+    b.tiang("besi", 0.0045, 0.12 + i * 0.015, [px, atas - 0.22 - i * 0.015, muka + 0.01], keluli, 5);
+  }
+  // Tukul dan playar.
+  const kanan = x + w * 0.42;
+  b.tiang("kayu", 0.014, 0.3, [kanan, atas - 0.32, muka + 0.01], "#8a6238", 7);
+  b.kotak("besi", [0.13, 0.036, 0.036], [kanan, atas - 0.035, muka + 0.01], "#4c5254");
+  for (let i = 0; i < 3; i++) {
+    const px = x + w * (0.13 + i * 0.1);
+    const py = y + h * 0.36;
+    for (const s of [-1, 1]) {
+      b.kotak("cat", [0.017, 0.14, 0.016], [px + s * 0.02, py - 0.14, muka], i % 2 ? "#24508a" : "#b5281f", {
+        putarZ: s * 0.16,
+      });
+      b.kotak("besi", [0.013, 0.065, 0.014], [px + s * 0.007, py + 0.005, muka], "#5a6062", { putarZ: s * 0.1 });
+    }
+  }
+  // Rantai dan tiub dalam yang digantung.
+  for (const [i, r] of [0.11, 0.13, 0.12].entries())
+    b.tambah(
+      "cat",
+      new THREE.TorusGeometry(r, 0.015, 6, 20)
+        .scale(0.8, 1.15, 1)
+        .translate(x - w * 0.36 + i * 0.27, y + h * 0.22, muka),
+      i === 1 ? "#aab0b1" : "#141516",
+    );
+}
