@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TELEFON } from "../rupa";
 import { bersalji } from "../salji";
+import { kecilkan } from "./tekstur-jimat";
 
 export function rawak(benih: number) {
   let a = benih >>> 0;
@@ -105,7 +106,7 @@ export function muatGambar(url: string, siap: (gambar: HTMLImageElement) => void
 export function muatTekstur(url: string) {
   const t = new THREE.Texture();
   muatGambar(assetUrl(url), (gambar) => {
-    t.image = gambar;
+    t.image = kecilkan(gambar);
     t.needsUpdate = true;
   });
   return t;
@@ -114,7 +115,8 @@ export function muatTekstur(url: string) {
 export function tekstur(url: string, warna = false) {
   const t = muatTekstur(url);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = TELEFON ? 4 : 12;
+  // Diukur pada Adreno 810: 4 kepada 2 menjimatkan 3 ms sebingkai.
+  t.anisotropy = TELEFON ? 2 : 12;
   if (warna) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -203,6 +205,13 @@ export function gabung(senarai: THREE.BufferGeometry[], atribut = ["position", "
   for (const g of senarai) g.dispose();
   return hasil;
 }
+
+/** Cahaya langit dalam rimbunan ketika matahari rendah: tanpanya dedaun menjadi siluet hitam pada pagi dan petang. */
+export const RIMBUN_LANGIT = `
+  #ifdef USE_FOG
+    totalEmissiveRadiance += diffuseColor.rgb * fogColor * (0.1 + 0.75 * (1.0 - smoothstep(0.2, 0.75, arahMatahari.y)));
+  #endif
+`;
 
 /** Cahaya matahari yang menembusi daun apabila dilihat menghala ke matahari. */
 export const tembus = (warna: string, kuat: string) => `{

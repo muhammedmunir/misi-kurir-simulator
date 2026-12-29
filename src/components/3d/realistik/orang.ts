@@ -4,6 +4,7 @@ import { clone as klonKulit } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { JenisTopi } from "../jenis-topi";
 import { buatCawan, buatTelefon, geometriBertopi } from "./barang-watak";
 import { KunciKaki, type NamaKlip, type TulangWatak, agihPuntiran } from "./gerak";
+import { ringkas } from "./ringkas";
 import { type ResipiRupa, SHADER_RUPA, resipi } from "./rupa-kurier";
 import { buatTopi } from "./topi";
 
@@ -94,6 +95,7 @@ const lembut = THREE.MathUtils.smoothstep;
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
 const q1 = new THREE.Quaternion();
+const e1 = new THREE.Euler();
 const q2 = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
@@ -243,6 +245,22 @@ function bahanRupa(asal: THREE.MeshStandardMaterial, r: ResipiRupa, pudar: boole
 const kotak = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.25);
 
 /** Satu orang: model, campuran klip mengikut kelajuan sebenar, kunci kaki, pandangan, muka dan tangan. */
+const jauhSiap = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** Dikongsi antara semua orang yang memakai model yang sama. */
+export function badanJauh(asal: THREE.BufferGeometry): THREE.BufferGeometry {
+  const ada = jauhSiap.get(asal);
+  if (ada) return ada;
+  const g = ringkas(asal, 0.04, 6);
+  jauhSiap.set(asal, g);
+  return g;
+}
+
+/** Topi naik dari hadapan dada, melepasi dahi, kemudian turun ke kepala (ruang tulang kepala). */
+function laluanTopi(k: number, hasil: THREE.Vector3): THREE.Vector3 {
+  const lengkung = 2 * k * (1 - k);
+  return hasil.set(0, 0.45 * lengkung - 0.4 * k * k, 0.3 * lengkung + 0.34 * k * k);
+}
+
 export class Watak {
   readonly akar: THREE.Object3D;
   readonly tulang: TulangWatak = {};
@@ -259,6 +277,10 @@ export class Watak {
   topi: JenisTopi | false = false;
   /** Kod gaya topi; "asal" bagi watak yang bukan pemain. */
   gayaTopi: string = KOD_ASAL;
+  /** Topi di tangan semasa memakai atau menanggalkannya: 0 di kepala, 1 di hadapan dada dan belum kelihatan. */
+  angkatTopi = 0;
+  private topiLonggar = false;
+  private readonly topiAsas = new THREE.Vector3();
   /** 0–1: badan membongkok ke peti kenderaan. Ditetapkan setiap bingkai oleh pose parsel. */
   tunduk = 0;
   private bongkok = 0;
@@ -302,6 +324,14 @@ export class Watak {
   private beratJatuh = { jatuh: 0, bangun: 0 };
   private baring = 0;
   private angkat = -1;
+  /** Badan mengendap apabila berhenti dari larian: kedudukan dan laju pegas. */
+  private endap = 0;
+  private lajuEndap = 0;
+  /** Jumlah pinggul direndahkan oleh pose pada bingkai ini, dalam meter. */
+  private turunBadan = 0;
+  private readonly rentak = Math.random() * 60;
+  /** Membongkok untuk mengangkat kenderaan: 0 berdiri, 1 paling rendah. */
+  rendah = 0;
   private toleh = 8 + Math.random() * 14;
   private lihat = { yaw: 0, pitch: 0, mata: 0 };
   private lirik = { t: 0, x: 0, y: 0 };
@@ -313,6 +343,7 @@ export class Watak {
   private topiMesh?: THREE.Object3D;
   private topiKini: JenisTopi | false = false;
   private gayaKini = "";
+  private ringan = false;
   private geometriAsal = new Map<THREE.SkinnedMesh, THREE.BufferGeometry>();
 
   constructor(sumber: THREE.Object3D, gerak: Gerak, pilihan: Pilihan = {}) {
@@ -545,6 +576,7 @@ export class Watak {
     const t = this.tulang;
     this.bawa = damp(this.bawa, a.bawa ? 1 : 0, 8, dt);
     const kaki = 1 - this.duduk;
+    const pinggulAsal = t.pelvis.position.y;
     const condong = (had(this.pecut * 0.022, -0.11, 0.13) + this.laju * 0.006) * kaki;
     const sisi = had(-this.belok * this.laju * 0.02, -0.17, 0.17) * kaki;
     t.pelvis.rotateOnAxis(X, condong * 0.5).rotateOnAxis(Z, sisi * 0.55);
@@ -555,6 +587,39 @@ export class Watak {
     t.neck.rotateX(this.bongkok * 0.1);
     t.spine.rotateZ(sisi * 0.45);
     t.spine2.rotateY(had(this.belok * 0.035, -0.14, 0.14) * kaki);
+    // Brek dari larian: lutut menyerap berat, kemudian badan tegak semula.
+    const tolak = this.pecut < -3 ? had(-this.pecut / 9, 0, 1) * kaki * (1 - this.baring) : 0;
+    this.lajuEndap += (tolak * 95 - this.endap * 70 - this.lajuEndap * 11) * dt;
+    this.endap = had(this.endap + this.lajuEndap * dt, -0.25, 1);
+    if (Math.abs(this.endap) > 0.004) {
+      const s = this.endap;
+      t.pelvis.position.y -= 0.13 * Math.max(0, s);
+      t.pelvis.position.z -= 0.05 * s;
+      t.spine0.rotateX(0.16 * s);
+      t.neck.rotateX(-0.08 * s);
+    }
+    // Berdiri: berat berpindah perlahan dari kaki ke kaki dan dada bernafas. Tapak kaki kekal dikunci.
+    const rehat = a.pentas ? 0 : (1 - lembut(this.laju, 0.05, 0.5)) * kaki * (1 - this.baring);
+    if (rehat > 0.01) {
+      const m = this.masa + this.rentak;
+      const alih = Math.tanh(2.2 * Math.sin(m * 0.62)) * rehat;
+      const nafas = Math.sin(m * 1.7) * rehat;
+      t.pelvis.position.x += 0.034 * alih;
+      t.pelvis.position.y -= 0.007 * Math.abs(alih);
+      t.pelvis.rotateOnAxis(Z, 0.05 * alih);
+      t.spine0.rotateZ(-0.045 * alih);
+      t.spine.rotateX(-0.012 * nafas);
+      t.spine2.rotateX(-0.016 * nafas);
+      t.neck.rotateX(0.02 * nafas);
+    }
+    if (this.rendah > 0.005) {
+      const s = this.rendah;
+      t.pelvis.position.y -= 0.24 * s;
+      t.pelvis.position.z -= 0.16 * s;
+      t.spine0.rotateX(0.4 * s);
+      t.spine.rotateX(0.32 * s);
+      t.neck.rotateX(-0.25 * s);
+    }
     if (this.angkat >= 0) {
       this.angkat += dt / 0.62;
       const s = Math.sin(Math.PI * Math.min(1, this.angkat)) ** 2;
@@ -565,6 +630,7 @@ export class Watak {
       t.neck.rotateX(-0.12 * s);
       if (this.angkat >= 1) this.angkat = -1;
     }
+    this.turunBadan = pinggulAsal - t.pelvis.position.y;
   }
 
   /** Condong badan semasa duduk di kerusi dihadkan antara 3° ke belakang dan 11° ke hadapan. */
@@ -653,7 +719,7 @@ export class Watak {
     this.badan(dt, a);
     this.akar.updateMatrixWorld(true);
     if (this.duduk < 0.5 && this.baring < 0.3 && !a.pentas) {
-      this.kaki.kemas(dt, this.fasa, tempoh, a.tanah);
+      this.kaki.kemas(dt, this.fasa, tempoh, a.tanah, this.turunBadan);
     } else this.kaki.lepas();
     if (a.tegak && this.duduk > 0) this.tegakkan();
     this.pandangan(dt, this.baring > 0.3 ? null : (a.pandang ?? this.pandang));
@@ -687,11 +753,18 @@ export class Watak {
           ["c", 0.75],
         ] as const)
           this.tulang[`jari${j}${r}${s}`].quaternion.setFromAxisAngle(Z, -s * sudut * g * (1 + (j - 2) * 0.05));
-      this.tulang[`jari0a${s}`].quaternion
-        .setFromAxisAngle(X, -0.35 * g)
-        .multiply(q1.setFromAxisAngle(Z, -s * 0.5 * g));
+      // Ibu jari melilit dari bawah pemegang; sudutnya diselesaikan daripada panjang tulang dan jejari pemegang 16.5 mm.
+      const k = g / 0.85;
+      this.tulang[`jari0a${s}`].quaternion.setFromEuler(e1.set(0.52 * k, -s * 0.4 * k, s * 0.08 * k));
+      this.tulang[`jari0c${s}`].quaternion.setFromEuler(e1.set(0, s * 0.045 * k, s * 0.29 * k));
     }
-    if (this.topi !== this.topiKini || (this.topi && this.gayaTopi !== this.gayaKini)) this.pakaiTopi(this.topi);
+    const longgar = this.angkatTopi > 0.15;
+    if (this.topi !== this.topiKini || (this.topi && (this.gayaTopi !== this.gayaKini || longgar !== this.topiLonggar)))
+      this.pakaiTopi(this.topi, longgar);
+    if (this.topiMesh) {
+      this.topiMesh.visible = this.angkatTopi < 0.999;
+      this.topiMesh.position.copy(laluanTopi(this.angkatTopi, v1)).add(this.topiAsas);
+    }
   }
 
   private barang(aksi: NamaKlip | null) {
@@ -708,16 +781,28 @@ export class Watak {
     if (this.cawan) this.cawan.visible = (this.berat.get("minum") ?? 0) > 0.3;
   }
 
-  private pakaiTopi(pakai: JenisTopi | false) {
+  /** Pergelangan tangan pada sisi topi (dunia), mengikut `angkatTopi`. */
+  sisiTopi(sisi: number, hasil: THREE.Vector3): THREE.Vector3 {
+    laluanTopi(this.angkatTopi, hasil).add(v2.set(sisi * 0.155, 0.045, -0.03));
+    this.tulang.head.updateWorldMatrix(true, false);
+    return this.tulang.head.localToWorld(hasil);
+  }
+
+  private pakaiTopi(pakai: JenisTopi | false, longgar = false) {
     this.topiKini = pakai;
+    this.topiLonggar = longgar;
     this.gayaKini = this.gayaTopi;
     this.topiMesh?.removeFromParent();
     this.topiMesh = pakai ? buatTopi(pakai, this.gayaTopi) : undefined;
-    if (this.topiMesh) this.tulang.head.add(this.topiMesh);
+    if (this.topiMesh) {
+      this.tulang.head.add(this.topiMesh);
+      this.topiAsas.copy(this.topiMesh.position);
+    }
     for (const m of this.kulit) {
       const asal = this.geometriAsal.get(m) ?? m.geometry;
       this.geometriAsal.set(m, asal);
-      m.geometry = pakai ? geometriBertopi(m, asal, pakai) : asal;
+      // Rambut hanya dipotong apabila topi sudah menutupinya.
+      m.geometry = pakai && !longgar ? geometriBertopi(m, asal, pakai) : asal;
     }
   }
 
@@ -728,6 +813,17 @@ export class Watak {
 
   bayang(ada: boolean) {
     for (const m of this.kulit) m.castShadow = ada;
+  }
+
+  /** Badan ringan bagi orang yang jauh. Hanya untuk watak tanpa topi. */
+  jauhkan(jauh: boolean) {
+    if (jauh === this.ringan || this.topiKini) return;
+    this.ringan = jauh;
+    for (const m of this.kulit) {
+      const asal = this.geometriAsal.get(m) ?? m.geometry;
+      this.geometriAsal.set(m, asal);
+      m.geometry = jauh ? badanJauh(asal) : asal;
+    }
   }
 
   buang() {

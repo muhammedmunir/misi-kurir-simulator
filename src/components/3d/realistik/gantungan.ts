@@ -49,12 +49,13 @@ export class Gantungan {
     const jalan = Math.sin(s * 1.9) * 0.5 + Math.sin(s * 0.73 + 1.3) * 0.8 + Math.sin(s * 4.7) * 0.22;
     const lawan = Math.cos(s * 1.37) * 0.6 + Math.sin(s * 3.1 + 0.4) * 0.3;
     this.angguk = had(
-      this.pegasAngguk.kemas(dt, -this.pecutan * (this.kereta ? 0.0042 : 0.0052) + lawan * 0.0022 * bergerak),
-      0.055,
+      this.pegasAngguk.kemas(dt, -this.pecutan * (this.kereta ? 0.0062 : 0.0088) + lawan * 0.0022 * bergerak),
+      this.kereta ? 0.06 : 0.085,
     );
-    // Kereta senget keluar selekoh; motor sudah condong melalui fizik asal.
+    // Kereta senget keluar selekoh: kemudi positif ialah kanan, jadi sisi kiri turun (putaran z negatif).
+    // Motor sudah condong melalui fizik asal.
     this.golek = this.kereta
-      ? had(this.pegasGolek.kemas(dt, kemudi * Math.min(1, Math.abs(laju) / 8) * 0.032), 0.05)
+      ? had(this.pegasGolek.kemas(dt, -kemudi * Math.min(1, Math.abs(laju) / 8) * 0.032), 0.05)
       : 0;
     this.naik = had(this.pegasNaik.kemas(dt, jalan * 0.0045 * bergerak), 0.02);
   }

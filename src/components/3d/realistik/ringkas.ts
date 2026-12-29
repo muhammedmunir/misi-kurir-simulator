@@ -4,6 +4,9 @@ import * as THREE from "three";
 function kongsi(g: THREE.BufferGeometry, urutan: number[]) {
   const h = new THREE.BufferGeometry();
   for (const [nama, a] of Object.entries(g.attributes)) h.setAttribute(nama, a);
+  // Ekspresi muka turut dikongsi; tanpanya watak jauh memerlukan shader lain.
+  Object.assign(h.morphAttributes, g.morphAttributes);
+  h.morphTargetsRelative = g.morphTargetsRelative;
   h.setIndex(urutan);
   return h;
 }
@@ -14,29 +17,37 @@ const bacaIndeks = (g: THREE.BufferGeometry): ArrayLike<number> =>
 /**
  * Versi jauh: bucu dalam petak `sel` meter yang sama, menghadap arah yang sama, dicantum menjadi satu.
  * Bucu asal terdekat dengan pusat petak dipilih, jadi warna dan UV kekal sah tanpa tekstur baharu.
+ * `petakUv` membahagi tekstur kepada n x n petak yang tidak dicantum: cat tidak bercampur dengan cermin kereta.
  */
-export function ringkas(g: THREE.BufferGeometry, sel: number): THREE.BufferGeometry {
-  const { position: p, normal: n } = g.attributes;
-  const wakil = new Map<string, { i: number; d: number }>();
-  const kunci: string[] = [];
+export function ringkas(g: THREE.BufferGeometry, sel: number, petakUv = 0): THREE.BufferGeometry {
+  const { position: p, normal: n, uv } = g.attributes;
+  const wakil = new Map<number, { i: number; d: number }>();
+  // Kunci nombor, bukan teks: fungsi ini berjalan semasa skrin muat pada telefon.
+  const kunci = new Float64Array(p.count);
+  const LEBAR = 8192;
   for (let i = 0; i < p.count; i++) {
     const v = [p.getX(i) / sel, p.getY(i) / sel, p.getZ(i) / sel];
     const k = v.map(Math.floor);
     const arah = n ? [n.getX(i), n.getY(i), n.getZ(i)] : [0, 1, 0];
     const besar = arah.reduce((a, b, j) => (Math.abs(b) > Math.abs(arah[a]) ? j : a), 0);
-    kunci[i] = `${k.join()},${besar}${arah[besar] < 0 ? "-" : "+"}`;
+    kunci[i] = k.reduce((a, x) => a * LEBAR + x + LEBAR / 2, 0) * 6 + besar * 2 + (arah[besar] < 0 ? 1 : 0);
+    if (petakUv && uv) {
+      const petak = (x: number) => Math.min(petakUv - 1, Math.max(0, Math.floor(x * petakUv)));
+      kunci[i] = kunci[i] * petakUv * petakUv + petak(uv.getX(i)) * petakUv + petak(uv.getY(i));
+    }
     const d = v.reduce((a, x, j) => a + (x - k[j] - 0.5) ** 2, 0);
     const ada = wakil.get(kunci[i]);
     if (!ada || d < ada.d) wakil.set(kunci[i], { i, d });
   }
-  const baru = kunci.map((k) => wakil.get(k)?.i ?? 0);
+  const baru = Array.from(kunci, (k) => wakil.get(k)?.i ?? 0);
   const asal = bacaIndeks(g);
   const urutan: number[] = [];
-  const sudah = new Set<string>();
+  const sudah = new Set<number>();
   for (let t = 0; t < asal.length; t += 3) {
     const [a, b, c] = [baru[asal[t]], baru[asal[t + 1]], baru[asal[t + 2]]];
     if (a === b || b === c || a === c) continue;
-    const tanda = [a, b, c].sort((x, y) => x - y).join();
+    const [kecil, besar] = [Math.min(a, b, c), Math.max(a, b, c)];
+    const tanda = (kecil * p.count + (a + b + c - kecil - besar)) * p.count + besar;
     if (sudah.has(tanda)) continue;
     sudah.add(tanda);
     urutan.push(a, b, c);

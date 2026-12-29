@@ -37,8 +37,9 @@ test("gerakan dikunci ketika naik dan turun motor", async ({ page, isMobile }, t
       await page.keyboard.down(x > 0 ? "KeyA" : "KeyW");
       return;
     }
-    const box = await page.locator(".touch-stick").boundingBox();
-    if (!box) throw new Error("Joystick tidak kelihatan");
+    const gas = page.locator(".touch-btn--gas");
+    const box = await ((await gas.count()) ? gas : page.locator(".touch-stick")).boundingBox();
+    if (!box) throw new Error("Kawalan sentuh tidak kelihatan");
     const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
     await cdp.send("Input.dispatchTouchEvent", {

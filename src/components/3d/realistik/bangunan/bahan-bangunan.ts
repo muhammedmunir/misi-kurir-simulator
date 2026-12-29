@@ -1,11 +1,12 @@
 import { assetUrl } from "@/lib/asset-url";
 import * as THREE from "three";
 import { RAK_GLSL, pandangan } from "../../pandangan";
+import { TELEFON_JIMAT } from "../../rupa";
 import { muatGambar, suntik } from "../bahan";
 import { WAKTU_KEDAI } from "../tempat-orang";
 import { BIDAI_PENUH, BIT_BIDAI } from "./pembina";
 
-const SISI = 512;
+const SISI = TELEFON_JIMAT ? 256 : 512;
 /** Turutan mengikut LAPIS 0 hingga 4; lapisan lain dilukis oleh shader. */
 const FOTO = ["painted_plaster_wall", "white_plaster_02", "clay_roof_tiles_02", "corrugated_iron", "concrete_pavement"];
 

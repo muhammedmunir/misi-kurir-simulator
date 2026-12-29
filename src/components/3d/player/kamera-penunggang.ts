@@ -23,7 +23,7 @@ const KUNCI = "mks.pandangan.v1";
 const HADAPAN_MUKA = 0.17;
 const PANDANG_MAKS = MathUtils.degToRad(100);
 /** Pandangan rehat dalam kabin: jalan di tengah, papan pemuka dan stereng di bawah. */
-const KABIN = { tunduk: MathUtils.degToRad(8), tundukMaks: MathUtils.degToRad(18), fov: 64 };
+const KABIN = { tunduk: MathUtils.degToRad(8), tundukMaks: MathUtils.degToRad(18), fov: 64, undur: 0.14 };
 /** Pusat meter kabin duduk pada bahagian ini di bawah tengah skrin. */
 const ARAS_METER = 0.74;
 const FOV_HENDAL = 76;
@@ -213,14 +213,15 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
   if (kabin) {
     // Tempat duduk van lebih tinggi daripada sterengnya, jadi kamera menunduk sehingga seluruh meter kelihatan.
     const bawah = tempat.y + NAIK_MATA - kabin.wheelY - 0.05;
-    const jarak = kabin.wheelZ + 0.12 - tempat.z - HADAPAN_MUKA;
+    const jarak = kabin.wheelZ + 0.12 - tempat.z - HADAPAN_MUKA + KABIN.undur;
     const meter = Math.atan(ARAS_METER * Math.tan(MathUtils.degToRad(fovRehat) / 2));
     rehat = MathUtils.clamp(Math.atan2(bawah, jarak) - meter, KABIN.tunduk, KABIN.tundukMaks);
   }
   // Dari kedudukan itu dagu dan bahu sendiri berada di hadapan mata, lebih dekat daripada hendal, jadi ia dipotong.
   const near = kereta ? NEAR : genggam && jenis === "basikal" ? 0.25 : HENDAL.near;
   let turun = 0;
-  let undur = 0;
+  // Kabin model lebih sempit daripada kereta sebenar: dari muka kurier, stereng hanya sejengkal dari mata.
+  let undur = kabin ? KABIN.undur : 0;
   if (!kereta) {
     // Setiap motor mempunyai hendal dan badan penunggang yang berbeza, jadi sudutnya dikira daripada kedudukan sebenar.
     const [y, z] = genggam ? [genggam.y, genggam.z] : jenis === "basikal" ? [1.02, 0.36] : [1.04, 0.26];

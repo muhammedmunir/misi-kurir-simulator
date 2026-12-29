@@ -1,6 +1,6 @@
 /** Basikal elektrik kurier: rangka rendah satu tiub, tali sawat, brek cakera dan skrin digital pada hendal. */
 import * as THREE from "three";
-import { type BadanDua, paip, paipDua, sapu, satu, sepatbor, telur, v3 } from "./bentuk";
+import { type BadanDua, paip, paipDua, ruas, sapu, satu, sepatbor, telur, v3 } from "./bentuk";
 import { kotak, tiub } from "./kenderaan-bahagian";
 import { cakera } from "./roda-dua";
 
@@ -10,7 +10,7 @@ const ENGKOL = { y: 0.3, z: -0.06 };
 /** Skrin pada batang hendal; meter langsung dilukis di atasnya dalam pandangan penunggang. */
 export const SKRIN_BASIKAL = { y: 1.094, z: 0.318, condong: 0.72, lebar: 0.062, tinggi: 0.092 };
 
-const x = (r: number, p: number, sisi = 28) => new THREE.CylinderGeometry(r, r, p, sisi).rotateZ(Math.PI / 2);
+const x = (r: number, p: number, sisi = 28) => new THREE.CylinderGeometry(r, r, p, ruas(sisi, 12)).rotateZ(Math.PI / 2);
 
 export function buatBasikal(warna = "#e6e2d6"): BadanDua {
   const cat = new THREE.MeshPhysicalMaterial({
@@ -76,8 +76,12 @@ export function buatBasikal(warna = "#e6e2d6"): BadanDua {
   // Tali sawat karbon di sebelah kanan: gegancu besar, gegancu kecil dan dua lajur lurus.
   const [r1, r2] = [0.083, 0.042];
   const gegancu = [
-    new THREE.TorusGeometry(r1, 0.0055, 10, 56).rotateY(Math.PI / 2).translate(-0.05, ENGKOL.y, ENGKOL.z),
-    new THREE.TorusGeometry(r2, 0.006, 10, 36).rotateY(Math.PI / 2).translate(-0.05, BELAKANG.y, BELAKANG.z),
+    new THREE.TorusGeometry(r1, 0.0055, ruas(10), ruas(56, 28))
+      .rotateY(Math.PI / 2)
+      .translate(-0.05, ENGKOL.y, ENGKOL.z),
+    new THREE.TorusGeometry(r2, 0.006, ruas(10), ruas(36, 20))
+      .rotateY(Math.PI / 2)
+      .translate(-0.05, BELAKANG.y, BELAKANG.z),
     ...Array.from({ length: 5 }, (_, i) =>
       kotak(0.005, r1, 0.013, 0.002)
         .translate(0, r1 / 2, 0)

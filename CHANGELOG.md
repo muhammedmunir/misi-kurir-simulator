@@ -2,6 +2,29 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.29.0] — 2026-12-29
+
+### Ditambah
+
+- Kawalan memandu telefon mengikut kenderaan: hendal atau stereng, pedal KAYUH, KUASA atau MINYAK, dan BREK yang menjadi UNDUR apabila berhenti.
+- Pilihan penampilan kurier memakai gambar model sebenar. Ikon Google pada butang log masuk.
+- Kurier memakai dan menanggalkan topi keledar dengan dua tangan, mengangkat kenderaan yang rebah, dan mengendap ketika berhenti dari larian.
+- Rupa realistik pada komputer: pancaran matahari rendah dan kabur halus ketika laju. Kabur dimatikan oleh tetapan kurang gerakan.
+- Kebun sayur dan taman bunga dengan tumbuhan bersaiz sebenar.
+
+### Diubah
+
+- Rupa realistik di telefon: resolusi lebih tinggi, bayang empat sampel dan shader pokok dikongsi. Diukur pada Poco M8 Pro: 33 kepada 40 FPS di gudang, 37 hingga 38 FPS di jalan, dan masa ke menu 37 saat kepada 17 hingga 32 saat.
+- Telefon bermemori rendah memuatkan tekstur kecil dalam rupa realistik. Rupa ringan kekal sebagai pilihan automatik bagi telefon lemah.
+- Bahagian dalam hatchback, sedan, van dan lori, cermin, tayar, lampu, gril, lencana, cat dan katil lori dibina semula.
+- Daun tidak lagi menjadi siluet hitam pada waktu pagi dan petang. Pancaran lampu depan lebih rata pada waktu malam.
+
+### Dibaiki
+
+- Badan kereta, van dan lori senget ke dalam selekoh; kini ke luar.
+- Tapak kaki tenggelam ke dalam tanah apabila badan merendah.
+- Tayar berlubang dan enjin motor 150 berwarna cat.
+
 ## [0.28.0] — 2026-12-29
 
 ### Ditambah

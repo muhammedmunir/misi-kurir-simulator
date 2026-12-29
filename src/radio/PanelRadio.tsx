@@ -2,9 +2,10 @@ import { Ikon } from "@/components/Ikon";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { Rangka } from "@/malam/Rangka";
 import { useGameStateStore } from "@/store/gamestate";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { lukisKad } from "./kad-stesen";
 import { pilihStesen, useRadio } from "./radio";
-import { STESEN, cariStesen } from "./stesen";
+import { STESEN, type Stesen, cariStesen } from "./stesen";
 import "./radio.css";
 
 const tutup = () => useRadio.setState({ buka: false });
@@ -47,6 +48,21 @@ export function ButangRadio({ sentuh }: { sentuh?: boolean }) {
   );
 }
 
+const SISI_KAD = 52;
+function KadStesen({ stesen }: { stesen: Stesen }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const k = ref.current;
+    const c = k?.getContext("2d");
+    if (!k || !c) return;
+    const sisi = Math.round(SISI_KAD * Math.min(3, window.devicePixelRatio || 1));
+    k.width = sisi;
+    k.height = sisi;
+    lukisKad(c, stesen, 0, 0, sisi);
+  }, [stesen]);
+  return <canvas ref={ref} width={SISI_KAD} height={SISI_KAD} />;
+}
+
 export function PanelRadio() {
   const { stesen, keadaan, buka: terbuka } = useRadio();
   const senyap = useGameStateStore(
@@ -67,6 +83,9 @@ export function PanelRadio() {
       <ul className="radio">
         <li>
           <button type="button" aria-pressed={!kini} onClick={() => pilihStesen(null)}>
+            <span className="radio__padam">
+              <Ikon nama="radio" saiz={28} />
+            </span>
             <strong>Tutup radio</strong>
             <small>Muzik permainan sahaja</small>
           </button>
@@ -74,6 +93,7 @@ export function PanelRadio() {
         {STESEN.map((s) => (
           <li key={s.id}>
             <button type="button" aria-pressed={s.id === stesen} onClick={() => pilihStesen(s.id)}>
+              <KadStesen stesen={s} />
               <strong>{s.nama}</strong>
               <small>{(s.id === stesen && KEADAAN[keadaan]) || s.jenis}</small>
             </button>

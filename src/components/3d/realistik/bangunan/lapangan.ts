@@ -1,9 +1,8 @@
-import * as THREE from "three";
 import type { Rect } from "../../world-collision";
 import { rawak } from "../bahan";
 import type { Lapangan } from "../lapangan";
-import { daun } from "./bahagian";
 import { Pembina } from "./pembina";
+import { type Tanaman, batas, tanam } from "./tanaman";
 
 const PUTIH = "#e9e6da";
 const LANTAI = 0.02;
@@ -39,33 +38,25 @@ function bola(b: Pembina, { w }: Lapangan) {
   }
 }
 
-/** Kebun sayur: batas bertanah, tiga jenis sayur dan junjung buluh dengan kacang panjang. */
+/** Kebun sayur: kacang panjang pada junjung buluh, sawi, kubis dan cili di atas batas tanah gembur. */
 function kebun(b: Pembina, { w, d }: Lapangan, benih: number) {
   const r = rawak(benih);
-  const n = 4;
-  for (let i = 0; i < n; i++) {
-    const z = ((i + 0.5) / n - 0.5) * d;
-    b.kotak("cat", [w - 0.5, 0.16, 0.66], [0, 0, z], "#4a3324");
-    b.kotak("cat", [w - 0.7, 0.05, 0.48], [0, 0.15, z], "#5b4130");
-    const jarak = i === 1 ? 0.68 : 0.6;
-    const hijau = ["#4f7f33", "#6f9a3f", "#3f6d3a", "#7a8f3a"][i];
-    for (let x = -w / 2 + 0.55; x < w / 2 - 0.45; x += jarak)
-      daun(
-        b,
-        [x + (r() - 0.5) * 0.08, 0.17, z + (r() - 0.5) * 0.1],
-        5,
-        0.8 + r() * 0.35,
-        hijau,
-        r(),
-        i === 0 ? 1 : 3.1,
-      );
+  const baris = [
+    ["kacang", 0.4],
+    ["sawi", 0.36],
+    ["kubis", 0.52],
+    ["cili", 0.55],
+  ] as const satisfies readonly (readonly [Tanaman, number])[];
+  for (const [i, [jenis, jarak]] of baris.entries()) {
+    const z = ((i + 0.5) / baris.length - 0.5) * d;
+    batas(b, w - 0.5, 0.82, 0.17, z, r);
+    for (let x = -w / 2 + 0.5; x < w / 2 - 0.4; x += jarak)
+      if (r() > 0.05) tanam(b, jenis, [x + (r() - 0.5) * 0.08, 0.14, z + (r() - 0.5) * 0.1], r);
     if (i !== 0) continue;
     // Junjung di batas belakang.
-    for (let x = -w / 2 + 0.5; x < w / 2 - 0.3; x += 0.8) {
+    for (let x = -w / 2 + 0.5; x < w / 2 - 0.3; x += 0.8)
       for (const s of [-1, 1])
         b.kotak("kayu", [0.025, 1.75, 0.025], [x, 0.1, z + s * 0.17], "#b59a5e", { putarX: -s * 0.19 });
-      for (let y = 0.5; y < 1.6; y += 0.4) daun(b, [x, y, z], 3, 0.5 + r() * 0.25, "#4d7a36", r(), 2.2);
-    }
     b.kotak("kayu", [w - 0.7, 0.03, 0.03], [0, 1.72, z], "#b59a5e");
   }
 }
@@ -76,21 +67,11 @@ function taman(b: Pembina, { w, d }: Lapangan, benih: number) {
   for (const s of [-1, 1]) {
     const z = s * (d / 2 - 0.55);
     b.kotak("konkrit", [w - 0.6, 0.2, 0.9], [0, 0, z], "#a4583f");
-    b.kotak("cat", [w - 0.84, 0.03, 0.66], [0, 0.19, z], "#4b3627");
-    for (let x = -w / 2 + 0.6; x < w / 2 - 0.5; x += 0.42) {
-      const zz = z + (r() - 0.5) * 0.34;
-      daun(b, [x, 0.2, zz], 4, 0.8 + r() * 0.35, "#477334", r(), 2.2);
-      const bunga = ["#d9486b", "#e8b13c", "#e9e2ee", "#c5522f"][Math.floor(r() * 4)];
-      for (let i = 0; i < 4; i++)
-        b.tambah(
-          "cat",
-          new THREE.IcosahedronGeometry(0.03 + r() * 0.018, 0).translate(
-            x + (r() - 0.5) * 0.24,
-            0.4 + r() * 0.14,
-            zz + (r() - 0.5) * 0.24,
-          ),
-          bunga,
-        );
+    b.dalam(0, 0.15, z, 0, () => batas(b, w - 0.8, 0.72, 0.09, 0, r));
+    // Bunga ditanam berkelompok mengikut warna, bukan bercampur satu demi satu.
+    for (let x = -w / 2 + 0.55; x < w / 2 - 0.45; x += 0.24) {
+      const warna = Math.floor((x + w) / 1.3 + (s > 0 ? 2 : 0)) % 4;
+      tanam(b, `bunga${warna}` as Tanaman, [x, 0.21, z + (r() - 0.5) * 0.42], r);
     }
   }
   for (let x = -w / 2 + 0.6; x < w / 2 - 0.4; x += 0.78)
@@ -125,9 +106,9 @@ export function perabotLapangan(l: Lapangan): Rect[] {
   });
 }
 
-/** Satu lapangan, berpusat pada asalan. */
-export function binaLapangan(l: Lapangan, benih: number) {
-  const b = new Pembina(true);
+/** Satu lapangan, berpusat pada asalan. `dekat`: daun dan kelopak penuh. */
+export function binaLapangan(l: Lapangan, benih: number, dekat = false) {
+  const b = new Pembina(dekat);
   BINA[l.jenis](b, l, benih);
   return b.siap();
 }

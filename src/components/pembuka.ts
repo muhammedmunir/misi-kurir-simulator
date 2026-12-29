@@ -57,15 +57,23 @@ function paparKemajuan(): Promise<void> {
   });
 }
 
+/** Dipegang supaya pelayar tidak membuang gambar yang sudah dimuat sebelum ia dilukis. */
+const gambarSedia: HTMLImageElement[] = [];
+function sediaGambar(laluan: string) {
+  const gambar = new Image();
+  gambar.src = assetUrl(laluan);
+  gambarSedia.push(gambar);
+}
+
 /** Fail kecil yang pelayar hanya minta apabila ia pertama kali dilukis: fon panel dan gambar kad kenderaan. */
 function mintaFailKecil() {
   for (const berat of [400, 500, 600, 700]) void document.fonts?.load(`${berat} 1em Barlow`).catch(() => {});
   for (const berat of [500, 600, 700])
     void document.fonts?.load(`${berat} 1em "Barlow Semi Condensed"`).catch(() => {});
   void document.fonts?.load('800 1em "Barlow Condensed"').catch(() => {});
-  new Image().src = assetUrl(`aset/kepala/ikon-${RUPA_BAHARU ? "baharu" : "asas"}.webp`);
+  sediaGambar(`aset/kepala/ikon-${RUPA_BAHARU ? "baharu" : "asas"}.webp`);
   // Hanya rupa realistik memaparkan gambar kenderaan di Pengedar.
-  for (const { id } of RUPA_BAHARU ? VEHICLE_CATALOG : []) new Image().src = assetUrl(`aset/kenderaan/kad/${id}.webp`);
+  for (const { id } of RUPA_BAHARU ? VEHICLE_CATALOG : []) sediaGambar(`aset/kenderaan/kad/${id}.webp`);
 }
 
 let ditutup: Promise<void> | undefined;

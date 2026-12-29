@@ -26,11 +26,22 @@ describe("gantungan", () => {
     for (const v of [g.angguk, g.golek, g.naik]) expect(Math.abs(v)).toBeLessThan(0.001);
   });
 
+  it("badan kereta senget ke luar selekoh, motor tidak", () => {
+    const kereta = new Gantungan(true);
+    jalankan(kereta, 1.5, () => 9, 1 / 60, 1);
+    expect(kereta.golek).toBeLessThan(-0.02);
+    jalankan(kereta, 1.5, () => 9, 1 / 60, -1);
+    expect(kereta.golek).toBeGreaterThan(0.02);
+    const motor = new Gantungan(false);
+    jalankan(motor, 1.5, () => 9, 1 / 60, 1);
+    expect(motor.golek).toBe(0);
+  });
+
   it("kekal terhad pada 10 FPS", () => {
     const g = new Gantungan(true);
     const { min, maks } = jalankan(g, 6, (t) => (Math.floor(t) % 2 ? 0 : 20), 0.1, 1);
-    expect(min).toBeGreaterThanOrEqual(-0.055);
-    expect(maks).toBeLessThanOrEqual(0.055);
+    expect(min).toBeGreaterThanOrEqual(-0.06);
+    expect(maks).toBeLessThanOrEqual(0.06);
     expect(Math.abs(g.golek)).toBeLessThanOrEqual(0.05);
   });
 });

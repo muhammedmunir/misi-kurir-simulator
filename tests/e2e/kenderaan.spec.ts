@@ -73,8 +73,10 @@ function controls(page: Page, isMobile: boolean) {
     }
     const cdp = await page.context().newCDPSession(page);
     try {
-      const box = await page.locator(".touch-stick").boundingBox();
-      if (!box) throw new Error("Kayu sentuh tidak kelihatan");
+      // Memandu: pedal gas ke hadapan; brek yang dipijak semasa berhenti mengundur. Berjalan: kayu kawalan.
+      const pedal = page.locator(direction > 0 ? ".touch-btn--gas" : ".touch-btn--brake");
+      const box = await ((await pedal.count()) ? pedal : page.locator(".touch-stick")).boundingBox();
+      if (!box) throw new Error("Kawalan sentuh tidak kelihatan");
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });

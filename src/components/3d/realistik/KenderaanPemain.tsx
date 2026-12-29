@@ -13,6 +13,7 @@ import * as THREE from "three";
 import { steeringAngle } from "../driving";
 import { boarding } from "../motor-transition";
 import { readInput } from "../player/input";
+import { penunggang } from "../player/kamera-penunggang";
 import { muatan } from "../player/muatan";
 import { playerMutable } from "../player/state";
 import { rideFit } from "../ride-fit";
@@ -21,6 +22,7 @@ import { buatBasikal } from "./basikal-moden";
 import type { BadanDua } from "./bentuk";
 import { CerminBaharu, cerminSisi } from "./cermin";
 import { Gantungan } from "./gantungan";
+import { bahanKabin, binaKabin } from "./kabin";
 import { buatKapcai } from "./kapcai";
 import {
   BUKAAN,
@@ -34,6 +36,7 @@ import {
   darjahCalar,
   failBadan,
   failJalan,
+  khas,
   seragamKenderaan,
 } from "./kenderaan";
 import {
@@ -45,7 +48,7 @@ import {
   buatPalet,
   buatPlat,
 } from "./kenderaan-bahagian";
-import { KABIN, ukuranTunggang } from "./kenderaan-ukuran";
+import { ukuranTunggang } from "./kenderaan-ukuran";
 import { lampuDepan } from "./lampu-depan";
 import { buatMotoElektrik } from "./moto-elektrik";
 import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
@@ -69,18 +72,13 @@ const LUKIS: Partial<Record<string, () => BadanDua>> = {
   "e-moto-prestasi": () => buatMotoElektrik(),
 };
 
-/** Separuh lebar model papan pemuka (m) selepas hujungnya diratakan. */
-const HUJUNG_PAPAN = 0.62;
-/** Jalur bergerigi pada tepi jauhnya (m). */
-const TEPI_PAPAN = 0.05;
-
 /** Kabin: tempat duduk, papan pemuka dan stereng yang berpusing. */
 function buatKabin(
   adegan: THREE.Object3D,
   kabin: NonNullable<ReturnType<typeof ukuranTunggang>["cabin"]>,
   nama: string,
 ) {
-  const g = bahagian(adegan);
+  const g = bahagian(adegan, nama);
   const bahan: Record<string, THREE.Material> = {};
   adegan.traverse((o) => {
     const m = o as THREE.Mesh;
@@ -94,50 +92,38 @@ function buatKabin(
   const tempat = baris.flatMap((dz) => [kabin.x, -kabin.x].map((x) => [x, kabin.seatZ - 0.06 + dz]));
   const kerusi = new THREE.InstancedMesh(g.kerusi, bahan.kerusi, tempat.length);
   tempat.forEach(([x, z], i) => kerusi.setMatrixAt(i, new THREE.Matrix4().setPosition(x, y, z)));
-  // Plastik pudar: pantulan langit pada papan pemuka memutihkannya dari tempat duduk pemandu.
-  const plastik = (bahan.papan as THREE.MeshStandardMaterial).clone();
-  plastik.roughness = 1;
-  plastik.roughnessMap = null;
-  plastik.metalness = 0;
-  plastik.metalnessMap = null;
-  // Matahari menembusi bumbung kerana kabin tidak menerima bayang, jadi warnanya digelapkan.
-  plastik.color.multiplyScalar(0.22);
-  plastik.envMapIntensity = 0.35;
-  // Hujung model papan pemuka bergerigi; bucunya ditarik ke satu satah supaya rata dilihat dari tempat duduk.
-  const titik = g.papan.attributes.position;
-  g.papan.computeBoundingBox();
-  const depan = (g.papan.boundingBox as THREE.Box3).max.z;
-  for (let i = 0; i < titik.count; i++) {
-    titik.setX(i, THREE.MathUtils.clamp(titik.getX(i), -HUJUNG_PAPAN, HUJUNG_PAPAN));
-    // Tepi jauh di bawah cermin depan turut diluruskan.
-    if (titik.getZ(i) > depan - TEPI_PAPAN) titik.setZ(i, depan);
-  }
-  titik.needsUpdate = true;
-  const papan = new THREE.Mesh(g.papan, plastik);
-  // Bahagian atas papan pemuka separas bawah stereng; hujungnya berhenti di pangkal cermin depan.
-  papan.position.set(0, kabin.wheelY - 0.38, kabin.wheelZ - 0.05);
-  papan.scale.set((kabin.edge * 2 - 0.26) / (HUJUNG_PAPAN * 2), 0.92, (KABIN[nama].kaca - kabin.wheelZ) / 0.7);
   const stereng = new THREE.Group();
   stereng.position.set(kabin.x, kabin.wheelY, kabin.wheelZ);
   stereng.rotation.x = 0.49;
   const roda = new THREE.Mesh(g.stereng, bahan.stereng);
   stereng.add(roda);
-  akar.add(kerusi, papan, stereng);
-  return { akar, roda, plastik };
+  const dalam = binaKabin(kabin, nama);
+  const teduh = [kerusi, roda].map((m) => {
+    const b = bahanKabin(kabin, nama, dalam.surya, (m.material as THREE.MeshStandardMaterial).clone());
+    m.material = b;
+    return b;
+  });
+  akar.add(kerusi, dalam.akar, stereng);
+  return { akar, roda, dalam, buang: teduh };
 }
 
 function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   const nama = MODEL[id];
   const d = DATA[nama];
   const ukur = ukuranTunggang(id);
-  const g = bahagian(adegan);
+  const g = bahagian(adegan, nama);
   const asal = bahanAsal(adegan);
   const s = seragamKenderaan();
   const kereta = !!ukur.cabin;
   const cat = WARNA[nama] ? new THREE.Color(WARNA[nama]) : undefined;
   const akar = new THREE.Group();
   akar.name = "player-vehicle";
-  const badan = bahanKenderaan(asal, "badan", s, { catAsal: d.cat, cat, buka: BUKAAN[nama] });
+  const badan = bahanKenderaan(asal, "badan", s, {
+    catAsal: d.cat,
+    cat,
+    buka: BUKAAN[nama],
+    ...khas(nama),
+  });
   const kod = LUKIS[nama]?.() ?? null;
   akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
   const plat = buatPlat(d, "MKS 2057", !kereta);
@@ -154,7 +140,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     pintu = new THREE.Group();
     pintu.add(kapKelas(g.badan, panel), kapKelas(g.badan, kacaPintu, false));
     pintu.visible = false;
-    buang.push(kabin.plastik);
+    buang.push(...kabin.buang);
     akar.add(kabin.akar, kapKelas(g.badan, kaca, false), pintu);
     buang.push(kaca, kacaPintu, panel);
   }
@@ -181,6 +167,23 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     const sisi = n.endsWith("kiri") ? 1 : n.endsWith("kanan") ? -1 : 0;
     return { k, w, depan: n.startsWith("depan"), x: sisi * w.x, sudut: 0 };
   });
+  // Pintu lori berada tepat di atas roda depan: tanpa lengkung ini, roda terdedah di dalam ambang pintu.
+  if (nama === "lori" && ukur.cabin) {
+    const { r, x, y, z } = d.roda[0];
+    const luar = ukur.cabin.edge - 0.07;
+    const lebar = luar - (x - 0.2);
+    const bahan = new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.92, side: THREE.DoubleSide });
+    buang.push(bahan);
+    for (const sisi of [1, -1]) {
+      const lengkung = new THREE.Mesh(
+        new THREE.CylinderGeometry(r + 0.06, r + 0.06, lebar, 20, 1, true, 0, Math.PI),
+        bahan,
+      );
+      lengkung.rotation.z = Math.PI / 2;
+      lengkung.position.set(sisi * (luar - lebar / 2), y, z);
+      akar.add(lengkung);
+    }
+  }
   const engkol = d.engkol ? buatEngkol(d.engkol) : null;
   if (engkol) akar.add(engkol.akar);
   const ekor = d.ekor ? buatEkor(d.ekor, d.plat[1]) : nama === "lori" ? buatLampuLori(d.kotak) : null;
@@ -280,6 +283,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
       lampuDepan.intensity = 0;
       for (const b of k.buang) b.dispose();
       k.cermin.buang();
+      k.kabin?.dalam.buang();
       buangGeometri(k.plat, k.ekor?.akar, k.engkol?.akar, k.peti, k.kod?.tetap, k.kod?.hendal);
     },
     [k],
@@ -303,7 +307,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
       k.kod.depan.emissiveIntensity = s.malam.value * 3;
       k.kod.ekor.emissiveIntensity = s.malam.value * 0.7 + s.brek.value * 2.6;
     }
-    lampuDepan.intensity = s.malam.value * (ukur.cabin ? 620 : 380);
+    lampuDepan.intensity = s.malam.value * (ukur.cabin ? 175 : 108);
     // Punca diangkat melebihi kanta: dari aras kanta, cahaya mengiringi jalan dan hampir tidak menerangi aspal.
     if (s.malam.value) {
       const { z } = d.lampu.depan;
@@ -345,6 +349,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
     if (k.engkol && Math.abs(motor.speed) < 0.05) p.bicycleCrank = keSedia(p.bicycleCrank, dt);
     k.engkol?.putar(p.bicycleCrank);
     if (k.kabin) k.kabin.roda.rotation.z = steeringAngle(steer);
+    k.kabin?.dalam.kemas(penunggang.aktif);
 
     if (k.pintu && d.pintu && ukur.cabin) {
       const titik = t?.kind === "mounting" ? t.side : t?.end;
@@ -354,6 +359,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
           ? Math.sign((titik.x - motor.x) * Math.cos(motor.heading) - (titik.z - motor.z) * Math.sin(motor.heading))
           : 0;
       s.sisi.value = sisi;
+      for (const [n, panel] of k.kabin?.dalam.pintu ?? []) panel.visible = n !== sisi;
       k.pintu.visible = sisi !== 0;
       if (sisi) {
         const x = sisi * ukur.cabin.edge;

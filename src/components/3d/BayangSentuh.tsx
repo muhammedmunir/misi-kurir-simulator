@@ -1,3 +1,4 @@
+import { surfaceLift } from "@/components/3d/surface-lift";
 import { liveTraffic } from "@/lib/npc-traffic";
 import { remoteView } from "@/lib/online-remotes";
 import { useGameStateStore } from "@/store/gamestate";
@@ -8,6 +9,7 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { arasAsas } from "./aras-asas";
 import { playerMutable } from "./player/state";
+import { RUPA_BAHARU } from "./rupa";
 
 const MAKS = 40;
 
@@ -34,7 +36,7 @@ function peta(): THREE.DataTexture {
 
 /**
  * Bayang lembut di bawah pemain, kenderaannya dan trafik. Tayar dan kasut terlalu nipis untuk peta bayang, dan telefon
- * tidak memakai peta bayang langsung; tanpa ini semuanya nampak terapung. Satu panggilan lukis.
+ * dalam rupa ringan tidak memakainya langsung; tanpa ini semuanya nampak terapung. Satu panggilan lukis.
  */
 export function BayangSentuh() {
   const ref = useRef<THREE.InstancedMesh>(null);
@@ -65,7 +67,7 @@ export function BayangSentuh() {
     const letak = (x: number, z: number, lebar: number, panjang: number, arah: number) => {
       if (n >= MAKS) return;
       const { objek } = aset;
-      objek.position.set(x, arasAsas(x, z) + ANGKAT, z);
+      objek.position.set(x, (RUPA_BAHARU ? surfaceLift(x, z) : arasAsas(x, z)) + ANGKAT, z);
       objek.rotation.y = arah;
       objek.scale.set(lebar, 1, panjang);
       objek.updateMatrix();

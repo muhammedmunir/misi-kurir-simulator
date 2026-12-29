@@ -114,8 +114,10 @@ function controls(page: Page, isMobile: boolean) {
     }
     const cdp = await page.context().newCDPSession(page);
     try {
-      const box = await page.locator(".touch-stick").boundingBox();
-      if (!box) throw new Error("Kayu sentuh tidak kelihatan");
+      // Memandu: pedal gas ke hadapan; brek yang dipijak semasa berhenti mengundur. Berjalan: kayu kawalan.
+      const pedal = page.locator(direction > 0 ? ".touch-btn--gas" : ".touch-btn--brake");
+      const box = await ((await pedal.count()) ? pedal : page.locator(".touch-stick")).boundingBox();
+      if (!box) throw new Error("Kawalan sentuh tidak kelihatan");
       const x = box.x + box.width / 2;
       const y = box.y + box.height / 2;
       await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
@@ -212,7 +214,7 @@ test("G2: meja gudang beri 8 parsel untuk kereta; tukar ke motor → 5", async (
 // G3 — Pandu: masuk dengan E; pecut ≥ 80% topSpeed; belok penuh condongan 0; undur > 4 m/s.
 test("G3: masuk E, pecut ≥ 80% topSpeed, belok condongan 0, undur > 4 m/s", async ({ page, isMobile }, info) => {
   await start(page, isMobile);
-  const { state, action, forward, backward, mounted } = controls(page, isMobile);
+  const { state, action, forward, backward, mounted, stop } = controls(page, isMobile);
   const hatchback = requireModel("hatchback-13");
   await page.evaluate(() => {
     window.__mks?.kurierLama(20);
@@ -246,6 +248,8 @@ test("G3: masuk E, pecut ≥ 80% topSpeed, belok condongan 0, undur > 4 m/s", as
     await expect.poll(async () => (await state()).motor.z, { timeout: 20000 }).toBeGreaterThan(-59);
     if (capture) await page.screenshot({ path: `${proof}/sebelah-trafik-${info.project.name}.png` });
   });
+  // Di telefon, brek yang ditahan hanya memberhentikan kereta; pijakan baharu selepas itu mengundur.
+  if (isMobile) await backward(async () => void (await stop()));
   // Undur melebihi 4 m/s (khas kereta: maxReverse 6).
   await backward(async () => {
     await expect.poll(async () => Math.abs((await state()).motorSpeed), { timeout: 20000 }).toBeGreaterThan(4);

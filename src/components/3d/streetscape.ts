@@ -192,16 +192,48 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
       for (const h of [-0.14, -0.061])
         paint(new CylinderGeometry(0.084, 0.084, 0.044, 7).translate(dx, y + h, 0), metal);
     }
-    for (let i = 0; i < 24; i++) {
-      const x = Math.sin(i * 3.78) * 0.83;
-      const z = Math.cos(i * 7.2) * 0.23;
-      paint(
-        new CylinderGeometry(0.003, 0.067, 0.34 + 0.14 * Math.sin(i), 3, 1, true)
-          .rotateZ(Math.sin(i) * 0.52)
-          .translate(x, 0.147, z),
-        i % 2 ? leaf : "#9aa24c",
-        0.21,
+    // Tiga rumpun rumput tajam di pangkal tiang; setiap helai nipis, melengkung keluar dan berayun di hujungnya.
+    for (let i = 0; i < 48; i++) {
+      const rumpun = i % 3;
+      const hala = i * 2.4;
+      const x = [0.17, -0.2, 0.05][rumpun] + Math.cos(hala) * 0.05;
+      const z = [0.1, 0.03, -0.18][rumpun] + Math.sin(hala) * 0.05;
+      const tinggi = 0.15 + 0.17 * Math.abs(Math.sin(i * 5.3));
+      const lentur = tinggi * (0.25 + 0.4 * Math.abs(Math.cos(i * 3.1)));
+      const [cx, cz] = [Math.cos(hala), Math.sin(hala)];
+      const t = 0.0065;
+      const titik = (keluar: number, y: number, sisi: number) => [
+        x + cx * keluar - cz * sisi,
+        y,
+        z + cz * keluar + cx * sisi,
+      ];
+      const g = new BufferGeometry();
+      g.setAttribute(
+        "position",
+        new Float32BufferAttribute(
+          [
+            titik(0, 0, -t),
+            titik(0, 0, t),
+            titik(lentur * 0.3, tinggi * 0.6, -t * 0.8),
+            titik(lentur * 0.3, tinggi * 0.6, t * 0.8),
+            titik(lentur, tinggi, 0),
+          ].flat(),
+          3,
+        ),
       );
+      g.setAttribute(
+        "normal",
+        new Float32BufferAttribute(
+          Array(5)
+            .fill([cx * 0.5, 0.87, cz * 0.5])
+            .flat(),
+          3,
+        ),
+      );
+      g.setAttribute("uv", new Float32BufferAttribute(new Float32Array(10), 2));
+      g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]);
+      paint(g, ["#4c6b2c", "#5f7a35", "#7d8440"][((i * 7) % 5) % 3], 0.21);
+      for (const bawah of [0, 1]) g.attributes.uv.setX(bawah, 0);
     }
   } else if (kind === "light-square") {
     beam([0, 0, 0], [0, 5.82, 0], 0.109, 0.061, metal, 8);
@@ -303,7 +335,7 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
     metalness: kind === "light-square" ? 0.56 : 0.02,
   });
   if (kind !== "light-square") bersalji(material);
-  if (isTree && kind !== "tree-large") material.side = DoubleSide;
+  if ((isTree && kind !== "tree-large") || kind === "electricity-pole") material.side = DoubleSide;
   if (isTree || kind === "electricity-pole") material.onBeforeCompile = vegetation;
   if (kind === "tree-large") material.onBeforeCompile = roundCrown;
   if (kind === "traffic-light")

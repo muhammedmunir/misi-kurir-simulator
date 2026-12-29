@@ -40,6 +40,7 @@ import { kelengkapanRingan } from "./kelengkapan-ringan";
 import { BULK_BOX_SIZE, LUBANG_PUKAL, TIMBUNAN } from "./parcel-pose";
 import { playerCarFit } from "./player-car-fit";
 import { aksi, poseAksi, pulihAksi } from "./player/aksi-stesen";
+import { poseAngkat } from "./player/angkat-kenderaan";
 import { pickCourierClip } from "./player/clip";
 import { MOTOR_START, MOTOR_Y, PLAYER_FRAME_PRIORITY } from "./player/constants";
 import { riderOffsetFor, stepPlayerFrame } from "./player/frame";
@@ -289,6 +290,7 @@ export function PlayerController() {
     poseAksi(root);
     poseTelefon(root, dt);
     poseCubaTopi(root);
+    poseAngkat(root, motorRef.current, dt);
     poseJatuhRingan(root);
   };
   const poseRiderFor = (root: Object3D) => {

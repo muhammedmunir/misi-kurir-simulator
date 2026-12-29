@@ -211,7 +211,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             <PlayerController />
             <TelefonTangan />
             <EngineAudio />
-            {!RUPA_BAHARU && <BayangSentuh />}
+            <BayangSentuh />
 
             {/* World */}
             <WorldEnvironment />

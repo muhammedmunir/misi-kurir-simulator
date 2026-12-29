@@ -1,8 +1,12 @@
 import * as THREE from "three";
 import { PANDANGAN_GLSL, pandangan } from "../pandangan";
-import { gabung, rawak, seragam, suntik, tembus } from "./bahan";
+import { TELEFON_JIMAT } from "../rupa";
+import { RIMBUN_LANGIT, gabung, rawak, seragam, suntik, tembus } from "./bahan";
 import { JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
 import { Tree, type TreeOptions } from "./vendor/ez-tree";
+
+/** Sisi gambar pokok jauh. */
+const SISI_GAMBAR = TELEFON_JIMAT ? 256 : 512;
 
 const PUTIH = new THREE.Color(1, 1, 1);
 
@@ -19,6 +23,10 @@ export interface Tapak {
 
 const HERET =
   "float dit(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); } varying float vPudar;";
+
+/** Jarak pudar dihantar sebagai nilai, bukan nombor dalam kod: semua jenis pokok berkongsi satu shader. */
+const PUDAR = "uniform vec2 hadPudar;";
+const hadPudar = (jarak: number) => ({ value: new THREE.Vector2(jarak - 9, jarak) });
 
 function bahanDaun(
   map: THREE.Texture | null,
@@ -40,18 +48,18 @@ function bahanDaun(
         : { depthWrite: false }),
     }),
     {
-      bucuAtas: HERET,
-      bucu: `{ float f = position.x * ${(4.6 / tinggi).toFixed(4)} + position.z * ${(3.7 / tinggi).toFixed(4)} + instanceMatrix[3][0];
-        float kuat = ${ayun.toFixed(4)} * angin * smoothstep(${(tinggi * 0.1).toFixed(3)}, ${tinggi.toFixed(3)}, position.y);
+      bucuAtas: `${HERET} ${PUDAR} uniform vec2 ayunDaun;`,
+      bucu: `{ float f = (position.x * 4.6 + position.z * 3.7) / ayunDaun.y + instanceMatrix[3][0];
+        float kuat = ayunDaun.x * angin * smoothstep(ayunDaun.y * 0.1, ayunDaun.y, position.y);
         transformed.x += (sin(masa * 1.3 + f) + 0.5 * sin(masa * 3.1 + f * 3.0)) * kuat;
         transformed.y += sin(masa * 2.3 + f * 2.0) * kuat * 0.5;
-        vPudar = smoothstep(${(jarak - 9).toFixed(1)}, ${jarak.toFixed(1)}, distance(instanceMatrix[3].xz, cameraPosition.xz) / dekatPokok); }`,
-      seragam: { pandangan },
+        vPudar = smoothstep(hadPudar.x, hadPudar.y, distance(instanceMatrix[3].xz, cameraPosition.xz) / dekatPokok); }`,
+      seragam: { pandangan, hadPudar: hadPudar(jarak), ayunDaun: { value: new THREE.Vector2(ayun, tinggi) } },
       atas: `${HERET} ${JALUR_GLSL} ${PANDANGAN_GLSL}`,
       warna: `if (vPudar > dit(gl_FragCoord.xy) || length(vViewPosition) < 1.1 + dit(gl_FragCoord.yx) * 1.9 || tutupPandangan(vW) > dit(gl_FragCoord.yx + 17.0)) discard;
         float dv = fbm(vW.xz * 0.9 + vW.y); diffuseColor.rgb *= mix(vec3(0.62, 0.72, 0.55), vec3(1.25, 1.16, 0.85), dv);`,
       normal: "normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.35));",
-      pancar: `${tembus("vec3(1.5, 1.25, 0.5)", "1.0")} ${PANCAR_LAMPU}`,
+      pancar: `${tembus("vec3(1.5, 1.25, 0.5)", "1.0")} ${RIMBUN_LANGIT} ${PANCAR_LAMPU}`,
       kasar: pra ? "if (masa > -1.0) { gl_FragColor = vec4(0.0); return; }" : "",
       tajam: Boolean(map),
     },
@@ -60,9 +68,9 @@ function bahanDaun(
 
 function bahanBatang(map: THREE.Texture | null, normalMap: THREE.Texture | null, tinta: string, jarak: number) {
   return suntik(new THREE.MeshStandardMaterial({ map, normalMap, roughness: 0.95, color: tinta }), {
-    bucuAtas: HERET,
-    bucu: `vPudar = smoothstep(${(jarak - 9).toFixed(1)}, ${jarak.toFixed(1)}, distance(instanceMatrix[3].xz, cameraPosition.xz) / dekatPokok);`,
-    seragam: { pandangan },
+    bucuAtas: `${HERET} ${PUDAR}`,
+    bucu: "vPudar = smoothstep(hadPudar.x, hadPudar.y, distance(instanceMatrix[3].xz, cameraPosition.xz) / dekatPokok);",
+    seragam: { pandangan, hadPudar: hadPudar(jarak) },
     atas: `${HERET} ${JALUR_GLSL} ${PANDANGAN_GLSL}`,
     warna: `if (vPudar > dit(gl_FragCoord.xy) || length(vViewPosition) < 1.1 + dit(gl_FragCoord.yx) * 1.9 || tutupPandangan(vW) > dit(gl_FragCoord.yx + 17.0)) discard;
       diffuseColor.rgb *= mix(0.65, 1.25, fbm(vW.xz * 3.0 + vW.y * 2.0));
@@ -98,7 +106,7 @@ function gambarJauh(gl: THREE.WebGLRenderer, bahagian: Bahagian[], tinta: string
   const alfaLama = gl.getClearAlpha();
   gl.toneMapping = THREE.NoToneMapping;
   const ambil = (kosong: string, bahan: (b: Bahagian) => THREE.Material) => {
-    const rt = new THREE.WebGLRenderTarget(512, 512, {
+    const rt = new THREE.WebGLRenderTarget(SISI_GAMBAR, SISI_GAMBAR, {
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
       samples: 4,
@@ -228,11 +236,12 @@ export class Jenis {
       side: THREE.DoubleSide,
     });
     const bahan = suntik(asas, {
-      seragam: { petaNormal: { value: normal.texture } },
-      bucuAtas: "varying float vPudar; varying vec2 vTeks; varying vec3 vKanan, vKe; varying float vAcak;",
+      seragam: { petaNormal: { value: normal.texture }, hadPudar: hadPudar(this.jarak) },
+      bucuAtas:
+        "uniform vec2 hadPudar; varying float vPudar; varying vec2 vTeks; varying vec3 vKanan, vKe; varying float vAcak;",
       bucu: `{ vec3 c = instanceMatrix[3].xyz; vec2 d = normalize(cameraPosition.xz - c.xz + 0.0001);
         float sk = length(instanceMatrix[0].xyz), st = length(instanceMatrix[1].xyz);
-        vPudar = smoothstep(${(this.jarak - 9).toFixed(1)}, ${this.jarak.toFixed(1)}, distance(c.xz, cameraPosition.xz) / dekatPokok);
+        vPudar = smoothstep(hadPudar.x, hadPudar.y, distance(c.xz, cameraPosition.xz) / dekatPokok);
         vAcak = fract(c.x * 0.731 + c.z * 0.417); float balik = vAcak > 0.5 ? -1.0 : 1.0;
         vKanan = vec3(d.y, 0.0, -d.x) * balik; vKe = vec3(d.x, 0.0, d.y); vTeks = uv;
         float hidup = step(0.001, vPudar);
@@ -243,7 +252,7 @@ export class Jenis {
         diffuseColor.rgb *= mix(vec3(0.72, 0.8, 0.7), vec3(1.25, 1.18, 0.95), fbm(vW.xz * 0.06 + vAcak * 3.0)) * mix(0.8, 1.2, vAcak);`,
       normal: `{ vec3 nt = texture2D(petaNormal, vTeks).xyz * 2.0 - 1.0;
         normal = normalize((viewMatrix * vec4(normalize(vKanan * nt.x + vec3(0.0, 1.0, 0.0) * (nt.y + 0.25) + vKe * nt.z), 0.0)).xyz); }`,
-      pancar: `${tembus("vec3(1.3, 1.15, 0.5)", "0.75")} ${PANCAR_LAMPU}`,
+      pancar: `${tembus("vec3(1.3, 1.15, 0.5)", "0.75")} ${RIMBUN_LANGIT} ${PANCAR_LAMPU}`,
       tajam: true,
       salji: { arah: "(texture2D(petaNormal, vTeks).y * 2.0 - 1.0)" },
     });

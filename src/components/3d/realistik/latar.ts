@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { TELEFON } from "../rupa";
 import { rawak, suntik } from "./bahan";
 import { pecah } from "./ringkas";
 
@@ -9,8 +10,8 @@ export function buatBanjaran(): THREE.Group {
   const TAU = Math.PI * 2;
   const profil = (a: number, b: number) =>
     0.5 + Math.sin(a * 4 + b) * 0.26 + Math.sin(a * 9 + b * 2.1) * 0.17 + Math.sin(a * 21 + b * 3.7) * 0.07;
-  const KOL = 1200;
-  const BARIS = 14;
+  const KOL = TELEFON ? 600 : 1200;
+  const BARIS = TELEFON ? 9 : 14;
   for (const l of [
     { jejari: 500, asas: 26, tinggi: 74, benih: 4.4, warna: "#33502c" },
     { jejari: 820, asas: 70, tinggi: 190, benih: 8.1, warna: "#3d5f49" },

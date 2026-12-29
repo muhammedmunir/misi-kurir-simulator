@@ -105,3 +105,24 @@ describe("kunci kaki", () => {
     expect(Math.atan2(arah.x, arah.z)).toBeGreaterThan(1);
   });
 });
+
+describe("badan merendah", () => {
+  it.each([0.13, 0.24])("tapak kaki kekal di tanah apabila pinggul turun %f m", (rendah) => {
+    const { akar, t, kunci } = kaki();
+    const letak = (turun: number) => {
+      t.pelvis.position.y = 0.92 - turun;
+      for (const s of [1, -1]) {
+        t[`hip${s}`].rotation.set(-0.08, 0, 0);
+        t[`knee${s}`].rotation.set(0.16, 0, 0);
+        t[`ankle${s}`].rotation.set(-0.08, 0, 0);
+      }
+      akar.updateMatrixWorld(true);
+      kunci.kemas(1 / 60, 0.26, null, undefined, turun);
+      akar.updateMatrixWorld(true);
+      return t.ankle1.getWorldPosition(new THREE.Vector3()).y;
+    };
+    const berdiri = letak(0);
+    for (let i = 1; i <= 30; i++) expect(letak((rendah * i) / 30)).toBeCloseTo(berdiri, 2);
+    expect(t.knee1.quaternion.angleTo(new THREE.Quaternion())).toBeGreaterThan(0.6);
+  });
+});

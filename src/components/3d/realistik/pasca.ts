@@ -5,6 +5,8 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { SMAAPass } from "three/examples/jsm/postprocessing/SMAAPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { TELEFON } from "../rupa";
+import { seragam } from "./bahan";
 import type { Aras } from "./mutu";
 import { N8AOPass } from "./vendor/n8ao";
 
@@ -71,9 +73,12 @@ const Gred = {
     saiz: { value: new THREE.Vector2(1, 1) },
     asal: { value: new THREE.Vector2(1, 1) },
     tajam: { value: 0.55 },
+    /** Matahari pada skrin (uv) dan kekuatan pancarannya. */
+    suria: { value: new THREE.Vector3() },
+    laju: { value: 0 },
   },
   vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }",
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float masa; uniform vec2 saiz; uniform vec2 asal; uniform float tajam; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float masa; uniform vec2 saiz; uniform vec2 asal; uniform float tajam, laju; uniform vec3 suria; varying vec2 vUv;
     ${BESAR}
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main(){
@@ -86,6 +91,33 @@ const Gred = {
           + texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb) * 0.25;
         c += (c - k) * 0.18;
       }
+      ${
+        TELEFON
+          ? ""
+          : `if (laju > 0.01) {
+        // Kabur ketika laju: tengah skrin, iaitu jalan dan kenderaan, kekal tajam.
+        vec2 q = vUv - vec2(0.5, 0.46);
+        float kuat = smoothstep(0.24, 0.62, length(q * vec2(1.0, 0.82))) * laju;
+        if (kuat > 0.01) {
+          vec3 kabur = c; float mula = h(vUv * saiz + masa);
+          for (int i = 0; i < 7; i++) kabur += texture2D(tDiffuse, vUv - q * kuat * 0.036 * (float(i) + mula) / 7.0).rgb;
+          c = kabur / 8.0;
+        }
+      }
+      if (suria.z > 0.005) {
+        // Pancaran matahari: langit terang yang tidak terlindung dihimpun ke arah matahari.
+        vec2 ke = suria.xy - vUv; float pancar = 0.0, mula = h(vUv * saiz - masa);
+        for (int i = 0; i < 14; i++) {
+          float t = (float(i) + mula) / 14.0;
+          vec2 u = vUv + ke * t * 0.92;
+          vec3 s = texture2D(tDiffuse, clamp(u, 0.0, 1.0)).rgb;
+          pancar += smoothstep(0.62, 0.95, dot(s, vec3(0.3, 0.5, 0.2))) * (0.35 + 0.65 * t);
+        }
+        float jauh = length(ke * vec2(saiz.x / saiz.y, 1.0));
+        vec3 sinar = vec3(1.0, 0.74, 0.44) * pancar / 14.0 * suria.z * smoothstep(1.25, 0.0, jauh);
+        c = 1.0 - (1.0 - min(c, 1.0)) * (1.0 - sinar);
+      }`
+      }
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, 1.14);
       c += mix(vec3(-0.006, 0.002, 0.016), vec3(0.02, 0.006, -0.014), smoothstep(0.1, 0.75, l));
@@ -95,6 +127,22 @@ const Gred = {
       gl_FragColor = vec4(c, 1.0);
     }`,
 };
+
+const titik = new THREE.Vector3();
+const hadap = new THREE.Vector3();
+/** Kedudukan matahari pada skrin; pancaran hanya ketika ia rendah, tidak berawan dan hampir dalam pandangan. */
+function kiraSuria(hasil: THREE.Vector3, kamera: THREE.Camera) {
+  const arah = seragam.arahMatahari.value as THREE.Vector3;
+  const warna = seragam.warnaMatahari.value as THREE.Color;
+  const depan = kamera.getWorldDirection(hadap).dot(arah);
+  const rendah = 1 - THREE.MathUtils.smoothstep(arah.y, 0.35, 0.8);
+  // Cahaya bulan kebiruan tidak memancar.
+  const hangat = THREE.MathUtils.clamp((warna.r - warna.b) / 3, 0, 1);
+  const kuat = 0.85 * rendah * hangat * THREE.MathUtils.smoothstep(depan, 0.45, 0.8);
+  if (kuat < 0.005) return hasil.set(0, 0, 0);
+  titik.copy(arah).multiplyScalar(500).add(kamera.position).project(kamera);
+  return hasil.set(titik.x * 0.5 + 0.5, titik.y * 0.5 + 0.5, kuat);
+}
 
 export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
   const s = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -134,7 +182,7 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
       bloom.enabled = adaBloom;
       smaa.enabled = adaSmaa;
     },
-    lukis(masa: number, malam: number) {
+    lukis(masa: number, malam: number, laju = 0) {
       renderer.getDrawingBufferSize(s);
       gred.uniforms.saiz.value.copy(s);
       s.multiplyScalar(skala).round();
@@ -146,6 +194,10 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
       bloom.strength = 0.2 + 0.22 * malam;
       bloom.threshold = 1.25 - 0.55 * malam;
       gred.uniforms.masa.value = masa % 10;
+      if (!TELEFON) {
+        kiraSuria(gred.uniforms.suria.value, camera);
+        gred.uniforms.laju.value = laju;
+      }
       komposer.render();
     },
     /** Mesh skrin penuh AO, untuk menyusun shadernya sebelum kualiti dinaikkan. */

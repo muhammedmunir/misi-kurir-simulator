@@ -6,6 +6,7 @@ import { onCameraOcclusion } from "../camera-occlusion";
 import { kotakDalamCermin } from "../pandangan-belakang";
 import { tambahPelanggar } from "../player/colliders";
 import { playerState } from "../player/world-state";
+import { TELEFON } from "../rupa";
 import { segmentIntersectsBox } from "../station-geometry";
 import { susunShader } from "../susun-shader";
 import { type Tahap, bahanBangunan, meshBangunan } from "./bangunan/bahan-bangunan";
@@ -14,21 +15,28 @@ import { binaLapangan, perabotLapangan } from "./bangunan/lapangan";
 import { buatPapanNama } from "./bangunan/papan-nama";
 import { type Bangunan, susunBangunan } from "./bangunan/susun-bangunan";
 import { perabotIndustri, susunIndustri } from "./bangunan/susun-industri";
+import type { Lapangan } from "./lapangan";
 import { lapangan } from "./peta-tanah";
+import { ringkas } from "./ringkas";
 import { sasaranLukis, useSediaShader } from "./sedia-shader";
 import { letakTempat, tempatOrang } from "./tempat-orang";
 
 /** Barang kecil di anjung dan kaki lima dilukis dalam jarak ini sahaja. */
-const DEKAT = 46;
+const DEKAT = TELEFON ? 28 : 46;
 /** Geometri dekat dibina lebih awal supaya ia siap sebelum diperlukan. */
-const SEDIA = 80;
+const SEDIA = TELEFON ? 56 : 80;
 const JAUH = 420;
+/** Petak cantuman (m) bagi bentuk yang hanya membuang bayang. */
+const SEL_BAYANG = 0.3;
+/** Pada telefon, bangunan yang lebih jauh daripada ini memakai bentuk yang dicantum. */
+const SAYUP = 62;
+const SEL_SAYUP = 0.3;
 
 /** Sekali sahaja: perabot baharu yang pejal, supaya kurir tidak menembusi gol, batas dan kontena. */
 const PERABOT = [...perabotIndustri(), ...lapangan().flatMap(perabotLapangan)];
 
 type Isi = { b: Bangunan; matriks: THREE.Matrix4; kotak: THREE.Box3; dinding: THREE.Color; aksen: THREE.Color };
-type Kelompok = { isi: Isi[]; bayang: THREE.InstancedMesh; tahap: [Tahap, Tahap | null] };
+type Kelompok = { isi: Isi[]; bayang: THREE.InstancedMesh; tahap: [Tahap, Tahap | null, Tahap | null] };
 
 /**
  * Pemilihan bagi skrin dibuat bagi setiap bangunan dalam useFrame. Sempadan ini pula membolehkan peta bayang dekat
@@ -77,13 +85,15 @@ function bina() {
         aksen: new THREE.Color(b.aksen),
       };
     });
+    // Sebelum `tahap`: atribut warna setiap salinan tidak boleh dikongsi antara dua mesh.
+    const bayang = meshBayang(ringkas(jauh.geometri, SEL_BAYANG), isi.length);
+    const sayup = TELEFON ? tahap(ringkas(jauh.geometri, SEL_SAYUP), bahan, isi.length) : null;
     const t = tahap(jauh.geometri, bahan, isi.length);
-    akar.add(t.mesh);
-    const bayang = meshBayang(jauh.geometri, isi.length);
-    akar.add(bayang);
-    return { isi, tahap: [t, null], bayang };
+    akar.add(t.mesh, bayang);
+    if (sayup) akar.add(sayup.mesh);
+    return { isi, tahap: [t, null, sayup], bayang };
   });
-  const padang: (THREE.InstancedMesh | null)[] = lapangan().map(() => null);
+  const padang: (Padang | null)[] = lapangan().map(() => null);
   const nama = buatPapanNama(papan);
   akar.add(nama.mesh);
   return {
@@ -103,8 +113,11 @@ function bina() {
     buang() {
       nama.buang();
       buang();
-      for (const p of padang) p?.geometry.dispose();
-      for (const k of kelompok) for (const s of k.tahap) s?.mesh.geometry.dispose();
+      for (const p of padang) for (const m of p ? [p.jauh, p.dekat] : []) m?.geometry.dispose();
+      for (const k of kelompok) {
+        k.bayang.geometry.dispose();
+        for (const s of k.tahap) s?.mesh.geometry.dispose();
+      }
     },
   };
 }
@@ -162,18 +175,31 @@ function sediaDekat(a: Set3D, p: { x: number; z: number }, had: number) {
   return true;
 }
 
+/** Sebuah lapangan; daun dan kelopak penuh hanya bagi kebun dan taman yang hampir. */
+type Padang = { jauh: THREE.InstancedMesh; dekat?: THREE.InstancedMesh };
+const PADANG_DEKAT = TELEFON ? 13 : 24;
+const bertanam = (l: Lapangan) => l.jenis === "kebun" || l.jenis === "taman";
+/** Dari tepi petak, bukan dari tengahnya. */
+const jarakPadang = (l: Lapangan, p: { x: number; z: number }) => {
+  const [w, d] = l.putar ? [l.d, l.w] : [l.w, l.d];
+  return Math.hypot(Math.max(0, Math.abs(l.x - p.x) - w / 2), Math.max(0, Math.abs(l.z - p.z) - d / 2));
+};
+
 /** Gelanggang, kebun dan taman: bina satu yang sudah dekat; pulangkan false apabila tiada lagi. */
 function sediaPadang(a: Set3D, p: { x: number; z: number }) {
-  const senarai = lapangan();
-  const i = senarai.findIndex((l, n) => !a.padang[n] && Math.hypot(l.x - p.x, l.z - p.z) < SEDIA);
-  if (i < 0) return false;
-  const l = senarai[i];
-  const { mesh } = meshBangunan(binaLapangan(l, i * 71 + 9), a.bahan, 1);
-  mesh.name = "lapangan";
-  mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationY(l.putar ? Math.PI / 2 : 0).setPosition(l.x, 0, l.z));
-  a.padang[i] = mesh;
-  a.akar.add(mesh);
-  return true;
+  for (const [i, l] of lapangan().entries()) {
+    const ada = a.padang[i];
+    const jauh = jarakPadang(l, p);
+    if (ada ? ada.dekat || !bertanam(l) || jauh > PADANG_DEKAT + 12 : jauh > SEDIA) continue;
+    const { mesh } = meshBangunan(binaLapangan(l, i * 71 + 9, !!ada), a.bahan, 1);
+    mesh.name = "lapangan";
+    mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationY(l.putar ? Math.PI / 2 : 0).setPosition(l.x, 0, l.z));
+    if (ada) ada.dekat = mesh;
+    else a.padang[i] = { jauh: mesh };
+    a.akar.add(mesh);
+    return true;
+  }
+  return false;
 }
 
 const mata = { x: 0, y: 0, z: 0 };
@@ -239,8 +265,11 @@ export default function BangunanBaharu() {
       const p = playerState.getPosition();
       if (!sediaDekat(a, p, SEDIA)) sediaPadang(a, p);
       a.padang.forEach((m, i) => {
-        const l = lapangan()[i];
-        if (m) m.visible = Math.hypot(l.x - camera.position.x, l.z - camera.position.z) < SEDIA + 20;
+        if (!m) return;
+        const jauh = jarakPadang(lapangan()[i], camera.position);
+        const rapat = !!m.dekat && jauh < PADANG_DEKAT;
+        if (m.dekat) m.dekat.visible = rapat;
+        m.jauh.visible = !rapat && jauh < SEDIA + 20;
       });
     }
     camera.updateMatrixWorld();
@@ -258,8 +287,8 @@ export default function BangunanBaharu() {
             (d < 120 && sunlightView.intersectsBox(i.kotak)));
         tanda += !nampak
           ? "0"
-          : (d < DEKAT && k.tahap[1] ? 2 : 1) +
-            (a.sedia.pudar && (a.pudar.has(i.b.halangan) || a.pudarSendiri.has(i.b.halangan)) ? 2 : 0);
+          : (d < DEKAT && k.tahap[1] ? 2 : d > SAYUP && k.tahap[2] ? 3 : 1) +
+            (a.sedia.pudar && (a.pudar.has(i.b.halangan) || a.pudarSendiri.has(i.b.halangan)) ? 3 : 0);
       }
     if (tanda === a.tanda) return;
     a.tanda = tanda;
@@ -275,13 +304,13 @@ export default function BangunanBaharu() {
       for (const i of isi) {
         const kod = Number(tanda[n++]);
         if (!kod) continue;
-        const s = t[(kod - 1) % 2];
+        const s = t[(kod - 1) % 3];
         if (!s) continue;
         const { mesh, keadaan } = s;
         const j = mesh.count++;
         // Yang paling dekat dilukis dahulu, sebelum tanah dan rumput, supaya piksel di belakangnya dilangkau.
         mesh.renderOrder = Math.min(mesh.renderOrder, Math.round(jarak(i, camera.position)) - JAUH);
-        if (kod > 2) mesh.material = a.bahanPudar;
+        if (kod > 3) mesh.material = a.bahanPudar;
         mesh.setMatrixAt(j, i.matriks);
         luaskan(mesh, i.kotak);
         if (s === t[1]) {
@@ -290,7 +319,7 @@ export default function BangunanBaharu() {
         }
         mesh.geometry.attributes.catDinding.setXYZ(j, i.dinding.r, i.dinding.g, i.dinding.b);
         mesh.geometry.attributes.catAksen.setXYZ(j, i.aksen.r, i.aksen.g, i.aksen.b);
-        keadaan.setXY(j, kod > 2 ? 1 : 0, (Math.abs(i.b.halangan) % 53) / 53);
+        keadaan.setXY(j, kod > 3 ? 1 : 0, (Math.abs(i.b.halangan) % 53) / 53);
       }
       bayang.visible = bayang.count > 0;
       if (bayang.visible) bayang.instanceMatrix.needsUpdate = true;

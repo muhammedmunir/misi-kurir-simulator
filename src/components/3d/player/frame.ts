@@ -34,7 +34,7 @@ import { stepJatuh } from "./langgar";
 import { jenisDiTangan, parselDiTangan, pusingKe, stepMuatan } from "./muatan";
 import { playerMutable, stopped } from "./state";
 import { arahMeja, telefon } from "./telefon";
-import { finishMotorTransition, stepTransition, toggleMotor } from "./transition";
+import { finishMotorTransition, kemajuanAngkat, stepTransition, toggleMotor } from "./transition";
 import { stepVehicle } from "./vehicle";
 import { parkActiveAtWarehouse } from "./world-state";
 
@@ -132,8 +132,11 @@ const SUDUT_REBAH = 1.2;
 function condongHentaman(dt: number): number {
   const s = playerMutable;
   const naik = s.transition?.kind === "mounting" ? s.transition : null;
-  const terbaring = s.jatuh?.sisi ?? (naik && naik.elapsed < naik.approachTime - 0.2 ? Math.sign(s.rebah) : 0);
-  s.rebah = MathUtils.damp(s.rebah, terbaring, terbaring ? 8 : 5.5, dt);
+  if (naik && s.rebah) {
+    // Berat pada mulanya, kemudian laju, dan perlahan semula apabila hampir tegak.
+    const k = kemajuanAngkat();
+    s.rebah = Math.sign(s.rebah) * Math.min(Math.abs(s.rebah), 1 - k * k * (3 - 2 * k));
+  } else s.rebah = MathUtils.damp(s.rebah, s.jatuh?.sisi ?? 0, s.jatuh ? 8 : 5.5, dt);
   if (Math.abs(s.rebah) < 1e-3) s.rebah = 0;
   let gegar = 0;
   const g = s.goyang;

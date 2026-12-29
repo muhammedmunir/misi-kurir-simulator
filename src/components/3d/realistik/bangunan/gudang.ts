@@ -2,7 +2,7 @@ import { TIANG_JEJARI, TIANG_PINTU, WAREHOUSE } from "@/warehouse/warehouse-logi
 import * as THREE from "three";
 import { WAREHOUSE_WALL_T } from "../../world-collision";
 import { rawak } from "../bahan";
-import { PUTIH, paip, pasu, penyaman, tingkap } from "./bahagian";
+import { PUTIH, bilahGulung, paip, pasu, penyaman, tingkap } from "./bahagian";
 import { type Bukaan, Pembina } from "./pembina";
 
 export const TINGGI_DINDING = 4.5;
@@ -51,7 +51,7 @@ function sayap(b: Pembina, sisi: 1 | -1) {
   const lebar = (W - P) / 2;
   dinding(b, lebar, [], 2);
   b.kotak("besi", [3.9, 2.95, 0.05], [0, 0.35, 0.03], "#7d8a8c");
-  for (let y = 0.42; y < 3.2; y += 0.13) b.kotak("besi", [3.86, 0.055, 0.035], [0, y, 0.065], "#8e9a9b");
+  b.tambah("besi", bilahGulung(3.86, 2.86, 0.13).translate(0, 0.37, 0.057), "#8e9a9b");
   b.kotak("cat", [4.15, 0.4, 0.36], [0, 3.28, 0.16], "aksen");
   for (const s of [-1, 1]) {
     b.kotak("cat", [0.17, 3.1, 0.2], [s * 2.05, 0.2, 0.1], "#26292a");
@@ -115,7 +115,7 @@ function bumbung(b: Pembina) {
 
 function pintuUtama(b: Pembina) {
   b.kotak("besi", [P, 0.95, 0.06], [0, 3.55, -0.1], "#7d8a8c");
-  for (let y = 3.6; y < 4.45; y += 0.13) b.kotak("besi", [P - 0.05, 0.055, 0.035], [0, y, -0.06], "#8e9a9b");
+  b.tambah("besi", bilahGulung(P - 0.05, 0.91, 0.13).translate(0, 3.56, -0.068), "#8e9a9b");
   b.kotak("cat", [P, 0.1, 0.09], [0, 3.48, -0.09], KUNING);
   for (const x of TIANG_PINTU) {
     b.tiang("cat", TIANG_JEJARI, 0.95, [x, 0, 0], KUNING, 12);

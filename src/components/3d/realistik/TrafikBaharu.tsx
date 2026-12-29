@@ -9,7 +9,7 @@ import { useTrafficStep } from "../NPCTraffic";
 import { CAR_MODELS, carModelFor, carModelPath } from "../car-models";
 import { kotakDalamCermin } from "../pandangan-belakang";
 import { PENGGANTI, gabungKereta, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
-import { DATA, type NamaModel, bahagian, bahanAsal, bahanKenderaan, seragamKenderaan } from "./kenderaan";
+import { DATA, type NamaModel, bahagian, bahanAsal, bahanKenderaan, khas, seragamKenderaan } from "./kenderaan";
 import { useSediaShader } from "./sedia-shader";
 
 const { clamp, damp } = THREE.MathUtils;
@@ -95,12 +95,15 @@ export default function TrafikBaharu({ count }: { count: number }) {
     const muat = NAMA.map((_, j) => initial.filter((_, i) => carModelFor(i) === j).length + LEBIH);
     const kumpulan = NAMA.map((nama, j) => {
       const adegan = model[nama] as THREE.Object3D;
-      const g = bahagian(adegan);
+      const g = bahagian(adegan, nama);
       const badan = instansKereta(g.badan, nama, adegan, s, muat[j]);
       const ringan = gabungKereta(nama, adegan, 2);
       const jauh = instansKereta(ringan, nama, adegan, s, muat[j]);
       ringan.dispose();
-      const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: DATA[nama].cat });
+      const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, {
+        catAsal: DATA[nama].cat,
+        ...khas(nama),
+      });
       const roda = new THREE.InstancedMesh(g["roda-depan-kiri"], bahan, muat[j] * 4);
       roda.count = 0;
       roda.frustumCulled = false;
