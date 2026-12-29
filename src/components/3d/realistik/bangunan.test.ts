@@ -7,6 +7,8 @@ const RESIPI: Resipi[] = [
   { jenis: "teres", gaya: 1 },
   { jenis: "banglo" },
   { jenis: "kedai", guna: ["kopi", "runcit"], tingkat: 2, gaya: 0 },
+  { jenis: "kedai", guna: ["tutup", "bengkel"], tingkat: 3, gaya: 1 },
+  { jenis: "kedai", guna: ["buku", "gunting"], tingkat: 3, gaya: 2 },
   { jenis: "flat" },
   { jenis: "pejabat", gaya: 2 },
   { jenis: "bengkel" },
