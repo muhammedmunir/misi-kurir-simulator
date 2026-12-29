@@ -1,0 +1,132 @@
+/* Hanya dunia dan pemidang kamera kelihatan. `visibility` juga mengeluarkan HUD daripada susunan Tab. */
+.app-root[data-foto] > :not(.mod-foto) {
+  visibility: hidden;
+}
+.app-root[data-foto] canvas[data-engine] {
+  visibility: visible;
+}
+.mod-foto {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  pointer-events: none;
+}
+.mod-foto button {
+  pointer-events: auto;
+}
+.mod-foto__tutup,
+.mod-foto__petik,
+.mod-foto__gaya button {
+  border: 0;
+  background: var(--hud-bg);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.mod-foto__tutup,
+.mod-foto__petik {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+.mod-foto__tutup {
+  top: max(10px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-lg);
+}
+.mod-foto__petik {
+  top: 50%;
+  right: max(18px, calc(env(safe-area-inset-right) + 10px));
+  width: 72px;
+  height: 72px;
+  margin-top: -36px;
+  border-radius: 50%;
+  background: var(--kuning);
+  color: var(--dakwat);
+}
+.mod-foto__petik:hover {
+  background: #ffd35c;
+}
+.mod-foto__petik:active {
+  scale: 0.94;
+}
+.mod-foto__petua {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  max-width: calc(100% - 90px);
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  background: var(--hud-bg);
+  font-size: 0.95rem;
+}
+.mod-foto__gaya {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  translate: -50%;
+}
+.mod-foto__gaya button {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius-lg);
+  font: 600 1rem var(--font-display);
+  white-space: nowrap;
+}
+.mod-foto__gaya button:hover,
+.mod-foto__tutup:hover {
+  background: var(--color-surface-elevated);
+}
+.mod-foto__gaya button[aria-pressed="true"] {
+  background: var(--kertas);
+  color: var(--dakwat);
+}
+.mod-foto button:focus-visible {
+  outline: 3px solid var(--kertas);
+  outline-offset: 3px;
+}
+
+/* Gambar siap: foto di sebelah pilihannya pada skrin melintang, di atasnya pada skrin menegak. */
+.mod-foto--siap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: var(--dakwat);
+  pointer-events: auto;
+}
+.mod-foto--siap img {
+  min-width: 0;
+  max-width: 72%;
+  max-height: 100%;
+  border: 6px solid var(--kertas);
+  object-fit: contain;
+}
+.mod-foto__pilih {
+  display: grid;
+  flex: none;
+  gap: 10px;
+  width: 190px;
+}
+.mod-foto__pilih output {
+  min-height: 2.6em;
+  color: var(--color-text);
+}
+@media (orientation: portrait) {
+  .mod-foto--siap {
+    flex-direction: column;
+  }
+  .mod-foto--siap img {
+    max-width: 100%;
+    max-height: 62%;
+  }
+  .mod-foto__pilih {
+    width: min(100%, 320px);
+  }
+}

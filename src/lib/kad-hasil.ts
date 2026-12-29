@@ -32,7 +32,7 @@ function muatGambar(src: string): Promise<HTMLImageElement | null> {
 }
 
 /** Alamat laman tanpa protokol, supaya kad tetap betul jika domain bertukar. */
-const alamatLaman = () => {
+export const alamatLaman = () => {
   const { host, pathname } = new URL(import.meta.env.BASE_URL, location.href);
   return `${host}${pathname}`.replace(/\/$/, "");
 };
@@ -120,12 +120,12 @@ export async function buatKad(h: Hasil): Promise<File | null> {
   return blob && new File([blob], `hasil-hari-${h.hari}.jpg`, { type: "image/jpeg" });
 }
 
+export const kongsiKad = (fail: File, h: Hasil) =>
+  kongsiFail(fail, `Hari ${h.hari} dalam Misi Kurir: ${h.parsel} parsel, ${formatRinggit(h.pendapatan)}`);
+
 /** Menu kongsi telefon jika ada; jika tidak, gambar dimuat turun. */
-export async function kongsiKad(fail: File, h: Hasil): Promise<"dikongsi" | "disimpan" | "batal"> {
-  const data = {
-    files: [fail],
-    text: `Hari ${h.hari} dalam Misi Kurir: ${h.parsel} parsel, ${formatRinggit(h.pendapatan)}`,
-  };
+export async function kongsiFail(fail: File, text: string): Promise<"dikongsi" | "disimpan" | "batal"> {
+  const data = { files: [fail], text };
   if (navigator.canShare?.(data)) {
     try {
       await navigator.share(data);
