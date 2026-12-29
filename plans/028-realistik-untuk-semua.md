@@ -27,6 +27,9 @@ Setiap langkah: gambar sebelum dan selepas dari sudut kamera yang sama, komputer
 ## Keadaan
 
 - Langkah 1 (separuh, cabang `realistik-030`): purata segi tiga setiap bingkai pada saiz Poco turun daripada 1,687 ribu kepada 883 hingga 1,121 ribu, dan resolusi naik daripada 1081×499 kepada 1663×769. Sasaran 500 ribu belum tercapai; FPS belum diukur pada Poco sebenar.
+  - Diukur pada Poco M8 Pro sebenar (2026-12-29, berdiri di gudang, kanvas 1702×786): 33 kepada 40 FPS; masa ke menu 37 saat kepada 17 hingga 20 saat.
+  - Had GPU telefon ini ialah piksel, bukan segi tiga: penapis bayang 17 sampel diganti 4, anisotropi 4 kepada 2.
+  - Masa muat ialah bilangan shader: telefon ini tidak menyusunnya serentak, kira-kira 170 ms setiap satu. 40 shader disusun sebelum persekitaran langit wujud lalu disusun semula; kini menunggu. Shader pokok dikongsi antara jenis.
 - Langkah 2: hatchback, sedan, van dan lori siap (papan pemuka, tiang, cermin, tangan mengikut stereng). Panel pintu, tiang dan bumbung dalam hanya dilukis dalam pandangan pemandu, kerana ia menembusi badan apabila dilihat dari luar. Pembetulan 2026-12-29: semakan genggaman yang terdahulu salah, ibu jari tidak melilit hendal; dibaiki dan difoto semula dari dekat, lurus dan membelok. Cermin basikal dibina semula. Baki: segi tiga gelap kecil di pangkal tiang depan van dari luar.
 - Langkah 3, senarai kecacatan daripada jalur gambar (ikut keutamaan):
   1. [siap] Motor dan basikal yang rebah tegak sendiri. Kini kurier membongkok, memegang dan mengangkatnya; topi keledar kekal di kepala.
