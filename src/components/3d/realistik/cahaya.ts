@@ -102,11 +102,14 @@ export interface Tiang {
 }
 const NATRIUM = "#ffb56b";
 
+/** Peta yang lebih halus memerlukan jarak yang lebih kecil; jarak berlebihan memisahkan bayang daripada tapak kaki. */
+const biasNormal = (saiz: number) => THREE.MathUtils.clamp(100 / saiz, 0.025, 0.08);
+
 export class Cahaya {
   readonly kumpulan = new THREE.Group();
   readonly dekat = new THREE.DirectionalLight("#ffffff", 1);
   readonly jauh = new THREE.DirectionalLight("#ffffff", 0);
-  private readonly hemisfera = new THREE.HemisphereLight("#b9d2ee", "#8a6a48", 0.3);
+  private readonly hemisfera = new THREE.HemisphereLight("#ccd6e2", "#8a6a48", 0.3);
   private readonly peta: Record<string, THREE.Texture> = {};
   private readonly kubah: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private readonly adeganSekitar = new THREE.Scene();
@@ -177,6 +180,8 @@ export class Cahaya {
       new THREE.SphereGeometry(10, 48, 24),
       bahan(
         `vec3 atas = langit(vec3(d.x, max(d.y, 0.0), d.z));
+         // Mata menyesuaikan diri dengan langit biru; tanpa ini setiap bayang pada siang hari menjadi biru pekat.
+         atas = mix(atas, vec3(dot(atas, vec3(0.2126, 0.7152, 0.0722))), 0.45 * siang);
          vec3 bawah = (kabus * 0.3 + sinar * max(arah.y, 0.0) * 0.045 * (1.0 - 0.9 * mendung)) * vec3(0.62, 0.55, 0.42);
          gl_FragColor = vec4(min(mix(bawah, atas, smoothstep(-0.12, 0.03, d.y)), vec3(12.0)), 1.0);`,
         "gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);",
@@ -196,7 +201,7 @@ export class Cahaya {
       this.kumpulan.add(c, c.target);
     }
     this.dekat.shadow.bias = -0.0002;
-    this.dekat.shadow.normalBias = 0.07;
+    this.dekat.shadow.normalBias = biasNormal(4096);
     this.jauh.shadow.bias = -0.0004;
     this.jauh.shadow.normalBias = 0.35;
     this.dekat.shadow.autoUpdate = this.jauh.shadow.autoUpdate = false;
@@ -312,6 +317,7 @@ export class Cahaya {
     this.jauhSetiap = jauhSetiap;
     if (this.dekat.shadow.mapSize.x === bayang) return;
     this.dekat.shadow.mapSize.set(bayang, bayang);
+    this.dekat.shadow.normalBias = biasNormal(bayang);
     this.dekat.shadow.map?.dispose();
     this.dekat.shadow.map = null;
     this.dekat.shadow.needsUpdate = true;

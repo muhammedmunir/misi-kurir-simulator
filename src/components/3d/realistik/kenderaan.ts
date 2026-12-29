@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { suntik } from "./bahan";
 import data from "./kenderaan-data.json";
+import { licinkanNormal } from "./licin";
 
 interface Roda {
   z: number;
@@ -69,6 +70,8 @@ export function bahagian(adegan: THREE.Object3D): Record<string, THREE.BufferGeo
     for (let i = 0; i < p.count; i++)
       f.set([p.getX(i) * m.scale.x, p.getY(i) * m.scale.y, p.getZ(i) * m.scale.z], i * 3);
     g.setAttribute("position", new THREE.BufferAttribute(f, 3));
+    // Semua bahagian memakai jenis normal yang sama, kerana trafik mencantum badan dengan roda.
+    licinkanNormal(g, m.name.startsWith("badan") ? 3 : 0);
     g.computeBoundingBox();
     g.computeBoundingSphere();
     hasil[m.name] = g;
@@ -233,12 +236,14 @@ export function bahanKenderaan(
       ${mod === "badan" ? "if (kKaca > 0.5 || (tp.g > 0.5 && vP.x * sisi > 0.0)) discard;" : ""}
       ${mod === "pintu" ? "if (kKaca > 0.5 || tp.g < 0.5 || vP.x * sisi <= 0.0) discard;" : ""}
       ${
-        // Cat baharu hanya mengambil terang-gelap cat asal, supaya rona lama tidak tertinggal sebagai tompok.
-        tukar
-          ? `const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-      float nisbah = dot(diffuseColor.rgb, LUMA) / max(dot(catAsal, LUMA), 0.012);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vCat * pow(clamp(nisbah, 0.0, 2.2), 0.45), kCat);`
-          : ""
+        // Kilauan dan bayang yang terbakar dalam cat asal diratakan, kerana cahaya permainan melukisnya semula.
+        // Yang halus, iaitu celah pintu dan garis panel, dipisahkan daripada yang lebar lalu dipertegas.
+        `const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+      float terangCat = max(dot(catAsal, LUMA), 0.012);
+      float lebarCat = max(dot(texture2D(map, vMapUv, 2.5).rgb, LUMA), 0.006);
+      float garisCat = pow(clamp(dot(diffuseColor.rgb, LUMA) / lebarCat, 0.1, 1.0), 2.0);
+      float nadaCat = 0.84 * pow(clamp(lebarCat / terangCat, 0.35, 1.0), 0.25);
+      diffuseColor.rgb = mix(diffuseColor.rgb, ${tukar ? "vCat" : "catAsal"} * nadaCat * garisCat, kCat);`
       }
       ${mod === "pejal" ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.016, 0.018), kKaca);" : ""}
       ${licin ? "float gores = goresan(vP) * kCat; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.39), gores * 0.8);" : ""}
@@ -246,7 +251,7 @@ export function bahanKenderaan(
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.145, 0.115), kotor * 0.42);
       if (!gl_FrontFacing) diffuseColor.rgb = ${buka?.dalam ? "vec3(0.16, 0.155, 0.145)" : "vec3(0.022, 0.021, 0.02)"};`,
     kasar: `
-      roughnessFactor = mix(roughnessFactor, ${licin ? "0.42" : "0.24"}, kCat * 0.85);
+      roughnessFactor = mix(roughnessFactor, ${licin ? "0.5" : "0.24"}, kCat);
       metalnessFactor = mix(metalnessFactor, 0.0, kCat);
       ${licin ? "roughnessFactor = mix(roughnessFactor, 0.8, gores);" : ""}
       ${mod === "pejal" ? "roughnessFactor = mix(roughnessFactor, 0.05, kKaca); metalnessFactor *= 1.0 - kKaca;" : ""}
