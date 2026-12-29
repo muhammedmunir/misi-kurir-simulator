@@ -21,6 +21,10 @@ export type Muka = {
   bawah?: number;
   /** [tinggi, jejari]. */
   lencana?: readonly [number, number];
+  /** Kemasan hitam di hujung tingkap depan: hujung [z, y], garis atas [z, y], garis bawah [z, y], mula kaca z, had |x|. */
+  kemasan?: readonly [number, number, number, number, number, number, number, number];
+  /** Lubang pada cat di garis tengah yang ditampal: [y, jejari]. */
+  tampal?: readonly [number, number];
 };
 
 const MUKA: Readonly<Record<string, Muka>> = {
@@ -58,6 +62,8 @@ const MUKA: Readonly<Record<string, Muka>> = {
     mentol: [0.532, 0.734, 0.65, 0.79],
     jejari: 0.056,
     lencana: [0.747, 0.09],
+    kemasan: [1.6, 1.014, 1.342, 1.335, 1, 1.1145, 1.395, 0.97],
+    tampal: [1.915, 0.09],
   },
   lori: {
     z: 2.9,
@@ -88,6 +94,7 @@ const TIADA: Muka = { z: 99, mentol: [0, 0, 0, 0], jejari: 1 };
 export function seragamMuka(nama: string) {
   const m = MUKA[nama] ?? TIADA;
   const [a, b, c, d, e, f, g, h] = m.lampu ?? [0, 0, 0, 0, 0, 0, 0, 0];
+  const [k0, k1, k2, k3, k4, k5, k6, k7] = m.kemasan ?? [0, 0, 1, 1, 1, 0, 99, 0];
   const [g0, g1, g2, g3, g4] = m.gril ?? [0, 0, 0, 0, 1];
   return {
     mukaZ: { value: m.z },
@@ -98,17 +105,33 @@ export function seragamMuka(nama: string) {
     mukaUkur: { value: new THREE.Vector4(m.jejari, m.jingga ?? 9, m.bawah ?? -9, g4) },
     gril: { value: new THREE.Vector4(g0, g1, g2, g3) },
     lencana: { value: new THREE.Vector2(...(m.lencana ?? [0, 0])) },
+    kemasanA: { value: new THREE.Vector4(k0, k1, k2, k3) },
+    kemasanB: { value: new THREE.Vector4(k4, k5, k6, k7) },
+    tampal: { value: new THREE.Vector2(...(m.tampal ?? [0, 0])) },
   };
 }
 
 export const MUKA_ATAS = `
-  uniform float mukaZ; uniform vec4 lampuA, lampuB, mentol, mukaUkur, gril; uniform vec2 lencana;
+  uniform float mukaZ; uniform vec4 lampuA, lampuB, mentol, mukaUkur, gril, kemasanA, kemasanB; uniform vec2 lencana, tampal;
   float kMentol, kKrom, kDatar;
   float tepiSisi(vec2 p, vec2 a, vec2 b) { vec2 e = normalize(b - a); return dot(p - a, vec2(-e.y, e.x)); }
   float segiEmpat(vec2 p, vec2 a, vec2 b, vec2 c, vec2 d) {
     vec2 m = max(vec2(tepiSisi(p, a, b), tepiSisi(p, c, d)), vec2(tepiSisi(p, b, c), tepiSisi(p, d, a))) + 0.02;
     return length(max(m, 0.0)) + min(max(m.x, m.y), 0.0) - 0.02;
   }`;
+
+/** Dijalankan sebelum kaca dibuang: kemasan hujung tingkap ialah plastik pejal bergaris lurus, bukan kaca. */
+export const MUKA_SISI = `
+      float kKemasan = 0.0, kTampal = 0.0;
+      if (gl_FrontFacing && vP.z > kemasanB.z && abs(vP.x) < kemasanB.w) {
+        // Cermin sisi berada di z yang sama dengan hujung kaca; ia tidak ditampal.
+        vec2 q = vP.zy;
+        float atas = -tepiSisi(q, kemasanA.xy, kemasanA.zw), bawah = tepiSisi(q, kemasanA.xy, kemasanB.xy);
+        float d = max(atas, bawah), aa = fwidth(vP.y) * 0.7 + 0.0006;
+        if (d < 0.05) { kKemasan = 1.0 - smoothstep(-aa, aa, d); kTampal = (1.0 - kKemasan) * step(kemasanB.z + 0.045, vP.z); }
+      }
+      if (gl_FrontFacing && vP.z > 0.5 && length(vec2(vP.x, vP.y - tampal.x)) < tampal.y) kTampal = 1.0;
+      if (kKemasan + kTampal > 0.0) tp = vec4(0.0, tp.g, 0.0, mix(0.25, 1.0, kTampal));`;
 
 /** Dijalankan sebelum cat dicampur: menetapkan semula kLampu dan kCat. `mukaRata` membuang tekstur asal di bawah cat. */
 export const MUKA_TOPENG = `
@@ -128,10 +151,13 @@ export const MUKA_TOPENG = `
         mukaRata = max(max(mukaRata, kLampu), 1.0 - smoothstep(0.012, 0.03, dLampu));
         kCat = max(kCat, mukaRata) * (1.0 - kLampuBaharu) * (1.0 - kGril);
         kLampu = kLampuBaharu;
-      }`;
+      }
+      mukaRata = max(mukaRata, kTampal);`;
 
 /** Dijalankan selepas cat dicampur. */
 export const MUKA_WARNA = `
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.018), kKemasan);
+      kDatar = max(kKemasan, kTampal);
       if (muka) {
         if (kLampu > 0.0) {
           // Rumah lampu gelap, reflektor krom dan mentol di belakang kanta jernih.
@@ -188,6 +214,37 @@ export const MUKA_KASAR = `
       metalnessFactor *= 1.0 - max(kLampu * float(muka), kDatar);
       roughnessFactor = mix(roughnessFactor, 0.2, kKrom); metalnessFactor = mix(metalnessFactor, 0.9, kKrom);`;
 export const MUKA_NORMAL = "normal = normalize(mix(normal, nonPerturbedNormal, kDatar));";
+
+/** Bonjolan di sekitar lubang yang ditampal diratakan pada satah cat di sekelilingnya. */
+export function ratakanTampal(g: THREE.BufferGeometry, nama: string) {
+  const tampal = MUKA[nama]?.tampal;
+  if (!tampal) return;
+  const [y0, r] = tampal;
+  const p = g.attributes.position;
+  const n = g.attributes.normal;
+  const dalam: number[] = [];
+  const keliling: number[] = [];
+  for (let i = 0; i < p.count; i++) {
+    if (p.getZ(i) < 0.5) continue;
+    const d = Math.hypot(p.getX(i), p.getY(i) - y0);
+    if (d < r) dalam.push(i);
+    else if (d < r * 3) keliling.push(i);
+  }
+  if (keliling.length < 3) return;
+  const purata = (f: (i: number) => number) => keliling.reduce((j, i) => j + f(i), 0) / keliling.length;
+  const [yp, zp] = [purata((i) => p.getY(i)), purata((i) => p.getZ(i))];
+  const ragam = purata((i) => (p.getY(i) - yp) ** 2) || 1;
+  const cerun = purata((i) => (p.getY(i) - yp) * (p.getZ(i) - zp)) / ragam;
+  const hadap = new THREE.Vector3(
+    0,
+    purata((i) => n.getY(i)),
+    purata((i) => n.getZ(i)),
+  ).normalize();
+  for (const i of dalam) {
+    p.setZ(i, zp + cerun * (p.getY(i) - yp));
+    n.setXYZ(i, hadap.x, hadap.y, hadap.z);
+  }
+}
 
 /** Bampar, gelang lampu dan dinding katil lori: bentuk asalnya berkedut, jadi ia ditutup dengan geometri yang bersih. */
 export function tambahMukaLori(g: THREE.BufferGeometry, ringan: boolean): THREE.BufferGeometry {

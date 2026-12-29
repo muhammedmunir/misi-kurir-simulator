@@ -6,8 +6,10 @@ import {
   MUKA_ATAS,
   MUKA_KASAR,
   MUKA_NORMAL,
+  MUKA_SISI,
   MUKA_TOPENG,
   MUKA_WARNA,
+  ratakanTampal,
   seragamMuka,
   tambahMukaLori,
 } from "./muka-kenderaan";
@@ -84,6 +86,7 @@ export function bahagian(adegan: THREE.Object3D, nama: string): Record<string, T
     licinkanNormal(g, m.name.startsWith("badan") ? 3 : 0);
     const roda = /^roda-.*-(kiri|kanan)(~1)?$/.exec(m.name);
     if (roda) g = kemasRoda(g, roda[1] === "kiri" ? 1 : -1, !!roda[2]);
+    if (m.name.startsWith("badan")) ratakanTampal(g, nama);
     if (nama === "lori" && m.name.startsWith("badan")) g = tambahMukaLori(g, m.name.endsWith("~1"));
     g.computeBoundingBox();
     g.computeBoundingSphere();
@@ -266,6 +269,7 @@ export function bahanKenderaan(
       }
       ${buka ? "if (!gl_FrontFacing && vP.z > bukaSisi.w) tp.r = bukaan(vP) < 0.0 ? 1.0 : 0.0;" : ""}
       ${buka?.dalam && mod === "badan" ? "if (gl_FrontFacing && vP.z > bukaSisi.w && bukaan(vP) < 0.0) tp.r = 1.0;" : ""}
+      ${MUKA_SISI}
       kKaca = smoothstep(0.35, 0.65, tp.r); kLampu = smoothstep(0.35, 0.65, tp.b); kCat = clamp((tp.a - 0.25) / 0.75, 0.0, 1.0);
       // Topeng yang bertompok menganggap logam kelabu sebagai cat: hanya warna yang pekat dikira, bakinya dikelabukan.
       float terang3 = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
