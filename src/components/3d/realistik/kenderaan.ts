@@ -79,8 +79,11 @@ export function bahagian(adegan: THREE.Object3D, nama: string): Record<string, T
     let g = m.geometry.clone();
     const p = g.attributes.position;
     const f = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++)
-      f.set([p.getX(i) * m.scale.x, p.getY(i) * m.scale.y, p.getZ(i) * m.scale.z], i * 3);
+    for (let i = 0; i < p.count; i++) {
+      f[i * 3] = p.getX(i) * m.scale.x;
+      f[i * 3 + 1] = p.getY(i) * m.scale.y;
+      f[i * 3 + 2] = p.getZ(i) * m.scale.z;
+    }
     g.setAttribute("position", new THREE.BufferAttribute(f, 3));
     // Semua bahagian memakai jenis normal yang sama, kerana trafik mencantum badan dengan roda.
     licinkanNormal(g, m.name.startsWith("badan") ? 3 : 0);

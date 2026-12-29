@@ -47,7 +47,7 @@ export default function KeretaParkir({ cars }: { cars: readonly Placement[] }) {
         const g = gabungKereta(nama, adegan, lod);
         const h = instansKereta(g, nama, adegan, s, kereta.length);
         if (g.boundingBox) for (const k of kereta) k.kotak.copy(g.boundingBox).applyMatrix4(k.matriks);
-        g.dispose();
+        if (lod < 2) g.dispose();
         return h;
       });
       return { kereta, tahap };

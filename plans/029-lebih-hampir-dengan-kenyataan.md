@@ -13,7 +13,7 @@ Arahan pemilik, 29 Disember 2026: sasaran utama ialah telefon, dan rupa realisti
 
 1. **Permukaan, siang dan saiz muat turun.** Siap dalam 0.31.0.
 2. **Jalan yang dihuni.** Motosikal parkir siap dalam 0.31.0. Barang kaki lima, papan menu berdiri, poster, paip hujan, kabel, kotak meter dan piring satelit siap pada cawangan `realistik-030`, belum terbit. Belum diukur pada Poco.
-3. **Menu lebih cepat.** Kurangkan bilangan program shader, terutama bahan yang berbeza hanya pada satu pilihan.
+3. **Menu lebih cepat.** Kurangkan bilangan program shader, terutama bahan yang berbeza hanya pada satu pilihan. **Siap 2026-12-30, belum diukur pada telefon sebenar:** 165 → 104 program; binaan produksi di komputer 12.1 → 9.9 s (dua ukuran setiap satu), dan 26.8 → 21.5 s dengan CPU diperlahankan 4 kali (satu ukuran).
 4. **Orang lebih murah.** Lukis orang jauh secara berkumpulan dengan gerakan yang disimpan dalam tekstur. Bajet yang dibebaskan dipakai untuk lebih ramai orang.
 5. **Hujan dan malam.** Pantulan jalan basah, cahaya kedai pada kaki lima, warna malam.
 6. **Kemasan model.** Bampar dan tiang van, van kecil, lampu sedan.
