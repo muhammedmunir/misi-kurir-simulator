@@ -189,7 +189,7 @@ export const MUKA_KASAR = `
       roughnessFactor = mix(roughnessFactor, 0.2, kKrom); metalnessFactor = mix(metalnessFactor, 0.9, kKrom);`;
 export const MUKA_NORMAL = "normal = normalize(mix(normal, nonPerturbedNormal, kDatar));";
 
-/** Bampar dan gelang lampu lori: bentuk asalnya berkedut, jadi ia ditutup dengan geometri yang bersih. */
+/** Bampar, gelang lampu dan dinding katil lori: bentuk asalnya berkedut, jadi ia ditutup dengan geometri yang bersih. */
 export function tambahMukaLori(g: THREE.BufferGeometry, ringan: boolean): THREE.BufferGeometry {
   const { mentol, jejari } = MUKA.lori;
   const p = g.attributes.position;
@@ -201,17 +201,22 @@ export function tambahMukaLori(g: THREE.BufferGeometry, ringan: boolean): THREE.
   };
   const zLampu = cari((x, y) => Math.hypot(x - mentol[0], y - mentol[1]) < jejari * 0.95);
   const zBampar = cari((x, y) => x < 0.7 && y > 0.48 && y < 0.66);
-  // Warna plastik gelap diambil dari celah gril.
-  let gelap = 0;
-  let terbaik = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < p.count; i++) {
-    const j = Math.hypot(p.getX(i), p.getY(i) - 0.866, (p.getZ(i) - 3.2) * 0.3);
-    if (j < terbaik) [gelap, terbaik] = [i, j];
-  }
+  /** Bucu asal terdekat; warnanya dipinjam oleh bahagian baharu. */
+  const bucu = (x: number, y: number, z: number) => {
+    let [i0, terbaik] = [0, Number.POSITIVE_INFINITY];
+    for (let i = 0; i < p.count; i++) {
+      const j = Math.hypot(p.getX(i) - x, p.getY(i) - y, (p.getZ(i) - z) * 0.3);
+      if (j < terbaik) [i0, terbaik] = [i, j];
+    }
+    return i0;
+  };
+  const gelap = bucu(0, 0.866, 3.2);
+  const rangka = bucu(1.02, 1.03, 0.4);
+  const panel = bucu(1, 1.62, -2.4);
 
-  const tambahan: THREE.BufferGeometry[] = [];
+  const tambahan: [THREE.BufferGeometry, number][] = [];
   for (const s of [-1, 1])
-    tambahan.push(
+    tambahan.push([
       new THREE.LatheGeometry(
         [
           [jejari * 1.03, -0.09],
@@ -226,7 +231,8 @@ export function tambahMukaLori(g: THREE.BufferGeometry, ringan: boolean): THREE.
       )
         .rotateX(Math.PI / 2)
         .translate(s * mentol[0], mentol[1], zLampu),
-    );
+      gelap,
+    ]);
   const laluan = [
     [0.885, -0.5],
     [0.885, -0.16],
@@ -269,9 +275,36 @@ export function tambahMukaLori(g: THREE.BufferGeometry, ringan: boolean): THREE.
   bampar.setAttribute("position", new THREE.Float32BufferAttribute(titik, 3));
   bampar.setIndex(indeks);
   bampar.computeVertexNormals();
-  tambahan.push(bampar);
+  tambahan.push([bampar, gelap]);
 
-  const semua = tambahan.map((t) => {
+  // Dinding katil: plat rata, palang mendatar dan tiang timbul.
+  // Muka luar palang dikecilkan supaya tepinya serong: tepi mendatar yang nipis berkelip dari jauh.
+  const kotak = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, warna = rangka) => {
+    const k = new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const q = k.attributes.position;
+    for (let i = 0; i < q.count; i++)
+      if (warna === rangka && (Math.abs(q.getX(i)) > 1.055 || q.getZ(i) < -3.35))
+        q.setY(i, q.getY(i) + Math.sign((y0 + y1) / 2 - q.getY(i)) * 0.016);
+    k.computeVertexNormals();
+    tambahan.push([k, warna]);
+  };
+  const palang = [
+    [0.985, 1.065],
+    [1.47, 1.51],
+    [1.7, 1.758],
+  ];
+  for (const s of [-1, 1]) {
+    const sisi = (a: number, b: number, y0: number, y1: number, z0: number, z1: number, warna = rangka) =>
+      kotak(Math.min(s * a, s * b), Math.max(s * a, s * b), y0, y1, z0, z1, warna);
+    sisi(0.99, 1.038, 0.99, 1.75, -3.32, 1.37, panel);
+    for (const [y0, y1] of palang) sisi(1.03, 1.085, y0, y1, -3.32, 1.37);
+    for (const z of [1.32, -0.35, -1.51, -3.27]) sisi(1.03, 1.08, 1.06, 1.71, z - 0.05, z + 0.05);
+    kotak(s * 1.01 - 0.05, s * 1.01 + 0.05, 1.06, 1.71, -3.374, -3.3);
+  }
+  kotak(-1.038, 1.038, 0.99, 1.75, -3.328, -3.27, panel);
+  for (const [y0, y1] of palang) kotak(-1.085, 1.085, y0, y1, -3.38, -3.3);
+
+  const semua = tambahan.map(([t, contoh]) => {
     const n = t.attributes.position.count;
     const baharu = new THREE.BufferGeometry();
     for (const [nama, a] of Object.entries(g.attributes)) {
@@ -280,7 +313,7 @@ export function tambahMukaLori(g: THREE.BufferGeometry, ringan: boolean): THREE.
       const sumber = nama === "position" || nama === "normal" ? t.attributes[nama] : null;
       for (let i = 0; i < n; i++)
         for (let k = 0; k < a.itemSize; k++)
-          b.setComponent(i, k, sumber ? sumber.getComponent(i, k) : (nama === "uv" ? uv : a).getComponent(gelap, k));
+          b.setComponent(i, k, sumber ? sumber.getComponent(i, k) : (nama === "uv" ? uv : a).getComponent(contoh, k));
       baharu.setAttribute(nama, b);
     }
     baharu.setIndex(t.index);
