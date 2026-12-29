@@ -33,6 +33,11 @@ export function sebabRingan({ pelukis, sentuh, lambat, memori = 8, jimat }: Pera
   return lambat ? "lambat" : null;
 }
 
+/** Rupa realistik penuh memakai lebih 700 MB tekstur; telefon ini perlu tekstur yang dikecilkan. */
+export function teksturJimat({ pelukis, sentuh, memori = 8 }: Peranti): boolean {
+  return sentuh && (memori <= 4 || !TELEFON_KUAT.test(pelukis));
+}
+
 export function pilihRupa(search: string, peranti?: Peranti): Rupa {
   const alamat = new URLSearchParams(search).get("rupa");
   if (alamat === "baharu" || alamat === "asas") return alamat;
@@ -177,3 +182,6 @@ function rupaHalaman(): Rupa {
 export const RUPA_BAHARU = rupaHalaman() === "baharu";
 /** Rupa realistik pada telefon atau tablet memakai jadual mutu yang lebih ringan. */
 export const TELEFON = skrinSentuh();
+/** `?jimat=1` memaksa tekstur kecil pada peranti sentuh, untuk ujian. */
+export const TELEFON_JIMAT =
+  RUPA_BAHARU && TELEFON && (/[?&]jimat=1\b/.test(window.location.search) || teksturJimat(bacaPeranti()));

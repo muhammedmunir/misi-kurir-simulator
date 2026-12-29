@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { TELEFON } from "../rupa";
 import { bersalji } from "../salji";
+import { kecilkan } from "./tekstur-jimat";
 
 export function rawak(benih: number) {
   let a = benih >>> 0;
@@ -105,7 +106,7 @@ export function muatGambar(url: string, siap: (gambar: HTMLImageElement) => void
 export function muatTekstur(url: string) {
   const t = new THREE.Texture();
   muatGambar(assetUrl(url), (gambar) => {
-    t.image = gambar;
+    t.image = kecilkan(gambar);
     t.needsUpdate = true;
   });
   return t;

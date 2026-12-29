@@ -1,8 +1,12 @@
 import * as THREE from "three";
 import { PANDANGAN_GLSL, pandangan } from "../pandangan";
+import { TELEFON_JIMAT } from "../rupa";
 import { gabung, rawak, seragam, suntik, tembus } from "./bahan";
 import { JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
 import { Tree, type TreeOptions } from "./vendor/ez-tree";
+
+/** Sisi gambar pokok jauh. */
+const SISI_GAMBAR = TELEFON_JIMAT ? 256 : 512;
 
 const PUTIH = new THREE.Color(1, 1, 1);
 
@@ -98,7 +102,7 @@ function gambarJauh(gl: THREE.WebGLRenderer, bahagian: Bahagian[], tinta: string
   const alfaLama = gl.getClearAlpha();
   gl.toneMapping = THREE.NoToneMapping;
   const ambil = (kosong: string, bahan: (b: Bahagian) => THREE.Material) => {
-    const rt = new THREE.WebGLRenderTarget(512, 512, {
+    const rt = new THREE.WebGLRenderTarget(SISI_GAMBAR, SISI_GAMBAR, {
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
       samples: 4,
