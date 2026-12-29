@@ -27,7 +27,7 @@ Setiap langkah: gambar sebelum dan selepas dari sudut kamera yang sama, komputer
 ## Keadaan
 
 - Langkah 1 (separuh, cabang `realistik-030`): purata segi tiga setiap bingkai pada saiz Poco turun daripada 1,687 ribu kepada 883 hingga 1,121 ribu, dan resolusi naik daripada 1081×499 kepada 1663×769. Sasaran 500 ribu belum tercapai; FPS belum diukur pada Poco sebenar.
-- Langkah 2: hatchback, sedan, van dan lori siap (papan pemuka, tiang, cermin, tangan mengikut stereng). Panel pintu, tiang dan bumbung dalam hanya dilukis dalam pandangan pemandu, kerana ia menembusi badan apabila dilihat dari luar. Tangan menggenggam hendal dengan betul pada ketujuh-tujuh kenderaan roda dua (disemak dari dekat). Baki: segi tiga gelap kecil di pangkal tiang depan van dari luar.
+- Langkah 2: hatchback, sedan, van dan lori siap (papan pemuka, tiang, cermin, tangan mengikut stereng). Panel pintu, tiang dan bumbung dalam hanya dilukis dalam pandangan pemandu, kerana ia menembusi badan apabila dilihat dari luar. Pembetulan 2026-12-29: semakan genggaman yang terdahulu salah, ibu jari tidak melilit hendal; dibaiki dan difoto semula dari dekat, lurus dan membelok. Cermin basikal dibina semula. Baki: segi tiga gelap kecil di pangkal tiang depan van dari luar.
 - Langkah 3, senarai kecacatan daripada jalur gambar (ikut keutamaan):
   1. [siap] Motor dan basikal yang rebah tegak sendiri. Kini kurier membongkok, memegang dan mengangkatnya; topi keledar kekal di kepala.
   2. [siap] Topi keledar muncul dan hilang serta-merta. Kini kurier memakai dan menanggalkannya dengan dua tangan dalam masa naik dan turun yang sama (1.8 saat).
@@ -36,6 +36,14 @@ Setiap langkah: gambar sebelum dan selepas dari sudut kamera yang sama, komputer
   5. [siap] Kenderaan menunduk lebih jelas ketika brek dan mendongak ketika memecut; roda depan lori mendapat lengkung roda di dalam ambang pintu.
   6. Naik dan turun van dan lori, dan membawa parsel: disemak, tiada kecacatan.
   7. Memuat parsel ke peti, serahan, pusing di tempat, kurier wanita dan topi di atas tudung: disemak, tiada kecacatan. Pejalan kaki hanya dilihat sebagai latar.
+  8. [siap] Tapak kaki tenggelam kira-kira 12 cm apabila badan merendah (kecacatan daripada nombor 4). Kini kekal di tanah, dengan ujian.
+  9. Belum disemak: badan kereta condong di selekoh, penunggang dan pemandu trafik, haiwan, penduduk dari dekat.
+- Penggilapan model: cat kenderaan, normal badan, warna bayang siang, papan harga, pintu gulung, papan alat bengkel, rumput di tiang elektrik dan kad stesen radio siap. Baki: sisi sedan kusam, lencana van kosong, tepi lengkung roda lori, bahagian mekanikal motor-150, lampu depan dan belakang.
+- Langkah 4, diukur pada Redmi 9 sebenar dengan binaan produksi (2026-12-29):
+  - Rupa realistik asal menghabiskan memori semasa memuat: 773 MB tekstur. `tekstur-jimat.ts` menurunkannya kepada 410 MB pada telefon bermemori kecil; permainan kini dimuat dengan sekurang-kurangnya 281 MB bebas.
+  - FPS di jalan, waktu malam: kanvas 2x 5 hingga 6, kanvas 1x (`telefonJimat`) 17. Rupa ringan 30.
+  - Dengan bayang, pantulan, orang, rumput dan pokok dimatikan dan resolusi 0.15, kanvas 1x masih 31 ms sebingkai; tanpa lukisan 25 ms. Lebih laju memerlukan kurang lukisan dan kurang kerja CPU, bukan resolusi lebih rendah.
+  - Rupa ringan belum boleh dibuang. Telefon seperti ini kekal mendapatnya secara automatik.
 
 ## Rujukan pemilik
 

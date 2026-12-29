@@ -16,7 +16,7 @@ import { neighbourhoods } from "../neighbourhood";
 import { tambahPelanggar } from "../player/colliders";
 import { gayaTopiPemain } from "../player/topi-pemain";
 import { playerState } from "../player/world-state";
-import { TELEFON, bacaPilihanRupa, tamatCuba, tandaLambat, tandaSusun } from "../rupa";
+import { TELEFON, TELEFON_JIMAT, bacaPilihanRupa, tamatCuba, tandaLambat, tandaSusun } from "../rupa";
 import { adaSalji } from "../salji";
 import { markShadows } from "../shadow-marks";
 import { gust } from "../streetscape";
@@ -133,7 +133,7 @@ function pakaiMutu({
 function saizKanvas(gl: THREE.WebGLRenderer) {
   // R3F menetapkan semula nisbah piksel apabila kanvas dipasang semula, jadi ia disemak setiap bingkai.
   const nisbah = Math.min(
-    TELEFON ? NISBAH_KANVAS.telefon : NISBAH_KANVAS.komputer,
+    TELEFON_JIMAT ? NISBAH_KANVAS.telefonJimat : TELEFON ? NISBAH_KANVAS.telefon : NISBAH_KANVAS.komputer,
     Math.max(1, window.devicePixelRatio),
   );
   if (Math.abs(gl.getPixelRatio() - nisbah) > 0.001) gl.setPixelRatio(nisbah);

@@ -66,7 +66,7 @@ export const ARAS: readonly Aras[] = [
 ];
 
 /** Had nisbah piksel kanvas. Skrin telefon padat (2.75 hingga 3.5), jadi 1.5 kelihatan kabur. */
-export const NISBAH_KANVAS = { komputer: 1.5, telefon: 2 } as const;
+export const NISBAH_KANVAS = { komputer: 1.5, telefon: 2, telefonJimat: 1 } as const;
 
 /**
  * Beban telefon datang daripada segi tiga dan bayang, bukan piksel. Kerana itu setiap aras mengurangkan rumput, pokok
