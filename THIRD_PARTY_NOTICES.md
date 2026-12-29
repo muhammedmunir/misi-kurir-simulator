@@ -8,7 +8,6 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 |-------|-------|-------|------------|----------|
 | `@react-three/drei` | 10.7.9 | MIT | https://github.com/pmndrs/drei | `useGLTF`, `useAnimations` untuk watak GLB (Pelan 012a) |
 | `@react-three/fiber` | 9.8.2 | MIT | https://github.com/pmndrs/react-three-fiber | Pemapar React untuk Three.js |
-| `@react-three/rapier` | 2.2.0 | Tidak dinyatakan dalam pakej npm (perlu disahkan dengan upstream sebelum rilis) | https://github.com/pmndrs/react-three-rapier | `<Physics>` sahaja; tiada `RigidBody` (TPD-017) |
 | `idb` | 8.0.4 | ISC | https://github.com/jakearchibald/idb | Belum digunakan; simpanan guna API IndexedDB terus |
 | `react` | 19.3.1 | MIT | https://github.com/react/react | UI |
 | `react-dom` | 19.3.1 | MIT | https://github.com/react/react | UI |
@@ -35,12 +34,6 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 | `vitest` | 4.1.12 | MIT | https://github.com/vitest-dev/vitest | Ujian unit |
 | `vite-node` | 3.2.4 | MIT | https://github.com/vitest-dev/vitest | Menjalankan pelayan bilik tiruan tempatan |
 | `ws` | 8.23.1 | MIT | https://github.com/websockets/ws | WebSocket untuk pelayan bilik tiruan tempatan |
-
-## Kebergantungan transitif yang penting
-
-| Pakej | Lesen | Nota |
-|-------|-------|------|
-| `@dimforge/rapier3d-compat` | Apache-2.0 | Enjin fizik WASM, dibawa oleh `@react-three/rapier` |
 
 ## Fon
 

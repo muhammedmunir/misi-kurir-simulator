@@ -285,8 +285,10 @@ export function bahanKenderaan(
         `const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
       float terangCat = max(dot(catAsal, LUMA), 0.012);
       float lebarCat = max(dot(texture2D(map, vMapUv, 2.5).rgb, LUMA), 0.006);
-      float garisCat = pow(clamp(dot(diffuseColor.rgb, LUMA) / lebarCat, 0.1, 1.0), 2.0);
-      float nadaCat = 0.84 * pow(clamp(lebarCat / terangCat, 0.35, 1.0), 0.25);
+      // Cat asal yang gelap: beza kecil dalam tekstur menjadi calar hitam apabila dicat putih, jadi nisbahnya dilembutkan.
+      float dasarCat = 0.07 * smoothstep(0.3, 0.06, terangCat);
+      float garisCat = pow(clamp((dot(diffuseColor.rgb, LUMA) + dasarCat) / (lebarCat + dasarCat), 0.1, 1.0), 2.0);
+      float nadaCat = 0.84 * pow(clamp((lebarCat + dasarCat) / (terangCat + dasarCat), 0.35, 1.0), 0.25);
       garisCat = mix(garisCat, 1.0, mukaRata); nadaCat = mix(nadaCat, 0.84, mukaRata);
       diffuseColor.rgb = mix(diffuseColor.rgb, ${tukar ? "vCat" : "catAsal"} * nadaCat * garisCat, kCat);`
       }

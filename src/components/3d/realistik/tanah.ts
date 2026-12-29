@@ -105,6 +105,8 @@ export function buatTanah(): THREE.Group {
       vec2 papak = abs(fract(vW.xz / 3.0) - 0.5); float pxs = fwidth(vW.x) + fwidth(vW.z);
       s *= 1.0 - 0.32 * smoothstep(0.004 + pxs * 0.22, 0.0, 0.5 - max(papak.x, papak.y)) * (1.0 - smoothstep(0.1, 0.4, pxs));
       keras = smoothstep(0.42, 0.58, T.r + (r2 - 0.5) * 0.35);
+      float pangkal = T.b * smoothstep(0.75, 0.95, T.r);
+      s = mix(s, s * vec3(0.4, 0.4, 0.33), pangkal * mix(0.55, 1.0, r2));
       warnaTanah = mix(warnaTanah, s, keras);
       vec3 ap = texture2D(aspalPetak, vW.xz / 3.4).rgb; ap = vec3(dot(ap, vec3(0.33))) * mix(1.1, 1.8, r1);
       float petakA = smoothstep(0.4, 0.6, T.a); warnaTanah = mix(warnaTanah, ap, petakA); keras = max(keras, petakA);

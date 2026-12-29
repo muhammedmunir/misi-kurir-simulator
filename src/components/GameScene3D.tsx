@@ -29,7 +29,6 @@ import { FuelPanel } from "@/vehicles/FuelPanel";
 import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
 import { WarehousePanel } from "@/warehouse/WarehousePanel";
 import { Canvas } from "@react-three/fiber";
-import { Physics } from "@react-three/rapier";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Atmosphere } from "./3d/Atmosphere";
 import { BayangSentuh } from "./3d/BayangSentuh";
@@ -97,7 +96,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const [paparan, setPaparan] = useState<"hidup" | "pulih" | "mati">("hidup");
   const contextLost = paparan !== "hidup";
   const [resolusi, setResolusi] = useState(RESOLUSI_PENUH);
-  // Seperti butang sentuh, kekunci interaksi tersedia bersama HUD semasa Rapier dimuat.
+  // Seperti butang sentuh, kekunci interaksi tersedia bersama HUD semasa dunia dimuat.
   useLayoutEffect(
     () => (contextLost || !bermain ? undefined : bindInteractKey(performInteract)),
     [contextLost, bermain],
@@ -197,73 +196,68 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
         <Atmosphere />
         <Rain />
 
-        {/* Physics memuat Rapier secara async (suspend). Tanpa Suspense di sini,
-            suspend itu sampai ke Suspense dalaman R3F; fallback Block melempar
-            promise ke Suspense App dan menyembunyikan kanvas (display: none)
-            sampai Rapier siap. Bungkus di sini supaya kanvas kekal kelihatan. */}
+        {/* Kanvas kekal kelihatan semasa bahagian dunia masih dimuat. */}
         <Suspense fallback={null}>
-          <Physics gravity={[0, -20, 0]}>
-            {/* Camera follow player */}
-            <CameraFollow />
-            {!RUPA_BAHARU && <TandaSiap />}
+          {/* Camera follow player */}
+          <CameraFollow />
+          {!RUPA_BAHARU && <TandaSiap />}
 
-            {/* Player + Motor */}
-            <PlayerController />
-            <TelefonTangan />
-            <EngineAudio />
-            <BayangSentuh />
+          {/* Player + Motor */}
+          <PlayerController />
+          <TelefonTangan />
+          <EngineAudio />
+          <BayangSentuh />
 
-            {/* World */}
-            <WorldEnvironment />
+          {/* World */}
+          <WorldEnvironment />
+          <Suspense fallback={null}>
+            <CityBlocks />
+          </Suspense>
+          <Suspense fallback={null}>
+            <StreetProps />
+          </Suspense>
+          <WarehouseBuilding />
+          <GudangPekerja />
+          <Pameran />
+          {!online && <WatakTetap />}
+          <Destinations />
+
+          {/* Delivery zones */}
+          <DeliveryZones />
+          <HiasanMusim />
+          {!online && <DataranAcara />}
+          <PapanIklan />
+
+          {/* NPC Traffic */}
+          <NPCTraffic />
+          {(characterSet === "mini" || characterSet === "realistik") && (
             <Suspense fallback={null}>
-              <CityBlocks />
+              {RUPA_BAHARU && characterSet === "realistik" ? (
+                <OrangAwam />
+              ) : (
+                <Pedestrians key={characterSet} realistic={characterSet === "realistik"} />
+              )}
             </Suspense>
-            <Suspense fallback={null}>
-              <StreetProps />
-            </Suspense>
-            <WarehouseBuilding />
-            <GudangPekerja />
-            <Pameran />
-            {!online && <WatakTetap />}
-            <Destinations />
+          )}
 
-            {/* Delivery zones */}
-            <DeliveryZones />
-            <HiasanMusim />
-            {!online && <DataranAcara />}
-            <PapanIklan />
+          {/* Receiver figures at delivery zones */}
+          <Suspense fallback={null}>
+            {RUPA_BAHARU && characterSet === "realistik" ? <Penerima /> : <Receiver />}
+          </Suspense>
+          <Suspense fallback={null}>{RUPA_BAHARU && characterSet === "realistik" && <Pelanggan />}</Suspense>
 
-            {/* NPC Traffic */}
-            <NPCTraffic />
-            {(characterSet === "mini" || characterSet === "realistik") && (
-              <Suspense fallback={null}>
-                {RUPA_BAHARU && characterSet === "realistik" ? (
-                  <OrangAwam />
-                ) : (
-                  <Pedestrians key={characterSet} realistic={characterSet === "realistik"} />
-                )}
-              </Suspense>
-            )}
+          {/* Interaction prompt */}
+          <InteractionPrompt />
 
-            {/* Receiver figures at delivery zones */}
-            <Suspense fallback={null}>
-              {RUPA_BAHARU && characterSet === "realistik" ? <Penerima /> : <Receiver />}
-            </Suspense>
-            <Suspense fallback={null}>{RUPA_BAHARU && characterSet === "realistik" && <Pelanggan />}</Suspense>
+          {/* Delivery system controller */}
+          <DeliverySystemController />
+          {bermain && !online && <PetiLumba />}
+          {!online && <PemanduTutorial />}
 
-            {/* Interaction prompt */}
-            <InteractionPrompt />
-
-            {/* Delivery system controller */}
-            <DeliverySystemController />
-            {bermain && !online && <PetiLumba />}
-            {!online && <PemanduTutorial />}
-
-            {/* 3D overlay HUD */}
-            {!online && <HUD3D />}
-            {/* Ukur babak permainan hanya selepas dunia dipasang bersama Rapier. */}
-            {import.meta.env.DEV && <RenderInfoProbe />}
-          </Physics>
+          {/* 3D overlay HUD */}
+          {!online && <HUD3D />}
+          {/* Ukur babak permainan hanya selepas dunia dipasang. */}
+          {import.meta.env.DEV && <RenderInfoProbe />}
         </Suspense>
 
         {(online || ramai) && <RemotePlayers labels={labels} onNames={setRemoteNames} />}
