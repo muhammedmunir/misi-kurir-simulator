@@ -28,6 +28,7 @@ import {
   BUKAAN,
   DATA,
   MODEL,
+  TOPENG_KOTOR,
   bahagian,
   bahanAsal,
   bahanKaca,
@@ -117,7 +118,12 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   const cat = WARNA[nama] ? new THREE.Color(WARNA[nama]) : undefined;
   const akar = new THREE.Group();
   akar.name = "player-vehicle";
-  const badan = bahanKenderaan(asal, "badan", s, { catAsal: d.cat, cat, buka: BUKAAN[nama] });
+  const badan = bahanKenderaan(asal, "badan", s, {
+    catAsal: d.cat,
+    cat,
+    buka: BUKAAN[nama],
+    ketat: TOPENG_KOTOR.has(nama),
+  });
   const kod = LUKIS[nama]?.() ?? null;
   akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
   const plat = buatPlat(d, "MKS 2057", !kereta);

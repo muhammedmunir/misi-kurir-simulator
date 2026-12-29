@@ -9,6 +9,7 @@ import {
   MODEL,
   type NamaModel,
   type SeragamKenderaan,
+  TOPENG_KOTOR,
   bahagian,
   bahanAsal,
   bahanKenderaan,
@@ -106,7 +107,11 @@ export function instansKereta(
   const isyarat = new THREE.InstancedBufferAttribute(new Float32Array(muat * 2), 2);
   g.setAttribute("warnaCat", cat);
   g.setAttribute("isyarat", isyarat);
-  const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: DATA[nama].cat, instans: true });
+  const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, {
+    catAsal: DATA[nama].cat,
+    instans: true,
+    ketat: TOPENG_KOTOR.has(nama),
+  });
   const mesh = new THREE.InstancedMesh(g, bahan, muat);
   mesh.count = 0;
   mesh.frustumCulled = false;

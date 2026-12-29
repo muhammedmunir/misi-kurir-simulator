@@ -9,7 +9,16 @@ import * as THREE from "three";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import WatakKurier from "./WatakKurier";
 import { buatBasikal } from "./basikal-moden";
-import { DATA, MODEL, bahagian, bahanAsal, bahanKenderaan, failBadan, seragamKenderaan } from "./kenderaan";
+import {
+  DATA,
+  MODEL,
+  TOPENG_KOTOR,
+  bahagian,
+  bahanAsal,
+  bahanKenderaan,
+  failBadan,
+  seragamKenderaan,
+} from "./kenderaan";
 import { buangGeometri, buatEngkol, buatKotak, buatPlat } from "./kenderaan-bahagian";
 import { ukuranTunggang } from "./kenderaan-ukuran";
 import type { Watak } from "./orang";
@@ -32,7 +41,7 @@ export function binaKenderaan(id: string, adegan: THREE.Object3D) {
   const d = DATA[nama];
   const g = bahagian(adegan);
   const s = seragamKenderaan();
-  const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: d.cat });
+  const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: d.cat, ketat: TOPENG_KOTOR.has(nama) });
   const akar = new THREE.Group();
   const plat = buatPlat(d, "MKS 2057", !d.pintu);
   const kod = nama === "basikal" ? buatBasikal() : null;

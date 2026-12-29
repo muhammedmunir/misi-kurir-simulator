@@ -169,7 +169,7 @@ const BUKAAN_GLSL = `
 type Mod = "badan" | "pintu" | "pejal";
 
 const ATAS = `
-  uniform sampler2D topeng; uniform float brek, malam, sisi; uniform vec3 catAsal;
+  uniform sampler2D topeng; uniform float brek, malam, sisi, ketat; uniform vec3 catAsal;
   varying vec3 vP; varying vec3 vCat; varying vec2 vIsyarat;
   vec4 tp; float kCat, kKaca, kLampu;`;
 const BUCU_ATAS = `
@@ -179,11 +179,20 @@ const BUCU_ATAS = `
     attribute vec3 warnaCat; attribute vec2 isyarat;
   #endif`;
 
+/** Model yang topeng catnya bertompok; lihat `ketat` dalam `bahanKenderaan`. */
+export const TOPENG_KOTOR: ReadonlySet<string> = new Set(["motor-150"]);
+
 export function bahanKenderaan(
   asal: THREE.MeshStandardMaterial,
   mod: Mod,
   s: SeragamKenderaan,
-  { catAsal, cat, instans = false, buka }: { catAsal: number[]; cat?: THREE.Color; instans?: boolean; buka?: Bukaan },
+  {
+    catAsal,
+    cat,
+    instans = false,
+    buka,
+    ketat = false,
+  }: { catAsal: number[]; cat?: THREE.Color; instans?: boolean; buka?: Bukaan; ketat?: boolean },
 ): THREE.MeshPhysicalMaterial {
   const licin = mod !== "pejal";
   const tukar = instans || !!cat;
@@ -210,6 +219,7 @@ export function bahanKenderaan(
       sisi: s.sisi,
       calar: s.calar,
       catAsal: { value: new THREE.Vector3(...catAsal) },
+      ketat: { value: ketat ? 1 : 0 },
       cat: { value: cat ?? new THREE.Color(...(catAsal as [number, number, number])) },
       ...(buka && {
         bukaDepan: { value: new THREE.Vector4(...buka.depan) },
@@ -236,6 +246,11 @@ export function bahanKenderaan(
       ${buka ? "if (!gl_FrontFacing && vP.z > bukaSisi.w) tp.r = bukaan(vP) < 0.0 ? 1.0 : 0.0;" : ""}
       ${buka?.dalam && mod === "badan" ? "if (gl_FrontFacing && vP.z > bukaSisi.w && bukaan(vP) < 0.0) tp.r = 1.0;" : ""}
       kKaca = smoothstep(0.35, 0.65, tp.r); kLampu = smoothstep(0.35, 0.65, tp.b); kCat = clamp((tp.a - 0.25) / 0.75, 0.0, 1.0);
+      // Topeng yang bertompok menganggap logam kelabu sebagai cat: hanya warna yang pekat dikira, bakinya dikelabukan.
+      float terang3 = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
+      float pekat = (terang3 - min(min(diffuseColor.r, diffuseColor.g), diffuseColor.b)) / max(terang3, 0.004);
+      kCat *= mix(1.0, smoothstep(0.6, 0.76, pekat) * smoothstep(0.03, 0.1, terang3), ketat);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.333))), ketat * (1.0 - kCat) * step(diffuseColor.r, diffuseColor.b) * 0.85);
       ${mod === "badan" ? "if (kKaca > 0.5 || (tp.g > 0.5 && vP.x * sisi > 0.0)) discard;" : ""}
       ${mod === "pintu" ? "if (kKaca > 0.5 || tp.g < 0.5 || vP.x * sisi <= 0.0) discard;" : ""}
       ${
