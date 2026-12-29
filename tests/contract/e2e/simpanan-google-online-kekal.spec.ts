@@ -22,6 +22,8 @@ async function peranti(browser: Browser, akaun: string, viewport: { width: numbe
   page.setDefaultTimeout(30_000);
   await page.goto("/?touch=0");
   await expect(page.getByRole("navigation", { name: "Menu utama" })).toBeVisible({ timeout: 60_000 });
+  // Menu kekal inert sehingga skrin pembuka selesai memuat bandar.
+  await expect(page.locator("#root")).not.toHaveAttribute("inert", { timeout: 60_000 });
   return { page, context };
 }
 const siap = (page: Page) =>

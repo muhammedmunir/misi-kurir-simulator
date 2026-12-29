@@ -62,7 +62,7 @@ test("seluruh bandar dimuat di skrin pembuka; menu dan permainan tidak memuat ap
   expect(peratus.at(-1)).toBe(100);
 
   await page.getByRole("button", { name: "Permainan Baru" }).click();
-  await page.getByText("Perempuan").click();
+  await page.getByRole("radio", { name: "Perempuan" }).check();
   await page.getByPlaceholder("Nama kurier...").fill("Pembuka");
   await page.getByRole("button", { name: "Mula Misi" }).click();
   await expect(page.locator(".app-root[data-bermain]")).toBeVisible();
