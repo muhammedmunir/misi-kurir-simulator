@@ -62,14 +62,31 @@ export function pintu(b: Pembina, { x, y, w, h }: Bukaan, z: number, cat: Warna 
   b.kotak("besi", [0.03, 0.16, 0.05], [x + w * 0.4, y + 0.95, z - 0.09], "#c8b273");
 }
 
+/**
+ * Bilah pintu gulung sebagai satu permukaan beralun menghadap +z. Bilah berbentuk kotak mempunyai muka atas setebal
+ * beberapa milimeter yang disinari terus oleh matahari, lalu berkelip sebagai garis putus-putus dari jauh.
+ */
+export function bilahGulung(lebar: number, tinggi: number, jarak: number, dalam = 0.026): THREE.BufferGeometry {
+  const bilah = Math.max(1, Math.round(tinggi / jarak));
+  const g = new THREE.PlaneGeometry(lebar, tinggi, 1, bilah * 4).translate(0, tinggi / 2, 0);
+  const { position: p, normal: n } = g.attributes;
+  const k = (2 * Math.PI * bilah) / tinggi;
+  for (let i = 0; i < p.count; i++) {
+    const sudut = p.getY(i) * k;
+    p.setZ(i, (dalam / 2) * (1 - Math.cos(sudut)));
+    const cerun = (dalam / 2) * k * Math.sin(sudut);
+    const l = Math.hypot(1, cerun);
+    n.setXYZ(i, 0, -cerun / l, 1 / l);
+  }
+  return g;
+}
+
 /** Pintu gulung zink; `buka` ialah pecahan ketinggian yang terbuka. */
 export function pintuGulung(b: Pembina, { x, y, w, h }: Bukaan, z: number, buka: number, cat: Warna = "#8b9492") {
   const tinggi = h * (1 - buka);
   if (tinggi > 0.05) {
     b.kotak("besi", [w, tinggi, 0.05], [x, y + h - tinggi, z - 0.12], cat);
-    if (b.dekat)
-      for (let yy = 0.06; yy < tinggi; yy += 0.12)
-        b.kotak("besi", [w - 0.06, 0.05, 0.03], [x, y + h - tinggi + yy, z - 0.085], cat);
+    if (b.dekat) b.tambah("besi", bilahGulung(w - 0.06, tinggi, 0.12).translate(x, y + h - tinggi, z - 0.094), cat);
   }
   b.kotak("cat", [w + 0.14, 0.34, 0.34], [x, y + h - 0.02, z - 0.06], "aksen");
 }

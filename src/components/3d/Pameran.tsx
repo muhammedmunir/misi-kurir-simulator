@@ -8,6 +8,7 @@ import { type VehicleModel, modelOf } from "@/vehicles/catalog";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { belakangGudang } from "./belakang-gudang";
 import { useCharacterSet } from "./character-style";
 import { useNearVisibility } from "./near-visibility";
@@ -50,12 +51,29 @@ function buatPapan() {
   peta.anisotropy = 4;
   const akar = new THREE.Group();
   akar.name = "papan-harga";
+  // Papan lipat: dua muka bersandar pada engsel di atas, berdiri pada empat kaki.
+  const condong = 0.17;
+  const sebelah = (g: THREE.BufferGeometry, belakang: boolean) => {
+    g.translate(0, -1.2, 0).rotateX(-condong).translate(0, 1.2, 0.02);
+    return belakang ? g.rotateY(Math.PI) : g;
+  };
+  const cantum = (senarai: THREE.BufferGeometry[]) => {
+    const g = mergeGeometries(senarai);
+    for (const s of senarai) s.dispose();
+    if (!g) throw new Error("Papan harga tidak dapat dicantum");
+    return g;
+  };
   const muka = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.2, 0.9).rotateX(-0.12).translate(0, 0.78, 0.045),
+    cantum([false, true].map((b) => sebelah(new THREE.PlaneGeometry(1.16, 0.87).translate(0, 0.7, 0.021), b))),
     new THREE.MeshStandardMaterial({ map: peta, roughness: 0.7 }),
   );
   const rangka = new THREE.Mesh(
-    new THREE.BoxGeometry(1.28, 1.24, 0.05).rotateX(-0.12).translate(0, 0.62, 0),
+    cantum(
+      [false, true].flatMap((b) => [
+        sebelah(new THREE.BoxGeometry(1.24, 0.95, 0.03).translate(0, 0.7, 0), b),
+        ...[-0.59, 0.59].map((x) => sebelah(new THREE.BoxGeometry(0.06, 1.2, 0.04).translate(x, 0.6, 0), b)),
+      ]),
+    ),
     new THREE.MeshStandardMaterial({ color: "#2b3033", roughness: 0.6 }),
   );
   rangka.castShadow = true;
