@@ -1,7 +1,8 @@
 /** Radio yang kelihatan pada kenderaan: telefon dalam pemegang hendal, atau skrin pada papan pemuka kereta. */
 import { LUKISAN } from "@/components/Ikon";
+import { lukisKad } from "@/radio/kad-stesen";
 import { useRadio } from "@/radio/radio";
-import { cariStesen } from "@/radio/stesen";
+import { type Stesen, cariStesen } from "@/radio/stesen";
 import { useGameStateStore } from "@/store/gamestate";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { useFrame } from "@react-three/fiber";
@@ -43,23 +44,28 @@ function ikonRadio(c: CanvasRenderingContext2D, x: number, y: number, skala: num
   c.restore();
 }
 
-function lukisPapan(c: CanvasRenderingContext2D, nama: string, status: Status) {
+function lukisPapan(c: CanvasRenderingContext2D, stesen: Stesen | undefined, status: Status) {
   c.fillStyle = "#565e62";
   c.fillRect(0, 0, 256, 128);
   c.fillStyle = "#050607";
   c.fillRect(6, 6, 244, 116);
-  c.fillStyle = status === "main" ? "#ffc21a" : "#8f9599";
-  ikonRadio(c, 18, 16, 1.35);
   c.textBaseline = "middle";
-  c.font = `600 25px ${FON}`;
-  c.fillText(KEADAAN[status], 60, 34, 178);
+  c.textAlign = "left";
+  if (stesen) lukisKad(c, stesen, 16, 16, 96, status !== "main");
+  else {
+    c.fillStyle = "#8f9599";
+    ikonRadio(c, 26, 28, 3);
+  }
   c.fillStyle = "#fff";
-  c.font = `800 60px ${FON}`;
-  c.fillText(nama, 18, 84, 220);
+  c.font = `800 42px ${FON}`;
+  c.fillText(stesen?.nama ?? "Radio", 124, 50, 118);
+  c.fillStyle = status === "main" ? "#ffc21a" : "#a3a9ad";
+  c.font = `600 24px ${FON}`;
+  c.fillText(KEADAAN[status], 124, 86, 118);
 }
 
-/** Skrin telefon menegak: jam, kad stesen, nama dan kawalan. Nama panjang dipecahkan kepada dua baris. */
-function lukisTelefon(c: CanvasRenderingContext2D, nama: string, status: Status, jam: string) {
+/** Skrin telefon menegak: jam, kad stesen, nama dan kawalan. */
+function lukisTelefon(c: CanvasRenderingContext2D, stesen: Stesen | undefined, status: Status, jam: string) {
   const main = status === "main";
   c.fillStyle = "#0c0f11";
   c.fillRect(0, 0, 256, 512);
@@ -70,20 +76,22 @@ function lukisTelefon(c: CanvasRenderingContext2D, nama: string, status: Status,
   c.fillText(jam, 24, 34);
   c.fillRect(196, 24, 32, 18);
   c.fillRect(230, 29, 4, 8);
-  c.fillStyle = main ? "#ffc21a" : "#2b3135";
-  c.beginPath();
-  c.roundRect(40, 72, 176, 160, 22);
-  c.fill();
-  c.fillStyle = main ? "#14181a" : "#8f9599";
-  ikonRadio(c, 68, 92, 5);
+  if (stesen) lukisKad(c, stesen, 20, 66, 216, !main);
+  else {
+    c.fillStyle = "#2b3135";
+    c.beginPath();
+    c.roundRect(20, 66, 216, 216, 26);
+    c.fill();
+    c.fillStyle = "#8f9599";
+    ikonRadio(c, 56, 102, 6);
+  }
   c.textAlign = "center";
   c.fillStyle = "#fff";
-  const baris = nama.length > 8 && nama.includes(" ") ? nama.split(/ (.+)/, 2) : [nama];
-  c.font = `800 ${baris.length > 1 ? 72 : 92}px ${FON}`;
-  baris.forEach((b, i) => c.fillText(b, 128, baris.length > 1 ? 276 + i * 66 : 304, 232));
+  c.font = `800 56px ${FON}`;
+  c.fillText(stesen?.nama ?? "Radio", 128, 326, 232);
   c.fillStyle = main ? "#ffc21a" : "#c9ced1";
-  c.font = `600 32px ${FON}`;
-  c.fillText(KEADAAN[status], 128, 396, 232);
+  c.font = `600 34px ${FON}`;
+  c.fillText(KEADAAN[status], 128, 376, 232);
   c.fillStyle = "#fff";
   c.beginPath();
   c.arc(128, 456, 32, 0, Math.PI * 2);
@@ -102,7 +110,7 @@ function lukisTelefon(c: CanvasRenderingContext2D, nama: string, status: Status,
 }
 
 function useSkrin(kereta: boolean) {
-  const nama = useRadio((s) => cariStesen(s.stesen)?.nama ?? "Radio");
+  const stesen = useRadio((s) => cariStesen(s.stesen));
   const status = useRadio((s): Status => (s.stesen ? s.keadaan : "tiada"));
   // Jam telefon dilukis semula sekali setiap sepuluh minit permainan, bukan setiap minit.
   const minit = useGameStateStore((s) => (kereta ? 0 : Math.floor((s.worldMinutes % 1440) / 10) * 10));
@@ -126,10 +134,10 @@ function useSkrin(kereta: boolean) {
   useEffect(() => {
     if (!alat.c) return;
     const jam = `${String(Math.floor(minit / 60)).padStart(2, "0")}:${String(minit % 60).padStart(2, "0")}`;
-    if (kereta) lukisPapan(alat.c, nama, status);
-    else lukisTelefon(alat.c, nama, status, jam);
+    if (kereta) lukisPapan(alat.c, stesen, status);
+    else lukisTelefon(alat.c, stesen, status, jam);
     alat.peta.needsUpdate = true;
-  }, [alat, kereta, nama, status, minit]);
+  }, [alat, kereta, stesen, status, minit]);
   return alat.bahan;
 }
 

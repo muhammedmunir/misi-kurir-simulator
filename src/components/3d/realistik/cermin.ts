@@ -4,11 +4,11 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { type CerminRingan, buatCermin } from "../kelengkapan-ringan";
 import { aturPandanganBelakang, letakKameraBelakang, pandanganBelakang } from "../pandangan-belakang";
 import { penunggang } from "../player/kamera-penunggang";
 import { playerMutable } from "../player/state";
-import { bevel, trim, tube } from "../vehicle-parts";
+import { bevel, colored, trim, tube } from "../vehicle-parts";
+import { paip, telur, v3 } from "./bentuk";
 
 const LEBAR = 512;
 const TINGGI = 196;
@@ -34,13 +34,22 @@ const BUJUR: Record<string, [number, number, number, number, number]> = {
   "kapcai-110": [0.27, 1.178, 0.219, 0.06, 0.034],
   "e-moto-prestasi": [0.29, 1.165, 0.346, 0.055, 0.028],
 };
-export const CERMIN_BASIKAL_BAHARU: CerminRingan = {
-  titik: [0.31, 1.2, 0.36],
-  pangkal: [0.262, 1.07, 0.27],
-  lebar: 0.046,
-  tinggi: 0.038,
-  paling: 0.3,
-};
+/** Cermin basikal: pusat kaca, pengapit pada hendal, separuh lebar, separuh tinggi, dan palingan ke arah penunggang. */
+const BASIKAL = { titik: [0.31, 1.2, 0.36], pangkal: [0.221, 1.0685, 0.258], lebar: 0.045, tinggi: 0.034, paling: 0.3 };
+/** Keratan sarung dari bibir kaca ke belakang: [pecahan jejari, dalam]. Kaca duduk di dalam bibir, pada kedalaman 0.002. */
+const KERATAN_SARUNG = [
+  [0.9, 0.003],
+  [0.92, -0.0004],
+  [0.955, -0.0016],
+  [0.99, -0.0004],
+  [1.01, 0.003],
+  [1.005, 0.008],
+  [0.95, 0.0145],
+  [0.82, 0.02],
+  [0.6, 0.0242],
+  [0.32, 0.0264],
+  [0, 0.027],
+];
 /**
  * Cermin tengah di atas papan pemuka: [y, z], di sebelah dalam cermin depan. Pada bumbung ia berada di luar gambar,
  * kerana pemandu duduk hampir di bawahnya.
@@ -168,8 +177,47 @@ export function kacaModel(badan: THREE.BufferGeometry, nama: string, sisi: numbe
   return petakanSisi(new THREE.BufferGeometry().setFromPoints(titik), sisi);
 }
 
-function kacaBujur(x: number, y: number, z: number, a: number, b: number, sisi: number, paling = 0) {
-  const g = new THREE.CircleGeometry(1, 28).scale(a, b, 1).rotateY(Math.PI + sisi * paling);
+/** Sarung licin, sendi bebola, tangkai melengkung dan pengapit bagi sebelah cermin basikal. */
+function cerminBasikal(sisi: number) {
+  const { titik, pangkal, lebar, tinggi, paling } = BASIKAL;
+  const [x, y, z] = titik;
+  const letak = (g: THREE.BufferGeometry) => g.rotateY(sisi * paling).translate(sisi * x, y, z);
+  const profil = new THREE.SplineCurve(KERATAN_SARUNG.map(([r, d]) => new THREE.Vector2(r, d))).getPoints(30);
+  const sarung = new THREE.LatheGeometry(profil, 44).rotateX(Math.PI / 2).scale(lebar, tinggi, 1);
+  const kaca = (dalam: number) =>
+    new THREE.CircleGeometry(0.925, 40).scale(lebar, tinggi, 1).rotateY(Math.PI).translate(0, 0, dalam);
+  const sendi = v3(sisi * (x - 0.004), y - tinggi * 0.62, z + 0.024);
+  const tangkai = paip(
+    [
+      v3(sisi * pangkal[0], pangkal[1], pangkal[2]),
+      v3(sisi * (pangkal[0] + 0.004), pangkal[1] + 0.03, pangkal[2] + 0.02),
+      v3(sisi * (x - 0.032), y - 0.055, z - 0.002),
+      sendi,
+    ],
+    0.0042,
+    26,
+    12,
+  );
+  return {
+    kaca: petakanSisi(letak(kaca(0.002)).toNonIndexed(), sisi),
+    badan: [
+      colored(letak(sarung), "#202326"),
+      // Dari luar, kaca tidak dilukis dengan pantulan; warna langit yang redup menggantikannya.
+      colored(letak(kaca(0.0025)), "#8fa3ad"),
+      colored(tangkai, "#17191b"),
+      colored(telur(0.0085, 0.0085, 0.0085, sendi.x, sendi.y, sendi.z), "#17191b"),
+      colored(
+        new THREE.CylinderGeometry(0.0172, 0.0172, 0.014, 28)
+          .rotateZ(Math.PI / 2)
+          .translate(sisi * pangkal[0], pangkal[1], pangkal[2]),
+        "#17191b",
+      ),
+    ],
+  };
+}
+
+function kacaBujur(x: number, y: number, z: number, a: number, b: number, sisi: number) {
+  const g = new THREE.CircleGeometry(1, 40).scale(a, b, 1).rotateY(Math.PI);
   return petakanSisi(g.toNonIndexed().translate(sisi * x, y, z), sisi);
 }
 
@@ -205,20 +253,9 @@ export class CerminBaharu {
       const bujur = BUJUR[nama];
       if (bujur) kaca.push(kacaBujur(...bujur, sisi));
       if (nama === "basikal") {
-        const { titik, lebar, tinggi, paling } = CERMIN_BASIKAL_BAHARU;
-        const undur = 0.0215;
-        kaca.push(
-          kacaBujur(
-            titik[0] - undur * Math.sin(paling),
-            titik[1],
-            titik[2] - undur * Math.cos(paling),
-            lebar * 0.93,
-            tinggi * 0.9,
-            sisi,
-            paling,
-          ),
-        );
-        cangkerang.push(...buatCermin(CERMIN_BASIKAL_BAHARU, sisi));
+        const c = cerminBasikal(sisi);
+        kaca.push(c.kaca);
+        cangkerang.push(...c.badan);
       }
       if (SARUNG[nama]) {
         const c = cerminKemas(nama, sisi);

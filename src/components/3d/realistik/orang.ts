@@ -95,6 +95,7 @@ const lembut = THREE.MathUtils.smoothstep;
 const v1 = new THREE.Vector3();
 const v2 = new THREE.Vector3();
 const q1 = new THREE.Quaternion();
+const e1 = new THREE.Euler();
 const q2 = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0);
 const Z = new THREE.Vector3(0, 0, 1);
@@ -748,9 +749,10 @@ export class Watak {
           ["c", 0.75],
         ] as const)
           this.tulang[`jari${j}${r}${s}`].quaternion.setFromAxisAngle(Z, -s * sudut * g * (1 + (j - 2) * 0.05));
-      this.tulang[`jari0a${s}`].quaternion
-        .setFromAxisAngle(X, -0.35 * g)
-        .multiply(q1.setFromAxisAngle(Z, -s * 0.5 * g));
+      // Ibu jari melilit dari bawah pemegang; sudutnya diselesaikan daripada panjang tulang dan jejari pemegang 16.5 mm.
+      const k = g / 0.85;
+      this.tulang[`jari0a${s}`].quaternion.setFromEuler(e1.set(0.52 * k, -s * 0.4 * k, s * 0.08 * k));
+      this.tulang[`jari0c${s}`].quaternion.setFromEuler(e1.set(0, s * 0.045 * k, s * 0.29 * k));
     }
     const longgar = this.angkatTopi > 0.15;
     if (this.topi !== this.topiKini || (this.topi && (this.gayaTopi !== this.gayaKini || longgar !== this.topiLonggar)))
