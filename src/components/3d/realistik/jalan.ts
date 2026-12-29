@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { gabung, pbr, seragam, suntik, uvDunia } from "./bahan";
-import { JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
+import { JALUR_GLSL, PANCAR_LAMPU, PANTUL_GLSL } from "./glsl";
 import {
   JEJARI_BUCU,
   LEBAR_KAKI_LIMA,
@@ -230,7 +230,7 @@ function geometriKakiLima() {
 
 /** Topeng lopak yang sama digunakan untuk warna, kekasaran, normal dan pantulan. */
 const ATAS = `
-  uniform sampler2D pantul; uniform mat4 matriksPantul;
+  ${PANTUL_GLSL}
   ${JALUR_GLSL}
   vec4 J; float topengLopak, topengLembap, topengBesi, lurus;
   float airBertakung(vec2 p, vec4 j){
@@ -317,6 +317,8 @@ const WARNA = `
 
 export interface Jalan {
   kumpulan: THREE.Group;
+  /** Seragam pantulan untuk `PANTUL_GLSL`. */
+  cahayaCermin: Record<string, THREE.IUniform>;
   tanpaPantulan: THREE.Object3D[];
   kemas(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void;
   buang(): void;
@@ -360,8 +362,8 @@ export function buatJalan(): Jalan {
       float kos = clamp(dot(normalize(vViewPosition), nd), 0.0, 1.0);
       float fres = 0.025 + 0.975 * pow(1.0 - kos, 5.0);
       vec3 jelas = textureLod(pantul, uvP + riak, 0.0).rgb;
-      vec3 pudar = textureLod(pantul, uvP + (normal.xy - nd.xy) * 0.09, 3.6).rgb;
-      totalEmissiveRadiance += min(jelas, vec3(9.0)) * fres * topengLopak + min(pudar, vec3(4.0)) * fres * topengLembap * (1.0 - topengLopak) * 0.6;
+      vec3 pudar = pantulBasah(uvP + (normal.xy - nd.xy) * 0.09);
+      totalEmissiveRadiance += min(jelas, vec3(9.0)) * fres * topengLopak + pudar * (fres + 0.012) * topengLembap * (1.0 - topengLopak);
     }
     ${PANCAR_LAMPU}`,
   });
@@ -394,22 +396,25 @@ export function buatJalan(): Jalan {
   const laluan = new THREE.Mesh(
     gLaluan,
     suntik(pbr("pavement_02", 2.2), {
-      atas: JALUR_GLSL,
+      seragam: cahayaCermin,
+      atas: `${JALUR_GLSL} ${PANTUL_GLSL}`,
       warna: `
         float kawan = fbm(vW.xz * 0.35 + 2.0);
         diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.33))), diffuseColor.rgb, 0.7) * mix(0.72, 1.35, kawan);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.07, 0.095, 0.035), smoothstep(0.55, 0.74, fbm(vW.xz * 1.9 + 8.0)) * 0.62);
         ${basahKering}`,
       kasar: "roughnessFactor = mix(roughnessFactor, 0.42, clamp(hujan * 0.8 + basah * 0.2, 0.0, 1.0));",
-      pancar: PANCAR_LAMPU,
+      pancar: `totalEmissiveRadiance += simenBasah(vW, vViewPosition, normal, hujan * 0.8);\n${PANCAR_LAMPU}`,
     }),
   );
   for (const m of [bebendul, laluan]) m.receiveShadow = true;
   kumpulan.add(jalan, bebendul, laluan);
 
-  const tanpaPantulan: THREE.Object3D[] = [jalan];
+  // Kedua-duanya membaca pantulan, jadi ia tidak boleh dilukis ke dalamnya.
+  const tanpaPantulan: THREE.Object3D[] = [jalan, laluan];
   return {
     kumpulan,
+    cahayaCermin,
     tanpaPantulan,
     kemas(renderer, scene, camera) {
       if (seragam.basah.value < 0.02) return;

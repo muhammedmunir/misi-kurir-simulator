@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { RAK_GLSL, pandangan } from "../../pandangan";
 import { TELEFON_JIMAT } from "../../rupa";
 import { muatGambar, suntik } from "../bahan";
+import { DINDING_LAMPU_GLSL } from "../glsl";
 import { WAKTU_KEDAI } from "../tempat-orang";
 import { BIDAI_PENUH, BIT_BIDAI } from "./pembina";
 
@@ -58,6 +59,7 @@ const PEMALAR = `
   #define WAKTU_LEWAT ${vek(WAKTU_KEDAI.lewat)}`;
 
 const ATAS = `${PEMALAR}
+  ${DINDING_LAMPU_GLSL}
   uniform highp sampler2DArray fotoWarna, fotoNormal;
   varying vec4 vCat; varying vec3 vDinding, vAksen; varying float vPudar, vBenih;
   varying vec3 vTempat; varying vec3 vArah;
@@ -186,6 +188,7 @@ const NORMAL = `
 `;
 
 const PANCAR = `
+  if (dalamB < 0.5) totalEmissiveRadiance += diffuseColor.rgb * cahayaDinding(vW, normalize(vNW));
   totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.87, 0.68) * dalamB * (0.14 + 0.42 * lampu);
   if (lapis == 10) totalEmissiveRadiance += diffuseColor.rgb * 2.2;
   if (lapis == 6) totalEmissiveRadiance += arahB * vec3(1.0, 0.72, 0.42) * nyala * lampu * 1.5;

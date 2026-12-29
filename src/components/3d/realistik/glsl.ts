@@ -32,6 +32,52 @@ export const JALUR_GLSL = `
     return vec3(1.0, 0.62, 0.3) * t * lampu * 0.85;
   }
 `;
+/**
+ * Pantulan pada permukaan basah yang kasar: lampu dan papan nama memanjang ke arah pemerhati, seperti pada jalan sebenar.
+ * Permukaan yang memakainya tidak boleh dilukis dalam pantulan itu sendiri.
+ */
+export const PANTUL_GLSL = `
+  uniform sampler2D pantul; uniform mat4 matriksPantul;
+  vec3 pantulBasah(vec2 uv){
+    vec3 c = textureLod(pantul, uv, 2.8).rgb * 0.34;
+    c += min(textureLod(pantul, uv + vec2(0.0, 0.06), 3.2).rgb, vec3(6.0)) * 0.24;
+    c += min(textureLod(pantul, uv - vec2(0.0, 0.05), 3.2).rgb, vec3(6.0)) * 0.18;
+    c += min(textureLod(pantul, uv + vec2(0.0, 0.14), 3.8).rgb, vec3(6.0)) * 0.24;
+    return min(c, vec3(5.0));
+  }
+  /** Tambahan bagi simen dan kaki lima; n ialah normal yang sudah dikasarkan, dalam ruang pandangan. */
+  vec3 simenBasah(vec3 dunia, vec3 pandang, vec3 n, float kuat){
+    if (kuat < 0.01) return vec3(0.0);
+    vec4 q = matriksPantul * vec4(dunia, 1.0);
+    vec3 atas = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+    float f = 0.03 + 0.97 * pow(1.0 - clamp(dot(normalize(pandang), atas), 0.0, 1.0), 5.0);
+    return pantulBasah(q.xy / q.w + (n.xy - atas.xy) * 0.07) * f * kuat;
+  }
+`;
+
+/** Cahaya lampu jalan pada dinding: hanya muka yang menghadap kepala lampu, dan pudar di atasnya. */
+export const DINDING_LAMPU_GLSL = `
+  /** Cahaya di udara sekitar kepala lampu, untuk titisan hujan. */
+  vec3 sekitarLampu(vec3 p){
+    if (lampu <= 0.0 || max(abs(p.x), abs(p.z)) > 175.0) return vec3(0.0);
+    vec2 l = clamp(floor(p.xz / 40.0 + 0.5), -4.0, 4.0) * 40.0;
+    vec2 k = floor((p.xz + 10.0) / 40.0 + 0.5) * 40.0 - 10.0;
+    vec3 a = vec3(l.x + 3.4, 5.6, k.y) - p, b = vec3(k.x, 5.6, l.y - 3.4) - p;
+    return vec3(1.0, 0.66, 0.36) * lampu * (1.0 / (1.0 + dot(a, a) * 0.09) + 1.0 / (1.0 + dot(b, b) * 0.09));
+  }
+  float satuLampu(vec3 l, vec3 n){
+    float d = dot(l, l);
+    return max(dot(n, l) / sqrt(d) * 0.85 + 0.15, 0.0) / (1.0 + d * 0.045);
+  }
+  vec3 cahayaDinding(vec3 p, vec3 n){
+    if (lampu <= 0.0 || max(abs(p.x), abs(p.z)) > 175.0) return vec3(0.0);
+    vec2 l = clamp(floor(p.xz / 40.0 + 0.5), -4.0, 4.0) * 40.0;
+    vec2 k = floor((p.xz + 10.0) / 40.0 + 0.5) * 40.0 - 10.0;
+    float t = satuLampu(vec3(l.x + 3.4, 5.6, k.y) - p, n) + satuLampu(vec3(k.x, 5.6, l.y - 3.4) - p, n);
+    return vec3(1.0, 0.62, 0.3) * t * lampu * smoothstep(9.0, 5.0, p.y) * 1.45;
+  }
+`;
+
 export const PANCAR_LAMPU = "totalEmissiveRadiance += diffuseColor.rgb * cahayaLampu(vW.xz);";
 
 /** Salinan GLSL bagi `tinggiBentuk`; rumput di luar bandar mengikut alun tanah yang sama. */

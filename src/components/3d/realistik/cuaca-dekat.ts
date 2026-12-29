@@ -2,6 +2,7 @@ import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import * as THREE from "three";
 import { cameraObstacles } from "../camera-collision";
 import { seragam } from "./bahan";
+import { buatHujan } from "./hujan-turun";
 import { tinggiPermukaan } from "./peta-tanah";
 import type { Tapak } from "./pokok";
 
@@ -107,6 +108,7 @@ const skala = new THREE.Vector3();
 export class CuacaDekat {
   readonly kumpulan = new THREE.Group();
   private readonly percik = buatPercik();
+  private readonly hujan = buatHujan();
   private readonly daun = buatDaun();
   private readonly helai: Helai[] = [];
   private readonly bumbung = [
@@ -123,12 +125,13 @@ export class CuacaDekat {
   private giliran = 0;
 
   constructor(private readonly pokok: readonly Tapak[]) {
-    this.kumpulan.add(this.percik.mesh, this.daun);
+    this.kumpulan.add(this.hujan, this.percik.mesh, this.daun);
     const { lahir } = this.percik;
     for (let i = 0; i < PERCIK; i++) lahir.setW(i, -10);
   }
 
-  kemas(p: { x: number; z: number }, dt: number) {
+  kemas(p: { x: number; z: number }, dt: number, tenang: boolean) {
+    this.hujan.visible = !tenang && seragam.hujan.value > 0.01;
     this.kemasPercik(p, dt);
     this.kemasDaun(p, dt);
   }
@@ -198,7 +201,7 @@ export class CuacaDekat {
   }
 
   buang() {
-    for (const x of [this.percik.mesh, this.daun]) {
+    for (const x of [this.hujan, this.percik.mesh, this.daun]) {
       x.geometry.dispose();
       (x.material as THREE.Material).dispose();
     }
