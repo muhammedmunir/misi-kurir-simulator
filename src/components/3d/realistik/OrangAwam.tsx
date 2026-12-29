@@ -40,10 +40,7 @@ const RUPA = [
 // Pejalan kaki dipasang seorang demi seorang, tetapi fail mereka dimuat sebelum menu dibuka.
 for (const nama of RUPA) useGLTF.preload(assetUrl(failOrang(nama)));
 const JARAK_BAYANG = TELEFON ? 16 : 26;
-/** Melukis orang ialah kos terbesar di jalan pada Adreno 810 (7 ms); lebih jauh daripada ini tingginya kira-kira 25 piksel. */
-const JARAK_LUKIS = TELEFON ? 60 : 95;
-/** Orang memudar sepanjang jarak ini sebelum had, supaya tidak hilang dengan tiba-tiba. */
-const PUDAR_JAUH = 8;
+const JARAK_LUKIS = 95;
 /** Telefon: orang lebih jauh daripada ini setinggi kurang 100 piksel. */
 const JARAK_RINGAN = 12;
 const REHAT: (NamaKlip | null)[] = ["mesej", null, "telefon", "silang", "minum", "mesej", null];
@@ -257,7 +254,7 @@ export default function OrangAwam() {
         t.w.genggam[1] = null;
         t.w.siapkanTangan(false);
       }
-      t.w.kelegapan(p.fade * THREE.MathUtils.clamp((JARAK_LUKIS - jauh) / PUDAR_JAUH, 0, 1));
+      t.w.kelegapan(p.fade);
       t.w.bayang(jauh < JARAK_BAYANG);
       if (TELEFON) t.w.jauhkan(jauh > JARAK_RINGAN);
     }
