@@ -66,6 +66,8 @@ export function tandaKemajuan({ player, vehicles, career }: Pick<SaveV1, "player
     vehicles.filter((v) => v.owned).length,
     player.gudang ?? 0,
     player.topi?.milik.length ?? 0,
+    // Ditambah hanya apabila ada, supaya cap permainan lama tidak berubah.
+    ...(player.rupa ? [player.rupa.milik.length] : []),
   ]);
 }
 

@@ -231,6 +231,10 @@ function bahanRupa(asal: THREE.MeshStandardMaterial, r: ResipiRupa, pudar: boole
   const { uniform, warna } = SHADER_RUPA[r.jenis];
   b.onBeforeCompile = (p) => {
     Object.assign(p.uniforms, r.uniform, { cahayaDalam: { value: cahayaDalam } });
+    if (r.jenis === "badan")
+      p.vertexShader = p.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec3 letakKain; varying vec3 vLetakKain;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLetakKain = letakKain;");
     p.fragmentShader = p.fragmentShader
       .replace("#include <common>", `#include <common>\nuniform vec3 cahayaDalam;\n${uniform}`)
       .replace("#include <emissivemap_fragment>", CAHAYA_DALAM)

@@ -1,16 +1,17 @@
-/** Tempat yang boleh dikunjungi di luar kerja: bilik sewa, bengkel dan gerai. */
+/** Tempat yang boleh dikunjungi di luar kerja: bilik sewa, bengkel, kedai gunting, butik dan gerai. */
 import { type Acara, DATARAN, acaraKini, kemajuanAcara, labelAcara } from "@/acara/acara";
 import type { Pesanan } from "@/delivery/makanan";
 import { zoneById } from "@/lib/delivery-system";
 import { pasarBuka } from "@/minggu/minggu";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { type JenisKedaiRupa, KEDAI_RUPA } from "@/world/kedai-rupa";
 import { menerima } from "@/world/waktu-kerja";
 import { create } from "zustand";
 import { WATAK, watakBertugas } from "./watak";
 
 type Titik = { x: number; z: number };
-export type JenisTempat = "rumah" | "bengkel" | "gerai" | "kiriman" | "acara" | "din" | "penjual";
+export type JenisTempat = "rumah" | "bengkel" | JenisKedaiRupa | "gerai" | "kiriman" | "acara" | "din" | "penjual";
 
 export interface Tempat {
   jenis: JenisTempat;
@@ -40,7 +41,13 @@ const gerai = (nama: string, x: number, z: number): Tempat => ({
 export const RUMAH = diAlamat("zone-delivery-9", "rumah", "Bilik sewa anda");
 export const BENGKEL = diAlamat("zone-delivery-7", "bengkel");
 export const GERAI: readonly Tempat[] = [gerai("Gerai Pak Mat", -140, 20), gerai("Warung Tepi Jalan", 60, -140)];
-const SEMUA = [RUMAH, BENGKEL, ...GERAI];
+const kedaiRupa = (jenis: JenisKedaiRupa): Tempat => {
+  const { nama, position } = KEDAI_RUPA[jenis];
+  return { jenis, nama, position, parking: { x: position.x, z: 4 }, jejari: 2.4 };
+};
+export const GUNTING = kedaiRupa("gunting");
+export const BUTIK = kedaiRupa("butik");
+const SEMUA = [RUMAH, BENGKEL, GUNTING, BUTIK, ...GERAI];
 /** Gerai Pasar Malam di Dataran; dibuka pada hujung minggunya sahaja. */
 export const PASAR: Tempat = {
   jenis: "gerai",
@@ -114,6 +121,8 @@ export const kenderaanDiBengkel = (m: Titik) => jarak(m, BENGKEL.position) <= 16
 export const LABEL_TEMPAT: Record<JenisTempat, string> = {
   rumah: "MASUK RUMAH",
   bengkel: "BUKA BENGKEL",
+  gunting: "MASUK KEDAI GUNTING",
+  butik: "MASUK BUTIK",
   gerai: "SINGGAH GERAI",
   kiriman: "AMBIL KIRIMAN",
   acara: "KE DATARAN",
@@ -130,6 +139,8 @@ export function labelTempat(jenis: JenisTempat): string {
 export const IKON_TEMPAT = {
   rumah: "rumah",
   bengkel: "sepana",
+  gunting: "gunting",
+  butik: "baju",
   gerai: "gerai",
   kiriman: "mesej",
   acara: "hadiah",

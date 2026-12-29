@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { potret } from "../player/kamera-bengkel";
 import { TELEFON } from "../rupa";
 import { muatTekstur, seragam } from "./bahan";
 import { lampuDepan } from "./lampu-depan";
@@ -276,7 +277,7 @@ export class Cahaya {
     const kabus = this.scene.fog as THREE.FogExp2;
     kabus.color.setRGB(...s.kabus);
     kabus.density = s.padat;
-    this.gl.toneMappingExposure = s.dedah;
+    this.gl.toneMappingExposure = s.dedah * potret.dedah;
 
     const pandang = kamera.getWorldDirection(new THREE.Vector3());
     const rata = Math.hypot(pandang.x, pandang.z) || 1;

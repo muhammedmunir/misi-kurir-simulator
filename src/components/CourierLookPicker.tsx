@@ -1,6 +1,8 @@
 import {
+  type BajuKhas,
   COURIER_COLORS,
   COURIER_MODELS,
+  type CorakBaju,
   type CourierLook,
   GAYA_MULA,
   type Gaya,
@@ -25,7 +27,7 @@ import "./courier-look.css";
 export const LOOK_MULA = lookCode({ model: "lelaki", color: "biru", gaya: GAYA_MULA.lelaki });
 
 const LABEL = { lelaki: "Lelaki", perempuan: "Perempuan", biru: "Biru", hijau: "Hijau", merah: "Merah" };
-const NAMA_KULIT: Record<Gaya["kulit"], string> = {
+export const NAMA_KULIT: Record<Gaya["kulit"], string> = {
   cerah: "Cerah",
   langsat: "Kuning langsat",
   sawo: "Sawo matang",
@@ -33,7 +35,7 @@ const NAMA_KULIT: Record<Gaya["kulit"], string> = {
   gelap: "Coklat gelap",
   hitam: "Hitam manis",
 };
-const NAMA_RAMBUT: Record<Gaya["rambut"], string> = {
+export const NAMA_RAMBUT: Record<Gaya["rambut"], string> = {
   kemas: "Kemas",
   cepak: "Cepak",
   pacak: "Pacak",
@@ -46,14 +48,14 @@ const NAMA_RAMBUT: Record<Gaya["rambut"], string> = {
   ekor: "Ekor kuda",
   tudung: "Tudung",
 };
-const NAMA_JANGGUT: Record<Gaya["janggut"], string> = {
+export const NAMA_JANGGUT: Record<Gaya["janggut"], string> = {
   tiada: "Tiada",
   misai: "Misai",
   goti: "Sejemput",
   penuh: "Penuh",
   sisi: "Jambang",
 };
-const NAMA_WARNA: Record<Gaya["warna"], string> = {
+export const NAMA_WARNA: Record<Gaya["warna"], string> = {
   hitam: "Hitam",
   perang: "Perang gelap",
   coklat: "Coklat",
@@ -65,9 +67,23 @@ const NAMA_WARNA: Record<Gaya["warna"], string> = {
   ungu: "Ungu",
 };
 
+export const NAMA_BAJU: Record<BajuKhas | CourierLook["color"], string> = {
+  biru: "Biru",
+  hijau: "Hijau",
+  merah: "Merah",
+  kuning: "Kuning",
+  jingga: "Jingga",
+  ungu: "Ungu",
+  kelabu: "Kelabu",
+  hitam: "Hitam",
+  putih: "Putih",
+};
+export const NAMA_CORAK: Record<CorakBaju, string> = { polos: "Polos", jalur: "Jalur", petak: "Petak", batik: "Batik" };
+
 export function lookLabel(value?: string): string {
   const { model, color, gaya } = courierLookOf(value);
-  const asas = `${LABEL[model]}, seragam ${LABEL[color].toLowerCase()}`;
+  const baju = gaya?.baju ? `baju ${NAMA_BAJU[gaya.baju].toLowerCase()}` : `seragam ${LABEL[color].toLowerCase()}`;
+  const asas = `${LABEL[model]}, ${baju}${gaya?.corak ? ` corak ${NAMA_CORAK[gaya.corak].toLowerCase()}` : ""}`;
   if (!gaya) return asas;
   const warna = NAMA_WARNA[gaya.warna].toLowerCase();
   return [
@@ -89,10 +105,16 @@ const mula = (model: CourierLook["model"]) => (model === "perempuan" ? 3 : 0);
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 
 /** Baris dalam helaian gambar 6 × 7, dirakam daripada model kurier yang sebenar. */
-const BARIS = { rambut: { lelaki: 0, perempuan: 1 }, muka: 2, seragam: 3, kulit: { lelaki: 4, perempuan: 5 }, kaca: 6 };
+export const BARIS = {
+  rambut: { lelaki: 0, perempuan: 1 },
+  muka: 2,
+  seragam: 3,
+  kulit: { lelaki: 4, perempuan: 5 },
+  kaca: 6,
+};
 
 /** Satu petak daripada helaian itu. */
-function Ikon({ lajur, baris }: { lajur: number; baris: number }) {
+export function Ikon({ lajur, baris }: { lajur: number; baris: number }) {
   return (
     <span
       aria-hidden="true"
@@ -105,9 +127,55 @@ function Ikon({ lajur, baris }: { lajur: number; baris: number }) {
   );
 }
 
-const Warna = ({ nilai }: { nilai: number }) => (
+export const Warna = ({ nilai }: { nilai: number }) => (
   <span aria-hidden="true" className="look-warna" style={{ "--warna": hex(nilai) } as CSSProperties} />
 );
+
+interface PropPilihan<X extends string> {
+  kunci: string;
+  label: string;
+  options: readonly X[];
+  kini: X | undefined;
+  nama: Record<X, string>;
+  pilih: (x: X) => void;
+  rupa: "warna" | "ikon";
+  hias: (x: X) => ReactNode;
+  sorok?: boolean;
+  /** Harga atau pemilikan di bawah pilihan, dalam kedai sahaja. */
+  nota?: (x: X) => string;
+}
+
+/** Satu baris pilihan bergambar: radio asli untuk papan kekunci dan pembaca skrin. */
+export function PilihanRupa<X extends string>(p: PropPilihan<X>) {
+  const id = useId();
+  const { rupa, nama, options, nota, sorok = rupa === "warna" } = p;
+  return (
+    <fieldset className={`look-options look-options--${p.kunci}`} role="radiogroup" aria-labelledby={id}>
+      <legend>
+        <span id={id}>{p.label}</span>
+      </legend>
+      <div
+        className={`look-options__row look-options__row--${rupa}`}
+        style={{ "--bilangan": options.length } as CSSProperties}
+      >
+        {options.map((option) => (
+          <label key={option} className={`look-choice look-choice--${rupa}`} title={sorok ? nama[option] : undefined}>
+            <input
+              type="radio"
+              name={`${id}-pilih`}
+              value={option}
+              checked={p.kini === option}
+              onChange={() => p.pilih(option)}
+            />
+            {p.hias(option)}
+            <span className={sorok ? "look-choice__sorok" : undefined}>{nama[option]}</span>
+            {nota && <span className="look-choice__nota">{nota(option)}</span>}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 /**
  * Pilihan rupa kurier. `onDekat` diberitahu apabila pemain memilih rambut atau muka, supaya kamera boleh mendekat.
@@ -132,32 +200,8 @@ export function CourierLookPicker({
     kini: X | undefined,
     nama: Record<X, string>,
     pilih: (x: X) => void,
-    { rupa, hias, sorok = rupa === "warna" }: { rupa: "warna" | "ikon"; hias: (x: X) => ReactNode; sorok?: boolean },
-  ) => (
-    <fieldset className={`look-options look-options--${key}`} role="radiogroup" aria-labelledby={`${id}-${key}`}>
-      <legend>
-        <span id={`${id}-${key}`}>{label}</span>
-      </legend>
-      <div
-        className={`look-options__row look-options__row--${rupa}`}
-        style={{ "--bilangan": options.length } as CSSProperties}
-      >
-        {options.map((option) => (
-          <label key={option} className={`look-choice look-choice--${rupa}`} title={sorok ? nama[option] : undefined}>
-            <input
-              type="radio"
-              name={`${id}-${key}`}
-              value={option}
-              checked={kini === option}
-              onChange={() => pilih(option)}
-            />
-            {hias(option)}
-            <span className={sorok ? "look-choice__sorok" : undefined}>{nama[option]}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
+    gaya: Pick<Parameters<typeof PilihanRupa<X>>[0], "rupa" | "hias" | "sorok">,
+  ) => <PilihanRupa key={key} kunci={key} {...{ label, options, kini, nama, pilih }} {...gaya} />;
 
   function pindahTab(e: KeyboardEvent) {
     const arah = { ArrowRight: 1, ArrowLeft: -1 }[e.key];

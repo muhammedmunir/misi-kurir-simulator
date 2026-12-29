@@ -6,7 +6,8 @@
 import { type CourierLook, type Gaya, JANGGUT, lookCode } from "@/data/courier-look";
 import * as THREE from "three";
 import { clone as klonKulit } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { WARNA_KULIT, warnaRambut } from "../warna-gaya";
+import { GLSL_CORAK, letakRehat, nomborCorak } from "../corak-baju";
+import { WARNA_KULIT, warnaBaju, warnaRambut } from "../warna-gaya";
 
 export const failKepala = (nama: string) => `/aset/kepala/${nama}`;
 
@@ -27,6 +28,9 @@ export interface ResipiRupa {
 export const resipi = new WeakMap<THREE.Material, ResipiRupa>();
 
 const LUM = "vec3(0.2126, 0.7152, 0.0722)";
+
+/** Aras tepi bawah baju dalam pose rehat (m); di bawahnya seluar dan kasut. */
+const BAWAH_BAJU = "0.92";
 
 /** Pengisytiharan dan warna bagi setiap jenis; `PINCANG` diganti oleh pemanggil. */
 export const SHADER_RUPA: Record<ResipiRupa["jenis"], { uniform: string; warna: string }> = {
@@ -52,9 +56,10 @@ export const SHADER_RUPA: Record<ResipiRupa["jenis"], { uniform: string; warna: 
       diffuseColor.a *= c0.a;
       diffuseColor.rgb *= warnaRambut * min(dot(c0.rgb, ${LUM}) / terangRambut, 3.0);`,
   },
+  // Baju bercorak daripada butik menutupi seluruh baju; seragam polos kekal dengan panel kelabu dan jalur hitamnya.
   badan: {
-    uniform:
-      "uniform sampler2D topengRupa; uniform vec3 nisbahKulit, warnaKain, warnaLengan; uniform float terangKain, terangKulit, adaLengan;",
+    uniform: `uniform sampler2D topengRupa; uniform vec3 nisbahKulit, warnaKain, warnaLengan; uniform float terangKain, terangKulit, adaLengan, corakBaju; varying vec3 vLetakKain;
+${GLSL_CORAK}`,
     warna: `vec4 kain = texture2D(map, vMapUv, PINCANG);
       vec2 bahagian = texture2D(topengRupa, vMapUv).rg;
       float topeng = clamp((1.0 - kain.a) / 0.749, 0.0, 1.0);
@@ -66,11 +71,11 @@ export const SHADER_RUPA: Record<ResipiRupa["jenis"], { uniform: string; warna: 
       float lengan = adaLengan * bahagian.g * step(0.02, bahagian.r);
       vec3 kulit = mix(kain.rgb, kain.rgb * nisbahKulit, bahagian.r);
       kulit = mix(kulit, warnaLengan * tenunan * (0.6 + 0.4 * l0 / terangKulit), smoothstep(0.0, 0.3, lengan));
-      diffuseColor.rgb *= mix(kulit, warnaKain * tenunan * l0 / terangKain, topeng);`,
+      float bercorak = step(0.5, corakBaju) * step(${BAWAH_BAJU}, vLetakKain.y) * (1.0 - smoothstep(0.02, 0.3, bahagian.r));
+      float lorek = mix(clamp(l0 / 0.3, 0.72, 1.12), l0 / terangKain, topeng);
+      diffuseColor.rgb *= mix(kulit, corakKain(vLetakKain, warnaKain, corakBaju) * tenunan * lorek, max(topeng, bercorak));`,
   },
 };
-
-const SERAGAM = { biru: 0x235ca1, hijau: 0x116356, merah: 0xb52c38 } satisfies Record<CourierLook["color"], number>;
 
 const nisbah = (sasar: number, asal: readonly number[]) => {
   const c = new THREE.Color(sasar);
@@ -79,6 +84,30 @@ const nisbah = (sasar: number, asal: readonly number[]) => {
 const kecerahan = ([r, g, b]: readonly number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 const bajuBertudung = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** Matriks setiap tulang dari ruang ikatan ke pose berdiri tanpa putaran. */
+function matriksRehat(m: THREE.SkinnedMesh): THREE.Matrix4[] {
+  const { bones, boneInverses } = m.skeleton;
+  return bones.map((b, i) => {
+    let y = 0;
+    for (let o: THREE.Object3D | null = b; o; o = o.parent) y += o.position.y;
+    return new THREE.Matrix4().makeTranslation(0, y, 0).multiply(boneInverses[i]).multiply(m.bindMatrix);
+  });
+}
+
+const bajuBerletak = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+/** Penimbal asal dikongsi; hanya kedudukan kain ditambah. */
+function geometriBerletak(m: THREE.SkinnedMesh): THREE.BufferGeometry {
+  const asal = m.geometry;
+  let g = bajuBerletak.get(asal);
+  if (!g) {
+    g = new THREE.BufferGeometry().copy(asal);
+    for (const [nama, a] of Object.entries(asal.attributes)) g.setAttribute(nama, a);
+    g.setAttribute("letakKain", letakRehat(asal, matriksRehat(m)));
+    bajuBerletak.set(asal, g);
+  }
+  return g;
+}
+
 /** Di bawah tudung baju dikecilkan supaya tidak menembusi kain; lengan dalam ditebalkan daripada kulit. */
 function geometriBertudung(m: THREE.SkinnedMesh): THREE.BufferGeometry {
   const asal = m.geometry;
@@ -87,14 +116,7 @@ function geometriBertudung(m: THREE.SkinnedMesh): THREE.BufferGeometry {
   const g = asal.clone();
   const { position, normal, skinIndex, skinWeight } = g.attributes;
   const tulang = m.skeleton.bones;
-  const tinggi = tulang.map((b) => {
-    let y = 0;
-    for (let o: THREE.Object3D | null = b; o; o = o.parent) y += o.position.y;
-    return y;
-  });
-  const keRehat = tulang.map((_, i) =>
-    new THREE.Matrix4().makeTranslation(0, tinggi[i], 0).multiply(m.skeleton.boneInverses[i]).multiply(m.bindMatrix),
-  );
+  const keRehat = matriksRehat(m);
   const keBucu = keRehat.map((k) => k.clone().invert());
   let paksi = 0;
   for (let o: THREE.Object3D | null = tulang.find((b) => b.name === "neck") ?? null; o; o = o.parent)
@@ -190,6 +212,7 @@ export function rakitKurier(look: CourierLook & { gaya: Gaya }, b: Bahagian): TH
       m.removeFromParent();
       continue;
     }
+    m.geometry = geometriBerletak(m);
     if (tudung) m.geometry = geometriBertudung(m);
     const purata = KULIT_BADAN[look.model === "perempuan" ? "p" : "l"];
     pakai(m, {
@@ -199,7 +222,8 @@ export function rakitKurier(look: CourierLook & { gaya: Gaya }, b: Bahagian): TH
         topengRupa: { value: b.topengBadan },
         nisbahKulit: { value: nisbah(kulit, purata) },
         // Sedikit kelabu supaya kain kelihatan seperti dicelup, bukan plastik.
-        warnaKain: { value: new THREE.Color(SERAGAM[look.color]).lerp(new THREE.Color(0x39414a), 0.22) },
+        warnaKain: { value: new THREE.Color(warnaBaju(look)).lerp(new THREE.Color(0x39414a), 0.22) },
+        corakBaju: { value: nomborCorak(gaya.corak) },
         terangKain: { value: asal.userData.kain },
         warnaLengan: { value: rambut },
         terangKulit: { value: kecerahan(purata) },

@@ -2,7 +2,8 @@
 import type { CourierLook, Gaya } from "@/data/courier-look";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { WARNA_KULIT, warnaRambut } from "./warna-gaya";
+import { letakRehat } from "./corak-baju";
+import { WARNA_KULIT, warnaBaju, warnaRambut } from "./warna-gaya";
 
 export type LookBergaya = CourierLook & { gaya: Gaya };
 
@@ -24,10 +25,11 @@ export function bahagianGaya({ model, gaya }: LookBergaya): string[] {
 }
 
 /** `peranan` ditulis oleh `prototaip/character.js`: 0 bermakna warna asal dikekalkan. */
-function palet({ color, gaya }: LookBergaya): (THREE.Color | null)[] {
+function palet(look: LookBergaya): (THREE.Color | null)[] {
+  const { gaya } = look;
   const kulit = new THREE.Color(WARNA_KULIT[gaya.kulit]);
   const rambut = new THREE.Color(warnaRambut(gaya));
-  const baju = new THREE.Color(WARNA_SERAGAM[color]);
+  const baju = new THREE.Color(warnaBaju(look));
   return [
     null,
     kulit,
@@ -53,6 +55,11 @@ export function geometriGaya(sumber: THREE.Object3D, look: LookBergaya): THREE.B
   for (let i = 0; i < color.count; i++) {
     const c = warna[Math.round(_peranan.getX(i))];
     if (c) color.setXYZ(i, c.r, c.g, c.b);
+  }
+  if (look.gaya.corak) {
+    const kain = Float32Array.from({ length: color.count }, (_, i) => Number(Math.round(_peranan.getX(i)) === 3));
+    g.setAttribute("kainBaju", new THREE.BufferAttribute(kain, 1));
+    g.setAttribute("letakKain", letakRehat(g, null));
   }
   g.deleteAttribute("_peranan");
   // Kepala sebenar tanpa rambut atau kain, supaya saiz topi keledar sama bagi semua gaya.

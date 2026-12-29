@@ -1,4 +1,4 @@
-import { isLookCode } from "@/data/courier-look";
+import { isLookCode, watakSama } from "@/data/courier-look";
 import { KUNCI_WATAK, KUNCI_WATAK_TETAP, ingatWatak } from "@/data/watak-online";
 import { createRoom, joinPublic, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
@@ -116,6 +116,11 @@ export function OnlineLobby() {
   const watakSolo = useGameStateStore((s) => s.player?.look);
   useEffect(() => {
     if (!inside && !locked && isLookCode(watakSolo)) setLook((kini) => kini ?? watakSolo);
+  }, [inside, locked, watakSolo]);
+  // Rambut dan pakaian daripada kedai solo dibawa bersama, selagi kuriernya orang yang sama.
+  useEffect(() => {
+    if (!inside && locked && isLookCode(watakSolo))
+      setLook((kini) => (isLookCode(kini) && kini !== watakSolo && watakSama(kini, watakSolo) ? watakSolo : kini));
   }, [inside, locked, watakSolo]);
   // Rupa baharu: kurier di dunia belakang memakai pilihan ini terus.
   const kodWatak = look ?? LOOK_MULA;

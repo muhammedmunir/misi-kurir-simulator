@@ -20,10 +20,11 @@ import { applyDeliveryOutcome } from "@/career/reputation";
 import { naikXP } from "@/career/tahap";
 import { babSeterusnya } from "@/cerita/cerita";
 import { flushVehicleDistance, parkActiveAtWarehouse, playerState } from "@/components/3d/PlayerController";
-import { isLookCode } from "@/data/courier-look";
+import { courierLookOf, isLookCode, lookCode } from "@/data/courier-look";
 import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
 import { inHand } from "@/delivery/carry";
 import { jedaMasa } from "@/delivery/express";
+import { BILANGAN_SET, ingatRupa, kosRupa } from "@/kedai-rupa/barang-rupa";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit, generateId, keSen } from "@/lib/utils";
 import { useTempat } from "@/malam/tempat";
@@ -258,6 +259,10 @@ interface GameState {
   naikGudang: () => boolean;
   /** Beli bahagian yang belum dimiliki dan pakai gaya itu. */
   pakaiTopi: (gaya: GayaTopi) => boolean;
+  /** Bayar bahagian yang belum dimiliki, kemudian pakai rupa itu. Lelaki kekal lelaki dan perempuan kekal perempuan. */
+  pakaiRupa: (kod: string) => boolean;
+  /** Simpan rupa yang sedang dipakai dalam almari. */
+  simpanSet: (tempat: number) => void;
   addXP: (amount: number) => void;
   recordDeliveryOutcome: (args: { success: boolean; reputation: number; hasil?: number }) => void;
 
@@ -728,6 +733,38 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     ingatTopi(kod);
     return true;
   },
+
+  pakaiRupa: (kod) => {
+    const kini = courierLookOf(get().player?.look);
+    const baharu = courierLookOf(kod);
+    if (!isLookCode(kod) || kini.model !== baharu.model) return false;
+    const { harga, milik } = kosRupa(get().player?.rupa, kini, baharu);
+    if (!get().spendMoney(harga)) return false;
+    set(({ player, vehicleSaveRevision }) =>
+      player
+        ? {
+            player: { ...player, look: kod, rupa: { ...player.rupa, milik } },
+            vehicleSaveRevision: vehicleSaveRevision + 1,
+          }
+        : {},
+    );
+    ingatRupa(kod);
+    return true;
+  },
+
+  simpanSet: (tempat) =>
+    set(({ player, vehicleSaveRevision }) => {
+      if (!player || tempat < 0 || tempat >= BILANGAN_SET) return {};
+      const lama = player.rupa?.set;
+      const kod = lookCode(courierLookOf(player.look));
+      const rupa = {
+        ...player.rupa,
+        // Set dipakai semula tanpa bayaran walaupun kurier belum pernah membeli apa-apa.
+        milik: kosRupa(player.rupa, courierLookOf(kod), courierLookOf(kod)).milik,
+        set: Array.from({ length: BILANGAN_SET }, (_, i) => (i === tempat ? kod : (lama?.[i] ?? null))),
+      };
+      return { player: { ...player, rupa }, vehicleSaveRevision: vehicleSaveRevision + 1 };
+    }),
 
   recordDeliveryOutcome: ({ success, reputation, hasil = 0 }) => {
     set((state) => {

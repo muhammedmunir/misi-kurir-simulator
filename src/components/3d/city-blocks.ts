@@ -1,5 +1,6 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { kedaiRupaDi } from "@/world/kedai-rupa";
 import { trafficCarSize } from "./car-models";
 import { buildingLayout, cityZone } from "./city-layout";
 import { destinationHouses, emptyLotTrees } from "./kenney-building-model";
@@ -162,7 +163,9 @@ export function blockPlacements(): Placement[] {
             sign: zoneType === "jalan-utama" && u === -3.5 ? "Kedai Runcit" : undefined,
           });
         }
-        const bin = row(-10, 8);
+        // Tong tidak menghalang pintu kedai yang boleh dimasuki.
+        const pintu = row(-10.5, 1);
+        const bin = row(kedaiRupaDi(pintu.x, pintu.z) ? -6.5 : -10, 8);
         const parasol = row(7, 8.5);
         add(prop(`${ROADS}/dumpster`, bin.x, bin.z, 1.8, 1.15, 1.2, true, rotY));
         add({

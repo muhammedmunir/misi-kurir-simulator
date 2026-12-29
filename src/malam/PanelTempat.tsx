@@ -5,6 +5,8 @@ import { CIRI } from "@/career/ciri";
 import { kirimanDari } from "@/cerita/cerita";
 import { MASA_MAKANAN_MS } from "@/delivery/express";
 import { kenderaanPesanan, waktuPesanan, waktuPesananTeks } from "@/delivery/makanan";
+import { PanelRupa } from "@/kedai-rupa/PanelRupa";
+import { SetRupa } from "@/kedai-rupa/SetRupa";
 import { pendingCargo, zoneById } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
@@ -27,6 +29,7 @@ export function PanelTempat() {
   const buka = useTempat((s) => s.buka);
   if (!buka) return null;
   if (buka.jenis === "bengkel") return <BengkelPanel />;
+  if (buka.jenis === "gunting" || buka.jenis === "butik") return <PanelRupa jenis={buka.jenis} />;
   if (buka.jenis === "din") return <PanelDin />;
   if (buka.jenis === "penjual") return <PanelPenjual />;
   if (buka.jenis === "acara") return <PanelAcara diSini />;
@@ -91,6 +94,7 @@ function Rumah() {
       >
         Tidur hingga 8 pagi
       </button>
+      <SetRupa pilih={(kod) => useGameStateStore.getState().pakaiRupa(kod)} bolehSimpan />
     </Rangka>
   );
 }

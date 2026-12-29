@@ -4,6 +4,7 @@ import { type Career, dailyMissions } from "@/career/missions";
 import type { WorldState } from "@/components/3d/PlayerController";
 import { isLookCode } from "@/data/courier-look";
 import { PACKET_TRANSITIONS } from "@/delivery/packet";
+import { bacaRupa } from "@/kedai-rupa/barang-rupa";
 import { zoneById } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -252,13 +253,19 @@ export function validateSave(raw: unknown): { ok: true; save: SaveV1 } | { ok: f
     return { ok: false, error: "Pilihan hujan tidak sah" };
   }
   const save = raw as unknown as SaveV1;
-  const { look, topi: topiMentah, ...player } = save.player;
+  const { look, topi: topiMentah, rupa: rupaMentah, ...player } = save.player;
   const topi = bacaTopi(topiMentah);
+  const rupa = bacaRupa(rupaMentah);
   return {
     ok: true,
     save: {
       ...save,
-      player: { ...player, ...(isLookCode(look) ? { look } : {}), ...(topi ? { topi } : {}) },
+      player: {
+        ...player,
+        ...(isLookCode(look) ? { look } : {}),
+        ...(topi ? { topi } : {}),
+        ...(rupa ? { rupa } : {}),
+      },
       career,
       worldMinutes,
       ...(carry && { session: { ...save.session, carry } }),

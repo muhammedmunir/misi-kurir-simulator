@@ -3,6 +3,7 @@ import { isBulk } from "@/delivery/bulk";
 import { inHand } from "@/delivery/carry";
 import { zoneById } from "@/lib/delivery-system";
 import { isProfileOpen } from "@/lib/profile-panel";
+import { useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 /**
  * Bingkai pemain: satu langkah `useFrame` (Pelan 039).
@@ -228,7 +229,9 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
       s.footSpeed = aksi.laju;
       group.rotation.y = pusingKe(group.rotation.y, aksi.arah, dt);
       // Mencuba topi: kurier menghadap jalan, tempat kamera berada.
-    } else if (cubaTopi.gaya !== null) group.rotation.y = pusingKe(group.rotation.y, 0, dt);
+    } else if (["gunting", "butik"].includes(useTempat.getState().buka?.jenis ?? ""))
+      group.rotation.y = pusingKe(group.rotation.y, Math.PI + pusingan.sasar, dt);
+    else if (cubaTopi.gaya !== null) group.rotation.y = pusingKe(group.rotation.y, 0, dt);
     else if (usePentas.getState().aktif) group.rotation.y = pusingKe(group.rotation.y, pusingan.sasar, dt);
     group.visible = s.onFoot;
     // Pentas menu memindahkan kurier dan kenderaan sementara simulasi beku.

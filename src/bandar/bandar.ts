@@ -137,6 +137,7 @@ export function mulaBandar(): () => void {
   let seq = 0;
   let henti = false;
   let kodUtama = jemputan;
+  let kodBandar: string | null = null;
   let jamCuba: ReturnType<typeof setTimeout> | undefined;
   let jamSembunyi: ReturnType<typeof setTimeout> | undefined;
   let lalu: { x: number; z: number; h: number; at: number } | undefined;
@@ -231,6 +232,7 @@ export function mulaBandar(): () => void {
       clearTimeout(jamCuba);
       gagal = 0;
       kodUtama = m.code;
+      kodBandar = m.code;
       const soket = ws;
       hantarKini = (mesej) => {
         if (soket?.readyState !== WebSocket.OPEN) return false;
@@ -297,7 +299,15 @@ export function mulaBandar(): () => void {
   window.addEventListener("online", semula);
   window.addEventListener("pagehide", putus);
   void sambung();
+  // Rupa dihantar dalam `hello` sahaja, jadi kedai gunting dan butik memerlukan sambungan baharu.
+  const hentiRupa = useGameStateStore.subscribe((kini, dahulu) => {
+    if (!ws || !kini.player || kini.player.id !== dahulu.player?.id || kini.player.look === dahulu.player.look) return;
+    putus();
+    kodUtama = kodBandar;
+    semula();
+  });
   return () => {
+    hentiRupa();
     window.clearInterval(selang);
     clearTimeout(jamSembunyi);
     clearTimeout(jamBerita);
