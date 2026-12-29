@@ -327,6 +327,8 @@ export class Watak {
   /** Badan mengendap apabila berhenti dari larian: kedudukan dan laju pegas. */
   private endap = 0;
   private lajuEndap = 0;
+  /** Jumlah pinggul direndahkan oleh pose pada bingkai ini, dalam meter. */
+  private turunBadan = 0;
   private readonly rentak = Math.random() * 60;
   /** Membongkok untuk mengangkat kenderaan: 0 berdiri, 1 paling rendah. */
   rendah = 0;
@@ -574,6 +576,7 @@ export class Watak {
     const t = this.tulang;
     this.bawa = damp(this.bawa, a.bawa ? 1 : 0, 8, dt);
     const kaki = 1 - this.duduk;
+    const pinggulAsal = t.pelvis.position.y;
     const condong = (had(this.pecut * 0.022, -0.11, 0.13) + this.laju * 0.006) * kaki;
     const sisi = had(-this.belok * this.laju * 0.02, -0.17, 0.17) * kaki;
     t.pelvis.rotateOnAxis(X, condong * 0.5).rotateOnAxis(Z, sisi * 0.55);
@@ -627,6 +630,7 @@ export class Watak {
       t.neck.rotateX(-0.12 * s);
       if (this.angkat >= 1) this.angkat = -1;
     }
+    this.turunBadan = pinggulAsal - t.pelvis.position.y;
   }
 
   /** Condong badan semasa duduk di kerusi dihadkan antara 3° ke belakang dan 11° ke hadapan. */
@@ -715,7 +719,7 @@ export class Watak {
     this.badan(dt, a);
     this.akar.updateMatrixWorld(true);
     if (this.duduk < 0.5 && this.baring < 0.3 && !a.pentas) {
-      this.kaki.kemas(dt, this.fasa, tempoh, a.tanah);
+      this.kaki.kemas(dt, this.fasa, tempoh, a.tanah, this.turunBadan);
     } else this.kaki.lepas();
     if (a.tegak && this.duduk > 0) this.tegakkan();
     this.pandangan(dt, this.baring > 0.3 ? null : (a.pandang ?? this.pandang));

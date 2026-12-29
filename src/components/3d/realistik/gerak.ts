@@ -156,6 +156,8 @@ export class KunciKaki {
     fasa: number,
     tempoh: readonly [readonly [number, number], readonly [number, number]] | null,
     tanah?: (x: number, z: number) => number,
+    /** Berapa meter pinggul sudah direndahkan oleh pose; tapak kaki kekal di tanah dan lutut yang membengkok. */
+    rendah = 0,
   ) {
     const data = this.kaki.map((k, i) => {
       const t = this.tapak[i];
@@ -228,7 +230,7 @@ export class KunciKaki {
     const sasar = data.map((x, i) => {
       const t = this.tapak[i];
       const s = x.buku.sub(x.jari).applyAxisAngle(Y, t.pusing).add(x.jari).add(t.alih);
-      s.y += x.angkat;
+      s.y += x.angkat + rendah;
       if (tanah) s.y += THREE.MathUtils.clamp(tanah(s.x, s.z) - aras, -0.14, 0.14);
       const h = a.setFromMatrixPosition(this.kaki[i].paha.matrixWorld);
       const datar = Math.hypot(s.x - h.x, s.z - h.z);
@@ -242,7 +244,7 @@ export class KunciKaki {
     this.pinggul.updateWorldMatrix(false, true);
     for (const [i, k] of this.kaki.entries()) {
       const { alih, pusing } = this.tapak[i];
-      if (alih.lengthSq() + pusing * pusing + this.turun + data[i].angkat < 1e-6 && !tanah) continue;
+      if (alih.lengthSq() + pusing * pusing + this.turun + data[i].angkat + Math.abs(rendah) < 1e-6 && !tanah) continue;
       ikKaki(k.paha, k.lutut, k.buku, sasar[i], pusing, data[i].angkat * 3);
     }
   }
