@@ -144,6 +144,12 @@ export interface Delivery {
 
 /** `gaya` yang sedang dipakai dan bahagian yang sudah dibeli, contohnya `corak:jalur`. */
 export type TopiPemain = { gaya: string; milik: string[] };
+/** Gaya rambut dan pakaian yang sudah dibeli, contohnya `rambut:bob`. Yang sedang dipakai ada dalam `look`. */
+export type RupaPemain = {
+  milik: string[];
+  /** Kod rupa yang disimpan sebagai set; `null` bagi tempat kosong. */
+  set?: (string | null)[];
+};
 
 export interface Player {
   id: string;
@@ -169,6 +175,7 @@ export interface Player {
   /** Jumlah larasan daripada akaun online yang sudah masuk ke dalam `money` dan XP. */
   akaun?: { salasilah: string; wang: number; xp: number };
   topi?: TopiPemain;
+  rupa?: RupaPemain;
   currentVehicleId: string | null;
   unlockedAreas: AreaCode[];
   createdAt: number;

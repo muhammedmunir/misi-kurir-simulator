@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.30.0",
+    tarikh: "2026-12-29",
+    isi: [
+      "Kedai Gunting Harmoni dan Butik Melur dibuka berhampiran Dataran. Cuba dahulu, bayar jika suka.",
+      "Baju baharu dalam enam warna, dengan corak jalur, petak atau batik.",
+      "Tukar gaya rambut, misai, janggut, tudung dan cermin mata bila-bila masa dengan wang permainan.",
+      "Simpan tiga set pakaian dalam almari di butik atau bilik sewa.",
+    ],
+  },
+  {
     versi: "0.29.0",
     tarikh: "2026-12-29",
     isi: [

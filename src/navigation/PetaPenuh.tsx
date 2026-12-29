@@ -58,6 +58,8 @@ const TEMPAT: Tempat[] = [
 const JENIS: Record<JenisTempat, string> = {
   rumah: "Tidur selepas 9 malam",
   bengkel: "Naik taraf dan servis",
+  gunting: "Tukar gaya rambut dan misai",
+  butik: "Beli baju dan tudung",
   gerai: "Makan untuk tenaga lebih tahan",
   kiriman: "Ambil kiriman pelanggan",
   acara: "Acara musim ini",

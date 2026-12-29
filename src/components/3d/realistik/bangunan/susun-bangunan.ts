@@ -1,4 +1,5 @@
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
+import { KEDAI_RUPA, kedaiRupaDi } from "@/world/kedai-rupa";
 import { type Aabb, buildingObstacles } from "../../camera-collision";
 import { blockPlacements } from "../../city-blocks";
 import { buildingLayout } from "../../city-layout";
@@ -36,7 +37,9 @@ const NAMA: Record<Guna, readonly string[]> = {
   klinik: ["KLINIK KELUARGA", "KLINIK GIGI SENYUM", "FARMASI SENTOSA"],
   tutup: ["STOR BINAAN JAYA", "PERABOT WARISAN", "KEDAI ELEKTRIK CAHAYA"],
   buku: ["KEDAI BUKU ILMU", "ALAT TULIS & FOTOKOPI", "KEDAI TELEFON HUBUNG"],
-  gunting: ["KEDAI GUNTING HARMONI", "TUKANG JAHIT MELUR", "DOBI CERIA"],
+  gunting: ["KEDAI GUNTING MAJU", "TUKANG JAHIT SERI", "DOBI CERIA"],
+  salun: [KEDAI_RUPA.gunting.nama.toUpperCase()],
+  butik: [KEDAI_RUPA.butik.nama.toUpperCase()],
   bengkel: ["BENGKEL BASIKAL AMAN", "TAYAR & BATERI LIM", "BENGKEL MOTOR USAHA"],
 };
 
@@ -129,13 +132,16 @@ export function susunBangunan(): Bangunan[] {
     if (!MODEL_BANGUNAN.test(p.model)) continue;
     const saiz = { w: p.w, h: p.h, d: p.d };
     const f = cincang(p.x, p.z, 4);
-    const resipi: Resipi = p.model.includes("commercial")
-      ? p.sign === "Kedai Runcit"
-        ? { jenis: "kedai", guna: ["runcit"], tingkat: p.h > 9 ? 3 : 2, gaya: 2 }
-        : kedai(p.w, p.h, f)
-      : p.h < 7
-        ? { jenis: "banglo" }
-        : { jenis: "teres", gaya: Math.floor(f * 3) as 0 | 1 | 2 };
+    const lawat = kedaiRupaDi(p.x, p.z);
+    const resipi: Resipi = lawat
+      ? { jenis: "kedai", guna: [lawat === KEDAI_RUPA.butik ? "butik" : "salun"], tingkat: p.h > 9 ? 3 : 2, gaya: 1 }
+      : p.model.includes("commercial")
+        ? p.sign === "Kedai Runcit"
+          ? { jenis: "kedai", guna: ["runcit"], tingkat: p.h > 9 ? 3 : 2, gaya: 2 }
+          : kedai(p.w, p.h, f)
+        : p.h < 7
+          ? { jenis: "banglo" }
+          : { jenis: "teres", gaya: Math.floor(f * 3) as 0 | 1 | 2 };
     hasil.push(satu(resipi, saiz, { x: p.x, z: p.z, rotY: p.rotY }, indeks));
   }
   return hasil.filter((b) => b.x !== WAREHOUSE.center.x || b.z !== WAREHOUSE.center.z);

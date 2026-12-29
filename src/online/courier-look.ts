@@ -10,6 +10,11 @@ export const WARNA_RAMBUT = ["hitam", "perang", "coklat", "kelabu"] as const;
 export const WARNA_TUDUNG = ["biru", "krim", "merah", "hitam", "hijau", "ungu"] as const;
 export const JANGGUT = ["tiada", "misai", "goti", "penuh", "sisi"] as const;
 export const KACA = ["tiada", "kaca"] as const;
+/** Baju daripada butik; `seragam` memakai warna seragam kurier. */
+export const BAJU = ["seragam", "kuning", "jingga", "ungu", "kelabu", "hitam", "putih"] as const;
+export const CORAK_BAJU = ["polos", "jalur", "petak", "batik"] as const;
+export type BajuKhas = Exclude<(typeof BAJU)[number], "seragam">;
+export type CorakBaju = (typeof CORAK_BAJU)[number];
 
 type Rambut = (typeof RAMBUT)[keyof typeof RAMBUT][number];
 
@@ -21,6 +26,10 @@ export type Gaya = Readonly<{
   warna: (typeof WARNA_RAMBUT)[number] | (typeof WARNA_TUDUNG)[number];
   janggut: (typeof JANGGUT)[number];
   kaca: boolean;
+  /** Tiada bermakna baju seragam. */
+  baju?: BajuKhas;
+  /** Tiada bermakna polos. */
+  corak?: Exclude<CorakBaju, "polos">;
 }>;
 
 export type CourierLook = Readonly<{
@@ -41,12 +50,16 @@ export const warnaUntuk = (rambut: Rambut): readonly Gaya["warna"][] =>
 
 const angka = (senarai: readonly string[], nilai: string) => Math.max(0, senarai.indexOf(nilai));
 
-/** `lelaki-biru` bagi kurier lama; `lelaki-biru-20010` membawa kulit, rambut, warna, janggut dan kaca. */
+/**
+ * `lelaki-biru` bagi kurier lama; `lelaki-biru-20010` membawa kulit, rambut, warna, janggut dan kaca.
+ * Dua angka lagi, baju dan corak, hanya ditulis apabila kurier memakai pakaian daripada butik.
+ */
 export function lookCode({ model, color, gaya }: CourierLook): string {
   const asas = `${model}-${color}`;
   if (!gaya) return asas;
   const { kulit, rambut, warna, janggut, kaca } = gaya;
-  return `${asas}-${angka(KULIT, kulit)}${angka(RAMBUT[model], rambut)}${angka(warnaUntuk(rambut), warna)}${angka(JANGGUT, janggut)}${+kaca}`;
+  const pakaian = `${angka(BAJU, gaya.baju ?? "seragam")}${angka(CORAK_BAJU, gaya.corak ?? "polos")}`;
+  return `${asas}-${angka(KULIT, kulit)}${angka(RAMBUT[model], rambut)}${angka(warnaUntuk(rambut), warna)}${angka(JANGGUT, janggut)}${+kaca}${pakaian === "00" ? "" : pakaian}`;
 }
 
 const looksByCode = new Map<string, CourierLook>(
@@ -55,7 +68,7 @@ const looksByCode = new Map<string, CourierLook>(
   ),
 );
 
-const KOD_GAYA = /^((lelaki|perempuan)-[a-z]+)-(\d)(\d)(\d)(\d)(\d)$/;
+const KOD_GAYA = /^((lelaki|perempuan)-[a-z]+)-(\d)(\d)(\d)(\d)(\d)(?:(?!00)(\d)(\d))?$/;
 
 function baca(raw: unknown): CourierLook | undefined {
   if (typeof raw !== "string" || raw.length > 32) return undefined;
@@ -64,13 +77,24 @@ function baca(raw: unknown): CourierLook | undefined {
   const m = KOD_GAYA.exec(raw);
   const asas = m && looksByCode.get(m[1]);
   if (!asas) return undefined;
-  const [k, r, w, j, c] = m.slice(3).map(Number);
+  const [k, r, w, j, c, b, p] = m.slice(3).map((n) => Number(n ?? 0));
   const rambut = RAMBUT[asas.model][r];
   if (!KULIT[k] || !rambut || !warnaUntuk(rambut)[w] || !JANGGUT[j] || !KACA[c]) return undefined;
   if (asas.model === "perempuan" && j) return undefined;
+  const baju = BAJU[b];
+  const corak = CORAK_BAJU[p];
+  if (!baju || !corak) return undefined;
   const look = {
     ...asas,
-    gaya: { kulit: KULIT[k], rambut, warna: warnaUntuk(rambut)[w], janggut: JANGGUT[j], kaca: c === 1 },
+    gaya: {
+      kulit: KULIT[k],
+      rambut,
+      warna: warnaUntuk(rambut)[w],
+      janggut: JANGGUT[j],
+      kaca: c === 1,
+      ...(baju === "seragam" ? {} : { baju }),
+      ...(corak === "polos" ? {} : { corak }),
+    },
   };
   // Kod yang sama memulangkan objek yang sama, jadi model tidak dibina semula. Bilangannya terhad oleh semakan di atas.
   looksByCode.set(raw, look);
@@ -84,6 +108,10 @@ export function isLookCode(raw: unknown): raw is string {
 export function courierLookOf(raw: unknown): CourierLook {
   return baca(raw) ?? DEFAULT_COURIER_LOOK;
 }
+
+/** Watak yang sama walaupun rambut atau pakaiannya berubah. Tanpa rupa lama, apa-apa pilihan diterima. */
+export const watakSama = (lama: string | undefined, baharu: string): boolean =>
+  !isLookCode(lama) || courierLookOf(lama).model === courierLookOf(baharu).model;
 
 /** Tukar satu pilihan; pilihan lain yang tidak lagi sah dibetulkan, bukan dibuang. */
 export function ubahGaya(look: CourierLook, tukar: Partial<Gaya>): CourierLook {

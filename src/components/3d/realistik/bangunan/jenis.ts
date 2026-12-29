@@ -23,10 +23,11 @@ import {
 import { kilang, pagarKilang, pusatIndustri, timbunanKontena } from "./industri";
 import { type RupaLot, lotKejiranan } from "./kejiranan";
 import { type Bukaan, Pembina, type TempatOrang } from "./pembina";
+import { isiButik, isiSalun } from "./ruang-rupa";
 import { STESEN } from "./stesen";
 
 export type Saiz = { w: number; h: number; d: number };
-export type Guna = "runcit" | "kopi" | "klinik" | "tutup" | "buku" | "gunting" | "bengkel";
+export type Guna = "runcit" | "kopi" | "klinik" | "tutup" | "buku" | "gunting" | "bengkel" | "salun" | "butik";
 /** Tempat papan nama, dalam ruang setempat bangunan. */
 export type Papan = { x: number; y: number; z: number; w: number; h: number };
 export type Resipi =
@@ -277,11 +278,12 @@ function unitKedai(
   const r = rawak(benih);
   const pintuKaca: Bukaan = { x, y: 0.22, w: w - 0.7, h: tinggi - 0.95 };
   b.dinding([x - w / 2, x + w / 2], [0, tinggi], muka, 0.2, [pintuKaca]);
-  const terbuka = guna === "runcit" || guna === "kopi" || guna === "bengkel";
+  const terbuka = ["runcit", "kopi", "bengkel", "salun", "butik"].includes(guna);
   if (terbuka) {
     // Ruang dalam sebenar sedalam 2.4 m.
     const dalam = 2.4;
-    const cat = guna === "kopi" ? "#7fa79a" : guna === "bengkel" ? "#8b918c" : "#d8c7a2";
+    const cat =
+      { kopi: "#7fa79a", bengkel: "#8b918c", salun: "#c3d0cd", butik: "#e6d6c3" }[guna as string] ?? "#d8c7a2";
     b.berlampu(() => {
       b.kotak(guna === "bengkel" ? "konkrit" : "jubin", [w - 0.2, 0.2, dalam], [x, 0, muka - dalam / 2], "#8d8a80");
       b.kotak("plaster", [w - 0.2, tinggi, 0.08], [x, 0, muka - dalam], cat);
@@ -392,7 +394,9 @@ function barangKedai(
           [x + w * 0.44, 1.3 + i * 0.075, muka + 0.12],
           ["#b3271e", "#efeae0", "#24508a", "#efeae0"][i % 4],
         );
-  } else if (guna === "bengkel") {
+  } else if (guna === "salun") isiSalun(b, x, w, muka, benih);
+  else if (guna === "butik") isiButik(b, x, w, muka, benih);
+  else if (guna === "bengkel") {
     for (let i = 0; i < 4; i++) tayar(b, x - w * 0.36, 0.2 + i * 0.17, muka + 0.4, true);
     for (let i = 0; i < 3; i++) tayar(b, x + w * 0.36 - i * 0.06, 0.2 + i * 0.17, muka + 0.45, true);
     papanAlat(b, x - w * 0.06, 1.25, muka - 2.31, w * 0.5, 1.15);

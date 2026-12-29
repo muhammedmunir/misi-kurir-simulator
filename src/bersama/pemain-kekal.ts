@@ -5,6 +5,7 @@
  */
 import { hadiahAntara, tahapDaripada } from "@/career/tahap";
 import { STARTING_MONEY } from "@/data/economy";
+import { watakSama } from "@/online/courier-look";
 import type { RalatKekal } from "@/online/protocol";
 import { ROOM_CODE_ALPHABET } from "@/online/room-code";
 import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
@@ -107,8 +108,8 @@ export class PemainKekal {
         vehicles: [STARTER_VEHICLE_ID],
         ...(look ? { look } : {}),
       });
-    // Watak ditetapkan sekali sahaja.
-    else if (look && !r.look) this.tulis({ ...r, look });
+    // Lelaki atau perempuan ditetapkan sekali sahaja; rambut dan pakaian boleh ditukar di kedai.
+    else if (look && look !== r.look && watakSama(r.look, look)) this.tulis({ ...r, look });
     return this.profil();
   }
 

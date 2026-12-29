@@ -47,7 +47,7 @@ export function berpenghuni(tempat: readonly Tempat[], minit: number, hujan: boo
   const giliran = Math.floor(minit / 120);
   return tempat.flatMap((t, i) => {
     if (t.waktu && (minit < WAKTU_KEDAI[t.waktu][0] || minit >= WAKTU_KEDAI[t.waktu][1] - 3)) return [];
-    if (t.jenis === "penjaga") return [i];
+    if (t.jenis === "penjaga" || t.jenis === "pekedai") return [i];
     if (hujan && t.jenis === "duduk-luar") return [];
     return cincang(i + giliran * 1009) < sibuk ? [i] : [];
   });

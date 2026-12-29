@@ -19,6 +19,7 @@ import { clothMaps } from "./cloth-maps";
 
 export { CHARACTER_URL, type CharacterKey, type Clip };
 
+import { pasangCorakRingan } from "./corak-baju";
 import { courierUrl, dressCourier, removeCrutches } from "./courier-look-mesh";
 import { type LookBergaya, WARNA_SERAGAM, failGaya, geometriGaya } from "./gaya-ringan";
 import { buildMiniCourierRig } from "./mini-courier-rig";
@@ -256,7 +257,8 @@ function CharacterInstance({
         m.castShadow = false;
         m.receiveShadow = false;
       }
-      if (getOpacity)
+      const corak = bergaya?.gaya.corak;
+      if (getOpacity || corak)
         m.material = Array.isArray(m.material) ? m.material.map((mat) => mat.clone()) : m.material.clone();
       if (set === "realistik" && m.material instanceof THREE.MeshStandardMaterial) {
         const maps = clothMaps();
@@ -264,6 +266,7 @@ function CharacterInstance({
         m.material.roughnessMap = maps.roughness;
         m.material.roughness = 1;
         m.material.metalness = 0;
+        if (corak && m.geometry.hasAttribute("letakKain")) pasangCorakRingan(m.material, corak);
       }
     });
     return c;

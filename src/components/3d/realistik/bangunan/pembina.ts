@@ -41,8 +41,9 @@ interface Bahagian {
 export const BIT_BIDAI = 128;
 export const BIDAI_PENUH = 5;
 
-/** Tempat orang di dalam bangunan: kerusi, kerusi di luar bumbung, penjaga di belakang kaunter dan pembeli di hadapannya. */
-export type JenisTempat = "duduk" | "duduk-luar" | "penjaga" | "pembeli";
+/** Tempat orang di dalam bangunan: kerusi, kerusi di luar bumbung, penjaga di belakang kaunter dan pembeli di
+ * hadapannya. Pekedai juga sentiasa ada, tetapi berpakaian biasa dan bukan tukang masak. */
+export type JenisTempat = "duduk" | "duduk-luar" | "penjaga" | "pekedai" | "pembeli";
 export type TempatOrang = { jenis: JenisTempat; matriks: THREE.Matrix4; waktu?: Waktu };
 /** Unit yang ditutup pada waktu malam: `biasa` bersama waktu serahan, `lewat` bagi kopitiam. */
 export type Waktu = "biasa" | "lewat";

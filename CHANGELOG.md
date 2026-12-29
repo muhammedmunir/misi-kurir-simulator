@@ -2,6 +2,19 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.30.0] — 2026-12-29
+
+### Ditambah
+
+- Kedai Gunting Harmoni dan Butik Melur berhampiran Dataran, dengan ruang dalam sebenar pada rupa realistik. Kurier mencuba rambut, misai, warna baju, corak, tudung dan cermin mata sebelum membayar dengan wang permainan. Barang yang dibayar kekal dimiliki, dan tiada barang memberi kelebihan.
+- Enam warna baju dan corak jalur, petak serta batik, dalam kedua-dua rupa.
+- Almari pakaian dengan tiga set, di butik dan bilik sewa.
+- Kod rupa menerima dua digit pilihan untuk baju dan corak. Pelayan mengunci watak lelaki atau perempuan, bukan gayanya.
+
+### Dibaiki
+
+- Gambar pemilih watak dan kad kenderaan disimpan dalam memori semasa skrin pembuka, jadi pelayar tidak memintanya semula selepas menu dibuka.
+
 ## [0.29.0] — 2026-12-29
 
 ### Ditambah

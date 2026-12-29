@@ -1,11 +1,13 @@
 /** Skrin pembuka dalam index.html: kekal sehingga seluruh bandar siap, jadi tiada lagi muat turun selepas menu dibuka. */
-import { assetUrl } from "@/lib/asset-url";
+import { sediaGambar } from "@/lib/gambar-sedia";
 import { LANGKAH_CAHAYA, useMuat } from "@/store/muat";
 import { VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { RUPA_BAHARU, pilihRingan } from "./3d/rupa";
 
 /** Skrin pembuka terpapar sekurang-kurangnya selama ini, supaya ia tidak berkelip apabila semua fail sudah disimpan. */
 const LIHAT_MS = 900;
+/** Paling lama skrin pembuka menunggu gambar kecil selepas bandar siap. */
+const GAMBAR_MS = 8000;
 /** Kod dan gambar mengisi bahagian pertama bar (index.html); bandar mengisi bakinya. */
 const BAHAGIAN_KOD = 0.15;
 /** Tiada kemajuan selama ini bermakna sambungan perlahan atau terputus. */
@@ -57,23 +59,18 @@ function paparKemajuan(): Promise<void> {
   });
 }
 
-/** Dipegang supaya pelayar tidak membuang gambar yang sudah dimuat sebelum ia dilukis. */
-const gambarSedia: HTMLImageElement[] = [];
-function sediaGambar(laluan: string) {
-  const gambar = new Image();
-  gambar.src = assetUrl(laluan);
-  gambarSedia.push(gambar);
-}
-
-/** Fail kecil yang pelayar hanya minta apabila ia pertama kali dilukis: fon panel dan gambar kad kenderaan. */
-function mintaFailKecil() {
+/**
+ * Fail kecil yang pelayar hanya minta apabila ia pertama kali dilukis: fon panel dan gambar kad kenderaan.
+ * Selesai apabila gambarnya sudah dimuat.
+ */
+function mintaFailKecil(): Promise<unknown> {
   for (const berat of [400, 500, 600, 700]) void document.fonts?.load(`${berat} 1em Barlow`).catch(() => {});
   for (const berat of [500, 600, 700])
     void document.fonts?.load(`${berat} 1em "Barlow Semi Condensed"`).catch(() => {});
   void document.fonts?.load('800 1em "Barlow Condensed"').catch(() => {});
-  sediaGambar(`aset/kepala/ikon-${RUPA_BAHARU ? "baharu" : "asas"}.webp`);
   // Hanya rupa realistik memaparkan gambar kenderaan di Pengedar.
-  for (const { id } of RUPA_BAHARU ? VEHICLE_CATALOG : []) sediaGambar(`aset/kenderaan/kad/${id}.webp`);
+  const kad = RUPA_BAHARU ? VEHICLE_CATALOG.map(({ id }) => `aset/kenderaan/kad/${id}.webp`) : [];
+  return Promise.all([`aset/kepala/ikon-${RUPA_BAHARU ? "baharu" : "asas"}.webp`, ...kad].map(sediaGambar));
 }
 
 let ditutup: Promise<void> | undefined;
@@ -85,8 +82,10 @@ async function tutup(serta_merta: boolean) {
   if (!serta_merta) {
     // Menu di bawah belum boleh ditekan atau difokus sehingga ia kelihatan.
     menu?.setAttribute("inert", "");
-    mintaFailKecil();
+    const gambar = mintaFailKecil();
     await Promise.all([paparKemajuan(), tunggu(LIHAT_MS)]);
+    // Rangkaian yang tersangkut tidak menahan pemain di skrin pembuka.
+    await Promise.race([gambar, tunggu(GAMBAR_MS)]);
   }
   menu?.removeAttribute("inert");
   pembuka.removeAttribute("role");

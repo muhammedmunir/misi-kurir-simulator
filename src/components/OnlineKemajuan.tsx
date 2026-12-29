@@ -1,5 +1,5 @@
 import { paparKod, tahapDaripadaXP } from "@/bersama/pemain-kekal";
-import { assetUrl } from "@/lib/asset-url";
+import { alamatGambar } from "@/lib/gambar-sedia";
 import { mintaKekal, pulihKemajuan, useOnline } from "@/lib/online-client";
 import { formatRinggit } from "@/lib/utils";
 import { VEHICLE_CATALOG } from "@/vehicles/catalog";
@@ -17,7 +17,7 @@ async function salin(teks: string): Promise<boolean> {
 
 export function GambarKenderaan({ id }: { id: string }) {
   if (!RUPA_BAHARU) return null;
-  return <img src={assetUrl(`aset/kenderaan/kad/${id}.webp`)} width={320} height={200} loading="lazy" alt="" />;
+  return <img src={alamatGambar(`aset/kenderaan/kad/${id}.webp`)} width={320} height={200} loading="lazy" alt="" />;
 }
 
 /** Dompet, kenderaan yang boleh dibeli dan kod pemulihan; hanya apabila pelayan menyimpan kemajuan. */
