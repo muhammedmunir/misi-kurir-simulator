@@ -213,7 +213,9 @@ export const MUKA_KASAR = `
       roughnessFactor = mix(roughnessFactor, 0.35, max(kLampu * float(muka), kDatar * (1.0 - kCat)));
       metalnessFactor *= 1.0 - max(kLampu * float(muka), kDatar);
       roughnessFactor = mix(roughnessFactor, 0.2, kKrom); metalnessFactor = mix(metalnessFactor, 0.9, kKrom);`;
-export const MUKA_NORMAL = "normal = normalize(mix(normal, nonPerturbedNormal, kDatar));";
+/** Peta normal asal membuat panel cat berombak; garis pintunya sudah dilukis daripada warna. */
+export const MUKA_NORMAL =
+  "normal = normalize(mix(normal, nonPerturbedNormal, max(kDatar, gl_FrontFacing ? kCat * 0.75 : 0.0)));";
 
 /** Bonjolan di sekitar lubang yang ditampal diratakan pada satah cat di sekelilingnya. */
 export function ratakanTampal(g: THREE.BufferGeometry, nama: string) {
