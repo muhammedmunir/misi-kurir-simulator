@@ -49,3 +49,17 @@ test("Kamera menyorokkan HUD, mengambil gambar dunia dan memulangkan permainan",
   await siap.getByRole("button", { name: "Sambung bermain" }).click();
   await expect(page.locator(".hud-top__balance")).toBeVisible();
 });
+
+test("Dalam bilik online, kamera turut menyorokkan nama pemain lain", async ({ page, isMobile }) => {
+  await page.goto(isMobile ? "/?touch=1" : "/");
+  await expect.poll(() => page.evaluate(() => "__mks" in window), { timeout: 30_000 }).toBe(true);
+  await page.evaluate("window.__mks.onlineDemo(7)");
+  await expect(page.locator('html[data-dunia="siap"]')).toBeAttached({ timeout: 60_000 });
+  const nama = page.getByText("Demo 1", { exact: true });
+  await expect(nama).toBeVisible();
+  await page.getByRole("button", { name: "Kamera", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Kamera" })).toBeVisible();
+  await expect(nama).toBeHidden();
+  await page.getByRole("button", { name: "Tutup kamera" }).click();
+  await expect(nama).toBeVisible();
+});

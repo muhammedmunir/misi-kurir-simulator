@@ -139,7 +139,7 @@ function placeLabels(
   for (const [slot, el] of elements.entries()) {
     if (!el) continue;
     const spot = spots[slot];
-    el.style.visibility = spot ? "visible" : "hidden";
+    el.style.visibility = spot ? "inherit" : "hidden";
     if (spot) {
       el.style.transform = `translate(${spot.x}px, ${spot.y}px) translate(-50%, -50%)`;
       el.style.opacity = String(spot.opacity);
