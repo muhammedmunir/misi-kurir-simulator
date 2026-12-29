@@ -15,6 +15,7 @@ import { binaLapangan, perabotLapangan } from "./bangunan/lapangan";
 import { buatPapanNama } from "./bangunan/papan-nama";
 import { type Bangunan, susunBangunan } from "./bangunan/susun-bangunan";
 import { perabotIndustri, susunIndustri } from "./bangunan/susun-industri";
+import type { Lapangan } from "./lapangan";
 import { lapangan } from "./peta-tanah";
 import { ringkas } from "./ringkas";
 import { sasaranLukis, useSediaShader } from "./sedia-shader";
@@ -92,7 +93,7 @@ function bina() {
     if (sayup) akar.add(sayup.mesh);
     return { isi, tahap: [t, null, sayup], bayang };
   });
-  const padang: (THREE.InstancedMesh | null)[] = lapangan().map(() => null);
+  const padang: (Padang | null)[] = lapangan().map(() => null);
   const nama = buatPapanNama(papan);
   akar.add(nama.mesh);
   return {
@@ -112,7 +113,7 @@ function bina() {
     buang() {
       nama.buang();
       buang();
-      for (const p of padang) p?.geometry.dispose();
+      for (const p of padang) for (const m of p ? [p.jauh, p.dekat] : []) m?.geometry.dispose();
       for (const k of kelompok) {
         k.bayang.geometry.dispose();
         for (const s of k.tahap) s?.mesh.geometry.dispose();
@@ -174,18 +175,31 @@ function sediaDekat(a: Set3D, p: { x: number; z: number }, had: number) {
   return true;
 }
 
+/** Sebuah lapangan; daun dan kelopak penuh hanya bagi kebun dan taman yang hampir. */
+type Padang = { jauh: THREE.InstancedMesh; dekat?: THREE.InstancedMesh };
+const PADANG_DEKAT = TELEFON ? 13 : 24;
+const bertanam = (l: Lapangan) => l.jenis === "kebun" || l.jenis === "taman";
+/** Dari tepi petak, bukan dari tengahnya. */
+const jarakPadang = (l: Lapangan, p: { x: number; z: number }) => {
+  const [w, d] = l.putar ? [l.d, l.w] : [l.w, l.d];
+  return Math.hypot(Math.max(0, Math.abs(l.x - p.x) - w / 2), Math.max(0, Math.abs(l.z - p.z) - d / 2));
+};
+
 /** Gelanggang, kebun dan taman: bina satu yang sudah dekat; pulangkan false apabila tiada lagi. */
 function sediaPadang(a: Set3D, p: { x: number; z: number }) {
-  const senarai = lapangan();
-  const i = senarai.findIndex((l, n) => !a.padang[n] && Math.hypot(l.x - p.x, l.z - p.z) < SEDIA);
-  if (i < 0) return false;
-  const l = senarai[i];
-  const { mesh } = meshBangunan(binaLapangan(l, i * 71 + 9), a.bahan, 1);
-  mesh.name = "lapangan";
-  mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationY(l.putar ? Math.PI / 2 : 0).setPosition(l.x, 0, l.z));
-  a.padang[i] = mesh;
-  a.akar.add(mesh);
-  return true;
+  for (const [i, l] of lapangan().entries()) {
+    const ada = a.padang[i];
+    const jauh = jarakPadang(l, p);
+    if (ada ? ada.dekat || !bertanam(l) || jauh > PADANG_DEKAT + 12 : jauh > SEDIA) continue;
+    const { mesh } = meshBangunan(binaLapangan(l, i * 71 + 9, !!ada), a.bahan, 1);
+    mesh.name = "lapangan";
+    mesh.setMatrixAt(0, new THREE.Matrix4().makeRotationY(l.putar ? Math.PI / 2 : 0).setPosition(l.x, 0, l.z));
+    if (ada) ada.dekat = mesh;
+    else a.padang[i] = { jauh: mesh };
+    a.akar.add(mesh);
+    return true;
+  }
+  return false;
 }
 
 const mata = { x: 0, y: 0, z: 0 };
@@ -251,8 +265,11 @@ export default function BangunanBaharu() {
       const p = playerState.getPosition();
       if (!sediaDekat(a, p, SEDIA)) sediaPadang(a, p);
       a.padang.forEach((m, i) => {
-        const l = lapangan()[i];
-        if (m) m.visible = Math.hypot(l.x - camera.position.x, l.z - camera.position.z) < SEDIA + 20;
+        if (!m) return;
+        const jauh = jarakPadang(lapangan()[i], camera.position);
+        const rapat = !!m.dekat && jauh < PADANG_DEKAT;
+        if (m.dekat) m.dekat.visible = rapat;
+        m.jauh.visible = !rapat && jauh < SEDIA + 20;
       });
     }
     camera.updateMatrixWorld();

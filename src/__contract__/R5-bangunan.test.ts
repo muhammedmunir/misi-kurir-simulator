@@ -132,8 +132,13 @@ describe("lapangan di tanah kosong", () => {
   });
 
   it("setiap lapangan ringan", () => {
+    // Daun penuh hanya dilukis dalam 24 m (13 m di telefon), jadi paling banyak satu dua petak serentak.
     for (const [i, l] of lapangan().entries())
-      expect((binaLapangan(l, i * 71 + 9).index?.count ?? Number.NaN) / 3, l.jenis).toBeLessThan(5000);
+      for (const [dekat, had] of [
+        [false, 8000],
+        [true, 26000],
+      ] as const)
+        expect((binaLapangan(l, i * 71 + 9, dekat).index?.count ?? Number.NaN) / 3, l.jenis).toBeLessThan(had);
   });
 });
 

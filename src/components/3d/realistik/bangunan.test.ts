@@ -24,6 +24,7 @@ describe("geometri kit bangunan", () => {
 
   it.each(["badminton", "bola", "kebun", "taman"] as const)("lapangan %s tiada bucu rosak", (jenis) => {
     for (const benih of [1, 7, 23])
-      expect(rosak(binaLapangan({ jenis, x: 0, z: 0, w: 12, d: 8, putar: false }, benih))).toEqual([]);
+      for (const dekat of [false, true])
+        expect(rosak(binaLapangan({ jenis, x: 0, z: 0, w: 12, d: 8, putar: false }, benih, dekat))).toEqual([]);
   });
 });
