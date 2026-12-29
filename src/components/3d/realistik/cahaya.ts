@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { TELEFON } from "../rupa";
 import { muatTekstur, seragam } from "./bahan";
 import { lampuDepan } from "./lampu-depan";
 import type { Aras } from "./mutu";
@@ -34,6 +35,23 @@ export function pasangShader() {
     #endif
     gl_FragColor.rgb = mix(gl_FragColor.rgb, warnaKabus, kabus);
   #endif`;
+
+  if (TELEFON) {
+    // 17 sampel setiap piksel ialah kos terbesar pada GPU telefon; empat sampel yang diinterpolasi memberi tepi yang licin.
+    const tapis =
+      /shadow = \(\s+texture2DCompare\( shadowMap, shadowCoord\.xy \+ vec2\( dx0, dy0 \)[\s\S]*?\* \( 1\.0 \/ 17\.0 \);/;
+    if (!tapis.test(C.shadowmap_pars_fragment)) throw new Error("Penapis bayang Three.js tidak ditemui");
+    C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace(
+      tapis,
+      `vec2 titik = shadowCoord.xy * shadowMapSize - 0.5;
+      vec2 pecah = fract( titik );
+      vec2 asas = ( floor( titik ) + 0.5 ) * texelSize;
+      shadow = mix(
+        mix( texture2DCompare( shadowMap, asas, shadowCoord.z ), texture2DCompare( shadowMap, asas + vec2( texelSize.x, 0.0 ), shadowCoord.z ), pecah.x ),
+        mix( texture2DCompare( shadowMap, asas + vec2( 0.0, texelSize.y ), shadowCoord.z ), texture2DCompare( shadowMap, asas + texelSize, shadowCoord.z ), pecah.x ),
+        pecah.y );`,
+    );
+  }
 
   const gelung = /#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_DIR_LIGHTS;[\s\S]*?#pragma unroll_loop_end/;
   if (!gelung.test(C.lights_fragment_begin)) throw new Error("Gelung cahaya berarah Three.js tidak ditemui");

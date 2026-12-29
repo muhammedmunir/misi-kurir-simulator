@@ -115,7 +115,8 @@ export function muatTekstur(url: string) {
 export function tekstur(url: string, warna = false) {
   const t = muatTekstur(url);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = TELEFON ? 4 : 12;
+  // Diukur pada Adreno 810: 4 kepada 2 menjimatkan 3 ms sebingkai.
+  t.anisotropy = TELEFON ? 2 : 12;
   if (warna) t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
