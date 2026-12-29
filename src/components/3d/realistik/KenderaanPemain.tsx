@@ -307,7 +307,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
       k.kod.depan.emissiveIntensity = s.malam.value * 3;
       k.kod.ekor.emissiveIntensity = s.malam.value * 0.7 + s.brek.value * 2.6;
     }
-    lampuDepan.intensity = s.malam.value * (ukur.cabin ? 620 : 380);
+    lampuDepan.intensity = s.malam.value * (ukur.cabin ? 175 : 108);
     // Punca diangkat melebihi kanta: dari aras kanta, cahaya mengiringi jalan dan hampir tidak menerangi aspal.
     if (s.malam.value) {
       const { z } = d.lampu.depan;
