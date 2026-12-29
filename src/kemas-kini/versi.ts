@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.31.0",
+    tarikh: "2026-12-29",
+    isi: [
+      "Permainan realistik memuat turun lebih sedikit data: 19.6 MB, dahulu 27.6 MB.",
+      "Siang lebih cerah, dan jalan serta dinding kelihatan lebih lama digunakan.",
+      "Motosikal penduduk kini diparkir di hadapan kedai dan surau.",
+      "Cat kenderaan berwarna cerah lebih bersih.",
+    ],
+  },
+  {
     versi: "0.30.0",
     tarikh: "2026-12-29",
     isi: [

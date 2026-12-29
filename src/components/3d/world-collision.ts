@@ -9,6 +9,7 @@ import { INDUSTRIAL_AREA, industrialGateWalls } from "@/world/industrial";
 import { cameraObstacles } from "./camera-collision";
 import { type Placement, blockPlacements, placementFootprint, streetProps } from "./city-blocks";
 import { edgePlacements } from "./edge-placements";
+import { motorParkir } from "./motor-parkir";
 import { lotObstacles } from "./neighbourhood";
 import { ROAD_WIDTH, WORLD_RING } from "./road-tiles";
 import { worldLamps } from "./world-lamps";
@@ -82,6 +83,7 @@ function furniture(blocks: Placement[]): Rect[] {
     rect(x + 8.4, z - 8.9, 1, 0.9),
     rect(x + 8.4, z - 11.4, 4.8, 2.3), // peti dan van halaman
   ];
+  out.push(...motorParkir().map(placementFootprint));
   for (const lamp of worldLamps()) out.push(rect(lamp.x, lamp.z, 0.46, 0.46));
   for (const p of [...blocks, ...streetProps(), ...edgePlacements()]) {
     if (p.solid || p.z < -WORLD_EDGE) continue;

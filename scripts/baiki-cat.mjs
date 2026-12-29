@@ -11,10 +11,10 @@ const KERETA = new Set(["hatchback", "sedan", "teksi", "suv", "van-kecil", "van"
 /** Serpihan lebih besar daripada ini (m²) ialah bahagian sebenar. */
 const LUAS_SERPIHAN = 0.006;
 const MUTU = [
-  { quality: 78, effort: 6 },
+  { quality: 74, effort: 6 },
+  { quality: 66, effort: 6 },
   { quality: 72, effort: 6 },
-  { quality: 76, effort: 6 },
-  { quality: 78, alphaQuality: 80, effort: 6 },
+  { quality: 72, alphaQuality: 65, effort: 6 },
 ];
 const JENIS = {
   5120: Int8Array,

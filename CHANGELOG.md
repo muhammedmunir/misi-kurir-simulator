@@ -2,6 +2,22 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.31.0] — 2026-12-29
+
+### Ditambah
+
+- Deretan motosikal penduduk di hadapan kedai dan surau, dalam kedua-dua rupa, dengan pelanggaran. Tempat berinteraksi, parkir dan laluan ke pintu kekal lapang.
+
+### Diubah
+
+- Muat turun rupa realistik sebelum menu berkurang daripada 27.6 MB kepada 19.6 MB. Kunci gerakan berlebihan dibuang, dan tekstur disimpan pada saiz yang benar-benar dipakai.
+- Rupa realistik: siang lebih cerah dan kontras, dinding mempunyai kesan hujan dan kotoran di kaki, dan jalan mempunyai kesan tayar dengan retak yang lebih jarang.
+- Enjin fizik Rapier dibuang kerana tidak pernah digunakan. Perlanggaran ialah kod permainan sendiri.
+
+### Dibaiki
+
+- Kenderaan berwarna cerah tidak lagi kelihatan bercalar hitam.
+
 ## [0.30.0] — 2026-12-29
 
 ### Ditambah
