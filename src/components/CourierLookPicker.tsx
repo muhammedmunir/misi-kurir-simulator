@@ -16,7 +16,7 @@ import {
   ubahModel,
   warnaUntuk,
 } from "@/data/courier-look";
-import { assetUrl } from "@/lib/asset-url";
+import { alamatGambar } from "@/lib/gambar-sedia";
 import { pusingan } from "@/store/pentas";
 import { type CSSProperties, type KeyboardEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { RUPA_BAHARU } from "./3d/rupa";
@@ -120,7 +120,7 @@ export function Ikon({ lajur, baris }: { lajur: number; baris: number }) {
       aria-hidden="true"
       className="look-ikon"
       style={{
-        backgroundImage: `url("${assetUrl(`/aset/kepala/ikon-${RUPA_BAHARU ? "baharu" : "asas"}.webp`)}")`,
+        backgroundImage: `url("${alamatGambar(`/aset/kepala/ikon-${RUPA_BAHARU ? "baharu" : "asas"}.webp`)}")`,
         backgroundPosition: `${lajur * 20}% ${(baris * 100) / 6}%`,
       }}
     />

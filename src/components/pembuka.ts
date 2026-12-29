@@ -1,5 +1,5 @@
 /** Skrin pembuka dalam index.html: kekal sehingga seluruh bandar siap, jadi tiada lagi muat turun selepas menu dibuka. */
-import { assetUrl } from "@/lib/asset-url";
+import { sediaGambar } from "@/lib/gambar-sedia";
 import { LANGKAH_CAHAYA, useMuat } from "@/store/muat";
 import { VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { RUPA_BAHARU, pilihRingan } from "./3d/rupa";
@@ -56,17 +56,6 @@ function paparKemajuan(): Promise<void> {
     };
     henti = useMuat.subscribe(kemas);
     kemas(useMuat.getState());
-  });
-}
-
-/** Dipegang supaya pelayar tidak membuang gambar yang sudah dimuat sebelum ia dilukis. */
-const gambarSedia: HTMLImageElement[] = [];
-function sediaGambar(laluan: string): Promise<void> {
-  const gambar = new Image();
-  gambarSedia.push(gambar);
-  return new Promise((siap) => {
-    gambar.onload = gambar.onerror = () => siap();
-    gambar.src = assetUrl(laluan);
   });
 }
 

@@ -13,7 +13,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Dibaiki
 
-- Gambar pemilih watak dan kad kenderaan dipegang selepas skrin pembuka supaya pelayar tidak menyemaknya semula.
+- Gambar pemilih watak dan kad kenderaan disimpan dalam memori semasa skrin pembuka, jadi pelayar tidak memintanya semula selepas menu dibuka.
 
 ## [0.29.0] — 2026-12-29
 

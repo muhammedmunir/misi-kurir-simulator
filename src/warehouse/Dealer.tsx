@@ -1,6 +1,6 @@
 import { modelBermuatan } from "@/bengkel/naik-taraf";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
-import { assetUrl } from "@/lib/asset-url";
+import { alamatGambar } from "@/lib/gambar-sedia";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
 import type { VehicleModel } from "@/vehicles/catalog";
@@ -76,7 +76,7 @@ export function Dealer({ dahulu }: { dahulu?: string }) {
                   <li className="wh-row" key={m.id} data-aktif={active === m.id || undefined}>
                     {RUPA_BAHARU && (
                       <img
-                        src={assetUrl(`aset/kenderaan/kad/${m.id}.webp`)}
+                        src={alamatGambar(`aset/kenderaan/kad/${m.id}.webp`)}
                         width={320}
                         height={200}
                         loading="lazy"
