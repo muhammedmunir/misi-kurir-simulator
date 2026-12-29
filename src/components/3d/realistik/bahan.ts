@@ -24,27 +24,42 @@ function teksturBunyi() {
   const N = 1024;
   const r = rawak(2025);
   const kisi = Float32Array.from({ length: SEL * 16 * SEL * 16 }, () => r());
-  const nilai = (x: number, y: number, sel: number) => {
-    const [i, j] = [Math.floor(x), Math.floor(y)];
-    let [u, v] = [x - i, y - j];
-    u = u * u * (3 - 2 * u);
-    v = v * v * (3 - 2 * v);
-    const k = (a: number, b: number) => kisi[((b + sel) % sel) * SEL * 16 + ((a + sel) % sel)];
-    return (k(i, j) * (1 - u) + k(i + 1, j) * u) * (1 - v) + (k(i, j + 1) * (1 - u) + k(i + 1, j + 1) * u) * v;
-  };
-  const d = new Uint8Array(N * N * 4);
-  for (let y = 0; y < N; y++)
+  const LEBAR = SEL * 16;
+  const jumlah = new Float64Array(N * N);
+  const asas = new Float64Array(N * N);
+  const kiri = new Int32Array(N);
+  const kanan = new Int32Array(N);
+  const pecahan = new Float64Array(N);
+  for (let o = 0; o < 5; o++) {
+    const sel = SEL << o;
+    const kuat = 0.5 ** (o + 1);
     for (let x = 0; x < N; x++) {
-      let jumlah = 0;
-      let asas = 0;
-      for (let o = 0; o < 5; o++) {
-        const sel = SEL << o;
-        const n = nilai((x / N) * sel, (y / N) * sel, sel);
-        if (o === 0) asas = n;
-        jumlah += n * 0.5 ** (o + 1);
-      }
-      d.set([jumlah * 255, asas * 255, 0, 255], (y * N + x) * 4);
+      const v = (x / N) * sel;
+      const i = Math.floor(v);
+      const u = v - i;
+      kiri[x] = i % sel;
+      kanan[x] = (i + 1) % sel;
+      pecahan[x] = u * u * (3 - 2 * u);
     }
+    // Paksi x dan y memakai jadual yang sama.
+    for (let y = 0; y < N; y++) {
+      const [atas, bawah, v] = [kiri[y] * LEBAR, kanan[y] * LEBAR, pecahan[y]];
+      for (let x = 0; x < N; x++) {
+        const [a, b, u] = [kiri[x], kanan[x], pecahan[x]];
+        const n =
+          (kisi[atas + a] * (1 - u) + kisi[atas + b] * u) * (1 - v) +
+          (kisi[bawah + a] * (1 - u) + kisi[bawah + b] * u) * v;
+        if (o === 0) asas[y * N + x] = n;
+        jumlah[y * N + x] += n * kuat;
+      }
+    }
+  }
+  const d = new Uint8Array(N * N * 4);
+  for (let k = 0; k < N * N; k++) {
+    d[k * 4] = jumlah[k] * 255;
+    d[k * 4 + 1] = asas[k] * 255;
+    d[k * 4 + 3] = 255;
+  }
   const t = new THREE.DataTexture(d, N, N);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;

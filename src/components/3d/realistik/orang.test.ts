@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import type * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { VARIAN_RUPA, VARIAN_WATAK, contohWatak } from "./orang";
+import { VARIAN_RUPA, VARIAN_WATAK, bilanganMimik, contohWatak } from "./orang";
 
 const FOLDER = [
   ["public/aset/orang/", VARIAN_WATAK],
@@ -18,7 +18,7 @@ describe("contoh shader watak", () => {
           for (const p of m.primitives) {
             const jenis: string = g.materials[p.material].name;
             expect((varian as Record<string, readonly number[]>)[jenis], `${fail} ${jenis}`).toContain(
-              p.targets?.length ?? 0,
+              bilanganMimik(jenis, p.targets?.length ?? 0),
             );
           }
       }

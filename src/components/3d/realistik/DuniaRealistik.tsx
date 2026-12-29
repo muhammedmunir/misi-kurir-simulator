@@ -205,7 +205,9 @@ export function DuniaRealistik() {
       d.pasca.panaskan();
       const sasaran = d.pasca.komposer.renderTarget1;
       susunShader(gl, contohWatak(), camera, scene, sasaran);
-      if (!ARAS[d.mutu.aras].ao) susunShader(gl, d.pasca.meshAo(), new THREE.Camera(), new THREE.Scene(), sasaran);
+      // Tiada aras telefon yang memakai AO, jadi shadernya tidak pernah diperlukan di situ.
+      if (!ARAS[d.mutu.aras].ao && ARAS.some((a) => a.ao))
+        susunShader(gl, d.pasca.meshAo(), new THREE.Camera(), new THREE.Scene(), sasaran);
       return susun();
     });
     // Model GLB dan tekstur orang tidak dijejak oleh `pengurus`: tunggu semuanya, supaya tiada muat turun selepas menu dibuka.

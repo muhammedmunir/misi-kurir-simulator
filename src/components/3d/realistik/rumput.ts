@@ -95,7 +95,7 @@ export function petakBerumput(peta: Uint8Array, px: number, pz: number): boolean
   return false;
 }
 
-const BUCU_ATAS = `uniform sampler2D petaRumpun, petaPetak; uniform vec2 susun; varying float vRumpun; varying float vTumbuh; ${PETA_GLSL} ${BENTUK_GLSL}`;
+const BUCU_ATAS = `uniform sampler2D petaRumpun, petaPetak; uniform vec2 susun, tinggiRumpun; uniform vec4 jalurJarak; varying float vRumpun; varying float vTumbuh; ${PETA_GLSL} ${BENTUK_GLSL}`;
 
 /** Rumpun ke berapa dan petak ke berapa bagi salinan ini; petak diputar suku pusingan supaya coraknya tidak berulang. */
 const LETAK = `
@@ -105,17 +105,17 @@ const LETAK = `
   letak.xy = vec2(letak.x * petak.w + letak.y * petak.z, letak.y * petak.w - letak.x * petak.z) + petak.xy;`;
 
 /** Letak rumpun di dunia, baca peta tanah, dan mengecil di luar jalur jarak lapisannya. */
-const bucuRumpun = (dari: number, hingga: number, skala: string) => `{
+const BUCU_RUMPUN = `{
   ${LETAK}
   vec2 asal = letak.xy;
   vec4 tn = bacaTanah(asal + vec2(fbm(asal * 1.1) - 0.5, fbm(asal.yx * 1.1 + 31.0) - 0.5) * 0.6);
   float jr = distance(asal, cameraPosition.xz);
   float ada = step(max(tn.r, tn.a), 0.4) * step(0.12, tn.b) * (1.0 - smoothstep(0.35, 0.75, tn.g));
-  ada *= smoothstep(${dari.toFixed(1)}, ${(dari + 5).toFixed(1)}, jr + letak.w * 3.0) * (1.0 - smoothstep(${(hingga - 6).toFixed(1)}, ${hingga.toFixed(1)}, jr + letak.w * 3.0));
+  ada *= smoothstep(jalurJarak.x, jalurJarak.y, jr + letak.w * 3.0) * (1.0 - smoothstep(jalurJarak.z, jalurJarak.w, jr + letak.w * 3.0));
   float lebat = fbm(asal * 0.42 + 17.0);
   float tb = tn.b * (0.55 + letak.w * 0.75) * mix(1.15, 0.5, smoothstep(0.56, 0.72, lebat));
   vTumbuh = tn.b; vRumpun = letak.w;
-  float sk = ada * ${skala};
+  float sk = ada * (tinggiRumpun.x + tb * tinggiRumpun.y);
   float lb = ada * (0.3 + tb * 0.25);
   float cc = cos(letak.z), ss = sin(letak.z);
   transformed = vec3(transformed.x * cc - transformed.z * ss, transformed.y, transformed.x * ss + transformed.z * cc) * vec3(lb, sk, lb);
@@ -158,11 +158,12 @@ export class Rumput {
 
   constructor(private readonly peta: Uint8Array) {
     this.kumpulan.name = "rumput-realistik";
-    const bahan = (dari: number, hingga: number, skala: string, seragam: Seragam) =>
+    // Jarak dan tinggi dihantar sebagai nilai, bukan nombor dalam kod: ketiga-tiga lapisan berkongsi satu shader.
+    const bahan = (seragam: Seragam) =>
       suntik(new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide, defines: { USE_UV: "" } }), {
         seragam,
         bucuAtas: BUCU_ATAS,
-        bucu: bucuRumpun(dari, hingga, skala),
+        bucu: BUCU_RUMPUN,
         atas: `varying float vRumpun; varying float vTumbuh; ${JALUR_GLSL}`,
         warna: `
           float r1 = fbm(vW.xz * 0.14), lebat = fbm(vW.xz * 0.55), r3 = fbm(vW.xz * 0.035 + 4.0);
@@ -182,17 +183,24 @@ export class Rumput {
       g: THREE.InstancedBufferGeometry,
       bilangan: number,
       benih: number,
-      skala: string,
-    ) => this.tambahLapis(dari, hingga, g, bilangan, benih, (s) => bahan(dari, hingga, skala, s));
+      tinggi: [asas: number, tumbuh: number],
+    ) =>
+      this.tambahLapis(dari, hingga, g, bilangan, benih, (s) =>
+        bahan({
+          ...s,
+          jalurJarak: { value: new THREE.Vector4(dari, dari + 5, hingga - 6, hingga) },
+          tinggiRumpun: { value: new THREE.Vector2(...tinggi) },
+        }),
+      );
     if (TELEFON) {
       // Helai lebih lebar dan kurang ruas: skrin telefon tidak menunjukkan bezanya, tetapi segi tiganya seperlima.
-      tambah(-9, 17, geometriRumpun(6, 2, 0.017, 0.85, 19), 2100, 7, "(0.05 + tb * 0.56)");
-      tambah(11, 40, geometriRumpun(5, 1, 0.045, 1.4, 23), 760, 11, "(0.06 + tb * 0.62)");
-      tambah(34, 74, geometriRumpun(3, 1, 0.12, 1.9, 29), 190, 13, "(0.1 + tb * 0.72)");
+      tambah(-9, 17, geometriRumpun(6, 2, 0.017, 0.85, 19), 2100, 7, [0.05, 0.56]);
+      tambah(11, 40, geometriRumpun(5, 1, 0.045, 1.4, 23), 760, 11, [0.06, 0.62]);
+      tambah(34, 74, geometriRumpun(3, 1, 0.12, 1.9, 29), 190, 13, [0.1, 0.72]);
     } else {
-      tambah(-9, 21, geometriRumpun(9, 3, 0.011, 0.75, 19), 2100, 7, "(0.05 + tb * 0.56)");
-      tambah(15, 48, geometriRumpun(6, 2, 0.026, 1.2, 23), 760, 11, "(0.06 + tb * 0.62)");
-      tambah(42, 108, geometriRumpun(5, 1, 0.07, 1.9, 29), 190, 13, "(0.1 + tb * 0.72)");
+      tambah(-9, 21, geometriRumpun(9, 3, 0.011, 0.75, 19), 2100, 7, [0.05, 0.56]);
+      tambah(15, 48, geometriRumpun(6, 2, 0.026, 1.2, 23), 760, 11, [0.06, 0.62]);
+      tambah(42, 108, geometriRumpun(5, 1, 0.07, 1.9, 29), 190, 13, [0.1, 0.72]);
     }
     this.tambahBunga();
   }

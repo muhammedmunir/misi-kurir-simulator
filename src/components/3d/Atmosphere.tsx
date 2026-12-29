@@ -74,12 +74,25 @@ function tintSky(geometry: THREE.BufferGeometry, horizon: THREE.Color, zenith: T
 // Modul rupa baharu dan asetnya hanya dimuat apabila dipilih.
 const DuniaRealistik = lazy(() => import("./realistik/DuniaRealistik").then((m) => m.muatDunia()));
 
+/**
+ * Tanpa ini R3F melukis bandar sebelum cahaya realistik tiba, dan setiap bahan menyusun shader yang terus terbuang.
+ * Keutamaan 1 mengambil alih lukisan; `DuniaRealistik` melukis selepas ia siap.
+ */
+function TahanLukisan() {
+  useFrame(() => {}, 1);
+  return null;
+}
+
 export function Atmosphere() {
   if (!RUPA_BAHARU) return <AtmosphereAsas />;
+  // Di luar `Segera`: sempadan yang masih menunggu modul tidak menjalankan kesan anak-anaknya.
   return (
-    <Segera>
-      <DuniaRealistik />
-    </Segera>
+    <>
+      <TahanLukisan />
+      <Segera>
+        <DuniaRealistik />
+      </Segera>
+    </>
   );
 }
 

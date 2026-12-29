@@ -4,6 +4,7 @@ import { JARAK_TIANG, KAKI_PAPAN, LEBAR_PAPAN, PAPAN_IKLAN, TINGGI_PAPAN } from 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { pasangHuruf } from "./huruf-muat";
 
 const [W, H] = [1024, 512];
 /** Jalur di bawah kanvas untuk tiang dan bingkai. */
@@ -26,9 +27,7 @@ function lukis(peta: THREE.CanvasTexture) {
     c.fillStyle = tinta;
     c.fillRect(0, y + H - 122, W, 122);
     const tulis = (teks: string, ty: number, besar: number, tebal: number) => {
-      let s = besar;
-      do c.font = `${tebal} ${s--}px ${HURUF}`;
-      while (c.measureText(teks).width > W - 90);
+      pasangHuruf(c, teks, besar, W - 90, (s) => `${tebal} ${s}px ${HURUF}`);
       c.fillText(teks, W / 2, ty);
     };
     tulis(tajuk, y + (H - 122) / 2 + 8, 210, 800);

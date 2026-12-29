@@ -28,7 +28,7 @@ import { ChargePanel } from "@/vehicles/ChargePanel";
 import { FuelPanel } from "@/vehicles/FuelPanel";
 import { WarehouseBuilding } from "@/warehouse/WarehouseBuilding";
 import { WarehousePanel } from "@/warehouse/WarehousePanel";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Atmosphere } from "./3d/Atmosphere";
 import { BayangSentuh } from "./3d/BayangSentuh";
@@ -69,6 +69,20 @@ const Pelanggan = lazy(() => import("./3d/realistik/Pelanggan"));
 const Penerima = lazy(() => import("./3d/realistik/Penerima"));
 
 const remoteLabelSlots = Array.from({ length: MAX_LABELS }, (_, slot) => slot);
+
+/**
+ * Di belakang skrin pembuka tiada siapa melihat orang berjalan. Pada telefon, 60 bingkai sesaat di situ mengambil masa
+ * CPU daripada kerja yang menyiapkan bandar.
+ */
+const SELA_MUAT_MS = 120;
+function IramaMuat() {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const id = window.setInterval(() => invalidate(), SELA_MUAT_MS);
+    return () => window.clearInterval(id);
+  }, [invalidate]);
+  return null;
+}
 
 function SoloAutosave() {
   useEffect(() => startAutosave(saveBackends.current), []);
@@ -184,7 +198,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
     <div style={{ height: "100%", width: "100%", position: "relative", visibility: nampak }}>
       <Canvas
         shadows={false}
-        frameloop={bermain || RUPA_BAHARU || !siap ? "always" : "never"}
+        frameloop={RUPA_BAHARU && !siap ? "demand" : bermain || RUPA_BAHARU || !siap ? "always" : "never"}
         dpr={[1, resolusi]}
         camera={{ position: [0, 5, 10], fov: 60, far: 900 }}
         style={{ background: "#cfe0ee" }}
@@ -194,6 +208,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             Atmosphere menghidupkan shadowMap terus pada renderer ikut tetapan grafik. */}
         {bermain && !RUPA_BAHARU && <ResolusiSuai onTurun={setResolusi} />}
         <Atmosphere />
+        {RUPA_BAHARU && !siap && <IramaMuat />}
         <Rain />
 
         {/* Kanvas kekal kelihatan semasa bahagian dunia masih dimuat. */}

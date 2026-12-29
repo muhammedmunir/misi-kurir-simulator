@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { pasangHuruf } from "../../huruf-muat";
 import { rawak, seragam } from "../bahan";
 import type { Papan } from "./jenis";
 import type { Bangunan } from "./susun-bangunan";
@@ -44,9 +45,8 @@ export function buatPapanNama(senarai: readonly { bangunan: Bangunan; papan: rea
       c.fillStyle = tinta;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      let s = 54;
-      do c.font = `700 ${s--}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-      while (c.measureText(t).width * mampat[n] > LEBAR - 50);
+      const muat = (LEBAR - 50) / mampat[n];
+      pasangHuruf(c, t, 54, muat, (s) => `700 ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`);
       c.save();
       c.translate(LEBAR / 2, TINGGI / 2 + 3);
       c.scale(mampat[n], 1);

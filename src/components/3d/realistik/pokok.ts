@@ -88,8 +88,74 @@ interface Bahagian {
   pra?: THREE.Material;
 }
 
+/**
+ * Bahan rakaman dikongsi dan hanya dibuang selepas pokok terakhir. Bahan baharu bagi setiap pokok menyusun shader yang
+ * sama 12 kali, dan setiap satu ditunggu oleh CPU sebelum menu dibuka.
+ */
+class BahanRakam {
+  readonly saiz = { value: new THREE.Vector2(1, 1) };
+  private readonly semua = new Map<string, THREE.Material>();
+
+  private kongsi<T extends THREE.Material>(kunci: string, buat: () => T): T {
+    const sudah = this.semua.get(kunci) as T | undefined;
+    const b = sudah ?? buat();
+    this.semua.set(kunci, b);
+    return b;
+  }
+
+  warna(b: Bahagian, map: THREE.Texture | null): THREE.MeshBasicMaterial {
+    const berwarna = b.geometri.hasAttribute("color");
+    return this.kongsi(["warna", b.daun, berwarna, !!map].join(), () => {
+      const m = new THREE.MeshBasicMaterial({
+        map,
+        alphaTest: b.daun ? 0.35 : 0,
+        side: THREE.DoubleSide,
+        vertexColors: berwarna,
+      });
+      // Kedalaman tajuk: bahagian dalam dan bawah lebih gelap supaya gambar tidak rata.
+      m.onBeforeCompile = (p) => {
+        p.uniforms.saizPokok = this.saiz;
+        p.vertexShader = `varying vec3 vP;\n${p.vertexShader}`.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvP = position;",
+        );
+        p.fragmentShader = `uniform vec2 saizPokok; varying vec3 vP;\n${p.fragmentShader}`.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+        diffuseColor.rgb *= mix(0.42, 1.12, smoothstep(-0.25, 0.42, vP.z / saizPokok.x)) * mix(0.6, 1.1, smoothstep(0.1, 0.9, vP.y / saizPokok.y));`,
+        );
+      };
+      return m;
+    });
+  }
+
+  normal(): THREE.ShaderMaterial {
+    return this.kongsi(
+      "normal",
+      () =>
+        new THREE.ShaderMaterial({
+          side: THREE.DoubleSide,
+          uniforms: { peta: { value: null }, had: { value: 0 }, saizPokok: this.saiz },
+          vertexShader:
+            "varying vec2 vU; varying vec3 vN; varying vec3 vP; void main(){ vU = uv; vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+          fragmentShader: `uniform sampler2D peta; uniform float had; uniform vec2 saizPokok; varying vec2 vU; varying vec3 vN; varying vec3 vP;
+        void main(){ if (texture2D(peta, vU).a < had) discard;
+          // Normal bebola tajuk memberi bentuk; normal daun menambah pecahan.
+          vec3 bulat = normalize(vec3(vP.x, (vP.y - saizPokok.y * 0.55) * 1.2, max(vP.z, 0.0) + saizPokok.x * 0.12));
+          vec3 n = normalize(mix(vN * sign(vN.z + 0.001), bulat, 0.7));
+          gl_FragColor = vec4(n * 0.5 + 0.5, 1.0); }`,
+        }),
+    );
+  }
+
+  buang() {
+    for (const b of this.semua.values()) b.dispose();
+    this.semua.clear();
+  }
+}
+
 /** Gambar warna dan normal pokok sebenar untuk satah jauh. */
-function gambarJauh(gl: THREE.WebGLRenderer, bahagian: Bahagian[], tinta: string) {
+function gambarJauh(gl: THREE.WebGLRenderer, rakam: BahanRakam, bahagian: Bahagian[], tinta: string) {
   const s = new THREE.Scene();
   const kotak = new THREE.Box3();
   for (const b of bahagian) {
@@ -105,7 +171,9 @@ function gambarJauh(gl: THREE.WebGLRenderer, bahagian: Bahagian[], tinta: string
   const warnaLama = gl.getClearColor(new THREE.Color());
   const alfaLama = gl.getClearAlpha();
   gl.toneMapping = THREE.NoToneMapping;
-  const ambil = (kosong: string, bahan: (b: Bahagian) => THREE.Material) => {
+  rakam.saiz.value.set(lebar, tinggi);
+  /** `sedia` mengisi bahan kongsi bagi satu bahagian, tepat sebelum bahagian itu dilukis. */
+  const ambil = (kosong: string, bahan: (b: Bahagian) => { bahan: THREE.Material; sedia: () => void }) => {
     const rt = new THREE.WebGLRenderTarget(SISI_GAMBAR, SISI_GAMBAR, {
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
@@ -113,52 +181,37 @@ function gambarJauh(gl: THREE.WebGLRenderer, bahagian: Bahagian[], tinta: string
       anisotropy: 4,
     });
     s.children.forEach((m, i) => {
-      (m as THREE.Mesh).material = bahan(bahagian[i]);
+      const { bahan: b, sedia } = bahan(bahagian[i]);
+      (m as THREE.Mesh).material = b;
+      m.onBeforeRender = sedia;
     });
     gl.setClearColor(kosong, 0);
     gl.setRenderTarget(rt);
     gl.clear();
     gl.render(s, kam);
-    for (const m of s.children) ((m as THREE.Mesh).material as THREE.Material).dispose();
     return rt;
   };
   const map = (b: Bahagian) => (b.bahan as THREE.MeshStandardMaterial).map;
   const warna = ambil("#1f2a10", (b) => {
-    const m = new THREE.MeshBasicMaterial({
-      map: map(b),
-      alphaTest: b.daun ? 0.35 : 0,
-      side: THREE.DoubleSide,
-      vertexColors: b.geometri.hasAttribute("color"),
-      color: b.daun ? tinta : "#6d6250",
-    });
-    // Kedalaman tajuk: bahagian dalam dan bawah lebih gelap supaya gambar tidak rata.
-    m.onBeforeCompile = (p) => {
-      p.vertexShader = `varying vec3 vP;\n${p.vertexShader}`.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\nvP = position;",
-      );
-      p.fragmentShader = `varying vec3 vP;\n${p.fragmentShader}`.replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-        diffuseColor.rgb *= mix(0.42, 1.12, smoothstep(-0.25, 0.42, vP.z / ${lebar.toFixed(3)})) * mix(0.6, 1.1, smoothstep(0.1, 0.9, vP.y / ${tinggi.toFixed(3)}));`,
-      );
+    const bahan = rakam.warna(b, map(b));
+    return {
+      bahan,
+      sedia: () => {
+        bahan.map = map(b);
+        bahan.color.set(b.daun ? tinta : "#6d6250");
+      },
     };
-    return m;
   });
   const normal = ambil("#8080ff", (b) => {
-    const m = new THREE.ShaderMaterial({
-      side: THREE.DoubleSide,
-      uniforms: { peta: { value: map(b) } },
-      vertexShader:
-        "varying vec2 vU; varying vec3 vN; varying vec3 vP; void main(){ vU = uv; vP = position; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-      fragmentShader: `uniform sampler2D peta; varying vec2 vU; varying vec3 vN; varying vec3 vP;
-        void main(){ ${b.daun && map(b) ? "if (texture2D(peta, vU).a < 0.35) discard;" : ""}
-          // Normal bebola tajuk memberi bentuk; normal daun menambah pecahan.
-          vec3 bulat = normalize(vec3(vP.x, (vP.y - ${(tinggi * 0.55).toFixed(3)}) * 1.2, max(vP.z, 0.0) + ${(lebar * 0.12).toFixed(3)}));
-          vec3 n = normalize(mix(vN * sign(vN.z + 0.001), bulat, 0.7));
-          gl_FragColor = vec4(n * 0.5 + 0.5, 1.0); }`,
-    });
-    return m;
+    const bahan = rakam.normal();
+    return {
+      bahan,
+      sedia: () => {
+        bahan.uniforms.peta.value = map(b);
+        bahan.uniforms.had.value = b.daun && map(b) ? 0.35 : 0;
+        bahan.uniformsNeedUpdate = true;
+      },
+    };
   });
   gl.setRenderTarget(ruang);
   gl.setClearColor(warnaLama, alfaLama);
@@ -186,12 +239,13 @@ export class Jenis {
 
   constructor(
     gl: THREE.WebGLRenderer,
+    rakam: BahanRakam,
     private readonly bahagian: Bahagian[],
     tintaJauh: string,
     private readonly jarak: number,
     private readonly had = 90,
   ) {
-    this.gambar = gambarJauh(gl, bahagian, tintaJauh);
+    this.gambar = gambarJauh(gl, rakam, bahagian, tintaJauh);
     this.tinggi = this.gambar.tinggi / 1.02;
     const buat = (b: Bahagian, bahan: THREE.Material) => {
       const m = new THREE.InstancedMesh(b.geometri, bahan, had);
@@ -480,9 +534,11 @@ const tropika = (o: TreeOptions, saiz: number, bil: number) => {
 
 /** Daun majmuk "ash" paling hampir dengan pokok hujan dan angsana. */
 export function semaiJenis(gl: THREE.WebGLRenderer) {
-  return {
+  const rakam = new BahanRakam();
+  const jenis = {
     hujan: new Jenis(
       gl,
+      rakam,
       pokokEz("Oak Large", 4127, "#c3cf86", 72, (o) => {
         Object.assign(o.branch.length, { 0: 36, 1: 40, 2: 22, 3: 9 });
         Object.assign(o.branch.children, { 0: 10, 1: 6, 2: 4 });
@@ -496,6 +552,7 @@ export function semaiJenis(gl: THREE.WebGLRenderer) {
     ),
     angsana: new Jenis(
       gl,
+      rakam,
       pokokEz("Ash Medium", 911, "#c9d28c", 62, (o) => tropika(o, 4.6, 16)),
       "#bfca8a",
       62,
@@ -503,6 +560,7 @@ export function semaiJenis(gl: THREE.WebGLRenderer) {
     ),
     rimba: new Jenis(
       gl,
+      rakam,
       pokokEz("Oak Medium", 77, "#a9b974", 48, (o) => tropika(o, 6.4, 9)),
       "#a4b374",
       48,
@@ -510,6 +568,7 @@ export function semaiJenis(gl: THREE.WebGLRenderer) {
     ),
     kelapa: new Jenis(
       gl,
+      rakam,
       palma({ batang: 7.4, jejari: 0.17, pelepah: 24, panjang: 3.7, lengkung: 1.15, benih: 5 }, 70),
       "#ffffff",
       70,
@@ -517,6 +576,7 @@ export function semaiJenis(gl: THREE.WebGLRenderer) {
     ),
     sawit: new Jenis(
       gl,
+      rakam,
       palma({ batang: 3.1, jejari: 0.34, pelepah: 34, panjang: 4.4, lengkung: 0.1, benih: 12 }, 58),
       "#d9dfc0",
       58,
@@ -524,6 +584,7 @@ export function semaiJenis(gl: THREE.WebGLRenderer) {
     ),
     semak: new Jenis(
       gl,
+      rakam,
       pokokEz("Bush 1", 31, "#b9c886", 34, (o) => {
         for (const k of [0, 1, 2] as const) {
           o.branch.sections[k] = Math.max(2, Math.round(o.branch.sections[k] * 0.4));
@@ -536,5 +597,7 @@ export function semaiJenis(gl: THREE.WebGLRenderer) {
       90,
     ),
   };
+  rakam.buang();
+  return jenis;
 }
 export type SemuaJenis = ReturnType<typeof semaiJenis>;
