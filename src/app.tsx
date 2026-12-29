@@ -35,8 +35,8 @@ import "./components/menu.css";
 import { FeedbackForm } from "./feedback/FeedbackForm";
 import { KemasKini } from "./kemas-kini/KemasKini";
 
-// Pelan 046 langkah 5: chunk rapier/three hanya dimuat apabila Scene.GAME —
-// menu utama tidak perlu memuat kod fizik. Rupa baharu memuatkannya di belakang menu (Pakej UI).
+// Pelan 046 langkah 5: chunk three hanya dimuat apabila Scene.GAME —
+// menu utama tidak menunggunya. Rupa baharu memuatkannya di belakang menu (Pakej UI).
 const muatAdegan = () => import("./components/GameScene3D");
 const GameScene3D = lazy(() => muatAdegan().then((m) => ({ default: m.GameScene3D })));
 

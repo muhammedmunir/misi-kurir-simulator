@@ -6,6 +6,7 @@ import { muatGambar, suntik } from "../bahan";
 import { WAKTU_KEDAI } from "../tempat-orang";
 import { BIDAI_PENUH, BIT_BIDAI } from "./pembina";
 
+/** Fail FOTO disimpan pada 512 juga; yang lebih besar hanya melambatkan muat turun. */
 const SISI = TELEFON_JIMAT ? 256 : 512;
 /** Turutan mengikut LAPIS 0 hingga 4; lapisan lain dilukis oleh shader. */
 const FOTO = ["painted_plaster_wall", "white_plaster_02", "clay_roof_tiles_02", "corrugated_iron", "concrete_pavement"];
@@ -138,8 +139,11 @@ const WARNA = `
       diffuseColor.rgb = asas * (lapis == 4 ? 0.35 + terang * 1.25 : 0.72 + terang * 0.42) * mix(0.84, 1.1, besar);
       float alir = rata ? 0.0 : hingar(vec2(geser.x * 5.5, geser.y * 0.4), 2.4);
       float bawah = rata ? 0.0 : smoothstep(1.1, 0.0, tinggi + (halusB - 0.5) * 1.1);
-      float kotor = bawah * 0.6 + smoothstep(0.5, 0.78, alir) * mix(0.12, 0.42, usang);
-      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.39, 0.33), clamp(kotor, 0.0, 0.8));
+      // Air hujan menarik habuk ke bawah; jalurnya pudar dari cucur dan pekat semula di pangkal.
+      float jalur = rata ? 0.0 : smoothstep(0.48, 0.74, hingar(vec2(geser.x * 1.7, geser.y * 0.11), 0.9));
+      float sentuh = rata ? 0.0 : smoothstep(0.38, 0.0, tinggi);
+      float kotor = bawah * 0.6 + sentuh * 0.35 + smoothstep(0.5, 0.78, alir) * mix(0.16, 0.46, usang) + jalur * mix(0.1, 0.34, usang);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.42, 0.39, 0.33), clamp(kotor, 0.0, 0.88));
       if (lapis == 0) {
         float retak = hingar(geser * 0.9 + 21.0, -0.1) * 0.62 + hingar(geser * 6.5 + 3.0, 2.7) * 0.38 + bawah * 0.09;
         float had = mix(0.79, 0.665, usang);

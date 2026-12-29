@@ -235,6 +235,16 @@ export function streetscape(kind: string, distantPalm = false): MergedModel {
       paint(g, ["#4c6b2c", "#5f7a35", "#7d8440"][((i * 7) % 5) % 3], 0.21);
       for (const bawah of [0, 1]) g.attributes.uv.setX(bawah, 0);
     }
+  } else if (kind === "delivery-scooter") {
+    // Motosikal penduduk yang diparkir: satu geometri ringkas, condong pada tongkatnya.
+    for (const z of [0.62, -0.6])
+      paint(new CylinderGeometry(0.27, 0.27, 0.09, 12).rotateZ(Math.PI / 2).translate(0, 0.27, z), "#22272a");
+    beam([0, 0.3, 0.62], [0, 1, 0.34], 0.04, 0.04, metal);
+    beam([-0.32, 1.02, 0.3], [0.32, 1.02, 0.3], 0.025, 0.025, metal);
+    box([0, 0.62, 0.4], [0.3, 0.55, 0.1], "#8f2a2c", -0.36);
+    box([0, 0.34, 0.12], [0.26, 0.12, 0.5], "#8f2a2c");
+    box([0, 0.55, -0.42], [0.28, 0.3, 0.72], "#8f2a2c");
+    box([0, 0.76, -0.34], [0.27, 0.1, 0.72], "#22272a");
   } else if (kind === "light-square") {
     beam([0, 0, 0], [0, 5.82, 0], 0.109, 0.061, metal, 8);
     beam([0, 0, 0], [0, 0.67, 0], 0.23, 0.164, "#737b7d", 8);

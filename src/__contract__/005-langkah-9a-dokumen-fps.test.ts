@@ -118,19 +118,13 @@ describe("package.json & manifest", () => {
     for (const name of deps) {
       const row = lines.find((l) => l.includes(`\`${name}\``));
       expect(row, `${name} tiada dalam THIRD_PARTY_NOTICES (tulis nama dalam \`backtick\`)`).toBeDefined();
-      if (name === "@react-three/rapier") {
-        // Pakej npm tidak mengisytiharkan lesen; dokumen mesti mengatakannya dengan jujur.
-        expect(row).toMatch(/tidak dinyatakan/i);
-      } else {
-        expect(LICENSES[name], `lesen ${name} belum disemak perancang`).toBeDefined();
-        expect(row).toContain(LICENSES[name]);
-      }
+      expect(LICENSES[name], `lesen ${name} belum disemak perancang`).toBeDefined();
+      expect(row).toContain(LICENSES[name]);
     }
   });
 
   // Pelan 012: aset media pihak ketiga kini digunakan; setiap pek mesti disenaraikan dengan lesennya.
-  it("THIRD_PARTY_NOTICES: enjin fizik transitif, fon Barlow (OFL, dimuat dari Google Fonts), aset media berlesen", () => {
-    expect(notices).toMatch(/`@dimforge\/rapier3d-compat`.*Apache-2\.0/);
+  it("THIRD_PARTY_NOTICES: fon Barlow (OFL, dimuat dari Google Fonts), aset media berlesen", () => {
     expect(notices).toMatch(/Barlow/);
     expect(notices).toMatch(/OFL/);
     expect(notices).toMatch(/fonts\.googleapis\.com/);

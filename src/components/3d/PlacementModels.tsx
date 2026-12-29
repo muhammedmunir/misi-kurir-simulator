@@ -8,6 +8,7 @@ import { trafficModel } from "./car-geometry";
 import type { Placement } from "./city-blocks";
 import { vehicleFinish } from "./finishes";
 import { fitMatrix, useMergedModels, windowMaterial } from "./merged-model";
+import { MODEL_MOTOR } from "./motor-parkir";
 import { RUPA_BAHARU } from "./rupa";
 import { Segera } from "./segera";
 import { useStaticVisibility } from "./static-visibility";
@@ -35,28 +36,38 @@ export function batchPlacements(placements: readonly Placement[], firstObstacle?
 
 type Batches = ReturnType<typeof batchPlacements>;
 const KeretaParkir = lazy(() => import("./realistik/KeretaParkir"));
+const MotorParkir = lazy(() => import("./realistik/MotorParkir"));
 
-/** Rupa baharu melukis kereta parkir dengan armadanya sendiri; pelanggar dan indeks lain tidak berubah. */
+/** Rupa baharu melukis kereta dan motosikal parkir dengan armadanya sendiri; pelanggar dan indeks lain tidak berubah. */
 function withoutCars({ batches, urls, obstacles }: Batches) {
-  const car = batches.map(([model]) => /^car-kit\/(?!box$)/.test(model));
+  const car = batches.map(([model]) => /^(car-kit\/(?!box$)|scooter\/)/.test(model));
   return {
     rest: {
       batches: batches.filter((_, i) => !car[i]),
       urls: urls.filter((_, i) => !car[i]),
       obstacles: obstacles.filter((_, i) => !car[i]),
     },
-    cars: batches.flatMap(([, batch], i) => (car[i] ? batch.placements : [])),
+    cars: batches.flatMap(([model, batch], i) => (car[i] && model !== MODEL_MOTOR ? batch.placements : [])),
+    motors: batches.flatMap(([model, batch]) => (model === MODEL_MOTOR ? batch.placements : [])),
   };
 }
 
 export function PlacementModels({ data }: { data: Batches }) {
-  const { rest, cars } = useMemo(() => (RUPA_BAHARU ? withoutCars(data) : { rest: data, cars: [] }), [data]);
+  const { rest, cars, motors } = useMemo(
+    () => (RUPA_BAHARU ? withoutCars(data) : { rest: data, cars: [], motors: [] }),
+    [data],
+  );
   return (
     <>
       <StaticModels data={rest} />
       {cars.length > 0 && (
         <Segera>
           <KeretaParkir cars={cars} />
+        </Segera>
+      )}
+      {motors.length > 0 && (
+        <Segera>
+          <MotorParkir motor={motors} />
         </Segera>
       )}
     </>
@@ -93,6 +104,7 @@ function StaticModels({ data }: { data: Batches }) {
           "electricity-pole",
           "road-sign-street",
           "dumpster",
+          "delivery-scooter",
         ].includes(kind)
           ? streetscape(kind)
           : model;

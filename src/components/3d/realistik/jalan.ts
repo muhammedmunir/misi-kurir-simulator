@@ -254,7 +254,7 @@ const WARNA = `
   diffuseColor.rgb = asas * mix(0.95, 1.6, besar) * mix(0.88, 1.1, sederhana);
   // Laluan tayar yang licin dan kesan minyak di tengah lorong
   float lorong = abs(abs(sisi) - 2.75);
-  diffuseColor.rgb *= 1.0 - lurus * (0.2 * exp(-pow((lorong - 0.75) * 2.6, 2.0)) + 0.16 * exp(-lorong * lorong * 9.0) * fbm(vW.xz * vec2(1.6)));
+  diffuseColor.rgb *= 1.0 - lurus * (0.3 * mix(0.6, 1.2, besar) * exp(-pow((lorong - 0.75) * 2.3, 2.0)) + 0.24 * exp(-lorong * lorong * 9.0) * fbm(vW.xz * vec2(1.6)));
 
   // Tampalan aspal lama: satu calon setiap 11 m jalan
   vec2 petak = vec2(floor(panjang / 11.0), floor(sisi / had + 5.0) + floor((vW.x + vW.z) / 40.0) * 7.0);
@@ -269,10 +269,10 @@ const WARNA = `
   diffuseColor.rgb *= 1.0 - 0.45 * step(0.5, acak) * lurus * smoothstep(0.05, 0.0, abs(tepiTampal));
 
   // Retak halus berangkai di kawasan yang haus
-  float kawasan = smoothstep(0.53, 0.66, fbm(vW.xz * 0.16 + 21.0));
+  float kawasan = smoothstep(0.58, 0.74, fbm(vW.xz * 0.13 + 21.0));
   float urat = abs(fbm(vW.xz * 1.9 + 11.0) - 0.5);
   float retak = (1.0 - smoothstep(0.004, 0.013 + lebarPx * 0.35, urat)) * kawasan * (1.0 - smoothstep(0.05, 0.3, lebarPx));
-  diffuseColor.rgb *= 1.0 - 0.7 * retak;
+  diffuseColor.rgb *= 1.0 - mix(0.35, 0.7, kawasan) * retak;
 
   // Cat jalan yang haus
   float haus = smoothstep(0.24, 0.5, fbm(vW.xz * 4.0) * 0.66 + bunyi(vW.xz * 29.0) * 0.34);

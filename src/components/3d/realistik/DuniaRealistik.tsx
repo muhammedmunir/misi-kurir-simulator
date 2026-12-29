@@ -23,7 +23,7 @@ import { gust } from "../streetscape";
 import { pasangRumput, setSurface } from "../surface-lift";
 import { worldLamps } from "../world-lamps";
 import { cerminSisi } from "./cermin";
-// Muat turun kereta bermula bersama dunia, bukan selepas Rapier siap.
+// Muat turun kereta bermula bersama dunia, bukan selepas babak dipasang.
 import "./armada";
 import { susunShader } from "../susun-shader";
 import { pengurus, seragam } from "./bahan";

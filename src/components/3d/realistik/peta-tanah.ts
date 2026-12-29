@@ -160,7 +160,7 @@ export function pokokTepiJalan(d: Uint8Array, pusat: readonly number[], elak: re
   return hasil;
 }
 
-/** Peta 2048×1536: R simen, G tanah/laluan, B tinggi rumput, A aspal petak parkir. */
+/** Peta 2048×1536: R simen, G tanah/laluan, B tinggi rumput (di atas simen: kotoran pangkal dinding), A aspal petak parkir. */
 export const PETA = { x: -180, z: -180, lebar: 492, dalam: 360, w: 2048, h: 1536 };
 
 interface Tampal {
@@ -285,6 +285,7 @@ export function buatPetaTanah(): Uint8Array {
   const { w, h, x: x0, z: z0, lebar, dalam } = PETA;
   const d = new Uint8Array(w * h * 4);
   const [mx, mz] = [w / lebar, h / dalam];
+  const jalanan = new Uint8Array(w * h);
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
       const x = x0 + (i + 0.5) / mx;
@@ -292,7 +293,10 @@ export function buatPetaTanah(): Uint8Array {
       // Jalan dan kaki lima tidak ditumbuhi rumput.
       if (Math.max(Math.abs(x), Math.abs(z)) < TEPI_BANDAR + 0.1) {
         const pusat = (v: number) => Math.max(-140, Math.min(140, Math.floor(v / 40) * 40 + 20));
-        if (jarakBlok(x - pusat(x), z - pusat(z)) > -LEBAR_KAKI_LIMA - 0.1) continue;
+        if (jarakBlok(x - pusat(x), z - pusat(z)) > -LEBAR_KAKI_LIMA - 0.1) {
+          jalanan[j * w + i] = 1;
+          continue;
+        }
       } else if (diJalanKilang(x, z, 0.7)) continue;
       // Rumput pendek di laman, lebih panjang di tanah lapang dan di luar bandar.
       const luar = Math.max(Math.abs(x), Math.abs(z)) > TEPI_BANDAR;
@@ -327,6 +331,19 @@ export function buatPetaTanah(): Uint8Array {
     cat(t.x, t.z, t.hx, t.hz, t.kabur ?? 0.3, (k, f) => {
       d[k + t.saluran] = Math.max(d[k + t.saluran], 255 * f * (t.kuat ?? 1));
       d[k + 2] *= 1 - f * (t.saluran === 1 ? 0.92 : 1);
+    });
+  // Simen di pangkal dinding sentiasa lebih gelap: percikan hujan, lumut dan bayang sentuh.
+  const dinding = [
+    ...buildingLayout().map((b) => [b.x, b.z, b.width / 2, b.depth / 2]),
+    ...destinationHouses().map((h) => [h.x, h.z, h.w / 2, h.d / 2]),
+    ...blockPlacements()
+      .filter((p) => p.solid && p.h > 2 && !p.model.includes("car-kit"))
+      .map(placementFootprint)
+      .map((k) => [(k.minX + k.maxX) / 2, (k.minZ + k.maxZ) / 2, (k.maxX - k.minX) / 2, (k.maxZ - k.minZ) / 2]),
+  ];
+  for (const [x, z, hx, hz] of dinding)
+    cat(x, z, hx + 0.4, hz + 0.4, 0.9, (k, f) => {
+      if (d[k] > 235 && !jalanan[k / 4]) d[k + 2] = Math.max(d[k + 2], 255 * f);
     });
   // Pokok: tanah gondol dan daun luruh di pangkal.
   for (const p of [...blockPlacements(), ...edgePlacements()])

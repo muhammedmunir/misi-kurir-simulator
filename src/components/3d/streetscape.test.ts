@@ -8,6 +8,7 @@ it.each([
   "road-sign-street",
   "dumpster",
   "light-square",
+  "delivery-scooter",
 ])("perabot dan tanaman %s mempunyai warna dan normal", (kind) => {
   const { geometry, material } = streetscape(kind);
   const { position, normal, color, uv } = geometry.attributes;

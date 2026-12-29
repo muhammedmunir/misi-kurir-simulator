@@ -4,6 +4,7 @@ import { PlacementModels, batchPlacements } from "./PlacementModels";
 import { buildingObstacles } from "./camera-collision";
 import { blockPlacements, streetProps } from "./city-blocks";
 import { edgePlacements } from "./edge-placements";
+import { motorParkir } from "./motor-parkir";
 import { neighbourhoods } from "./neighbourhood";
 import { daftarPramuat } from "./pramuat";
 import { RUPA_BAHARU } from "./rupa";
@@ -11,7 +12,7 @@ import { RUPA_BAHARU } from "./rupa";
 const placements = blockPlacements();
 // Objek tanpa indeks pelutsinaran di hujung senarai berkongsi instans pokok dan papan jalan.
 export const cityBatches = batchPlacements(
-  [...placements, ...streetProps(), ...edgePlacements()],
+  [...placements, ...streetProps(), ...edgePlacements(), ...motorParkir()],
   buildingObstacles().length,
 );
 /** Bangunan, pokok, laluan masuk dan tanah rupa baharu dilukis oleh modulnya sendiri; indeks pelutsinaran tidak berubah. */
