@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { suntik } from "./bahan";
 import data from "./kenderaan-data.json";
 import { licinkanNormal } from "./licin";
+import { kemasRoda } from "./roda-kereta";
 
 interface Roda {
   z: number;
@@ -64,7 +65,7 @@ export function bahagian(adegan: THREE.Object3D): Record<string, THREE.BufferGeo
   adegan.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
-    const g = m.geometry.clone();
+    let g = m.geometry.clone();
     const p = g.attributes.position;
     const f = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++)
@@ -72,6 +73,8 @@ export function bahagian(adegan: THREE.Object3D): Record<string, THREE.BufferGeo
     g.setAttribute("position", new THREE.BufferAttribute(f, 3));
     // Semua bahagian memakai jenis normal yang sama, kerana trafik mencantum badan dengan roda.
     licinkanNormal(g, m.name.startsWith("badan") ? 3 : 0);
+    const sisi = /^roda-.*-(kiri|kanan)$/.exec(m.name)?.[1];
+    if (sisi) g = kemasRoda(g, sisi === "kiri" ? 1 : -1);
     g.computeBoundingBox();
     g.computeBoundingSphere();
     hasil[m.name] = g;
