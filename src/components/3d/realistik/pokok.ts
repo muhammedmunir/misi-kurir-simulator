@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { PANDANGAN_GLSL, pandangan } from "../pandangan";
 import { TELEFON_JIMAT } from "../rupa";
-import { gabung, rawak, seragam, suntik, tembus } from "./bahan";
+import { RIMBUN_LANGIT, gabung, rawak, seragam, suntik, tembus } from "./bahan";
 import { JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
 import { Tree, type TreeOptions } from "./vendor/ez-tree";
 
@@ -59,7 +59,7 @@ function bahanDaun(
       warna: `if (vPudar > dit(gl_FragCoord.xy) || length(vViewPosition) < 1.1 + dit(gl_FragCoord.yx) * 1.9 || tutupPandangan(vW) > dit(gl_FragCoord.yx + 17.0)) discard;
         float dv = fbm(vW.xz * 0.9 + vW.y); diffuseColor.rgb *= mix(vec3(0.62, 0.72, 0.55), vec3(1.25, 1.16, 0.85), dv);`,
       normal: "normal = normalize(mix(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.35));",
-      pancar: `${tembus("vec3(1.5, 1.25, 0.5)", "1.0")} ${PANCAR_LAMPU}`,
+      pancar: `${tembus("vec3(1.5, 1.25, 0.5)", "1.0")} ${RIMBUN_LANGIT} ${PANCAR_LAMPU}`,
       kasar: pra ? "if (masa > -1.0) { gl_FragColor = vec4(0.0); return; }" : "",
       tajam: Boolean(map),
     },
@@ -252,7 +252,7 @@ export class Jenis {
         diffuseColor.rgb *= mix(vec3(0.72, 0.8, 0.7), vec3(1.25, 1.18, 0.95), fbm(vW.xz * 0.06 + vAcak * 3.0)) * mix(0.8, 1.2, vAcak);`,
       normal: `{ vec3 nt = texture2D(petaNormal, vTeks).xyz * 2.0 - 1.0;
         normal = normalize((viewMatrix * vec4(normalize(vKanan * nt.x + vec3(0.0, 1.0, 0.0) * (nt.y + 0.25) + vKe * nt.z), 0.0)).xyz); }`,
-      pancar: `${tembus("vec3(1.3, 1.15, 0.5)", "0.75")} ${PANCAR_LAMPU}`,
+      pancar: `${tembus("vec3(1.3, 1.15, 0.5)", "0.75")} ${RIMBUN_LANGIT} ${PANCAR_LAMPU}`,
       tajam: true,
       salji: { arah: "(texture2D(petaNormal, vTeks).y * 2.0 - 1.0)" },
     });

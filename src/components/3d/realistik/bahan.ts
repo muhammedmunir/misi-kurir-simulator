@@ -206,6 +206,13 @@ export function gabung(senarai: THREE.BufferGeometry[], atribut = ["position", "
   return hasil;
 }
 
+/** Cahaya langit dalam rimbunan ketika matahari rendah: tanpanya dedaun menjadi siluet hitam pada pagi dan petang. */
+export const RIMBUN_LANGIT = `
+  #ifdef USE_FOG
+    totalEmissiveRadiance += diffuseColor.rgb * fogColor * (0.1 + 0.75 * (1.0 - smoothstep(0.2, 0.75, arahMatahari.y)));
+  #endif
+`;
+
 /** Cahaya matahari yang menembusi daun apabila dilihat menghala ke matahari. */
 export const tembus = (warna: string, kuat: string) => `{
   vec3 mv = normalize((viewMatrix * vec4(arahMatahari, 0.0)).xyz);

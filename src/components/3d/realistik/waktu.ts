@@ -45,7 +45,7 @@ const KUNCI: readonly Kunci[] = [
     kuat: 3.4,
     kabus: [0.4, 0.32, 0.27],
     padat: 0.0075,
-    dedah: 0.86,
+    dedah: 0.97,
   },
   {
     minit: 485,
@@ -56,7 +56,7 @@ const KUNCI: readonly Kunci[] = [
     kuat: 7.8,
     kabus: [0.4, 0.45, 0.5],
     padat: 0.0052,
-    dedah: 0.74,
+    dedah: 0.81,
   },
   {
     minit: 600,
@@ -100,18 +100,18 @@ const KUNCI: readonly Kunci[] = [
     kuat: 8.6,
     kabus: [0.3, 0.37, 0.43],
     padat: 0.0042,
-    dedah: 0.7,
+    dedah: 0.78,
   },
   {
     minit: 1105,
     langit: "petang",
-    terang: 0.42,
+    terang: 0.37,
     tinta: [1.2, 0.86, 0.72],
     matahari: [1, 0.33, 0.1],
     kuat: 5.6,
     kabus: [0.34, 0.24, 0.21],
     padat: 0.0052,
-    dedah: 0.82,
+    dedah: 1.02,
   },
   {
     minit: 1140,
@@ -122,7 +122,7 @@ const KUNCI: readonly Kunci[] = [
     kuat: 0,
     kabus: [0.1, 0.075, 0.105],
     padat: 0.0055,
-    dedah: 1.38,
+    dedah: 1.5,
   },
   {
     minit: 1175,

@@ -374,7 +374,9 @@ export function DuniaRealistik() {
     scene.matrixWorldAutoUpdate = false;
     if (++keadaan.bingkai % aras.cerminSetiap === 0) dunia.jalan.kemas(gl, scene, camera);
     cerminSisi.semasa?.lukis(gl, scene as THREE.Scene);
-    dunia.pasca.lukis(keadaan.masa, seragam.lampu.value);
+    const kabur = !playerState.isOnFoot() && !useGameStateStore.getState().settings.reducedMotion;
+    const laju = kabur ? THREE.MathUtils.smoothstep(Math.abs(playerState.getSpeed()), 10, 26) : 0;
+    dunia.pasca.lukis(keadaan.masa, seragam.lampu.value, laju);
     scene.matrixWorldAutoUpdate = true;
   }, 1);
 
