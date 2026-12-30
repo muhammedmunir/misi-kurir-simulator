@@ -29,3 +29,15 @@ Keutamaan pemilik, 30 Disember 2026: terbit di CrazyGames (atau platform popular
 4. **SDK.** Isyarat mula bermain, simpanan awan CrazyGames, dan iklan yang hanya hidup pada Pelancaran Penuh.
 5. **Bahan kedai.** Tajuk, penerangan, gambar muka dan video pendek.
 6. **Pemilik:** buka akaun pembangun, terima terma, hantar permainan dan isi maklumat bayaran sendiri.
+
+## Bahan halaman kedai (draf)
+
+- Tajuk: **Misi Kurir**
+- Kategori yang dicadangkan: Driving. Tag: 3D, simulation, delivery, motorcycle, city.
+- Penerangan:
+
+  > Start with one bicycle and a stack of parcels in a small Malaysian city. Scan your parcels, load up, ride to each address and hand them over in person. Earn enough and you move up to motorbikes, cars, a van and a truck. Deliver food from the stalls at night, upgrade your warehouse, hire other couriers and dress your own courier.
+
+- Kawalan komputer: WASD atau anak panah untuk bergerak dan memandu, E untuk tindakan, tetikus untuk memandang. Kawalan telefon: sentuhan, melintang. (Sahkan kekunci dalam permainan sebelum dihantar.)
+- Gambar kulit 1920×1080, 800×1200 dan 800×800 sudah dibuat dan disimpan di luar repo. Video 15 hingga 20 saat belum dibuat.
+- Muatan pertama rupa realistik: 19.6 MB (had laman telefon CrazyGames 20 MB); rupa ringan kira-kira 4 MB.
