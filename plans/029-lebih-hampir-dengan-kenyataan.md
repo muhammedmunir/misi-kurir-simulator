@@ -39,6 +39,8 @@ Binaan pengeluaran, kanvas 1702×786, telefon 38–41 °C. Suhu mengubah bacaan 
 - FPS di jalan (Kafe Kampung, 42.7 °C) dihadkan oleh CPU: kira-kira 26 ms JavaScript daripada 30 ms sebingkai. Profil: lukisan `three.js` 53% (tetapan bahan dan program 28%), pose orang 8%.
 - Dicuba dan dibuang: melangkau matriks dan tekstur tulang bagi orang yang posenya tidak berubah. Ditukar hidup/mati 20 kali dalam satu halaman, 25.9 lawan 26.1 ms, jadi tiada kesan. Sasaran seterusnya ialah bilangan panggilan lukisan dan bahan, bukan tulang.
 
+- Langkah 4 siap untuk 0.33: orang lebih jauh daripada 12 m ialah satu jaring seorang (`public/aset/orang-jauh/semua.glb`, dijana oleh `scripts/bakar-orang-jauh.mjs`), dengan warna pada bucu dan satu bahan dikongsi. Tiga lukisan seorang menjadi satu. Di Kafe Kampung, ditukar lama/baharu 20 kali dalam satu halaman: 30.7 → 34.8 FPS dan 27.7 → 24.4 ms CPU sebingkai. Telefon sahaja memuatkannya (1.1 MB). Jalankan skrip itu semula apabila model `awam-*`, `terima-*` atau `chef-*` berubah.
+
 Pilihan seterusnya bagi masa menu:
 
 1. Satukan bahan biasa yang berbeza satu baris sahaja (kira-kira 10 program, dianggar 2 s).

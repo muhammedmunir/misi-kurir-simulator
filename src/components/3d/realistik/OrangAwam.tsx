@@ -16,6 +16,7 @@ import { seragam } from "./bahan";
 import { capai } from "./capai";
 import type { NamaKlip } from "./gerak";
 import { Watak, langkauTersembunyi } from "./orang";
+import { JARAK_RINGAN, useOrangJauh } from "./orang-jauh";
 import { Payung } from "./payung";
 import { sasaranLukis, useSediaShader } from "./sedia-shader";
 
@@ -41,8 +42,6 @@ const RUPA = [
 for (const nama of RUPA) useGLTF.preload(assetUrl(failOrang(nama)));
 const JARAK_BAYANG = TELEFON ? 16 : 26;
 const JARAK_LUKIS = 95;
-/** Telefon: orang lebih jauh daripada ini setinggi kurang 100 piksel. */
-const JARAK_RINGAN = 12;
 const REHAT: (NamaKlip | null)[] = ["mesej", null, "telefon", "silang", "minum", "mesej", null];
 
 interface Tempat {
@@ -87,7 +86,12 @@ function SatuOrang({ nama, daftar }: { nama: string; daftar: (t: Tempat) => () =
   const orang = useGLTF(assetUrl(failOrang(nama)));
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1][0]}`)));
   const kumpulan = useRef<THREE.Group>(null);
-  const w = useMemo(() => new Watak(orang.scene, gerak, { lutsinar: true }), [orang, gerak]);
+  const jauh = useOrangJauh();
+  const w = useMemo(() => {
+    const watak = new Watak(orang.scene, gerak, { lutsinar: true });
+    if (jauh) watak.pasangJauh((jauh[nama] as THREE.Mesh).geometry);
+    return watak;
+  }, [orang, gerak, jauh, nama]);
   useSediaShader(w.akar);
   useEffect(() => {
     if (!kumpulan.current) return;
@@ -256,7 +260,7 @@ export default function OrangAwam() {
       }
       t.w.kelegapan(p.fade);
       t.w.bayang(jauh < JARAK_BAYANG);
-      if (TELEFON) t.w.jauhkan(jauh > JARAK_RINGAN);
+      t.w.jauhkan(jauh > JARAK_RINGAN && p.fade > 0.996);
     }
     payung.siap();
   });
