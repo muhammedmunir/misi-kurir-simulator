@@ -4,7 +4,7 @@ import { grades, rank } from "@/career/ranks";
 import { restoreCareer } from "@/career/restore";
 import { kosLevel, tukarLengkung } from "@/career/tahap";
 import { flushVehicleDistance, restoreWorld } from "@/components/3d/PlayerController";
-import { createSession } from "@/lib/delivery-system";
+import { createSession, zoneById } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
 import { KOD_ASAL } from "@/online/gaya-topi";
 import type { SaveBackend } from "@/save/backend";
@@ -15,7 +15,25 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { usePentas } from "@/store/pentas";
 import { bacaPaparan } from "@/store/settings";
+import type { Packet } from "@/types/game";
 import { migrateVehicles } from "@/vehicles/garage";
+
+/** Alamat dan premis disimpan sebagai teks. Tulis semula daripada zonnya supaya simpanan mengikut bahasa yang dipilih. */
+export function namakanSemula<S extends { inbound: Packet[]; cargo: Packet[]; targets: Record<string, string> }>(
+  session: S,
+): S {
+  const namakan = (p: Packet): Packet => {
+    const zon = zoneById(session.targets?.[p.id] ?? "");
+    if (!zon) return p;
+    return {
+      ...p,
+      receiverAddress: zon.name,
+      // Parsel pukal dan palet diterima oleh premis; nama orang kekal.
+      receiverName: p.receiverName === p.receiverAddress ? zon.name : p.receiverName,
+    };
+  };
+  return { ...session, inbound: session.inbound.map(namakan), cargo: session.cargo.map(namakan) };
+}
 
 /** `senyap`: simpanan automatik hanya bersuara apabila gagal, supaya mesej permainan tidak tertimpa. */
 export async function saveNow(backend: SaveBackend, now: number, senyap = false): Promise<boolean> {
@@ -140,7 +158,7 @@ export async function loadSaved(backend: SaveBackend): Promise<{ ok: true } | { 
   useDeliveryStore.setState({
     session: {
       ...baseSession,
-      ...save.session,
+      ...namakanSemula(save.session),
       summary: savedSummary,
     },
   });

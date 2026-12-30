@@ -7,6 +7,7 @@ import { catatVersi, versiDibaca } from "@/kemas-kini/versi";
 import { idKlienGoogle } from "@/lib/akaun-google";
 import { useAwan } from "@/lib/awan";
 import { semakDiMenu, tungguSemakan } from "@/lib/awan-urus";
+import { INGGERIS, tukarBahasa } from "@/lib/bahasa";
 import { onlineUrl } from "@/lib/online-client";
 import { terpautGoogle } from "@/lib/online-identity";
 import { PORTAL } from "@/lib/portal";
@@ -247,7 +248,17 @@ export function MainMenu() {
           </>
         )}
         <Pautan ke="kredit">Kredit</Pautan>
-        <PautanSokongan ringkas />
+        <span className="menu__sudut">
+          <button
+            type="button"
+            className="pautan"
+            lang={INGGERIS ? "ms" : "en"}
+            onClick={() => tukarBahasa(INGGERIS ? "ms" : "en")}
+          >
+            {INGGERIS ? "Bahasa Melayu" : "English"}
+          </button>
+          <PautanSokongan ringkas />
+        </span>
         <span>© 2026 Misi Kurir Simulator · Versi {APP_VERSION}</span>
       </footer>
     </main>

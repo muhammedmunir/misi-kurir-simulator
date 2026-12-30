@@ -1,7 +1,7 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { type Plugin, defineConfig } from "vite";
-import { type Kamus, terjemah } from "./portal/terjemah";
+import { type Kamus, halamanDwibahasa, terjemah } from "./portal/terjemah";
 import { musimPada, pilihMusim, salamMusim } from "./src/world/musim";
 
 declare const process: { env: { VITE_BASE_PATH?: string; VITE_PORTAL?: string } };
@@ -27,7 +27,7 @@ const musimPembuka: Plugin = {
           "(function () {",
           String(musimPada),
           String(pilihMusim),
-          process.env.VITE_PORTAL === "1" ? halamanInggeris(String(salamMusim)) : String(salamMusim),
+          String(salamMusim),
           `var kini = new Date(), m = pilihMusim(${server ? "" : "navigator.webdriver ? "}location.search${server ? "" : ' : ""'}, navigator.webdriver, kini);`,
           "window.__musim = m && { nama: m, salam: salamMusim(m, kini) };",
           "})();",
@@ -42,38 +42,46 @@ const BUKAN_PORTAL = [
   "manifest.json",
   "privasi.html",
   "terma.html",
+  "privasi-en.html",
+  "terma-en.html",
+  "kredit-en.html",
   "aset/menu/kongsi.jpg",
   "models/mixamo",
 ];
-const halamanInggeris = (html: string) =>
-  Object.entries(kamus())
-    .filter(([melayu]) => !/[#$]/.test(melayu) && melayu.length > 9)
-    .sort(([a], [b]) => b.length - a.length)
-    .reduce(
-      (h, [melayu, inggeris]) =>
-        h.replaceAll(`"${melayu}"`, `"${inggeris}"`).replaceAll(`>${melayu}<`, `>${inggeris}<`),
-      html,
-    )
-    .replace('<html lang="ms">', '<html lang="en">');
 const kamus = (): Kamus => JSON.parse(readFileSync(resolve("./portal/inggeris.json"), "utf8"));
 const akar = resolve("./");
-const portal: Plugin = {
-  name: "portal",
+/** Setiap teks dalam `src/` dan `index.html` dibina dalam dua bahasa; `src/lib/bahasa.ts` menerangkan pilihannya. */
+const bahasa: Plugin = {
+  name: "bahasa",
   enforce: "pre",
   transform(kod, id) {
     const laluan = id.split("\\").join("/").replace(akar, "");
     if (!/^src\/.*\.tsx?$/.test(laluan)) return null;
     this.addWatchFile(resolve("./portal/inggeris.json"));
-    return { code: terjemah(kod, laluan, kamus()), map: null };
+    return { code: terjemah(kod, laluan, kamus(), undefined, "dwibahasa"), map: null };
   },
+};
+const halamanBahasa: Plugin = {
+  name: "halaman-bahasa",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html) =>
+      halamanDwibahasa(html, kamus()).replace(
+        "%ASAL_EN%",
+        process.env.VITE_PORTAL === "1" ? "!/^ms\\b/i.test(navigator.language)" : "false",
+      ),
+  },
+};
+const portal: Plugin = {
+  name: "portal",
   apply: () => process.env.VITE_PORTAL === "1",
   transformIndexHtml: {
     order: "pre",
     handler: (html) =>
-      halamanInggeris(html)
+      html
         .replace(/<!--[\s\S]*?-->/g, "")
-        .replace(/\s*<link\b[^>]*(?:fonts\.g|rel="manifest"|rel="apple-touch-icon")[^>]*>/g, "")
-        .replace(/\s*<meta (?:property="og:|name="(?:twitter:|apple-))[^>]*>/g, ""),
+        .replace(/\s*<link\b[^>]*(?:rel="manifest"|rel="apple-touch-icon")[^>]*>/g, "")
+        .replace(/\s*<meta (?:property="og:|name="(?:twitter:|apple-|description))[^>]*>/g, ""),
   },
   writeBundle: ({ dir }) => {
     for (const f of BUKAN_PORTAL) rmSync(`${dir}/${f}`, { force: true, recursive: true });
@@ -84,7 +92,7 @@ const portal: Plugin = {
 export default defineConfig({
   // Contract 037: base mesti dibaca terus daripada process.env (bukan pembolehubah perantaraan).
   base: process.env.VITE_BASE_PATH ?? "/",
-  plugins: [react(), portal, alamatLaman, musimPembuka],
+  plugins: [bahasa, react(), alamatLaman, musimPembuka, halamanBahasa, portal],
   resolve: {
     alias: {
       "@": resolve("./src"),

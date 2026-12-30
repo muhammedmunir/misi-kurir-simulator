@@ -3,6 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <script>
+      // Bahasa dipilih sebelum apa-apa dilukis (src/lib/bahasa.ts).
+      window.__EN = (function () {
+        try {
+          var pilihan = localStorage.getItem("mks.bahasa");
+        } catch (_) {}
+        return pilihan ? pilihan === "en" : %ASAL_EN%;
+      })();
+      if (window.__EN) document.documentElement.lang = "en";
+    </script>
+    <script>
       // Terbitan baharu menggantikan fail kod yang disebut oleh halaman dalam cache: muat semula sekali, hanya di skrin pembuka.
       (function () {
         // Kod utama tidak tiba, jadi mesej ralat React tiada: skrin pembuka sendiri memberi butang muat semula.
@@ -220,6 +230,7 @@
       </div>
     </div>
     <script>
+      if (window.__EN) document.querySelectorAll("[data-en]").forEach(function (e) { e.textContent = e.dataset.en; });
       // Kemajuan sebenar: kod, gaya dan gambar mengisi 15% pertama. main.tsx mengambil alih untuk bandar.
       (function () {
         var bar = document.getElementById("mula-bar");

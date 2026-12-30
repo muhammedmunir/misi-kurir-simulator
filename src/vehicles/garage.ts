@@ -55,8 +55,9 @@ export function migrateVehicles(savedVehicles: readonly Vehicle[], activeVehicle
       model.id === SCOOTER_ID && !previous.some((v) => v.id === SCOOTER_ID)
         ? previous.find((v) => v.type === "matic" && v.owned && !modelOf(v.id))
         : undefined;
-    if (saved) return saved;
-    if (legacyScooter) return { ...legacyScooter, id: model.id };
+    // Nama diambil daripada katalog: simpanan mungkin ditulis dalam bahasa lain.
+    if (saved) return { ...saved, name: model.name };
+    if (legacyScooter) return { ...legacyScooter, id: model.id, name: model.name };
     return recordFor(model, model.id === STARTER_VEHICLE_ID);
   });
   const requested = previous.find((v) => v.id === activeVehicleId && v.owned);

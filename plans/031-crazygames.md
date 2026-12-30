@@ -20,7 +20,7 @@ Keutamaan pemilik, 30 Disember 2026: terbit di CrazyGames (atau platform popular
 ## Susunan
 
 1. **Mod portal. Siap (`npm run build:portal`): 294 fail, 47.5 MB, tiada sambungan luar.** Satu suis binaan yang membuang Google, SociaBuzz, radio luar, Google Fonts, PWA, permintaan skrin penuh, sejarah versi dan pautan luar. Solo sahaja dahulu.
-2. **Bahasa Inggeris. Siap.** Teks Melayu dalam `src/` ditukar semasa `npm run build:portal` sahaja, melalui `portal/inggeris.json`; laman sendiri tidak berubah. Cara kuncinya ada di atas `portal/terjemah.ts`.
+2. **Bahasa Inggeris. Siap, dengan suis bahasa di kedua-dua laman.** Setiap teks dalam `src/` dibina dalam dua bahasa melalui `portal/inggeris.json`; `index.html` memilihnya sebelum apa-apa dilukis (`src/lib/bahasa.ts`). Laman sendiri bermula dalam Bahasa Melayu; portal dalam Bahasa Inggeris, atau Bahasa Melayu jika pelayar pemain berbahasa Melayu. Teks baharu mesti ditambah ke dalam `portal/inggeris.json` (`portal/terjemah.test.ts` gagal jika tertinggal).
    - Teks baharu dalam `src/` mesti ditambah ke kamus, jika tidak `portal/terjemah.test.ts` gagal. Nama dan kod yang sengaja kekal ada dalam `portal/dibiarkan.json`.
    - Binaan menyemak jenis kod yang sudah diterjemah, kerana teks yang juga dipakai sebagai nama dalaman boleh tertukar sebelah pihak sahaja.
    - Gaya dan kod tidak boleh memilih elemen mengikut `aria-label` Melayu; guna `data-panel` atau kelas.

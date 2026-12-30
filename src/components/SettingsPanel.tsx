@@ -10,6 +10,7 @@ import {
   sebabRingan,
   simpanPilihanRupa,
 } from "@/components/3d/rupa";
+import { BAHASA, tukarBahasa } from "@/lib/bahasa";
 import { bolehGetar } from "@/lib/getar";
 import { caraPasang, pasang, sudahDipasang, usePasang } from "@/lib/luar-talian";
 import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
@@ -406,6 +407,17 @@ export function SettingsPanel() {
 
   return (
     <Helaian tajuk="Tetapan" onKembali={() => navigate(Scene.MENU)}>
+      <Bahagian tajuk="Umum">
+        <Pilih
+          label="Bahasa / Language"
+          value={BAHASA}
+          options={[
+            { value: "ms", label: "Bahasa Melayu" },
+            { value: "en", label: "English" },
+          ]}
+          onChange={tukarBahasa}
+        />
+      </Bahagian>
       <Bahagian tajuk="Audio">
         <Suis label="Bunyi" value={settings.soundEnabled} onChange={(v) => updateSetting("soundEnabled", v)} />
         {(
