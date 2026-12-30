@@ -61,6 +61,7 @@ const JENIS: Record<JenisTempat, string> = {
   gunting: "Tukar gaya rambut dan misai",
   butik: "Beli baju dan tudung",
   gerai: "Makan untuk tenaga lebih tahan",
+  foto: "Sudut bergambar",
   kiriman: "Ambil kiriman pelanggan",
   acara: "Acara musim ini",
   din: "Naik taraf gudang",

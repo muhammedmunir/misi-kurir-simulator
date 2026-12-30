@@ -1,5 +1,6 @@
 import { diketepikan, kenderaanAsal } from "@/cabaran/asal";
 import { inHand, takeableFromMotor } from "@/delivery/carry";
+import { bukaFoto } from "@/foto/mod-foto";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -138,6 +139,11 @@ export function performInteract(): void {
   const tempat = tempatDiSini();
   if (tempat && !dekatKenderaan() && inHand(useDeliveryStore.getState().session).length === 0) {
     flushVehicleDistance();
+    if (tempat.jenis === "foto") {
+      useTempat.setState((s) => ({ tuju: s.tuju === tempat ? null : s.tuju }));
+      bukaFoto();
+      return;
+    }
     useTempat.setState((s) => ({ buka: tempat, tuju: s.tuju?.jenis === tempat.jenis ? null : s.tuju }));
     return;
   }

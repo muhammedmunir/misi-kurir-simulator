@@ -52,6 +52,7 @@ import { Rain } from "./3d/Rain";
 import { type RemoteLabel, RemotePlayers } from "./3d/RemotePlayers";
 import { ResolusiSuai } from "./3d/ResolusiSuai";
 import { StreetProps } from "./3d/StreetProps";
+import { SudutFoto } from "./3d/SudutFoto";
 import { TandaSiap } from "./3d/TandaSiap";
 import { TelefonTangan } from "./3d/TelefonTangan";
 import { WatakTetap } from "./3d/WatakTetap";
@@ -243,6 +244,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           <HiasanMusim />
           {!online && <DataranAcara />}
           <PapanIklan />
+          <SudutFoto />
 
           {/* NPC Traffic */}
           <NPCTraffic />

@@ -8,6 +8,7 @@
  */
 import { TIANG_JEJARI, TIANG_PINTU, WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { tiangPapan } from "@/world/papan-iklan";
+import { pejalSudut } from "@/world/sudut-foto";
 import { kabinetTukar, perabotStesen, stationColliders } from "../station-colliders";
 import type { Rect } from "../world-collision";
 import { indexColliders, worldColliders } from "../world-collision";
@@ -35,6 +36,7 @@ export const COLLIDERS: Rect[] = indexColliders([
   ...kabinetTukar(),
   ...perabotStesen(),
   ...tiangPapan(),
+  ...pejalSudut(),
   ...TIANG_PINTU.map((x) => ({
     minX: center.x + x - TIANG_JEJARI,
     maxX: center.x + x + TIANG_JEJARI,

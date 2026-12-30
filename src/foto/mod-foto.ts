@@ -1,9 +1,12 @@
 /** Mod foto: dunia dibekukan untuk pemain, kamera bebas mengelilingi kurier, dan gambar kanvas boleh dikongsi. */
 import { worldAudio } from "@/audio/sound";
+import { cameraOrbit } from "@/components/3d/camera-orbit";
 import { usePandanganPenunggang } from "@/components/3d/player/kamera-penunggang";
+import { playerMutable } from "@/components/3d/player/state";
 import { alamatLaman } from "@/lib/kad-hasil";
 import { isProfileOpen, setProfileOpen } from "@/lib/profile-panel";
 import { FOTO_TUTUP, useModFoto } from "@/store/mod-foto";
+import type { SudutFoto } from "@/world/sudut-foto";
 import { addAfterEffect } from "@react-three/fiber";
 
 /** Sisi panjang gambar: cukup untuk media sosial tanpa fail yang besar. */
@@ -18,6 +21,14 @@ export function bukaFoto(): void {
   usePandanganPenunggang.setState({ pilih: false });
   setProfileOpen(true, "foto");
   useModFoto.setState({ ...FOTO_TUTUP, aktif: true });
+}
+
+/** Kurier membelakangkan mercu tanda dan menghadap kamera; pemain masih bebas memusing selepas itu. */
+export function bingkaiSudut({ x, z, berdiri, bingkai }: SudutFoto): void {
+  playerMutable.viewYaw = Math.atan2(x - berdiri.x, z - berdiri.z);
+  Object.assign(cameraOrbit, bingkai);
+  // Mercu tanda di belakang kurier mesti jelas.
+  useModFoto.setState({ hadap: true, kabur: false });
 }
 
 export function tutupFoto(): void {

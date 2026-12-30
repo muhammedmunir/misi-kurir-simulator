@@ -1,4 +1,5 @@
 import { useMuat } from "@/store/muat";
+import { SUDUT_FOTO } from "@/world/sudut-foto";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -9,11 +10,13 @@ import { tambahPelanggar } from "../player/colliders";
 import { playerState } from "../player/world-state";
 import { TELEFON } from "../rupa";
 import { segmentIntersectsBox } from "../station-geometry";
+import { STRUKTUR } from "../sudut-foto";
 import { susunShader } from "../susun-shader";
 import { type Tahap, bahanBangunan, meshBangunan } from "./bangunan/bahan-bangunan";
 import { type Papan, binaBangunan } from "./bangunan/jenis";
 import { binaLapangan, perabotLapangan } from "./bangunan/lapangan";
 import { buatPapanNama } from "./bangunan/papan-nama";
+import { Pembina } from "./bangunan/pembina";
 import { type Bangunan, susunBangunan } from "./bangunan/susun-bangunan";
 import { perabotIndustri, susunIndustri } from "./bangunan/susun-industri";
 import type { Lapangan } from "./lapangan";
@@ -95,6 +98,15 @@ function bina() {
     return { isi, tahap: [t, null, sayup], bayang };
   });
   const padang: (Padang | null)[] = lapangan().map(() => null);
+  const mercu = SUDUT_FOTO.map(({ id, x, z }) => {
+    const b = new Pembina(true);
+    STRUKTUR[id](b);
+    const { mesh } = meshBangunan(b.siap(), bahan, 1);
+    mesh.name = `mercu-${id}`;
+    mesh.setMatrixAt(0, new THREE.Matrix4().setPosition(x, 0, z));
+    akar.add(mesh);
+    return mesh;
+  });
   const nama = buatPapanNama(papan);
   akar.add(nama.mesh);
   return {
@@ -102,6 +114,7 @@ function bina() {
     kelompok,
     nama,
     padang,
+    mercu,
     bahan,
     bahanPudar,
     sedia,
@@ -114,6 +127,7 @@ function bina() {
     buang() {
       nama.buang();
       buang();
+      for (const m of mercu) m.geometry.dispose();
       for (const p of padang) for (const m of p ? [p.jauh, p.dekat] : []) m?.geometry.dispose();
       for (const k of kelompok) {
         k.bayang.geometry.dispose();
@@ -274,6 +288,9 @@ export default function BangunanBaharu() {
         m.jauh.visible = !rapat && jauh < SEDIA + 20;
       });
     }
+    SUDUT_FOTO.forEach((s, i) => {
+      a.mercu[i].visible = Math.hypot(s.x - camera.position.x, s.z - camera.position.z) < s.nampak;
+    });
     camera.updateMatrixWorld();
     alat.pandang.setFromProjectionMatrix(alat.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     pudarkanSendiri(a, camera.position);

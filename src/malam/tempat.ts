@@ -6,12 +6,22 @@ import { pasarBuka } from "@/minggu/minggu";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { type JenisKedaiRupa, KEDAI_RUPA } from "@/world/kedai-rupa";
+import { JEJARI_SUDUT, SUDUT_FOTO } from "@/world/sudut-foto";
 import { menerima } from "@/world/waktu-kerja";
 import { create } from "zustand";
 import { WATAK, watakBertugas } from "./watak";
 
 type Titik = { x: number; z: number };
-export type JenisTempat = "rumah" | "bengkel" | JenisKedaiRupa | "gerai" | "kiriman" | "acara" | "din" | "penjual";
+export type JenisTempat =
+  | "rumah"
+  | "bengkel"
+  | JenisKedaiRupa
+  | "gerai"
+  | "foto"
+  | "kiriman"
+  | "acara"
+  | "din"
+  | "penjual";
 
 export interface Tempat {
   jenis: JenisTempat;
@@ -47,7 +57,15 @@ const kedaiRupa = (jenis: JenisKedaiRupa): Tempat => {
 };
 export const GUNTING = kedaiRupa("gunting");
 export const BUTIK = kedaiRupa("butik");
-const SEMUA = [RUMAH, BENGKEL, GUNTING, BUTIK, ...GERAI];
+/** Sudut bergambar; berhenti di jalan di hadapannya, kemudian berjalan ke tapak kaki kuning. */
+export const SUDUT: readonly Tempat[] = SUDUT_FOTO.map(({ nama, berdiri }) => ({
+  jenis: "foto",
+  nama,
+  position: berdiri,
+  parking: { x: berdiri.x, z: Math.ceil(berdiri.z / 40) * 40 - 4 },
+  jejari: JEJARI_SUDUT,
+}));
+const SEMUA = [RUMAH, BENGKEL, GUNTING, BUTIK, ...GERAI, ...SUDUT];
 /** Gerai Pasar Malam di Dataran; dibuka pada hujung minggunya sahaja. */
 export const PASAR: Tempat = {
   jenis: "gerai",
@@ -91,9 +109,10 @@ export const ORANG_GUDANG: readonly Tempat[] = [diOrang("din"), diOrang("penjual
 
 const jarak = (a: Titik, b: Titik) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** Dalam main bersama hanya gerai dibuka: malam tidak boleh dilangkau dan kenderaan milik pelayan. */
+const DALAM_TALIAN: readonly Tempat[] = [...GERAI, ...SUDUT];
+/** Dalam main bersama hanya gerai dan sudut bergambar dibuka: malam tidak boleh dilangkau dan kenderaan milik pelayan. */
 export function tempatTerbuka(online: boolean): readonly Tempat[] {
-  if (online) return GERAI;
+  if (online) return DALAM_TALIAN;
   const { kiriman } = useTempat.getState();
   const semua = semuaSolo();
   if (!kiriman) return semua;
@@ -124,6 +143,7 @@ export const LABEL_TEMPAT: Record<JenisTempat, string> = {
   gunting: "MASUK KEDAI GUNTING",
   butik: "MASUK BUTIK",
   gerai: "SINGGAH GERAI",
+  foto: "AMBIL GAMBAR",
   kiriman: "AMBIL KIRIMAN",
   acara: "KE DATARAN",
   din: "MINTA NASIHAT",
@@ -142,6 +162,7 @@ export const IKON_TEMPAT = {
   gunting: "gunting",
   butik: "baju",
   gerai: "gerai",
+  foto: "kamera",
   kiriman: "mesej",
   acara: "hadiah",
   din: "gudang",

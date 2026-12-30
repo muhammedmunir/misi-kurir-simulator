@@ -5,8 +5,9 @@ import { Ikon } from "@/components/Ikon";
 import { alamatLaman, kongsiFail } from "@/lib/kad-hasil";
 import { useEsc } from "@/lib/use-esc";
 import { useModFoto } from "@/store/mod-foto";
+import { SUDUT_FOTO, catatSudut, sudutDi, sudutDirakam } from "@/world/sudut-foto";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bukaFoto, tangkapFoto, tutupFoto } from "./mod-foto";
+import { bingkaiSudut, bukaFoto, tangkapFoto, tutupFoto } from "./mod-foto";
 import "./foto.css";
 
 const NOTA = { dikongsi: "Gambar dikongsi", disimpan: "Gambar disimpan dalam muat turun", batal: "" };
@@ -49,7 +50,17 @@ function Pemidang() {
   const petik = useRef<HTMLButtonElement>(null);
   const url = useMemo(() => fail && URL.createObjectURL(fail), [fail]);
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
-  useEffect(() => resetCameraOrbit, []);
+  const [dirakam, setDirakam] = useState(0);
+  const [sudut] = useState(() => (kaki ? sudutDi(playerState.getPosition()) : undefined));
+  useEffect(() => {
+    if (sudut) bingkaiSudut(sudut);
+    return resetCameraOrbit;
+  }, [sudut]);
+  useEffect(() => {
+    if (!fail || !sudut) return;
+    catatSudut(sudut.id);
+    setDirakam(sudutDirakam().length);
+  }, [fail, sudut]);
   useEffect(() => {
     if (fail) return;
     petik.current?.focus();
@@ -88,7 +99,9 @@ function Pemidang() {
           <button type="button" className="wh-btn" onClick={tutupFoto}>
             Sambung bermain
           </button>
-          <output>{nota}</output>
+          <output>
+            {nota || (sudut && dirakam > 0 && `${sudut.nama} dirakam: ${dirakam} daripada ${SUDUT_FOTO.length} sudut`)}
+          </output>
         </div>
       </section>
     );
