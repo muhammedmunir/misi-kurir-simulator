@@ -3,11 +3,8 @@ import * as THREE from "three";
 import { RUPA_BAHARU } from "./rupa";
 
 const HAD_MS = 12_000;
-/**
- * Dengan pagar, bacaan selepas had menyekat halaman sehingga GPU siap; telefon sejuk memerlukan 20 saat. Rupa ringan
- * terus melukis semasa memuat, jadi pagarnya boleh tertinggal di belakang bingkai: ia kekal pada had biasa.
- */
-const HAD_PAGAR_MS = RUPA_BAHARU ? 45_000 : HAD_MS;
+/** Dengan pagar, bacaan selepas had menyekat halaman sehingga GPU siap; telefon sejuk memerlukan 20 saat. */
+const HAD_PAGAR_MS = 45_000;
 
 /** GPU menyusun shader di luar gilirannya sendiri, jadi kerja lain boleh dihantar serentak. */
 export const susunSelari = (gl: THREE.WebGLRenderer) => gl.extensions.has("KHR_parallel_shader_compile");
@@ -75,9 +72,10 @@ const pagarAkhir = new WeakMap<THREE.WebGLRenderer, WebGLSync>();
  * Tanpa `KHR_parallel_shader_compile` (Chrome pada Adreno), `isReady` sentiasa benar dan bacaan pertama membekukan
  * halaman sehingga GPU habis menyusun. Pagar GPU di belakang program itu boleh ditanya tanpa menyekat.
  * Semua panggilan menunggu pagar terakhir, kerana satu bacaan menunggu seluruh giliran, bukan programnya sahaja.
+ * Rupa ringan terus melukis semasa memuat, jadi pagarnya tertinggal di belakang bingkai: di sana ia hanya melambatkan.
  */
 function pasangPagar(gl: THREE.WebGLRenderer): (() => boolean) | null {
-  if (susunSelari(gl)) return null;
+  if (!RUPA_BAHARU || susunSelari(gl)) return null;
   const g = gl.getContext() as WebGL2RenderingContext;
   const baharu = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
   if (!baharu) return null;

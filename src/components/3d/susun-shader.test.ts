@@ -1,6 +1,12 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { susunShader } from "./susun-shader";
+
+const rupa = vi.hoisted(() => ({ RUPA_BAHARU: false }));
+vi.mock("./rupa", () => rupa);
+afterEach(() => {
+  rupa.RUPA_BAHARU = false;
+});
 
 function program(siap: () => boolean) {
   return { isReady: siap, getUniforms: () => {}, getAttributes: () => {} };
@@ -54,6 +60,7 @@ describe("susunShader", () => {
   });
 
   it("tanpa sambungan susunan selari, menunggu pagar GPU terakhir sebelum membaca program", async () => {
+    rupa.RUPA_BAHARU = true;
     const lepas = new Set<number>();
     let bil = 0;
     let awal = 0;
@@ -79,6 +86,18 @@ describe("susunShader", () => {
     await Promise.all(janji);
     expect(lepas.has(2)).toBe(true);
     expect(awal).toBe(0);
+  });
+
+  it("rupa ringan tidak menunggu pagar GPU, kerana ia terus melukis semasa memuat", async () => {
+    const tiruan = {
+      ...gl([program(() => true)]),
+      extensions: { has: () => false },
+      getContext: () => ({
+        isContextLost: () => false,
+        fenceSync: () => expect.unreachable("pagar tidak diperlukan"),
+      }),
+    } as unknown as THREE.WebGLRenderer;
+    await expect(susunShader(tiruan, new THREE.Object3D(), new THREE.Camera(), null, null)).resolves.toBeUndefined();
   });
 
   it("menyusun shader bayang tanpa mengubah model atau kabus", async () => {
