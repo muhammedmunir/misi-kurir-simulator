@@ -16,6 +16,17 @@ Cadangan, 30 Disember 2026, selepas melihat permainan lain yang dihantar pemilik
 3. **Sudut bergambar (0.34).** Beberapa mercu tanda rekaan sendiri bergaya Malaysia, dengan tempat berdiri untuk mod foto.
 4. **Treler.** Dirakam daripada permainan dengan kamera filem, untuk halaman utama dan media sosial.
 
+5. **Latar kabur seperti kamera (0.34).** Hanya dalam mod foto dan kamera serahan, dipersetujui pemilik pada 30 Disember 2026. Tidak sekali-kali semasa memandu atau berjalan.
+
+## Had prestasi
+
+Syarat pemilik: prestasi permainan tidak boleh jatuh.
+
+- Ciri baharu diukur A/B pada binaan pengeluaran, susunan A-B kemudian B-A, pada keadaan jalan yang sama. Ciri yang melambatkan permainan melebihi ralat ukuran tidak diterbitkan.
+- Laluan pasca-proses latar kabur dipasang hanya semasa digunakan, dan shadernya disusun sebelum itu supaya kamera serahan tidak tersentak.
+- Telefon lemah dan rupa ringan tidak mendapat latar kabur.
+- Masa memuat rupa ringan turut diukur. Pagar GPU dalam 0.33.0 pernah melambatkannya daripada 8 ke 21 saat dan hanya dikesan oleh ujian penuh.
+
 ## Tidak dibuat
 
 - Jual keliling (roti atau sayur). Keputusan pemilik: menghantar barang dan makanan sudah memadai.

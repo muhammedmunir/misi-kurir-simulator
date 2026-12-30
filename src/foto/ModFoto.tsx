@@ -1,12 +1,13 @@
 import { playerState } from "@/components/3d/PlayerController";
 import { cameraOrbit, resetCameraOrbit } from "@/components/3d/camera-orbit";
-import { RUPA_BAHARU } from "@/components/3d/rupa";
+import { RUPA_BAHARU, TELEFON_JIMAT } from "@/components/3d/rupa";
 import { Ikon } from "@/components/Ikon";
 import { alamatLaman, kongsiFail } from "@/lib/kad-hasil";
 import { useEsc } from "@/lib/use-esc";
 import { useModFoto } from "@/store/mod-foto";
+import { SUDUT_FOTO, catatSudut, sudutDi, sudutDirakam } from "@/world/sudut-foto";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { bukaFoto, tangkapFoto, tutupFoto } from "./mod-foto";
+import { bingkaiSudut, bukaFoto, tangkapFoto, tutupFoto } from "./mod-foto";
 import "./foto.css";
 
 const NOTA = { dikongsi: "Gambar dikongsi", disimpan: "Gambar disimpan dalam muat turun", batal: "" };
@@ -43,13 +44,23 @@ export function ModFoto() {
 }
 
 function Pemidang() {
-  const { hadap, fail } = useModFoto();
+  const { hadap, kabur, fail } = useModFoto();
   const [nota, setNota] = useState("");
   const [kaki] = useState(() => playerState.isOnFoot());
   const petik = useRef<HTMLButtonElement>(null);
   const url = useMemo(() => fail && URL.createObjectURL(fail), [fail]);
   useEffect(() => () => void (url && URL.revokeObjectURL(url)), [url]);
-  useEffect(() => resetCameraOrbit, []);
+  const [dirakam, setDirakam] = useState(0);
+  const [sudut] = useState(() => (kaki ? sudutDi(playerState.getPosition()) : undefined));
+  useEffect(() => {
+    if (sudut) bingkaiSudut(sudut);
+    return resetCameraOrbit;
+  }, [sudut]);
+  useEffect(() => {
+    if (!fail || !sudut) return;
+    catatSudut(sudut.id);
+    setDirakam(sudutDirakam().length);
+  }, [fail, sudut]);
   useEffect(() => {
     if (fail) return;
     petik.current?.focus();
@@ -88,7 +99,9 @@ function Pemidang() {
           <button type="button" className="wh-btn" onClick={tutupFoto}>
             Sambung bermain
           </button>
-          <output>{nota}</output>
+          <output>
+            {nota || (sudut && dirakam > 0 && `${sudut.nama} dirakam: ${dirakam} daripada ${SUDUT_FOTO.length} sudut`)}
+          </output>
         </div>
       </section>
     );
@@ -108,6 +121,11 @@ function Pemidang() {
         {kaki && RUPA_BAHARU && (
           <button type="button" onClick={() => useModFoto.setState({ lambai: performance.now() })}>
             Lambai
+          </button>
+        )}
+        {RUPA_BAHARU && !TELEFON_JIMAT && (
+          <button type="button" aria-pressed={kabur} onClick={() => useModFoto.setState({ kabur: !kabur })}>
+            Latar kabur
           </button>
         )}
       </div>

@@ -5,8 +5,11 @@
  * berada dalam keadaan berjalan kaki (`onFoot`), jadi kamera, HUD dan simpanan tidak memerlukan kes ketiga.
  */
 import { worldAudio } from "@/audio/sound";
+import { diketepikan } from "@/cabaran/asal";
+import { pendekBergaya } from "@/cabaran/pendek";
 import { hadReputasi } from "@/career/reputation";
 import { pecahkan } from "@/delivery/mudah-pecah";
+import { putusGaya } from "@/gaya/gaya";
 import { getar } from "@/lib/getar";
 import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
@@ -93,14 +96,16 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   if (tahap === "sentuh" || kini - sebelum < SATU_KEMALANGAN) return "sentuh";
   terakhir = kini;
   if (sasaran === "orang") orangTerakhir = kini;
+  // Satu kemalangan di hujung Waktu puncak tidak patut memadam seluruh cabaran.
+  putusGaya(pendekBergaya());
   bunyi(tahap === "jatuh" ? 1 : 0.3, sasaran);
   getar(tahap === "jatuh" ? "jatuh" : "sentuh");
   const duaRoda = !isCarLike(jenis);
   playerMutable.goyang = { t: 0, kuat: tahap === "jatuh" ? 1 : 0.5, sisi: condong < 0 ? -1 : 1 };
   if (tahap === "jatuh" && duaRoda) mulaJatuh(condong);
 
-  // Dalam bilik online wang, reputasi dan kenderaan milik akaun; hentaman di sana hanya dilihat.
-  if (useOnlineWorld.getState().active) return tahap;
+  // Dalam bilik online wang, reputasi dan kenderaan milik akaun; hentaman di sana hanya dilihat. Motor cabaran pendek pula dipinjam.
+  if (useOnlineWorld.getState().active || diketepikan()) return tahap;
   const hari = game.career.day;
   if (orangHariIni.hari !== hari) orangHariIni = { hari, kali: 0 };
   const { reputasi, bayar } = akibatLanggar(sasaran, tahap, orangHariIni.kali);

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { type Hasil, kongsiKad, lukisKad } from "./kad-hasil";
+import { type Hasil, kongsiFail, lukisKad, teksHasil } from "./kad-hasil";
 
 const h: Hasil = { nama: "Aisyah", hari: 3, pendapatan: 128.5, parsel: 14, pangkat: "Kurier Kanan" };
 const fail = new File(["x"], "hasil-hari-3.jpg", { type: "image/jpeg" });
@@ -20,13 +20,13 @@ it("kad memuatkan hari, wang, parsel, nama dan alamat laman", () => {
 it("memakai menu kongsi jika boleh, memuat turun jika tidak, dan membatalkan dengan senyap", async () => {
   const share = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { canShare: () => true, share });
-  expect(await kongsiKad(fail, h)).toBe("dikongsi");
+  expect(await kongsiFail(fail, teksHasil(h))).toBe("dikongsi");
   expect(share.mock.calls[0][0].files).toEqual([fail]);
   share.mockRejectedValue(new DOMException("", "AbortError"));
-  expect(await kongsiKad(fail, h)).toBe("batal");
+  expect(await kongsiFail(fail, teksHasil(h))).toBe("batal");
   vi.stubGlobal("navigator", {});
   vi.stubGlobal("URL", { createObjectURL: () => "blob:x", revokeObjectURL: () => {} });
   const klik = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-  expect(await kongsiKad(fail, h)).toBe("disimpan");
+  expect(await kongsiFail(fail, teksHasil(h))).toBe("disimpan");
   expect(klik).toHaveBeenCalledOnce();
 });

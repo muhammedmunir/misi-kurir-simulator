@@ -1,5 +1,7 @@
 /** Sasaran navigasi dan laluan pemain, dikongsi oleh papan arah, peta mini dan peta penuh. */
+import { diketepikan } from "@/cabaran/asal";
 import { sasaranLumba } from "@/cabaran/lumba";
+import { sasaranPendek } from "@/cabaran/pendek";
 import { playerState } from "@/components/3d/PlayerController";
 import { petakGudang } from "@/components/3d/player/petak-gudang";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
@@ -38,6 +40,7 @@ export function sasaranNav(): Sasaran | null {
 }
 
 function sasaranAsal(): Sasaran | null {
+  if (diketepikan()) return sasaranPendek();
   const lumba = sasaranLumba(playerState.getPosition());
   if (lumba) return lumba;
   const online = useOnlineWorld.getState().active;

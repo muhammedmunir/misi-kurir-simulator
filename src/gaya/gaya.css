@@ -1,0 +1,126 @@
+/* Resit kecil di bawah papan arah: kombo di petak hitam, mata di kanan, dan jalur masa di kakinya. */
+.gaya {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  padding: 3px 12px 6px;
+  border-radius: 4px;
+  background: var(--kuning);
+  color: var(--dakwat);
+  font: 700 1.125rem / 1.3 var(--font-cetak);
+  animation: gaya-masuk 160ms ease-out;
+}
+.gaya b {
+  margin: -3px 0 -6px -12px;
+  padding: 3px 8px 6px;
+  background: var(--dakwat);
+  color: var(--kuning);
+}
+.gaya strong {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.gaya i {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--dakwat);
+  transform-origin: left;
+  animation: gaya-masa linear forwards;
+}
+.gaya--putus {
+  background: var(--color-bg);
+  color: var(--color-text-muted);
+  animation: gaya-hilang 1.8s ease-in forwards;
+}
+@keyframes gaya-masuk {
+  from {
+    transform: scale(1.12);
+  }
+}
+@keyframes gaya-masa {
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes gaya-hilang {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gaya {
+    animation: none;
+  }
+  .gaya i {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .gaya {
+    font-size: 1rem;
+  }
+}
+/* Slip upah di bawah kurier dan penerima; hilang bersama kamera serahan. */
+.ganjaran {
+  position: absolute;
+  bottom: 11%;
+  left: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 18px 8px;
+  border-radius: 4px;
+  background: var(--kertas);
+  color: var(--dakwat);
+  font-family: var(--font-cetak);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: ganjaran 3.2s ease-out both;
+}
+.ganjaran strong {
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.ganjaran span {
+  color: var(--cop);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+@keyframes ganjaran {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 26px);
+  }
+  9%,
+  88% {
+    opacity: 1;
+    transform: translateX(-50%);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ganjaran {
+    animation: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .ganjaran {
+    bottom: 5%;
+  }
+  .ganjaran strong {
+    font-size: 1.875rem;
+  }
+}

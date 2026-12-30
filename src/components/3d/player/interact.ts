@@ -1,5 +1,6 @@
-import { sedangLumba } from "@/cabaran/lumba";
+import { diketepikan, kenderaanAsal } from "@/cabaran/asal";
 import { inHand, takeableFromMotor } from "@/delivery/carry";
+import { bukaFoto } from "@/foto/mod-foto";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -84,7 +85,9 @@ const minitDunia = () => useGameStateStore.getState().worldMinutes;
 export function readActionButton(): ButtonInfo {
   if (interactPaused()) return { label: "Tunggu...", enabled: false };
   if (tungguPekerja()) return { label: "Pekerja memuat", enabled: false };
-  if (sedangLumba())
+  // Berhenti di alamat cabaran pendek menyerahkan parsel sendiri; turun dari motor hanya membuang masa.
+  if (diketepikan() && !playerMutable.onFoot) return { label: "Lumba", enabled: false };
+  if (kenderaanAsal())
     return getActionButton(
       { label: "Lumba", enabled: false },
       {
@@ -127,8 +130,8 @@ export function readActionButton(): ButtonInfo {
  */
 export function performInteract(): void {
   if (interactPaused() || tungguPekerja()) return;
-  if (sedangLumba()) {
-    toggleMotor();
+  if (kenderaanAsal()) {
+    if (!diketepikan() || playerMutable.onFoot) toggleMotor();
     return;
   }
   const now = Date.now();
@@ -136,6 +139,11 @@ export function performInteract(): void {
   const tempat = tempatDiSini();
   if (tempat && !dekatKenderaan() && inHand(useDeliveryStore.getState().session).length === 0) {
     flushVehicleDistance();
+    if (tempat.jenis === "foto") {
+      useTempat.setState((s) => ({ tuju: s.tuju === tempat ? null : s.tuju }));
+      bukaFoto();
+      return;
+    }
     useTempat.setState((s) => ({ buka: tempat, tuju: s.tuju?.jenis === tempat.jenis ? null : s.tuju }));
     return;
   }

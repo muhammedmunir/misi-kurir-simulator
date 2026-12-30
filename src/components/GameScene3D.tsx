@@ -1,8 +1,9 @@
 import { EngineAudio } from "@/audio/EngineAudio";
 import { worldAudio } from "@/audio/sound";
 import { mulaBandar } from "@/bandar/bandar";
+import { DuniaPendek } from "@/cabaran/DuniaPendek";
 import { PetiLumba } from "@/cabaran/PetiLumba";
-import { sedangLumba } from "@/cabaran/lumba";
+import { kenderaanAsal } from "@/cabaran/asal";
 import { Receiver } from "@/delivery/Receiver";
 import { FpsOverlay, shouldShowFps } from "@/dev/fps";
 import { RenderInfoProbe } from "@/dev/render-info";
@@ -51,6 +52,7 @@ import { Rain } from "./3d/Rain";
 import { type RemoteLabel, RemotePlayers } from "./3d/RemotePlayers";
 import { ResolusiSuai } from "./3d/ResolusiSuai";
 import { StreetProps } from "./3d/StreetProps";
+import { SudutFoto } from "./3d/SudutFoto";
 import { TandaSiap } from "./3d/TandaSiap";
 import { TelefonTangan } from "./3d/TelefonTangan";
 import { WatakTetap } from "./3d/WatakTetap";
@@ -148,7 +150,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
     if (contextLost || !bermain || (tegak && !online)) return;
     return detikDunia((saat) => {
       // Lumba mengambil kira-kira dua jam permainan; hari kerja tidak patut habis kerananya.
-      if (sedangLumba()) return;
+      if (kenderaanAsal()) return;
       const { advanceWorldClock, worldMinutes } = useGameStateStore.getState();
       advanceWorldClock(online ? langkahJam(worldMinutes, saat) : saat);
     }, online);
@@ -242,6 +244,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           <HiasanMusim />
           {!online && <DataranAcara />}
           <PapanIklan />
+          <SudutFoto />
 
           {/* NPC Traffic */}
           <NPCTraffic />
@@ -267,6 +270,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           {/* Delivery system controller */}
           <DeliverySystemController />
           {bermain && !online && <PetiLumba />}
+          {bermain && !online && <DuniaPendek />}
           {!online && <PemanduTutorial />}
 
           {/* 3D overlay HUD */}

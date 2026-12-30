@@ -1,4 +1,4 @@
-import type { Camera, Color, Scene } from "three";
+import type { Camera, Color, Scene, WebGLRenderTarget } from "three";
 import type { Pass } from "three/examples/jsm/postprocessing/Pass.js";
 
 export class N8AOPass extends Pass {
@@ -16,6 +16,7 @@ export class N8AOPass extends Pass {
     transparencyAware: boolean;
     depthBufferType: number;
   };
+  beautyRenderTarget: WebGLRenderTarget;
   depthMipsSupported: boolean;
   autoDetectTransparency: boolean;
   configureAOPass(depthBufferType: number, ortho: boolean): void;

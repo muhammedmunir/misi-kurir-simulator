@@ -2,6 +2,7 @@
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { speedKmh } from "@/vehicles/motor-physics";
+import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
@@ -14,11 +15,13 @@ import {
   Vector3,
 } from "three";
 import { PETAK, SAPU, meterDigital, skalaMeter } from "../Meter";
+import { type PanelMeter, buatPelukis } from "./dail";
 import type { Kelengkapan } from "./kelengkapan-ringan";
 import { penunggang } from "./player/kamera-penunggang";
 import { playerMutable } from "./player/state";
 import { rideFit, steerPoint } from "./ride-fit";
 import { RIDER_STEER_ANGLE } from "./rider-ik";
+import { TELEFON } from "./rupa";
 
 const SAIZ = 256;
 const TENGAH = SAIZ / 2;
@@ -115,8 +118,104 @@ function lukisSkrin(c: CanvasRenderingContext2D, laju: number, had: number, jam:
 
 const titik = new Vector3();
 
+/** Papan meter penuh pada kokpit motor, dengan minyak, gear, jam dan lampu isyarat. */
+export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "paksiZ"> }) {
+  const id = useGameStateStore((s) => s.activeVehicleId);
+  const mesh = useRef<Mesh>(null);
+  const alat = useRef<{
+    gaya: PanelMeter["gaya"];
+    pelukis: ReturnType<typeof buatPelukis>;
+    peta: CanvasTexture;
+  } | null>(null);
+  const bentuk = useMemo(() => ({ segi: new PlaneGeometry(1, 1), bulat: new CircleGeometry(0.5, 56) }), []);
+  // Skrin menyala sendiri, jadi ia terbaca pada waktu malam tanpa lampu tambahan.
+  const bahan = useMemo(() => new MeshBasicMaterial({ color: "#dcdcdc" }), []);
+  const lalu = useRef({ kunci: "", masa: 0, jarak: 0 });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: kenderaan lain bermula dengan panel dan jarak baharu.
+  useEffect(() => {
+    lalu.current = { kunci: "", masa: 0, jarak: 0 };
+  }, [id]);
+  useEffect(
+    () => () => {
+      alat.current?.peta.dispose();
+      bentuk.segi.dispose();
+      bentuk.bulat.dispose();
+      bahan.dispose();
+    },
+    [bentuk, bahan],
+  );
+
+  useFrame((state, dt) => {
+    const m = mesh.current;
+    if (!m) return;
+    const z = ringan?.paksiZ ?? 0;
+    const ukur = ringan ? { panel: ringan.panel, axis: { y: 0, z, ya: 1, za: z } } : rideFit.current;
+    const { motor, motorSteer } = playerMutable;
+    const l = lalu.current;
+    l.jarak += Math.abs(motor.speed) * Math.min(dt, 0.25);
+    m.visible = !!ukur?.panel && !!ukur.axis && penunggang.aktif;
+    if (!m.visible || !ukur?.panel || !ukur.axis) return;
+    const p = ukur.panel;
+    // Panel motor sport melekat pada badan; yang lain membelok bersama hendal.
+    const steer = p.tetap ? 0 : motorSteer;
+    m.position.copy(steerPoint(ukur.axis, steer, titik.set(0, p.y, p.z)));
+    m.rotation.set(p.condong - Math.PI / 2, Math.PI - steer * RIDER_STEER_ANGLE, 0, "YXZ");
+    m.scale.set(p.lebar, p.tinggi, 1);
+    m.geometry = p.bulat ? bentuk.bulat : bentuk.segi;
+    if (alat.current?.gaya !== p.gaya) {
+      alat.current?.peta.dispose();
+      const pelukis = buatPelukis(p.gaya, TELEFON);
+      const peta = new CanvasTexture(pelukis.kanvas);
+      peta.colorSpace = SRGBColorSpace;
+      peta.anisotropy = 4;
+      const pertama = !bahan.map;
+      bahan.map = peta;
+      if (pertama) bahan.needsUpdate = true;
+      alat.current = { gaya: p.gaya, pelukis, peta };
+      l.kunci = "";
+    }
+    const kini = state.clock.elapsedTime;
+    if (Math.abs(kini - l.masa) < SELANG) return;
+    const { activeVehicleId, vehicles, worldMinutes, settings } = useGameStateStore.getState();
+    const model = modelOf(activeVehicleId);
+    const minit = Math.floor(worldMinutes);
+    const kelip = kini % 0.7 < 0.42;
+    const isyarat = kelip && Math.abs(motorSteer) > 0.35 && Math.abs(motor.speed) > 0.5 ? Math.sign(motorSteer) : 0;
+    const bacaan = {
+      laju: speedKmh(motor.speed),
+      had: speedKmh(model?.topSpeed || 14),
+      baki: Math.max(
+        0,
+        Math.min(1, (vehicles.find((v) => v.id === activeVehicleId)?.fuel ?? 0) / Math.max(0.01, model?.capacity ?? 1)),
+      ),
+      elektrik: model?.energy !== "petrol",
+      jam: `${String(Math.floor(minit / 60) % 24).padStart(2, "0")}:${String(minit % 60).padStart(2, "0")}`,
+      jarak: (l.jarak / 1000).toFixed(1),
+      malam: scooterLightingOn(settings.rainMode, worldMinutes),
+      isyarat,
+    };
+    const kunci = `${bacaan.laju}|${bacaan.jam}|${bacaan.jarak}|${Math.round(bacaan.baki * 100)}|${bacaan.malam}|${isyarat}|${document.fonts?.status}`;
+    if (kunci === l.kunci) return;
+    l.kunci = kunci;
+    l.masa = kini;
+    alat.current.pelukis.lukis(bacaan);
+    alat.current.peta.needsUpdate = true;
+  });
+
+  return (
+    <mesh
+      ref={mesh}
+      name="panel-kokpit"
+      visible={false}
+      geometry={bentuk.segi}
+      material={bahan}
+      userData={{ noShadow: true }}
+    />
+  );
+}
+
 /** `ringan` ialah kedudukan meter bagi rupa ringan, yang tidak menerbitkan ukuran tunggangan. */
-export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" | "paksiZ"> }) {
+export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" | "panel" | "paksiZ"> }) {
   const had = useGameStateStore((s) => speedKmh(modelOf(s.activeVehicleId)?.topSpeed || 14));
   const digital = useGameStateStore((s) => meterDigital(modelOf(s.activeVehicleId)));
   const mesh = useRef<Mesh>(null);
@@ -151,7 +250,7 @@ export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" 
     const ukur = ringan ? null : rideFit.current;
     if (!m) return;
     // Skrin basikal sentiasa menyala; meter bulat hanya untuk mata penunggang kerana motor sudah ada meternya sendiri.
-    m.visible = (!!ukur || !!ringan) && (penunggang.aktif || !!ukur?.skrin);
+    m.visible = (!!ukur || !!ringan) && (penunggang.aktif ? !(ukur ?? ringan)?.panel : !!ukur?.skrin);
     if (!m.visible) return;
     const skrin = ukur?.skrin ?? ringan?.meter.skrin;
     m.geometry = skrin ? alat.skrin : alat.geometri;

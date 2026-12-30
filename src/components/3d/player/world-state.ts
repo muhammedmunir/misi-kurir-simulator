@@ -1,3 +1,4 @@
+import { kosongkanGaya } from "@/gaya/gaya";
 import { useTempat } from "@/malam/tempat";
 import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
@@ -51,6 +52,7 @@ export function restoreWorld(w: WorldState, kekalTujuan = false): void {
   useFuelStation.setState({ station: null });
   useTempat.setState(kekalTujuan ? { buka: null } : { buka: null, tuju: null, kiriman: null, pesanan: null });
   useCharging.setState({ station: null, charging: false, spent: false, ditolak: null });
+  kosongkanGaya();
   s.vehicleMetres = 0;
   s.transition = null;
   s.jatuh = s.goyang = null;

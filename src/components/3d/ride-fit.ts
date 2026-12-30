@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from "three";
 import type { BicycleSet } from "./bicycle-motion";
+import type { PanelMeter } from "./dail";
 import type { Cabin } from "./driving";
 /**
  * Ukuran tunggangan bagi model kenderaan yang sedang dilukis.
@@ -28,6 +29,8 @@ export interface RideFit {
   meter?: { y: number; z: number };
   /** Skrin digital segi empat pada hendal, menggantikan meter bulat. */
   skrin?: { y: number; z: number; condong: number; lebar: number; tinggi: number };
+  /** Panel meter kokpit, hanya dalam pandangan penunggang. */
+  panel?: PanelMeter;
   bicycle?: BicycleSet;
   /** `swing` ialah nisbah bukaan pintu berbanding pintu asas. */
   cabin?: Cabin & { hinge: number; door: number; swing: number };

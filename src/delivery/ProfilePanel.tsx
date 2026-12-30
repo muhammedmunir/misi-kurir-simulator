@@ -1,4 +1,5 @@
 import { namaKenangan } from "@/acara/acara";
+import { bukaPendek } from "@/cabaran/PanelPendek";
 import { formatMasa, rekodHariIni, sedangLumba, useLumba } from "@/cabaran/lumba";
 import { useSasaran } from "@/career/GarisSasaran";
 import { CIRI, TANGGA, gelaran, kunciCiri } from "@/career/ciri";
@@ -121,6 +122,18 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
               <Goals missions={[career.challenge]} />
             </>
           )}
+          <h3>Cabaran pendek</h3>
+          <p>Tiga cabaran satu hingga dua minit, dengan motor pinjaman.</p>
+          <button
+            type="button"
+            className="wh-btn"
+            onClick={() => {
+              onClose();
+              bukaPendek();
+            }}
+          >
+            Pilih cabaran
+          </button>
           <h3>Lumba Risalah</h3>
           <p>
             {kunciCiri(player, "lumba")

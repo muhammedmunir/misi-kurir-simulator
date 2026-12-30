@@ -49,6 +49,7 @@ import {
   buatPlat,
 } from "./kenderaan-bahagian";
 import { ukuranTunggang } from "./kenderaan-ukuran";
+import { buatKokpit } from "./kokpit";
 import { lampuDepan } from "./lampu-depan";
 import { buatMotoElektrik } from "./moto-elektrik";
 import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
@@ -128,7 +129,8 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   const kod = LUKIS[nama]?.() ?? null;
   // Kenderaan pemain lain memudar mengikut bahannya sendiri, jadi hanya kenderaan ini digabungkan.
   if (kod) for (const bahagianKod of [kod.tetap, kod.hendal]) satukanBahan(bahagianKod);
-  akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
+  const jaringBadan = kod ? null : kapKelas(g.badan, badan);
+  akar.add(kod ? kod.tetap : (jaringBadan as THREE.Mesh));
   const plat = buatPlat(d, "MKS 2057", !kereta);
   akar.add(plat);
   const buang: THREE.Material[] = [badan];
@@ -150,11 +152,17 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
 
   // Hendal, garpu dan roda hadapan motor membelok pada paksi kemudi yang condong.
   const hendal = new THREE.Group();
+  const jaringHendal = !kod && g.stereng ? kapKelas(g.stereng, badan) : null;
   if (kod) {
     hendal.add(kod.hendal);
     buang.push(...kod.bahan);
     for (const b of kod.bahan) if (b instanceof THREE.MeshPhysicalMaterial) calarCat(b, s);
-  } else if (g.stereng) hendal.add(kapKelas(g.stereng, badan));
+  } else if (jaringHendal) hendal.add(jaringHendal);
+  const kokpit = kereta ? null : buatKokpit(nama, jaringBadan, kod?.hendal ?? jaringHendal);
+  if (kokpit) {
+    hendal.add(kokpit.hendal);
+    akar.add(kokpit.badan);
+  }
   hendal.matrixAutoUpdate = false;
   akar.add(hendal);
   const roda = (
@@ -203,7 +211,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     kereta ? Math.max(1.2, d.kotak[4] * 0.7) : 1.25,
   );
   (kereta || cermin.padaBadan ? akar : hendal).add(cermin.kaca, ...(cermin.badan ? [cermin.badan] : []));
-  return { akar, d, ukur, s, cermin, hendal, roda, engkol, pintu, kabin, ekor, kod, buang, plat, peti: kotak };
+  return { akar, d, ukur, s, kokpit, cermin, hendal, roda, engkol, pintu, kabin, ekor, kod, buang, plat, peti: kotak };
 }
 
 const paksi = new THREE.Vector3();
@@ -286,6 +294,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
       lampuDepan.intensity = 0;
       for (const b of k.buang) b.dispose();
       k.cermin.buang();
+      k.kokpit?.buang();
       k.kabin?.dalam.buang();
       buangGeometri(k.plat, k.ekor?.akar, k.engkol?.akar, k.peti, k.kod?.tetap, k.kod?.hendal);
     },
@@ -330,6 +339,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
       .setPosition(0, ukur.heave, 0)
       .invert();
 
+    k.kokpit?.tunjuk(penunggang.aktif);
     const steer = memandu ? p.motorSteer : 0;
     if (ukur.axis) {
       const a = ukur.axis;

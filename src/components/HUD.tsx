@@ -3,7 +3,9 @@ import { acaraMusim } from "@/acara/acara";
 import { ButangBandar, NotisBandar, PanelBandar } from "@/bandar/PanelBandar";
 import { useBandar } from "@/bandar/bandar";
 import { ButangLumba, KadLumba, KiraanLumba, PanelLumba } from "@/cabaran/LumbaRisalah";
+import { KadPendek, KiraanPendek, PanelPendek } from "@/cabaran/PanelPendek";
 import { batalLumba, useLumba } from "@/cabaran/lumba";
+import { tamatPendek, usePendek } from "@/cabaran/pendek";
 import { GarisSasaran } from "@/career/GarisSasaran";
 import { Promotion } from "@/career/Promotion";
 import { dibukaAntara } from "@/career/ciri";
@@ -20,6 +22,8 @@ import { kenderaanPesanan } from "@/delivery/makanan";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { ButangKamera } from "@/foto/ModFoto";
+import { GanjaranSerahan } from "@/gaya/GanjaranSerahan";
+import { MataGaya } from "@/gaya/MataGaya";
 import { nextPending, nextTargetZone, pendingCargo, perluPulang } from "@/lib/delivery-system";
 import { type ButtonInfo, PERLU_DIBACA } from "@/lib/interact-button";
 import { useOnline } from "@/lib/online-client";
@@ -141,6 +145,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const kiriman = useTempat((s) => s.kiriman);
   const pesanan = useTempat((s) => s.pesanan);
   const lumba = useLumba((s) => ["sedia", "kira", "lumba"].includes(s.fasa));
+  const pendek = usePendek((s) => s.fasa !== "tiada");
 
   const [touch] = useState(shouldShowTouchControls);
   const [isOnFoot, setIsOnFoot] = useState(() => playerState.isOnFoot());
@@ -247,7 +252,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
           </p>
         </div>
 
-        {lumba ? (
+        {pendek ? (
+          <KadPendek />
+        ) : lumba ? (
           <KadLumba />
         ) : (
           <div className="hud-bottom__task" data-aktif={hasPacket || undefined}>
@@ -344,7 +351,9 @@ function SoloHUD() {
   const ringkasan = useTamat((s) => s.ringkasan !== null);
   const tempatBuka = useTempat((s) => s.buka !== null);
   const lumbaBuka = useLumba((s) => s.buka);
-  const berlumba = useLumba((s) => ["sedia", "kira", "lumba"].includes(s.fasa));
+  const pendekBuka = usePendek((s) => s.buka);
+  const pendek = usePendek((s) => s.fasa !== "tiada");
+  const berlumba = useLumba((s) => ["sedia", "kira", "lumba"].includes(s.fasa)) || pendek;
   const mesejBuka = useMesej((s) => s.buka);
   const pesananBuka = usePesanan((s) => s.buka);
   const acaraBuka = useAcara((s) => s.buka);
@@ -353,6 +362,7 @@ function SoloHUD() {
     acaraBuka ||
     bandarBuka ||
     lumbaBuka ||
+    pendekBuka ||
     mesejBuka ||
     pesananBuka ||
     panelOpen ||
@@ -424,6 +434,7 @@ function SoloHUD() {
 
   const handleMenu = async () => {
     batalLumba();
+    tamatPendek();
     // Tunggu simpanan selesai sebelum keluar ke menu. Jika gagal, permainan
     // masih dalam memori: tetap keluar dan menu utama memaklumkan kegagalan.
     await saveNow(saveBackends.current, Date.now());
@@ -433,6 +444,8 @@ function SoloHUD() {
   };
 
   const lain = otherPanelOpen || showProfile || !!session.summary;
+  // Kerja sebenar berhenti semasa cabaran pendek, jadi panelnya tidak boleh dibuka.
+  const tutupApp = lain || ringkasan || pendek;
   const stars = reputationStars(player.reputation);
 
   return (
@@ -446,7 +459,7 @@ function SoloHUD() {
               e.currentTarget.blur();
               setShowProfile(true);
             }}
-            disabled={otherPanelOpen || ringkasan}
+            disabled={otherPanelOpen || ringkasan || pendek}
             aria-label="Profil kurier"
             title={otherPanelOpen || ringkasan ? "Tutup panel lain dahulu" : "Profil kurier"}
           >
@@ -458,7 +471,7 @@ function SoloHUD() {
               {clock}
             </time>
           </div>
-          <CipSyif />
+          {!pendek && <CipSyif />}
           <div className="hud-top__level">
             <span>Lv.{player.level}</span>
             <div className="hud-top__xp" aria-label={`XP ${player.xp} daripada ${player.xpToNext}`}>
@@ -472,17 +485,17 @@ function SoloHUD() {
               ))}
             </div>
           </div>
-          <GarisSasaran />
+          {!pendek && <GarisSasaran />}
         </div>
 
         <div className="hud-top__actions">
-          <ButangBonus disabled={otherPanelOpen} />
+          <ButangBonus disabled={otherPanelOpen || pendek} />
           <AppTelefon>
-            <ButangAcara disabled={lain || ringkasan} />
-            <ButangMesej disabled={lain || ringkasan} />
-            <ButangPesanan disabled={lain || ringkasan} />
-            <ButangLumba disabled={lain || ringkasan} />
-            <ButangBandar disabled={lain || ringkasan} />
+            <ButangAcara disabled={tutupApp} />
+            <ButangMesej disabled={tutupApp} />
+            <ButangPesanan disabled={tutupApp} />
+            <ButangLumba disabled={tutupApp} />
+            <ButangBandar disabled={tutupApp} />
             <ButangKamera disabled={lain || ringkasan} />
           </AppTelefon>
           <button type="button" onClick={() => void handleMenu()} title="Simpan dan buka menu">
@@ -494,13 +507,13 @@ function SoloHUD() {
 
       <div className="hud-notis">
         {!showProfile && !tempatBuka && !ringkasan && <Tutorial />}
-        <NotisSyif />
+        {!pendek && <NotisSyif />}
         {!berlumba && <NotisMusim halang={lain || ringkasan} />}
         {!berlumba && <NotisMinggu halang={lain || ringkasan} />}
         {!berlumba && <NotisBandar />}
         <NotisIsyarat />
-        <NotisPanggilan />
-        <NotisPesanan />
+        {!pendek && <NotisPanggilan />}
+        {!pendek && <NotisPesanan />}
         {levelUpNotice && !tempatBuka && (
           <output className="notis" data-jenis="naik">
             <span>Naik ke Lv.{levelUpNotice.level}</span>
@@ -533,15 +546,19 @@ function SoloHUD() {
               {interactionMessage}
             </output>
           )}
+        {!lain && !ringkasan && <MataGaya />}
       </div>
       <TamatKerja halang={lain} />
       <HudBawah panelTerbuka={otherPanelOpen || showProfile} />
 
       <HandoverPanel />
+      <GanjaranSerahan />
       <ManifestSummaryPanel />
       <SelarasGotong />
       <KiraanLumba />
+      <KiraanPendek />
       {lumbaBuka && <PanelLumba />}
+      {pendekBuka && <PanelPendek />}
       {mesejBuka && <PanelMesej />}
       {pesananBuka && <PanelPesanan />}
       <PanelRadio />

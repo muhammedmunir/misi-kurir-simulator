@@ -7,8 +7,11 @@
  * `flushVehicleDistance` (dipanggil daripada stor, bukan di sini).
  */
 import { faktorServis } from "@/bengkel/naik-taraf";
-import { kenderaanAsal } from "@/cabaran/asal";
+import { diketepikan, kenderaanAsal } from "@/cabaran/asal";
+import { pendekBergaya } from "@/cabaran/pendek";
+import { langkahGaya, lupakanGerak } from "@/gaya/gaya";
 import { berhentiSelepasLanggar, liveTrafficRects } from "@/lib/npc-traffic";
+import { useOnlineWorld } from "@/lib/online-world";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { carBody, resolveCar } from "@/vehicles/car";
@@ -106,6 +109,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   // Jangan lepasi pusat pagar nipis dalam satu langkah pada kelajuan tinggi.
   const travel = motor.speed * dt;
   const steps = Math.max(1, Math.ceil(Math.abs(travel) / MOTOR_RADIUS));
+  let tersentuh = false;
   for (let i = 0; i < steps; i++) {
     motor.x += (Math.sin(motor.heading) * travel) / steps;
     motor.z += (Math.cos(motor.heading) * travel) / steps;
@@ -122,12 +126,12 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
       motor.x = solved.x;
       motor.z = solved.z;
       hentam("benda", tolak, 0.5);
+      tersentuh = true;
       break;
     }
   }
-  const hitCar = carLike
-    ? resolveCar(motor, liveTrafficRects(), carBodyOf)
-    : resolveCircle(motor, MOTOR_RADIUS, liveTrafficRects());
+  const trafik = liveTrafficRects();
+  const hitCar = carLike ? resolveCar(motor, trafik, carBodyOf) : resolveCircle(motor, MOTOR_RADIUS, trafik);
   if (hitCar.hit) {
     const tolak = { x: hitCar.x - motor.x, z: hitCar.z - motor.z };
     motor.x = hitCar.x;
@@ -137,9 +141,17 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   // Terjatuh: kedudukan pemain kini milik jatuhan itu.
   if (s.jatuh) return { metres: 0 };
   s.pos.set(motor.x, MOTOR_Y, motor.z);
+  // Mata gaya menjadi XP akaun solo; bilik online mengira ganjarannya sendiri, dan lumba menilai masa sahaja.
+  if (tersentuh || hitCar.hit) lupakanGerak();
+  else if (!useOnlineWorld.getState().active && (!kenderaanAsal() || pendekBergaya()))
+    langkahGaya(
+      { ...motor, separuh: carLike ? (carBodyOf ?? carBody("kereta")).width / 2 : 0.4, puncak: model?.topSpeed ?? 14 },
+      trafik,
+      dt,
+    );
 
   const metres = Math.hypot(motor.x - prevX, motor.z - prevZ);
-  if (!bicycle && vehicle && model && model.energy !== "manusia") {
+  if (!diketepikan() && !bicycle && vehicle && model && model.energy !== "manusia") {
     s.vehicleMetres += metres;
     const capacity = vehicle.specs.fuelCapacity;
     const remaining = consumeEnergy(model, vehicle.fuel, s.vehicleMetres);

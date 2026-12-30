@@ -27,6 +27,47 @@ const biasa = (b: THREE.Material | THREE.Material[]): b is THREE.MeshStandardMat
   b.side === THREE.FrontSide &&
   b.emissive.getHex() === 0;
 
+/** Geometri dengan warna, kekasaran dan logamnya sendiri; semuanya berkongsi satu bahan. */
+export interface Kemasan {
+  g: THREE.BufferGeometry;
+  warna: string;
+  kasar: number;
+  logam: number;
+}
+
+/** Cantum terus menjadi satu jaring. Geometri asal dibuang. */
+export function cantumKemasan(senarai: Kemasan[]): THREE.Mesh {
+  const g = mergeGeometries(
+    senarai.map(({ g, warna, kasar, logam }) => {
+      if (!g.attributes.normal) g.computeVertexNormals();
+      const h = berwarna(g, new THREE.Color(warna), kasar, logam);
+      g.dispose();
+      return h;
+    }),
+  );
+  return new THREE.Mesh(g, bahanSatu);
+}
+
+function berwarna(asal: THREE.BufferGeometry, color: THREE.Color, kasar: number, logam: number) {
+  const penuh = asal.index ? asal.toNonIndexed() : asal.clone();
+  const h = new THREE.BufferGeometry();
+  for (const n of ["position", "normal"]) h.setAttribute(n, penuh.attributes[n]);
+  const n = h.attributes.position.count;
+  // Segi tiga tanpa keluasan tiada arah; arah sifar menjadi NaN pada GPU telefon dan menghitamkan skrin.
+  const { normal } = h.attributes;
+  for (let i = 0; i < n; i++)
+    if (!(Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i)) > 0.5)) normal.setXYZ(i, 0, 1, 0);
+  const warna = new Float32Array(n * 3);
+  const sifat = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    color.toArray(warna, i * 3);
+    sifat.set([kasar, logam], i * 2);
+  }
+  h.setAttribute("color", new THREE.BufferAttribute(warna, 3));
+  h.setAttribute("sifat", new THREE.BufferAttribute(sifat, 2));
+  return h;
+}
+
 export function satukanBahan(akar: THREE.Group) {
   const calon = akar.children.filter(
     (o): o is THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> =>
@@ -40,21 +81,8 @@ export function satukanBahan(akar: THREE.Group) {
   const g = mergeGeometries(
     calon.map((m) => {
       m.updateMatrix();
-      const asal = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
-      const h = new THREE.BufferGeometry();
-      for (const n of ["position", "normal"]) h.setAttribute(n, asal.attributes[n]);
-      h.applyMatrix4(m.matrix);
       const { color, roughness, metalness } = m.material;
-      const n = h.attributes.position.count;
-      const warna = new Float32Array(n * 3);
-      const sifat = new Float32Array(n * 2);
-      for (let i = 0; i < n; i++) {
-        color.toArray(warna, i * 3);
-        sifat.set([roughness, metalness], i * 2);
-      }
-      h.setAttribute("color", new THREE.BufferAttribute(warna, 3));
-      h.setAttribute("sifat", new THREE.BufferAttribute(sifat, 2));
-      return h;
+      return berwarna(m.geometry, color, roughness, metalness).applyMatrix4(m.matrix);
     }),
   );
   if (!g) return;

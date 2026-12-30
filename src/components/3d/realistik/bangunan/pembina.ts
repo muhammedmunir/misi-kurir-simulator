@@ -49,6 +49,25 @@ export type TempatOrang = { jenis: JenisTempat; matriks: THREE.Matrix4; waktu?: 
 export type Waktu = "biasa" | "lewat";
 
 /** Mengumpul geometri bangunan; hadapan ialah +z, tapak berpusat pada asalan, meter. */
+/**
+ * Kotak setiap lapisan dibesarkan sedikit (m), masing-masing dengan ukuran sendiri. Dinding, kemasan dan jubin yang
+ * dilukis pada satah yang sama akan berjalur apabila kamera bergerak; perbezaan ini tidak kelihatan tetapi cukup.
+ */
+const LEBIH: Readonly<Record<Lapis, number>> = {
+  plaster: 0,
+  jubin: 0.002,
+  kemas: 0.004,
+  konkrit: 0.006,
+  cat: 0.007,
+  kayu: 0.008,
+  zink: 0.009,
+  genting: 0.01,
+  besi: 0.011,
+  kaca: 0.001,
+  lampu: 0.003,
+};
+const LEBIH_AKSEN = 0.003;
+
 export class Pembina {
   private readonly bahagian: Bahagian[] = [];
   private readonly timbunan: THREE.Matrix4[] = [new THREE.Matrix4()];
@@ -134,7 +153,8 @@ export class Pembina {
     if (putarY) m.multiply(new THREE.Matrix4().makeRotationY(putarY));
     if (putarZ) m.multiply(new THREE.Matrix4().makeRotationZ(putarZ));
     if (putarX) m.multiply(new THREE.Matrix4().makeRotationX(putarX));
-    m.scale(titik.set(w, h, d));
+    const lebih = 2 * (LEBIH[lapis] + (lapis === "plaster" && cat !== "dinding" ? LEBIH_AKSEN : 0));
+    m.scale(titik.set(w + lebih, h + lebih, d + lebih));
     const { position, normal } = kubus.attributes;
     const indeks = (kubus.index as THREE.BufferAttribute).array;
     this.simpan(lapis, position.array as Float32Array, normal.array as Float32Array, indeks, cat, m);

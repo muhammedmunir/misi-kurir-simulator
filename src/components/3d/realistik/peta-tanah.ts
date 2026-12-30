@@ -8,6 +8,7 @@ import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
  */
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { FACTORY_BODY, INDUSTRIAL_ACCESS_Z, INDUSTRIAL_AREA, INDUSTRIAL_ZONES } from "@/world/industrial";
+import { SUDUT_FOTO } from "@/world/sudut-foto";
 import { blockPlacements, placementFootprint } from "../city-blocks";
 import { buildingLayout } from "../city-layout";
 import { edgePlacements } from "../edge-placements";
@@ -213,6 +214,8 @@ function tampalanAsas(): Tampal[] {
   // Dataran acara dikosongkan daripada rumput, gelanggang dan kebun.
   if (acaraKini() || mingguDipilih()?.jenis === "pasar")
     t.push({ saluran: 0, x: DATARAN.x, z: DATARAN.z + 1, hx: DATARAN.jejari + 0.3, hz: DATARAN.jejari + 1.3 });
+  for (const { x, z, pejal, berdiri } of SUDUT_FOTO)
+    t.push({ saluran: 0, x, z: (z + berdiri.z) / 2, hx: pejal.w / 2 + 0.9, hz: (berdiri.z - z + pejal.d) / 2 + 0.8 });
   const kotak = (b: { minX: number; maxX: number; minZ: number; maxZ: number }, lebih: number, kuat = 1) =>
     t.push({
       saluran: 0,
