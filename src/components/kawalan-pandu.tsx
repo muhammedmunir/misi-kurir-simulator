@@ -7,17 +7,37 @@ const SERET_PENUH = 58;
 /** Seretan mendatar kepada stereng −1 … 1. Lebih halus dekat tengah, supaya jalan lurus tidak menggelepar. */
 export function stereng(dx: number): number {
   const x = Math.max(-1, Math.min(1, dx / SERET_PENUH));
-  return Math.abs(x) < 0.05 ? 0 : Math.sign(x) * Math.abs(x) ** 1.25;
+  return Math.abs(x) < 0.05 ? 0 : Math.sign(x) * Math.abs(x) ** 1.5;
 }
 
-const beroda4 = (jenis: NamaKenderaan) => jenis === "kereta" || jenis === "van" || jenis === "lori";
+export type Tolakan = "gas" | "brek" | null;
+/** Tolakan ibu jari (px) ke atas untuk mengayuh, atau ke bawah untuk brek. */
+const TOLAK = 14;
+
+/**
+ * Hendal basikal dan motor dikawal dengan satu ibu jari: tolak ke atas untuk jalan, tarik ke bawah untuk brek.
+ * Sekali ditolak ia kekal, supaya ibu jari bebas meleret ke sisi semasa membelok.
+ */
+export function tolakHendal(dy: number, kini: Tolakan): Tolakan {
+  if (dy < -TOLAK) return "gas";
+  if (dy > TOLAK * 1.6) return "brek";
+  return kini === "brek" && dy < TOLAK ? null : kini;
+}
+
+export const beroda4 = (jenis: NamaKenderaan) => jenis === "kereta" || jenis === "van" || jenis === "lori";
 
 const GELAP = "rgba(17, 19, 21, 0.86)";
 const TEPI = "rgba(255, 255, 255, 0.62)";
 const KUNING = "#ffc21a";
 
 /** Lukis stereng (kereta, van, lori) atau hendal (basikal, motor) berpusat di (0, 0), jejari 60 px. */
-export function lukisStereng(ctx: CanvasRenderingContext2D, jenis: NamaKenderaan, belok: number, dipegang: boolean) {
+export function lukisStereng(
+  ctx: CanvasRenderingContext2D,
+  jenis: NamaKenderaan,
+  belok: number,
+  dipegang: boolean,
+  tolak: Tolakan = null,
+) {
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -57,6 +77,18 @@ export function lukisStereng(ctx: CanvasRenderingContext2D, jenis: NamaKenderaan
     garis(tebal, KUNING);
     ctx.restore();
     return;
+  }
+  // Anak panah: atas untuk jalan, bawah untuk brek.
+  for (const [arah, nyala] of [
+    [-1, tolak === "gas"],
+    [1, tolak === "brek"],
+  ] as const) {
+    ctx.beginPath();
+    ctx.moveTo(-11, arah * 33);
+    ctx.lineTo(0, arah * 44);
+    ctx.lineTo(11, arah * 33);
+    garis(8, GELAP);
+    garis(4.5, nyala ? KUNING : TEPI);
   }
   ctx.rotate(belok * 0.6);
   const basikal = jenis === "basikal";

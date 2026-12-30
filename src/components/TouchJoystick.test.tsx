@@ -204,3 +204,36 @@ it.each([
   const gerak = [...hos.querySelectorAll(".touch-btn--run, .pedal")];
   expect(gerak.map((g) => g.textContent)).toEqual(ada);
 });
+
+it.each([
+  [STARTER_VEHICLE_ID, true],
+  ["kapcai-110", true],
+  ["sedan-16", false],
+])("satu ibu jari pada hendal: tolak untuk jalan, leret untuk belok, tarik untuk brek (%s)", (id, boleh) => {
+  vi.useFakeTimers();
+  palsu.kaki = false;
+  palsu.laju = 5;
+  useGameStateStore.setState({ activeVehicleId: id });
+  butang("TURUN MOTOR");
+  act(() => void vi.advanceTimersByTime(300));
+  const kayu = hos.querySelector("canvas") as HTMLCanvasElement;
+  kayu.setPointerCapture = () => {};
+  const jari = (jenis: string, clientX: number, clientY: number) =>
+    act(
+      () =>
+        void kayu.dispatchEvent(
+          Object.assign(new MouseEvent(jenis, { bubbles: true, clientX, clientY }), { pointerId: 1 }),
+        ),
+    );
+  jari("pointerdown", 80, 100);
+  expect(touchInput.joystick.forward).toBe(0);
+  jari("pointermove", 80, 70);
+  expect(touchInput.joystick.forward).toBe(boleh ? 1 : 0);
+  // Ibu jari yang meleret ke sisi tidak menghentikan kayuhan.
+  jari("pointermove", 140, 102);
+  expect(touchInput.joystick).toMatchObject({ forward: boleh ? 1 : 0, right: 1 });
+  jari("pointermove", 80, 140);
+  expect(touchInput).toMatchObject({ brake: boleh, joystick: { forward: 0 } });
+  jari("pointerup", 80, 140);
+  expect(touchInput).toMatchObject({ brake: false, joystick: { forward: 0, active: false } });
+});

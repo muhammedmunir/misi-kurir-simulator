@@ -14,6 +14,12 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 - Menu rupa realistik siap lebih cepat. Program shader berkurang daripada 165 kepada 104, dan bandar tidak lagi dilukis sebelum cahayanya siap.
 - Hujan rupa realistik dikira dalam shader dan tinggal dalam ruang dunia, dengan titisan yang lebih halus dan diterangi lampu jalan.
+- Telefon: basikal dan motor boleh dikawal dengan satu ibu jari. Tolak hendal ke atas untuk jalan, leret ke sisi untuk belok, tarik ke bawah untuk brek. Pedal di kanan kekal.
+- Cara berjalan: jari kaki tidak lagi terbuka lebar, kedua-dua lengan menghayun sama, dan badan naik turun mengikut langkah.
+
+### Dibaiki
+
+- Jatuh dari basikal atau motor: lutut tidak lagi melipat ke arah yang salah, dan kaki berehat di atas jalan semasa terbaring.
 
 ## [0.31.0] — 2026-12-29
 
