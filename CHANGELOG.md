@@ -20,6 +20,8 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Dibaiki
 
 - Jatuh dari basikal atau motor: lutut tidak lagi melipat ke arah yang salah, dan kaki berehat di atas jalan semasa terbaring.
+- Telefon, rupa realistik: skrin tidak lagi berkelip gelap sekali-sekala. Bangunan jauh mengeluarkan piksel rosak yang dibesarkan oleh kesan cahaya.
+- "Teruskan" dan "Mula Misi": kamera masuk ke permainan dengan satu gerakan. Dahulu ia mengezum dua kali.
 
 ## [0.31.0] — 2026-12-29
 

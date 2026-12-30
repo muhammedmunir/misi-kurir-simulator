@@ -1,6 +1,6 @@
 /**
  * Kamera menu (Pakej UI). Semasa pentas aktif, kamera berdiri di hadapan kurier. Apabila permainan bermula ia
- * mengayun ke belakang kurier; jika kurier berada di tempat lain, ia turun dari atas bandar.
+ * mengayun ke belakang kurier; jika kurier berada di tempat lain, ia memotong terus ke situ.
  */
 import { useGameStateStore } from "@/store/gamestate";
 import { type Sudut, TEMPAT_PENTAS, ambilPembukaan, usePentas } from "@/store/pentas";
@@ -35,7 +35,8 @@ const TEGAK: Record<Sudut, Bingkai> = {
 };
 
 const AYUN = 1.9;
-const TURUN = 2.4;
+/** Kurier berada di tempat lain: potong ke belakangnya, kemudian merapat sedikit. Bukan zum kedua dari udara. */
+const RAPAT = { tempoh: 1.3, jejari: 1.8, tinggi: 0.7 };
 /** Permainan baharu: kamera melayang turun dari atas bandar. Mana-mana kekunci atau ketikan melangkaunya. */
 const SINEMATIK = 4;
 const DEKAT = 6;
@@ -154,6 +155,8 @@ export function campurPentas(
   kurier: { x: number; y: number; z: number },
   lihat: Vector3,
   dt: number,
+  /** Sudut lensa di hujung gerakan. Lensa tiba bersama kamera, supaya tiada zum lagi selepas ia berhenti. */
+  fov: number,
 ): void {
   if (campur >= 1) return;
   const keliling = (p: Vector3) => ({
@@ -166,12 +169,19 @@ export function campurPentas(
     const { x, z } = TEMPAT_PENTAS.pos;
     const jauh = Math.hypot(kurier.x - x, kurier.z - z) > DEKAT;
     const baharu = ambilPembukaan();
-    tempoh = baharu ? SINEMATIK : jauh ? TURUN : AYUN;
+    tempoh = baharu ? SINEMATIK : jauh ? RAPAT.tempoh : AYUN;
     if (baharu) {
       const sudut = akhir.sudut + arahTerbang(kurier, akhir);
       mula = { sudut, ...ATAS_BANDAR, pandang: lihat.clone(), fov: 40 };
       mulaSinematik();
-    } else if (jauh) mula = { sudut: akhir.sudut - 0.5, jejari: 24, tinggi: 34, pandang: lihat.clone(), fov: 46 };
+    } else if (jauh)
+      mula = {
+        sudut: akhir.sudut,
+        jejari: akhir.jejari + RAPAT.jejari,
+        tinggi: akhir.tinggi + RAPAT.tinggi,
+        pandang: lihat.clone(),
+        fov,
+      };
     else {
       dari.set(x - Math.sin(kini.sudut) * kini.jejari, kini.tinggi, z - Math.cos(kini.sudut) * kini.jejari);
       mula = { ...keliling(dari), pandang: pandang.clone(), fov: kini.fov };
@@ -190,6 +200,6 @@ export function campurPentas(
   );
   arah.lerpVectors(mula.pandang, lihat, t);
   camera.lookAt(arah);
-  tetapFov(camera, MathUtils.lerp(mula.fov, camera.fov, t));
+  tetapFov(camera, MathUtils.lerp(mula.fov, fov, t));
   if (campur >= 1) jangan?.();
 }
