@@ -37,6 +37,15 @@ export function pasangShader() {
     gl_FragColor.rgb = mix(gl_FragColor.rgb, warnaKabus, kabus);
   #endif`;
 
+  // Arah cahaya kosong menjadi NaN pada GPU telefon: satu piksel hitam yang berkelip. Condongan kecil ini tidak kelihatan.
+  for (const [nama, dari] of [
+    ["normal_vertex", "normalize( transformedNormal )"],
+    ["normal_fragment_begin", "normalize( vNormal )"],
+  ] as const) {
+    if (!C[nama].includes(dari)) throw new Error(`Arah cahaya Three.js tidak ditemui: ${nama}`);
+    C[nama] = C[nama].replace(dari, dari.replace(" )", " + vec3( 0.0, 0.0, 1e-5 ) )"));
+  }
+
   if (TELEFON) {
     // 17 sampel setiap piksel ialah kos terbesar pada GPU telefon; empat sampel yang diinterpolasi memberi tepi yang licin.
     const tapis =
