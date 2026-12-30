@@ -1,7 +1,7 @@
 // Bakar orang awam menjadi satu jaring seorang untuk jarak jauh: warna pada bucu, tanpa tekstur dan tanpa mimik.
 // node scripts/bakar-orang-jauh.mjs   (tulis public/aset/orang-jauh/semua.glb)
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { MeshoptDecoder, MeshoptSimplifier } from "meshoptimizer";
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 import sharp from "sharp";
 import * as THREE from "three";
 
@@ -19,6 +19,7 @@ const JENIS = {
 };
 const LEBAR = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 await MeshoptDecoder.ready;
+await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 
 function bacaGlb(laluan) {
@@ -289,10 +290,11 @@ const nama = readdirSync(DARI)
   .map((f) => f.slice(0, -4));
 const kepingan = [];
 let panjang = 0;
+let asal = 0;
 const g = {
   asset: { version: "2.0", generator: "bakar-orang-jauh" },
-  extensionsUsed: ["KHR_mesh_quantization"],
-  extensionsRequired: ["KHR_mesh_quantization"],
+  extensionsUsed: ["KHR_mesh_quantization", "EXT_meshopt_compression"],
+  extensionsRequired: ["KHR_mesh_quantization", "EXT_meshopt_compression"],
   scene: 0,
   scenes: [{ nodes: [] }],
   nodes: [],
@@ -312,18 +314,44 @@ function tulis(tatasusun, lebar, type, componentType, normalized, had = {}) {
       const x = tatasusun[k * lebar + c];
       b[k * isi + c] = componentType === 5126 ? x : Math.round(x * skala);
     }
-  const view = { buffer: 0, byteOffset: panjang, byteLength: b.byteLength, target: sasaran };
-  if (sasaran === 34962) view.byteStride = isi * T.BYTES_PER_ELEMENT;
+  const indeks = sasaran === 34963;
+  const langkah = isi * T.BYTES_PER_ELEMENT;
+  const mode = indeks ? "TRIANGLES" : "ATTRIBUTES";
+  const mampat = Buffer.from(MeshoptEncoder.encodeGltfBuffer(new Uint8Array(b.buffer), count, langkah, mode));
+  const view = { buffer: 1, byteOffset: asal, byteLength: b.byteLength, target: sasaran };
+  if (!indeks) view.byteStride = langkah;
+  view.extensions = {
+    EXT_meshopt_compression: {
+      buffer: 0,
+      byteOffset: panjang,
+      byteLength: mampat.length,
+      byteStride: langkah,
+      count,
+      mode,
+    },
+  };
+  asal += Math.ceil(b.byteLength / 4) * 4;
   g.bufferViews.push(view);
   g.accessors.push({ bufferView: g.bufferViews.length - 1, componentType, normalized, count, type, ...had });
-  const penuh = Buffer.alloc(Math.ceil(b.byteLength / 4) * 4);
-  Buffer.from(b.buffer).copy(penuh);
+  const penuh = Buffer.alloc(Math.ceil(mampat.length / 4) * 4);
+  mampat.copy(penuh);
   kepingan.push(penuh);
   panjang += penuh.length;
   return g.accessors.length - 1;
 }
 const hasil = await Promise.all(nama.map(bakar));
 for (const [k, o] of hasil.entries()) {
+  // Bucu disusun mengikut urutan segi tiga dan kedudukan dibundarkan kepada 0.12 mm supaya fail mampat dengan baik.
+  const [peta, unik] = MeshoptEncoder.reorderMesh(new Uint32Array(o.i), true, true);
+  o.i = o.i.map((q) => peta[q]);
+  for (const [kunci, lebar] of Object.entries({ p: 3, n: 3, c: 3, s: 4, w: 4 })) {
+    const susun = new Array(unik * lebar);
+    for (const [q, x] of o[kunci].entries()) {
+      const ke = peta[Math.floor(q / lebar)];
+      if (ke < unik) susun[ke * lebar + (q % lebar)] = kunci === "p" ? Math.round(x * 8192) / 8192 : x;
+    }
+    o[kunci] = susun;
+  }
   // Berat ditulis dalam bait; jumlahnya mesti tepat 255.
   for (let q = 0; q < o.w.length; q += 4) {
     const w = o.w.slice(q, q + 4).map((x) => Math.round(x * 255));
@@ -352,7 +380,10 @@ for (const [k, o] of hasil.entries()) {
   g.scenes[0].nodes.push(k);
   console.log(nama[k].padEnd(10), o.p.length / 3, "bucu", o.i.length / 3, "segi tiga");
 }
-g.buffers = [{ byteLength: panjang }];
+g.buffers = [
+  { byteLength: panjang },
+  { byteLength: asal, extensions: { EXT_meshopt_compression: { fallback: true } } },
+];
 let teks = Buffer.from(JSON.stringify(g));
 teks = Buffer.concat([teks, Buffer.alloc((4 - (teks.length % 4)) % 4, 0x20)]);
 const bin = Buffer.concat(kepingan);
