@@ -910,16 +910,16 @@ button svg {
 }
 
 /* Meja isihan dan Bengkel berkongsi satu permukaan tatal; kepala melekat tidak menutup butang yang diskrol. */
-.wh-panel[aria-label="Gudang: meja isihan"] {
+.wh-panel[data-panel="gudang"] {
   scroll-padding-top: 84px;
 }
 
-.wh-panel[aria-label="Gudang: meja isihan"] > .wh-panel__head {
+.wh-panel[data-panel="gudang"] > .wh-panel__head {
   flex: 0 0 auto;
 }
 
 /* Panel gudang ialah skrin telefon di tangan kurier: bingkai kaca gelap, dan ia naik bersama tangannya. */
-.wh-panel[aria-label="Gudang: meja isihan"] {
+.wh-panel[data-panel="gudang"] {
   left: calc(50% - min(50%, 260px));
   transform: none;
   border: 9px solid #0b0e0f;
@@ -940,7 +940,7 @@ button svg {
 }
 
 @media (min-width: 960px) and (min-height: 421px) {
-  .wh-panel[aria-label="Gudang: meja isihan"] {
+  .wh-panel[data-panel="gudang"] {
     top: max(16px, calc((100dvh - 780px) / 2));
     --lebar: clamp(350px, 50dvh, 400px);
     left: calc(50% - var(--lebar) / 2);
@@ -955,7 +955,7 @@ button svg {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .wh-panel[aria-label="Gudang: meja isihan"] {
+  .wh-panel[data-panel="gudang"] {
     animation: telefon-naik 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
   }
 
@@ -978,7 +978,7 @@ button svg {
   }
 }
 
-.wh-panel[aria-label="Gudang: meja isihan"] > .wh-list {
+.wh-panel[data-panel="gudang"] > .wh-list {
   flex: 0 0 auto;
   overflow: visible;
 }
@@ -1170,7 +1170,7 @@ button svg {
 
 /* Desktop: profile panel on right side */
 @media (min-width: 960px) and (min-height: 421px) {
-  .wh-panel[aria-label="Profil Kurier"] {
+  .wh-panel[data-panel="profil"] {
     left: auto;
     right: 24px;
     bottom: 24px;
@@ -1586,7 +1586,7 @@ body:has(.wh-panel) .hud-bottom__task {
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .wh-panel[aria-label="Gudang: meja isihan"] {
+  .wh-panel[data-panel="gudang"] {
     --lebar: var(--telefon-melintang);
     left: calc(50% - var(--lebar) / 2);
     bottom: 4px;
@@ -1600,17 +1600,17 @@ body:has(.wh-panel) .hud-bottom__task {
     padding-block: 6px max(6px, env(safe-area-inset-bottom));
   }
 
-  .wh-panel[aria-label="Gudang: meja isihan"] .wh-panel__head {
+  .wh-panel[data-panel="gudang"] .wh-panel__head {
     padding-block: 6px 0;
   }
 
-  .wh-panel[aria-label="Gudang: meja isihan"] .wh-isihan .wh-list {
+  .wh-panel[data-panel="gudang"] .wh-isihan .wh-list {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 224px), 1fr));
     gap: 4px 16px;
   }
 
-  .wh-panel[aria-label="Gudang: meja isihan"] .wh-isihan .wh-row {
+  .wh-panel[data-panel="gudang"] .wh-isihan .wh-row {
     padding: 2px 0;
     gap: 6px;
   }
@@ -1642,7 +1642,7 @@ body:has(.wh-panel) .hud-bottom__task {
     box-shadow: none;
   }
 
-  .wh-panel[aria-label="Gudang: meja isihan"] .wh-tab {
+  .wh-panel[data-panel="gudang"] .wh-tab {
     padding-right: calc(min(40%, 260px) + 8px);
   }
 
@@ -1653,12 +1653,12 @@ body:has(.wh-panel) .hud-bottom__task {
 
   /* Telefon kecil: empat tab dan butang Bertolak kekal dalam satu baris. */
   @media (max-width: 720px) {
-    .wh-panel[aria-label="Gudang: meja isihan"] .wh-tab {
+    .wh-panel[data-panel="gudang"] .wh-tab {
       flex-wrap: nowrap;
       gap: 0;
       padding-right: 124px;
     }
-    .wh-panel[aria-label="Gudang: meja isihan"] .wh-tab .wh-btn {
+    .wh-panel[data-panel="gudang"] .wh-tab .wh-btn {
       padding-inline: 8px;
       font-size: 0.875rem;
     }
@@ -1688,12 +1688,11 @@ body:has(.wh-panel) .hud-bottom__task {
 @media (max-width: 959px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
   body:has(
       .wh-panel:is(
-          [aria-label="Gudang: meja isihan"],
+          [data-panel="gudang"],
           [aria-labelledby="fuel-title"],
-          [aria-label="Panel Serah Terima"],
-          [aria-label="Profil Kurier"],
-          [aria-label="Stesen cas"],
-          [aria-label="Stesen tukar bateri"],
+          [data-panel="serah"],
+          [data-panel="profil"],
+          [data-panel="cas"],
           .wh-tempat
         )
     )
@@ -1701,13 +1700,13 @@ body:has(.wh-panel) .hud-bottom__task {
     display: none !important;
   }
 
-  .wh-panel[aria-label="Panel Serah Terima"] {
+  .wh-panel[data-panel="serah"] {
     max-height: 54dvh;
   }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
-  .wh-panel[aria-label="Panel Serah Terima"] {
+  .wh-panel[data-panel="serah"] {
     inset: auto max(8px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) auto;
     transform: none;
     margin: 0;
@@ -1719,7 +1718,7 @@ body:has(.wh-panel) .hud-bottom__task {
 }
 
 @media (orientation: landscape) and (max-height: 420px) {
-  dialog.wh-panel[aria-label="Panel Serah Terima"] {
+  dialog.wh-panel[data-panel="serah"] {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px 6px;
@@ -1728,13 +1727,13 @@ body:has(.wh-panel) .hud-bottom__task {
     line-height: 1.25;
   }
 
-  dialog.wh-panel[aria-label="Panel Serah Terima"] > :not(button) {
+  dialog.wh-panel[data-panel="serah"] > :not(button) {
     grid-column: 1 / -1;
     margin-bottom: 0;
     overflow-wrap: anywhere;
   }
 
-  dialog.wh-panel[aria-label="Panel Serah Terima"] .wh-btn {
+  dialog.wh-panel[data-panel="serah"] .wh-btn {
     margin-bottom: 0 !important;
     padding: 4px;
     font-size: 13px;

@@ -7,6 +7,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { Packet } from "@/types/game";
 import { modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
+import { sebut } from "@/vehicles/sebutan";
 import { create } from "zustand";
 import { nomborTahap } from "./naik-gudang";
 import { type RancanganMuat, bilPekerja, diPetakMuat, paletBelumMasuk, rancangMuat, tamatMuat } from "./pekerja";
@@ -42,7 +43,7 @@ export function bertolak(now: number): void {
   muat.t = 0;
   useMuat.setState({ memuat: true, palet: paletBelumMasuk(rancangan, 0) });
   store.setState({ session: { ...session, carry: [] } });
-  store.getState().notify(`Pekerja sedang memuat ${namaKenderaan(activeVehicleId)} anda`, now);
+  store.getState().notify(`Pekerja sedang memuat ${sebut(namaKenderaan(activeVehicleId))} anda`, now);
 }
 
 /** Pemain di belakang kenderaan membantu menyusun, jadi kerja lebih cepat. */

@@ -53,6 +53,7 @@ import { lampuDepan } from "./lampu-depan";
 import { buatMotoElektrik } from "./moto-elektrik";
 import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
 import { buatRodaDua } from "./roda-dua";
+import { satukanBahan } from "./satu-bahan";
 import { useSediaShader } from "./sedia-shader";
 import { buatTopi, sediaTopi } from "./topi";
 
@@ -125,6 +126,8 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     ...khas(nama),
   });
   const kod = LUKIS[nama]?.() ?? null;
+  // Kenderaan pemain lain memudar mengikut bahannya sendiri, jadi hanya kenderaan ini digabungkan.
+  if (kod) for (const bahagianKod of [kod.tetap, kod.hendal]) satukanBahan(bahagianKod);
   akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
   const plat = buatPlat(d, "MKS 2057", !kereta);
   akar.add(plat);

@@ -7,6 +7,7 @@ import { dengarGetaran } from "@/lib/getar";
 import { onlineUrl } from "@/lib/online-client";
 import { useOnlineWorld } from "@/lib/online-world";
 import { kodDaripadaPautan } from "@/lib/pautan-bilik";
+import { PORTAL } from "@/lib/portal";
 import { ambilSambung, dengarSambung } from "@/lib/sambung";
 import { kunciMelintang, useTegak } from "@/lib/skrin-melintang";
 import { dengarRadio } from "@/radio/radio";
@@ -85,6 +86,7 @@ function useDuniaMenu(bermain: boolean, scene: Scene): boolean {
     if (!sedia) return;
     if (bermain) turunPentas();
     else naikPentas();
+    useMuat.setState({ menu: true });
   }, [bermain, sedia]);
   useEffect(() => {
     if (!bermain) usePentas.setState({ sudut: SUDUT[scene] ?? "sisi" });
@@ -118,6 +120,10 @@ export function App() {
   }, []);
   const siap = useMuat((s) => s.siap);
   const bermain = currentScene === Scene.GAME;
+  // Di portal pemain boleh menekan Main sebelum bandar siap: skrin muat menutup menu sehingga permainan bermula.
+  const keDunia = PORTAL && nextScene === Scene.GAME;
+  const [menunggu, setMenunggu] = useState(false);
+  if (menunggu !== (keDunia && (menunggu || !siap))) setMenunggu(!menunggu);
   const pasang = useDuniaMenu(bermain, currentScene);
   const tegak = useTegak();
   const foto = useModFoto((s) => s.aktif);
@@ -135,10 +141,10 @@ export function App() {
 
   // Complete a requested transition after a brief delay
   useEffect(() => {
-    if (nextScene === null) return;
+    if (nextScene === null || (keDunia && !siap)) return;
     const timer = setTimeout(() => confirmScene(), 100);
     return () => clearTimeout(timer);
-  }, [nextScene, confirmScene]);
+  }, [nextScene, keDunia, siap, confirmScene]);
 
   // Tanda untuk ujian dan alat tangkapan: bandar siap dan pemain sudah berada di dalamnya.
   useEffect(() => {
@@ -167,7 +173,7 @@ export function App() {
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
       <TanyaBandar />
-      {bermain && <SkrinMuat siap={siap} />}
+      {(bermain || menunggu) && <SkrinMuat siap={siap && bermain} />}
       {/* Mod foto dibenarkan menegak, untuk gambar cerita. */}
       {bermain && tegak && !foto && <PusingTelefon />}
       {bermain && <ModFoto />}

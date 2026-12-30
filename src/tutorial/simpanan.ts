@@ -28,6 +28,9 @@ function baca(): Rekod {
 
 export const useTutorial = create<Rekod>(baca);
 
+/** Rekod dalam pelayar diganti dari luar, contohnya oleh simpanan akaun portal. */
+export const bacaSemulaTutorial = () => useTutorial.setState(baca());
+
 /** Bonus harian yang belum diambil, dan sama ada kadnya sedang terbuka. */
 export const useBonus = create<{ ada: boolean; buka: boolean }>(() => ({ ada: false, buka: false }));
 

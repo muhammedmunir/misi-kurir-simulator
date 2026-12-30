@@ -18,6 +18,7 @@ import { stopCharging, useCharging } from "@/vehicles/charge-session";
 import { CHARGE_RATE, chargeSeconds } from "@/vehicles/charging";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { cargoLimitsOf, chargeCost } from "@/vehicles/scooter-economy";
+import { sebut } from "@/vehicles/sebutan";
 import { MINIT_SYIF, TEKS_TUTUP, bolehMuat, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useState } from "react";
 import { Dealer } from "./Dealer";
@@ -172,8 +173,8 @@ function NotaPekerja() {
   return (
     <p className="wh-panel__note">
       {pekerja.diPetak
-        ? `${pekerja.orang} pekerja akan memasukkan barang ini ke dalam ${kenderaan} anda.`
-        : `Pekerja hanya memuat di petak bertanda di hadapan gudang. Letak ${kenderaan} di situ, atau angkat sendiri.`}
+        ? `${pekerja.orang} pekerja akan memasukkan barang ini ke dalam ${sebut(kenderaan)} anda.`
+        : `Pekerja hanya memuat di petak bertanda di hadapan gudang. Letak ${sebut(kenderaan)} di situ, atau angkat sendiri.`}
     </p>
   );
 }
@@ -220,7 +221,7 @@ function WarehouseContents() {
   const needsVan = (p: Packet) => isBulk(p) && model?.kind !== "van";
 
   return (
-    <section className="wh-panel" aria-label="Gudang: meja isihan">
+    <section className="wh-panel" data-panel="gudang" aria-label="Gudang: meja isihan">
       <BarStatus />
       <header className="wh-panel__head">
         <div>

@@ -238,7 +238,7 @@ export function CameraFollow() {
       shot.look.x = midX;
       shot.look.z = midZ;
       shot.cam.set(shot.look.x + Math.sin(base + turn) * 7.4, 3.6, shot.look.z + Math.cos(base + turn) * 7.4);
-      const panel = document.querySelector('dialog[aria-label="Panel Serah Terima"]');
+      const panel = document.querySelector('dialog[data-panel="serah"]');
       const aim = handoverAim(state.size.width, state.size.height, panel?.getBoundingClientRect() ?? null);
       if (aim.y > 0 && useCharacterSet.getState().id === "realistik") shot.look.y += 0.16;
       const back = new Vector3().subVectors(shot.cam, shot.look);

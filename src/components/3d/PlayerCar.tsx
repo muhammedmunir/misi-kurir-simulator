@@ -14,11 +14,12 @@ import { boarding } from "./motor-transition";
 import { carFitModelUrl, playerCarFit } from "./player-car-fit";
 import { playerMutable } from "./player/state";
 import { playerState } from "./player/world-state";
+import { RUPA_BAHARU } from "./rupa";
 import { useVehicleLights } from "./vehicle-motion";
 
 // Muat atlas sebelum pemain menukar kenderaan. Cache GLB trafik menggunakan
 // senarai URL, manakala kereta pemain menggunakan satu URL untuk setiap model.
-for (const id of ["hatchback-13", "sedan-16", "van-kargo", "lori-kargo"]) {
+for (const id of RUPA_BAHARU ? [] : ["hatchback-13", "sedan-16", "van-kargo", "lori-kargo"]) {
   useGLTF.preload(assetUrl(carFitModelUrl(playerCarFit(id).model)));
 }
 

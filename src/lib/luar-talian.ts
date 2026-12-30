@@ -1,6 +1,7 @@
-/** Main luar talian dan pemasangan pada skrin utama (Pelan 058). Pekerjanya ialah `public/luar-talian.js`. */
 import { assetUrl } from "@/lib/asset-url";
 import { create } from "zustand";
+/** Main luar talian dan pemasangan pada skrin utama (Pelan 058). Pekerjanya ialah `public/luar-talian.js`. */
+import { PORTAL } from "./portal";
 
 /** Fail yang baru diminta selepas menu dibuka turut dikira sebelum senarai dihantar. */
 const TENANG_MS = 5_000;
@@ -62,7 +63,7 @@ export async function pasang(): Promise<void> {
 /** Dipanggil sekali semasa mula. `dunia` selesai apabila seluruh bandar sudah dimuat. */
 export async function sediakanLuarTalian(dunia: Promise<void>): Promise<void> {
   const kunci = kunciVersi(document.scripts);
-  if (!import.meta.env.PROD || !kunci || !("serviceWorker" in navigator)) return;
+  if (PORTAL || !import.meta.env.PROD || !kunci || !("serviceWorker" in navigator)) return;
   // Had asal 250 rekod; fail yang tercicir tidak akan tersedia tanpa internet.
   performance.setResourceTimingBufferSize?.(2_000);
   await dunia;

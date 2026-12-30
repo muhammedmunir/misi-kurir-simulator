@@ -2,9 +2,9 @@ import { KOD_ASAL } from "@/online/gaya-topi";
 import * as THREE from "three";
 import { clone as klonKulit } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { JenisTopi } from "../jenis-topi";
+import { TELEFON } from "../rupa";
 import { buatCawan, buatTelefon, geometriBertopi } from "./barang-watak";
 import { KunciKaki, type NamaKlip, type TulangWatak, agihPuntiran } from "./gerak";
-import { ringkas } from "./ringkas";
 import { type ResipiRupa, SHADER_RUPA, resipi } from "./rupa-kurier";
 import { buatTopi } from "./topi";
 
@@ -136,6 +136,21 @@ function tajamkan(b: THREE.MeshStandardMaterial, pudar = false, cahayaDalam = GE
   b.customProgramCacheKey = () => `watak-tajam-${pudar}`;
 }
 
+/** Semua orang jauh berkongsi bahan ini; warnanya dibakar pada bucu oleh `scripts/bakar-orang-jauh.mjs`. */
+function buatBahanJauh(cahaya: THREE.Color) {
+  const b = new THREE.MeshStandardMaterial({ name: "orang-jauh", vertexColors: true, roughness: 0.82 });
+  b.onBeforeCompile = (p) => {
+    p.uniforms.cahayaDalam = { value: cahaya };
+    p.fragmentShader = `uniform vec3 cahayaDalam;\n${p.fragmentShader.replace("#include <emissivemap_fragment>", CAHAYA_DALAM)}`;
+  };
+  b.customProgramCacheKey = () => "orang-jauh";
+  return b;
+}
+const bahanJauh = buatBahanJauh(GELAP);
+/** Pelanggan di dalam kedai dan di meja luar: bahan sendiri bagi setiap aras lampu, shader yang sama. */
+export const cahayaPelanggan = { dalam: new THREE.Color(0, 0, 0), luar: new THREE.Color(0, 0, 0) };
+const bahanPelanggan = { dalam: buatBahanJauh(cahayaPelanggan.dalam), luar: buatBahanJauh(cahayaPelanggan.luar) };
+
 /** Kumpulan yang tersembunyi tidak mengira matriks: seorang ada kira-kira 60 tulang, dan three.js mengiranya juga. */
 export function langkauTersembunyi(g: THREE.Object3D) {
   g.updateMatrixWorld = function (paksa) {
@@ -213,6 +228,14 @@ export function contohWatak(): THREE.Object3D {
       kumpulan.add(m);
     }
   }
+  if (TELEFON) {
+    const g = (kumpulan.children[0] as THREE.SkinnedMesh).geometry.clone();
+    g.morphAttributes = {};
+    g.setAttribute("color", g.attributes.position.clone());
+    const m = new THREE.SkinnedMesh(g, bahanJauh);
+    m.castShadow = m.receiveShadow = true;
+    kumpulan.add(m);
+  }
   return kumpulan;
 }
 
@@ -270,15 +293,6 @@ function bahanRupa(asal: THREE.MeshStandardMaterial, r: ResipiRupa, pudar: boole
 const kotak = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.25);
 
 /** Satu orang: model, campuran klip mengikut kelajuan sebenar, kunci kaki, pandangan, muka dan tangan. */
-const jauhSiap = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
-/** Dikongsi antara semua orang yang memakai model yang sama. */
-export function badanJauh(asal: THREE.BufferGeometry): THREE.BufferGeometry {
-  const ada = jauhSiap.get(asal);
-  if (ada) return ada;
-  const g = ringkas(asal, 0.04, 6);
-  jauhSiap.set(asal, g);
-  return g;
-}
 
 /** Topi naik dari hadapan dada, melepasi dahi, kemudian turun ke kepala (ruang tulang kepala). */
 function laluanTopi(k: number, hasil: THREE.Vector3): THREE.Vector3 {
@@ -368,7 +382,7 @@ export class Watak {
   private topiMesh?: THREE.Object3D;
   private topiKini: JenisTopi | false = false;
   private gayaKini = "";
-  private ringan = false;
+  private satuJaring?: THREE.SkinnedMesh;
   private geometriAsal = new Map<THREE.SkinnedMesh, THREE.BufferGeometry>();
 
   constructor(sumber: THREE.Object3D, gerak: Gerak, pilihan: Pilihan = {}) {
@@ -839,17 +853,33 @@ export class Watak {
 
   bayang(ada: boolean) {
     for (const m of this.kulit) m.castShadow = ada;
+    if (this.satuJaring) this.satuJaring.castShadow = ada;
   }
 
-  /** Badan ringan bagi orang yang jauh. Hanya untuk watak tanpa topi. */
-  jauhkan(jauh: boolean) {
-    if (jauh === this.ringan || this.topiKini) return;
-    this.ringan = jauh;
-    for (const m of this.kulit) {
-      const asal = this.geometriAsal.get(m) ?? m.geometry;
-      this.geometriAsal.set(m, asal);
-      m.geometry = jauh ? badanJauh(asal) : asal;
-    }
+  /** Jaring tunggal bagi jarak jauh: satu lukisan menggantikan badan, kepala dan rambut. Hanya untuk watak tanpa topi. */
+  pasangJauh(g: THREE.BufferGeometry) {
+    const badan = this.kulit.find((m) => (m.material as THREE.Material).name === "badan");
+    if (!badan?.parent || this.satuJaring) return;
+    const m = new THREE.SkinnedMesh(g, bahanJauh);
+    m.name = "orang-jauh";
+    m.position.copy(badan.position);
+    m.quaternion.copy(badan.quaternion);
+    m.scale.copy(badan.scale);
+    m.bind(badan.skeleton, badan.bindMatrix);
+    m.boundingSphere = kotak;
+    m.receiveShadow = true;
+    m.visible = false;
+    badan.parent.add(m);
+    this.satuJaring = m;
+  }
+
+  /** Jaring jauh tidak boleh pudar, jadi panggil dengan `false` selagi orang itu belum pejal. */
+  jauhkan(jauh: boolean, kedai?: keyof typeof bahanPelanggan) {
+    if (!this.satuJaring) return;
+    this.satuJaring.material = kedai ? bahanPelanggan[kedai] : bahanJauh;
+    if (this.satuJaring.visible === jauh) return;
+    this.satuJaring.visible = jauh;
+    for (const m of this.kulit) m.visible = !jauh;
   }
 
   buang() {

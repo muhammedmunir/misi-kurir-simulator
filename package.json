@@ -1,13 +1,14 @@
 {
   "name": "misi-kurir-simulator",
   "private": true,
-  "version": "0.32.0",
+  "version": "0.33.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "dev:host": "vite --host --port 5179",
     "jana:watak": "node scripts/jana-watak.mjs",
     "build": "tsc -b && vite build",
+    "build:portal": "node scripts/bina-portal.mjs",
     "preview": "vite preview",
     "lint": "biome check --write src/",
     "typecheck": "tsc --noEmit",

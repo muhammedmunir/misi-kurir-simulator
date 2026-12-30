@@ -10,10 +10,12 @@ import {
   sebabRingan,
   simpanPilihanRupa,
 } from "@/components/3d/rupa";
+import { BAHASA, tukarBahasa } from "@/lib/bahasa";
 import { bolehGetar } from "@/lib/getar";
 import { caraPasang, pasang, sudahDipasang, usePasang } from "@/lib/luar-talian";
 import { onlineUrl, padamKemajuanOnline } from "@/lib/online-client";
 import { adaIdentiti, terpautGoogle } from "@/lib/online-identity";
+import { PORTAL } from "@/lib/portal";
 import { saveBackends } from "@/save/backend";
 import { saveNow } from "@/save/save-game";
 import { diambilTabLain } from "@/save/tab";
@@ -356,7 +358,7 @@ function UlangTutorial() {
 function PasangPermainan() {
   const { peristiwa, keadaan } = usePasang();
   const cara = caraPasang(navigator.userAgent, navigator.maxTouchPoints, sudahDipasang());
-  if (!peristiwa && !cara && keadaan === "belum") return null;
+  if (PORTAL || (!peristiwa && !cara && keadaan === "belum")) return null;
   const nota =
     keadaan === "memasang"
       ? "Telefon sedang memasang. Tunggu hingga ikon Misi Kurir muncul pada skrin utama, kemudian buka ikon itu."
@@ -405,6 +407,17 @@ export function SettingsPanel() {
 
   return (
     <Helaian tajuk="Tetapan" onKembali={() => navigate(Scene.MENU)}>
+      <Bahagian tajuk="Umum">
+        <Pilih
+          label="Bahasa / Language"
+          value={BAHASA}
+          options={[
+            { value: "ms", label: "Bahasa Melayu" },
+            { value: "en", label: "English" },
+          ]}
+          onChange={tukarBahasa}
+        />
+      </Bahagian>
       <Bahagian tajuk="Audio">
         <Suis label="Bunyi" value={settings.soundEnabled} onChange={(v) => updateSetting("soundEnabled", v)} />
         {(
@@ -518,8 +531,12 @@ export function SettingsPanel() {
         </ul>
         <p className="tetap__pautan">
           <Pautan ke="kredit">Kredit dan lesen penuh</Pautan>
-          <Pautan ke="privasi">Dasar Privasi</Pautan>
-          <Pautan ke="terma">Terma Penggunaan</Pautan>
+          {!PORTAL && (
+            <>
+              <Pautan ke="privasi">Dasar Privasi</Pautan>
+              <Pautan ke="terma">Terma Penggunaan</Pautan>
+            </>
+          )}
           <PautanSokongan />
         </p>
       </Bahagian>

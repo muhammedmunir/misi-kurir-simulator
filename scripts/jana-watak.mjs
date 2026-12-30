@@ -23,9 +23,11 @@ function gait(rig, t, run, style) {
   const stride = (run ? 2.67 : 1.52) * (1 + style * 0.025);
   const stance = run ? 0.32 : 0.56;
   const swing = Math.cos(phase - 0.1);
-  hip.position.set((run ? 0.007 : 0.016) * Math.sin(phase), run
-    ? 0.846 + 0.013 * Math.cos(2 * (phase - 2 * Math.PI * 0.366))
-    : 0.87 - 0.019 * Math.cos(2 * phase - 0.32), 0);
+  hip.position.set(
+    (run ? 0.007 : 0.016) * Math.sin(phase),
+    run ? 0.846 + 0.013 * Math.cos(2 * (phase - 2 * Math.PI * 0.366)) : 0.87 - 0.019 * Math.cos(2 * phase - 0.32),
+    0,
+  );
   hip.rotation.set(0, -(run ? 0.153 : 0.101) * swing, 0.035 * Math.sin(phase));
   chest.rotation.set((run ? 0.16 : 0.047) + style * 0.018, (run ? 0.36 : 0.24) * swing, -hip.rotation.z * 0.85);
   head.rotation.set(-chest.rotation.x * 0.85, -(hip.rotation.y + chest.rotation.y) * 0.9, -hip.rotation.z * 0.15);
@@ -36,23 +38,37 @@ function gait(rig, t, run, style) {
     const u = (t + (s < 0 ? 0.5 : 0)) % 1;
     const a = T.MathUtils.clamp((u - stance) / (1 - stance), 0, 1);
     const roll = (run ? 0.7 : 0.34) * T.MathUtils.smoothstep(u / stance, run ? 0.47 : 0.65, 1);
-    const pitch = roll - 0.19 * (1 - T.MathUtils.smoothstep(u / stance, 0, 0.22))
-      + 0.055 * Math.sin(Math.PI * a) - ((run ? 0.7 : 0.34) + 0.19) * T.MathUtils.smoothstep(a, 0.20, 0.86);
+    const pitch =
+      roll -
+      0.19 * (1 - T.MathUtils.smoothstep(u / stance, 0, 0.22)) +
+      0.055 * Math.sin(Math.PI * a) -
+      ((run ? 0.7 : 0.34) + 0.19) * T.MathUtils.smoothstep(a, 0.2, 0.86);
     const pivot = pitch < 0 ? -0.076 : 0.198;
     const flight = run ? 0.237 * Math.sin(Math.PI * a ** 0.606) ** 2 : 0.051 * Math.sin(Math.PI * a) ** 2;
     const y = 0.096 * Math.cos(pitch) + pivot * Math.sin(pitch) + flight;
-    const z = stride * (stance * (run ? 0.313 : 0.46) - u + T.MathUtils.smoothstep(a, 0, 1))
-      + pivot * (1 - Math.cos(pitch)) + 0.096 * Math.sin(pitch);
+    const z =
+      stride * (stance * (run ? 0.313 : 0.46) - u + T.MathUtils.smoothstep(a, 0, 1)) +
+      pivot * (1 - Math.cos(pitch)) +
+      0.096 * Math.sin(pitch);
     // Solve the bend in the sagittal plane, then swing that plane laterally.
     const delta = new T.Vector3(thigh.position.x, y, z).sub(thigh.getWorldPosition(new T.Vector3()));
-    const l = knee.position.length(), r = ankle.position.length();
-    const bend = Math.max(0.106, Math.acos(T.MathUtils.clamp((delta.lengthSq() - l*l - r*r)/(2*l*r), -1, 1)));
+    const l = knee.position.length(),
+      r = ankle.position.length();
+    const bend = Math.max(0.106, Math.acos(T.MathUtils.clamp((delta.lengthSq() - l * l - r * r) / (2 * l * r), -1, 1)));
     const tilt = Math.atan2(delta.x, -delta.y);
-    const angle = Math.atan2(-delta.z, Math.hypot(delta.x, delta.y)) - Math.atan2(r*Math.sin(bend), l+r*Math.cos(bend));
-    const upper = new T.Quaternion().setFromEuler(new T.Euler(angle + Math.atan2(knee.position.z,-knee.position.y),0,tilt,"ZXY"));
+    const angle =
+      Math.atan2(-delta.z, Math.hypot(delta.x, delta.y)) - Math.atan2(r * Math.sin(bend), l + r * Math.cos(bend));
+    const upper = new T.Quaternion().setFromEuler(
+      new T.Euler(angle + Math.atan2(knee.position.z, -knee.position.y), 0, tilt, "ZXY"),
+    );
     thigh.quaternion.copy(hip.quaternion).invert().multiply(upper);
-    knee.rotation.x = bend + Math.atan2(ankle.position.z,-ankle.position.y) - Math.atan2(knee.position.z,-knee.position.y);
-    ankle.quaternion.copy(upper).multiply(knee.quaternion).invert().multiply(new T.Quaternion().setFromEuler(new T.Euler(pitch,0,0)));
+    knee.rotation.x =
+      bend + Math.atan2(ankle.position.z, -ankle.position.y) - Math.atan2(knee.position.z, -knee.position.y);
+    ankle.quaternion
+      .copy(upper)
+      .multiply(knee.quaternion)
+      .invert()
+      .multiply(new T.Quaternion().setFromEuler(new T.Euler(pitch, 0, 0)));
   }
 }
 
@@ -81,7 +97,13 @@ function animate(rig, name, style, still = false) {
   const { pose, bones, hip, chest, limbs } = rig;
   const run = name === "run";
   const walk = name === "walk" || name === "carryWalk";
-  const duration = run ? 2.67 / 3.8 : walk ? (1.52 * (1 + style * 0.025)) / 1.46 : name === "pickup" ? 0.85 : ((Math.PI * 2) / 3) * (still ? 3 : 1);
+  const duration = run
+    ? 2.67 / 3.8
+    : walk
+      ? (1.52 * (1 + style * 0.025)) / 1.46
+      : name === "pickup"
+        ? 0.85
+        : ((Math.PI * 2) / 3) * (still ? 3 : 1);
   const times = [];
   const positions = [];
   const rotations = bones.map(() => []);
@@ -106,8 +128,8 @@ function animate(rig, name, style, still = false) {
         elbow.rotation.x = name === "take" ? -0.68 : -1.13;
       }
       if (name === "drive") {
-        const fingers = bones.find(b=>b.name === "fingers"+s);
-        const tips = bones.find(b=>b.name === "tips"+s);
+        const fingers = bones.find((b) => b.name === "fingers" + s);
+        const tips = bones.find((b) => b.name === "tips" + s);
         fingers.rotation.z = -s * 1.15;
         tips.rotation.z = -s * 1.24;
         thigh.rotation.x = -1.46;
@@ -164,7 +186,9 @@ async function exportModel(name, id, lod = false) {
   actor.geometry.normalizeNormals();
   const rest = bones.map((b) => b.position.clone());
   const names = lod ? ["idle", "walk"] : ["idle", "walk", "run", "carry", "carryWalk", "pickup", "take", "drive"];
-  const animations = names.map((n) => animate(rig, n, lod ? (id - 2.5) / 2.5 : 0, n === "idle" && !lod && name !== "dock-worker"));
+  const animations = names.map((n) =>
+    animate(rig, n, lod ? (id - 2.5) / 2.5 : 0, n === "idle" && !lod && name !== "dock-worker"),
+  );
   bones.forEach((b, i) => {
     b.position.copy(rest[i]);
     b.quaternion.identity();

@@ -22,7 +22,7 @@ const TUNDUK = 0.4;
 const TINGGI = 0.215;
 /** Pergelangan di belakang skrin (m): kurang daripada ini hujung jari yang melengkung menembusi telefon. */
 const JARAK_TAPAK = 0.055;
-export const PANEL_TELEFON = '.wh-panel[aria-label="Gudang: meja isihan"]';
+export const PANEL_TELEFON = '.wh-panel[data-panel="gudang"]';
 
 export const telefon = {
   /** 0 = di dalam poket, 1 = di hadapan mata. */

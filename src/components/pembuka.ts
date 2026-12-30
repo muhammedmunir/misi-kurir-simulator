@@ -1,5 +1,9 @@
-/** Skrin pembuka dalam index.html: kekal sehingga seluruh bandar siap, jadi tiada lagi muat turun selepas menu dibuka. */
+/**
+ * Skrin pembuka dalam index.html: kekal sehingga seluruh bandar siap, jadi tiada lagi muat turun selepas menu dibuka.
+ * Di portal, pemain baharu pergi jika menunggu lama: menu dibuka dahulu dan bandar disiapkan di belakangnya.
+ */
 import { sediaGambar } from "@/lib/gambar-sedia";
+import { PORTAL } from "@/lib/portal";
 import { LANGKAH_CAHAYA, useMuat } from "@/store/muat";
 import { VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { RUPA_BAHARU, pilihRingan } from "./3d/rupa";
@@ -15,6 +19,19 @@ const TERSEKAT_MS = 30_000;
 
 const tunggu = (ms: number) => new Promise<void>((siap) => window.setTimeout(siap, ms));
 const elemen = (id: string) => document.getElementById(id);
+
+/** Simpanan sudah dibaca, jadi Teruskan dan Permainan Baru selamat ditekan. */
+function menuSedia(): Promise<void> {
+  return new Promise((siap) => {
+    const semak = ({ menu, siap: bandar }: ReturnType<typeof useMuat.getState>) => {
+      if (!menu && !bandar) return;
+      henti();
+      siap();
+    };
+    const henti = useMuat.subscribe(semak);
+    semak(useMuat.getState());
+  });
+}
 
 function paparKemajuan(): Promise<void> {
   window.clearInterval((window as { __mulaBar?: number }).__mulaBar);
@@ -83,7 +100,8 @@ async function tutup(serta_merta: boolean) {
     // Menu di bawah belum boleh ditekan atau difokus sehingga ia kelihatan.
     menu?.setAttribute("inert", "");
     const gambar = mintaFailKecil();
-    await Promise.all([paparKemajuan(), tunggu(LIHAT_MS)]);
+    const kemajuan = paparKemajuan();
+    await Promise.all([PORTAL ? menuSedia() : kemajuan, tunggu(LIHAT_MS)]);
     // Rangkaian yang tersangkut tidak menahan pemain di skrin pembuka.
     await Promise.race([gambar, tunggu(GAMBAR_MS)]);
   }

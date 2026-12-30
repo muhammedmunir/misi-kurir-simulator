@@ -47,6 +47,7 @@ import { lowEnergyPercent } from "@/vehicles/energy";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
+import { gantiUmum, sebut } from "@/vehicles/sebutan";
 import { MINIT_SYIF, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
@@ -123,7 +124,8 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
         ? { bil: `${muatan.length} kotak`, butir: ` (${pukal} pukal)` }
         : { bil: `${muatan.length} parsel`, butir: "" };
   const gagal = session.cargo.filter((p) => p.status === "failed").length;
-  const vehicleLabel = namaKenderaan(vehicle?.id);
+  const jenis = namaKenderaan(vehicle?.id);
+  const vehicleLabel = sebut(jenis);
   const hasPacket = pending.length > 0 || memuat;
   // Dilanggan sebagai syif, bukan minit, supaya HUD tidak dilukis semula setiap setengah saat.
   const kini = useGameStateStore((s) => syif(s.worldMinutes));
@@ -176,7 +178,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
           data-penunggang={(!isOnFoot && dariMata && RUPA_BAHARU) || undefined}
         >
           {prompt.enabled && <kbd>E</kbd>}
-          {ayat(prompt.label).replace("motor", vehicleLabel)}
+          {gantiUmum(ayat(prompt.label), vehicleLabel)}
         </p>
       )}
 
@@ -190,7 +192,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
           <p className="hud-bottom__mode">
             {isOnFoot
               ? "Berjalan"
-              : vehicleLabel === "basikal"
+              : jenis === "basikal"
                 ? "Mengayuh basikal"
                 : `Memandu ${vehicleLabel[0].toUpperCase()}${vehicleLabel.slice(1)}`}
           </p>

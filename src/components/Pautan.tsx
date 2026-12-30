@@ -1,4 +1,6 @@
 import { assetUrl } from "@/lib/asset-url";
+import { INGGERIS } from "@/lib/bahasa";
+import { PORTAL } from "@/lib/portal";
 import { alamatSokongan } from "@/lib/sokongan";
 import { useSceneStore } from "@/store/game";
 import { Scene } from "@/types/scene";
@@ -7,7 +9,12 @@ import type { ReactNode } from "react";
 /** Halaman polisi dibuka dalam tab baharu supaya permainan tidak ditinggalkan. */
 export function Pautan({ ke, children }: { ke: "privasi" | "terma" | "kredit"; children: ReactNode }) {
   return (
-    <a className="pautan" href={assetUrl(`${ke}.html`)} target="_blank" rel="noreferrer noopener">
+    <a
+      className="pautan"
+      href={assetUrl(`${ke}${INGGERIS && !PORTAL ? "-en" : ""}.html`)}
+      target="_blank"
+      rel="noreferrer noopener"
+    >
       {children}
     </a>
   );

@@ -1,6 +1,12 @@
 import * as THREE from "three";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { susunShader } from "./susun-shader";
+
+const rupa = vi.hoisted(() => ({ RUPA_BAHARU: false }));
+vi.mock("./rupa", () => rupa);
+afterEach(() => {
+  rupa.RUPA_BAHARU = false;
+});
 
 function program(siap: () => boolean) {
   return { isReady: siap, getUniforms: () => {}, getAttributes: () => {} };
@@ -19,6 +25,7 @@ function gl(
     compile,
     shadowMap: { enabled: bayang },
     info: { programs },
+    extensions: { has: () => true },
   } as unknown as THREE.WebGLRenderer;
 }
 
@@ -50,6 +57,47 @@ describe("susunShader", () => {
       hilang = true;
     }, 30);
     await expect(janji).resolves.toBeUndefined();
+  });
+
+  it("tanpa sambungan susunan selari, menunggu pagar GPU terakhir sebelum membaca program", async () => {
+    rupa.RUPA_BAHARU = true;
+    const lepas = new Set<number>();
+    let bil = 0;
+    let awal = 0;
+    const baca = () => {
+      if (!lepas.has(2)) awal++;
+    };
+    const konteks = {
+      isContextLost: () => false,
+      fenceSync: () => ({ id: ++bil }),
+      flush: () => {},
+      getSyncParameter: ({ id }: { id: number }) => (lepas.has(id) ? 1 : 0),
+      SIGNALED: 1,
+    };
+    const tiruan = {
+      ...gl([{ ...program(() => true), getUniforms: baca }]),
+      extensions: { has: () => false },
+      getContext: () => konteks,
+    } as unknown as THREE.WebGLRenderer;
+    const susun = () => susunShader(tiruan, new THREE.Object3D(), new THREE.Camera(), null, null);
+    const janji = [susun(), susun()];
+    lepas.add(1);
+    setTimeout(() => lepas.add(2), 40);
+    await Promise.all(janji);
+    expect(lepas.has(2)).toBe(true);
+    expect(awal).toBe(0);
+  });
+
+  it("rupa ringan tidak menunggu pagar GPU, kerana ia terus melukis semasa memuat", async () => {
+    const tiruan = {
+      ...gl([program(() => true)]),
+      extensions: { has: () => false },
+      getContext: () => ({
+        isContextLost: () => false,
+        fenceSync: () => expect.unreachable("pagar tidak diperlukan"),
+      }),
+    } as unknown as THREE.WebGLRenderer;
+    await expect(susunShader(tiruan, new THREE.Object3D(), new THREE.Camera(), null, null)).resolves.toBeUndefined();
   });
 
   it("menyusun shader bayang tanpa mengubah model atau kabus", async () => {

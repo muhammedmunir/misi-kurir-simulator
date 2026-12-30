@@ -44,7 +44,7 @@ export function kameraWang(kamera: PerspectiveCamera, babak: Object3D, kunci: st
   // Lebih dekat daripada mata sebenar supaya angka boleh dibaca pada skrin telefon.
   mata.lerp(wang, 0.25).setY(s.pos.y + ARAS_MATA - 0.04);
   const { innerWidth: W, innerHeight: H } = window;
-  const panel = document.querySelector('dialog[aria-label="Panel Serah Terima"]')?.getBoundingClientRect() ?? null;
+  const panel = document.querySelector('dialog[data-panel="serah"]')?.getBoundingClientRect() ?? null;
   const ruang = handoverAim(W, H, panel);
   const separuh = mata.distanceTo(wang) * Math.tan(MathUtils.degToRad(FOV) / 2);
   matriks.lookAt(mata, wang, ATAS);

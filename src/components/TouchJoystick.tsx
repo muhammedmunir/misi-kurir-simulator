@@ -10,6 +10,7 @@ import { usePanduan } from "@/tutorial/panduan";
 import { modelOf, namaKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
+import { sebut } from "@/vehicles/sebutan";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { performInteract, playerState, readActionButton } from "./3d/PlayerController";
 import { bolehTukarPandangan, tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
@@ -338,7 +339,7 @@ function TouchControls() {
 
   // Label asal tetap menyebut motor; papan kekunci sudah melihat nama kenderaan sebenar melalui HUD.
   const kenderaan = useGameStateStore((s) => namaKenderaan(s.activeVehicleId));
-  const label = action.label.replace(/^(LETAK DALAM|AMBIL DI) MOTOR$/, `$1 ${kenderaan.toUpperCase()}`);
+  const label = action.label.replace(/^(LETAK DALAM|AMBIL DI) MOTOR$/, `$1 ${sebut(kenderaan).toUpperCase()}`);
 
   const ajak = usePanduan((s) => s.langkah?.tekan === "tindakan");
   const dariMata = usePandanganPenunggang((s) => s.pilih);

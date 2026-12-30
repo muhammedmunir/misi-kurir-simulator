@@ -9,6 +9,8 @@ import { stationWithin, useFuelStation } from "./fuel-stations";
 import { activeVehicleOf } from "./garage";
 import { useIsian } from "./isian";
 
+const SUDAH_PENUH = "penuh";
+
 const QUICK_AMOUNTS = [10, 20] as const;
 
 function denyReason(quote: FuelQuote, fullCost: number, capacity: number, fuel: number, choice: FuelChoice) {
@@ -125,7 +127,7 @@ export function FuelPanel() {
                 disabled={!full.allowed}
                 onClick={() => buy("penuh")}
               >
-                {`Isi minyak · ${fuel < capacity ? formatRinggit(full.cost) : belum > 0 ? "sedang mengisi" : "penuh"}`}
+                {`Isi minyak · ${fuel < capacity ? formatRinggit(full.cost) : belum > 0 ? "sedang mengisi" : SUDAH_PENUH}`}
               </button>
               {sebabPenuh && <span className="wh-fuel__reason">{sebabPenuh}</span>}
             </div>

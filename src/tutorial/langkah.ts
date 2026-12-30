@@ -1,5 +1,6 @@
 /** Langkah tutorial dipilih daripada keadaan permainan sebenar, jadi ia tidak tersangkut jika pemain mengubah turutan. */
 import type { DeliveryPhase } from "@/types/delivery";
+import { sebut } from "@/vehicles/sebutan";
 
 export interface Keadaan {
   phase: DeliveryPhase;
@@ -46,7 +47,8 @@ export interface Langkah {
 
 export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
   const tekan = sentuh ? "ketik butang kuning" : "tekan E";
-  const bekas = k.kenderaan === "basikal" ? "bakul" : k.kenderaan;
+  const nama = sebut(k.kenderaan);
+  const bekas = k.kenderaan === "basikal" ? "bakul" : nama;
   const memandu = sentuh
     ? ["kereta", "van", "lori"].includes(k.kenderaan)
       ? "Tahan pedal kanan untuk jalan, leret stereng di kiri untuk belok, BREK untuk berhenti."
@@ -110,7 +112,7 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
     return {
       nombor: 7,
       teks: `Tak apa. Simpan semula dalam ${bekas}.`,
-      bantu: `Bawa parsel ke ${k.kenderaan}, kemudian ${tekan}.`,
+      bantu: `Bawa parsel ke ${nama}, kemudian ${tekan}.`,
       sasaran: "kenderaan",
       tekan: "tindakan",
     };
@@ -130,8 +132,8 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
       if (!sampai)
         return {
           nombor: 4,
-          teks: `Bawa parsel ini ke ${k.kenderaan}.`,
-          bantu: `Berdiri di sebelah ${k.kenderaan}, kemudian ${tekan} untuk meletakkannya dalam ${bekas}.`,
+          teks: `Bawa parsel ini ke ${nama}.`,
+          bantu: `Berdiri di sebelah ${nama}, kemudian ${tekan} untuk meletakkannya dalam ${bekas}.`,
           sasaran: "kenderaan",
           tekan: "tindakan",
         };
@@ -153,7 +155,7 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
       return {
         nombor: 7,
         teks: `Ambil parsel dari ${bekas}.`,
-        bantu: `Berdiri di sebelah ${k.kenderaan}, kemudian ${tekan}.`,
+        bantu: `Berdiri di sebelah ${nama}, kemudian ${tekan}.`,
         sasaran: "kenderaan",
         tekan: "tindakan",
       };
@@ -169,14 +171,14 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
         : {
             nombor: 8,
             teks: "Alamat dah tutup. Balik ke gudang.",
-            bantu: `Naik ${k.kenderaan} dan pulang sebelum 9 malam.`,
+            bantu: `Naik ${nama} dan pulang sebelum 9 malam.`,
             sasaran: "kenderaan",
             tekan: "tindakan",
           };
     return {
       nombor: 5,
-      teks: `Naik ${k.kenderaan}. Kita hantar sekarang!`,
-      bantu: `Berdiri di sebelah ${k.kenderaan}, kemudian ${tekan}.`,
+      teks: `Naik ${nama}. Kita hantar sekarang!`,
+      bantu: `Berdiri di sebelah ${nama}, kemudian ${tekan}.`,
       sasaran: "kenderaan",
       tekan: "tindakan",
     };
@@ -198,7 +200,7 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
   if (k.menunggang)
     return {
       nombor: 2,
-      teks: `Letak ${k.kenderaan} dulu. Kita ambil parsel.`,
+      teks: `Letak ${nama} dulu. Kita ambil parsel.`,
       bantu: `Berhenti di petak putih di hadapan gudang, kemudian ${tekan} untuk turun.`,
       tekan: "tindakan",
     };

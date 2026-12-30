@@ -1,5 +1,6 @@
 /** Telefon dimainkan secara melintang. Tablet dan komputer tidak terlibat. */
 import { useSyncExternalStore } from "react";
+import { PORTAL } from "./portal";
 
 const TEGAK = "(orientation: portrait) and (pointer: coarse) and (max-width: 599px)";
 const padan = () => typeof window !== "undefined" && window.matchMedia?.(TEGAK).matches === true;
@@ -25,7 +26,7 @@ export const bolehKunci = () =>
 /** Skrin penuh dahulu: pelayar hanya membenarkan kunci putaran dalam skrin penuh, dan hanya selepas satu ketikan. */
 export async function kunciMelintang(): Promise<void> {
   // Pelayar automatik tidak boleh mengubah saiz tetingkap skrin penuh, jadi ujian susun atur akan tersangkut.
-  if (navigator.webdriver || !telefon() || !bolehKunci()) return;
+  if (PORTAL || navigator.webdriver || !telefon() || !bolehKunci()) return;
   try {
     if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: "hide" });
     await (screen.orientation as Orientasi).lock?.("landscape");

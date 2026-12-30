@@ -9,7 +9,8 @@ import { playerMutable } from "../player/state";
 import { failOrang } from "./WatakKurier";
 import { seragam } from "./bahan";
 import type { NamaKlip } from "./gerak";
-import { Watak, langkauTersembunyi } from "./orang";
+import { Watak, cahayaPelanggan, langkauTersembunyi } from "./orang";
+import { JARAK_RINGAN, useOrangJauh } from "./orang-jauh";
 import { useSediaShader } from "./sedia-shader";
 import { berpenghuni, tempatOrang } from "./tempat-orang";
 
@@ -35,7 +36,12 @@ function Satu({ nama, penjaga, daftar }: { nama: string; penjaga: boolean; dafta
   const orang = useGLTF(assetUrl(failOrang(nama)));
   const gerak = useGLTF(assetUrl(failOrang(`gerak-${nama.split("-")[1][0]}`)));
   const g = useRef<THREE.Group>(null);
-  const w = useMemo(() => new Watak(orang.scene, gerak, { lutsinar: true }), [orang, gerak]);
+  const jauh = useOrangJauh();
+  const w = useMemo(() => {
+    const watak = new Watak(orang.scene, gerak, { lutsinar: true });
+    if (jauh) watak.pasangJauh((jauh[nama] as THREE.Mesh).geometry);
+    return watak;
+  }, [orang, gerak, jauh, nama]);
   useSediaShader(w.akar);
   useEffect(() => {
     if (!g.current) return;
@@ -139,11 +145,14 @@ export default function Pelanggan() {
         tanah: () => t.y,
       });
       // Lampu kedai dilukis sebagai pancaran pada dinding, jadi orang di dalamnya menerima bahagiannya di sini.
-      const lampu = t.jenis === "duduk-luar" ? 0.12 : 0.34;
+      const kedai = t.jenis === "duduk-luar" ? "luar" : "dalam";
+      const lampu = kedai === "luar" ? 0.12 : 0.34;
       o.w.cahayaDalam.setRGB(1, 0.93, 0.8).multiplyScalar(seragam.lampu.value * lampu);
+      cahayaPelanggan[kedai].copy(o.w.cahayaDalam);
       o.w.siapkanTangan(false);
       o.w.kelegapan(o.pudar);
       o.w.bayang(jauh < 18);
+      o.w.jauhkan(jauh > JARAK_RINGAN && o.pudar === 1, kedai);
       o.baki = 0;
     }
   });

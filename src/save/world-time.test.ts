@@ -2,6 +2,7 @@ import { codChange } from "@/delivery/cod";
 import { useDeliveryStore } from "@/store/delivery";
 import { DEFAULT_VEHICLES, useGameStateStore } from "@/store/gamestate";
 import { CAFE, SHOP, deliveringTo, testDeps } from "@/test/delivery-fixtures";
+import { modelOf } from "@/vehicles/catalog";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { startAutosave } from "./autosave";
 import type { SaveBackend } from "./backend";
@@ -61,7 +62,12 @@ it.each([undefined, "tidak-wujud", 42])("memulihkan skuter UUID v1 dengan piliha
   expect(await loadSaved(backend)).toEqual({ ok: true });
   const { vehicles, activeVehicleId } = useGameStateStore.getState();
   expect(activeVehicleId).toBe("gen-2-matic");
-  expect(vehicles.find((v) => v.id === activeVehicleId)).toEqual({ ...legacy, id: "gen-2-matic" });
+  // Nama mengikut katalog supaya simpanan lama terbuka dalam bahasa semasa.
+  expect(vehicles.find((v) => v.id === activeVehicleId)).toEqual({
+    ...legacy,
+    id: "gen-2-matic",
+    name: modelOf("gen-2-matic")?.name,
+  });
   expect(
     vehicles
       .filter((v) => v.owned)

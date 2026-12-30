@@ -78,6 +78,7 @@ def sedia(waktu):
     atas = im[:1000]
     im = im / np.median(atas @ np.array([0.2126, 0.7152, 0.0722], np.float32))  # kecerahan ditetapkan dalam permainan
     j = Image.fromarray(mampat(im)).resize((3072, 813), Image.LANCZOS)
+    # Selepas menjana semula: mampatkan dengan sharp `jpeg({ quality: 86, mozjpeg: true, chromaSubsampling: "4:4:4" })`.
     j.save(f"{SASAR}langit-{waktu}.jpg", quality=88, subsampling=0)
     return waktu, round(float(tinggi), 1), round(float(u), 3), os.path.getsize(f"{SASAR}langit-{waktu}.jpg") // 1024
 

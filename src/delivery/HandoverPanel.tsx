@@ -70,6 +70,7 @@ export function HandoverPanel() {
       data-cod={isCod || undefined}
       className="wh-panel serah"
       open
+      data-panel="serah"
       aria-label="Panel Serah Terima"
       style={{ pointerEvents: "auto" }}
     >

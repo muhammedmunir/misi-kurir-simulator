@@ -5,10 +5,12 @@ import { resolveInitialCharacterSet } from "./components/3d/character-style";
 import { bacaPeranti } from "./components/3d/rupa";
 import { tutupPembuka } from "./components/pembuka";
 import { pantauCaraInput } from "./lib/cara-input";
+import { mulaPortal } from "./lib/crazygames";
 import { denganCubaSemula } from "./lib/cuba-semula";
 import { sediakanLuarTalian } from "./lib/luar-talian";
 import { mulaMinggu } from "./minggu/giliran";
 import { mulaMusim } from "./world/musim";
+import "./fon/fon.css";
 import "./index.css";
 
 // `?musim=` dan `?acara=` hanya untuk semakan: pemain sebenar mengikut tarikh.
@@ -48,7 +50,7 @@ class SkrinRalat extends Component<{ children: ReactNode }> {
     );
   }
 }
-void resolveInitialCharacterSet().then(() => {
+void Promise.all([resolveInitialCharacterSet(), mulaPortal()]).then(() => {
   createRoot(root).render(
     <StrictMode>
       <SkrinRalat>
