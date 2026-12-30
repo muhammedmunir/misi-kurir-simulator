@@ -9,6 +9,7 @@ import { denganCubaSemula } from "./lib/cuba-semula";
 import { sediakanLuarTalian } from "./lib/luar-talian";
 import { mulaMinggu } from "./minggu/giliran";
 import { mulaMusim } from "./world/musim";
+import "./fon/fon.css";
 import "./index.css";
 
 // `?musim=` dan `?acara=` hanya untuk semakan: pemain sebenar mengikut tarikh.

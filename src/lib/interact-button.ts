@@ -2,6 +2,7 @@ import { bolehPulang } from "@/delivery/tamat-hari";
 import { deliverableAt, isInDock, palletsAt } from "@/lib/delivery-system";
 import type { DeliverySession } from "@/types/delivery";
 import { canDismount } from "@/vehicles/motor-state";
+import { sebut } from "@/vehicles/sebutan";
 import { TEKS_TUTUP, menerima } from "@/world/waktu-kerja";
 
 export interface ButtonInfo {
@@ -92,7 +93,7 @@ export interface MotorContext {
  * a cooldown blocks everything, otherwise fall back to mounting/dismounting.
  */
 export function getActionButton(delivery: ButtonInfo, motor: MotorContext): ButtonInfo {
-  const vehicle = (motor.vehicle ?? "motor").toUpperCase();
+  const vehicle = sebut(motor.vehicle ?? "motor").toUpperCase();
   // Kereta/van guna MASUK/KELUAR (pelan 041 D4, 042); motor/basikal kekal NAIK/TURUN (kontrak 013/037/005).
   const isCar = motor.vehicle === "kereta" || motor.vehicle === "van" || motor.vehicle === "lori";
   const mountLabel = isCar ? `MASUK ${vehicle}` : `NAIK ${vehicle}`;

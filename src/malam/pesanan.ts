@@ -40,12 +40,14 @@ export function tawaran(dari: { x: number; z: number }, nombor: number): Tawaran
     .sort((a, b) => a.keGerai + a.pesanan.jarak - (b.keGerai + b.pesanan.jarak));
 }
 
+const SEBUT = { khas: "kiriman", biasa: "makanan" };
+
 /** Kerja yang perlu disiapkan sebelum pesanan boleh diterima, atau null jika kurier lapang. */
 export function kerjaDahulu(session: DeliverySession): string | null {
   const baki = pendingCargo(session);
   const makanan = baki.find((p) => p.makanan);
   if (makanan)
-    return `Hantar ${acaraMusim(makanan.acara)?.barang ?? (makanan.khas ? "kiriman" : "makanan")} ke ${zoneById(session.targets[makanan.id])?.name ?? makanan.receiverAddress} dahulu.`;
+    return `Hantar ${acaraMusim(makanan.acara)?.barang ?? (makanan.khas ? SEBUT.khas : SEBUT.biasa)} ke ${zoneById(session.targets[makanan.id])?.name ?? makanan.receiverAddress} dahulu.`;
   if (baki.length) return `${baki.length} parsel masih dalam muatan. Hantar, atau bawa balik ke gudang dahulu.`;
   if (session.phase === "loading") return "Muatan di meja isihan belum bertolak. Selesaikannya dahulu.";
   return session.phase === "idle" ? null : "Parsel sudah habis. Tutup manifest di meja isihan dahulu.";

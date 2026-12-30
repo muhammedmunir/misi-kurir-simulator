@@ -8,6 +8,7 @@ Keutamaan pemilik, 30 Disember 2026: terbit di CrazyGames (atau platform popular
 - Telefon: 20 MB atau kurang sebelum permainan bermula untuk layak ke halaman utama telefon.
 - Bahasa Inggeris wajib. Alamat relatif. Tiada log masuk luar (Google), butang skrin penuh sendiri, promosi atau pautan ke permainan di luar. Teks sekurang-kurangnya 11 px. Kandungan PEGI 12.
 - Pelancaran Penuh: dijemput jika purata masa bermain, pemain kembali, penukaran ke permainan dan kadar klik baik. Iklan dan pendapatan bermula di sini. Bayaran bulanan selepas €100, melalui PayPal atau pindahan bank.
+- Portal pembangun, dibaca 30 Disember 2026: permainan baharu daripada pembangun baharu ditutup 21 Disember hingga 10 Januari. Draf masih boleh disediakan. Satu permainan sahaja boleh menunggu semakan pada satu masa.
 - Tidak eksklusif. Poki meminta eksklusif web, jadi CrazyGames dahulu.
 
 ## Keadaan sekarang
@@ -19,7 +20,11 @@ Keutamaan pemilik, 30 Disember 2026: terbit di CrazyGames (atau platform popular
 ## Susunan
 
 1. **Mod portal. Siap (`npm run build:portal`): 294 fail, 47.5 MB, tiada sambungan luar.** Satu suis binaan yang membuang Google, SociaBuzz, radio luar, Google Fonts, PWA, permintaan skrin penuh, sejarah versi dan pautan luar. Solo sahaja dahulu.
-2. **Bahasa Inggeris.** Kamus tunggal; Bahasa Melayu kekal sebagai asal di laman sendiri. Ujian memastikan tiada teks Melayu tertinggal dalam binaan portal.
+2. **Bahasa Inggeris. Siap.** Teks Melayu dalam `src/` ditukar semasa `npm run build:portal` sahaja, melalui `portal/inggeris.json`; laman sendiri tidak berubah. Cara kuncinya ada di atas `portal/terjemah.ts`.
+   - Teks baharu dalam `src/` mesti ditambah ke kamus, jika tidak `portal/terjemah.test.ts` gagal. Nama dan kod yang sengaja kekal ada dalam `portal/dibiarkan.json`.
+   - Binaan menyemak jenis kod yang sudah diterjemah, kerana teks yang juga dipakai sebagai nama dalaman boleh tertukar sebelah pihak sahaja.
+   - Gaya dan kod tidak boleh memilih elemen mengikut `aria-label` Melayu; guna `data-panel` atau kelas.
+   - Papan kedai, nama jalan, nama orang dan RM kekal sebagai warna tempatan.
 3. **Masa memuat.** Kurangkan program shader dan aset yang tidak dipakai dalam mod portal.
 4. **SDK.** Isyarat mula bermain, simpanan awan CrazyGames, dan iklan yang hanya hidup pada Pelancaran Penuh.
 5. **Bahan kedai.** Tajuk, penerangan, gambar muka dan video pendek.

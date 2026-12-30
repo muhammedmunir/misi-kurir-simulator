@@ -1,11 +1,47 @@
 // Binaan untuk portal permainan: laluan relatif, tanpa pelayan, Google, derma, radio atau pautan luar.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import ts from "typescript";
 import { build } from "vite";
+import { terjemah } from "../portal/terjemah.ts";
 
 const HAD_FAIL = 1500;
 const HAD_MB = 50;
 const keluar = process.argv[2] ?? "dist-portal";
+
+/** Teks yang juga dipakai sebagai nama dalaman mudah tertukar sebelah pihak sahaja; semakan jenis menangkapnya. */
+function semakJenis() {
+  const kamus = JSON.parse(readFileSync("portal/inggeris.json", "utf8"));
+  const akar = `${process.cwd().split("\\").join("/")}/`;
+  const { config } = ts.readConfigFile("tsconfig.json", ts.sys.readFile);
+  const { fileNames, options } = ts.parseJsonConfigFileContent(config, ts.sys, ".");
+  const pilihan = {
+    ...options,
+    noEmit: true,
+    incremental: false,
+    composite: false,
+    tsBuildInfoFile: undefined,
+    types: ["vite/client", ...(options.types ?? [])],
+  };
+  const hos = ts.createCompilerHost(pilihan, true);
+  const baca = hos.readFile.bind(hos);
+  hos.getSourceFile = (nama, sasaran) => {
+    const kod = baca(nama);
+    if (kod === undefined) return undefined;
+    const laluan = nama.split("\\").join("/").replace(akar, "");
+    const teks = /^src\/.*\.tsx?$/.test(laluan) && !/\.d\.ts$/.test(laluan) ? terjemah(kod, laluan, kamus) : kod;
+    return ts.createSourceFile(nama, teks, sasaran, true);
+  };
+  const punca = fileNames.filter((f) => !/\.test\.|\.ujian\.|__contract__/.test(f));
+  return ts
+    .getPreEmitDiagnostics(ts.createProgram(punca, pilihan, hos))
+    .map((d) => `${d.file?.fileName.split("/src/").pop()}: ${ts.flattenDiagnosticMessageText(d.messageText, "\n")}`);
+}
+const ralatJenis = semakJenis();
+if (ralatJenis.length) {
+  console.error(`Terjemahan menukar nama dalaman:\n${ralatJenis.join("\n")}`);
+  process.exit(1);
+}
 Object.assign(process.env, {
   VITE_PORTAL: "1",
   VITE_BASE_PATH: "./",

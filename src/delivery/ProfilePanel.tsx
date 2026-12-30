@@ -55,7 +55,7 @@ export function ProfilePanel({ onClose }: { onClose: () => void }) {
     ["Wang semasa", formatRinggit(player.money)],
   ] as const;
   return (
-    <section className="wh-panel career" aria-label="Profil Kurier">
+    <section className="wh-panel career" data-panel="profil" aria-label="Profil Kurier">
       <header className="wh-panel__head">
         <div>
           <p className="wh-panel__usage">Profil Kurier · {player.name}</p>

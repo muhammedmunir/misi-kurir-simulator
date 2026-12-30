@@ -18,6 +18,7 @@ import type { DeliveryAction, DeliveryHandover, DeliveryResult, DeliverySession,
 import type { Packet } from "@/types/game";
 import { carBody } from "@/vehicles/car-body";
 import { fitsParkingBox } from "@/vehicles/motor-state";
+import { sebut } from "@/vehicles/sebutan";
 import type { Deps } from "@/warehouse/warehouse-logic";
 import { WAREHOUSE, generateInbound } from "@/warehouse/warehouse-logic";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
@@ -388,8 +389,8 @@ export function interact(
     // Masih menunggang — tekan butang turun dahulu. Kereta/van: kunci, perlu keluar.
     if (ctx?.vehicle === "kereta") return say(session, "nothing", "Keluar dari kereta dahulu", now);
     if (ctx?.vehicle === "van" || ctx?.vehicle === "lori")
-      return say(session, "nothing", `Keluar dari ${ctx.vehicle} dahulu`, now);
-    return say(session, "nothing", `Turun dari ${ctx?.vehicle ?? "motor"} dahulu`, now);
+      return say(session, "nothing", `Keluar dari ${sebut(ctx.vehicle)} dahulu`, now);
+    return say(session, "nothing", `Turun dari ${sebut(ctx?.vehicle ?? "motor")} dahulu`, now);
   }
 
   const packet = deliverableAt(session, zone);

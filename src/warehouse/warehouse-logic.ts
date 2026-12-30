@@ -6,6 +6,7 @@ import { isPallet } from "@/delivery/pallet";
 import type { DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 import type { VehicleModel } from "@/vehicles/catalog";
+import { sebut } from "@/vehicles/sebutan";
 import { namaPenerima } from "@/world/premises";
 
 /** Paket terbesar yang boleh dijana `generateInbound`: isi padu 6 L, berat 5 kg. */
@@ -119,8 +120,8 @@ function loadErrorsFor(vehicleName = "motor"): Record<string, string> {
   if (vehicleName === "motor") return LOAD_ERRORS;
   return {
     ...LOAD_ERRORS,
-    over_weight: `Melebihi had berat ${vehicleName}`,
-    over_volume: `Tiada ruang dalam ${vehicleName === "basikal" ? "bakul basikal" : vehicleName}`,
+    over_weight: `Melebihi had berat ${sebut(vehicleName)}`,
+    over_volume: `Tiada ruang dalam ${vehicleName === "basikal" ? "bakul basikal" : sebut(vehicleName)}`,
   };
 }
 

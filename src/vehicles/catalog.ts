@@ -2,6 +2,7 @@ import type { CargoLimits } from "@/delivery/manifest";
 import { STARTER_CARGO } from "@/lib/delivery-system";
 import { MOTOR_PHYS } from "./motor-physics";
 import { BATTERY_PER_KM, SCOOTER_BASE_ACCEL } from "./scooter-economy";
+import { gantiSemua, sebut } from "./sebutan";
 
 export interface VehicleModel {
   id: string;
@@ -197,11 +198,8 @@ export function namaKenderaan(id = ""): NamaKenderaan {
   return model?.energy === "manusia" ? "basikal" : "motor";
 }
 
-/** Stor menulis "motor" untuk semua kenderaan; "Motor" di tengah ayat ialah nama tempat dan dikekalkan. */
-export function sebutKenderaan(teks: string, id?: string): string {
-  const nama = namaKenderaan(id);
-  return teks.replace(/\bmotor\b/, nama).replace(/^Motor\b/, nama[0].toUpperCase() + nama.slice(1));
-}
+/** Mesej stor yang menyebut "motor" ditukar kepada kenderaan yang sedang dipakai. */
+export const sebutKenderaan = (teks: string, id?: string): string => gantiSemua(teks, sebut(namaKenderaan(id)));
 
 /**
  * Kenderaan "serupa kereta" (Pelan 042): casis beroda empat tanpa condong,
