@@ -7,6 +7,17 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.32.0",
+    tarikh: "2026-12-30",
+    isi: [
+      "Mod foto: buka telefon, tekan Kamera, pilih sudut dan kongsi gambar kurier anda.",
+      "Menu grafik realistik terbuka lebih cepat.",
+      "Malam lebih hidup: lampu jalan menerangi bangunan, dan jalan serta kaki lima yang basah berkilat.",
+      "Hujan lebih halus dan jatuh dengan betul semasa anda memandu.",
+      "Hadapan kedai kini ada barang jualan, papan menu, poster dan kabel.",
+    ],
+  },
+  {
     versi: "0.31.0",
     tarikh: "2026-12-29",
     isi: [

@@ -2,6 +2,19 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.32.0] — 2026-12-30
+
+### Ditambah
+
+- Mod foto: kamera bebas, zum, "Pandang kamera", "Lambai", dan gambar yang boleh dikongsi atau disimpan. HUD dan nama pemain lain disorok dalam gambar.
+- Rupa realistik: barang kaki lima di hadapan kedai, papan menu, poster, paip hujan, kabel, kotak meter dan piring satelit.
+- Rupa realistik: lampu jalan menerangi dinding bangunan pada waktu malam. Simen dan kaki lima yang basah memantulkan cahaya.
+
+### Diubah
+
+- Menu rupa realistik siap lebih cepat. Program shader berkurang daripada 165 kepada 104, dan bandar tidak lagi dilukis sebelum cahayanya siap.
+- Hujan rupa realistik dikira dalam shader dan tinggal dalam ruang dunia, dengan titisan yang lebih halus dan diterangi lampu jalan.
+
 ## [0.31.0] — 2026-12-29
 
 ### Ditambah
