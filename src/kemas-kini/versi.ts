@@ -7,6 +7,15 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.33.0",
+    tarikh: "2026-12-30",
+    isi: [
+      "Pilih bahasa: Bahasa Melayu atau English, di menu utama atau dalam Tetapan.",
+      "Grafik realistik lebih lancar di telefon apabila ramai orang di jalan.",
+      "Permainan memuat turun lebih sedikit data, dan skrin masih menjawab sentuhan semasa memuat.",
+    ],
+  },
+  {
     versi: "0.32.0",
     tarikh: "2026-12-30",
     isi: [

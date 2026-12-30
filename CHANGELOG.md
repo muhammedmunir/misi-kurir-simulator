@@ -2,6 +2,19 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.33.0] — 2026-12-30
+
+### Ditambah
+
+- Pilihan bahasa: Bahasa Melayu atau English, di menu utama dan dalam Tetapan > Umum. Halaman privasi, terma dan kredit juga ada versi English.
+
+### Diubah
+
+- Telefon, rupa realistik: orang di kejauhan dilukis sebagai satu jaring. Jalan yang sama di Poco M8 Pro naik daripada kira-kira 31 kepada 35 FPS.
+- Telefon Adreno: shader disusun satu demi satu sebelum tekstur dihantar, supaya halaman masih menjawab sentuhan semasa memuat.
+- Muat turun rupa realistik berkurang: langit, tekstur kenderaan dan orang jauh dimampatkan semula.
+- Fon Barlow disimpan bersama permainan. Halaman tidak lagi memanggil Google Fonts.
+
 ## [0.32.0] — 2026-12-30
 
 ### Ditambah
