@@ -1,3 +1,4 @@
+import { useBisu } from "@/lib/portal";
 import { radioBerbunyi } from "@/radio/radio";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -33,7 +34,8 @@ function mix(ctx: AudioContext) {
   function volume() {
     const { settings: s } = useGameStateStore.getState();
     const now = ctx.currentTime;
-    master.gain.setTargetAtTime(s.soundEnabled ? (s.masterVolume ?? 0.8) : 0, now, 0.015);
+    const hidup = s.soundEnabled && !useBisu.getState().bisu;
+    master.gain.setTargetAtTime(hidup ? (s.masterVolume ?? 0.8) : 0, now, 0.015);
     music.gain.setTargetAtTime(s.musicVolume, now, 0.015);
     effects.gain.setTargetAtTime(s.sfxVolume, now, 0.015);
     ambient.gain.setTargetAtTime(s.ambientVolume, now, 0.015);
@@ -192,6 +194,7 @@ export function listenForSound() {
       sound.note(784, 0.28, 0.06, 0.095);
     }
   });
+  const bisu = useBisu.subscribe(() => sound?.volume());
   // Ketikan jari hanya dikira gerak isyarat pengguna semasa dilepaskan.
   for (const jenis of GERAK_ISYARAT) window.addEventListener(jenis, unlock, true);
   window.addEventListener("click", click, true);
@@ -199,6 +202,7 @@ export function listenForSound() {
   return () => {
     game();
     delivery();
+    bisu();
     for (const jenis of GERAK_ISYARAT) window.removeEventListener(jenis, unlock, true);
     window.removeEventListener("click", click, true);
     document.removeEventListener("visibilitychange", visibility);
