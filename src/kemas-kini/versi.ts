@@ -13,6 +13,7 @@ export const SEJARAH: readonly Versi[] = [
       "Mod foto: buka telefon, tekan Kamera, pilih sudut dan kongsi gambar kurier anda.",
       "Telefon: kawal basikal dan motor dengan satu ibu jari. Tolak hendal ke atas, leret untuk belok, tarik untuk brek.",
       "Cara berjalan dan jatuh dari basikal dibaiki supaya kaki dan lengan bergerak dengan betul.",
+      "Skrin telefon tidak lagi berkelip gelap, dan kamera masuk ke permainan tanpa zum dua kali.",
       "Menu grafik realistik terbuka lebih cepat.",
       "Malam lebih hidup: lampu jalan menerangi bangunan, dan jalan serta kaki lima yang basah berkilat.",
       "Hujan lebih halus dan jatuh dengan betul semasa anda memandu.",
