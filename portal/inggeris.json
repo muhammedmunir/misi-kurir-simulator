@@ -1986,5 +1986,10 @@
   "src/components/PilihPermainan.tsx#ms-MY": "en-GB",
   "src/kemas-kini/KemasKini.tsx#ms-MY": "en-GB",
   "src/lib/akaun-google.ts#locale:ms": "en",
-  "Umum": "General"
+  "Umum": "General",
+  "Selit kemas": "Clean squeeze",
+  "Selekoh kemas": "Clean corner",
+  "Sampai awal": "Early arrival",
+  "Kombo hilang": "Combo lost",
+  "${0} · gaya +${1} XP": "${0} · style +${1} XP"
 }

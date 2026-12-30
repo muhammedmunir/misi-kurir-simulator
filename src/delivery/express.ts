@@ -19,6 +19,13 @@ export function expressOutcome(packet: Packet, deliveredAt: number): "tepat" | "
   return deadline === null ? null : deliveredAt <= deadline ? "tepat" : "lewat";
 }
 
+export const MATA_AWAL = 150;
+/** Ekspres yang sampai dengan sekurang-kurangnya satu pertiga masanya masih berbaki. */
+export function sampaiAwal(packet: Packet, now: number): boolean {
+  const deadline = expressDeadline(packet);
+  return deadline !== null && deadline - now >= (packet.makanan ? MASA_MAKANAN_MS : EXPRESS_WINDOW_MS) / 3;
+}
+
 /** Jam permainan berhenti antara `dari` dan `hingga`: masa manifest dan parsel yang belum dihantar turut berhenti. */
 export function jedaMasa(s: DeliverySession, dari: number, hingga: number): DeliverySession {
   const anjak = (t: number) => t + Math.max(0, hingga - Math.max(dari, t));

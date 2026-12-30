@@ -9,13 +9,14 @@ import { bulkBatchFor } from "@/delivery/bulk";
 import { ialahMakanan, stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
 import { codChange, collectCod as collectCodPure } from "@/delivery/cod";
 import type { CustomerMood } from "@/delivery/customer";
-import { expressOutcome } from "@/delivery/express";
+import { MATA_AWAL, expressOutcome, sampaiAwal } from "@/delivery/express";
 import { completeHandover, failHandover, takeProof as takeProofPure } from "@/delivery/handover";
 import { type Pesanan, ambilPesanan, kenderaanPesanan, waktuPesanan } from "@/delivery/makanan";
 import { REPUTASI_PECAH } from "@/delivery/mudah-pecah";
 import { palletBatchFor } from "@/delivery/pallet";
 import { simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import { visitPackets } from "@/delivery/visit";
+import { beriGaya, tuntutGaya } from "@/gaya/gaya";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
 import { zoneById } from "@/lib/delivery-system";
 import {
@@ -511,6 +512,14 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         };
       }
       const asas = session.completeMessage ?? "";
+      if (total.count) {
+        if (packets.some((p) => sampaiAwal(p, now))) beriGaya("awal", MATA_AWAL);
+        const gaya = tuntutGaya();
+        if (gaya) {
+          useGameStateStore.getState().addXP(gaya);
+          session = { ...session, completeMessage: `${session.completeMessage} · gaya +${gaya} XP` };
+        }
+      }
       if (total.count && handover && (handover.mood ?? "home") === "home") {
         const bonus = useGameStateStore.getState().jawabPanggilan(handover.zoneId, session.manifest?.id);
         if (bonus !== null)
