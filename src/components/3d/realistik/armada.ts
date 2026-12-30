@@ -62,9 +62,21 @@ const PETAK_UV = 16;
 /** Telefon melangkau model penuh: yang dekat memakai badan 5,000 segi tiga, yang sederhana pula roda yang dicantum. */
 const SEL_RODA = 0.05;
 
-/** Badan dan empat roda sebagai satu geometri, untuk kereta yang tidak bergerak. Tahap 2 ialah untuk jarak jauh. */
+/** Bentuk jauh dipakai oleh trafik dan kereta parkir; mencantumnya sekali cukup. */
+const jauhDikongsi = new WeakMap<THREE.Object3D, THREE.BufferGeometry>();
+
+/**
+ * Badan dan empat roda sebagai satu geometri, untuk kereta yang tidak bergerak. Tahap 2 ialah untuk jarak jauh dan
+ * hasilnya dikongsi, jadi salin sebelum mengubahnya.
+ */
 export function gabungKereta(nama: NamaModel, adegan: THREE.Object3D, lod: 0 | 1 | 2): THREE.BufferGeometry {
-  if (lod === 2) return ringkas(gabungAsal(nama, adegan, "~1"), SEL_JAUH, PETAK_UV);
+  if (lod === 2) {
+    const ada = jauhDikongsi.get(adegan);
+    if (ada) return ada;
+    const g = ringkas(gabungAsal(nama, adegan, "~1"), SEL_JAUH, PETAK_UV);
+    jauhDikongsi.set(adegan, g);
+    return g;
+  }
   if (!TELEFON) return gabungAsal(nama, adegan, lod ? "~1" : "");
   return gabungAsal(nama, adegan, "~1", lod === 1);
 }

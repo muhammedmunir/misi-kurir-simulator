@@ -143,10 +143,31 @@ export function langkauTersembunyi(g: THREE.Object3D) {
   };
 }
 
-/** Bilangan mimik bagi setiap jenis bahan dalam `public/aset/orang`; setiap satu memerlukan shader sendiri. */
-export const VARIAN_WATAK = { badan: [0, 4], kepala: [0, 2, 8], rambut: [0, 1, 2, 3, 7] } as const;
+const MIMIK = 8;
+/**
+ * Shader menyimpan bilangan mimik sebagai pemalar, jadi rambut dengan 0, 1, 2, 3 dan 7 mimik menyusun lima shader.
+ * Bilangannya diseragamkan; badan tanpa mimik kekal kosong kerana bucunya banyak dan shader keduanya sudah wujud.
+ */
+export const bilanganMimik = (jenis: string, asal: number) => (asal || jenis === "rambut" ? MIMIK : 0);
+
+/** Tambah mimik kosong. Senarainya diubah di tempat, kerana geometri jauh dan geometri bertopi berkongsi senarai itu. */
+export function samakanMimik(m: THREE.SkinnedMesh, jenis: string) {
+  const { morphAttributes: a } = m.geometry;
+  const sasar = bilanganMimik(jenis, a.position?.length ?? 0);
+  if (!sasar) return;
+  if (!a.position) {
+    a.position = [];
+    m.geometry.morphTargetsRelative = true;
+  }
+  while (a.position.length < sasar) a.position.push(new THREE.BufferAttribute(new Float32Array(0), 3));
+  m.morphTargetInfluences ??= [];
+  while (m.morphTargetInfluences.length < sasar) m.morphTargetInfluences.push(0);
+}
+
+/** Bilangan mimik bagi setiap jenis bahan selepas diseragamkan; setiap satu memerlukan shader sendiri. */
+export const VARIAN_WATAK = { badan: [0, MIMIK], kepala: [0, MIMIK], rambut: [MIMIK] } as const;
 /** Varian yang sama bagi kepala dan badan kurier yang dipilih pemain. */
-export const VARIAN_RUPA = { badan: [0, 4], kepala: [0, 2, 8], rambut: [0, 1, 2, 3, 7], kaca: [0] } as const;
+export const VARIAN_RUPA = { badan: [0, MIMIK], kepala: [0, MIMIK], rambut: [MIMIK], kaca: [0] } as const;
 
 /**
  * Tidak pernah dilukis: shader orang yang modelnya tiba selepas tirai dibuka disusun awal melalui contoh ini.
@@ -361,6 +382,7 @@ export class Watak {
       m.boundingSphere = kotak;
       const bahan = m.material as THREE.MeshStandardMaterial;
       const rupa = resipi.get(bahan);
+      samakanMimik(m, rupa?.jenis ?? bahan.name);
       tajamkan(bahan);
       if (rupa) m.material = bahanRupa(bahan, rupa, this.lutsinar, this.cahayaDalam);
       else if (bahan.userData.kain && pilihan.warna)

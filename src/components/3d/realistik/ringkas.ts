@@ -21,25 +21,36 @@ const bacaIndeks = (g: THREE.BufferGeometry): ArrayLike<number> =>
  */
 export function ringkas(g: THREE.BufferGeometry, sel: number, petakUv = 0): THREE.BufferGeometry {
   const { position: p, normal: n, uv } = g.attributes;
-  const wakil = new Map<number, { i: number; d: number }>();
+  /** Bucu terdekat dengan pusat petaknya, bagi setiap kunci. */
+  const wakil = new Map<number, number>();
+  const jauh = new Float64Array(p.count);
   // Kunci nombor, bukan teks: fungsi ini berjalan semasa skrin muat pada telefon.
   const kunci = new Float64Array(p.count);
   const LEBAR = 8192;
+  const petak = (x: number) => Math.min(petakUv - 1, Math.max(0, Math.floor(x * petakUv)));
   for (let i = 0; i < p.count; i++) {
-    const v = [p.getX(i) / sel, p.getY(i) / sel, p.getZ(i) / sel];
-    const k = v.map(Math.floor);
-    const arah = n ? [n.getX(i), n.getY(i), n.getZ(i)] : [0, 1, 0];
-    const besar = arah.reduce((a, b, j) => (Math.abs(b) > Math.abs(arah[a]) ? j : a), 0);
-    kunci[i] = k.reduce((a, x) => a * LEBAR + x + LEBAR / 2, 0) * 6 + besar * 2 + (arah[besar] < 0 ? 1 : 0);
-    if (petakUv && uv) {
-      const petak = (x: number) => Math.min(petakUv - 1, Math.max(0, Math.floor(x * petakUv)));
-      kunci[i] = kunci[i] * petakUv * petakUv + petak(uv.getX(i)) * petakUv + petak(uv.getY(i));
-    }
-    const d = v.reduce((a, x, j) => a + (x - k[j] - 0.5) ** 2, 0);
-    const ada = wakil.get(kunci[i]);
-    if (!ada || d < ada.d) wakil.set(kunci[i], { i, d });
+    const x = p.getX(i) / sel;
+    const y = p.getY(i) / sel;
+    const z = p.getZ(i) / sel;
+    const kx = Math.floor(x);
+    const ky = Math.floor(y);
+    const kz = Math.floor(z);
+    const nx = n ? n.getX(i) : 0;
+    const ny = n ? n.getY(i) : 1;
+    const nz = n ? n.getZ(i) : 0;
+    let besar = 0;
+    let arah = nx;
+    if (Math.abs(ny) > Math.abs(arah)) [besar, arah] = [1, ny];
+    if (Math.abs(nz) > Math.abs(arah)) [besar, arah] = [2, nz];
+    let k = ((kx + LEBAR / 2) * LEBAR + ky + LEBAR / 2) * LEBAR + kz + LEBAR / 2;
+    k = k * 6 + besar * 2 + (arah < 0 ? 1 : 0);
+    if (petakUv && uv) k = k * petakUv * petakUv + petak(uv.getX(i)) * petakUv + petak(uv.getY(i));
+    kunci[i] = k;
+    jauh[i] = (x - kx - 0.5) ** 2 + (y - ky - 0.5) ** 2 + (z - kz - 0.5) ** 2;
+    const ada = wakil.get(k);
+    if (ada === undefined || jauh[i] < jauh[ada]) wakil.set(k, i);
   }
-  const baru = Array.from(kunci, (k) => wakil.get(k)?.i ?? 0);
+  const baru = Uint32Array.from(kunci, (k) => wakil.get(k) ?? 0);
   const asal = bacaIndeks(g);
   const urutan: number[] = [];
   const sudah = new Set<number>();

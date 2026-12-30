@@ -34,7 +34,9 @@ export function buatBanjaran(): THREE.Group {
     }
     g.computeVertexNormals();
     const bahan = suntik(new THREE.MeshStandardMaterial({ color: l.warna, roughness: 1, side: THREE.DoubleSide }), {
-      warna: `vec2 bk = vec2(atan(vW.x - 70.0, vW.z) * ${l.jejari.toFixed(1)}, vW.y * 1.5);
+      seragam: { jejari: { value: l.jejari } },
+      atas: "uniform float jejari;",
+      warna: `vec2 bk = vec2(atan(vW.x - 70.0, vW.z) * jejari, vW.y * 1.5);
           float hu = fbm(bk * 0.032), hk = fbm(bk * 0.16 + 7.0);
           diffuseColor.rgb *= mix(0.34, 1.65, smoothstep(0.22, 0.75, hu * 0.45 + hk * 0.55));`,
     });

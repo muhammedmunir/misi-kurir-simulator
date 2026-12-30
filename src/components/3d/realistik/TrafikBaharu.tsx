@@ -99,7 +99,6 @@ export default function TrafikBaharu({ count }: { count: number }) {
       const badan = instansKereta(g.badan, nama, adegan, s, muat[j]);
       const ringan = gabungKereta(nama, adegan, 2);
       const jauh = instansKereta(ringan, nama, adegan, s, muat[j]);
-      ringan.dispose();
       const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, {
         catAsal: DATA[nama].cat,
         ...khas(nama),

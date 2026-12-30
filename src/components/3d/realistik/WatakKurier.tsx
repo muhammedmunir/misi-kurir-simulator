@@ -1,5 +1,6 @@
 import { RAMBUT, courierLookOf } from "@/data/courier-look";
 import { assetUrl } from "@/lib/asset-url";
+import { sedangLambaiFoto } from "@/store/mod-foto";
 import { usePentas } from "@/store/pentas";
 import { klipJatuh } from "@/world/hentaman";
 import { useGLTF, useTexture } from "@react-three/drei";
@@ -134,7 +135,8 @@ export default function WatakKurier(p: Prop) {
     w.kemas(p.timeScale === 0 ? 0 : dt, {
       mod: pandu ? "duduk" : "kaki",
       // Kurier berdiri di laman, jauh dari pintu: ia melambai memberi salam, bukan mengetuk.
-      aksi: memanggil || melambai ? "lambai" : null,
+      aksi:
+        memanggil || melambai || (p.pickClip && !getOpacity && clip === "idle" && sedangLambaiFoto()) ? "lambai" : null,
       bawa,
       jatuh: p.pickClip && !pandu && !getOpacity && playerMutable.jatuh ? klipJatuh(playerMutable.jatuh.t) : null,
       bercakap: memanggil || (clip === "take" && sejak % 6.4 > 3.6) || melambai,

@@ -19,6 +19,7 @@ import { expressDeadline } from "@/delivery/express";
 import { kenderaanPesanan } from "@/delivery/makanan";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
+import { ButangKamera } from "@/foto/ModFoto";
 import { nextPending, nextTargetZone, pendingCargo, perluPulang } from "@/lib/delivery-system";
 import { type ButtonInfo, PERLU_DIBACA } from "@/lib/interact-button";
 import { useOnline } from "@/lib/online-client";
@@ -473,13 +474,14 @@ function SoloHUD() {
         </div>
 
         <div className="hud-top__actions">
+          <ButangBonus disabled={otherPanelOpen} />
           <AppTelefon>
-            <ButangBonus disabled={otherPanelOpen} />
             <ButangAcara disabled={lain || ringkasan} />
             <ButangMesej disabled={lain || ringkasan} />
             <ButangPesanan disabled={lain || ringkasan} />
             <ButangLumba disabled={lain || ringkasan} />
             <ButangBandar disabled={lain || ringkasan} />
+            <ButangKamera disabled={lain || ringkasan} />
           </AppTelefon>
           <button type="button" onClick={() => void handleMenu()} title="Simpan dan buka menu">
             <Ikon nama="menu" />
@@ -609,6 +611,7 @@ function OnlineHUD() {
               }}
             />
           )}
+          <ButangKamera disabled={serahan} />
           <button type="button" title="Keluar ke lobi" onClick={returnToOnlineLobby}>
             <Ikon nama="kembali" />
             <span>Keluar ke lobi</span>

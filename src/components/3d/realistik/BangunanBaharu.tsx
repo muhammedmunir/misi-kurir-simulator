@@ -1,3 +1,4 @@
+import { useMuat } from "@/store/muat";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
@@ -261,7 +262,8 @@ export default function BangunanBaharu() {
         a.sedia.pudar = true;
       });
     }
-    if (++alat.bingkai % 12 === 0) {
+    // Bingkai jarang semasa memuat, jadi setiap satu menyediakan bangunan yang akan didekati.
+    if (++alat.bingkai % 12 === 0 || !useMuat.getState().siap) {
       const p = playerState.getPosition();
       if (!sediaDekat(a, p, SEDIA)) sediaPadang(a, p);
       a.padang.forEach((m, i) => {

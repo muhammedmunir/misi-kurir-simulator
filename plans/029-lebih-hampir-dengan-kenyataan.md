@@ -12,10 +12,10 @@ Arahan pemilik, 29 Disember 2026: sasaran utama ialah telefon, dan rupa realisti
 ## Susunan
 
 1. **Permukaan, siang dan saiz muat turun.** Siap dalam 0.31.0.
-2. **Jalan yang dihuni.** Motosikal parkir siap dalam 0.31.0. Seterusnya barang jualan di kaki lima, papan tanda berdiri, kabel dan paip dinding.
-3. **Menu lebih cepat.** Kurangkan bilangan program shader, terutama bahan yang berbeza hanya pada satu pilihan.
-4. **Orang lebih murah.** Lukis orang jauh secara berkumpulan dengan gerakan yang disimpan dalam tekstur. Bajet yang dibebaskan dipakai untuk lebih ramai orang.
-5. **Hujan dan malam.** Pantulan jalan basah, cahaya kedai pada kaki lima, warna malam.
+2. **Jalan yang dihuni.** Motosikal parkir siap dalam 0.31.0. Barang kaki lima, papan menu berdiri, poster, paip hujan, kabel, kotak meter dan piring satelit siap pada cawangan `realistik-030`, belum terbit. Belum diukur pada Poco.
+3. **Menu lebih cepat.** Kurangkan bilangan program shader, terutama bahan yang berbeza hanya pada satu pilihan. **Siap 2026-12-30, belum diukur pada telefon sebenar:** 165 → 104 program; binaan produksi di komputer 12.1 → 9.9 s (dua ukuran setiap satu), dan 26.8 → 21.5 s dengan CPU diperlahankan 4 kali (satu ukuran).
+4. **Orang lebih murah.** Lukis orang jauh secara berkumpulan dengan gerakan yang disimpan dalam tekstur. Bajet yang dibebaskan dipakai untuk lebih ramai orang. Menunggu ujian pada telefon sebenar: komputer terlalu laju untuk menunjukkan bezanya.
+5. **Hujan dan malam.** Pantulan jalan basah, cahaya kedai pada kaki lima, warna malam. **Siap 2026-12-30, kos pada telefon belum diukur:** lampu jalan menerangi dinding; pantulan jalan basah memanjang; simen dan kaki lima basah turut memantul; hujan dikira dalam shader dan tinggal dalam ruang dunia.
 6. **Kemasan model.** Bampar dan tiang van, van kecil, lampu sedan.
 
 Setiap langkah: gambar sebelum dan selepas dari sudut yang sama pada saiz telefon, dan muat turun tidak melebihi 20 MB.

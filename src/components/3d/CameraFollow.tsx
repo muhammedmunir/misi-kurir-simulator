@@ -327,7 +327,7 @@ export function CameraFollow() {
         state.camera.updateProjectionMatrix();
       }
     }
-    campurPentas(lens, eye, lookAt.current, delta);
+    campurPentas(lens, eye, lookAt.current, delta, framing.fov);
     kameraTelefon(lens);
     const saiz = isCarLike(activeKind) ? saizAktif() : MOTOR_SAIZ;
     kameraBengkel(lens, saiz, dt);

@@ -94,7 +94,7 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
     jenis[n].tanam(susunan[n]);
     akar.add(jenis[n].kumpulan);
   }
-  const tanah = buatTanah();
+  const tanah = buatTanah(jalan.cahayaCermin);
   // Permukaan rata hanya menerima bayang.
   for (const g of [tanah, jalan.kumpulan]) g.userData.noCastShadow = true;
   /** Bunyi tapak kaki: rumput atau tanah di bawah titik ini, bukan aspal, simen atau lantai. */
@@ -105,7 +105,7 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
   const contoh = buatJalanContoh();
   akar.add(cahaya.kumpulan, jalan.kumpulan, tanah, rumput.kumpulan, buatBanjaran(), cuaca.kumpulan, haiwan.kumpulan);
   akar.add(contoh.kumpulan);
-  jalan.tanpaPantulan.push(rumput.kumpulan, cuaca.kumpulan, haiwan.kumpulan);
+  jalan.tanpaPantulan.push(tanah, rumput.kumpulan, cuaca.kumpulan, haiwan.kumpulan);
   scene.add(akar);
   const pasca = buatPasca(gl, scene, camera);
   const maklumat = gl.getContext().getExtension("WEBGL_debug_renderer_info");
@@ -205,7 +205,9 @@ export function DuniaRealistik() {
       d.pasca.panaskan();
       const sasaran = d.pasca.komposer.renderTarget1;
       susunShader(gl, contohWatak(), camera, scene, sasaran);
-      if (!ARAS[d.mutu.aras].ao) susunShader(gl, d.pasca.meshAo(), new THREE.Camera(), new THREE.Scene(), sasaran);
+      // Tiada aras telefon yang memakai AO, jadi shadernya tidak pernah diperlukan di situ.
+      if (!ARAS[d.mutu.aras].ao && ARAS.some((a) => a.ao))
+        susunShader(gl, d.pasca.meshAo(), new THREE.Camera(), new THREE.Scene(), sasaran);
       return susun();
     });
     // Model GLB dan tekstur orang tidak dijejak oleh `pengurus`: tunggu semuanya, supaya tiada muat turun selepas menu dibuka.
@@ -322,7 +324,7 @@ export function DuniaRealistik() {
     seragam.angin.value = THREE.MathUtils.damp(seragam.angin.value, hujan ? 2.1 : 1, 0.6, dt);
     seragam.pemain.value.set(p.x, p.y, p.z);
     gust.value = hujan ? 2.7 : 1;
-    dunia.cuaca.kemas(p, dt);
+    dunia.cuaca.kemas(p, dt, settings.reducedMotion);
     dunia.contoh.kemas(p);
     dunia.haiwan.kemas(dt, k.siap);
 

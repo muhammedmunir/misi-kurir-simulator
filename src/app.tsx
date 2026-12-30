@@ -1,6 +1,7 @@
 import { listenForSound } from "@/audio/sound";
 import { TanyaBandar } from "@/bandar/TanyaBandar";
 import { fullMode } from "@/dev/full-mode";
+import { ModFoto } from "@/foto/ModFoto";
 import { mulaSemak } from "@/lib/awan-urus";
 import { dengarGetaran } from "@/lib/getar";
 import { onlineUrl } from "@/lib/online-client";
@@ -13,6 +14,7 @@ import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
+import { useModFoto } from "@/store/mod-foto";
 import { siapMuat, useMuat } from "@/store/muat";
 import { type Sudut, naikPentas, turunPentas, usePentas } from "@/store/pentas";
 import { Scene } from "@/types/scene";
@@ -118,6 +120,7 @@ export function App() {
   const bermain = currentScene === Scene.GAME;
   const pasang = useDuniaMenu(bermain, currentScene);
   const tegak = useTegak();
+  const foto = useModFoto((s) => s.aktif);
   useButangKembali(currentScene);
   useEffect(() => {
     const { currentScene, nextScene, navigate } = useSceneStore.getState();
@@ -146,7 +149,7 @@ export function App() {
     };
   }, [bermain, siap]);
   return (
-    <div className="app-root" data-bermain={bermain || undefined}>
+    <div className="app-root" data-bermain={bermain || undefined} data-foto={foto || undefined}>
       {pasang && (
         <Suspense fallback={null}>
           <GameScene3D bermain={bermain} />
@@ -165,7 +168,9 @@ export function App() {
       <HUD />
       <TanyaBandar />
       {bermain && <SkrinMuat siap={siap} />}
-      {bermain && tegak && <PusingTelefon />}
+      {/* Mod foto dibenarkan menegak, untuk gambar cerita. */}
+      {bermain && tegak && !foto && <PusingTelefon />}
+      {bermain && <ModFoto />}
       {TestPanel && (
         <Suspense fallback={null}>
           <TestPanel />

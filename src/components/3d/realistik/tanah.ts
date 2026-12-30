@@ -3,7 +3,7 @@ import { INDUSTRIAL_ACCESS_Z } from "@/world/industrial";
 import * as THREE from "three";
 import { TELEFON } from "../rupa";
 import { gabung, pbr, seragam, suntik, tekstur, uvDunia } from "./bahan";
-import { JALUR_GLSL, PANCAR_LAMPU } from "./glsl";
+import { JALUR_GLSL, PANCAR_LAMPU, PANTUL_GLSL } from "./glsl";
 import { PUSAT_BLOK } from "./jalan";
 import {
   LEBAR_KAKI_LIMA,
@@ -79,14 +79,15 @@ function geometriLuar() {
   return g;
 }
 
-export function buatTanah(): THREE.Group {
+/** `cahayaCermin` datang daripada `buatJalan`; pemanggil mesti mengecualikan tanah daripada pantulan itu. */
+export function buatTanah(cahayaCermin: Record<string, THREE.IUniform>): THREE.Group {
   const kumpulan = new THREE.Group();
   kumpulan.name = "tanah-realistik";
   const simen = tekstur("aset/tex/concrete_pavement_Diffuse.webp", true);
   const aspal = tekstur("aset/tex/asphalt_02_Diffuse.webp", true);
   const bahan = suntik(pbr("leafy_grass", 2.6), {
-    seragam: { simen: { value: simen }, aspalPetak: { value: aspal } },
-    atas: `uniform sampler2D simen, aspalPetak; ${JALUR_GLSL} ${PETA_GLSL} vec4 T; float keras;`,
+    seragam: { simen: { value: simen }, aspalPetak: { value: aspal }, ...cahayaCermin },
+    atas: `uniform sampler2D simen, aspalPetak; ${JALUR_GLSL} ${PETA_GLSL} ${PANTUL_GLSL} vec4 T; float keras;`,
     warna: `
       vec2 herot = vec2(fbm(vW.xz * 1.1) - 0.5, fbm(vW.zx * 1.1 + 31.0) - 0.5) * 1.1 + (bunyi(vW.xz * 7.0) - 0.5) * 0.16;
       T = bacaTanah(vW.xz + herot * 0.55);
@@ -113,7 +114,7 @@ export function buatTanah(): THREE.Group {
       diffuseColor.rgb = warnaTanah * mix(1.0, 0.6, clamp(hujan + basah * 0.35, 0.0, 1.0));`,
     kasar: "roughnessFactor = mix(max(roughnessFactor, 0.86), mix(0.9, 0.45, hujan), keras);",
     normal: "normal = normalize(mix(normal, normalize((viewMatrix * vec4(vNW, 0.0)).xyz), keras * 0.8 + 0.15));",
-    pancar: PANCAR_LAMPU,
+    pancar: `totalEmissiveRadiance += simenBasah(vW, vViewPosition, normal, hujan * keras * 0.8);\n${PANCAR_LAMPU}`,
   });
   const dalam = SEPARUH_BLOK - LEBAR_KAKI_LIMA + 0.02;
   const lot = gabung(

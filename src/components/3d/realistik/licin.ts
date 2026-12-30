@@ -14,7 +14,9 @@ export function licinkanNormal(g: THREE.BufferGeometry, pusingan = 3, had = 0.95
   const n = p.count;
   const kini = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) {
-    const [x, y, z] = [normal.getX(i), normal.getY(i), normal.getZ(i)];
+    const x = normal.getX(i);
+    const y = normal.getY(i);
+    const z = normal.getZ(i);
     const l = Math.hypot(x, y, z) || 1;
     kini[i * 3] = x / l;
     kini[i * 3 + 1] = y / l;
@@ -41,7 +43,8 @@ export function licinkanNormal(g: THREE.BufferGeometry, pusingan = 3, had = 0.95
   const asal = kini.slice();
   const jumlah = new Float32Array(n * 3);
   const tambah = (i: number, j: number) => {
-    const [a, b] = [i * 3, j * 3];
+    const a = i * 3;
+    const b = j * 3;
     if (asal[a] * kini[b] + asal[a + 1] * kini[b + 1] + asal[a + 2] * kini[b + 2] < had) return;
     jumlah[a] += kini[b];
     jumlah[a + 1] += kini[b + 1];
@@ -50,7 +53,9 @@ export function licinkanNormal(g: THREE.BufferGeometry, pusingan = 3, had = 0.95
   for (let k = 0; k < pusingan; k++) {
     jumlah.set(kini);
     for (let s = 0; s < segi.length; s += 3) {
-      const [a, b, c] = [segi[s], segi[s + 1], segi[s + 2]];
+      const a = segi[s];
+      const b = segi[s + 1];
+      const c = segi[s + 2];
       tambah(a, b);
       tambah(a, c);
       tambah(b, a);
@@ -60,7 +65,9 @@ export function licinkanNormal(g: THREE.BufferGeometry, pusingan = 3, had = 0.95
     }
     for (let i = 0; i < n; i++) {
       const a = i * 3;
-      let [x, y, z] = [jumlah[a], jumlah[a + 1], jumlah[a + 2]];
+      let x = jumlah[a];
+      let y = jumlah[a + 1];
+      let z = jumlah[a + 2];
       for (let j = kembar[i]; j !== i; j = kembar[j]) {
         const b = j * 3;
         if (asal[a] * asal[b] + asal[a + 1] * asal[b + 1] + asal[a + 2] * asal[b + 2] < had) continue;

@@ -164,6 +164,12 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
   ao.configuration.transparencyAware = false;
   ao.autoDetectTransparency = false;
   const bloom = new UnrealBloomPass(new THREE.Vector2(s.x / 2, s.y / 2), 0.2, 0.75, 1.25);
+  // Satu piksel NaN yang masuk ke bloom menjadi tompok hitam besar selama satu bingkai, jadi ia dibuang di sini.
+  bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace(
+    /vec4 texel = [^;]+;/,
+    `$&
+      if (any(equal(floatBitsToUint(texel.rgb) & 0x7f800000u, uvec3(0x7f800000u)))) texel = vec4(0.0);`,
+  );
   const smaa = new SMAAPass(s.x, s.y);
   const gred = new ShaderPass(Gred);
   gred.uniforms.saiz.value.copy(s);

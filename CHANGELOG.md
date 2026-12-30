@@ -2,6 +2,27 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.32.0] — 2026-12-30
+
+### Ditambah
+
+- Mod foto: kamera bebas, zum, "Pandang kamera", "Lambai", dan gambar yang boleh dikongsi atau disimpan. HUD dan nama pemain lain disorok dalam gambar.
+- Rupa realistik: barang kaki lima di hadapan kedai, papan menu, poster, paip hujan, kabel, kotak meter dan piring satelit.
+- Rupa realistik: lampu jalan menerangi dinding bangunan pada waktu malam. Simen dan kaki lima yang basah memantulkan cahaya.
+
+### Diubah
+
+- Menu rupa realistik siap lebih cepat. Program shader berkurang daripada 165 kepada 104, dan bandar tidak lagi dilukis sebelum cahayanya siap.
+- Hujan rupa realistik dikira dalam shader dan tinggal dalam ruang dunia, dengan titisan yang lebih halus dan diterangi lampu jalan.
+- Telefon: basikal dan motor boleh dikawal dengan satu ibu jari. Tolak hendal ke atas untuk jalan, leret ke sisi untuk belok, tarik ke bawah untuk brek. Pedal di kanan kekal.
+- Cara berjalan: jari kaki tidak lagi terbuka lebar, kedua-dua lengan menghayun sama, dan badan naik turun mengikut langkah.
+
+### Dibaiki
+
+- Jatuh dari basikal atau motor: lutut tidak lagi melipat ke arah yang salah, dan kaki berehat di atas jalan semasa terbaring.
+- Telefon, rupa realistik: skrin tidak lagi berkelip gelap sekali-sekala. Bangunan jauh mengeluarkan piksel rosak yang dibesarkan oleh kesan cahaya.
+- "Teruskan" dan "Mula Misi": kamera masuk ke permainan dengan satu gerakan. Dahulu ia mengezum dua kali.
+
 ## [0.31.0] — 2026-12-29
 
 ### Ditambah

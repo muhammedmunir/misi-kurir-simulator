@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef, useState } from "react";
 import { type BufferAttribute, DynamicDrawUsage, type LineSegments } from "three";
 import { SaljiTurun } from "./SaljiTurun";
+import { RUPA_BAHARU } from "./rupa";
 import { adaSalji } from "./salji";
 
 const DROP_COUNT = 1400;
@@ -26,7 +27,8 @@ function makeDrops() {
 export const berteduh = (x: number, z: number) =>
   Math.abs(x - WAREHOUSE.center.x) < WAREHOUSE.width / 2 && Math.abs(z - WAREHOUSE.center.z) < WAREHOUSE.depth / 2;
 
-export const Rain = () => (adaSalji() ? <SaljiTurun /> : <Hujan />);
+/** Rupa realistik melukis hujannya sendiri (`realistik/hujan-turun.ts`). */
+export const Rain = () => (adaSalji() ? <SaljiTurun /> : RUPA_BAHARU ? null : <Hujan />);
 
 function Hujan() {
   const raining = useGameStateStore((s) => hujanAir(s.settings.rainMode, s.worldMinutes) && !s.settings.reducedMotion);

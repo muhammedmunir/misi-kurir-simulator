@@ -21,6 +21,17 @@ import {
   tingkap,
 } from "./bahagian";
 import { kilang, pagarKilang, pusatIndustri, timbunanKontena } from "./industri";
+import {
+  alatCuci,
+  gantungan,
+  kadbod,
+  kratMinuman,
+  papanDiri,
+  pasanganMuka,
+  petiMinuman,
+  tampalan,
+  tongGas,
+} from "./kaki-lima";
 import { type RupaLot, lotKejiranan } from "./kejiranan";
 import { type Bukaan, Pembina, type TempatOrang } from "./pembina";
 import { isiButik, isiSalun } from "./ruang-rupa";
@@ -356,6 +367,12 @@ function barangKedai(
     }
     b.orang("penjaga", x + w * 0.2, 0.2, muka - 1.35);
     if (b.dekat) for (let i = 0; i < 5; i++) guniBeras(b, x - w / 2 + 0.72, 0.22 + i * 0.15, muka + 0.72, benih + i);
+    // Barang berat di tepi hadapan, rapat pada tiang supaya laluan ke pintu kekal lapang.
+    const [kiri, kanan] = [x - w / 2 + 0.56, x + w / 2 - 0.56];
+    kratMinuman(b, kiri, lima + 0.16, 0.22, 4, "#7f2219");
+    kratMinuman(b, kiri + 0.5, lima + 0.18, 0.22, 2, "#b08429");
+    for (let i = 0; i < 3; i++) tongGas(b, kanan - i * 0.37, lima + 0.2, 0.22, i % 2 ? "#d8b23a" : "#3d7a52");
+    gantungan(b, x, muka + 0.32, 2.62, Math.min(3.2, w - 2), benih + 4);
   } else if (guna === "kopi") {
     for (const s of [-1, 1]) {
       const xx = x + s * w * 0.25;
@@ -371,6 +388,8 @@ function barangKedai(
     b.kotak("kemas", [w * 0.57, 0.05, 0.56], [x + w * 0.12, 1.2, muka - 1.5], "#d9d3c4");
     b.orang("penjaga", x + w * 0.16, 0.2, muka - 1.98);
     b.kotak("cat", [w * 0.5, 0.7, 0.03], [x, 2, muka - 2.32], "#20352f");
+    petiMinuman(b, x - w * 0.5 + 0.62, muka - 1.95, 0.2, 0, "#a5281e", benih + 7);
+    papanDiri(b, x, lima + 0.2, 0.22, 0.2, benih + 3);
     if (b.dekat) {
       for (let i = 0; i < 5; i++)
         b.tiang("cat", 0.09, 0.3, [x - 0.4 + i * 0.3, 1.25, muka - 1.5], ["#c9a154", "#8d2f25", "#e8e0cc"][i % 3], 10);
@@ -386,6 +405,7 @@ function barangKedai(
     for (let i = 0; i < 3; i++)
       kerusi(b, x - w * 0.3 + i * 0.5, muka + 0.35, 0.22, 0, guna === "klinik" ? "#3b7f73" : "#2f4f7a");
     pasu(b, x + w * 0.34, muka + 0.4, 0.22, benih, 1.3);
+    papanDiri(b, x - w / 2 + 0.85, lima + 0.18, 0.22, 0.25, benih + 5);
     if (guna === "gunting" && b.dekat)
       for (let i = 0; i < 8; i++)
         b.kotak(
@@ -399,6 +419,9 @@ function barangKedai(
   else if (guna === "bengkel") {
     for (let i = 0; i < 4; i++) tayar(b, x - w * 0.36, 0.2 + i * 0.17, muka + 0.4, true);
     for (let i = 0; i < 3; i++) tayar(b, x + w * 0.36 - i * 0.06, 0.2 + i * 0.17, muka + 0.45, true);
+    for (const [i, cat] of ["#2d5a7a", "#7d2f22"].entries())
+      b.tiang("besi", 0.28, 0.86, [x + w / 2 - 0.62 - i * 0.6, 0.22, lima + 0.02], cat, b.dekat ? 18 : 8);
+    kadbod(b, x - w / 2 + 0.6, lima, 0.22, 2, benih + 6);
     papanAlat(b, x - w * 0.06, 1.25, muka - 2.31, w * 0.5, 1.15);
     // Meja kerja dengan ragum di bawah papan alat.
     b.kotak("kayu", [w * 0.42, 0.06, 0.55], [x - w * 0.1, 1.0, muka - 2.02], "#7b5c3c");
@@ -422,7 +445,16 @@ function barangKedai(
           { putarZ: r() * 0.1 },
         );
     pasu(b, x + w * 0.33, muka + 0.4, 0.22, benih);
-  } else pasu(b, x + w * 0.36, lima + 0.2, 0.22, benih, 1.1);
+    papanDiri(b, x + w / 2 - 0.8, lima + 0.18, 0.22, -0.2, benih + 5);
+    kadbod(b, x + w * 0.2, muka + 0.32, 0.22, 3, benih + 2);
+  } else {
+    pasu(b, x + w * 0.36, lima + 0.2, 0.22, benih, 1.1);
+    tampalan(b, x, w, muka - 0.05, benih + 1);
+    kadbod(b, x - w / 2 + 0.62, muka + 0.32, 0.22, 4, benih + 2);
+    kadbod(b, x - w / 2 + 1.12, muka + 0.3, 0.22, 2, benih + 8);
+    alatCuci(b, x + w / 2 - 0.62, muka + 0.3, 0.22);
+    kratMinuman(b, x - w / 2 + 1.68, muka + 0.28, 0.22, 2, "#2f5f86");
+  }
 }
 
 /** Rumah kedai: kaki lima bertiang, beberapa tingkat, birai dan bumbung rata atau genting. */
@@ -491,6 +523,7 @@ function kedai(
     b.kotak("kemas", [w, 0.09, 0.28], [0, y, depan + 0.1], PUTIH);
     b.kotak("kemas", [w, 0.07, 0.16], [0, y - 0.1, depan + 0.06], PUTIH);
   }
+  pasanganMuka(b, { w, depan, bawah, atas: atasDinding, rata: !pelana }, benih);
   const kecil = { w, h, d };
   sisi(
     b,

@@ -64,7 +64,9 @@ const halus = (a: number, b: number, v: number) => {
 export function jarakBlok(x: number, z: number, separuh = SEPARUH_BLOK, jejari = JEJARI_BUCU): number {
   const qx = Math.abs(x) - separuh + jejari;
   const qz = Math.abs(z) - separuh + jejari;
-  return Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - jejari;
+  // `hypot` hanya perlu di bucu; peta tanah memanggil fungsi ini lebih tiga juta kali.
+  if (qx <= 0 || qz <= 0) return Math.max(qx, qz) - jejari;
+  return Math.hypot(qx, qz) - jejari;
 }
 
 /** 1 di laluan masuk, 0 di bebendul biasa; cerun 0.9 m di kedua-dua sisi. */
@@ -286,23 +288,26 @@ export function buatPetaTanah(): Uint8Array {
   const d = new Uint8Array(w * h * 4);
   const [mx, mz] = [w / lebar, h / dalam];
   const jalanan = new Uint8Array(w * h);
-  for (let j = 0; j < h; j++)
+  const pusat = (v: number) => Math.max(-140, Math.min(140, Math.floor(v / 40) * 40 + 20));
+  for (let j = 0; j < h; j++) {
+    const z = z0 + (j + 0.5) / mz;
+    const pz = z - pusat(z);
+    const [alunZ, kosZ] = [Math.sin(z * 0.23) * 2, Math.cos(z * 0.27)];
     for (let i = 0; i < w; i++) {
       const x = x0 + (i + 0.5) / mx;
-      const z = z0 + (j + 0.5) / mz;
       // Jalan dan kaki lima tidak ditumbuhi rumput.
       if (Math.max(Math.abs(x), Math.abs(z)) < TEPI_BANDAR + 0.1) {
-        const pusat = (v: number) => Math.max(-140, Math.min(140, Math.floor(v / 40) * 40 + 20));
-        if (jarakBlok(x - pusat(x), z - pusat(z)) > -LEBAR_KAKI_LIMA - 0.1) {
+        if (jarakBlok(x - pusat(x), pz) > -LEBAR_KAKI_LIMA - 0.1) {
           jalanan[j * w + i] = 1;
           continue;
         }
       } else if (diJalanKilang(x, z, 0.7)) continue;
       // Rumput pendek di laman, lebih panjang di tanah lapang dan di luar bandar.
       const luar = Math.max(Math.abs(x), Math.abs(z)) > TEPI_BANDAR;
-      const b = 0.4 + 0.16 * Math.sin(x * 0.31 + Math.sin(z * 0.23) * 2) * Math.cos(z * 0.27) + (luar ? 0.28 : 0);
+      const b = 0.4 + 0.16 * Math.sin(x * 0.31 + alunZ) * kosZ + (luar ? 0.28 : 0);
       d[(j * w + i) * 4 + 2] = b * 255;
     }
+  }
   const lot = new Set(neighbourhoods.filter((n) => n[2] === "padang").map(([x, z]) => `${x}|${z}`));
   for (const kunci of lot) {
     const [px, pz] = kunci.split("|").map(Number);

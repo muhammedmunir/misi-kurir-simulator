@@ -48,7 +48,9 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
   const tekan = sentuh ? "ketik butang kuning" : "tekan E";
   const bekas = k.kenderaan === "basikal" ? "bakul" : k.kenderaan;
   const memandu = sentuh
-    ? `Tahan ${k.kenderaan === "basikal" ? "KAYUH" : "pedal kanan"} untuk jalan, leret stereng di kiri untuk belok, BREK untuk berhenti.`
+    ? ["kereta", "van", "lori"].includes(k.kenderaan)
+      ? "Tahan pedal kanan untuk jalan, leret stereng di kiri untuk belok, BREK untuk berhenti."
+      : "Tolak hendal di kiri ke atas untuk jalan, leret ke sisi untuk belok, tarik ke bawah untuk brek."
     : "W untuk jalan, S untuk brek, A dan D untuk belok.";
   if (k.ringkasan)
     return {
