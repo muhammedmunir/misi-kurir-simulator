@@ -2,8 +2,9 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Ikon } from "./Ikon";
 
 /**
- * Bonus, Mesej, Pesanan dan Lumba. Pada komputer semuanya berada dalam bar atas; pada telefon, dua atau lebih
+ * Acara, Mesej, Pesanan, Lumba dan Kamera. Pada komputer semuanya berada dalam bar atas; pada telefon, dua atau lebih
  * dikumpulkan di bawah satu butang (hud.css), supaya bandar tidak dilindungi deretan ikon tanpa nama.
+ * Bonus berada di luar: ganjaran yang menunggu mesti kelihatan tanpa membuka apa-apa.
  */
 export function AppTelefon({ children }: { children: ReactNode }) {
   const [buka, setBuka] = useState(false);
