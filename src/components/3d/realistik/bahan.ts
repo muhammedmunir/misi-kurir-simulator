@@ -167,7 +167,7 @@ export function suntik<T extends THREE.Material>(bahan: T, s: Suntikan): T {
           #ifdef USE_INSTANCING
             w = instanceMatrix * w; n = mat3(instanceMatrix) * n;
           #endif
-          vW = (modelMatrix * w).xyz; vNW = normalize(mat3(modelMatrix) * n); }`,
+          vW = (modelMatrix * w).xyz; vNW = normalize(mat3(modelMatrix) * n + vec3(0.0, 1e-5, 0.0)); }`,
       );
     p.fragmentShader = p.fragmentShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vW; varying vec3 vNW;\n${KEPALA}\n${atas}`)

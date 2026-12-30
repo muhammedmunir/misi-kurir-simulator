@@ -217,11 +217,15 @@ export class Pembina {
       const n = b.kedudukan.length / 3;
       kedudukan.set(b.kedudukan, v * 3);
       for (let i = 0; i < b.indeks.length; i++) indeks[k++] = b.indeks[i] + v;
-      for (let i = 0; i < n; i++, v++)
+      for (let i = 0; i < n; i++, v++) {
+        // Segi tiga tanpa keluasan tiada arah. Bentuk jauh boleh memilih bucunya, lalu GPU telefon mengira NaN.
+        const arah = b.normal.subarray(i * 3, i * 3 + 3);
+        if (Math.hypot(arah[0], arah[1], arah[2]) < 0.5) arah.set([0, 1, 0]);
         for (let c = 0; c < 4; c++) {
           if (c < 3) normal[v * 4 + c] = b.normal[i * 3 + c] * 127;
           cat[v * 4 + c] = b.turun && c === 0 ? b.turun[i] * 255 : b.kod[c];
         }
+      }
     }
     this.bahagian.length = 0;
     const g = new THREE.BufferGeometry();
