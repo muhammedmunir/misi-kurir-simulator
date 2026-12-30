@@ -7,6 +7,17 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.34.0",
+    tarikh: "2026-12-30",
+    isi: [
+      "Cabaran pendek: tiga cabaran satu hingga dua minit di menu utama, dengan bintang dan kad untuk dikongsi.",
+      "Mata gaya: selit dan ambil selekoh dengan kemas untuk kombo, kemudian terima XP tambahan semasa serahan.",
+      "Sudut bergambar: Menara Jam, papan MISI KURIR dan Mural Kampung kini ada dalam bandar dan peta.",
+      "Pandangan penunggang dibina semula: hendal, meter, suis dan pemegang telefon mengikut setiap kenderaan.",
+      "Kamera merapat semasa serahan, dan mod foto boleh mengaburkan latar pada peranti yang mampu.",
+    ],
+  },
+  {
     versi: "0.33.0",
     tarikh: "2026-12-30",
     isi: [

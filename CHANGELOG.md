@@ -2,6 +2,24 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.34.0] — 2026-12-30
+
+### Ditambah
+
+- Cabaran pendek: "Sebelum hujan", "Waktu puncak" dan "Lorong sempit", dengan bintang, rekod peranti dan kad hasil. Wang, XP dan simpanan tidak berubah.
+- Mata gaya: selit, selekoh kemas dan serahan awal mengumpul kombo, dan bertukar kepada paling banyak 20 XP bagi setiap serahan.
+- Sudut bergambar: Menara Jam yang menunjukkan jam permainan, papan MISI KURIR dan Mural Kampung, dalam kedua-dua rupa dan pada peta.
+- Latar kabur dalam mod foto dan kamera serahan sahaja. Dimatikan pada telefon jimat.
+
+### Diubah
+
+- Pandangan penunggang: kokpit mengikut model kenderaan, meter yang dilukis semula dan navigasi pada telefon di hendal.
+- Kamera merapat selepas serahan, dengan slip upah.
+
+### Dibaiki
+
+- Lapisan bangunan yang sesatah tidak lagi berjalur apabila kamera bergerak.
+
 ## [0.33.0] — 2026-12-30
 
 ### Ditambah
