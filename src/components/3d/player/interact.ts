@@ -1,4 +1,4 @@
-import { kenderaanAsal } from "@/cabaran/asal";
+import { diketepikan, kenderaanAsal } from "@/cabaran/asal";
 import { inHand, takeableFromMotor } from "@/delivery/carry";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
@@ -84,6 +84,8 @@ const minitDunia = () => useGameStateStore.getState().worldMinutes;
 export function readActionButton(): ButtonInfo {
   if (interactPaused()) return { label: "Tunggu...", enabled: false };
   if (tungguPekerja()) return { label: "Pekerja memuat", enabled: false };
+  // Berhenti di alamat cabaran pendek menyerahkan parsel sendiri; turun dari motor hanya membuang masa.
+  if (diketepikan() && !playerMutable.onFoot) return { label: "Lumba", enabled: false };
   if (kenderaanAsal())
     return getActionButton(
       { label: "Lumba", enabled: false },
@@ -128,7 +130,7 @@ export function readActionButton(): ButtonInfo {
 export function performInteract(): void {
   if (interactPaused() || tungguPekerja()) return;
   if (kenderaanAsal()) {
-    toggleMotor();
+    if (!diketepikan() || playerMutable.onFoot) toggleMotor();
     return;
   }
   const now = Date.now();
