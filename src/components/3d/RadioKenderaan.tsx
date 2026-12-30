@@ -1,10 +1,12 @@
 /** Radio yang kelihatan pada kenderaan: telefon dalam pemegang hendal, atau skrin pada papan pemuka kereta. */
 import { LUKISAN } from "@/components/Ikon";
+import { type Papan, bacaArahan } from "@/navigation/arahan";
 import { lukisKad } from "@/radio/kad-stesen";
 import { useRadio } from "@/radio/radio";
 import { type Stesen, cariStesen } from "@/radio/stesen";
 import { useGameStateStore } from "@/store/gamestate";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
+import { scooterLightingOn } from "@/world/daytime";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
@@ -62,6 +64,85 @@ function lukisPapan(c: CanvasRenderingContext2D, stesen: Stesen | undefined, sta
   c.fillStyle = status === "main" ? "#ffc21a" : "#a3a9ad";
   c.font = `600 24px ${FON}`;
   c.fillText(KEADAAN[status], 124, 86, 118);
+}
+
+/** Skrin navigasi apabila radio tidak dibuka: selekoh seterusnya, jarak dan nama tempat. */
+function lukisNavigasi(c: CanvasRenderingContext2D, p: Papan, jam: string, malam: boolean) {
+  const [tanah, taman, jalan, kertas, dakwat] = malam
+    ? ["#1d2327", "#20302a", "#3a4349", "#14181b", "#e8ebec"]
+    : ["#e9e6dc", "#cfd8c4", "#fff", "#fff", "#151515"];
+  c.fillStyle = tanah;
+  c.fillRect(0, 0, 256, 512);
+  // Peta ringkas di belakang laluan kuning.
+  c.fillStyle = taman;
+  c.fillRect(0, 262, 88, 88);
+  c.fillRect(176, 370, 80, 60);
+  c.strokeStyle = jalan;
+  c.lineWidth = 26;
+  for (const [x0, y0, x1, y1] of [
+    [0, 250, 256, 250],
+    [0, 362, 256, 362],
+    [40, 220, 40, 440],
+    [214, 220, 214, 440],
+    [128, 220, 128, 440],
+  ]) {
+    c.beginPath();
+    c.moveTo(x0, y0);
+    c.lineTo(x1, y1);
+    c.stroke();
+  }
+  const sisi = p.ikon === "kiri" ? 0 : p.ikon === "kanan" ? 256 : 128;
+  c.lineJoin = "round";
+  for (const [tebal, warna] of [
+    [20, "#151515"],
+    [13, "#ffc21a"],
+  ] as const) {
+    c.lineWidth = tebal;
+    c.strokeStyle = warna;
+    c.beginPath();
+    c.moveTo(128, 416);
+    c.lineTo(128, 250);
+    c.lineTo(sisi, sisi === 128 ? 200 : 250);
+    c.stroke();
+  }
+  c.fillStyle = "#1f49b6";
+  c.strokeStyle = "#fff";
+  c.lineWidth = 5;
+  c.beginPath();
+  c.moveTo(128, 372);
+  c.lineTo(152, 424);
+  c.lineTo(128, 412);
+  c.lineTo(104, 424);
+  c.closePath();
+  c.fill();
+  c.stroke();
+
+  c.fillStyle = "#0b5d3b";
+  c.fillRect(0, 0, 256, 214);
+  c.textBaseline = "middle";
+  c.textAlign = "left";
+  c.fillStyle = "#fff";
+  c.font = `600 32px ${FON}`;
+  c.fillText(jam, 22, 32);
+  c.fillRect(198, 22, 32, 18);
+  c.fillRect(232, 27, 4, 8);
+  c.save();
+  c.translate(128, 112);
+  c.scale(4.6, 4.6);
+  c.rotate(p.turn);
+  c.translate(-12, -12);
+  c.fill(new Path2D(LUKISAN[p.ikon]), "evenodd");
+  c.restore();
+  c.textAlign = "center";
+  c.font = `700 32px ${FON}`;
+  c.fillText(p.arahan ?? "", 128, 190, 236);
+  c.fillStyle = kertas;
+  c.fillRect(0, 436, 256, 76);
+  c.fillStyle = dakwat;
+  c.font = `800 40px ${FON}`;
+  c.fillText(p.dist, 128, 458, 236);
+  c.font = `600 25px ${FON}`;
+  c.fillText(p.name, 128, 492, 240);
 }
 
 /** Skrin telefon menegak: jam, kad stesen, nama dan kawalan. */
@@ -122,7 +203,13 @@ function useSkrin(kereta: boolean) {
     peta.colorSpace = SRGBColorSpace;
     peta.anisotropy = 4;
     // Skrin menyala sendiri, jadi ia terbaca pada waktu malam tanpa lampu tambahan.
-    return { c: kanvas.getContext("2d"), peta, bahan: new MeshBasicMaterial({ map: peta, color: "#dcdcdc" }) };
+    return {
+      c: kanvas.getContext("2d"),
+      peta,
+      nav: "",
+      masa: 0,
+      bahan: new MeshBasicMaterial({ map: peta, color: "#dcdcdc" }),
+    };
   }, [kereta]);
   useEffect(
     () => () => {
@@ -134,10 +221,26 @@ function useSkrin(kereta: boolean) {
   useEffect(() => {
     if (!alat.c) return;
     const jam = `${String(Math.floor(minit / 60)).padStart(2, "0")}:${String(minit % 60).padStart(2, "0")}`;
+    alat.nav = "";
+    alat.masa = 0;
     if (kereta) lukisPapan(alat.c, stesen, status);
     else lukisTelefon(alat.c, stesen, status, jam);
     alat.peta.needsUpdate = true;
   }, [alat, kereta, stesen, status, minit]);
+  useFrame(({ clock }) => {
+    // Hanya mata penunggang yang dapat membaca skrin ini, dan hanya apabila tiada stesen dipasang.
+    if (kereta || stesen || !alat.c || !penunggang.aktif || clock.elapsedTime < alat.masa) return;
+    alat.masa = clock.elapsedTime + 0.5;
+    const p = bacaArahan();
+    if (!p) return;
+    const jam = `${String(Math.floor(minit / 60)).padStart(2, "0")}:${String(minit % 60).padStart(2, "0")}`;
+    const malam = scooterLightingOn("off", minit);
+    const kunci = `${jam}|${malam}|${p.ikon}|${p.arahan}|${p.dist}|${p.name}|${p.turn.toFixed(1)}`;
+    if (kunci === alat.nav) return;
+    alat.nav = kunci;
+    lukisNavigasi(alat.c, p, jam, malam);
+    alat.peta.needsUpdate = true;
+  });
   return alat.bahan;
 }
 

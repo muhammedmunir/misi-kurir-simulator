@@ -28,7 +28,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { Bicycle } from "./Bicycle";
 import { CerminKenderaan } from "./CerminKenderaan";
 import { CharacterGLB } from "./CharacterGLB";
-import { MeterKenderaan } from "./MeterKenderaan";
+import { MeterKenderaan, PanelKokpit } from "./MeterKenderaan";
 import { PlayerCar } from "./PlayerCar";
 import { RadioKenderaan } from "./RadioKenderaan";
 import { ScooterGLB } from "./ScooterGLB";
@@ -426,6 +426,7 @@ export function PlayerController() {
             />
           )}
           <MeterKenderaan ringan={ringan} />
+          {kenderaanBaharu && <PanelKokpit />}
           {ringan && <CerminKenderaan alat={ringan} />}
           <RadioKenderaan realistik={kenderaanBaharu} />
           {/* Penunggang (postur duduk), disorok bila berjalan kaki. */}

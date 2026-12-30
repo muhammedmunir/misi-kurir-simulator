@@ -3,6 +3,7 @@ import { jenisTopi } from "../jenis-topi";
 import type { RideFit } from "../ride-fit";
 import { SKRIN_BASIKAL } from "./basikal-moden";
 import { DATA, MODEL } from "./kenderaan";
+import { panelKokpit } from "./kokpit";
 import { SKRIN_MOTO } from "./moto-elektrik";
 
 /** Kabin: pinggul, tempat duduk dan stereng diukur di dalam cengkerang model, bukan pada model asas. */
@@ -57,6 +58,7 @@ export function ukuranTunggang(id: string): RideFit {
   return {
     ...kosong,
     ...DUA[nama],
+    panel: panelKokpit(nama),
     topi: jenisTopi(id),
     seat: d.pelana,
     grip: d.genggam,
