@@ -43,5 +43,5 @@ Keutamaan pemilik, 30 Disember 2026: terbit di CrazyGames (atau platform popular
   > Start with one bicycle and a stack of parcels in a small Malaysian city. Scan your parcels, load up, ride to each address and hand them over in person. Earn enough and you move up to motorbikes, cars, a van and a truck. Deliver food from the stalls at night, upgrade your warehouse, hire other couriers and dress your own courier.
 
 - Kawalan komputer: WASD atau anak panah untuk bergerak dan memandu, E untuk tindakan, tetikus untuk memandang. Kawalan telefon: sentuhan, melintang. (Sahkan kekunci dalam permainan sebelum dihantar.)
-- Gambar kulit 1920×1080, 800×1200 dan 800×800 sudah dibuat dan disimpan di luar repo. Video 15 hingga 20 saat belum dibuat.
+- Gambar kulit 1920×1080, 800×1200 dan 800×800 sudah dibuat dan disimpan di luar repo. Video 18.3 saat (1920×1080 dan 1080×1620, tanpa bunyi, bermula dengan gambar kulit) juga sudah siap di luar repo.
 - Muatan pertama rupa realistik: 19.6 MB (had laman telefon CrazyGames 20 MB); rupa ringan kira-kira 4 MB.
