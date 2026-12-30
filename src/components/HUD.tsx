@@ -474,8 +474,8 @@ function SoloHUD() {
         </div>
 
         <div className="hud-top__actions">
+          <ButangBonus disabled={otherPanelOpen} />
           <AppTelefon>
-            <ButangBonus disabled={otherPanelOpen} />
             <ButangAcara disabled={lain || ringkasan} />
             <ButangMesej disabled={lain || ringkasan} />
             <ButangPesanan disabled={lain || ringkasan} />
