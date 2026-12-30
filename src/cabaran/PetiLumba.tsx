@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { batalLumba, langkahLumba, sasaranLumba, useLumba } from "./lumba";
 
 /** Gelang yang mesti dilalui, dengan pin yang sama seperti alamat parsel. */
-function Gelang({ x, z, utama }: { x: number; z: number; utama: boolean }) {
+export function Gelang({ x, z, utama }: { x: number; z: number; utama: boolean }) {
   return (
     <group position={[x, 0, z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.1, 0]}>

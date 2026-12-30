@@ -60,12 +60,13 @@ function simpan() {
   useGaya.setState({ kombo: 0, berjalan: 0, simpanan: simpanan + berjalan, putus: false });
 }
 
-/** Melanggar: kombo semasa hilang, mata yang sudah disimpan kekal. */
-export function putusGaya(): void {
+/** Melanggar: kombo semasa hilang, mata yang sudah disimpan kekal. `kekal`: matanya disimpan, hanya gandaan bermula semula. */
+export function putusGaya(kekal = false): void {
   lupakanGerak();
-  if (!useGaya.getState().kombo) return;
+  const { kombo, berjalan, simpanan } = useGaya.getState();
+  if (!kombo) return;
   baki = 0;
-  useGaya.setState({ kombo: 0, berjalan: 0, aksi: null, putus: true });
+  useGaya.setState({ kombo: 0, berjalan: 0, simpanan: simpanan + (kekal ? berjalan : 0), aksi: null, putus: true });
 }
 
 export function kosongkanGaya(): void {

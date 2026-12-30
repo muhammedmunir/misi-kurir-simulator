@@ -1,3 +1,4 @@
+import { diketepikan } from "@/cabaran/asal";
 import { isPallet } from "@/delivery/pallet";
 import { pendingCargo } from "@/lib/delivery-system";
 import { findNearbyInteractable } from "@/lib/delivery-utils";
@@ -9,7 +10,7 @@ import { playerState } from "./PlayerController";
 export function DeliverySystemController() {
   useFrame(() => {
     // Di pentas menu mesej dikekalkan: amaran simpanan gagal dibaca di sana.
-    if (!usePentas.getState().aktif) useDeliveryStore.getState().tick(Date.now());
+    if (!usePentas.getState().aktif && !diketepikan()) useDeliveryStore.getState().tick(Date.now());
 
     const { playerPos, zones, session, setNearbyZone } = useDeliveryStore.getState();
     if (!playerPos) return;

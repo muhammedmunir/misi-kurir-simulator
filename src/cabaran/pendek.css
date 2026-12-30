@@ -1,0 +1,91 @@
+.pendek__senarai {
+  display: grid;
+  gap: 0;
+  list-style: none;
+}
+.pendek__baris {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: center;
+  padding-block: 12px;
+  border-bottom: 1px dashed var(--garis);
+}
+.pendek__baris:first-child {
+  padding-top: 0;
+}
+.pendek__baris > :not(.wh-btn) {
+  grid-column: 1;
+}
+.pendek__baris > .wh-btn {
+  grid-area: 1 / 2 / span 3;
+  min-width: 92px;
+}
+.pendek__baris > p {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+.pendek__baris > .pendek__butir {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.pendek__nama {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+}
+.pendek__nama h3 {
+  font: 800 1.375rem / 1.1 var(--font-cetak);
+}
+.pendek__bintang {
+  display: inline-flex;
+  gap: 2px;
+  color: var(--jalur);
+}
+.pendek__bintang [data-isi] {
+  color: var(--dakwat);
+}
+.pendek__bintang svg {
+  display: block;
+}
+.wh-summary__upah > .pendek__cop {
+  border: 0;
+  transform: none;
+}
+.pendek__cop svg {
+  width: 34px;
+  height: 34px;
+}
+.pendek-kad [data-suntuk] {
+  color: #b3170c;
+}
+.pendek-kad__denda {
+  color: #b3170c;
+  font-weight: 700;
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  .pendek[data-senarai] {
+    width: min(100%, 760px);
+  }
+  .pendek__baris {
+    padding-block: 7px;
+  }
+  .pendek__baris > p {
+    font-size: 0.875rem;
+  }
+  .pendek .pendek__pilihan {
+    grid-template-columns: 1.6fr 1fr 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pendek-kad__denda {
+    animation: pendek-denda 320ms ease-out;
+  }
+  @keyframes pendek-denda {
+    from {
+      transform: translateY(-8px);
+      opacity: 0;
+    }
+  }
+}

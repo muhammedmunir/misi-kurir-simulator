@@ -1,5 +1,5 @@
 import { bacaTopi } from "@/bengkel/kedai-topi";
-import { duniaDiPetak, kenderaanAsal } from "@/cabaran/asal";
+import { diketepikan, duniaDiPetak, kenderaanAsal } from "@/cabaran/asal";
 import { type Career, dailyMissions } from "@/career/missions";
 import type { WorldState } from "@/components/3d/PlayerController";
 import { isLookCode } from "@/data/courier-look";
@@ -43,7 +43,8 @@ export function buildSave(now: number): SaveV1 {
   const deliveryState = useDeliveryStore.getState();
   // Basikal lumba hanya dipinjam: permainan yang dimuat semula bermula dengan kenderaan asal di petaknya.
   const asal = kenderaanAsal();
-  const world = asal ? duniaDiPetak(asal) : duniaSebenar();
+  const pinjam = diketepikan();
+  const world = pinjam?.dunia ?? (asal ? duniaDiPetak(asal) : duniaSebenar());
   const activeVehicleId = asal ?? gameState.activeVehicleId;
 
   const session: PersistedSession = {
@@ -67,12 +68,12 @@ export function buildSave(now: number): SaveV1 {
     version: SAVE_VERSION,
     savedAt: now,
     ...(gameState.jamAkhir !== null && { jamAkhir: gameState.jamAkhir }),
-    worldMinutes: gameState.worldMinutes,
+    worldMinutes: pinjam?.worldMinutes ?? gameState.worldMinutes,
     career: gameState.career,
     player: gameState.player,
-    vehicles: gameState.vehicles,
+    vehicles: pinjam?.vehicles ?? gameState.vehicles,
     ...(activeVehicleId !== undefined && { activeVehicleId }),
-    settings: gameState.settings,
+    settings: pinjam?.settings ?? gameState.settings,
     world,
     session,
   };

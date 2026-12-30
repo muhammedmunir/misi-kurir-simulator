@@ -183,6 +183,11 @@ export function KadLumba() {
 
 export function KiraanLumba() {
   const { fasa, mula } = useLumba();
+  return <Kiraan fasa={fasa} mula={mula} />;
+}
+
+/** "Sedia", 3, 2, 1 di tengah skrin. Dikongsi dengan cabaran pendek. */
+export function Kiraan({ fasa, mula }: { fasa: string; mula: number }) {
   const [saat, setSaat] = useState(3);
   useEffect(() => {
     if (fasa !== "kira") return;

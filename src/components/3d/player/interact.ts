@@ -1,4 +1,4 @@
-import { sedangLumba } from "@/cabaran/lumba";
+import { kenderaanAsal } from "@/cabaran/asal";
 import { inHand, takeableFromMotor } from "@/delivery/carry";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
@@ -84,7 +84,7 @@ const minitDunia = () => useGameStateStore.getState().worldMinutes;
 export function readActionButton(): ButtonInfo {
   if (interactPaused()) return { label: "Tunggu...", enabled: false };
   if (tungguPekerja()) return { label: "Pekerja memuat", enabled: false };
-  if (sedangLumba())
+  if (kenderaanAsal())
     return getActionButton(
       { label: "Lumba", enabled: false },
       {
@@ -127,7 +127,7 @@ export function readActionButton(): ButtonInfo {
  */
 export function performInteract(): void {
   if (interactPaused() || tungguPekerja()) return;
-  if (sedangLumba()) {
+  if (kenderaanAsal()) {
     toggleMotor();
     return;
   }

@@ -13,6 +13,20 @@ export interface Hasil {
   pangkat: string;
 }
 
+/** Isi satu kad: hasil sehari kerja, atau keputusan cabaran. */
+export interface Kad {
+  tajuk: string;
+  kiri: readonly [label: string, nilai: string];
+  kanan: readonly [label: string, nilai: string];
+  nama: string;
+  bawah: string;
+  /** Teks kod bar. */
+  kod: string;
+  /** Alamat gambar; tanpanya gambar utama musim dipakai. */
+  foto?: string;
+  fail: string;
+}
+
 const LEBAR = 1080;
 const TINGGI = 1350;
 const TEPI = 56;
@@ -44,7 +58,21 @@ function muat(c: CanvasRenderingContext2D, teks: string, saiz: number, had: numb
   if (lebar > had) c.font = `800 ${Math.floor((saiz * had) / lebar)}px ${fon}`;
 }
 
-export function lukisKad(c: CanvasRenderingContext2D, h: Hasil, foto: CanvasImageSource | null, nisbah = 1) {
+const kadHasil = (h: Hasil): Kad => ({
+  tajuk: `HARI ${h.hari}`,
+  kiri: ["Pendapatan", formatRinggit(h.pendapatan)],
+  kanan: ["Parsel", String(h.parsel)],
+  nama: h.nama,
+  bawah: h.pangkat,
+  kod: `MKS-HARI-${h.hari}`,
+  foto: useFoto.getState().terakhir,
+  fail: `hasil-hari-${h.hari}.jpg`,
+});
+
+export const lukisKad = (c: CanvasRenderingContext2D, h: Hasil, foto: CanvasImageSource | null, nisbah = 1) =>
+  lukis(c, kadHasil(h), foto, nisbah);
+
+function lukis(c: CanvasRenderingContext2D, k: Kad, foto: CanvasImageSource | null, nisbah: number) {
   const teks = (t: string, x: number, y: number, fon: string, warna = DAKWAT, rata: CanvasTextAlign = "left") => {
     c.font = fon;
     c.fillStyle = warna;
@@ -56,7 +84,7 @@ export function lukisKad(c: CanvasRenderingContext2D, h: Hasil, foto: CanvasImag
   c.fillStyle = KUNING;
   c.fillRect(0, 0, LEBAR, 168);
   teks("MISI KURIR", TEPI, 122, `800 104px ${CETAK}`);
-  teks(`HARI ${h.hari}`, LEBAR - TEPI, 116, `800 76px ${CETAK}`, DAKWAT, "right");
+  teks(k.tajuk, LEBAR - TEPI, 116, `800 76px ${CETAK}`, DAKWAT, "right");
 
   c.fillStyle = "#d2d2d2";
   c.fillRect(FOTO.x, FOTO.y, FOTO.l, FOTO.t);
@@ -73,12 +101,11 @@ export function lukisKad(c: CanvasRenderingContext2D, h: Hasil, foto: CanvasImag
     c.restore();
   }
 
-  teks("Pendapatan", TEPI, 800, `500 38px ${BIASA}`, "#555");
-  const wang = formatRinggit(h.pendapatan);
-  muat(c, wang, 176, 600, CETAK);
-  teks(wang, TEPI - 4, 950, c.font);
-  teks("Parsel", LEBAR - TEPI, 800, `500 38px ${BIASA}`, "#555", "right");
-  teks(String(h.parsel), LEBAR - TEPI, 950, `800 176px ${CETAK}`, DAKWAT, "right");
+  teks(k.kiri[0], TEPI, 800, `500 38px ${BIASA}`, "#555");
+  muat(c, k.kiri[1], 176, 600, CETAK);
+  teks(k.kiri[1], TEPI - 4, 950, c.font);
+  teks(k.kanan[0], LEBAR - TEPI, 800, `500 38px ${BIASA}`, "#555", "right");
+  teks(k.kanan[1], LEBAR - TEPI, 950, `800 176px ${CETAK}`, DAKWAT, "right");
 
   c.strokeStyle = DAKWAT;
   c.lineWidth = 5;
@@ -89,11 +116,11 @@ export function lukisKad(c: CanvasRenderingContext2D, h: Hasil, foto: CanvasImag
   c.stroke();
   c.setLineDash([]);
 
-  muat(c, h.nama, 72, LEBAR - TEPI * 2, BIASA);
-  teks(h.nama, TEPI, 1086, c.font);
-  teks(h.pangkat, TEPI, 1136, `500 38px ${BIASA}`, "#555");
+  muat(c, k.nama, 72, LEBAR - TEPI * 2, BIASA);
+  teks(k.nama, TEPI, 1086, c.font);
+  teks(k.bawah, TEPI, 1136, `500 38px ${BIASA}`, "#555");
 
-  const kod = kod39(`MKS-HARI-${h.hari}`);
+  const kod = kod39(k.kod);
   c.save();
   c.translate(TEPI, 1180);
   c.scale((LEBAR - TEPI * 2) / kod.lebar, 78);
@@ -103,25 +130,27 @@ export function lukisKad(c: CanvasRenderingContext2D, h: Hasil, foto: CanvasImag
   teks(`Main percuma: ${alamatLaman()}`, TEPI, 1310, `600 34px ${BIASA}`);
 }
 
-export async function buatKad(h: Hasil): Promise<File | null> {
+export const buatKad = (h: Hasil): Promise<File | null> => failKad(kadHasil(h));
+
+export async function failKad(k: Kad): Promise<File | null> {
   const kanvas = document.createElement("canvas");
   kanvas.width = LEBAR;
   kanvas.height = TINGGI;
   const c = kanvas.getContext("2d");
   if (!c) return null;
   const [foto] = await Promise.all([
-    muatGambar(useFoto.getState().terakhir ?? assetUrl(gambarUtama())),
+    muatGambar(k.foto ?? assetUrl(gambarUtama())),
     ...[`800 104px ${CETAK}`, `500 38px ${BIASA}`, `600 34px ${BIASA}`].map((f) =>
       document.fonts?.load(f).catch(() => []),
     ),
   ]);
-  lukisKad(c, h, foto, foto ? foto.naturalWidth / foto.naturalHeight : 1);
+  lukis(c, k, foto, foto ? foto.naturalWidth / foto.naturalHeight : 1);
   const blob = await new Promise<Blob | null>((siap) => kanvas.toBlob(siap, "image/jpeg", 0.9));
-  return blob && new File([blob], `hasil-hari-${h.hari}.jpg`, { type: "image/jpeg" });
+  return blob && new File([blob], k.fail, { type: "image/jpeg" });
 }
 
-export const kongsiKad = (fail: File, h: Hasil) =>
-  kongsiFail(fail, `Hari ${h.hari} dalam Misi Kurir: ${h.parsel} parsel, ${formatRinggit(h.pendapatan)}`);
+export const teksHasil = (h: Hasil): string =>
+  `Hari ${h.hari} dalam Misi Kurir: ${h.parsel} parsel, ${formatRinggit(h.pendapatan)}`;
 
 /** Menu kongsi telefon jika ada; jika tidak, gambar dimuat turun. */
 export async function kongsiFail(fail: File, text: string): Promise<"dikongsi" | "disimpan" | "batal"> {

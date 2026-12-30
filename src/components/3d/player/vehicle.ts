@@ -7,7 +7,8 @@
  * `flushVehicleDistance` (dipanggil daripada stor, bukan di sini).
  */
 import { faktorServis } from "@/bengkel/naik-taraf";
-import { kenderaanAsal } from "@/cabaran/asal";
+import { diketepikan, kenderaanAsal } from "@/cabaran/asal";
+import { pendekBergaya } from "@/cabaran/pendek";
 import { langkahGaya, lupakanGerak } from "@/gaya/gaya";
 import { berhentiSelepasLanggar, liveTrafficRects } from "@/lib/npc-traffic";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -142,7 +143,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   s.pos.set(motor.x, MOTOR_Y, motor.z);
   // Mata gaya menjadi XP akaun solo; bilik online mengira ganjarannya sendiri, dan lumba menilai masa sahaja.
   if (tersentuh || hitCar.hit) lupakanGerak();
-  else if (!useOnlineWorld.getState().active && !kenderaanAsal())
+  else if (!useOnlineWorld.getState().active && (!kenderaanAsal() || pendekBergaya()))
     langkahGaya(
       { ...motor, separuh: carLike ? (carBodyOf ?? carBody("kereta")).width / 2 : 0.4, puncak: model?.topSpeed ?? 14 },
       trafik,
@@ -150,7 +151,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
     );
 
   const metres = Math.hypot(motor.x - prevX, motor.z - prevZ);
-  if (!bicycle && vehicle && model && model.energy !== "manusia") {
+  if (!diketepikan() && !bicycle && vehicle && model && model.energy !== "manusia") {
     s.vehicleMetres += metres;
     const capacity = vehicle.specs.fuelCapacity;
     const remaining = consumeEnergy(model, vehicle.fuel, s.vehicleMetres);

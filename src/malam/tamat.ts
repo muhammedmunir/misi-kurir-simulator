@@ -1,4 +1,5 @@
 /** 21:00: parsel yang belum pulang dikira sekali, dan hari kerja solo diringkaskan. */
+import { diketepikan } from "@/cabaran/asal";
 import type { HasilKurier } from "@/career/pasukan";
 import { kiraPasukan } from "@/career/urus-pasukan";
 import { playerState } from "@/components/3d/player/world-state";
@@ -81,6 +82,8 @@ export function pantauTamat(): () => void {
   let lama = syif(useGameStateStore.getState().worldMinutes);
   let perlu = false;
   const semak = () => {
+    // Jam cabaran pendek bukan jam hari kerja.
+    if (diketepikan()) return;
     const kini = syif(useGameStateStore.getState().worldMinutes);
     if (kini !== lama) {
       perlu = kini === "malam";

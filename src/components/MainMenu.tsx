@@ -1,4 +1,5 @@
 import { tanyaBandar } from "@/bandar/bandar";
+import { usePendek } from "@/cabaran/pendek";
 import { grades, rank } from "@/career/ranks";
 import { bacaPeranti, sebabRingan } from "@/components/3d/rupa";
 import { modPenguji } from "@/dev/full-mode";
@@ -19,6 +20,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { useMuat } from "@/store/muat";
+import { useTutorial } from "@/tutorial/simpanan";
 import { Scene } from "@/types/scene";
 import { modelOf } from "@/vehicles/catalog";
 import { musimKini, salamMusim } from "@/world/musim";
@@ -85,7 +87,14 @@ export function MainMenu() {
 
   useEffect(semakDiMenu, []);
 
-  const handleContinue = async () => {
+  const belajar = useTutorial((s) => !s.selesai);
+
+  const masuk = async (cabaran: boolean) => {
+    await tanyaBandar(useGameStateStore.getState().player?.name);
+    navigate(Scene.GAME);
+    if (cabaran) usePendek.setState({ buka: true });
+  };
+  const handleContinue = async (cabaran = false) => {
     setMenyambung(true);
     await tungguSemakan(2_500);
     setMenyambung(false);
@@ -94,14 +103,12 @@ export function MainMenu() {
     // Permainan dalam memori didahulukan: keadaan semasa lebih tepat daripada
     // simpanan di disk yang mungkin lebih lama.
     if (useGameStateStore.getState().player) {
-      await tanyaBandar(useGameStateStore.getState().player?.name);
-      navigate(Scene.GAME);
+      await masuk(cabaran);
       return;
     }
     const r = await loadSaved(saveBackends.current);
     if (r.ok) {
-      await tanyaBandar(useGameStateStore.getState().player?.name);
-      navigate(Scene.GAME);
+      await masuk(cabaran);
     } else {
       setError(r.error);
     }
@@ -136,7 +143,7 @@ export function MainMenu() {
           <KodBar teks={ringkas?.player.name ?? "MISI KURIR"} />
         </div>
         {boleh && (
-          <button type="button" className="menu__utama" disabled={menyambung} onClick={handleContinue}>
+          <button type="button" className="menu__utama" disabled={menyambung} onClick={() => handleContinue()}>
             <span>
               <span className="menu__tajuk">Main</span>
               <span className="menu__butir">
@@ -158,6 +165,11 @@ export function MainMenu() {
           )}
           {!boleh && <Ikon nama="main" saiz={40} />}
         </button>
+        {boleh && !belajar && (
+          <button type="button" disabled={menyambung} onClick={() => handleContinue(true)}>
+            Cabaran pendek
+          </button>
+        )}
         {idKlienGoogle() && !modPenguji && (
           <button
             type="button"

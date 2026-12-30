@@ -34,6 +34,9 @@ function recordFor(model: VehicleModel, owned: boolean): Vehicle {
   };
 }
 
+/** Kenderaan pinjaman untuk cabaran pendek: baharu, tangki penuh, dan tidak pernah disimpan. */
+export const rekodPinjaman = (id: string): Vehicle => recordFor(modelOf(id) as VehicleModel, true);
+
 export function newGameVehicles() {
   return {
     vehicles: VEHICLE_CATALOG.map((model) => recordFor(model, model.id === STARTER_VEHICLE_ID)),

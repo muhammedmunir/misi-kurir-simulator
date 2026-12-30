@@ -1,8 +1,9 @@
 import { EngineAudio } from "@/audio/EngineAudio";
 import { worldAudio } from "@/audio/sound";
 import { mulaBandar } from "@/bandar/bandar";
+import { DuniaPendek } from "@/cabaran/DuniaPendek";
 import { PetiLumba } from "@/cabaran/PetiLumba";
-import { sedangLumba } from "@/cabaran/lumba";
+import { kenderaanAsal } from "@/cabaran/asal";
 import { Receiver } from "@/delivery/Receiver";
 import { FpsOverlay, shouldShowFps } from "@/dev/fps";
 import { RenderInfoProbe } from "@/dev/render-info";
@@ -148,7 +149,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
     if (contextLost || !bermain || (tegak && !online)) return;
     return detikDunia((saat) => {
       // Lumba mengambil kira-kira dua jam permainan; hari kerja tidak patut habis kerananya.
-      if (sedangLumba()) return;
+      if (kenderaanAsal()) return;
       const { advanceWorldClock, worldMinutes } = useGameStateStore.getState();
       advanceWorldClock(online ? langkahJam(worldMinutes, saat) : saat);
     }, online);
@@ -267,6 +268,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           {/* Delivery system controller */}
           <DeliverySystemController />
           {bermain && !online && <PetiLumba />}
+          {bermain && !online && <DuniaPendek />}
           {!online && <PemanduTutorial />}
 
           {/* 3D overlay HUD */}
