@@ -6,6 +6,7 @@ import type { BadanDua } from "./bentuk";
 import { buatKapcai } from "./kapcai";
 import { DATA, DILUKIS } from "./kenderaan";
 import { buatMotoElektrik } from "./moto-elektrik";
+import { satukanBahan } from "./satu-bahan";
 import { buatTopi } from "./topi";
 
 const BINA: Record<string, () => BadanDua> = {
@@ -63,6 +64,22 @@ describe("kenderaan roda dua yang dilukis dengan kod", () => {
     const tinggi = titik(kod.tetap).filter((v) => Math.abs(v.x) < 0.05 && Math.abs(v.z - pelana.z) < 0.04);
     expect(Math.abs(terbesar(tinggi.map((v) => v.y)) - pelana.y), "tinggi pelana").toBeLessThan(0.05);
   });
+});
+
+it.each([
+  ["basikal", 3, 4],
+  ["kapcai-110", 5, 4],
+  ["e-moto-prestasi", 3, 3],
+])("%s: bahagian yang berbeza warna sahaja dilukis sekali gus", (nama, tetap, hendal) => {
+  const kod = BINA[nama]();
+  satukanBahan(kod.tetap);
+  satukanBahan(kod.hendal);
+  expect(kod.tetap.children.length, "rangka").toBeLessThanOrEqual(tetap);
+  expect(kod.hendal.children.length, "hendal").toBeLessThanOrEqual(hendal);
+  const satu = kod.tetap.children.find((o) => (o as THREE.Mesh).geometry.attributes.sifat) as THREE.Mesh;
+  const { color, sifat, position } = satu.geometry.attributes;
+  expect([color.count, sifat.count]).toEqual([position.count, position.count]);
+  expect(new Set(Array.from({ length: color.count }, (_, i) => color.getX(i).toFixed(4))).size).toBeGreaterThan(1);
 });
 
 describe("topi keledar", () => {
