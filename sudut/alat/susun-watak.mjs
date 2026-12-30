@@ -489,6 +489,7 @@ async function badanKurier(jantina) {
  * IK kaki dalam rangka normal; `sasar` ialah pergelangan kaki dalam ruang dunia.
  * `lutut` [min, maks] ialah arah lutut ke luar dalam darjah. Kaki yang hampir lurus tidak mempunyai arah lutut yang
  * bermakna, jadi tanpa had ini lutut terpusing ke sisi, dan larian merapatkan kedua-dua paha.
+ * `lutut` null: badan tidak tegak (jatuh, bangun), jadi arah lutut ialah hadapan paha itu sendiri, bukan hadapan dunia.
  */
 function ikKaki(o, s, sasar, lutut) {
   const [a, b, c] = [`hip${s}`, `knee${s}`, `ankle${s}`].map((n) => o[n]);
@@ -502,12 +503,14 @@ function ikKaki(o, s, sasar, lutut) {
   const k = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
   const h = Math.sqrt(Math.max(0, l1 * l1 - k * k));
   const kutub = B.clone().sub(A);
-  kutub.addScaledVector(arah, -kutub.dot(arah));
-  // Lutut sentiasa ke hadapan walaupun kaki hampir lurus
-  kutub.addScaledVector(new T.Vector3(0, 0, 1), 0.03);
-  const [min, maks] = lutut.map(T.MathUtils.degToRad);
-  const luar = T.MathUtils.clamp(Math.atan2(s * kutub.x, kutub.z), min, maks);
-  kutub.set(s * Math.sin(luar), 0, Math.cos(luar));
+  if (lutut) {
+    kutub.addScaledVector(arah, -kutub.dot(arah));
+    // Lutut sentiasa ke hadapan walaupun kaki hampir lurus
+    kutub.addScaledVector(new T.Vector3(0, 0, 1), 0.03);
+    const [min, maks] = lutut.map(T.MathUtils.degToRad);
+    const luar = T.MathUtils.clamp(Math.atan2(s * kutub.x, kutub.z), min, maks);
+    kutub.set(s * Math.sin(luar), 0, Math.cos(luar));
+  } else kutub.set(0, 0, 1).applyQuaternion(a.getWorldQuaternion(new T.Quaternion()));
   kutub.addScaledVector(arah, -kutub.dot(arah)).normalize();
   const lututBaru = A.clone().addScaledVector(arah, k).addScaledVector(kutub, h);
   const hujung = A.clone().addScaledVector(arah, d);
@@ -590,6 +593,8 @@ function lengkung(titik) {
  * Klip sumber berlari dengan lutut 52° hingga 73° semasa memijak, tumit terangkat dan betis tergantung di belakang.
  */
 const LARIAN = {
+  /** Jari kaki ke luar (darjah), termasuk bentuk kaki rangka itu sendiri. */
+  luar: 6,
   tempoh: 0.74,
   tengah: 0.13,
   puncak: 0.38,
@@ -656,12 +661,13 @@ const LARIAN = {
  * pijakan, dan membengkok 60° semasa mengayun. Rakaman sumber mengekalkan lutut 33° sepanjang pijakan (mencangkung).
  */
 const JALAN = {
+  luar: 7,
   tempoh: 1.02,
   tengah: 0.3,
   puncak: 0.3,
   pijak: 0.62,
   langkah: 1.42,
-  lambung: 0.009,
+  lambung: 0.017,
   rendah: 0.002,
   paha: lengkung([
     [0, 21],
@@ -763,7 +769,7 @@ function langkahSendi(G, kedudukan) {
     },
     putar: (p, s) =>
       new T.Quaternion()
-        .setFromAxisAngle(new T.Vector3(0, 1, 0), s * rad(5))
+        .setFromAxisAngle(new T.Vector3(0, 1, 0), s * (rad(G.luar) - Math.atan2(hujung.x, hujung.z)))
         .multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), -rad(G.tapak(p)))),
     /** Jari kekal rata di tanah semasa tumit terangkat. */
     jari: (p) => {
@@ -777,11 +783,12 @@ function langkahSendi(G, kedudukan) {
 // nama: [sumber, klip, pilihan]; `rentang` memanjangkan langkah, `mula` membuang permulaan (s), `had` memendekkan gelung panjang (s),
 // `lutut` had arah lutut ke luar (darjah), `angkat` menaikkan pinggul (m) supaya kaki tidak mencangkung,
 // `luas` merenggangkan tapak kaki (m),
-// `rapat` nisbah siku terbuka yang dikekalkan, `ayun` [gandaan, anjakan ke hadapan (rad)]
+// `lengan` [tengah, julat] ayunan lengan atas dalam darjah, sama bagi kedua-dua belah,
+// `rapat` nisbah siku terbuka yang dikekalkan, `mula` bersama `potong` membuang permulaan sebelum badan tercampak
 const KLIP = (j) => ({
   diam: ["rb", "idle"],
   toleh: ["rb", "idle_look_around"],
-  jalan: ["rb", "walk", { sendi: JALAN, luas: -0.02, ayun: j === "l" ? [1.2, 0.12] : [1, 0.04] }],
+  jalan: ["rb", "walk", { sendi: JALAN, luas: -0.02, tegak: -0.05, lengan: j === "l" ? [-3, 15] : [-3, 13] }],
   santai: ["rb", "stroll"],
   duduk: ["rb", "sit_chair_idle", { had: 12 }],
   cakap: ["rb", "talk", { had: 14 }],
@@ -793,9 +800,9 @@ const KLIP = (j) => ({
   ketuk: ["rb", "knock_door", { mula: j === "l" ? 2.45 : 0, had: 3.4 }],
   lari: ["ual1", "Jog_Fwd_Loop", { sendi: LARIAN, tegak: 0.22, rapat: 0.3, lutut: [6, 11], luas: 0.02 }],
   silang: ["ual2", "Idle_FoldArms_Loop"],
-  // Jatuh ke belakang dan bangun semula; hujung klip pertama disamakan dengan permulaan klip kedua.
-  jatuh: ["ual1", "Death01", { potong: 1.2, undur: 0.92 }],
-  bangun: ["ual2", "LayToIdle"],
+  // Bangun dibina dahulu: hujung klip jatuh mendarat pada pose terbaringnya, supaya kaki tidak tergantung di udara.
+  bangun: ["ual2", "LayToIdle", { lutut: null }],
+  jatuh: ["ual1", "Death01", { potong: 1.2, mula: 0.3, undur: 0.92, lutut: null, susul: ["bangun", 0.4] }],
 });
 
 function klip(j) {
@@ -821,6 +828,7 @@ function klip(j) {
   }
   // GLTFLoader tidak menyalin extras animasi, jadi maklumat klip disimpan pada adegan
   const maklumat = {};
+  const awal = {};
   p.g.scenes[0].extras = { klip: maklumat };
   const kaki = (k) => k.get("hip1").y - k.get("ankle1").y;
   for (const [nama, [sum, asal, pil = {}]] of Object.entries(KLIP(j))) {
@@ -912,7 +920,7 @@ function klip(j) {
       n = Math.round(pil.potong * 30) + 1;
       tempoh = pil.potong;
       for (let f = 0; f < n; f++) {
-        const maju = pil.undur * gred(f, 0, n - 1);
+        const maju = pil.undur * gred(f, Math.round((pil.mula ?? 0) * 30), n - 1);
         gerak[f].z += maju;
         for (const t of kakiSasar[f]) t.z += maju;
       }
@@ -947,14 +955,14 @@ function klip(j) {
       }
       lebih = Math.min(lebih, 0.05);
     }
-    const purataAyun = [1, -1].map((s) => {
-      let t = 0;
-      if (pil.ayun)
-        for (let f = 0; f < n; f++) {
-          pose(f, 0);
-          t += lenganAtas(o, s).ayun / n;
-        }
-      return t;
+    const ayunAsal = [1, -1].map((s) => {
+      if (!pil.lengan) return null;
+      const v = Array.from({ length: n }, (_, f) => {
+        pose(f, 0);
+        return lenganAtas(o, s).ayun;
+      });
+      const [a, b] = [Math.min(...v), Math.max(...v)];
+      return { tengah: (a + b) / 2, julat: (b - a) / 2 };
     });
     const q = Object.fromEntries([...nodIndeks.keys()].map((b) => [b, []]));
     const hujung = [[], []];
@@ -962,7 +970,7 @@ function klip(j) {
       pose(f, lebih);
       if (bergerak || sum !== "rb")
         for (const [i, s] of [1, -1].entries()) {
-          ikKaki(o, s, kakiSasar[f][i], pil.lutut ?? [0, 8]);
+          ikKaki(o, s, kakiSasar[f][i], pil.lutut === undefined ? [0, 8] : pil.lutut);
           if (!pelari) continue;
           const p = f / (n - 1) + i / 2;
           const induk = o[`knee${s}`].getWorldQuaternion(new T.Quaternion()).invert();
@@ -974,11 +982,12 @@ function klip(j) {
         if (pil.rapat)
           betulLengan(o, s, ({ luar, ayun }) => ({ ayun: ayun * 0.8, luar: 0.12 + (luar - 0.12) * pil.rapat }));
         if (pil.rapat) sikuKeDepan(o, s, 0.18);
-        if (pil.ayun)
-          betulLengan(o, s, ({ luar, ayun }) => ({
-            luar,
-            ayun: purataAyun[i] + (ayun - purataAyun[i]) * pil.ayun[0] + pil.ayun[1],
-          }));
+        const asal = ayunAsal[i];
+        if (asal)
+          betulLengan(o, s, ({ luar, ayun }) => {
+            const [tengah, julat] = pil.lengan.map(T.MathUtils.degToRad);
+            return { luar, ayun: tengah + ((ayun - asal.tengah) / asal.julat) * julat };
+          });
       }
       for (const [i, s] of [1, -1].entries()) hujung[i].push(o[`toe${s}`].getWorldPosition(new T.Vector3()));
       for (const b of nodIndeks.keys()) q[b].push(o[b].quaternion.clone());
@@ -991,6 +1000,19 @@ function klip(j) {
       gerak.splice(0, m);
       n -= m;
       tempoh = (n - 1) / 30;
+    }
+    awal[nama] = {
+      q: Object.fromEntries(Object.entries(q).map(([b, v]) => [b, v[0].clone()])),
+      gerak: gerak[0].clone(),
+    };
+    if (pil.susul) {
+      const { q: ke, gerak: letak } = awal[pil.susul[0]];
+      const c = Math.round(pil.susul[1] * 30);
+      for (let f = n - c; f < n; f++) {
+        const w = gred(f, n - 1 - c, n - 1);
+        for (const b of nodIndeks.keys()) q[b][f].slerp(ke[b], w);
+        gerak[f].lerp(letak, w);
+      }
     }
     // Potong gelung panjang: hujungnya dicampur kembali kepada permulaan dalam 0.8 s
     if (pil.had && tempoh > pil.had) {
