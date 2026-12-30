@@ -36,6 +36,9 @@ Binaan pengeluaran, kanvas 1702×786, telefon 38–41 °C. Suhu mengubah bacaan 
 - Chrome pada Adreno 810 tiada `KHR_parallel_shader_compile`. 97 program disusun satu demi satu selama 20.6 s; bahan paling ringkas pun kira-kira 210 ms.
 - Dalam satu program, pantulan sekitar menyumbang kira-kira 90 ms, lampu titik 55 ms dan bayang 35 ms daripada 335 ms. Tiada satu punca besar.
 
+- FPS di jalan (Kafe Kampung, 42.7 °C) dihadkan oleh CPU: kira-kira 26 ms JavaScript daripada 30 ms sebingkai. Profil: lukisan `three.js` 53% (tetapan bahan dan program 28%), pose orang 8%.
+- Dicuba dan dibuang: melangkau matriks dan tekstur tulang bagi orang yang posenya tidak berubah. Ditukar hidup/mati 20 kali dalam satu halaman, 25.9 lawan 26.1 ms, jadi tiada kesan. Sasaran seterusnya ialah bilangan panggilan lukisan dan bahan, bukan tulang.
+
 Pilihan seterusnya bagi masa menu:
 
 1. Satukan bahan biasa yang berbeza satu baris sahaja (kira-kira 10 program, dianggar 2 s).
