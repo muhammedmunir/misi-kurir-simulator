@@ -20,6 +20,7 @@ import { kenderaanPesanan } from "@/delivery/makanan";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { ButangKamera } from "@/foto/ModFoto";
+import { GanjaranSerahan } from "@/gaya/GanjaranSerahan";
 import { MataGaya } from "@/gaya/MataGaya";
 import { nextPending, nextTargetZone, pendingCargo, perluPulang } from "@/lib/delivery-system";
 import { type ButtonInfo, PERLU_DIBACA } from "@/lib/interact-button";
@@ -540,6 +541,7 @@ function SoloHUD() {
       <HudBawah panelTerbuka={otherPanelOpen || showProfile} />
 
       <HandoverPanel />
+      <GanjaranSerahan />
       <ManifestSummaryPanel />
       <SelarasGotong />
       <KiraanLumba />

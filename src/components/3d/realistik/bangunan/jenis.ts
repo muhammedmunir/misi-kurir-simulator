@@ -611,8 +611,9 @@ function flat(b: Pembina, s: Saiz, benih: number): Papan[] {
   for (let u = 0; u <= unit; u++)
     b.kotak(
       "plaster",
-      [0.24, atas, 0.3],
-      [Math.max(-w / 2 + 0.12, Math.min(w / 2 - 0.12, (u - unit / 2) * lebar)), 0, depan - 0.15],
+      [0.24, atas, 0.36],
+      // Muka tiang menonjol sedikit daripada balkoni dan lantai koridor supaya permukaannya tidak bertindih.
+      [Math.max(-w / 2 + 0.105, Math.min(w / 2 - 0.105, (u - unit / 2) * lebar)), 0, depan - 0.15],
       "dinding",
     );
   sisi(

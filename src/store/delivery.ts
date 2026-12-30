@@ -16,6 +16,7 @@ import { REPUTASI_PECAH } from "@/delivery/mudah-pecah";
 import { palletBatchFor } from "@/delivery/pallet";
 import { simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import { visitPackets } from "@/delivery/visit";
+import { paparGanjaran } from "@/gaya/ganjaran";
 import { beriGaya, tuntutGaya } from "@/gaya/gaya";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
 import { zoneById } from "@/lib/delivery-system";
@@ -477,6 +478,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       if (useOnlineWorld.getState().active) return confirmHandoverOnline();
       const { handover } = get().session;
       const packets = visitPackets(get().session);
+      const wangAsal = useGameStateStore.getState().player?.money ?? 0;
       const total = { count: 0, reward: 0, xp: 0, delta: 0 };
       let session = get().session;
       for (const packetId of handover ? [handover.packetId, ...packets.slice(1).map((p) => p.id)] : [""]) {
@@ -512,9 +514,10 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         };
       }
       const asas = session.completeMessage ?? "";
+      let gaya = 0;
       if (total.count) {
         if (packets.some((p) => sampaiAwal(p, now))) beriGaya("awal", MATA_AWAL);
-        const gaya = tuntutGaya();
+        gaya = tuntutGaya();
         if (gaya) {
           useGameStateStore.getState().addXP(gaya);
           session = { ...session, completeMessage: `${session.completeMessage} · gaya +${gaya} XP` };
@@ -540,6 +543,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
           };
         }
       }
+      if (total.count) paparGanjaran((useGameStateStore.getState().player?.money ?? 0) - wangAsal, total.xp + gaya);
       // Pesanan makanan tamat di pintu: tiada apa-apa untuk dibawa balik ke gudang.
       if (total.count && packets.some((p) => p.makanan)) {
         // Penerima, bunyi dan getaran bertindak balas terhadap serahan sebelum muatannya dikosongkan.

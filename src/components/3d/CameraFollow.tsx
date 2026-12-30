@@ -1,6 +1,7 @@
 import { zoneById } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { useModFoto } from "@/store/mod-foto";
 import type { DeliveryHandover } from "@/types/delivery";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { MOTOR_PHYS, speedFov } from "@/vehicles/motor-physics";
@@ -24,6 +25,7 @@ import { getCameraOverride } from "./camera-override";
 import { trafficCarSize } from "./car-models";
 import { useCharacterSet } from "./character-style";
 import { campurPentas, kameraPentas, tamatCampur } from "./kamera-pentas";
+import { fokusPada, kaburLatar } from "./latar-kabur";
 import { tetapkanPandangan } from "./pandangan";
 import { playerCarFit } from "./player-car-fit";
 import { dalamGudang } from "./player/colliders";
@@ -107,6 +109,8 @@ export function CameraFollow() {
   const handoverLock = useRef<{ key: string; angle: number; midX: number; midZ: number } | null>(null);
   const lastHandover = useRef<{ handover: DeliveryHandover; at: number } | null>(null);
   const penerima = useRef(new Vector3());
+  /** 0 semasa panel terbuka, 1 apabila kamera sudah merapat selepas serahan. */
+  const rapat = useRef(0);
   const canvas = useThree((s) => s.gl.domElement);
   useLayoutEffect(() => () => setCameraOcclusion(), []);
   useEffect(() => bindCameraOrbit(canvas), [canvas]);
@@ -114,6 +118,7 @@ export function CameraFollow() {
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     tetapkanPandangan();
+    kaburLatar.mahu = false;
 
     // Override dev (tangkapan): kamera ditulis ke kedudukan tetap dan logik
     // susulan dilangkau. Override kosong = laluan produksi biasa.
@@ -233,11 +238,27 @@ export function CameraFollow() {
           midZ: (receiverZ + player.z) / 2,
         };
       }
+      // Panel sudah ditutup: kamera merapat pada parsel yang bertukar tangan.
+      const selesai = !session.handover && !handoverPreview;
+      if (selesai) {
+        // Penerima sudah keluar dari pintu, jadi tengahnya bukan lagi tempat yang dikunci pada mulanya.
+        const k = 1 - Math.exp(-3 * dt);
+        handoverLock.current.midX += ((receiverX + player.x) / 2 - handoverLock.current.midX) * k;
+        handoverLock.current.midZ += ((receiverZ + player.z) / 2 - handoverLock.current.midZ) * k;
+      }
       const { angle: base, midX, midZ } = handoverLock.current;
       const turn = base > 0.35 ? -0.6 : 0.6;
       shot.look.x = midX;
       shot.look.z = midZ;
-      shot.cam.set(shot.look.x + Math.sin(base + turn) * 7.4, 3.6, shot.look.z + Math.cos(base + turn) * 7.4);
+      const merapat = selesai && !useGameStateStore.getState().settings.reducedMotion;
+      rapat.current = merapat ? rapat.current + (1 - rapat.current) * (1 - Math.exp(-3.2 * dt)) : 0;
+      const jauh = 7.4 - 3.4 * rapat.current;
+      shot.look.y += 0.2 * rapat.current;
+      shot.cam.set(
+        shot.look.x + Math.sin(base + turn) * jauh,
+        3.6 - 1.35 * rapat.current,
+        shot.look.z + Math.cos(base + turn) * jauh,
+      );
       const panel = document.querySelector('dialog[data-panel="serah"]');
       const aim = handoverAim(state.size.width, state.size.height, panel?.getBoundingClientRect() ?? null);
       if (aim.y > 0 && useCharacterSet.getState().id === "realistik") shot.look.y += 0.16;
@@ -261,8 +282,16 @@ export function CameraFollow() {
         state.camera.fov = shotFov;
         state.camera.updateProjectionMatrix();
       }
-      if (session.handover) kameraWang(lens, state.scene, lockKey, dt);
+      const pandangWang = !!session.handover && kameraWang(lens, state.scene, lockKey, dt);
       kameraFoto(lens, state.gl.domElement, penerima.current.set(receiverX, shotLantai, receiverZ), dt);
+      if (!pandangWang) {
+        // Kurier dan penerima sama-sama tajam, walau dari sisi mana kamera memandang.
+        const [a, b] = [player, penerima.current].map(({ x, z }) =>
+          Math.hypot(lens.position.x - x, lens.position.z - z),
+        );
+        const tengah = (a + b) / 2;
+        fokusPada(tengah, 0.1 + (Math.abs(a - b) / 2 + 0.35) / tengah);
+      }
       return;
     }
     handoverLock.current = null;
@@ -333,6 +362,8 @@ export function CameraFollow() {
     kameraBengkel(lens, saiz, dt);
     kameraWatak(lens, dt);
     kameraStesen(lens, saiz, dt);
+    const foto = useModFoto.getState();
+    if (foto.aktif && foto.kabur) fokusPada(lens.position.distanceTo(lookAt.current), isOnFoot ? 0.14 : 0.24);
   });
 
   return null;

@@ -7,6 +7,7 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { TELEFON } from "../rupa";
 import { seragam } from "./bahan";
+import { BOLEH_KABUR, PassKabur } from "./kabur";
 import type { Aras } from "./mutu";
 import { N8AOPass } from "./vendor/n8ao";
 
@@ -178,17 +179,29 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
   // Tanpa AO, dunia dilukis terus oleh hantaran biasa.
   const terus = new RenderPass(scene, camera);
   terus.enabled = false;
-  for (const p of [terus, ao, bloom, new OutputPass(), smaa, gred]) komposer.addPass(p);
+  let adaAo = true;
+  const kabur = new PassKabur(scene, camera, () => (adaAo ? ao.beautyRenderTarget.depthTexture : null));
+  for (const p of [terus, ao, kabur, bloom, new OutputPass(), smaa, gred]) komposer.addPass(p);
   return {
     komposer,
-    mutu({ ao: adaAo, bloom: adaBloom, smaa: adaSmaa, skala: baharu }: Pick<Aras, "ao" | "bloom" | "smaa" | "skala">) {
+    mutu({
+      ao: denganAo,
+      bloom: adaBloom,
+      smaa: adaSmaa,
+      skala: baharu,
+    }: Pick<Aras, "ao" | "bloom" | "smaa" | "skala">) {
       skala = baharu;
-      ao.enabled = adaAo;
-      terus.enabled = !adaAo;
+      adaAo = ao.enabled = denganAo;
       bloom.enabled = adaBloom;
       smaa.enabled = adaSmaa;
     },
-    lukis(masa: number, malam: number, laju = 0) {
+    /** Latar kabur sedang dipakai: masa bingkainya bukan ukuran untuk kualiti semasa memandu. */
+    get mengabur() {
+      return kabur.enabled;
+    },
+    lukis(masa: number, malam: number, laju = 0, dt = 0) {
+      kabur.kemas(dt);
+      terus.enabled = !adaAo && !kabur.melukisDunia;
       renderer.getDrawingBufferSize(s);
       gred.uniforms.saiz.value.copy(s);
       s.multiplyScalar(skala).round();
@@ -221,7 +234,10 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
       const kemasBayang = renderer.shadowMap.autoUpdate;
       camera.layers.disableAll();
       renderer.shadowMap.autoUpdate = false;
+      // Shader latar kabur turut siap, supaya kamera serahan yang pertama tidak tersentak.
+      kabur.enabled = BOLEH_KABUR;
       komposer.render(0);
+      kabur.enabled = false;
       renderer.shadowMap.autoUpdate = kemasBayang;
       camera.layers.mask = mask;
     },

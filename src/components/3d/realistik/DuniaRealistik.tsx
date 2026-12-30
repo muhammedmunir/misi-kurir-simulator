@@ -349,7 +349,7 @@ export function DuniaRealistik() {
     const { graphicsPreset, bloom } = useGameStateStore.getState().settings;
     const dipilih = dunia.mutu.hadkan(JULAT[graphicsPreset]) || bloom !== keadaan.pendar;
     keadaan.pendar = bloom;
-    if (dunia.mutu.kemas(delta * 1000, performance.now()) || dipilih) pakaiMutu(dunia);
+    if ((!dunia.pasca.mengabur && dunia.mutu.kemas(delta * 1000, performance.now())) || dipilih) pakaiMutu(dunia);
     if (dunia.mutu.perluRingan && !keadaan.diberitahu && !usePentas.getState().aktif) {
       keadaan.diberitahu = true;
       tandaLambat();
@@ -377,7 +377,7 @@ export function DuniaRealistik() {
     cerminSisi.semasa?.lukis(gl, scene as THREE.Scene);
     const kabur = !playerState.isOnFoot() && !useGameStateStore.getState().settings.reducedMotion;
     const laju = kabur ? THREE.MathUtils.smoothstep(Math.abs(playerState.getSpeed()), 10, 26) : 0;
-    dunia.pasca.lukis(keadaan.masa, seragam.lampu.value, laju);
+    dunia.pasca.lukis(keadaan.masa, seragam.lampu.value, laju, Math.min(delta, 0.05));
     scene.matrixWorldAutoUpdate = true;
   }, 1);
 

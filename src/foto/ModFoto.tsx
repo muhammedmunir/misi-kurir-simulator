@@ -1,6 +1,6 @@
 import { playerState } from "@/components/3d/PlayerController";
 import { cameraOrbit, resetCameraOrbit } from "@/components/3d/camera-orbit";
-import { RUPA_BAHARU } from "@/components/3d/rupa";
+import { RUPA_BAHARU, TELEFON_JIMAT } from "@/components/3d/rupa";
 import { Ikon } from "@/components/Ikon";
 import { alamatLaman, kongsiFail } from "@/lib/kad-hasil";
 import { useEsc } from "@/lib/use-esc";
@@ -43,7 +43,7 @@ export function ModFoto() {
 }
 
 function Pemidang() {
-  const { hadap, fail } = useModFoto();
+  const { hadap, kabur, fail } = useModFoto();
   const [nota, setNota] = useState("");
   const [kaki] = useState(() => playerState.isOnFoot());
   const petik = useRef<HTMLButtonElement>(null);
@@ -108,6 +108,11 @@ function Pemidang() {
         {kaki && RUPA_BAHARU && (
           <button type="button" onClick={() => useModFoto.setState({ lambai: performance.now() })}>
             Lambai
+          </button>
+        )}
+        {RUPA_BAHARU && !TELEFON_JIMAT && (
+          <button type="button" aria-pressed={kabur} onClick={() => useModFoto.setState({ kabur: !kabur })}>
+            Latar kabur
           </button>
         )}
       </div>

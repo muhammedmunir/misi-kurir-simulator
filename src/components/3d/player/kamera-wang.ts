@@ -20,14 +20,14 @@ const putar = new Quaternion();
 let masa = -1;
 let selesai = "";
 
-/** `kunci` mengenal pasti serahan ini: pandangan hanya sekali bagi setiap pelanggan. */
-export function kameraWang(kamera: PerspectiveCamera, babak: Object3D, kunci: string, dt: number) {
+/** Pulangkan true sementara kamera memandang wang. `kunci` mengenal pasti serahan ini: pandangan hanya sekali bagi setiap pelanggan. */
+export function kameraWang(kamera: PerspectiveCamera, babak: Object3D, kunci: string, dt: number): boolean {
   if (masa < 0) {
-    if (selesai === kunci) return;
+    if (selesai === kunci) return false;
     const ada = babak.getObjectByName(NAMA_WANG);
-    if (!ada?.visible) return;
+    if (!ada?.visible) return false;
     selesai = kunci;
-    if (useGameStateStore.getState().settings.reducedMotion) return;
+    if (useGameStateStore.getState().settings.reducedMotion) return false;
     masa = 0;
   }
   masa += dt;
@@ -35,7 +35,7 @@ export function kameraWang(kamera: PerspectiveCamera, babak: Object3D, kunci: st
   const ada = babak.getObjectByName(NAMA_WANG);
   if (t <= 0) {
     masa = -1;
-    return;
+    return false;
   }
   // Wang yang sudah disimpan meninggalkan titik terakhirnya.
   if (ada?.visible) ada.getWorldPosition(wang);
@@ -57,6 +57,7 @@ export function kameraWang(kamera: PerspectiveCamera, babak: Object3D, kunci: st
   kamera.quaternion.slerp(putar, k);
   kamera.fov = MathUtils.lerp(kamera.fov, FOV, k);
   kamera.updateProjectionMatrix();
+  return true;
 }
 
 export const hentiWang = () => {
