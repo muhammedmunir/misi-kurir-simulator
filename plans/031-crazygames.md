@@ -18,7 +18,7 @@ Keutamaan pemilik, 30 Disember 2026: terbit di CrazyGames (atau platform popular
 
 ## Susunan
 
-1. **Mod portal.** Satu suis binaan yang membuang Google, SociaBuzz, radio luar, Google Fonts, PWA, permintaan skrin penuh, sejarah versi dan pautan luar. Solo sahaja dahulu.
+1. **Mod portal. Siap (`npm run build:portal`): 294 fail, 47.5 MB, tiada sambungan luar.** Satu suis binaan yang membuang Google, SociaBuzz, radio luar, Google Fonts, PWA, permintaan skrin penuh, sejarah versi dan pautan luar. Solo sahaja dahulu.
 2. **Bahasa Inggeris.** Kamus tunggal; Bahasa Melayu kekal sebagai asal di laman sendiri. Ujian memastikan tiada teks Melayu tertinggal dalam binaan portal.
 3. **Masa memuat.** Kurangkan program shader dan aset yang tidak dipakai dalam mod portal.
 4. **SDK.** Isyarat mula bermain, simpanan awan CrazyGames, dan iklan yang hanya hidup pada Pelancaran Penuh.

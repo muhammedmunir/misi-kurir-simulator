@@ -1,4 +1,5 @@
 import { Ikon } from "@/components/Ikon";
+import { PORTAL } from "@/lib/portal";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { Rangka } from "@/malam/Rangka";
 import { useGameStateStore } from "@/store/gamestate";
@@ -21,7 +22,11 @@ const KEADAAN = {
 };
 
 /** Di sebelah butang pandangan pada telefon, dan dalam kad kelajuan pada komputer. */
-export function ButangRadio({ sentuh }: { sentuh?: boolean }) {
+export function ButangRadio(sifat: { sentuh?: boolean }) {
+  return PORTAL ? null : <Butang {...sifat} />;
+}
+
+function Butang({ sentuh }: { sentuh?: boolean }) {
   const main = useRadio((s) => s.keadaan === "main");
   useEffect(() => {
     if (sentuh) return;

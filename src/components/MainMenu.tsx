@@ -9,6 +9,7 @@ import { useAwan } from "@/lib/awan";
 import { semakDiMenu, tungguSemakan } from "@/lib/awan-urus";
 import { onlineUrl } from "@/lib/online-client";
 import { terpautGoogle } from "@/lib/online-identity";
+import { PORTAL } from "@/lib/portal";
 import { formatRinggit } from "@/lib/utils";
 import { saveBackends } from "@/save/backend";
 import { loadSaved, saveSummary } from "@/save/save-game";
@@ -192,13 +193,17 @@ export function MainMenu() {
         <button type="button" onClick={() => navigate(Scene.SETTINGS)}>
           Tetapan
         </button>
-        <button type="button" onClick={() => navigate(Scene.FEEDBACK)}>
-          Maklum balas
-        </button>
-        <button type="button" onClick={() => navigate(Scene.KEMAS_KINI)}>
-          Yang baharu
-          {boleh && versiDibaca() !== APP_VERSION && <span className="menu__versi">{APP_VERSION}</span>}
-        </button>
+        {!PORTAL && (
+          <>
+            <button type="button" onClick={() => navigate(Scene.FEEDBACK)}>
+              Maklum balas
+            </button>
+            <button type="button" onClick={() => navigate(Scene.KEMAS_KINI)}>
+              Yang baharu
+              {boleh && versiDibaca() !== APP_VERSION && <span className="menu__versi">{APP_VERSION}</span>}
+            </button>
+          </>
+        )}
       </nav>
 
       {(error || saveFailed) && (
@@ -235,8 +240,12 @@ export function MainMenu() {
       {panduan && <PanduanGrafik onTutup={() => setPanduan(false)} />}
 
       <footer className="menu__kaki">
-        <Pautan ke="privasi">Dasar Privasi</Pautan>
-        <Pautan ke="terma">Terma Penggunaan</Pautan>
+        {!PORTAL && (
+          <>
+            <Pautan ke="privasi">Dasar Privasi</Pautan>
+            <Pautan ke="terma">Terma Penggunaan</Pautan>
+          </>
+        )}
         <Pautan ke="kredit">Kredit</Pautan>
         <PautanSokongan ringkas />
         <span>© 2026 Misi Kurir Simulator · Versi {APP_VERSION}</span>

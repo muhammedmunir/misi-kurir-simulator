@@ -1,8 +1,9 @@
+import { rmSync } from "node:fs";
 import react from "@vitejs/plugin-react";
 import { type Plugin, defineConfig } from "vite";
 import { musimPada, pilihMusim, salamMusim } from "./src/world/musim";
 
-declare const process: { env: { VITE_BASE_PATH?: string } };
+declare const process: { env: { VITE_BASE_PATH?: string; VITE_PORTAL?: string } };
 
 const resolve = (p: string) =>
   decodeURIComponent(new URL(p, import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:\/)/, "");
@@ -34,10 +35,35 @@ const musimPembuka: Plugin = {
   },
 };
 
+/** Fail laman sendiri yang tidak bermakna di dalam portal, dan pautannya dalam halaman. */
+const BUKAN_PORTAL = [
+  "luar-talian.js",
+  "manifest.json",
+  "privasi.html",
+  "terma.html",
+  "aset/menu/kongsi.jpg",
+  "models/mixamo",
+];
+const portal: Plugin = {
+  name: "portal",
+  apply: () => process.env.VITE_PORTAL === "1",
+  transformIndexHtml: {
+    order: "pre",
+    handler: (html) =>
+      html
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/\s*<link\b[^>]*(?:fonts\.g|rel="manifest"|rel="apple-touch-icon")[^>]*>/g, "")
+        .replace(/\s*<meta (?:property="og:|name="(?:twitter:|apple-))[^>]*>/g, ""),
+  },
+  writeBundle: ({ dir }) => {
+    for (const f of BUKAN_PORTAL) rmSync(`${dir}/${f}`, { force: true, recursive: true });
+  },
+};
+
 export default defineConfig({
   // Contract 037: base mesti dibaca terus daripada process.env (bukan pembolehubah perantaraan).
   base: process.env.VITE_BASE_PATH ?? "/",
-  plugins: [react(), alamatLaman, musimPembuka],
+  plugins: [react(), portal, alamatLaman, musimPembuka],
   resolve: {
     alias: {
       "@": resolve("./src"),
