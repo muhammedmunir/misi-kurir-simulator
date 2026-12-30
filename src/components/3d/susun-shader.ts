@@ -56,6 +56,28 @@ interface Program {
   getAttributes(): unknown;
 }
 const dibaca = new WeakSet<Program>();
+const belumDibaca = (gl: THREE.WebGLRenderer) =>
+  ((gl.info.programs ?? []) as unknown as Program[]).filter((p) => !dibaca.has(p));
+
+const pagarAkhir = new WeakMap<THREE.WebGLRenderer, WebGLSync>();
+
+/**
+ * Tanpa `KHR_parallel_shader_compile` (Chrome pada Adreno), `isReady` sentiasa benar dan bacaan pertama membekukan
+ * halaman sehingga GPU habis menyusun. Pagar GPU di belakang program itu boleh ditanya tanpa menyekat.
+ * Semua panggilan menunggu pagar terakhir, kerana satu bacaan menunggu seluruh giliran, bukan programnya sahaja.
+ */
+function pasangPagar(gl: THREE.WebGLRenderer): (() => boolean) | null {
+  if (gl.extensions.has("KHR_parallel_shader_compile")) return null;
+  const g = gl.getContext() as WebGL2RenderingContext;
+  const baharu = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!baharu) return null;
+  g.flush();
+  pagarAkhir.set(gl, baharu);
+  return () => {
+    const akhir = pagarAkhir.get(gl);
+    return !akhir || g.getSyncParameter(akhir, g.SYNC_STATUS) === g.SIGNALED;
+  };
+}
 
 /**
  * Ganti `compileAsync`: versi three melontar ralat di luar promise apabila satu bahan dibuang semasa menunggu,
@@ -75,12 +97,14 @@ export function susunShader(
   if (gl.shadowMap.enabled) susunBayang(gl, objek, camera, scene ?? (objek as THREE.Scene));
   gl.setRenderTarget(lama);
   const tamat = performance.now() + HAD_MS;
+  const pagarSiap = pasangPagar(gl);
   return new Promise((selesai) => {
     const semak = () => {
       // Skrin sudah ditinggalkan: kanvas dibuang bersama konteksnya, jadi tiada program untuk dibaca.
       if (gl.getContext().isContextLost()) return selesai();
-      const baru = ((gl.info.programs ?? []) as unknown as Program[]).filter((p) => !dibaca.has(p));
-      if (baru.some((p) => !p.isReady()) && performance.now() < tamat) {
+      const baru = belumDibaca(gl);
+      const siap = pagarSiap ? pagarSiap() : baru.every((p) => p.isReady());
+      if (!siap && performance.now() < tamat) {
         setTimeout(semak, 10);
         return;
       }

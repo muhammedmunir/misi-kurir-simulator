@@ -19,6 +19,7 @@ function gl(
     compile,
     shadowMap: { enabled: bayang },
     info: { programs },
+    extensions: { has: () => true },
   } as unknown as THREE.WebGLRenderer;
 }
 
@@ -50,6 +51,34 @@ describe("susunShader", () => {
       hilang = true;
     }, 30);
     await expect(janji).resolves.toBeUndefined();
+  });
+
+  it("tanpa sambungan susunan selari, menunggu pagar GPU terakhir sebelum membaca program", async () => {
+    const lepas = new Set<number>();
+    let bil = 0;
+    let awal = 0;
+    const baca = () => {
+      if (!lepas.has(2)) awal++;
+    };
+    const konteks = {
+      isContextLost: () => false,
+      fenceSync: () => ({ id: ++bil }),
+      flush: () => {},
+      getSyncParameter: ({ id }: { id: number }) => (lepas.has(id) ? 1 : 0),
+      SIGNALED: 1,
+    };
+    const tiruan = {
+      ...gl([{ ...program(() => true), getUniforms: baca }]),
+      extensions: { has: () => false },
+      getContext: () => konteks,
+    } as unknown as THREE.WebGLRenderer;
+    const susun = () => susunShader(tiruan, new THREE.Object3D(), new THREE.Camera(), null, null);
+    const janji = [susun(), susun()];
+    lepas.add(1);
+    setTimeout(() => lepas.add(2), 40);
+    await Promise.all(janji);
+    expect(lepas.has(2)).toBe(true);
+    expect(awal).toBe(0);
   });
 
   it("menyusun shader bayang tanpa mengubah model atau kabus", async () => {
