@@ -30,13 +30,13 @@ test("Lumba Risalah: lima peti surat, balik ke gudang, dan masa disimpan", async
     .poll(() => page.evaluate(() => document.documentElement.dataset.dunia), { timeout: 60_000 })
     .toBe("siap");
   // Lumba dibuka pada Lv.7.
-  const lumba = page.getByRole("button", { name: "Lumba", exact: true, includeHidden: true });
-  await expect(lumba).toHaveCount(0);
+  const butang = page.getByRole("button", { name: "Lumba", exact: true, includeHidden: true });
+  await expect(butang).toHaveCount(0);
   await page.evaluate(() => window.__mks?.kurierLama(7));
 
-  await expect(lumba).toHaveCount(1);
-  if (isMobile && !(await lumba.isVisible())) await page.getByRole("button", { name: "Telefon", exact: true }).tap();
-  await lumba.click();
+  await expect(butang).toHaveCount(1);
+  if (isMobile && !(await butang.isVisible())) await page.getByRole("button", { name: "Telefon", exact: true }).tap();
+  await butang.click();
   const panel = page.getByRole("dialog", { name: "Lumba Risalah" });
   const mula = panel.getByRole("button", { name: "Mula lumba" });
   await expect(mula).toBeInViewport({ ratio: 1 });
