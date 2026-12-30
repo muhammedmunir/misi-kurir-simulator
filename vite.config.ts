@@ -72,6 +72,9 @@ const halamanBahasa: Plugin = {
       ),
   },
 };
+/** Pembuka portal terus menjadi menu, jadi bar kemajuannya hanya muncul pada sambungan yang perlahan. */
+const SLIP_LEWAT =
+  "<style>.mula__slip { visibility: hidden; animation: slip-lewat 0s 5s forwards; } @keyframes slip-lewat { to { visibility: visible; } }</style>";
 const portal: Plugin = {
   name: "portal",
   apply: () => process.env.VITE_PORTAL === "1",
@@ -81,7 +84,8 @@ const portal: Plugin = {
       html
         .replace(/<!--[\s\S]*?-->/g, "")
         .replace(/\s*<link\b[^>]*(?:rel="manifest"|rel="apple-touch-icon")[^>]*>/g, "")
-        .replace(/\s*<meta (?:property="og:|name="(?:twitter:|apple-|description))[^>]*>/g, ""),
+        .replace(/\s*<meta (?:property="og:|name="(?:twitter:|apple-|description))[^>]*>/g, "")
+        .replace("</head>", `${SLIP_LEWAT}</head>`),
   },
   writeBundle: ({ dir }) => {
     for (const f of BUKAN_PORTAL) rmSync(`${dir}/${f}`, { force: true, recursive: true });

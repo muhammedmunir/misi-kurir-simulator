@@ -492,6 +492,17 @@
   width: min(380px, 100vw - 2 * var(--tepi));
   color: var(--dakwat);
 }
+.muat__nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: 5px;
+  background: var(--kertas);
+  font-size: 0.9375rem;
+}
 .muat__petua {
   margin-top: 26px;
   font: 600 1.125rem / 1.35 var(--font-display);

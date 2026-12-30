@@ -25,7 +25,7 @@ import { worldLamps } from "../world-lamps";
 import { cerminSisi } from "./cermin";
 // Muat turun kereta bermula bersama dunia, bukan selepas babak dipasang.
 import "./armada";
-import { susunShader } from "../susun-shader";
+import { susunSelari, susunShader } from "../susun-shader";
 import { pengurus, seragam } from "./bahan";
 import { Cahaya, pasangShader } from "./cahaya";
 import { CuacaDekat } from "./cuaca-dekat";
@@ -179,9 +179,9 @@ export function DuniaRealistik() {
     camera.far = 1600;
     camera.updateProjectionMatrix();
     pengurus.onProgress = (_url, siap, semua) => maju((0.7 * siap) / Math.max(1, semua));
-    const d = bina(gl, scene, camera);
     // Log shader memaksa CPU menunggu GPU; ia hanya berguna semasa membangunkan.
     gl.debug.checkShaderErrors = import.meta.env.DEV;
+    const d = bina(gl, scene, camera);
     setSurface(tinggiPermukaan);
     pasangRumput(d.rumputPada);
     setDunia(d);
@@ -251,14 +251,13 @@ export function DuniaRealistik() {
       kemasTumbuhan();
       maju(0.88, LANGKAH_CAHAYA);
       tandaSusun(true);
-      // Tekstur dihantar sementara menunggu shader, bukan sekali gus dalam bingkai pertama.
       const topi = contohTopi(gayaTopiPemain());
-      await Promise.all([
-        awal,
-        susun(),
-        susunShader(gl, topi, camera, scene, sasaranLukis.current),
-        hantarTekstur(gl, scene).then(() => hantarTekstur(gl, topi)),
-      ]);
+      const shader = Promise.all([awal, susun(), susunShader(gl, topi, camera, scene, sasaranLukis.current)]);
+      // Tekstur dihantar sementara menunggu shader, bukan sekali gus dalam bingkai pertama. Pada GPU yang menyusun
+      // dalam gilirannya sendiri, tekstur menunggu di belakang shader dan membekukan halaman, jadi ia dihantar kemudian.
+      if (!susunSelari(gl)) await shader;
+      if (!hidup) return;
+      await Promise.all([shader, hantarTekstur(gl, scene).then(() => hantarTekstur(gl, topi))]);
       if (!hidup) return;
       // Bingkai percubaan di sebalik skrin muat: tekstur, bayang dan pasca-proses dihantar ke GPU.
       d.jalan.kemas(gl, scene, camera);

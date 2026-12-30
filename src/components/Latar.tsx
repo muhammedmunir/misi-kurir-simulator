@@ -1,8 +1,9 @@
 import { assetUrl } from "@/lib/asset-url";
-import { useMuat } from "@/store/muat";
+import { PORTAL } from "@/lib/portal";
+import { LANGKAH_CAHAYA, useMuat } from "@/store/muat";
 import { gambarUtama, musimKini, notisMusim, salamMusim } from "@/world/musim";
 import { useEffect, useState } from "react";
-import { RUPA_BAHARU } from "./3d/rupa";
+import { RUPA_BAHARU, pilihRingan } from "./3d/rupa";
 import { Logo } from "./Ikon";
 import { KodBar } from "./KodBar";
 
@@ -26,6 +27,48 @@ const PETUA = [
   "Kenderaan elektrik boleh dicas di gudang atau di stesen cas.",
   "Hujan membuat jalan licin. Perlahankan kenderaan sebelum membelok.",
 ];
+
+/** Tiada kemajuan selama ini bermakna sambungan perlahan, atau peranti tidak mampu menyediakan grafik. */
+const TERSEKAT_MS = 30_000;
+function NotaTersekat() {
+  const [punca, setPunca] = useState<"rangkaian" | "grafik" | null>(null);
+  // Diperiksa sekali sesaat: melukis semula skrin muat pada setiap kemajuan menahan bandar daripada siap.
+  useEffect(() => {
+    let terakhir = -1;
+    let sejak = 0;
+    const id = window.setInterval(() => {
+      const { bahagian, langkah } = useMuat.getState();
+      if (bahagian !== terakhir) {
+        terakhir = bahagian;
+        sejak = performance.now();
+      }
+      const tersekat = performance.now() - sejak > TERSEKAT_MS;
+      setPunca(tersekat ? (langkah === LANGKAH_CAHAYA ? "grafik" : "rangkaian") : null);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  if (!punca) return null;
+  const berat = punca === "grafik";
+  return (
+    <div className="muat__nota" role="alert">
+      <p>
+        {berat
+          ? "Grafik realistik terlalu berat untuk peranti ini."
+          : "Sambungan internet perlahan. Muat turun masih berjalan."}
+      </p>
+      <button
+        type="button"
+        className="wh-btn"
+        onClick={() => {
+          if (berat) pilihRingan();
+          window.location.reload();
+        }}
+      >
+        {berat ? "Guna rupa ringan" : "Muat semula"}
+      </button>
+    </div>
+  );
+}
 
 /** Dipaparkan apabila dunia perlu disusun semula semasa bermain. Kelas `terbuka` memudarkannya. */
 export function SkrinMuat({ siap = false }: { siap?: boolean }) {
@@ -82,6 +125,7 @@ export function SkrinMuat({ siap = false }: { siap?: boolean }) {
             <span>{peratus}%</span>
           </div>
         </div>
+        {PORTAL && !siap && <NotaTersekat />}
         <p className="muat__petua">{petua}</p>
       </div>
     </div>

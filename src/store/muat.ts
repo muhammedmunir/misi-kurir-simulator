@@ -1,8 +1,15 @@
 /** Kemajuan memuat dunia, dibaca oleh menu dan skrin muat. */
 import { create } from "zustand";
 
-export const useMuat = create<{ siap: boolean; bahagian: number; langkah: string }>(() => ({
+export const useMuat = create<{
+  siap: boolean;
+  /** Simpanan sudah dibaca, jadi menu boleh dipakai walaupun bandar belum siap. */
+  menu: boolean;
+  bahagian: number;
+  langkah: string;
+}>(() => ({
   siap: false,
+  menu: false,
   bahagian: 0,
   langkah: "Memuat bandar",
 }));

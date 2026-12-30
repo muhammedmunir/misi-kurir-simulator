@@ -15,7 +15,7 @@ Keutamaan pemilik, 30 Disember 2026: terbit di CrazyGames (atau platform popular
 
 - Binaan 46 MB; 19.6 MB hingga menu. Muat, tetapi hampir dengan had.
 - Kira-kira 1,700 teks unik (9,600 perkataan) dalam Bahasa Melayu.
-- Menu 13 hingga 33 saat di Poco. Ini risiko terbesar kepada "penukaran ke permainan".
+- Menu 2 hingga 3 saat di Poco (dahulu 13 hingga 33). Bandar siap di belakangnya kira-kira 26 hingga 29 saat selepas halaman dibuka, dengan shader yang belum pernah disusun.
 
 ## Susunan
 
@@ -25,7 +25,11 @@ Keutamaan pemilik, 30 Disember 2026: terbit di CrazyGames (atau platform popular
    - Binaan menyemak jenis kod yang sudah diterjemah, kerana teks yang juga dipakai sebagai nama dalaman boleh tertukar sebelah pihak sahaja.
    - Gaya dan kod tidak boleh memilih elemen mengikut `aria-label` Melayu; guna `data-panel` atau kelas.
    - Papan kedai, nama jalan, nama orang dan RM kekal sebagai warna tempatan.
-3. **Masa memuat.** Kurangkan program shader dan aset yang tidak dipakai dalam mod portal.
+3. **Masa memuat. Menu awal siap, untuk binaan portal sahaja** (persetujuan pemilik 30 Disember 2026; laman sendiri tetap memuat semuanya di skrin pembuka).
+   - Pembuka terus menjadi menu tanpa bar kemajuan. Satu-satunya skrin muat keluar jika pemain menekan main sebelum bandar siap; jam dan tutorial menunggu.
+   - Chrome di Adreno melukis halaman dalam giliran GPU yang sama dengan shader. Shader dihantar satu demi satu (`susun-shader.ts`), jadi ketikan pertama dijawab dalam 1.1 saat, bukan 10 saat.
+   - Tekstur dihantar selepas shader pada GPU itu, di kedua-dua laman.
+   - Belum dibuat: kurangkan bilangan program shader; pecahkan binaan bandar (dua sekatan 1.5 dan 2 saat pada saat ke-2 hingga ke-6).
 4. **SDK.** Isyarat mula bermain, simpanan awan CrazyGames, dan iklan yang hanya hidup pada Pelancaran Penuh.
 5. **Bahan kedai.** Tajuk, penerangan, gambar muka dan video pendek.
 6. **Pemilik:** buka akaun pembangun, terima terma, hantar permainan dan isi maklumat bayaran sendiri.
