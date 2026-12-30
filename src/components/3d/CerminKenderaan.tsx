@@ -1,3 +1,4 @@
+import { useGameStateStore } from "@/store/gamestate";
 /**
  * Pantulan sebenar dalam cermin sisi, dalam pandangan penunggang sahaja. Jalan di belakang dilukis kecil di penjuru
  * skrin sebelum gambar utama, disalin ke satu tekstur, kemudian dikongsi oleh kedua-dua cermin. Melukis terus pada
@@ -16,7 +17,9 @@ import {
   Vector4,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { CAT_MOTOR } from "./ScooterGLB";
 import type { CerminRingan, Kelengkapan } from "./kelengkapan-ringan";
+import { buatKokpitRingan } from "./kokpit-ringan";
 import { aturPandanganBelakang, letakKameraBelakang, pandanganBelakang } from "./pandangan-belakang";
 import { penunggang } from "./player/kamera-penunggang";
 import { playerMutable } from "./player/state";
@@ -72,6 +75,9 @@ export function CerminKenderaan({ alat: { cermin, paksiZ = 0, belakang, aras } }
     [peta, bahan],
   );
   useEffect(() => () => geometri.dispose(), [geometri]);
+  const id = useGameStateStore((s) => s.activeVehicleId);
+  const kokpit = useMemo(() => buatKokpitRingan(id, CAT_MOTOR[id] ?? "#17816d"), [id]);
+  useEffect(() => () => kokpit?.dispose(), [kokpit]);
   useEffect(
     () => () => {
       pandanganBelakang.aktif = false;
@@ -104,6 +110,12 @@ export function CerminKenderaan({ alat: { cermin, paksiZ = 0, belakang, aras } }
   return (
     <group ref={kumpulan} name="cermin-sisi" position-z={paksiZ} visible={false}>
       <mesh geometry={geometri} material={bahan} userData={{ noShadow: true }} />
+      {kokpit && (
+        <mesh geometry={kokpit} userData={{ noShadow: true }}>
+          {/* Sama dengan bahan pemegang telefon, jadi tiada shader baharu perlu disusun. */}
+          <meshStandardMaterial vertexColors roughness={0.55} metalness={0.15} />
+        </mesh>
+      )}
     </group>
   );
 }

@@ -426,7 +426,7 @@ export function PlayerController() {
             />
           )}
           <MeterKenderaan ringan={ringan} />
-          {kenderaanBaharu && <PanelKokpit />}
+          {(kenderaanBaharu || ringan?.panel) && <PanelKokpit ringan={ringan} />}
           {ringan && <CerminKenderaan alat={ringan} />}
           <RadioKenderaan realistik={kenderaanBaharu} />
           {/* Penunggang (postur duduk), disorok bila berjalan kaki. */}

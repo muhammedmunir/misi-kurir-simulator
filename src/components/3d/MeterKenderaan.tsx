@@ -119,7 +119,7 @@ function lukisSkrin(c: CanvasRenderingContext2D, laju: number, had: number, jam:
 const titik = new Vector3();
 
 /** Papan meter penuh pada kokpit motor, dengan minyak, gear, jam dan lampu isyarat. */
-export function PanelKokpit() {
+export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "paksiZ"> }) {
   const id = useGameStateStore((s) => s.activeVehicleId);
   const mesh = useRef<Mesh>(null);
   const alat = useRef<{
@@ -147,8 +147,9 @@ export function PanelKokpit() {
 
   useFrame((state, dt) => {
     const m = mesh.current;
-    const ukur = rideFit.current;
     if (!m) return;
+    const z = ringan?.paksiZ ?? 0;
+    const ukur = ringan ? { panel: ringan.panel, axis: { y: 0, z, ya: 1, za: z } } : rideFit.current;
     const { motor, motorSteer } = playerMutable;
     const l = lalu.current;
     l.jarak += Math.abs(motor.speed) * Math.min(dt, 0.25);
@@ -214,7 +215,7 @@ export function PanelKokpit() {
 }
 
 /** `ringan` ialah kedudukan meter bagi rupa ringan, yang tidak menerbitkan ukuran tunggangan. */
-export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" | "paksiZ"> }) {
+export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" | "panel" | "paksiZ"> }) {
   const had = useGameStateStore((s) => speedKmh(modelOf(s.activeVehicleId)?.topSpeed || 14));
   const digital = useGameStateStore((s) => meterDigital(modelOf(s.activeVehicleId)));
   const mesh = useRef<Mesh>(null);
@@ -249,7 +250,7 @@ export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" 
     const ukur = ringan ? null : rideFit.current;
     if (!m) return;
     // Skrin basikal sentiasa menyala; meter bulat hanya untuk mata penunggang kerana motor sudah ada meternya sendiri.
-    m.visible = (!!ukur || !!ringan) && (penunggang.aktif ? !ukur?.panel : !!ukur?.skrin);
+    m.visible = (!!ukur || !!ringan) && (penunggang.aktif ? !(ukur ?? ringan)?.panel : !!ukur?.skrin);
     if (!m.visible) return;
     const skrin = ukur?.skrin ?? ringan?.meter.skrin;
     m.geometry = skrin ? alat.skrin : alat.geometri;

@@ -5,7 +5,9 @@
 import { type BufferGeometry, CircleGeometry, Matrix4 } from "three";
 import { bicycleSetFor } from "./bicycle-motion";
 import { trafficCarSize } from "./car-models";
+import type { PanelMeter } from "./dail";
 import { cabin } from "./driving";
+import { panelRingan } from "./kokpit-ringan";
 import { playerCarFit } from "./player-car-fit";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
 import { type Point, bevel, colored, oval, trim, tube, tyre } from "./vehicle-parts";
@@ -32,6 +34,8 @@ export interface CerminRingan {
 export interface Kelengkapan {
   meter: MeterRingan;
   cermin: CerminRingan;
+  /** Panel penuh yang menggantikan meter bulat dalam pandangan penunggang. */
+  panel?: PanelMeter;
   /** Paksi tegak hendal; tiada pada kereta. */
   paksiZ?: number;
   /** Hujung belakang kenderaan dan aras pandangan belakang. */
@@ -100,6 +104,7 @@ export function kelengkapanRingan(id: string, kereta: boolean): Kelengkapan {
     };
   return {
     meter: meterMotor(id),
+    panel: panelRingan(id, meterMotor(id).titik),
     cermin: cerminMotor(id),
     paksiZ: RIDER_STEER_PIVOT_Z,
     belakang: -1.35,
