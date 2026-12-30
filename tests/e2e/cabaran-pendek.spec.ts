@@ -61,5 +61,8 @@ test("Cabaran pendek dari menu: lima alamat, keputusan, dan permainan asal dipul
   await panel.getByRole("button", { name: "Tutup" }).click();
   await expect(panel).toBeHidden();
   expect(await state(page)).toMatchObject({ phase: "idle", cargo: [], money: dulu?.money });
-  await expect(page.getByRole("button", { name: /NAIK BASIKAL|Naik basikal/ })).toBeVisible();
+  // Skrin sentuh memaparkan butang; desktop memaparkan gesaan kekunci E.
+  await expect(
+    isMobile ? page.getByRole("button", { name: "NAIK BASIKAL" }) : page.getByText(/^E\s*Naik basikal$/),
+  ).toBeVisible();
 });
