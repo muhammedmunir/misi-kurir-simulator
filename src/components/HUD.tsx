@@ -227,7 +227,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
           {isOnFoot && !touch && jauh !== null && (
             <button
               type="button"
-              className="hud-pandangan"
+              className="hud-pandangan hud-pandangan--ke"
               aria-label={`Pergi ke ${vehicleLabel}`}
               aria-keyshortcuts="f"
               onClick={(e) => {
@@ -236,7 +236,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               }}
             >
               <Ikon nama={jenis} />
-              <span>{jauh} m</span>
+              <span>{`Ke ${vehicleLabel}, ${jauh} m`}</span>
               <kbd>F</kbd>
             </button>
           )}

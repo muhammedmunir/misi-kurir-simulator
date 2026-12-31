@@ -1,6 +1,7 @@
 import { playerState } from "@/components/3d/PlayerController";
 import type { NamaIkon } from "@/components/Ikon";
 import { isPallet } from "@/delivery/pallet";
+import { INGGERIS } from "@/lib/bahasa";
 import { pendingCargo } from "@/lib/delivery-system";
 import { remoteColor, remoteView } from "@/lib/online-remotes";
 import { useOnlineWorld } from "@/lib/online-world";
@@ -23,6 +24,7 @@ import { deliveryNavPosition } from "./nav";
 
 /** Peta telefon separuh saiz peta desktop. Tanda sebesar desktop menutup jalan di bawahnya. */
 const PETA_KECIL = 120;
+const UTARA = INGGERIS ? "N" : "U";
 
 /**
  * Minimap bulat, arah hadapan ke atas. Dilukis terus ke kanvas pada ~15 Hz
@@ -170,9 +172,9 @@ export function Minimap() {
       ctx.textBaseline = "middle";
       ctx.lineWidth = 3;
       ctx.strokeStyle = "#151515";
-      ctx.strokeText("U", u.x, u.y);
+      ctx.strokeText(UTARA, u.x, u.y);
       ctx.fillStyle = "#ffffff";
-      ctx.fillText("U", u.x, u.y);
+      ctx.fillText(UTARA, u.x, u.y);
 
       for (const remote of remoteView.current) {
         const c = tepi(remote.x, remote.z, r - 7);

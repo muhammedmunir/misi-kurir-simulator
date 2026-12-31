@@ -363,7 +363,7 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
   useDeliveryStore.getState().setPlayerPosition({ x: s.pos.x, z: s.pos.z });
 
   // Input dibaca sekali per bingkai: kekunci tidak berubah antara substep.
-  const input = inputKeKenderaan(readInput(), delta);
+  const input = inputKeKenderaan(readInput(), remaining);
 
   // Setiap substep berjalan sehingga jumlah masa simulasi sama dengan `delta`,
   // supaya masa permainan kekal sama dengan masa nyata pada apa pun kadar frame.

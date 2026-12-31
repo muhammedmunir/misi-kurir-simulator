@@ -152,6 +152,8 @@
   "_peranan",
   "badan~1",
   "dialog[open]",
+  "kabin ${0}",
+  "mercu ${0}",
   "stereng~1",
   "vP = (keKabin * modelMatrix",
   "vP = (modelMatrix",

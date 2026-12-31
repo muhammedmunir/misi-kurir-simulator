@@ -1,6 +1,9 @@
 /** Sekali tekan: kurier berjalan sendiri ke kenderaannya, kemudian naik. Sebarang tolakan kayu kawalan membatalkannya. */
 import { inHand } from "@/delivery/carry";
+import { labelNaik } from "@/lib/interact-button";
 import { useDeliveryStore } from "@/store/delivery";
+import { useGameStateStore } from "@/store/gamestate";
+import { namaKenderaan } from "@/vehicles/catalog";
 import { PLAYER_RADIUS } from "../world-collision";
 import { COLLIDERS } from "./colliders";
 import { dekatKenderaan, naikDari } from "./dekat-kenderaan";
@@ -59,7 +62,8 @@ export function inputKeKenderaan(input: PlayerInput, dt: number): PlayerInput {
     laluan = null;
     const b = readActionButton();
     // Memegang barang atau di stesen: butang yang betul sudah terpapar, dan pemain memilihnya sendiri.
-    if (b.enabled && /^(NAIK|MASUK) (BASIKAL|MOTOR|KERETA|VAN|LORI)$/.test(b.label)) performInteract();
+    if (b.enabled && b.label === labelNaik(namaKenderaan(useGameStateStore.getState().activeVehicleId)))
+      performInteract();
     return input;
   }
   while (laluan.length > 1 && Math.hypot(laluan[0].x - s.pos.x, laluan[0].z - s.pos.z) < 0.5) laluan.shift();

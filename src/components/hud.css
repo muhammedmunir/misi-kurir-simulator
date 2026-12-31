@@ -539,6 +539,15 @@
   background: none;
   color: #fff;
 }
+.hud-pandangan--ke {
+  margin: 4px 0;
+  background: rgba(255, 255, 255, 0.14);
+}
+.hud-pandangan--ke kbd {
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+}
 .hud-pandangan:hover {
   background: rgba(255, 255, 255, 0.16);
 }
