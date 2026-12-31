@@ -38,6 +38,12 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
+**Titik berhenti 2026-12-31 (cabang `realistik-030`).** Laman masih 0.34.0; 0.35.0 (`a40b387`) belum terbit.
+- Semakan penuh 0.35.0 dihentikan atas arahan pemilik. Lulus: biome, server, tsc, u1, u2, p1, d1, p2. Belum: p3, d2 dan yang selepasnya. Sambung dengan `gate35c.sh` dalam `C:\Project\mks-polisi`; bahagian yang lulus dilangkau.
+- Suis "Tepi licin" (telefon, rupa realistik, asalnya tutup) berfungsi di Poco: 39.7 FPS tutup, 38.8 FPS buka. Untuk 0.36.0; semakan penuh belum dibuat.
+- `mercu-negara.ts`: cahaya malam menara ditukar daripada tompok rawak kepada jalur aras. BELUM dilihat dalam permainan; ambil gambar malam dahulu.
+- Seterusnya: bandingkan sedan, skuter dan motor lain serta luaran kapcai dengan gambar sebenar; butang telefon yang menutup papan pemuka; CrazyGames mulai 10 Januari (`031-crazygames.md`).
+
 **Semua kerja yang belum dibuat, termasuk pepijat kecil, berada dalam `plans/026-senarai-baki.md`.** Mulakan dengan bahagian 1 (Google menyimpan seluruh permainan).
 
 Susunan kerja seterusnya: [021-susunan-kerja.md](021-susunan-kerja.md).

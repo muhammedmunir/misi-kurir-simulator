@@ -6,6 +6,7 @@ const KUNCI = "mks.paparan.v1";
 const MEDAN = [
   "graphicsPreset",
   "bloom",
+  "tepiLicin",
   "getaran",
   "fontScale",
   "colorblindMode",
@@ -20,7 +21,7 @@ export function bacaPaparan(): Partial<Paparan> {
     const out: Partial<Paparan> = {};
     if (["low", "medium", "high"].includes(v.graphicsPreset)) out.graphicsPreset = v.graphicsPreset;
     if ([1, 1.25, 1.5].includes(v.fontScale)) out.fontScale = v.fontScale;
-    for (const k of ["bloom", "getaran", "colorblindMode", "highContrast", "reducedMotion"] as const)
+    for (const k of ["bloom", "tepiLicin", "getaran", "colorblindMode", "highContrast", "reducedMotion"] as const)
       if (typeof v[k] === "boolean") out[k] = v[k];
     return out;
   } catch {

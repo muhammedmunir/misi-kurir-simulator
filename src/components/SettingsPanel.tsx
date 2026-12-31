@@ -465,6 +465,14 @@ export function SettingsPanel() {
             onChange={(v) => updateSetting("bloom", v)}
           />
         )}
+        {TELEFON && RUPA_BAHARU && (
+          <Suis
+            label="Tepi licin"
+            nota="Garisan kurang bergerigi, tetapi permainan perlahan sedikit."
+            value={settings.tepiLicin === true}
+            onChange={(v) => updateSetting("tepiLicin", v)}
+          />
+        )}
         <Pilih
           label="Saiz teks"
           value={String(settings.fontScale)}

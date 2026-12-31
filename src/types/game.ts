@@ -190,6 +190,8 @@ export interface GameSettings {
   sfxVolume: number;
   ambientVolume: number;
   bloom?: boolean;
+  /** Tepi licin pada telefon dalam rupa realistik; tiada nilai bermakna dimatikan. */
+  tepiLicin?: boolean;
   /** Getaran telefon; tiada nilai bermakna dihidupkan. */
   getaran?: boolean;
   graphicsPreset: "low" | "medium" | "high";
