@@ -18,7 +18,7 @@ describe("kabin yang dilukis dengan kod", () => {
     if (!kabin) throw new Error("tiada kabin");
     const { akar, pintu } = binaKabin(kabin, MODEL[id]);
     const semua = jejaring(akar);
-    expect(semua).toHaveLength(7);
+    expect(semua).toHaveLength(8);
     expect([...pintu.keys()]).toEqual([1, -1]);
     let segi = 0;
     for (const { geometry } of semua) {

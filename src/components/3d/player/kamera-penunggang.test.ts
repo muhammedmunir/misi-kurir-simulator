@@ -156,3 +156,26 @@ it("meter kabin van kekal dalam gambar walaupun tempat duduknya tinggi", () => {
   const bawahMeter = new Vector3(10, 1.19, 6.33).project(kamera);
   expect(bawahMeter.y).toBeGreaterThan(-1);
 });
+
+it("kamera melihat ke dalam selekoh, dan kekal kaku apabila pergerakan dikurangkan", () => {
+  const toleh = (kurang: boolean) => {
+    const asal = useGameStateStore.getState().settings;
+    useGameStateStore.setState({ settings: { ...asal, reducedMotion: kurang } });
+    playerMutable.motor.heading = 0;
+    const kamera = new PerspectiveCamera(55, 16 / 9, 0.1, 100);
+    const scene = adegan();
+    for (let i = 0; i < 60; i++) {
+      kameraPenunggang(kamera, scene, 10, 1 / 60);
+      playerMutable.motor.heading += 0.8 / 60;
+    }
+    const arah = kamera.getWorldDirection(new Vector3());
+    useGameStateStore.setState({ settings: asal });
+    playerMutable.onFoot = true;
+    kameraPenunggang(kamera, scene, 0, 0.016);
+    playerMutable.onFoot = false;
+    // Sudut kamera berbanding haluan kenderaan pada bingkai terakhir.
+    return Math.atan2(arah.x, arah.z) - (0.8 * 59) / 60;
+  };
+  expect(toleh(false)).toBeGreaterThan(0.06);
+  expect(Math.abs(toleh(true))).toBeLessThan(0.01);
+});

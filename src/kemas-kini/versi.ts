@@ -7,6 +7,18 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.35.0",
+    tarikh: "2026-12-31",
+    isi: [
+      "Butang kenderaan semasa berjalan: tekan sekali, dan kurier berlari ke kenderaannya lalu naik sendiri.",
+      "Peta mini baharu: lebih besar dan gelap, dengan laluan jelas, tanda yang tidak bertindih dan tempat kenderaan anda.",
+      "Kuala Lumpur di kaki langit utara: menara berkembar, Merdeka 118 dan Menara KL, menyala pada waktu malam.",
+      "Kapcai dibentuk semula: kepak putih yang lebar, roda jejari, raga depan dan ekzos krom.",
+      "Pandangan pemandu lebih hidup: barang harian dalam kabin, slip hantaran pada motor, dan kepala yang melihat ke dalam selekoh.",
+      "Grafik realistik lebih lancar di telefon, dan gambar mod foto siap serta-merta.",
+    ],
+  },
+  {
     versi: "0.34.0",
     tarikh: "2026-12-30",
     isi: [

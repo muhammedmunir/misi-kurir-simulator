@@ -4,6 +4,8 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { RideFit } from "../ride-fit";
 import { seragam, suntik } from "./bahan";
+import { Ayunan, barangKabin, wauKecil } from "./barang-pemandu";
+import { TENGAH } from "./cermin";
 import { BUKAAN } from "./kenderaan";
 import { KABIN } from "./kenderaan-ukuran";
 
@@ -16,8 +18,8 @@ const WARNA = {
   bawah: "#4a4b4a",
   bolong: "#0b0c0d",
   kain: "#8a857b",
-  bumbung: "#c9c5bb",
-  tiang: "#b5b1a7",
+  bumbung: "#8b949d",
+  tiang: "#6c6e70",
   perak: "#9aa0a4",
 };
 
@@ -405,6 +407,15 @@ export function binaKabin(k: Ukuran, nama: string) {
     cat(kotak(0.09, 0.05, 0.04, 0.012).translate(x + 0.245, y + 0.043, z + 0.215), WARNA.atas),
   );
 
+  // Barang harian pemandu di atas pad dan di kerusi sebelah.
+  const condong = Math.atan2(depan[0] + 0.004 - bibir.y, kaca - 0.01 - bibir.z);
+  for (const [g, warna] of barangKabin(
+    nama,
+    { z: bibir.z, y: (pz) => bibir.y + (pz - bibir.z) * Math.tan(condong), condong },
+    { x: -x, y: k.hip + 0.02, z: k.seatZ + 0.02 },
+  ))
+    kusam.push(cat(g, warna));
+
   // Turus stereng serta tuil isyarat dan pengelap.
   const hab = new THREE.Vector3(x, y - 0.012, z + 0.025);
   kusam.push(cat(batang(hab, new THREE.Vector3(x, y - 0.075, z + 0.2), 0.036, 0.05), WARNA.bawah));
@@ -525,14 +536,28 @@ export function binaKabin(k: Ukuran, nama: string) {
       return [s, g] as const;
     }),
   );
+  // Wau kecil tergantung pada cermin tengah; lori tiada cermin tengah, jadi ia tergantung pada bumbung.
+  const [cy, cz] = TENGAH[nama] ?? [depan[1] - 0.16, hadapan - 0.12];
+  const wau = satu(
+    wauKecil(0.03).map(([g, w]) => cat(g.scale(0.8, 0.8, 0.8).rotateY(-0.32), w)),
+    urat,
+  );
+  wau.position.set(TENGAH[nama] ? 0.05 : 0.12, cy - 0.03, cz - 0.02);
+  pemandu.add(wau);
+  const ayunan = new Ayunan();
   const songsang = new THREE.Matrix3();
   return {
     akar,
     pintu,
     surya,
     /** Panggil setiap bingkai selepas kenderaan bergerak. */
-    kemas(dariDalam: boolean) {
+    kemas(dariDalam: boolean, dt = 0, laju = 0, haluan = 0) {
       pemandu.visible = dariDalam;
+      if (dariDalam) {
+        ayunan.kemas(dt, laju, haluan);
+        // Hujung bebas berada di bawah pusat, jadi ayunan ke +x ialah putaran +z dan ayunan ke +z ialah putaran -x.
+        wau.rotation.set(-ayunan.z, 0, ayunan.x);
+      }
       const induk = akar.parent;
       if (!induk) return;
       induk.updateWorldMatrix(true, false);

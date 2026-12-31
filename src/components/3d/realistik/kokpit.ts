@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import type { PanelMeter } from "../dail";
 import { TELEFON } from "../rupa";
+import { slip } from "./barang-pemandu";
 import { helaian, paip, ruas, sapu, telur, v3 } from "./bentuk";
 import { DATA, type NamaModel } from "./kenderaan";
 import { tiub } from "./kenderaan-bahagian";
@@ -983,6 +984,42 @@ function skuter(nama: "gen-2-matic" | "e-moto-pantas", dalam: P3): Kemasan[] {
   ];
 }
 
+/**
+ * Kerja kurier di hadapan mata: slip hantaran seterusnya diikat dengan getah pada badan hendal atau tangki.
+ * [x, y, z, condong ke penunggang, lebar, panjang]; tempatnya diukur pada permukaan setiap model.
+ */
+const SLIP: Partial<Record<NamaModel, { hendal?: boolean; letak: [number, number, number, number, number, number] }>> =
+  {
+    "kapcai-110": { hendal: true, letak: [0.02, 1.053, 0.146, 0.5, 0.074, 0.05] },
+    "gen-2-matic": { hendal: true, letak: [0, 1.146, 0.241, 1.18, 0.08, 0.05] },
+    "e-moto-pantas": { hendal: true, letak: [0, 1.128, 0.288, 0.8, 0.08, 0.052] },
+    "motor-150": { letak: [0, 0.994, 0.205, -0.17, 0.1, 0.075] },
+    "sport-250": { letak: [0, 1.019, 0.205, -0.05, 0.1, 0.075] },
+    "e-moto-prestasi": { letak: [0, 0.926, 0.255, -0.2, 0.092, 0.075] },
+  };
+
+function kerjaKurier(nama: NamaModel, hendal: boolean): Kemasan[] {
+  if (nama === "basikal" && hendal) {
+    // Beg hendal dengan slip di atas tudungnya.
+    const beg = [
+      b(kotak(0.21, 0.13, 0.11, 0.02), { warna: "#d99a12", kasar: 0.7, logam: 0 }),
+      b(kotak(0.216, 0.03, 0.116, 0.012).translate(0, 0.066, 0), plastik),
+      b(kotak(0.024, 0.05, 0.006, 0.003).translate(0.06, 0.03, -0.058), getah),
+      b(kotak(0.024, 0.05, 0.006, 0.003).translate(-0.06, 0.03, -0.058), getah),
+      ...slip(0.1, 0.07).map(([g, warna]) => b(g.translate(0, 0.083, 0), { warna, kasar: 0.7, logam: 0 })),
+    ];
+    return ubah(beg, new THREE.Matrix4().makeRotationX(-0.28).setPosition(0, 1.0, 0.47));
+  }
+  const s = SLIP[nama];
+  if (!s || !!s.hendal !== hendal) return [];
+  const [x, y, z, condong, lebar, panjang] = s.letak;
+  const kertas = slip(lebar, panjang).map(([g, warna]) => b(g, { warna, kasar: 0.7, logam: 0 }));
+  const getahIkat = [-0.36, 0.36].map((k) =>
+    b(new THREE.BoxGeometry(0.004, 0.0024, panjang * 1.25).translate(k * lebar, 0.0012, 0), getah),
+  );
+  return ubah([...kertas, ...getahIkat], new THREE.Matrix4().makeRotationX(-condong).setPosition(x, y, z));
+}
+
 export const panelKokpit = (nama: string): PanelMeter | undefined => RESIPI[nama as NamaModel]?.panel;
 
 /** Geometri yang berkongsi bucu dengan asalnya, tanpa segi tiga yang digantikan. */
@@ -1020,8 +1057,9 @@ export function buatKokpit(nama: string, badan: THREE.Object3D | null, stereng: 
   const tetap = new THREE.Group();
   hendal.name = "kokpit-hendal";
   tetap.name = "kokpit-badan";
-  hendal.add(cantumKemasan(r.hendal()));
-  if (r.badan) tetap.add(cantumKemasan(r.badan()));
+  hendal.add(cantumKemasan([...r.hendal(), ...kerjaKurier(nama as NamaModel, true)]));
+  const badanKokpit = [...(r.badan?.() ?? []), ...kerjaKurier(nama as NamaModel, false)];
+  if (badanKokpit.length) tetap.add(cantumKemasan(badanKokpit));
   let kaca: THREE.MeshStandardMaterial | null = null;
   if (r.kaca) {
     kaca = new THREE.MeshStandardMaterial({

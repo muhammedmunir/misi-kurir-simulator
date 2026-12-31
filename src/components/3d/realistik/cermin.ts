@@ -54,7 +54,11 @@ const KERATAN_SARUNG = [
  * Cermin tengah di atas papan pemuka: [y, z], di sebelah dalam cermin depan. Pada bumbung ia berada di luar gambar,
  * kerana pemandu duduk hampir di bawahnya.
  */
-const TENGAH: Record<string, [number, number]> = { hatchback: [1.16, 0.56], sedan: [1.16, 0.7], van: [1.46, 1.25] };
+export const TENGAH: Record<string, [number, number]> = {
+  hatchback: [1.16, 0.56],
+  sedan: [1.16, 0.7],
+  van: [1.46, 1.25],
+};
 
 /**
  * Kereta dengan kabin yang dilukis dengan kod: cermin sisinya juga dilukis semula, kerana cermin model terlalu kasar dari
