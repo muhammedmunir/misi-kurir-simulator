@@ -17,7 +17,7 @@ export const CAT_MOTOR: Partial<Record<string, string>> = {
   "e-moto-pantas": "#137e83",
   "e-moto-prestasi": "#7561aa",
   "kapcai-110": "#a33c28",
-  "motor-150": "#254e8e",
+  "motor-150": "#0b6f98",
   "sport-250": "#b3202a",
 };
 

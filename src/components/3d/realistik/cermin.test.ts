@@ -35,13 +35,16 @@ describe("cermin realistik", () => {
     }
   });
 
-  it.each(["kapcai-110", "e-moto-prestasi", "basikal"])("%s mempunyai dua cermin yang simetri", (nama) => {
-    const c = new CerminBaharu(nama, {}, -1.2, 1.25);
-    const titik = sudut(c.kaca.geometry);
-    const kiri = titik.filter(({ p }) => p.x > 0);
-    expect(kiri).toHaveLength(titik.length / 2);
-    for (const { p } of titik) expect(Math.abs(p.x)).toBeGreaterThan(0.2);
-    expect(!!c.badan).toBe(nama === "basikal");
-    c.buang();
-  });
+  it.each(["kapcai-110", "kapcai-150", "e-moto-prestasi", "basikal"])(
+    "%s mempunyai dua cermin yang simetri",
+    (nama) => {
+      const c = new CerminBaharu(nama, {}, -1.2, 1.25);
+      const titik = sudut(c.kaca.geometry);
+      const kiri = titik.filter(({ p }) => p.x > 0);
+      expect(kiri).toHaveLength(titik.length / 2);
+      for (const { p } of titik) expect(Math.abs(p.x)).toBeGreaterThan(0.2);
+      expect(!!c.badan).toBe(nama === "basikal");
+      c.buang();
+    },
+  );
 });

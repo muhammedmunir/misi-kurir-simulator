@@ -24,6 +24,7 @@ import { CerminBaharu, cerminSisi } from "./cermin";
 import { Gantungan } from "./gantungan";
 import { bahanKabin, binaKabin } from "./kabin";
 import { buatKapcai } from "./kapcai";
+import { buatKapcai150 } from "./kapcai-150";
 import {
   BUKAAN,
   DATA,
@@ -71,6 +72,7 @@ const WARNA: Partial<Record<string, string>> = { "gen-2-matic": "#126a66" };
 const LUKIS: Partial<Record<string, () => BadanDua>> = {
   basikal: () => buatBasikal(),
   "kapcai-110": () => buatKapcai(),
+  "kapcai-150": () => buatKapcai150(),
   "e-moto-prestasi": () => buatMotoElektrik(),
 };
 

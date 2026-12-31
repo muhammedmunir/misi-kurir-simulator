@@ -47,7 +47,12 @@ const REALISTIK: Record<string, Pasang> = {
   },
   "gen-2-matic": { batang: [0.2, 1.12, 0.31], arah: [0.05, 0.1, 0], jejari: 0.008, telefon: [0.15, 1.21, 0.34] },
   "e-moto-pantas": { batang: [0.22, 1.11, 0.3], arah: [0.05, 0.1, 0], jejari: 0.008, telefon: [0.15, 1.2, 0.33] },
-  "motor-150": { batang: [0.17, 1.06, 0.33], arah: [0.13, 0, -0.03], jejari: 0.013, telefon: [0.14, 1.15, 0.36] },
+  "motor-150": {
+    batang: [0.236, 1.075, 0.246],
+    arah: [0.03, 0.07, 0.01],
+    jejari: 0.006,
+    telefon: [0.155, 1.165, 0.265],
+  },
   "sport-250": { batang: [0.2, 1, 0.4], arah: [0.05, 0.1, 0], jejari: 0.008, telefon: [0.13, 1.1, 0.4] },
 };
 const BESAR = ["motor-150", "e-moto-prestasi"];

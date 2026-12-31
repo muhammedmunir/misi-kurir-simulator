@@ -28,7 +28,7 @@ const garpu = (y: number) => DEPAN.z - 0.4986 * (y - DEPAN.y);
 const dua = (g: THREE.BufferGeometry) => [g, cermin(g)];
 type Muka = ReturnType<typeof antara>;
 /** Sebahagian panel, sedikit terangkat supaya pelekat dan sisipan tidak bertindih dengan cat. */
-const potong =
+export const potong =
   (f: Muka, u0: number, u1: number, v0: number, v1: number, angkat = 0.0025): Muka =>
   (u, v) => {
     const p = f(lerp(u0, u1, u), lerp(v0, v1, v));
@@ -150,12 +150,12 @@ const BAWAH_DAGU = garis([
 ]);
 
 /** Sepatbor hadapan berabung: tengah landai, bibir sisi menurun. */
-function sepatborTajam(jejari: number, separuh: number, dari: number, ke: number) {
+export function sepatborTajam(jejari: number, separuh: number, dari: number, ke: number, pusat = DEPAN) {
   const titik = (u: number, w: number, turun: number) => {
     const a = THREE.MathUtils.degToRad(lerp(ke, dari, u));
     const hujung = Math.min(1, Math.sin(Math.PI * u) * 3 + 0.32);
     const r = jejari - turun * hujung;
-    return v3(w * separuh * hujung, DEPAN.y + r * Math.sin(a), DEPAN.z + r * Math.cos(a));
+    return v3(w * separuh * hujung, pusat.y + r * Math.sin(a), pusat.z + r * Math.cos(a));
   };
   const jalur = (w0: number, t0: number, w1: number, t1: number) =>
     panel((u, v) => titik(u, lerp(w0, w1, v), lerp(t0, t1, v)), false, 40, 5);
@@ -163,7 +163,7 @@ function sepatborTajam(jejari: number, separuh: number, dari: number, ke: number
 }
 
 /** Pelekat nombor pada panel sisi; tulisan dibaca dari hadapan ke belakang di kiri dan sebaliknya di kanan. */
-function pelekat(f: Muka) {
+export function pelekat(f: Muka, nombor = "110") {
   const k = document.createElement("canvas");
   [k.width, k.height] = [512, 96];
   const c = k.getContext("2d");
@@ -171,7 +171,7 @@ function pelekat(f: Muka) {
   c.font = 'italic 800 92px "Barlow Condensed", "Barlow Semi Condensed", sans-serif';
   c.textBaseline = "middle";
   c.fillStyle = "#f4f2ec";
-  c.fillText("110", 24, 52);
+  c.fillText(nombor, 24, 52);
   for (let i = 0; i < 4; i++) {
     c.fillStyle = i ? `rgba(244,242,236,${0.85 - i * 0.2})` : "#ffc21a";
     c.beginPath();

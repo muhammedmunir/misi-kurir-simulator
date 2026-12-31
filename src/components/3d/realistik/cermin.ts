@@ -22,7 +22,6 @@ const MUAT = 0.88;
 const PADA_MODEL: Record<string, [number, number, number, number, number, number]> = {
   "gen-2-matic": [0.27, 0.5, 1.24, 1.4, 0.2, 0.4],
   "e-moto-pantas": [0.32, 0.5, 1.25, 1.4, 0.2, 0.4],
-  "motor-150": [0.29, 0.46, 1.12, 1.25, 0.2, 0.29],
   "sport-250": [0.27, 0.48, 1, 1.2, 0.38, 0.5],
   hatchback: [0.8, 0.9, 0.9, 1.1, 0.4, 0.65],
   sedan: [0.82, 0.92, 0.93, 1.1, 0.5, 0.7],
@@ -32,6 +31,7 @@ const PADA_MODEL: Record<string, [number, number, number, number, number, number
 /** Motor yang dilukis dengan kod: kaca bujur pada hendal, [x, y, z, separuh lebar, separuh tinggi]. */
 const BUJUR: Record<string, [number, number, number, number, number]> = {
   "kapcai-110": [0.27, 1.178, 0.219, 0.06, 0.034],
+  "kapcai-150": [0.285, 1.172, 0.225, 0.058, 0.028],
   "e-moto-prestasi": [0.29, 1.165, 0.346, 0.055, 0.028],
 };
 /** Cermin basikal: pusat kaca, pengapit pada hendal, separuh lebar, separuh tinggi, dan palingan ke arah penunggang. */

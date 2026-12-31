@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { DATA, type NamaModel } from "./kenderaan";
+import { DATA, MODEL } from "./kenderaan";
 import { buatKokpit, panelKokpit, tapisGeometri } from "./kokpit";
 
-const MOTOR = Object.keys(DATA).filter((n) => DATA[n as NamaModel].genggam) as NamaModel[];
+const MOTOR = Object.values(MODEL).filter((n) => DATA[n].genggam);
 
 const kotakUji = () => new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2).translate(0, 1.02, 0.35));
 

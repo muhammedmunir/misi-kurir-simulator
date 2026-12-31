@@ -54,7 +54,7 @@ export const MODEL: Record<string, NamaModel> = {
   "e-moto-pantas": "e-moto-pantas",
   "e-moto-prestasi": "e-moto-prestasi",
   "kapcai-110": "kapcai-110",
-  "motor-150": "motor-150",
+  "motor-150": "kapcai-150",
   "sport-250": "sport-250",
   "hatchback-13": "hatchback",
   "sedan-16": "sedan",
@@ -63,7 +63,7 @@ export const MODEL: Record<string, NamaModel> = {
 };
 export const failJalan = (nama: string) => `/aset/jalan/${nama}.glb`;
 /** Kenderaan yang badannya dilukis dengan kod; model asalnya tidak dimuat turun. */
-export const DILUKIS: ReadonlySet<string> = new Set(["basikal", "kapcai-110", "e-moto-prestasi"]);
+export const DILUKIS: ReadonlySet<string> = new Set(["basikal", "kapcai-110", "kapcai-150", "e-moto-prestasi"]);
 /** Topi keledar sentiasa dimuat, jadi ia mengisi tempat model yang tidak diperlukan. */
 export const failBadan = (nama: string) => failJalan(DILUKIS.has(nama) ? "topi" : nama);
 

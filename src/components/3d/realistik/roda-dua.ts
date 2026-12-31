@@ -14,12 +14,23 @@ type Reka = {
   cakera?: "depan" | "dua";
   /** Jejari cakera hadapan berbanding rim; brek belakang ialah dram apabila ditetapkan. */
   cakeraKecil?: number;
+  /** Jejari cakera depan dan belakang berbanding rim. */
+  saizCakera?: [number, number];
   jalur?: string;
 };
 const REKA: Record<string, Reka> = {
   "gen-2-matic": { rim: "aloi", warna: "#b4b8ba", bilang: 5, cabang: true, nisbah: 0.62, cakera: "depan" },
   "e-moto-pantas": { rim: "kelim", warna: "#d8d5cc", nisbah: 0.72, jalur: "#e8e4d8" },
   "e-moto-prestasi": { rim: "aloi", warna: "#17181a", bilang: 7, nisbah: 0.5, cakera: "dua", jalur: "#dfe6ea" },
+  "kapcai-150": {
+    rim: "aloi",
+    warna: "#17181a",
+    bilang: 5,
+    cabang: true,
+    nisbah: 0.6,
+    cakera: "depan",
+    saizCakera: [0.58, 0.46],
+  },
   "motor-150": { rim: "aloi", warna: "#1d1f22", bilang: 5, cabang: true, nisbah: 0.52, cakera: "dua" },
   "sport-250": {
     rim: "aloi",
@@ -195,7 +206,7 @@ export function buatRodaDua(nama: string, w: DataKenderaan["roda"][number], depa
       logam.push(gandar(0.014, L * 2.1));
       if (reka.cakeraKecil && !depan) logam.push(gandar(Rr * 0.3, L * 1.5));
       else if (reka.cakera) {
-        const c = Rr * (reka.cakeraKecil ?? (depan ? 0.8 : 0.66));
+        const c = Rr * (reka.saizCakera?.[depan ? 0 : 1] ?? reka.cakeraKecil ?? (depan ? 0.8 : 0.66));
         logam.push(...cakera(c, L * 0.78));
         if (depan && reka.cakera === "dua") logam.push(...cakera(c, -L * 0.78));
       }

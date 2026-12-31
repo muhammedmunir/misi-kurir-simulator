@@ -33,7 +33,7 @@ export const PENGGANTI: Record<string, NamaModel> = {
 export const useModelJalan = (nama: NamaModel) => useGLTF(assetUrl(failJalan(nama))).scene;
 // Tanpa ini setiap model menunggu yang sebelumnya selesai dimuat turun. Kenderaan yang belum dimiliki turut disertakan,
 // supaya membeli, bertukar kenderaan atau bertemu pemain lain tidak memerlukan muat turun lagi.
-for (const nama of new Set([...Object.values(PENGGANTI), ...Object.values(MODEL), "topi"]))
+for (const nama of new Set([...Object.values(PENGGANTI), ...Object.values(MODEL), "motor-150", "topi"]))
   useGLTF.preload(assetUrl(failBadan(nama)));
 // Kurier wajib ada sebelum tirai dibuka, tetapi modulnya hanya sampai selepas dunia dibina. Yang lain hanya muncul
 // di alamat, gudang atau taraf tertentu.
