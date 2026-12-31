@@ -687,11 +687,20 @@ const RESIPI: Partial<Record<NamaModel, Resipi>> = {
       ];
     },
   },
-  "gen-2-matic": {
-    panel: { gaya: "bulat", y: 1.236, z: 0.318, condong: 0.86, lebar: 0.122, tinggi: 0.122, bulat: true },
-    sorok: (x, y) => y < 1.19 && y > 1 && Math.abs(x) > 0.235,
-    badan: () => dalamPerisai("gen-2-matic"),
-    hendal: () => skuter("gen-2-matic", [0.2, 1.112, 0.3]),
+  "e-skuter": {
+    panel: { gaya: "tft", y: 1.176, z: 0.29, condong: 0.82, lebar: 0.134, tinggi: 0.08 },
+    badan: () => dalamPerisai("e-skuter"),
+    hendal: () => [
+      ...tangan({
+        genggam: G("e-skuter"),
+        dalam: [0.23, 1.108, 0.294],
+        tuil: aluminium,
+        hujung: aluminium,
+        takungan: "dua",
+        suis: true,
+      }),
+      ...perumah(RESIPI["e-skuter"]?.panel as PanelMeter),
+    ],
   },
   "e-moto-pantas": {
     panel: { gaya: "bulat", y: 1.226, z: 0.37, condong: 0.9, lebar: 0.122, tinggi: 0.122, bulat: true },
@@ -771,17 +780,15 @@ const RESIPI: Partial<Record<NamaModel, Resipi>> = {
 
 /** Tepi perisai kaki [x, y, z] dan muka dalamnya, diukur pada model. */
 const PERISAI = {
-  "gen-2-matic": {
-    muka: 0.292,
+  "e-skuter": {
+    muka: 0.3,
     condong: 0,
     tepi: [
-      [0.168, 0.985, 0.366],
-      [0.203, 0.93, 0.386],
-      [0.212, 0.88, 0.394],
-      [0.216, 0.78, 0.418],
-      [0.226, 0.68, 0.45],
-      [0.22, 0.58, 0.425],
-      [0.21, 0.48, 0.385],
+      [0.15, 0.982, 0.312],
+      [0.184, 0.9, 0.332],
+      [0.208, 0.78, 0.35],
+      [0.221, 0.66, 0.358],
+      [0.22, 0.52, 0.345],
     ],
   },
   "e-moto-pantas": {
@@ -838,7 +845,7 @@ function dalamPerisai(nama: keyof typeof PERISAI): Kemasan[] {
 }
 
 /** Skuter berbadan penuh: genggaman dan tuil krom, panel suis pada badan, dan meter bulat berbingkai krom. */
-function skuter(nama: "gen-2-matic" | "e-moto-pantas", dalam: P3): Kemasan[] {
+function skuter(nama: "e-moto-pantas", dalam: P3): Kemasan[] {
   const g = G(nama);
   const p = RESIPI[nama]?.panel as PanelMeter;
   const suis = (kanan: boolean) => {

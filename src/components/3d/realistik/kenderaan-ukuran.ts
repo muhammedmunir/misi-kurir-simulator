@@ -23,12 +23,7 @@ export const KABIN: Record<
  * atau di atas pelana dan di hadapan peti bagi motor bertangki.
  */
 const DUA: Record<string, Pick<RideFit, "lean" | "stepThrough" | "lintas" | "skrin" | "meter">> = {
-  "gen-2-matic": {
-    lean: -0.1,
-    meter: { y: 0.132, z: 0.07 },
-    stepThrough: true,
-    lintas: { y: 0.6, z: 0.12 },
-  },
+  "e-skuter": { lean: -0.1, stepThrough: true, lintas: { y: 0.6, z: 0.12 } },
   "e-moto-pantas": { lean: -0.1, stepThrough: true, lintas: { y: 0.6, z: 0.12 } },
   "e-moto-prestasi": { lean: 0.12, lintas: { y: 1, z: -0.3 }, skrin: SKRIN_MOTO },
   "kapcai-110": { lean: -0.04, meter: { y: 0.052, z: -0.004 }, stepThrough: true, lintas: { y: 0.73, z: 0.12 } },

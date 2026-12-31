@@ -19,6 +19,15 @@ type Reka = {
   jalur?: string;
 };
 const REKA: Record<string, Reka> = {
+  "e-skuter": {
+    rim: "aloi",
+    warna: "#17181a",
+    bilang: 5,
+    cabang: true,
+    nisbah: 0.62,
+    cakera: "depan",
+    saizCakera: [0.72, 0.5],
+  },
   "gen-2-matic": { rim: "aloi", warna: "#b4b8ba", bilang: 5, cabang: true, nisbah: 0.62, cakera: "depan" },
   "e-moto-pantas": { rim: "kelim", warna: "#d8d5cc", nisbah: 0.72, jalur: "#e8e4d8" },
   "e-moto-prestasi": { rim: "aloi", warna: "#17181a", bilang: 7, nisbah: 0.5, cakera: "dua", jalur: "#dfe6ea" },

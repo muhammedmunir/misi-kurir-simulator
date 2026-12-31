@@ -18,13 +18,9 @@ import { muatan } from "../player/muatan";
 import { playerMutable } from "../player/state";
 import { rideFit } from "../ride-fit";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
-import { buatBasikal } from "./basikal-moden";
-import type { BadanDua } from "./bentuk";
 import { CerminBaharu, cerminSisi } from "./cermin";
 import { Gantungan } from "./gantungan";
 import { bahanKabin, binaKabin } from "./kabin";
-import { buatKapcai } from "./kapcai";
-import { buatKapcai150 } from "./kapcai-150";
 import {
   BUKAAN,
   DATA,
@@ -52,30 +48,16 @@ import {
 import { ukuranTunggang } from "./kenderaan-ukuran";
 import { buatKokpit } from "./kokpit";
 import { lampuDepan } from "./lampu-depan";
-import { buatMotoElektrik } from "./moto-elektrik";
+import { lukisBadan } from "./lukis";
 import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
 import { buatRodaDua } from "./roda-dua";
-import { satukanBahan } from "./satu-bahan";
 import { useSediaShader } from "./sedia-shader";
-import { buatSport250 } from "./sport-250";
 import { buatTopi, sediaTopi } from "./topi";
 
 const kapKelas = (g: THREE.BufferGeometry, m: THREE.Material, bayang = true) => {
   const x = new THREE.Mesh(g, m);
   if (!bayang) x.userData.noShadow = true;
   return x;
-};
-
-/** Cat yang ditukar daripada warna asal model. */
-const WARNA: Partial<Record<string, string>> = { "gen-2-matic": "#126a66" };
-
-/** Badan yang dilukis dengan kod, menggantikan model yang dimuat turun. */
-const LUKIS: Partial<Record<string, () => BadanDua>> = {
-  basikal: () => buatBasikal(),
-  "kapcai-110": () => buatKapcai(),
-  "kapcai-150": () => buatKapcai150(),
-  "sport-250": () => buatSport250(),
-  "e-moto-prestasi": () => buatMotoElektrik(),
 };
 
 /** Kabin: tempat duduk, papan pemuka dan stereng yang berpusing. */
@@ -121,20 +103,15 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   const asal = bahanAsal(adegan);
   const s = seragamKenderaan();
   const kereta = !!ukur.cabin;
-  const cat = WARNA[nama] ? new THREE.Color(WARNA[nama]) : undefined;
   const akar = new THREE.Group();
   akar.name = "player-vehicle";
   const badan = bahanKenderaan(asal, "badan", s, {
     catAsal: d.cat,
-    cat,
     buka: BUKAAN[nama],
     ...khas(nama),
   });
-  const kod = LUKIS[nama]?.() ?? null;
-  // Kenderaan pemain lain memudar mengikut bahannya sendiri, jadi hanya kenderaan ini digabungkan.
-  if (kod) for (const bahagianKod of [kod.tetap, kod.hendal]) satukanBahan(bahagianKod);
-  const jaringBadan = kod ? null : kapKelas(g.badan, badan);
-  akar.add(kod ? kod.tetap : (jaringBadan as THREE.Mesh));
+  const kod = lukisBadan(nama);
+  akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
   const plat = buatPlat(d, "MKS 2057", !kereta);
   akar.add(plat);
   const buang: THREE.Material[] = [badan];
@@ -210,7 +187,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   });
   const cermin = new CerminBaharu(
     nama,
-    LUKIS[nama] ? {} : g,
+    kod ? {} : g,
     d.kotak[2] - 0.2,
     kereta ? Math.max(1.2, d.kotak[4] * 0.7) : 1.25,
   );

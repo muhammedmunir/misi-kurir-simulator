@@ -2,19 +2,24 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
+/** Bahan yang membaca warna, kekasaran dan logam daripada bucu. Semua salinannya berkongsi satu program. */
+export function buatBahanSatu() {
+  const bahan = new THREE.MeshStandardMaterial({ vertexColors: true });
+  bahan.name = "satu-bahan";
+  bahan.customProgramCacheKey = () => "satu-bahan";
+  bahan.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec2 sifat;\nvarying vec2 vSifat;\n")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSifat = sifat;\n");
+    s.fragmentShader = s.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vSifat;\n")
+      .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSifat.x;\n")
+      .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSifat.y;\n");
+  };
+  return bahan;
+}
 /** Dikongsi semua kenderaan dan tidak pernah dibuang, supaya programnya disusun sekali sahaja. */
-const bahanSatu = new THREE.MeshStandardMaterial({ vertexColors: true });
-bahanSatu.name = "satu-bahan";
-bahanSatu.customProgramCacheKey = () => "satu-bahan";
-bahanSatu.onBeforeCompile = (s) => {
-  s.vertexShader = s.vertexShader
-    .replace("#include <common>", "#include <common>\nattribute vec2 sifat;\nvarying vec2 vSifat;\n")
-    .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSifat = sifat;\n");
-  s.fragmentShader = s.fragmentShader
-    .replace("#include <common>", "#include <common>\nvarying vec2 vSifat;\n")
-    .replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSifat.x;\n")
-    .replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSifat.y;\n");
-};
+const bahanSatu = buatBahanSatu();
 
 /** Bahan biasa sahaja: tiada gambar, pancaran, lutsinar atau lapisan licin. */
 const biasa = (b: THREE.Material | THREE.Material[]): b is THREE.MeshStandardMaterial =>
@@ -68,7 +73,7 @@ function berwarna(asal: THREE.BufferGeometry, color: THREE.Color, kasar: number,
   return h;
 }
 
-export function satukanBahan(akar: THREE.Group) {
+export function satukanBahan(akar: THREE.Group, bahan: THREE.Material = bahanSatu) {
   const calon = akar.children.filter(
     (o): o is THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> =>
       o instanceof THREE.Mesh &&
@@ -90,5 +95,5 @@ export function satukanBahan(akar: THREE.Group) {
     akar.remove(m);
     m.geometry.dispose();
   }
-  akar.add(new THREE.Mesh(g, bahanSatu));
+  akar.add(new THREE.Mesh(g, bahan));
 }
