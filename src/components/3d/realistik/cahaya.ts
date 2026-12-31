@@ -63,6 +63,23 @@ export function pasangShader() {
     );
   }
 
+  // Tiga lampu jalan dan lampu depan kekal dalam adegan supaya shader tidak disusun semula, tetapi padam sepanjang siang.
+  // Three.js tetap mengira setiap satunya bagi setiap piksel; cahaya sifar dilangkau tanpa mengubah gambar.
+  const kira =
+    "RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );";
+  for (const [lampu, maklumat] of [
+    ["pointLight", "getPointLightInfo( pointLight, geometryPosition, directLight );"],
+    ["spotLight", "getSpotLightInfo( spotLight, geometryPosition, directLight );"],
+  ]) {
+    const mula = C.lights_fragment_begin.indexOf(maklumat);
+    const tamat = C.lights_fragment_begin.indexOf(kira, mula);
+    if (mula < 0 || tamat < 0) throw new Error(`Gelung lampu Three.js tidak ditemui: ${lampu}`);
+    const isi = C.lights_fragment_begin.slice(mula, tamat);
+    C.lights_fragment_begin = `${C.lights_fragment_begin.slice(0, mula)}if ( ${lampu}.color != vec3( 0.0 ) ) {
+      ${isi}if ( directLight.color != vec3( 0.0 ) ) ${kira}
+    }${C.lights_fragment_begin.slice(tamat + kira.length)}`;
+  }
+
   const gelung = /#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_DIR_LIGHTS;[\s\S]*?#pragma unroll_loop_end/;
   if (!gelung.test(C.lights_fragment_begin)) throw new Error("Gelung cahaya berarah Three.js tidak ditemui");
   C.lights_fragment_begin = C.lights_fragment_begin.replace(
