@@ -1,4 +1,4 @@
-import { ISYARAT_SELA_MS, parseClientMessage } from "@/online/protocol";
+import { ISYARAT, ISYARAT_SELA_MS, parseClientMessage } from "@/online/protocol";
 import { RoomCore } from "@/online/room-core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { teksIsyarat, terimaIsyarat, useIsyarat } from "./isyarat";
@@ -12,7 +12,7 @@ afterEach(() => vi.useRealTimers());
 it("pelayan hanya menerima nombor isyarat yang wujud", () => {
   const baca = (k: unknown) => parseClientMessage(JSON.stringify({ t: "isyarat", k, teks: "apa sahaja" }));
   expect(baca(0)).toEqual({ t: "isyarat", k: 0 });
-  for (const k of [-1, 6, 1.5, "0", null]) expect(baca(k)).toBeNull();
+  for (const k of [-1, ISYARAT.length, 1.5, "0", null]) expect(baca(k)).toBeNull();
 });
 
 it("isyarat sampai kepada semua pemain lain, dan yang terlalu kerap diabaikan", () => {

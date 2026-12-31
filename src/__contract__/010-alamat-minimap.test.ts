@@ -9,7 +9,7 @@ import { cameraObstacles } from "@/components/3d/camera-collision";
 import { buildingLayout } from "@/components/3d/city-layout";
 import receiverSrc from "@/delivery/Receiver.tsx?raw";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
-import { MINIMAP_RANGE, clampToRadius, toMinimap } from "@/navigation/minimap-math";
+import { MINIMAP_RANGE, kepitKotak, toMinimap } from "@/navigation/minimap-math";
 import { describe, expect, it } from "vitest";
 
 const dest = DELIVERY_ZONES.filter((z) => z.type === "delivery");
@@ -142,11 +142,13 @@ describe("minimap", () => {
     }
   });
 
-  it("sasaran jauh diletakkan di tepi bulatan", () => {
-    const c = clampToRadius({ x: 300, y: -400 }, 50);
-    expect(Math.hypot(c.x, c.y)).toBeCloseTo(50);
-    expect(c.clamped).toBe(true);
-    expect(clampToRadius({ x: 3, y: 4 }, 50)).toEqual({ x: 3, y: 4, clamped: false });
+  it("sasaran jauh diletakkan di tepi peta, pada arah yang sama dari pemain", () => {
+    const pusat = { x: 75, y: 70 };
+    const c = kepitKotak({ x: 75 + 300, y: 70 - 400 }, pusat, 150, 100, 8);
+    expect(c.luar).toBe(true);
+    expect(c.y).toBeCloseTo(8);
+    expect((c.x - pusat.x) / (pusat.y - c.y)).toBeCloseTo(300 / 400);
+    expect(kepitKotak({ x: 78, y: 74 }, pusat, 150, 100, 8)).toEqual({ x: 78, y: 74, luar: false });
     expect(MINIMAP_RANGE).toBeGreaterThan(50);
   });
 });

@@ -26,13 +26,13 @@ type Warna = Record<keyof typeof WARNA, string>;
 /** Peta mini di atas dunia 3D yang cerah: tanah gelap dan jalan terang, seperti skrin navigasi kereta. */
 export const WARNA_MINI: Warna = {
   tanah: "#26332c",
-  blok: "#2b3234",
+  blok: "#2f373a",
   sungai: "#2d6b8d",
   industri: "#343739",
   tepiJalan: "#1b2022",
-  jalan: "#a9b0b2",
-  garis: "#a9b0b2",
-  bangunan: "#434b4e",
+  jalan: "#c3c9ca",
+  garis: "#c3c9ca",
+  bangunan: "#3b4447",
   gudang: "#3f8f69",
 };
 
@@ -149,6 +149,33 @@ export function lukisIkon(
   ctx.scale(s, s);
   ctx.fillStyle = warna;
   ctx.fill(p, "evenodd");
+  ctx.restore();
+}
+
+/** Pemain lain: anak panah kecil berwarna yang menghadap arah perjalanannya. */
+export function lukisKawan(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  arah: number,
+  warna: string,
+  skala = 1,
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(arah);
+  ctx.scale(skala, skala);
+  ctx.fillStyle = warna;
+  ctx.strokeStyle = "#151515";
+  ctx.lineWidth = 4;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(0, -9);
+  ctx.lineTo(7, 7);
+  ctx.lineTo(-7, 7);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fill();
   ctx.restore();
 }
 

@@ -13,6 +13,10 @@ export const SEJARAH: readonly Versi[] = [
       "Permainan Baru benar-benar bermula dari kosong: tahap, wang dan kenderaan lama tidak lagi kembali daripada akaun.",
       "Panduan langkah demi langkah muncul semula setiap kali anda memulakan permainan baharu.",
       "Tepi licin dalam Tetapan: garisan kurang bergerigi di telefon yang memakai rupa realistik.",
+      "Peta mini memandang ke hadapan: condong semasa memandu, rata semasa berjalan, dan menunjukkan arah pemain lain.",
+      "Nama pemain lain dalam peta penuh, dengan jalan terus kepada mereka, dan 12 isyarat untuk berbual.",
+      "Menara di kaki langit dibina semula: bidai keluli, kaca, jambatan langit dan bangunan kota di sekelilingnya.",
+      "Kapcai lebih menyerupai yang sebenar: lampu depan segi empat, tempat duduk tebal dan ekzos besar.",
     ],
   },
   {

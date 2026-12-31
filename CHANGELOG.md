@@ -7,10 +7,15 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Ditambah
 
 - Tetapan "Tepi licin" untuk telefon dalam rupa realistik, dimatikan secara asal. Kosnya kira-kira 1 hingga 3 FPS di Poco M8 Pro.
+- Senarai "Pemain lain" dalam peta penuh, dengan jarak dan laluan yang mengikut pemain itu sehingga 10 m.
+- Enam isyarat baharu (jumlah 12). Worker lama menolak isyarat baharu.
 
 ### Diubah
 
 - "Ganti dan mula" mengosongkan tahap, wang dan kenderaan akaun semasa, bukan permainan pada peranti sahaja. Papan pendahulu tidak berubah. Worker mesti dikemas kini sebelum laman.
+- Peta mini: segi empat, condong ke hadapan semasa memandu dan rata semasa berjalan; pemain lain ialah anak panah berwarna mengikut arah mereka.
+- Kaki langit Kuala Lumpur dibina semula mengikut gambar sebenar: bidai keluli, dinding kaca, undur bertingkat, jambatan langit, kepala menara bertingkat dan 74 bangunan kota. Masih satu jaring dan satu panggilan lukis, dalam rupa realistik sahaja.
+- Kapcai: lampu depan segi empat, tempat duduk lebih tebal dan peredam lebih besar.
 
 ### Dibaiki
 

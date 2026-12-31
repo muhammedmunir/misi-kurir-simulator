@@ -44,7 +44,20 @@ export type ActMessage =
 export type KekalMessage = { t: "kekal"; a: "beli"; id: string } | { t: "kekal"; a: "kod" };
 
 /** Isyarat tetap antara pemain sebilik. Tiada teks bebas, jadi tiada kandungan yang perlu diawasi. Susunan ialah kontrak. */
-export const ISYARAT = ["Hai!", "Ikut saya", "Tunggu saya", "Jom ke gudang", "Hati-hati", "Terima kasih"] as const;
+export const ISYARAT = [
+  "Hai!",
+  "Ikut saya",
+  "Tunggu saya",
+  "Jom ke gudang",
+  "Hati-hati",
+  "Terima kasih",
+  "Saya datang",
+  "Di mana?",
+  "Okey",
+  "Maaf",
+  "Cantik!",
+  "Jumpa lagi",
+] as const;
 export const ISYARAT_SELA_MS = 1_500;
 export type IsyaratMessage = { t: "isyarat"; k: number };
 
