@@ -349,9 +349,10 @@ function TouchControls() {
   const label = action.label.replace(/^(LETAK DALAM|AMBIL DI) MOTOR$/, `$1 ${sebut(kenderaan).toUpperCase()}`);
 
   const ajak = usePanduan((s) => s.langkah?.tekan === "tindakan");
-  // Abang Din sedang menunjuk ke tempat lain: butang naik kekal boleh ditekan, tetapi tidak memanggil.
+  // Abang Din sedang menunjuk ke tempat lain: butang naik dan turun kekal boleh ditekan, tetapi tidak memanggil.
   const tenang =
-    usePanduan((s) => !!s.langkah && s.langkah.tekan !== "tindakan") && /^(NAIK|MASUK) /.test(action.label);
+    usePanduan((s) => !!s.langkah && s.langkah.tekan !== "tindakan") &&
+    /^(NAIK|MASUK|TURUN|KELUAR) /.test(action.label);
   const dariMata = usePandanganPenunggang((s) => s.pilih);
 
   const ajakGas = usePanduan((s) => !!s.langkah?.kayu);
