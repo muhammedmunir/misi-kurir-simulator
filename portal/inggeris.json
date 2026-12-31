@@ -2122,7 +2122,7 @@
   "Pandu elok. Hentaman merosakkan kenderaan dan parsel mudah pecah.": "Ride carefully. Crashes damage your vehicle and fragile parcels.",
   "Maksud perkataan": "What the words mean",
   "COD": "COD",
-  "Pelanggan bayar tunai di pintu. Anda pulangkan bakinya.": "The customer pays cash at the door. You give back the change.",
+  "Pelanggan bayar di pintu. Jika tunai, anda pulangkan bakinya.": "The customer pays at the door. If they pay cash, you give the change.",
   "Senarai parsel yang anda bawa keluar.": "The list of parcels you take out.",
   "Bintang anda. Setiap bintang menambah upah 5%.": "Your stars. Each star adds 5% to your pay.",
   "Tolak harga parsel daripada wang yang dia beri, kemudian pilih bakinya.": "Take the parcel price away from the cash they give, then pick the change.",
@@ -2141,5 +2141,9 @@
   "Cara bermain di menu utama: langkah kerja, kawalan dan maksud perkataan, untuk dibuka bila-bila masa.": "How to play in the main menu: the job, the controls and what the words mean, open any time.",
   "Abang Din memberitahu caranya lebih awal, dengan ayat yang lebih mudah.": "Abang Din tells you how sooner, in simpler words.",
   "E-Skuter, Motor 150 dan Sport 250 dilukis semula mengikut motor sebenar, luar dan pandangan penunggang.": "E-Skuter, Motor 150 and Sport 250 redrawn from real bikes, outside and in the rider view.",
-  "Kenderaan di halaman Kak Lina dan kenderaan pemain lain memakai bentuk baharu yang sama.": "The vehicle in Kak Lina's yard and other players' vehicles use the same new shapes."
+  "Kenderaan di halaman Kak Lina dan kenderaan pemain lain memakai bentuk baharu yang sama.": "The vehicle in Kak Lina's yard and other players' vehicles use the same new shapes.",
+  "Terima bayaran QR": "Take QR payment",
+  "Pelanggan sedang mengimbas kod QR anda": "The customer is scanning your QR code",
+  "Bayaran COD kelihatan dari mula hingga akhir: pelanggan menghulur wang, anda mengambilnya dan memulangkan baki ke tangannya.": "You now see a COD payment from start to finish: the customer holds out the money, you take it and put the change in their hand.",
+  "Sesetengah pelanggan COD boleh membayar dengan kod QR: tunjuk telefon anda, dan tiada baki perlu dikira.": "Some COD customers can pay by QR code: show your phone, and there is no change to count."
 }

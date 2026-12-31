@@ -1,8 +1,9 @@
 import { tahapLangganan } from "@/career/langganan";
 import { Ikon } from "@/components/Ikon";
 import { Cop, KodBar } from "@/components/KodBar";
+import { HAD_IMBAS, MASA_IMBAS, SISI_QR, bayar, bolehQr, corakQr, hentiBayar, mulaBayar } from "@/delivery/bayar";
 import { isBulk } from "@/delivery/bulk";
-import { COD_WRONG_CHANGE, codChangeOptions, codNote } from "@/delivery/cod";
+import { COD_WRONG_CHANGE, codChange, codChangeOptions, codNote } from "@/delivery/cod";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { distinctReceiverName } from "@/delivery/receiver-display";
 import { visitCod, visitPackets } from "@/delivery/visit";
@@ -14,6 +15,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { bidikFoto, useFoto } from "@/store/foto";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession } from "@/types/delivery";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
 /** Read-only helper so we can type-check without running the game. */
@@ -31,6 +33,10 @@ function FotoBukti({ kunci }: { kunci: string }) {
     foto.gambar && <img className="serah__foto" src={foto.gambar} width={480} height={360} alt="Foto bukti serahan" />
   );
 }
+
+const LAKAR_QR = corakQr("MISI KURIR")
+  .map((gelap, i) => (gelap ? `M${i % SISI_QR} ${Math.floor(i / SISI_QR)}h1v1h-1z` : ""))
+  .join("");
 
 /** Handover panel rendered inside the HUD overlay. */
 export function HandoverPanel() {
@@ -51,6 +57,28 @@ export function HandoverPanel() {
   const packet = preview?.packet ?? getHandoverPacket(session);
   const bolehBatal = !!handover && !!packet && !pending && (!!preview || handover.mood !== "refuse" || isBulk(packet));
   useEsc(bolehBatal ? cancelHandover : null);
+  const serahan = session.handover?.packetId;
+  const [imbas, setImbas] = useState<string>();
+  const dikutip = session.handover?.codCollected;
+  useEffect(() => {
+    if (!serahan) return;
+    return () => {
+      hentiBayar();
+      setImbas(undefined);
+    };
+  }, [serahan]);
+  // Pelanggan mengimbas kod; bayarannya tepat, jadi tiada baki.
+  useEffect(() => {
+    if (!imbas || imbas !== serahan || dikutip) return;
+    const mula = performance.now();
+    const id = window.setInterval(() => {
+      const kini = performance.now();
+      if (!(bayar.bermula && kini - bayar.bermula > MASA_IMBAS) && kini - mula < HAD_IMBAS) return;
+      const jumlah = visitCod(visitPackets(useDeliveryStore.getState().session));
+      collectCod(codChange(jumlah), Date.now());
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [imbas, serahan, dikutip, collectCod]);
   if (!handover || !packet) return null;
 
   const zone = preview?.zone ?? session.nearbyZone;
@@ -129,7 +157,18 @@ export function HandoverPanel() {
           {(online || session.interactionMessage === COD_WRONG_CHANGE) && session.interactionMessage && (
             <output className="wh-panel__msg">{session.interactionMessage}</output>
           )}
-          {isCod && !codDone && (
+          {isCod && !codDone && imbas === packet.id && (
+            <div className="serah__qr">
+              <svg viewBox={`0 0 ${SISI_QR} ${SISI_QR}`} aria-hidden="true">
+                <path d={LAKAR_QR} />
+              </svg>
+              <output>
+                <strong>{formatRinggit(amount)}</strong>
+                Pelanggan sedang mengimbas kod QR anda
+              </output>
+            </div>
+          )}
+          {isCod && !codDone && imbas !== packet.id && (
             <>
               <p className="wh-panel__note">Pelanggan bayar {formatRinggit(codNote(amount))}. Berapa baki?</p>
               <div className="wh-cod__options">
@@ -145,6 +184,18 @@ export function HandoverPanel() {
                   </button>
                 ))}
               </div>
+              {!preview && bolehQr(packet.trackingNumber) && (
+                <button
+                  type="button"
+                  className="wh-btn serah__guna-qr"
+                  onClick={() => {
+                    mulaBayar("qr", amount);
+                    setImbas(packet.id);
+                  }}
+                >
+                  Terima bayaran QR
+                </button>
+              )}
             </>
           )}
           {isCod && codDone && (

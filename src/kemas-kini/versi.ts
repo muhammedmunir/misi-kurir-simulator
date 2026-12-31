@@ -10,6 +10,8 @@ export const SEJARAH: readonly Versi[] = [
     versi: "0.37.0",
     tarikh: "2026-12-31",
     isi: [
+      "Bayaran COD kelihatan dari mula hingga akhir: pelanggan menghulur wang, anda mengambilnya dan memulangkan baki ke tangannya.",
+      "Sesetengah pelanggan COD boleh membayar dengan kod QR: tunjuk telefon anda, dan tiada baki perlu dikira.",
       "Berbual dengan menaip dalam bilik berkod, dengan belon kata di atas kepala dan butang senyap bagi setiap pemain.",
       "Kurier lelaki berjalan lebih semula jadi: kaki selebar pinggul, bahu dan lengan lebih terbuka.",
       "Cara bermain di menu utama: langkah kerja, kawalan dan maksud perkataan, untuk dibuka bila-bila masa.",

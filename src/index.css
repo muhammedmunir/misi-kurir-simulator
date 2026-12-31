@@ -1314,6 +1314,33 @@ button svg {
   display: none;
 }
 
+.serah__guna-qr {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.serah__qr {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.serah__qr svg {
+  padding: 5px;
+  border: 2px solid var(--dakwat);
+  background: #fff;
+  shape-rendering: crispEdges;
+}
+.serah__qr output {
+  display: grid;
+  gap: 2px;
+  line-height: 1.35;
+}
+.serah__qr strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .serah__terima {
   display: flex;
   align-items: center;
@@ -1757,6 +1784,11 @@ body:has(.wh-panel) .hud-bottom__task {
     padding: 8px 12px;
     font-size: 13px;
     line-height: 1.25;
+  }
+
+  /* Butang QR berkongsi baris dengan dua tindakan lain supaya "Batal" tidak terkeluar pada telefon pendek. */
+  dialog.wh-panel[data-panel="serah"]:has(.serah__guna-qr) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   dialog.wh-panel[data-panel="serah"] > :not(button) {

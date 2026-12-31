@@ -767,6 +767,13 @@ export class Watak {
     this.barang(a.aksi ?? null);
   }
 
+  /** Tangan ini bertukar tugas tanpa dilepaskan: lancarkan peralihannya. */
+  tukarTangan(sisi: 1 | -1) {
+    const l = this.lengan[sisi === 1 ? 0 : 1];
+    l.t = 0;
+    for (const [j, q] of l.akhir.entries()) l.dari[j].copy(q);
+  }
+
   /** Selepas permainan memegangkan tangan pada hendal atau bungkusan. */
   siapkanTangan(kiri: boolean, kanan = kiri) {
     for (const [i, s] of [1, -1].entries()) {

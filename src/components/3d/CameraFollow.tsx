@@ -282,7 +282,7 @@ export function CameraFollow() {
         state.camera.fov = shotFov;
         state.camera.updateProjectionMatrix();
       }
-      const pandangWang = !!session.handover && kameraWang(lens, state.scene, lockKey, dt);
+      const pandangWang = !!session.handover && kameraWang(lens, dt);
       kameraFoto(lens, state.gl.domElement, penerima.current.set(receiverX, shotLantai, receiverZ), dt);
       if (!pandangWang) {
         // Kurier dan penerima sama-sama tajam, walau dari sisi mana kamera memandang.

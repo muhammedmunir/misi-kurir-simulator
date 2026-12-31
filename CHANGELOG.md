@@ -7,10 +7,13 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Ditambah
 
 - Sembang taip bebas dalam bilik berkod sahaja: 80 aksara, selang 1.5 saat, penapis pada pelayan, belon kata dan senyapkan pemain. Bandar awam kekal dengan isyarat siap. Worker mesti dikemas kini sebelum laman.
+- Bayaran QR bagi kira-kira 6 daripada 10 pelanggan COD, tetap bagi parsel yang sama. Kod dalam permainan ialah hiasan dan tidak boleh diimbas. Protokol pelayan tidak berubah.
+- Kurier mengambil wang dan memulangkan baki (wang kertas dan syiling sebenar jumlahnya) dalam kedua-dua rupa.
 - Halaman "Cara bermain" di menu utama, dan dua petua baharu bagi enam penghantaran pertama.
 
 ### Diubah
 
+- Pelanggan COD mengeluarkan wang dari poket dan menghulurnya rata; dahulu wang muncul terus di tangan. Kamera mengikut pertukaran sehingga selesai, kecuali jika gerakan dikurangkan.
 - Klip jalan lelaki: jarak buku lali 13.6 cm kepada 22 cm, lutut dan jari kaki ke luar, berat badan beralih ke kaki yang memijak. Perempuan 13.6 cm kepada 16.5 cm.
 - Tutorial menyebut cara membuat selepas 6 saat, dan cara bergerak selepas 3 saat (dahulu 9). Istilah manifest dan COD diterangkan.
 - E-Skuter, Motor 150 dan Sport 250 dilukis dengan kod; model asalnya tidak lagi dimuat untuk pemain. Pemain lain dan bilik pameran memakai badan yang sama.

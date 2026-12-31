@@ -62,7 +62,7 @@ export function CaraBermain({ onTutup }: { onTutup: () => void }) {
         <dl>
           <div>
             <dt>COD</dt>
-            <dd>Pelanggan bayar tunai di pintu. Anda pulangkan bakinya.</dd>
+            <dd>Pelanggan bayar di pintu. Jika tunai, anda pulangkan bakinya.</dd>
           </div>
           <div>
             <dt>Manifest</dt>

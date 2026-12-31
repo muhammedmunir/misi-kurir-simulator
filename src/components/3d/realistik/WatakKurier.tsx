@@ -11,8 +11,10 @@ import type { CharacterGLB } from "../CharacterGLB";
 import type { Clip } from "../character-style";
 import { aksi } from "../player/aksi-stesen";
 import { playerMutable } from "../player/state";
+import { kurierBerbayar, tanganBayar } from "../player/tangan-bayar";
 import { pegangTelefon } from "../player/telefon";
 import { surfaceLift } from "../surface-lift";
+import { capaiPose } from "./capai";
 import { Watak } from "./orang";
 import { failKepala, kepalaUntuk, rakitKurier } from "./rupa-kurier";
 import { useSediaShader } from "./sedia-shader";
@@ -97,6 +99,7 @@ export default function WatakKurier(p: Prop) {
   );
   useSediaShader(w.akar, { terus: true });
   const klip = useRef<Clip>("idle");
+  const bayarTadi = useRef(false);
   const selesai = useRef(Number.NEGATIVE_INFINITY);
   useEffect(() => {
     w.hidupkan();
@@ -147,8 +150,16 @@ export default function WatakKurier(p: Prop) {
     });
     if (root.current && !noShadow) terangGudang(w.cahayaDalam, root.current);
     if (getOpacity) w.kelegapan(getOpacity());
-    w.kananBebas = memanggil;
+    // Tangan kiri menampung kotak sementara tangan kanan mengambil wang, memulangkan baki atau menunjukkan kod QR.
+    const berbayar = !!p.pickClip && !getOpacity && clip === "take" && !w.beku && kurierBerbayar();
+    if (berbayar !== bayarTadi.current) w.tukarTangan(-1);
+    bayarTadi.current = berbayar;
+    w.kananBebas = memanggil || berbayar;
     if (root.current) p.afterAnimate?.(root.current, dt);
+    if (berbayar && root.current) {
+      capaiPose(w, root.current, -1, tanganBayar.kurier.titik, tanganBayar.kurier.putar);
+      w.genggam[1] = tanganBayar.kurier.genggam;
+    }
     const pegang = pandu || bawa || !!playerMutable.transition;
     const alat = !!p.pickClip && !pandu && !getOpacity && aksi.pegang;
     const skrin = !!p.pickClip && !pandu && !getOpacity && pegangTelefon();

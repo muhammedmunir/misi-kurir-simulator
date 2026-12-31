@@ -2,7 +2,6 @@ import { type Reaction, type Spot, useReceivers } from "@/delivery/Receiver";
 import { isBulk } from "@/delivery/bulk";
 import { carryKind, inHand } from "@/delivery/carry";
 import { receiverOutfit } from "@/delivery/receiver-look";
-import { buatWang, isiWang } from "@/delivery/wang-kertas";
 import { assetUrl } from "@/lib/asset-url";
 import { useDeliveryStore } from "@/store/delivery";
 import { type PremiseKind, jantinaPenerima, premiseOf } from "@/world/premises";
@@ -23,9 +22,10 @@ import {
 import { buatPintu, pintuDekat, sasaranPintu } from "../pintu-masuk";
 import { jenisDiTangan, parselDiTangan, skalaParsel } from "../player/muatan";
 import { playerMutable } from "../player/state";
+import { Pertukaran, tanganBayar } from "../player/tangan-bayar";
 import { surfaceLift } from "../surface-lift";
 import { failOrang } from "./WatakKurier";
-import { capai } from "./capai";
+import { capai, capaiPose } from "./capai";
 import type { NamaKlip } from "./gerak";
 import { Watak } from "./orang";
 import { useSediaShader } from "./sedia-shader";
@@ -106,13 +106,8 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar, on
   }, [depan, spot]);
   useEffect(() => () => daun?.buang(), [daun]);
   useSediaShader(daun?.akar ?? KOSONG);
-  const wangRef = useMemo(() => {
-    const m = buatWang();
-    m.position.set(0, -0.105, 0.03);
-    m.visible = false;
-    w.tulang["wrist-1"].add(m);
-    return m;
-  }, [w]);
+  const tukarWang = useMemo(() => new Pertukaran(), []);
+  useEffect(() => () => tukarWang.buang(), [tukarWang]);
   const tunggu = luar ? { x: spot.x, y: depan.aras(spot.x, spot.z), z: spot.z } : depan;
   const s = useRef({
     babak: "dalam" as Babak,
@@ -285,10 +280,11 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar, on
     const jumpa = k.babak === "tunggu" || serahkan;
     const giliran = k.babak === "tunggu" && k.t % 6.4 < 2.9;
     const terima = serahkan && k.t > 0.7 && k.t < 2;
+    const bayaran = tukarWang.kemas(dt, g, cash && jumpa, active && !reaction && k.babak === "tunggu");
     const aksi: NamaKlip | null = k.babak === "tunggu" ? (giliran ? "cakap" : "dengar") : null;
     w.kemas(delta, {
       mod: "kaki",
-      aksi: cash ? null : aksi,
+      aksi: bayaran ? null : aksi,
       bercakap: giliran || terima,
       senyum: reaction === "lewat" ? -0.7 : !receive && active ? -0.4 : reaction || jumpa ? 0.75 : 0.3,
       bawa: memegang,
@@ -338,13 +334,11 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar, on
         w.genggam[sisi === 1 ? 0 : 1] = p.genggam;
       }
       kanan = memegang;
-    } else if (cash && jumpa) {
-      capai(w, g, -1, g.localToWorld(v.set(-0.31, 1.2, 0.42)), -1.75, 0);
-      w.genggam[1] = 0.55;
+    } else if (bayaran) {
+      capaiPose(w, g, -1, tanganBayar.pelanggan.titik, tanganBayar.pelanggan.putar);
+      w.genggam[1] = tanganBayar.pelanggan.genggam;
       kanan = true;
     }
-    wangRef.visible = cash && jumpa;
-    if (wangRef.visible) isiWang(wangRef);
     w.siapkanTangan(memegang && !k.beg, kanan);
     w.kelegapan(k.tampak);
     if (kotak.current && !k.punya) kotak.current.visible = false;
@@ -355,6 +349,7 @@ function Penghuni({ spot, jenis, nama, active, receive, cash, reaction, luar, on
         <primitive object={w.akar} />
       </group>
       <group ref={kotak} visible={false} />
+      <primitive object={tukarWang.akar} />
       {daun && <primitive object={daun.akar} />}
     </>
   );
