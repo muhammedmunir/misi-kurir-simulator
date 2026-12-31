@@ -4,9 +4,9 @@ import { buildSave } from "@/save/save-schema";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { adaIdentiti, onlineIdentity } from "./online-identity";
+import { adaIdentiti, adoptIdentity, createIdentity, onlineIdentity } from "./online-identity";
 import { useOnlineWorld } from "./online-world";
-import { selaraskan } from "./selaras";
+import { gantiAkaun, selaraskan } from "./selaras";
 
 const asal = saveBackends.current;
 let simpanan: unknown = null;
@@ -51,6 +51,27 @@ describe("selaraskan akaun solo", () => {
     expect(player).toMatchObject({ money: 900, level: 2, xp: 30, akaun: { wang: 400, xp: 130 } });
     expect(vehicles.filter((v) => v.owned).map((v) => v.id)).toContain("gen-2-matic");
     expect(simpanan).toMatchObject({ player: { money: 900 } });
+  });
+
+  it("Ganti dan mula meminta akaun dikosongkan sekali, dan hanya bagi akaun yang dipakai ketika itu", async () => {
+    gantiAkaun();
+    expect(useGameStateStore.getState().player?.akaun).toBeUndefined();
+    onlineIdentity();
+    gantiAkaun();
+    const { salasilah } = useGameStateStore.getState().player?.akaun ?? {};
+    const dihantar = () => JSON.parse(hantar.mock.lastCall?.[1].body).solo;
+    hantar.mockImplementation(async () => Response.json({ money: 500, xp: 0, vehicles: ["basikal"] }));
+    await selaraskan();
+    expect(dihantar()).toMatchObject({ salasilah, ganti: true });
+    expect(useGameStateStore.getState().player).toMatchObject({ level: 1, money: 500 });
+    await selaraskan();
+    expect(dihantar()).toMatchObject({ salasilah });
+    expect(dihantar().ganti).toBeUndefined();
+
+    gantiAkaun();
+    adoptIdentity(createIdentity());
+    await selaraskan();
+    expect(dihantar().ganti).toBeUndefined();
   });
 
   it("beza titik apung tidak memaparkan notis atau mengubah baki", async () => {

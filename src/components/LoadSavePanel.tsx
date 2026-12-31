@@ -1,7 +1,8 @@
 import { tanyaBandar } from "@/bandar/bandar";
 import { ingatTopi } from "@/bengkel/kedai-topi";
 import { tulisJejak } from "@/lib/awan";
-import { terpautGoogle } from "@/lib/online-identity";
+import { adaIdentiti, terpautGoogle } from "@/lib/online-identity";
+import { gantiAkaun } from "@/lib/selaras";
 import { KOD_ASAL } from "@/online/gaya-topi";
 import { saveBackends } from "@/save/backend";
 import { inspectSave } from "@/save/save-game";
@@ -74,12 +75,13 @@ export function LoadSavePanel() {
   useSeretKurier(supportsLook);
   useEffect(() => () => usePentas.setState({ look: undefined }), []);
 
-  async function beginGame(name: string) {
+  async function beginGame(name: string, ganti = false) {
     const { restoreWorld } = await import("./3d/player/world-state");
     await tanyaBandar(name);
     lupakanAsal();
     restoreWorld(SOLO_START);
     createNewGame(name, supportsLook ? look : undefined);
+    if (ganti) gantiAkaun();
     ingatTopi(KOD_ASAL);
     tutorialPermainanBaharu();
     navigate(Scene.GAME);
@@ -124,7 +126,7 @@ export function LoadSavePanel() {
     setStarting(true);
     setConfirm(null);
     try {
-      await beginGame(playerName.trim());
+      await beginGame(playerName.trim(), true);
     } catch {
       setNameError("Misi tidak dapat dimulakan. Cuba lagi.");
       startingRef.current = false;
@@ -198,8 +200,10 @@ export function LoadSavePanel() {
               {confirm.readError ? "Simpanan lama tidak dapat dibaca. " : ""}
               {confirm.oldName ? `Kurier ${confirm.oldName}` : "Permainan lama"} akan diganti.{" "}
               {terpautGoogle()
-                ? "Simpanan Google anda juga diganti: hari, misi, cerita, topi dan kurier upahan bermula semula. Wang, tahap dan kenderaan akaun kekal."
-                : "Wang, kenderaan dan kemajuannya akan hilang."}
+                ? "Tahap, wang, kenderaan dan kemajuannya dipadam, termasuk dalam akaun Google dan main bersama. Ini tidak boleh dibatalkan."
+                : adaIdentiti()
+                  ? "Tahap, wang, kenderaan dan kemajuannya dipadam, termasuk dalam main bersama. Ini tidak boleh dibatalkan."
+                  : "Wang, kenderaan dan kemajuannya akan hilang."}
             </p>
             <div className="replace-confirm__actions">
               <button ref={cancelRef} type="button" className="wh-btn" onClick={() => setConfirm(null)}>

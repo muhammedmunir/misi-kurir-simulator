@@ -8,6 +8,7 @@ import { type SaveV1, buildSave, validateSave } from "@/save/save-schema";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { usePentas } from "@/store/pentas";
+import type { Player, Vehicle } from "@/types/game";
 import { type Jawapan, laporan, serap } from "./akaun-solo";
 import { awanAktif, bacaJejak, simpananUntukAkaun, tandaKemajuan, tulisJejak, useAwan } from "./awan";
 import { onlineEndpoint, onlineUrl } from "./online-client";
@@ -72,13 +73,27 @@ async function hantar(solo: LaporanSolo, save: () => SaveV1): Promise<Jawapan | 
     : null;
 }
 
-const salasilahBagi = (akaun: { salasilah: string } | undefined) => akaun?.salasilah ?? crypto.randomUUID();
+/** Akaun lain yang dilog masuk selepas permainan bermula tidak pernah dikosongkan. */
+function laporanAkaun(player: Player, vehicles: readonly Vehicle[]): LaporanSolo {
+  const { salasilah = crypto.randomUUID(), ganti } = player.akaun ?? {};
+  const solo = laporan(player, vehicles, salasilah);
+  return ganti && ganti === onlineIdentity().playerId ? { ...solo, ganti: true } : solo;
+}
+
+/** Pemain mengesahkan "Ganti dan mula": wang, tahap dan kenderaan akaun semasa turut bermula semula. */
+export function gantiAkaun(): void {
+  if (!adaIdentiti()) return;
+  const { playerId } = onlineIdentity();
+  useGameStateStore
+    .getState()
+    .updatePlayer(() => ({ akaun: { salasilah: crypto.randomUUID(), wang: 0, xp: 0, ganti: playerId } }));
+}
 
 /** Permainan yang sedang dibuka: stor ialah kebenaran, dan simpanan ditulis selepasnya. */
 async function selarasStor(): Promise<boolean> {
   const { player, vehicles } = useGameStateStore.getState();
   if (!player) return false;
-  const solo = laporan(player, vehicles, salasilahBagi(player.akaun));
+  const solo = laporanAkaun(player, vehicles);
   const jawapan = await hantar(solo, () => buildSave(Date.now()));
   const kini = useGameStateStore.getState();
   // Bandar online meminjam stor yang sama. Pelayan sudah merekodkan laporan ini, jadi penyelarasan seterusnya memadai.
@@ -98,7 +113,7 @@ async function selarasSimpanan(): Promise<boolean> {
   const sah = migrated.ok ? validateSave(migrated.data) : migrated;
   if (!sah.ok) return false;
   const { player, vehicles } = sah.save;
-  const solo = laporan(player, vehicles, salasilahBagi(player.akaun));
+  const solo = laporanAkaun(player, vehicles);
   const jawapan = await hantar(solo, () => sah.save);
   if (!jawapan || useGameStateStore.getState().player) return false;
   await saveBackends.current.write({ ...sah.save, ...serap(player, vehicles, solo, jawapan) });

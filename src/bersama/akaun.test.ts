@@ -48,6 +48,31 @@ describe("satu akaun: gabungan solo dan online", () => {
     expect(a.xp).toBe(250);
   });
 
+  it("Ganti dan mula mengosongkan akaun sekali sahaja; laporan berulang tidak memadam kemajuan baharu", () => {
+    const lama = gabungSolo(akaun, solo({ wang: 5_000, bersihWang: 5_000 }), 0).akaun;
+    const baharu = solo({
+      salasilah: B,
+      wang: 500,
+      bersihWang: 500,
+      xp: 0,
+      bersihXp: 0,
+      serahan: 0,
+      hasil: 0,
+      ganti: true,
+    });
+    const { akaun: kosong, papan } = gabungSolo(lama, baharu, 1_000);
+    expect(kosong).toMatchObject({ money: 500, xp: 0, vehicles: ["basikal"] });
+    expect(papan).toBeNull();
+    const online = { ...kosong, money: 700, xp: 90 };
+    expect(gabungSolo(online, baharu, 2_000).akaun).toMatchObject({ money: 700, xp: 90 });
+    // Peranti lain yang masih memegang permainan lama tidak membawa balik jumlah lama.
+    expect(gabungSolo(kosong, solo({ wang: 5_000, bersihWang: 5_000 }), 3_000).akaun).toMatchObject({
+      money: 500,
+      xp: 0,
+    });
+    expect(bacaSelaras(JSON.stringify({ playerId: A, secret: "a".repeat(32), solo: baharu }))?.solo.ganti).toBe(true);
+  });
+
   it("dua peranti bergilir pada satu akaun: wang yang dibelanjakan tidak muncul semula", () => {
     const a1 = gabungSolo(akaun, solo({ wang: 1_000, bersihWang: 1_000 }), 0).akaun;
     const b = { salasilah: B, wang: 500, bersihWang: 500, xp: 0, bersihXp: 0 };

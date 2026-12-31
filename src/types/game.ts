@@ -173,7 +173,13 @@ export interface Player {
   /** Sasaran yang dipilih sendiri melalui Abang Din. */
   sasaran?: string;
   /** Jumlah larasan daripada akaun online yang sudah masuk ke dalam `money` dan XP. */
-  akaun?: { salasilah: string; wang: number; xp: number };
+  akaun?: {
+    salasilah: string;
+    wang: number;
+    xp: number;
+    /** `playerId` akaun yang pemain setuju kosongkan apabila memulakan permainan baharu; dibuang selepas pelayan menerimanya. */
+    ganti?: string;
+  };
   topi?: TopiPemain;
   rupa?: RupaPemain;
   currentVehicleId: string | null;

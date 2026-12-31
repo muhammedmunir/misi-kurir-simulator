@@ -4,7 +4,7 @@
  * diulang selepas ralat rangkaian tidak dikira dua kali.
  */
 import { cleanName, isPlayerId, isSecret } from "@/online/protocol";
-import { modelOf } from "@/vehicles/catalog";
+import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
 import { type HantarSimpanan, SIMPANAN_MAKS, bacaSimpanan } from "./awan";
 
 export const WANG_MAKS = 10_000_000;
@@ -29,6 +29,8 @@ export type LaporanSolo = {
   serahan: number;
   hasil: number;
   kenderaan: string[];
+  /** Pemain memilih "Ganti dan mula": akaun bermula semula daripada permainan ini. */
+  ganti?: true;
 };
 export type JejakSolo = Pick<LaporanSolo, "salasilah" | "bersihWang" | "bersihXp" | "serahan" | "hasil"> & {
   pada: number;
@@ -77,6 +79,7 @@ export function bacaSelaras(badan: string): PermintaanSelaras | null {
       serahan: Math.floor(s.serahan),
       hasil: s.hasil,
       kenderaan: [...new Set(kenderaan)],
+      ...(s.ganti === true ? { ganti: true as const } : {}),
     },
     ...(awan ? { awan } : {}),
   };
@@ -103,6 +106,8 @@ export function gabungSolo(akaun: Akaun, solo: LaporanSolo, now: number): HasilG
   const jejak = akaun.solo?.find((j) => j.salasilah === solo.salasilah);
   const lain = (akaun.solo ?? []).filter((j) => j !== jejak);
   const { salasilah, bersihWang, bersihXp } = solo;
+  // Hanya laporan pertama permainan itu boleh mengosongkan akaun; ulangannya dikira sebagai laporan biasa.
+  const ganti = solo.ganti && !jejak;
   // Peranti yang membuka salinan lama permainan yang sama melaporkan kiraan yang lebih rendah. Kiraan tertinggi
   // diingati supaya penghantaran yang sudah berada pada papan tidak dikira sekali lagi.
   const serahan = Math.max(solo.serahan, jejak?.serahan ?? 0);
@@ -116,10 +121,13 @@ export function gabungSolo(akaun: Akaun, solo: LaporanSolo, now: number): HasilG
   return {
     akaun: {
       money: sen(
-        had(jejak ? akaun.money + bersihWang - jejak.bersihWang : Math.max(akaun.money, solo.wang), WANG_MAKS),
+        had(
+          jejak ? akaun.money + bersihWang - jejak.bersihWang : ganti ? solo.wang : Math.max(akaun.money, solo.wang),
+          WANG_MAKS,
+        ),
       ),
-      xp: had(jejak ? akaun.xp + bersihXp - jejak.bersihXp : Math.max(akaun.xp, solo.xp), XP_MAKS),
-      vehicles: [...new Set([...akaun.vehicles, ...solo.kenderaan])],
+      xp: had(jejak ? akaun.xp + bersihXp - jejak.bersihXp : ganti ? solo.xp : Math.max(akaun.xp, solo.xp), XP_MAKS),
+      vehicles: [...new Set([...(ganti ? [STARTER_VEHICLE_ID] : akaun.vehicles), ...solo.kenderaan])],
       solo: [...lain, { salasilah, bersihWang, bersihXp, serahan, hasil, pada: now }].slice(-JEJAK_MAKS),
       kreditPapan: n > 0 ? Math.max(kredit + n * SELA_SERAHAN_MS, now - LONGGAR * SELA_SERAHAN_MS) : kredit,
     },
