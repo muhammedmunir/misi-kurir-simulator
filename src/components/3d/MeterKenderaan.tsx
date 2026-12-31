@@ -121,7 +121,7 @@ const titik = new Vector3();
 const KERETA = { gaya: "kereta", tetap: true } as const;
 
 /** Papan meter penuh pada kokpit motor, dengan minyak, gear, jam dan lampu isyarat. */
-export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "paksiZ"> }) {
+export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "papan" | "paksiZ"> }) {
   const id = useGameStateStore((s) => s.activeVehicleId);
   const mesh = useRef<Mesh>(null);
   const alat = useRef<{
@@ -161,7 +161,7 @@ export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "
     const { motor, motorSteer } = playerMutable;
     const l = lalu.current;
     l.jarak += Math.abs(motor.speed) * Math.min(dt, 0.25);
-    const dail = ringan ? undefined : rideFit.current?.cabin?.dail;
+    const dail = ringan ? ringan.papan?.dail : rideFit.current?.cabin?.dail;
     const p: PanelMeter | undefined = dail ? { ...KERETA, ...dail } : ukur?.panel;
     m.visible = !!p && (!!dail || !!ukur?.axis) && penunggang.aktif;
     if (!m.visible || !p) return;
@@ -229,7 +229,7 @@ export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "
 }
 
 /** `ringan` ialah kedudukan meter bagi rupa ringan, yang tidak menerbitkan ukuran tunggangan. */
-export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" | "panel" | "paksiZ"> }) {
+export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" | "panel" | "papan" | "paksiZ"> }) {
   const had = useGameStateStore((s) => speedKmh(modelOf(s.activeVehicleId)?.topSpeed || 14));
   const digital = useGameStateStore((s) => meterDigital(modelOf(s.activeVehicleId)));
   const mesh = useRef<Mesh>(null);
@@ -265,7 +265,8 @@ export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" 
     if (!m) return;
     // Skrin basikal sentiasa menyala; meter bulat hanya untuk mata penunggang kerana motor sudah ada meternya sendiri.
     m.visible =
-      (!!ukur || !!ringan) && (penunggang.aktif ? !(ukur ?? ringan)?.panel && !ukur?.cabin?.dail : !!ukur?.skrin);
+      (!!ukur || !!ringan) &&
+      (penunggang.aktif ? !(ukur ?? ringan)?.panel && !ukur?.cabin?.dail && !ringan?.papan : !!ukur?.skrin);
     if (!m.visible) return;
     const skrin = ukur?.skrin ?? ringan?.meter.skrin;
     m.geometry = skrin ? alat.skrin : alat.geometri;

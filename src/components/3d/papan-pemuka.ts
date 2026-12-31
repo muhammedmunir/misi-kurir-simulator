@@ -5,7 +5,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import type { Berwarna } from "./barang-pemandu";
+
+type Berwarna = [g: THREE.BufferGeometry, warna: string];
 
 type Titik = [a: number, b: number];
 interface Letak {

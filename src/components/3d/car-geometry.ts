@@ -12,7 +12,7 @@ import {
 import { trafficCarSize } from "./car-models";
 import { cabin, drivingTargets } from "./driving";
 import { bakeShade, vehicleFinish } from "./finishes";
-import { buatCermin, kelengkapanKereta, perumahMeter } from "./kelengkapan-ringan";
+import { buatCermin, kelengkapanKereta } from "./kelengkapan-ringan";
 import {
   articulated,
   bevel,
@@ -449,14 +449,15 @@ export function buildCar(model: string, player: boolean, pallets = 0) {
     }
     parts.push(
       block([0, y, front - 0.096], [w - 0.32, 0.105, 0.213], trim),
+      // Panel lutut menutup bahagian dalam badan di bawah papan pemuka.
+      block([0, y - 0.19, front - 0.19], [w - 0.36, 0.34, 0.1], trim),
       // Papan pemuka hingga ke aras stereng, dengan hujung hadapannya mengikut cerun cermin depan.
       shell(trim, [
-        [y - 0.03, x - 0.2, front - 0.3, front - 0.06, 0.02],
-        [papan - 0.02, x - 0.215, front - 0.335, cerun(papan - 0.02) - 0.03, 0.02],
-        [papan, x - 0.23, front - 0.322, cerun(papan) - 0.04, 0.02],
+        [y - 0.03, x - 0.2, front - 0.255, front - 0.06, 0.02],
+        [papan - 0.02, x - 0.215, front - 0.275, cerun(papan - 0.02) - 0.03, 0.02],
+        [papan, x - 0.23, front - 0.262, cerun(papan) - 0.04, 0.02],
       ]),
-      block([0, papan - 0.05, front - 0.334], [w - 0.5, 0.006, 0.006], chrome),
-      perumahMeter(alat.meter),
+      block([0, papan - 0.05, front - 0.274], [w - 0.5, 0.006, 0.006], chrome),
       ...[-1, 1].map((s) =>
         bevel([s * 0.399, hip - (hip > 0.6 ? 0.166 : 0.131), seatZ + 0.057], [0.46, 0.112, 0.39], trim, 0.045),
       ),

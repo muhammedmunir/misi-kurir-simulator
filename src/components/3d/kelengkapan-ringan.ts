@@ -8,6 +8,7 @@ import { trafficCarSize } from "./car-models";
 import type { PanelMeter } from "./dail";
 import { cabin } from "./driving";
 import { panelRingan } from "./kokpit-ringan";
+import { letakPapan } from "./papan-pemuka";
 import { playerCarFit } from "./player-car-fit";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
 import { type Point, bevel, colored, oval, trim, tube, tyre } from "./vehicle-parts";
@@ -36,12 +37,21 @@ export interface Kelengkapan {
   cermin: CerminRingan;
   /** Panel penuh yang menggantikan meter bulat dalam pandangan penunggang. */
   panel?: PanelMeter;
+  /** Papan pemuka kereta, dan tempat meter serta skrin radionya. */
+  papan?: { kelas: KelasKereta } & Pick<ReturnType<typeof letakPapan>, "dail" | "skrin">;
   /** Paksi tegak hendal; tiada pada kereta. */
   paksiZ?: number;
   /** Hujung belakang kenderaan dan aras pandangan belakang. */
   belakang: number;
   aras: number;
 }
+
+export type KelasKereta = "hatchback" | "sedan" | "van" | "lori";
+const KELAS: Record<string, KelasKereta> = {
+  "car-kit/sedan": "sedan",
+  "car-kit/delivery": "van",
+  "car-kit/delivery-flat": "lori",
+};
 
 const BESAR = ["motor-150", "e-moto-prestasi"];
 
@@ -92,7 +102,14 @@ export function kelengkapanRingan(id: string, kereta: boolean): Kelengkapan {
   if (kereta) {
     const { model } = playerCarFit(id);
     const { d, h } = trafficCarSize(model);
-    return { ...kelengkapanKereta(model), belakang: -d / 2 - 0.2, aras: Math.max(1.2, h * 0.7) };
+    const kelas = KELAS[model] ?? "hatchback";
+    const { dail, skrin } = letakPapan(kelas, cabin(model));
+    return {
+      ...kelengkapanKereta(model),
+      papan: { kelas, dail, skrin },
+      belakang: -d / 2 - 0.2,
+      aras: Math.max(1.2, h * 0.7),
+    };
   }
   if (id === "basikal")
     return {

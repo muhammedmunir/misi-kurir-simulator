@@ -8,7 +8,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 - Butang "pergi ke kenderaan" (kekunci F di komputer): kurier mencari jalan mengelilingi halangan dalam jarak 40 m, kemudian naik sendiri.
 - Kaki langit Kuala Lumpur dalam rupa realistik: satu jaring, satu panggilan lukis, tanpa nama atau logo pemilik bangunan.
-- Papan pemuka sendiri bagi hatchback, sedan, van dan lori: panel tengah dengan radio terbina, bolong angin, tombol dan suis, serta meter dua dail.
+- Papan pemuka sendiri bagi hatchback, sedan, van dan lori: panel tengah dengan radio terbina, bolong angin, tombol dan suis, serta meter dua dail. Terdapat dalam kedua-dua rupa, realistik dan ringan.
 - Parsel dan papan klip dalam van dan lori, wau kecil yang berayun, dan beg hendal basikal.
 
 ### Diubah

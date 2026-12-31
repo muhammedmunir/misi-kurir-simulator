@@ -2,13 +2,13 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries, toCreasedNormals } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { binaPapan, letakPapan } from "../papan-pemuka";
 import type { RideFit } from "../ride-fit";
 import { seragam, suntik } from "./bahan";
 import { Ayunan, barangKabin, wauKecil } from "./barang-pemandu";
 import { TENGAH } from "./cermin";
 import { BUKAAN } from "./kenderaan";
 import { KABIN } from "./kenderaan-ukuran";
-import { binaPapan, letakPapan } from "./papan-pemuka";
 
 type Ukuran = NonNullable<RideFit["cabin"]>;
 type Titik = [a: number, b: number];

@@ -18,9 +18,11 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { CAT_MOTOR } from "./ScooterGLB";
+import { cabin } from "./driving";
 import type { CerminRingan, Kelengkapan } from "./kelengkapan-ringan";
-import { buatKokpitRingan } from "./kokpit-ringan";
+import { buatKokpitRingan, buatPapanRingan } from "./kokpit-ringan";
 import { aturPandanganBelakang, letakKameraBelakang, pandanganBelakang } from "./pandangan-belakang";
+import { playerCarFit } from "./player-car-fit";
 import { penunggang } from "./player/kamera-penunggang";
 import { playerMutable } from "./player/state";
 import { RIDER_STEER_ANGLE } from "./rider-ik";
@@ -52,7 +54,7 @@ export function kacaCermin({ titik: [x, y, z], lebar, tinggi, paling }: CerminRi
   return satu;
 }
 
-export function CerminKenderaan({ alat: { cermin, paksiZ = 0, belakang, aras } }: { alat: Kelengkapan }) {
+export function CerminKenderaan({ alat: { cermin, papan, paksiZ = 0, belakang, aras } }: { alat: Kelengkapan }) {
   const kumpulan = useRef<Group>(null);
   const bingkai = useRef(0);
   const saiz = useMemo(() => new Vector4(), []);
@@ -76,7 +78,12 @@ export function CerminKenderaan({ alat: { cermin, paksiZ = 0, belakang, aras } }
   );
   useEffect(() => () => geometri.dispose(), [geometri]);
   const id = useGameStateStore((s) => s.activeVehicleId);
-  const kokpit = useMemo(() => buatKokpitRingan(id, CAT_MOTOR[id] ?? "#17816d"), [id]);
+  const kelas = papan?.kelas;
+  const kokpit = useMemo(
+    () =>
+      kelas ? buatPapanRingan(kelas, cabin(playerCarFit(id).model)) : buatKokpitRingan(id, CAT_MOTOR[id] ?? "#17816d"),
+    [id, kelas],
+  );
   useEffect(() => () => kokpit?.dispose(), [kokpit]);
   useEffect(
     () => () => {

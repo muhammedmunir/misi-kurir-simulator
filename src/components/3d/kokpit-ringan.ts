@@ -2,11 +2,13 @@
  * Butiran kokpit motor rupa ringan: suis, tuil, takungan brek, pengapit garpu, kunci dan muka papan yang licin.
  * Dilukis hanya untuk mata penunggang, relatif kepada paksi hendal; +x ialah kiri penunggang.
  */
-import type { BufferGeometry } from "three";
-import type { PanelMeter } from "./dail";
+import { type BufferGeometry, ExtrudeGeometry } from "three";
+import { type PanelMeter, garisMeterKapcai } from "./dail";
+import type { Cabin } from "./driving";
+import { binaPapan } from "./papan-pemuka";
 import { RIDER_STEER_PIVOT_Z } from "./rider-ik";
 import { SCOOTER_GRIP } from "./scooter-layout";
-import { type Point, bevel, loft, merge, trim, tube, tyre } from "./vehicle-parts";
+import { type Point, bevel, colored, loft, merge, trim, tube, tyre } from "./vehicle-parts";
 
 const ALUMINIUM = "#aab0b4";
 const GELAP = "#16181a";
@@ -37,7 +39,7 @@ export function panelRingan(id: string, [, y, z]: Point): PanelMeter | undefined
     z: z - Math.sin(condong) * naik,
     condong,
     lebar: bulat ? 0.108 : 0.136,
-    tinggi: bulat ? 0.108 : 0.08,
+    tinggi: bulat ? 0.108 : gaya === "analog" ? 0.104 : 0.08,
     bulat,
   };
 }
@@ -57,6 +59,44 @@ function padaBatang(t: number, sisi: number, saiz: Point, hex: string, naik: num
     .rotateX(-0.7)
     .rotateY(sisi * Math.atan2(-HUJUNG[2], HUJUNG[0]))
     .translate(x, y, z);
+}
+
+/** Penutup hendal kapcai: satu sayap bercat dari suis ke suis, membonjol di bawah meter. */
+const SAYAP_KAPCAI: [number, number, number, number][] = [
+  [0.915, 0.07, -0.088, 0.07],
+  [0.945, 0.15, -0.126, 0.095],
+  [0.975, 0.232, -0.138, 0.09],
+  [1.01, 0.252, -0.14, 0.078],
+  [1.04, 0.216, -0.132, 0.062],
+  [1.066, 0.136, -0.114, 0.044],
+  [1.09, 0.084, -0.088, 0.022],
+];
+/** Bekas trapezium di belakang muka meter, dengan garis luar yang sama. */
+function bekasKapcai(): BufferGeometry {
+  const g = new ExtrudeGeometry(garisMeterKapcai(0.05), { depth: 0.026, bevelEnabled: false, curveSegments: 5 })
+    .scale(0.136, 0.104, 1)
+    .translate(0, 0, -0.03);
+  g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
+  return colored(g, GELAP);
+}
+
+const PLASTIK: Record<string, { atas: string; muka: string }> = {
+  hatchback: { atas: "#2c3034", muka: "#363b40" },
+  sedan: { atas: "#2a2d30", muka: "#45413b" },
+  van: { atas: "#454a4e", muka: "#50565a" },
+  lori: { atas: "#565c60", muka: "#6d7377" },
+};
+/** Panel tengah dan perumah meter kereta sebagai satu geometri berwarna bucu. */
+export function buatPapanRingan(kelas: string, k: Cabin): BufferGeometry {
+  const { kusam, perak } = binaPapan(kelas, k, PLASTIK[kelas]);
+  return merge(
+    [...kusam, ...perak].map(([g, warna]) => {
+      const rata = g.index ? g.toNonIndexed() : g;
+      if (rata !== g) g.dispose();
+      rata.deleteAttribute("uv");
+      return colored(rata, warna);
+    }),
+  );
 }
 
 export function buatKokpitRingan(id: string, cat: string): BufferGeometry | null {
@@ -114,18 +154,20 @@ export function buatKokpitRingan(id: string, cat: string): BufferGeometry | null
       // Kelongsong hendal yang licin menutup papan bersegi pada model.
       loft(
         cat,
-        [
-          [0.905, 0.09, -0.092, 0.09],
-          [0.955, 0.176, -0.118, 0.148],
-          [1.0, 0.188, -0.126, 0.146],
-          [1.05, 0.182, -0.12, 0.126],
-          [1.082, 0.142, -0.1, 0.09],
-          [1.096, 0.09, -0.074, 0.05],
-        ],
+        gaya === "analog"
+          ? SAYAP_KAPCAI
+          : [
+              [0.905, 0.09, -0.092, 0.09],
+              [0.955, 0.176, -0.118, 0.148],
+              [1.0, 0.188, -0.126, 0.146],
+              [1.05, 0.182, -0.12, 0.126],
+              [1.082, 0.142, -0.1, 0.09],
+              [1.096, 0.09, -0.074, 0.05],
+            ],
         0.62,
         40,
       ),
-      bevel([0, 1.03, -0.122], [0.2, 0.012, 0.012], ALUMINIUM, 0.003),
+      ...(gaya === "analog" ? [] : [bevel([0, 1.03, -0.122], [0.2, 0.012, 0.012], ALUMINIUM, 0.003)]),
       // Kunci di bawah meter.
       tube([-0.07, 1.066, -0.098], [-0.07, 1.08, -0.112], 0.014, ALUMINIUM, 18),
       tube([-0.07, 1.079, -0.111], [-0.07, 1.082, -0.114], 0.01, GELAP, 14),
@@ -135,10 +177,12 @@ export function buatKokpitRingan(id: string, cat: string): BufferGeometry | null
   if (gaya !== "bulat") {
     const [y, z] = besar ? [sport ? 1.086 : 1.098, sport ? -0.145 : -0.058] : [1.128, -0.075];
     // Perumah skrin segi empat dengan teduhan di atasnya.
-    const papan = [
-      bevel([0, 0, -0.0172], [0.162, 0.106, 0.026], GELAP, 0.008),
-      bevel([0, 0.056, 0.006], [0.168, 0.008, 0.044], trim, 0.002),
-    ];
+    const papan = besar
+      ? [
+          bevel([0, 0, -0.0172], [0.162, 0.106, 0.026], GELAP, 0.008),
+          bevel([0, 0.056, 0.006], [0.168, 0.008, 0.044], trim, 0.002),
+        ]
+      : [bekasKapcai()];
     for (const p of papan)
       g.push(
         p

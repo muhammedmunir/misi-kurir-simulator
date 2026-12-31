@@ -20,9 +20,8 @@ import {
   Vector3,
 } from "three";
 import { bicycleSetFor } from "./bicycle-motion";
-import { cabin } from "./driving";
+import { kelengkapanRingan } from "./kelengkapan-ringan";
 import { buatPemegang, pasangBagi } from "./pemegang-telefon";
-import { playerCarFit } from "./player-car-fit";
 import { penunggang } from "./player/kamera-penunggang";
 import { playerMutable } from "./player/state";
 import { type RideFit, rideFit } from "./ride-fit";
@@ -325,7 +324,7 @@ function TelefonHendal({ id, realistik }: { id: string; realistik: boolean }) {
 function SkrinPapan({ id }: { id: string }) {
   const mesh = useRef<Mesh>(null);
   const bahan = useSkrin(true);
-  const kabinRingan = useMemo(() => cabin(playerCarFit(id).model), [id]);
+  const skrinRingan = useMemo(() => kelengkapanRingan(id, true).papan?.skrin, [id]);
   const kotak = useMemo(() => {
     const g = new BoxGeometry(0.17, 0.085, 0.02);
     const { uv } = g.attributes;
@@ -337,15 +336,11 @@ function SkrinPapan({ id }: { id: string }) {
   useFrame(() => {
     if (!mesh.current) return;
     mesh.current.visible = !playerMutable.onFoot && penunggang.aktif;
-    const k = rideFit.current?.cabin ?? kabinRingan;
-    // Rapat dengan stereng: pada telefon, penjuru kiri bawah ditutup kayu kawalan.
-    // Rupa ringan: unit berdiri di atas papan pemuka, di hadapan cerun cermin.
-    const s = rideFit.current?.cabin?.skrin;
-    if (s) {
-      mesh.current.position.set(s.x, s.y, s.z);
-      mesh.current.rotation.set(-s.condong, Math.PI + s.serong, 0, "YXZ");
-      mesh.current.scale.set(s.lebar / 0.17, s.tinggi / 0.085, 1);
-    } else mesh.current.position.set(k.x + 0.25, k.wheelY + 0.092, k.wheelZ + 0.095);
+    const s = rideFit.current?.cabin?.skrin ?? skrinRingan;
+    if (!s) return;
+    mesh.current.position.set(s.x, s.y, s.z);
+    mesh.current.rotation.set(-s.condong, Math.PI + s.serong, 0, "YXZ");
+    mesh.current.scale.set(s.lebar / 0.17, s.tinggi / 0.085, 1);
   });
   return (
     <mesh
@@ -354,7 +349,6 @@ function SkrinPapan({ id }: { id: string }) {
       visible={false}
       geometry={kotak}
       material={bahan}
-      rotation={[-0.3, Math.PI + 0.3, 0, "YXZ"]}
       userData={{ noShadow: true }}
     />
   );

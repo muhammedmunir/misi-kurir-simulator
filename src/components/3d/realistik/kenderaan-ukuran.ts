@@ -1,11 +1,11 @@
 /** Ukuran tunggangan setiap kenderaan rupa baharu, dikira daripada titik yang diukur pada model. */
 import { jenisTopi } from "../jenis-topi";
+import { letakPapan } from "../papan-pemuka";
 import type { RideFit } from "../ride-fit";
 import { SKRIN_BASIKAL } from "./basikal-moden";
 import { DATA, MODEL } from "./kenderaan";
 import { panelKokpit } from "./kokpit";
 import { SKRIN_MOTO } from "./moto-elektrik";
-import { letakPapan } from "./papan-pemuka";
 
 /** Kabin: pinggul, tempat duduk dan stereng diukur di dalam cengkerang model, bukan pada model asas. */
 export const KABIN: Record<
