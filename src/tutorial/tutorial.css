@@ -54,6 +54,18 @@
   background: var(--kertas);
   box-shadow: 0 9px 22px rgba(0, 0, 0, 0.35);
 }
+/* Ayat dan butang berkongsi satu baris, supaya kad tidak menutup tengah skrin telefon. */
+.ajar.ajar--hadir {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+}
+.ajar--hadir > .ajar__isi {
+  display: contents;
+}
+.ajar--hadir :is(.ajar__kepala, .kad-hadir) {
+  grid-column: 1 / -1;
+}
 .ajar--hadir .ajar__tekan {
   border: 2px solid var(--dakwat);
   background: var(--kuning);

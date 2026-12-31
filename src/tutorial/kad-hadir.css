@@ -197,14 +197,14 @@ li:last-child > .bungkus {
     margin-block: 2px;
   }
   .kad-hadir li {
-    min-height: 62px;
+    min-height: 56px;
   }
   .kad-hadir li:not(:last-child, [data-cop="buka"]) > .bungkus {
     width: 36px;
     height: 30px;
   }
   li:last-child > .bungkus {
-    height: 66px;
+    height: 58px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
