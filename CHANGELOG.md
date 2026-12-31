@@ -2,6 +2,21 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.36.0] — 2026-12-31
+
+### Ditambah
+
+- Tetapan "Tepi licin" untuk telefon dalam rupa realistik, dimatikan secara asal. Kosnya kira-kira 1 hingga 3 FPS di Poco M8 Pro.
+
+### Diubah
+
+- "Ganti dan mula" mengosongkan tahap, wang dan kenderaan akaun semasa, bukan permainan pada peranti sahaja. Papan pendahulu tidak berubah. Worker mesti dikemas kini sebelum laman.
+
+### Dibaiki
+
+- Permainan Baru memulakan panduan dan petua semula walaupun pernah ditamatkan pada peranti itu.
+- Mesej pengesahan menyatakan dengan tepat apa yang dipadam bagi pemain yang pernah bermain online.
+
 ## [0.35.0] — 2026-12-31
 
 ### Ditambah
