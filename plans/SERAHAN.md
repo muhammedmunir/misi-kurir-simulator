@@ -42,7 +42,8 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 - **0.35.0** = komit `ca4bc6c`, wujud hanya dalam `C:\Project\mks-polisi` (`a40b387` + cahaya malam menara). Semakan `gate35c.sh <scratch> ca4bc6c` dihentikan atas arahan pemilik. Lulus: biome, server, tsc, u1, u2, p1, d1, p2.
   - d2 gagal kerana ujian lain berkongsi port 5180 (`ERR_CONNECTION_REFUSED`). Ulang seluruh d2.
   - p3 gagal 3 daripada 36: `vertical-slice.spec.ts:74`, `ekonomi-skuter.spec.ts:7`, `kenderaan.spec.ts:156`. Mesin sibuk ketika itu, tetapi punca BELUM disahkan. Ulang bersendirian.
-  - Belum: d3 hingga d5, p4, p5, bina, luar, realistik dan online. Skrip melangkau yang lulus dan mengulang yang gagal.
+  - d3 juga bertanda gagal; baca `g35c/d3.log` dan ulang bersendirian.
+  - Belum: d4, d5, p4, p5, bina, luar, realistik dan online. Skrip melangkau yang lulus dan mengulang yang gagal.
 - **0.36.0** = hujung `realistik-030`: suis "Tepi licin", panduan bermula semula, "Ganti dan mula" mengosongkan akaun. Ujian unit berkaitan dan `satu-akaun-online-kekal` lulus; semakan penuh belum. **Worker mesti di-deploy sebelum laman.** Tambah `kekal: true` pada `mks-tutorial` dalam `mks-polisi/pw-telefon.config.ts` sebelum menyemaknya.
 - Jangan jalankan ujian Playwright di folder utama semasa semakan berjalan: port 5180 dikongsi.
 - Seterusnya: bandingkan sedan, skuter, motor lain dan luaran kapcai dengan gambar sebenar; butang telefon yang menutup papan pemuka; CrazyGames mulai 10 Januari (`031-crazygames.md`).
