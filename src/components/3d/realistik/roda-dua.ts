@@ -34,12 +34,13 @@ const REKA: Record<string, Reka> = {
   "motor-150": { rim: "aloi", warna: "#1d1f22", bilang: 5, cabang: true, nisbah: 0.52, cakera: "dua" },
   "sport-250": {
     rim: "aloi",
-    warna: "#2a2c2f",
-    bilang: 6,
+    warna: "#17181a",
+    bilang: 5,
     cabang: true,
     nisbah: 0.48,
     cakera: "dua",
     jalur: "#b3121c",
+    saizCakera: [0.68, 0.5],
   },
   "kapcai-110": {
     rim: "jejari",

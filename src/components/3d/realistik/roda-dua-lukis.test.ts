@@ -8,12 +8,14 @@ import { buatKapcai150 } from "./kapcai-150";
 import { DATA, DILUKIS } from "./kenderaan";
 import { buatMotoElektrik } from "./moto-elektrik";
 import { satukanBahan } from "./satu-bahan";
+import { buatSport250 } from "./sport-250";
 import { buatTopi } from "./topi";
 
 const BINA: Record<string, () => BadanDua> = {
   basikal: () => buatBasikal(),
   "kapcai-110": () => buatKapcai(),
   "kapcai-150": () => buatKapcai150(),
+  "sport-250": () => buatSport250(),
   "e-moto-prestasi": () => buatMotoElektrik(),
 };
 
@@ -72,6 +74,7 @@ it.each([
   ["basikal", 3, 4],
   ["kapcai-110", 5, 4],
   ["kapcai-150", 5, 4],
+  ["sport-250", 7, 2],
   ["e-moto-prestasi", 3, 3],
 ])("%s: bahagian yang berbeza warna sahaja dilukis sekali gus", (nama, tetap, hendal) => {
   const kod = BINA[nama]();

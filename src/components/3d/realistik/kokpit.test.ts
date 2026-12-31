@@ -9,7 +9,7 @@ const kotakUji = () => new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2).trans
 
 describe("kokpit motor", () => {
   it.each(MOTOR)("%s: ada kokpit yang sah, ringan dan disorok di luar pandangan penunggang", (nama) => {
-    const k = buatKokpit(nama, null, null);
+    const k = buatKokpit(nama, null);
     if (!k) throw new Error("tiada kokpit");
     expect(k.hendal.visible || k.badan.visible).toBe(false);
     let segiTiga = 0;
@@ -42,18 +42,18 @@ describe("kokpit motor", () => {
   });
 
   it("menukar geometri model hanya dalam pandangan penunggang dan memulangkannya", () => {
-    const [badan, stereng] = [kotakUji(), kotakUji()];
-    const asal = badan.geometry;
-    const k = buatKokpit("sport-250", badan, stereng);
+    const stereng = kotakUji();
+    const asal = stereng.geometry;
+    const k = buatKokpit("sport-250", stereng);
     k?.tunjuk(true);
-    expect(badan.geometry).not.toBe(asal);
-    expect(badan.geometry.attributes.position).toBe(asal.attributes.position);
+    expect(stereng.geometry).not.toBe(asal);
+    expect(stereng.geometry.attributes.position).toBe(asal.attributes.position);
     expect(k?.hendal.visible).toBe(true);
     k?.tunjuk(false);
-    expect(badan.geometry).toBe(asal);
+    expect(stereng.geometry).toBe(asal);
     k?.tunjuk(true);
     k?.buang();
-    expect(badan.geometry).toBe(asal);
+    expect(stereng.geometry).toBe(asal);
   });
 
   it("tapisan membuang segi tiga yang pusatnya dipilih sahaja", () => {

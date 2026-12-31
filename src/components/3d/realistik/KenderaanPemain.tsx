@@ -57,6 +57,7 @@ import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
 import { buatRodaDua } from "./roda-dua";
 import { satukanBahan } from "./satu-bahan";
 import { useSediaShader } from "./sedia-shader";
+import { buatSport250 } from "./sport-250";
 import { buatTopi, sediaTopi } from "./topi";
 
 const kapKelas = (g: THREE.BufferGeometry, m: THREE.Material, bayang = true) => {
@@ -73,6 +74,7 @@ const LUKIS: Partial<Record<string, () => BadanDua>> = {
   basikal: () => buatBasikal(),
   "kapcai-110": () => buatKapcai(),
   "kapcai-150": () => buatKapcai150(),
+  "sport-250": () => buatSport250(),
   "e-moto-prestasi": () => buatMotoElektrik(),
 };
 
@@ -160,7 +162,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     buang.push(...kod.bahan);
     for (const b of kod.bahan) if (b instanceof THREE.MeshPhysicalMaterial) calarCat(b, s);
   } else if (jaringHendal) hendal.add(jaringHendal);
-  const kokpit = kereta ? null : buatKokpit(nama, jaringBadan, kod?.hendal ?? jaringHendal);
+  const kokpit = kereta ? null : buatKokpit(nama, kod?.hendal ?? jaringHendal);
   if (kokpit) {
     hendal.add(kokpit.hendal);
     akar.add(kokpit.badan);

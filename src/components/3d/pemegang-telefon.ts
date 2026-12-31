@@ -53,7 +53,7 @@ const REALISTIK: Record<string, Pasang> = {
     jejari: 0.006,
     telefon: [0.155, 1.165, 0.265],
   },
-  "sport-250": { batang: [0.2, 1, 0.4], arah: [0.05, 0.1, 0], jejari: 0.008, telefon: [0.13, 1.1, 0.4] },
+  "sport-250": { batang: [0.2, 1, 0.4], arah: [0.05, 0.1, 0], jejari: 0.008, telefon: [0.172, 1.105, 0.42] },
 };
 const BESAR = ["motor-150", "e-moto-prestasi"];
 

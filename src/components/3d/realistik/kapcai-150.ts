@@ -15,6 +15,7 @@ import {
   rentang,
   sapu,
   satu,
+  sisiPanel,
   telur,
   v3,
 } from "./bentuk";
@@ -238,17 +239,7 @@ export function buatKapcai150(warna = "#0b7ba3"): BadanDua {
     ...dua(helaian(potong(ekorBawah, 0.16, 0.94, 0.3, 0.48), 0.0005, 30, 2)),
   ];
   // Nombor diunjur dari sisi ke atas kepak, condong mengikut garis bawahnya.
-  const permukaan = [kepak, kepakBelakang].flatMap((f) =>
-    Array.from({ length: 41 * 13 }, (_, i) => f(Math.floor(i / 13) / 40, (i % 13) / 12)),
-  );
-  const pada = (y: number, z: number) => {
-    let [dekat, jarak] = [permukaan[0], Number.POSITIVE_INFINITY];
-    for (const p of permukaan) {
-      const d = (p.y - y) ** 2 + (p.z - z) ** 2;
-      if (d < jarak) [dekat, jarak] = [p, d];
-    }
-    return dekat.x;
-  };
+  const pada = sisiPanel([kepak, kepakBelakang]);
   const nombor = pelekat((u, v) => {
     const y = lerp(0.655, 0.575, v) - 0.03 * u;
     const z = lerp(0.35, 0.06, u) - 0.02 * v;

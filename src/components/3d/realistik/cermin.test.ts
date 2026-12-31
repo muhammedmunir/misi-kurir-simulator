@@ -35,7 +35,7 @@ describe("cermin realistik", () => {
     }
   });
 
-  it.each(["kapcai-110", "kapcai-150", "e-moto-prestasi", "basikal"])(
+  it.each(["kapcai-110", "kapcai-150", "sport-250", "e-moto-prestasi", "basikal"])(
     "%s mempunyai dua cermin yang simetri",
     (nama) => {
       const c = new CerminBaharu(nama, {}, -1.2, 1.25);

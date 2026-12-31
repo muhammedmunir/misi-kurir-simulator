@@ -174,6 +174,22 @@ export function panel(f: (u: number, v: number) => THREE.Vector3, balik = false,
   return satu(bahagian);
 }
 
+/** Lebar badan pada (y, z) apabila dilihat dari sisi: untuk menampal nombor dan jalur merentas beberapa panel. */
+export function sisiPanel(panel: ((u: number, v: number) => THREE.Vector3)[]) {
+  const titik = panel.flatMap((f) =>
+    Array.from({ length: 61 * 17 }, (_, i) => f(Math.floor(i / 17) / 60, (i % 17) / 16)),
+  );
+  return (y: number, z: number) => {
+    let [x, jumlah] = [0, 0];
+    for (const p of titik) {
+      const berat = 1 / ((p.y - y) ** 2 + (p.z - z) ** 2 + 1e-7) ** 2;
+      x += p.x * berat;
+      jumlah += berat;
+    }
+    return x / jumlah;
+  };
+}
+
 export const cermin = (g: THREE.BufferGeometry) => {
   const h = g.clone().scale(-1, 1, 1);
   const i = h.index;

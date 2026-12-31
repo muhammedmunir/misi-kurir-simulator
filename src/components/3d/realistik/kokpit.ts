@@ -8,10 +8,11 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 import { type PanelMeter, garisMeterKapcai } from "../dail";
 import { TELEFON } from "../rupa";
 import { slip } from "./barang-pemandu";
-import { helaian, paip, ruas, sapu, telur, v3 } from "./bentuk";
+import { helaian, paip, ruas, telur, v3 } from "./bentuk";
 import { DATA, type NamaModel } from "./kenderaan";
 import { tiub } from "./kenderaan-bahagian";
 import { type Kemasan, cantumKemasan } from "./satu-bahan";
+import { TANGKI_SPORT } from "./sport-250";
 
 const { lerp } = THREE.MathUtils;
 /** Bucu butang dan kepingan kecil cukup satu ruas; hanya perumah besar dibundarkan penuh. */
@@ -440,7 +441,7 @@ function penutupTangki({ x, y, z }: THREE.Vector3, condong: number): Kemasan[] {
 
 type Bentuk = [y: number, z: number, lebar: number, tinggi: number][];
 /** Tangki yang disapu, dengan ketinggian permukaannya supaya jalur, alas dan penutup duduk tepat di atasnya. */
-function tangki(bentuk: Bentuk, kuasa: number, cat: Rupa) {
+function tangki(bentuk: Bentuk, kuasa: number) {
   const l = new THREE.CatmullRomCurve3(
     bentuk.map(([y, z]) => v3(0, y, z)),
     false,
@@ -459,7 +460,6 @@ function tangki(bentuk: Bentuk, kuasa: number, cat: Rupa) {
     return v3(x, c.y - arah.z * n, c.z + arah.y * n);
   };
   return {
-    badan: b(sapu(bentuk, kuasa, 44, 40), cat),
     aras,
     /** Helaian nipis dari `dari` hingga `ke` sepanjang tangki. */
     alas: (dari: number, ke: number, tepi: (u: number) => [number, number], rupa: Rupa) =>
@@ -497,19 +497,14 @@ const kolar = (z0: number, z1: number, y0: number, y1: number, w0: number, w1: n
     { warna: "#17181a", kasar: 0.66, logam: 0 },
   );
 
-const warnaBadan = (nama: NamaModel) => `#${new THREE.Color(...(DATA[nama].cat as P3)).getHexString()}`;
-
 interface Resipi {
   panel?: PanelMeter;
   /** Membelok bersama hendal. */
   hendal: () => Kemasan[];
   /** Kekal pada rangka. */
   badan?: () => Kemasan[];
-  /** Cermin angin lutsinar. */
-  kaca?: () => THREE.BufferGeometry;
-  /** Segi tiga model yang digantikan, mengikut pusatnya. */
-  sorokHendal?: (x: number, y: number, z: number) => boolean;
-  sorokBadan?: (x: number, y: number, z: number) => boolean;
+  /** Segi tiga hendal yang digantikan oleh kokpit, mengikut pusatnya. */
+  sorok?: (x: number, y: number, z: number) => boolean;
 }
 
 const G = (n: NamaModel) => DATA[n].genggam as { x: number; y: number; z: number };
@@ -596,10 +591,8 @@ const RESIPI: Partial<Record<NamaModel, Resipi>> = {
     },
   },
   "sport-250": {
-    panel: { gaya: "tft", y: 1.062, z: 0.53, condong: 1.02, lebar: 0.156, tinggi: 0.092, tetap: true },
-    sorokHendal: (_, y) => y > 0.86,
-    sorokBadan: (x, y, z) =>
-      (y > 0.87 && Math.abs(x) < 0.2 && z > -0.13 && z < 0.44) || (y > 0.945 && Math.abs(x) < 0.21 && z >= 0.44),
+    panel: { gaya: "tft", y: 1.034, z: 0.478, condong: 1.0, lebar: 0.156, tinggi: 0.092, tetap: true },
+    sorok: (_, y) => y > 0.86,
     hendal: () => {
       const g = G("sport-250");
       return [
@@ -652,20 +645,9 @@ const RESIPI: Partial<Record<NamaModel, Resipi>> = {
       ];
     },
     badan: () => {
-      const cat = { warna: warnaBadan("sport-250"), kasar: 0.18, logam: 0.1 };
-      const bentuk: Bentuk = [
-        [0.86, 0.36, 0.11, 0.03],
-        [0.868, 0.32, 0.16, 0.062],
-        [0.886, 0.24, 0.182, 0.092],
-        [0.905, 0.14, 0.186, 0.108],
-        [0.912, 0.04, 0.172, 0.112],
-        [0.902, -0.05, 0.142, 0.104],
-        [0.876, -0.125, 0.104, 0.07],
-      ];
       const papan = { warna: "#17181a", kasar: 0.7, logam: 0 };
-      const t = tangki(bentuk, 2.8, cat);
+      const t = tangki(TANGKI_SPORT, 2.8);
       return [
-        t.badan,
         t.alas(0.58, 0.94, perisai, getah),
         ...[1, -1].map((s) => t.alas(0.1, 0.94, (u) => [s * 0.098, s * (0.098 + 0.016 * (1 - u))], putih)),
         ...penutupTangki(t.aras(0.45, 0), 0.03),
@@ -675,8 +657,8 @@ const RESIPI: Partial<Record<NamaModel, Resipi>> = {
           helaian(
             (u, v) => {
               const s = u * 2 - 1;
-              const z = lerp(0.455, 0.675, v);
-              return v3(s * lerp(0.2, 0.135, v), 0.955 + 0.028 * v + 0.05 * s * s * (1 - 0.5 * v), z);
+              const z = lerp(0.44, 0.645, v);
+              return v3(s * lerp(0.15, 0.06, v), 0.938 - 0.012 * v + 0.04 * s * s * (1 - 0.5 * v), z);
             },
             0.004,
             ruas(26, 16),
@@ -688,63 +670,32 @@ const RESIPI: Partial<Record<NamaModel, Resipi>> = {
           b(
             kotak(0.052, 0.006, 0.05, 0.003)
               .rotateZ(s * 0.42)
-              .translate(s * 0.132, 0.992, 0.535),
+              .translate(s * 0.112, 0.955, 0.5),
             plastikLicin,
           ),
           ...[0, 1, 2].map((i) =>
             b(
               kotak(0.046, 0.003, 0.005, 0.001)
                 .rotateZ(s * 0.42)
-                .translate(s * 0.132, 0.997, 0.52 + i * 0.015),
+                .translate(s * 0.112, 0.96, 0.485 + i * 0.015),
               kelabu,
             ),
           ),
-          b(tiub(v3(s * 0.05, 0.96, 0.55), v3(s * 0.05, 1.05, 0.545), 0.006, 10), aluminiumGelap),
+          b(tiub(v3(s * 0.05, 0.92, 0.5), v3(s * 0.05, 1.02, 0.495), 0.006, 10), aluminiumGelap),
         ]),
         ...perumah(RESIPI["sport-250"]?.panel as PanelMeter),
-        // Bingkai cermin angin.
-        kabel(
-          [
-            [-0.196, 0.985, 0.475],
-            [-0.168, 1.075, 0.462],
-            [-0.09, 1.146, 0.452],
-            [0, 1.165, 0.449],
-            [0.09, 1.146, 0.452],
-            [0.168, 1.075, 0.462],
-            [0.196, 0.985, 0.475],
-          ],
-          0.0032,
-          plastik,
-        ),
       ];
     },
-    kaca: () =>
-      helaian(
-        (u, v) => {
-          const s = u * 2 - 1;
-          const a = (s * Math.PI) / 2;
-          const w = lerp(0.196, 0.13, v ** 1.3);
-          const y = lerp(0.985 + 0.18 * Math.cos(a) ** 0.75, 0.972 + 0.012 * Math.cos(a), v);
-          return v3(
-            Math.sin(a) * w,
-            y,
-            lerp(0.475 - 0.026 * Math.cos(a), 0.68, v) + 0.02 * Math.sin(Math.PI * v) * Math.cos(a),
-          );
-        },
-        0.0024,
-        ruas(34, 20),
-        ruas(16, 10),
-      ),
   },
   "gen-2-matic": {
     panel: { gaya: "bulat", y: 1.236, z: 0.318, condong: 0.86, lebar: 0.122, tinggi: 0.122, bulat: true },
-    sorokHendal: (x, y) => y < 1.19 && y > 1 && Math.abs(x) > 0.235,
+    sorok: (x, y) => y < 1.19 && y > 1 && Math.abs(x) > 0.235,
     badan: () => dalamPerisai("gen-2-matic"),
     hendal: () => skuter("gen-2-matic", [0.2, 1.112, 0.3]),
   },
   "e-moto-pantas": {
     panel: { gaya: "bulat", y: 1.226, z: 0.37, condong: 0.9, lebar: 0.122, tinggi: 0.122, bulat: true },
-    sorokHendal: (x, y) => y < 1.19 && y > 1 && Math.abs(x) > 0.262,
+    sorok: (x, y) => y < 1.19 && y > 1 && Math.abs(x) > 0.262,
     badan: () => dalamPerisai("e-moto-pantas"),
     hendal: () => skuter("e-moto-pantas", [0.25, 1.098, 0.29]),
   },
@@ -783,7 +734,7 @@ const RESIPI: Partial<Record<NamaModel, Resipi>> = {
   },
   "e-moto-prestasi": {
     // Skrin kecil model diganti dengan panel lebar; cermin angin di hadapannya kekal.
-    sorokHendal: (x, y, z) => y > 1.028 && Math.abs(x) < 0.07 && z < 0.425,
+    sorok: (x, y, z) => y > 1.028 && Math.abs(x) < 0.07 && z < 0.425,
     panel: { gaya: "tft", y: 1.118, z: 0.4, condong: 0.92, lebar: 0.142, tinggi: 0.084 },
     hendal: () => {
       const g = G("e-moto-prestasi");
@@ -974,7 +925,7 @@ export interface Kokpit {
   buang: () => void;
 }
 
-export function buatKokpit(nama: string, badan: THREE.Object3D | null, stereng: THREE.Object3D | null): Kokpit | null {
+export function buatKokpit(nama: string, stereng: THREE.Object3D | null): Kokpit | null {
   const r = RESIPI[nama as NamaModel];
   if (!r) return null;
   const hendal = new THREE.Group();
@@ -984,29 +935,13 @@ export function buatKokpit(nama: string, badan: THREE.Object3D | null, stereng: 
   hendal.add(cantumKemasan([...r.hendal(), ...kerjaKurier(nama as NamaModel, true)]));
   const badanKokpit = [...(r.badan?.() ?? []), ...kerjaKurier(nama as NamaModel, false)];
   if (badanKokpit.length) tetap.add(cantumKemasan(badanKokpit));
-  let kaca: THREE.MeshStandardMaterial | null = null;
-  if (r.kaca) {
-    kaca = new THREE.MeshStandardMaterial({
-      color: "#1a2126",
-      roughness: 0.06,
-      transparent: true,
-      opacity: 0.42,
-      depthWrite: false,
-    });
-    const m = new THREE.Mesh(r.kaca(), kaca);
-    m.userData.noShadow = true;
-    tetap.add(m);
-  }
   const tukar: { m: THREE.Mesh; asal: THREE.BufferGeometry; tapis: THREE.BufferGeometry }[] = [];
-  for (const [o, f] of [
-    [badan, r.sorokBadan],
-    [stereng, r.sorokHendal],
-  ] as const)
-    if (f)
-      o?.traverse((c) => {
-        const m = c as THREE.Mesh;
-        if (m.isMesh) tukar.push({ m, asal: m.geometry, tapis: tapisGeometri(m.geometry, f) });
-      });
+  const { sorok } = r;
+  if (sorok)
+    stereng?.traverse((c) => {
+      const m = c as THREE.Mesh;
+      if (m.isMesh) tukar.push({ m, asal: m.geometry, tapis: tapisGeometri(m.geometry, sorok) });
+    });
   hendal.visible = tetap.visible = false;
   return {
     hendal,
@@ -1022,7 +957,6 @@ export function buatKokpit(nama: string, badan: THREE.Object3D | null, stereng: 
         t.tapis.dispose();
       }
       for (const k of [hendal, tetap]) for (const m of k.children) (m as THREE.Mesh).geometry.dispose();
-      kaca?.dispose();
     },
   };
 }
