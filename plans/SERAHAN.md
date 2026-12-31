@@ -38,8 +38,11 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-**2026-12-31, malam (cabang `realistik-030`).** Laman 0.37.0 (master `8c0bf78`), Worker `f3032a39-f6db-4866-802e-2d1eaa7d9545`.
+**2026-12-31, malam (cabang `realistik-030`).** Laman 0.38.0 (master `11572fa`), Worker `f3032a39-f6db-4866-802e-2d1eaa7d9545`.
 - **0.36.0** terbit 20:08, isinya `9cb5574`. Semua kegagalan semakan penuh lulus apabila diulang pada komit itu.
+- **0.38.0** = komit `49c0cb6`: anak panah tanah bertepi gelap, juga semasa berjalan, 10 penghantaran pertama, dan Tetapan "Anak panah di jalan" (solo sahaja). Terbit 23:29 selepas 2,636 ujian unit, ujian luar talian, ujian main yang berkaitan (dua profil) dan 4 ujian rupa realistik lulus. Baki semakan penuh dijalankan selepas terbit; keputusannya belum dicatat di sini.
+- Cat dan tepi tingkap sedan, hatchback dan van: percubaan getah tingkap dalam shader menjadikannya lebih buruk dan dibatalkan. Punca ialah model asal; lukis semula dengan kod seperti motor.
+- Jangan jalankan tiga aliran Playwright serentak: memori tinggal 1.7 GB dan ujian menjadi 2 hingga 7 kali lebih perlahan. Dua sahaja.
 - **0.37.0** = komit `4e917c0`: bayaran COD dari tangan ke tangan dengan baki dan QR, sembang bilik berkod, halaman Cara bermain, tutorial lebih mudah, cara berjalan lelaki, E-Skuter, Motor 150 dan Sport 250 baharu. Terbit kira-kira 22:35. Semakan penuh lulus; `hud-320.spec.ts` 568×320 tamat masa sekali semasa komputer sibuk dan lulus 3/3 apabila diulang sendirian.
 - **Worker mesti di-deploy sebelum laman** (`sembang` ditolak oleh Worker lama).
 - Amaran Dependabot `ws` (dua, tinggi) hanya pada kebergantungan pembangunan; naikkan kepada 8.23.4 selepas 0.37.0.
