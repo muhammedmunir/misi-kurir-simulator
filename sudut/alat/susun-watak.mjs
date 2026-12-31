@@ -661,7 +661,9 @@ const LARIAN = {
  * pijakan, dan membengkok 60° semasa mengayun. Rakaman sumber mengekalkan lutut 33° sepanjang pijakan (mencangkung).
  */
 const JALAN = {
+  berjalan: true,
   luar: 7,
+  goyang: 0.008,
   tempoh: 1.02,
   tengah: 0.3,
   puncak: 0.3,
@@ -716,6 +718,9 @@ const JALAN = {
     [0.96, 18],
   ]),
 };
+
+/** Lelaki melangkah selebar pinggul: jari kaki lebih terbuka dan berat badan beralih ke atas kaki yang memijak. */
+const JALAN_LELAKI = { ...JALAN, luar: 11, goyang: 0.02 };
 
 /** Sasaran kaki kiri (`s` = 1) atau kanan pada fasa larian; ketinggian pinggul sudah termasuk lambungan. */
 function langkahSendi(G, kedudukan) {
@@ -783,12 +788,19 @@ function langkahSendi(G, kedudukan) {
 // nama: [sumber, klip, pilihan]; `rentang` memanjangkan langkah, `mula` membuang permulaan (s), `had` memendekkan gelung panjang (s),
 // `lutut` had arah lutut ke luar (darjah), `angkat` menaikkan pinggul (m) supaya kaki tidak mencangkung,
 // `luas` merenggangkan tapak kaki (m),
+// `buka` menjauhkan lengan atas dari badan (darjah),
 // `lengan` [tengah, julat] ayunan lengan atas dalam darjah, sama bagi kedua-dua belah,
 // `rapat` nisbah siku terbuka yang dikekalkan, `mula` bersama `potong` membuang permulaan sebelum badan tercampak
 const KLIP = (j) => ({
   diam: ["rb", "idle"],
   toleh: ["rb", "idle_look_around"],
-  jalan: ["rb", "walk", { sendi: JALAN, luas: -0.02, tegak: -0.05, lengan: j === "l" ? [-3, 15] : [-3, 13] }],
+  jalan: [
+    "rb",
+    "walk",
+    j === "l"
+      ? { sendi: JALAN_LELAKI, luas: 0.022, lutut: [6, 14], tegak: -0.03, lengan: [-2, 19], buka: 5 }
+      : { sendi: JALAN, luas: -0.006, tegak: -0.05, lengan: [-3, 13] },
+  ],
   santai: ["rb", "stroll"],
   duduk: ["rb", "sit_chair_idle", { had: 12 }],
   cakap: ["rb", "talk", { had: 14 }],
@@ -851,7 +863,7 @@ function klip(j) {
         const z = (b) => pohonAsal[b].getWorldPosition(new T.Vector3()).z;
         return z("ankle1") - z("ankle-1");
       });
-      const geser = pil.sendi === JALAN ? hadapan.indexOf(Math.max(...hadapan)) / (n - 1) : 0;
+      const geser = pil.sendi.berjalan ? hadapan.indexOf(Math.max(...hadapan)) / (n - 1) : 0;
       if (sum === "rb") {
         const jauh = k.pinggul[n - 1].z - k.pinggul[0].z;
         for (const [f, v] of k.pinggul.entries()) v.z -= (jauh * f) / (n - 1);
@@ -905,6 +917,7 @@ function klip(j) {
         const p = f / (n - 1);
         gerak[f].y = pelari.tinggi(p) + tinggiPinggul;
         gerak[f].z = pinggulBaru.z;
+        gerak[f].x += (pil.sendi.goyang ?? 0) * Math.cos(2 * Math.PI * (p - pil.sendi.tengah));
         for (const [i, s] of [1, -1].entries()) {
           const t = pelari.sasar(p + i / 2);
           kakiSasar[f][i].set(
@@ -986,7 +999,10 @@ function klip(j) {
         if (asal)
           betulLengan(o, s, ({ luar, ayun }) => {
             const [tengah, julat] = pil.lengan.map(T.MathUtils.degToRad);
-            return { luar, ayun: tengah + ((ayun - asal.tengah) / asal.julat) * julat };
+            return {
+              luar: luar + T.MathUtils.degToRad(pil.buka ?? 0),
+              ayun: tengah + ((ayun - asal.tengah) / asal.julat) * julat,
+            };
           });
       }
       for (const [i, s] of [1, -1].entries()) hujung[i].push(o[`toe${s}`].getWorldPosition(new T.Vector3()));
