@@ -8,6 +8,7 @@ async function mula(page: Page, sentuh: boolean) {
       "mks-tutorial",
       JSON.stringify({
         selesai: true,
+        kekal: true,
         petua: ["tenaga", "van", "lori", "ekspres", "beli", "naik", "servis", "gudang"],
       }),
     );
@@ -43,7 +44,7 @@ test("kad kehadiran: ganjaran hari keempat diambil sekali sahaja dan tercatat da
   // Kad mengecil sebaik pemain membuat perkara lain, dan butang di bar atas membukanya semula.
   const butang = page.getByRole("button", { name: "Bonus", exact: true });
   const { width, height } = page.viewportSize() ?? { width: 1280, height: 720 };
-  await page.mouse.click(width / 2, height * 0.72);
+  await page.mouse.click(width / 2, height * 0.92);
   await expect(ambil).toHaveCount(0);
   await expect(butang).toHaveAttribute("aria-expanded", "false");
   await butang.click();
@@ -51,7 +52,8 @@ test("kad kehadiran: ganjaran hari keempat diambil sekali sahaja dan tercatat da
   const wang = (await state(page))?.money ?? 0;
   await ambil.click();
   await expect(ambil).toHaveCount(0);
-  await expect(butang).toHaveCount(0);
+  // Kad kekal 2.6 saat supaya upahnya sempat dibaca, dan lebih lama pada mesin yang sarat.
+  await expect(butang).toHaveCount(0, { timeout: 15_000 });
   expect((await state(page))?.money).toBe(wang + upah);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await page.waitForTimeout(500);

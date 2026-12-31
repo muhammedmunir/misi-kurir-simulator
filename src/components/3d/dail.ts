@@ -2,10 +2,11 @@
  * Muka panel meter motor. Latar yang tidak berubah dilukis sekali; selepas itu hanya jarum, jalur dan angka ditulis
  * semula, supaya telefon tidak melukis seluruh panel setiap kali laju berubah.
  */
+import { Shape } from "three";
 import { skalaMeter } from "../Meter";
 
 export interface PanelMeter {
-  gaya: "analog" | "lcd" | "tft" | "bulat";
+  gaya: "analog" | "lcd" | "tft" | "bulat" | "kereta";
   y: number;
   z: number;
   /** Sudut dari mendatar (rad): 0 menghadap langit. */
@@ -30,6 +31,22 @@ export interface BacaanMeter {
   malam: boolean;
   /** -1 kiri, 1 kanan. */
   isyarat: number;
+}
+
+/** Garis luar muka kapcai dalam ruang -0.5 hingga 0.5: lebar di atas, sempit di bawah, semua penjuru bulat. */
+export function garisMeterKapcai(besar = 0): Shape {
+  const [w, t, k] = [0.5 + besar, 0.5 + besar * 1.25, 0.41 + besar];
+  const s = new Shape();
+  s.moveTo(-0.3, -t);
+  s.lineTo(0.3, -t);
+  s.quadraticCurveTo(k, -t, k + 0.02, -t + 0.13);
+  s.lineTo(w, 0.22);
+  s.quadraticCurveTo(w + 0.005, t - 0.09, w - 0.12, t - 0.055);
+  s.quadraticCurveTo(0, t + 0.045, 0.12 - w, t - 0.055);
+  s.quadraticCurveTo(-w - 0.005, t - 0.09, -w, 0.22);
+  s.lineTo(-k - 0.02, -t + 0.13);
+  s.quadraticCurveTo(-k, -t, -0.3, -t);
+  return s;
 }
 
 type C = CanvasRenderingContext2D;
@@ -177,68 +194,116 @@ interface Muka {
   hidup: (c: C, b: BacaanMeter) => void;
 }
 
-const A = { x: 256, y: 176, r: 150, dari: 160, ke: 380 };
+const A = { x: 196, y: 262, r: 140, dari: 194, ke: 346 };
 const sudutA = (t: number) => A.dari + (A.ke - A.dari) * t;
-/** Kapcai: dail jarum lebar dengan meter minyak dan lampu gear di kiri dan kanan. */
+const F = { x: 420, y: 250, r: 58, dari: 212, ke: 328 };
+/**
+ * Kapcai: bekas yang melebar di atas, dengan jalur lampu isyarat, skala jarum yang lebar, tolok minyak di kanan
+ * dan plat berjalur di bawah kaca.
+ */
 const analog: Muka = {
   w: 512,
-  h: 286,
+  h: 400,
   latar(c, had) {
-    c.fillStyle = "#0b0d0f";
-    c.fillRect(0, 0, 512, 286);
-    const g = c.createRadialGradient(A.x, A.y, 30, A.x, A.y, 170);
-    g.addColorStop(0, "#1b2126");
-    g.addColorStop(1, "#0d1013");
+    c.fillStyle = "#101214";
+    c.fillRect(0, 0, 512, 400);
+    // Jalur lampu di atas, tingkap dail di tengah.
+    const j = c.createLinearGradient(0, 0, 0, 88);
+    j.addColorStop(0, "#22262a");
+    j.addColorStop(1, "#131517");
+    c.fillStyle = j;
+    c.fillRect(0, 0, 512, 88);
+    const g = c.createLinearGradient(0, 96, 0, 306);
+    g.addColorStop(0, "#090a0b");
+    g.addColorStop(1, "#1c1f22");
     c.fillStyle = g;
-    c.beginPath();
-    c.arc(A.x, A.y, 166, 0, Math.PI * 2);
-    c.fill();
-    lengkung(c, A.x, A.y, 165, 150, 390, 3, "#8b9297");
+    c.fillRect(0, 92, 512, 214);
+    c.fillStyle = "#3a4045";
+    c.fillRect(0, 89, 512, 3);
+    c.fillRect(0, 306, 512, 3);
+
     const { penuh, angka } = skalaMeter(had);
-    lengkung(c, A.x, A.y, 153, sudutA(0.84), sudutA(1), 9, "#c22a1c");
+    lengkung(c, A.x, A.y, A.r + 8, A.dari, A.ke, 3, "#d7dadb");
+    // Jalur kuning gear rendah dan jalur merah had laju, seperti cetakan pada dail lama.
+    lengkung(c, A.x, A.y, A.r - 25, sudutA(0.18), sudutA(0.42), 6, "#e3b52a");
+    lengkung(c, A.x, A.y, A.r - 25, sudutA(0.84), sudutA(1), 6, "#c22a1c");
     for (let v = 0; v <= penuh; v += angka / 4) {
       const besar = v % angka === 0;
-      jejari(c, A.x, A.y, sudutA(v / penuh), besar ? 130 : 142, 157, besar ? 5 : 2, besar ? "#fff" : "#9aa1a5");
-      if (besar) {
-        const a = sudutA(v / penuh) * RAD;
-        tulis(c, String(v), A.x + Math.cos(a) * 106, A.y + Math.sin(a) * 106, `600 30px ${SEMI}`, "#fff");
-      }
+      const a = sudutA(v / penuh);
+      jejari(c, A.x, A.y, a, A.r - (besar ? 17 : 7), A.r + 8, besar ? 5 : 2.5, besar ? "#fff" : "#c3c8ca");
+      if (besar)
+        tulis(
+          c,
+          String(v),
+          A.x + Math.cos(a * RAD) * (A.r - 50),
+          A.y + Math.sin(a * RAD) * (A.r - 50),
+          `700 33px ${SEMI}`,
+          "#fff",
+        );
     }
-    tulis(c, "km/j", A.x, 118, `500 20px ${SEMI}`, "#aeb4b8");
-    // Meter minyak kecil di kanan, lampu gear di kiri.
-    lengkung(c, 452, 172, 44, 200, 340, 4, "#dfe3e5");
-    tulis(c, "E", 402, 176, `700 24px ${SEMI}`, "#ff6a55", "center");
-    tulis(c, "F", 500, 176, `700 22px ${SEMI}`, "#dfe3e5");
-    pam(c, 452, 214, 14, "#aeb4b8", false);
+    tulis(c, "km/j", 330, 138, `500 21px ${SEMI}`, "#c3c8ca");
+    lengkung(c, F.x, F.y, F.r, F.dari, F.ke, 3, "#d7dadb");
+    lengkung(c, F.x, F.y, F.r - 4, F.dari, F.dari + 20, 8, "#c22a1c");
+    for (const t of [0, 0.5, 1]) jejari(c, F.x, F.y, F.dari + (F.ke - F.dari) * t, F.r - 10, F.r + 5, 4, "#fff");
+    tulis(c, "E", 374, 270, `700 24px ${SEMI}`, "#fff");
+    tulis(c, "F", 468, 270, `700 24px ${SEMI}`, "#fff");
+    pam(c, F.x, 165, 12, "#c3c8ca", false);
+
+    // Plat bawah: aluminium berjalur serong.
+    c.fillStyle = "#1a1c1e";
+    c.fillRect(0, 309, 512, 91);
+    const p = c.createLinearGradient(0, 322, 0, 378);
+    p.addColorStop(0, "#c9cdcf");
+    p.addColorStop(1, "#8f9598");
+    c.fillStyle = p;
+    for (const [x0, x1] of [
+      [84, 112],
+      [124, 152],
+      [164, 428],
+    ]) {
+      c.beginPath();
+      c.moveTo(x0 + 24, 324);
+      c.lineTo(x1 + 24, 324);
+      c.lineTo(x1, 376);
+      c.lineTo(x0, 376);
+      c.fill();
+    }
+    tulis(c, "KAPCAI 110", 306, 351, `italic 800 34px ${SEMPIT}`, "#1a1c1e");
   },
   hidup(c, b) {
     const { gear } = gearDan(b.laju, b.had, GEAR.analog);
-    ["N", "1", "2", "3", "4"].forEach((t, i) => {
-      const nyala = i === gear;
-      const [x, y] = i ? [26 + ((i - 1) % 2) * 46, 150 + Math.floor((i - 1) / 2) * 44] : [49, 104];
-      c.fillStyle = nyala ? (i ? KUNING : HIJAU) : MALAP;
-      c.beginPath();
-      c.arc(x, y, 18, 0, Math.PI * 2);
-      c.fill();
-      tulis(c, t, x, y + 1, `700 24px ${SEMI}`, nyala ? "#0b0d0f" : "#6d757a");
-    });
-    panah(c, 40, 34, -1, 20, b.isyarat < 0 ? HIJAU : MALAP);
-    panah(c, 472, 34, 1, 20, b.isyarat > 0 ? HIJAU : MALAP);
-    lampu(c, 470, 84, 15, b.malam ? BIRU : MALAP);
-    c.fillStyle = "#050607";
-    c.fillRect(196, 216, 120, 34);
-    tulis(c, b.jarak, 306, 234, `600 28px ${SEMPIT}`, "#e9eced", "right");
-    tulis(c, "km", 206, 235, `500 16px ${SEMI}`, "#8b9297", "left");
-    jejari(c, 452, 172, 200 + 140 * b.baki, 0, 38, 5, b.baki < 0.2 ? MERAH : KUNING);
+    panah(c, 92, 50, -1, 21, b.isyarat < 0 ? HIJAU : "#31533f");
+    lampu(c, 178, 50, 15, b.malam ? BIRU : "#2c4058");
+    tulis(c, "N", 256, 51, `800 40px ${SEMI}`, gear ? "#31533f" : HIJAU);
+    tulis(c, gear ? String(gear) : "1", 334, 51, `800 40px ${SEMI}`, gear ? KUNING : "#564a25");
+    panah(c, 420, 50, 1, 21, b.isyarat > 0 ? HIJAU : "#31533f");
+    // Odometer mekanikal: gelendong putih atas hitam, digit terakhir terbalik.
+    const digit = b.jarak.replace(".", "").padStart(6, "0").slice(-6);
+    for (let i = 0; i < 6; i++) {
+      const akhir = i === 5;
+      c.fillStyle = akhir ? "#e6e8e8" : "#050607";
+      c.fillRect(135 + i * 21, 272, 19, 27);
+      tulis(c, digit[i], 144.5 + i * 21, 287, `600 23px ${SEMPIT}`, akhir ? "#111" : "#fff");
+    }
+    const jarum = (x: number, y: number, a: number, r: number, tebal: number) => {
+      jejari(c, x + 3, y + 5, a, -r * 0.12, r, tebal + 2, "rgba(0,0,0,0.45)");
+      jejari(c, x, y, a, -r * 0.12, r, tebal, "#ff4a1c");
+    };
+    jarum(F.x, F.y, F.dari + (F.ke - F.dari) * b.baki, F.r - 6, 5);
     const { penuh } = skalaMeter(b.had);
-    const a = sudutA(Math.min(1, b.laju / penuh));
-    jejari(c, A.x + 3, A.y + 4, a, -26, 134, 9, "rgba(0,0,0,0.5)");
-    jejari(c, A.x, A.y, a, -26, 136, 7, "#ff5a1f");
-    c.fillStyle = "#1d2226";
-    c.beginPath();
-    c.arc(A.x, A.y, 20, 0, Math.PI * 2);
-    c.fill();
-    lengkung(c, A.x, A.y, 19, 0, 360, 2, "#59626a");
+    jarum(A.x, A.y, sudutA(Math.min(1, b.laju / penuh)), A.r - 4, 6);
+    for (const [x, y, r] of [
+      [A.x, A.y, 15],
+      [F.x, F.y, 10],
+    ]) {
+      const h = c.createRadialGradient(x - r * 0.3, y - r * 0.3, 1, x, y, r);
+      h.addColorStop(0, "#4b5257");
+      h.addColorStop(1, "#15181a");
+      c.fillStyle = h;
+      c.beginPath();
+      c.arc(x, y, r, 0, Math.PI * 2);
+      c.fill();
+    }
   },
 };
 
@@ -377,7 +442,77 @@ const bulat: Muka = {
   },
 };
 
-const MUKA: Record<PanelMeter["gaya"], Muka> = { analog, lcd, tft, bulat };
+const KR = { x: 130, y: 134, r: 104 };
+const KL = { x: 430, y: 134, r: 112 };
+const sudutK = (t: number) => 140 + 260 * t;
+/** Kereta, van dan lori: putaran enjin di kiri, laju di kanan dan skrin kecil di antaranya. */
+const kereta: Muka = {
+  w: 580,
+  h: 264,
+  latar(c, had) {
+    c.fillStyle = "#08090a";
+    c.fillRect(0, 0, 580, 264);
+    const { penuh, angka } = skalaMeter(had);
+    for (const [d, n, langkah, merah, label, bahagi] of [
+      [KR, 7, 1, 0.84, "x1000 rpm", 1],
+      [KL, penuh, angka, 2, "km/j", 1],
+    ] as const) {
+      const g = c.createRadialGradient(d.x, d.y, 10, d.x, d.y, d.r + 12);
+      g.addColorStop(0, "#1f2327");
+      g.addColorStop(0.75, "#101214");
+      g.addColorStop(1, "#060708");
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(d.x, d.y, d.r + 12, 0, Math.PI * 2);
+      c.fill();
+      lengkung(c, d.x, d.y, d.r + 13, 0, 360, 4, "#8d9498");
+      lengkung(c, d.x, d.y, d.r + 9, 0, 360, 2, "#33393d");
+      if (merah < 1) lengkung(c, d.x, d.y, d.r - 3, sudutK(merah), sudutK(1), 9, "#c22a1c");
+      const kecil = langkah / 4;
+      for (let v = 0; v <= n + 0.001; v += kecil) {
+        const besar = Math.abs(v / langkah - Math.round(v / langkah)) < 0.01;
+        jejari(c, d.x, d.y, sudutK(v / n), d.r - (besar ? 16 : 8), d.r + 2, besar ? 5 : 2, besar ? "#fff" : "#9aa1a5");
+        if (besar) {
+          const a = sudutK(v / n) * RAD;
+          const t = String(Math.round(v / bahagi));
+          tulis(c, t, d.x + Math.cos(a) * (d.r - 36), d.y + Math.sin(a) * (d.r - 36), `700 29px ${SEMI}`, "#fff");
+        }
+      }
+      tulis(c, label, d.x, d.y + 74, `500 18px ${SEMI}`, "#aeb4b8");
+    }
+  },
+  hidup(c, b) {
+    const { gear, putaran } = gearDan(b.laju, b.had, GEAR.lcd);
+    panah(c, 256, 40, -1, 16, b.isyarat < 0 ? HIJAU : MALAP);
+    panah(c, 306, 40, 1, 16, b.isyarat > 0 ? HIJAU : MALAP);
+    c.fillStyle = "#0c1a1f";
+    c.fillRect(250, 70, 62, 116);
+    tulis(c, gear ? "D" : "P", 281, 98, `800 46px ${SEMPIT}`, "#dff3f7");
+    tulis(c, b.jam, 281, 138, `600 25px ${SEMI}`, "#a9d4de");
+    tulis(c, b.jarak, 281, 168, `600 21px ${SEMI}`, "#a9d4de");
+    pam(c, 262, 210, 9, "#aeb4b8", b.elektrik);
+    jalur(c, 278, 204, 36, 12, 4, b.baki);
+    lampu(c, 284, 242, 11, b.malam ? BIRU : MALAP);
+    const { penuh } = skalaMeter(b.had);
+    for (const [d, t] of [
+      [KR, putaran * 0.8],
+      [KL, Math.min(1, b.laju / penuh)],
+    ] as const) {
+      const a = sudutK(t);
+      jejari(c, d.x + 3, d.y + 4, a, -16, d.r - 14, 8, "rgba(0,0,0,0.5)");
+      jejari(c, d.x, d.y, a, -16, d.r - 12, 6, "#ff4a1c");
+      const g = c.createRadialGradient(d.x - 6, d.y - 6, 2, d.x, d.y, 20);
+      g.addColorStop(0, "#4b5257");
+      g.addColorStop(1, "#111315");
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(d.x, d.y, 19, 0, Math.PI * 2);
+      c.fill();
+    }
+  },
+};
+
+const MUKA: Record<PanelMeter["gaya"], Muka> = { analog, lcd, tft, bulat, kereta };
 
 /** Lebar kanvas dalam piksel: telefon memakai separuh piksel, dan panelnya masih lebih halus daripada skrinnya. */
 export const saizPanel = (gaya: PanelMeter["gaya"], telefon: boolean) => {

@@ -66,6 +66,8 @@ const BESAR = `
     return clamp(hasil + (hasil - purata) * tajam, rendah - lebih, tinggi + lebih);
   }`;
 
+/** Kekuatan penajaman; tepi yang sudah licin memerlukan kurang. */
+const TAJAM = 0.55;
 /** Gred warna akhir: bayang sedikit biru, sorotan hangat, vignet dan butiran halus. */
 const Gred = {
   uniforms: {
@@ -73,7 +75,7 @@ const Gred = {
     masa: { value: 0 },
     saiz: { value: new THREE.Vector2(1, 1) },
     asal: { value: new THREE.Vector2(1, 1) },
-    tajam: { value: 0.55 },
+    tajam: { value: TAJAM },
     /** Matahari pada skrin (uv) dan kekuatan pancarannya. */
     suria: { value: new THREE.Vector3() },
     laju: { value: 0 },
@@ -129,6 +131,50 @@ const Gred = {
     }`,
 };
 
+/**
+ * Hantaran dunia yang boleh melicinkan tepi. Dua sampel dalam format 32 bit ialah gabungan paling murah yang diukur
+ * di Poco M8 Pro: kira-kira 3 FPS, berbanding 5 bagi empat sampel HalfFloat. Sasarannya dibuat hanya apabila dipakai.
+ */
+class PassDunia extends RenderPass {
+  licin = false;
+  private sasaran: THREE.WebGLRenderTarget | null = null;
+  constructor(
+    scene: THREE.Scene,
+    camera: THREE.Camera,
+    private readonly nada: OutputPass,
+  ) {
+    super(scene, camera);
+  }
+  override render(gl: THREE.WebGLRenderer, tulis: THREE.WebGLRenderTarget, baca: THREE.WebGLRenderTarget) {
+    this.needsSwap = this.licin;
+    if (!this.licin) {
+      this.lepas();
+      super.render(gl, tulis, baca, 0, false);
+      return;
+    }
+    if (!this.sasaran) {
+      this.sasaran = new THREE.WebGLRenderTarget(baca.width, baca.height, {
+        type: THREE.HalfFloatType,
+        format: THREE.RGBFormat,
+        internalFormat: "R11F_G11F_B10F",
+        samples: 2,
+        resolveDepthBuffer: false,
+        resolveStencilBuffer: false,
+      });
+    }
+    this.sasaran.setSize(baca.width, baca.height);
+    super.render(gl, tulis, this.sasaran, 0, false);
+    this.nada.render(gl, tulis, this.sasaran, 0, false);
+  }
+  private lepas() {
+    this.sasaran?.dispose();
+    this.sasaran = null;
+  }
+  override dispose() {
+    this.lepas();
+  }
+}
+
 const titik = new THREE.Vector3();
 const hadap = new THREE.Vector3();
 /** Kedudukan matahari pada skrin; pancaran hanya ketika ia rendah, tidak berawan dan hampir dalam pandangan. */
@@ -177,13 +223,16 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
   gred.uniforms.asal.value.copy(s);
   let skala = 1;
   // Tanpa AO, dunia dilukis terus oleh hantaran biasa.
-  const terus = new RenderPass(scene, camera);
+  const nada = new OutputPass();
+  const terus = new PassDunia(scene, camera, nada);
   terus.enabled = false;
   let adaAo = true;
   const kabur = new PassKabur(scene, camera, () => (adaAo ? ao.beautyRenderTarget.depthTexture : null));
-  for (const p of [terus, ao, kabur, bloom, new OutputPass(), smaa, gred]) komposer.addPass(p);
+  for (const p of [terus, ao, kabur, bloom, nada, smaa, gred]) komposer.addPass(p);
   return {
     komposer,
+    /** Pilihan pemain; diabaikan pada kualiti yang sudah ada SMAA. */
+    tepiLicin: false,
     mutu({
       ao: denganAo,
       bloom: adaBloom,
@@ -202,6 +251,9 @@ export function buatPasca(renderer: THREE.WebGLRenderer, scene: THREE.Scene, cam
     lukis(masa: number, malam: number, laju = 0, dt = 0) {
       kabur.kemas(dt);
       terus.enabled = !adaAo && !kabur.melukisDunia;
+      terus.licin = this.tepiLicin && terus.enabled && !bloom.enabled && !smaa.enabled;
+      nada.enabled = !terus.licin;
+      gred.uniforms.tajam.value = terus.licin ? 0.3 : TAJAM;
       renderer.getDrawingBufferSize(s);
       gred.uniforms.saiz.value.copy(s);
       s.multiplyScalar(skala).round();

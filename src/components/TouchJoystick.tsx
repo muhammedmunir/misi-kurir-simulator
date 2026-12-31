@@ -14,6 +14,7 @@ import { sebut } from "@/vehicles/sebutan";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { performInteract, playerState, readActionButton } from "./3d/PlayerController";
 import { bolehTukarPandangan, tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
+import { jarakKenderaan, keKenderaan, sedangKeKenderaan } from "./3d/player/ke-kenderaan";
 import { Ikon } from "./Ikon";
 import { GambarPedal, type Tolakan, beroda4, labelGas, lukisStereng, stereng, tolakHendal } from "./kawalan-pandu";
 
@@ -52,6 +53,9 @@ function TouchControls() {
 
   const [action, setAction] = useState<ButtonInfo>(readActionButton);
   const [onFoot, setOnFoot] = useState(true);
+  /** Jarak ke kenderaan yang ditinggalkan, dibundarkan; `null` apabila sudah di sebelahnya atau terlalu jauh. */
+  const [jauh, setJauh] = useState<number | null>(null);
+  const [menuju, setMenuju] = useState(false);
   const [braking, setBraking] = useState(false);
   const [running, setRunning] = useState(false);
   const runPointer = useRef<number | null>(null);
@@ -143,6 +147,9 @@ function TouchControls() {
       const next = readActionButton();
       setAction((prev) => (prev.label === next.label && prev.enabled === next.enabled ? prev : next));
       setOnFoot(playerState.isOnFoot());
+      const d = jarakKenderaan();
+      setJauh(d === null ? null : Math.round(d));
+      setMenuju(sedangKeKenderaan());
       setBerhenti(Math.abs(playerState.getSpeed()) < BERHENTI);
       // Kiraan mula lumba, peta dan panel mengosongkan kayu kawalan; jari yang masih menahannya tidak menghantar gerakan baharu.
       if (!isProfileOpen()) hantarKayu();
@@ -342,6 +349,9 @@ function TouchControls() {
   const label = action.label.replace(/^(LETAK DALAM|AMBIL DI) MOTOR$/, `$1 ${sebut(kenderaan).toUpperCase()}`);
 
   const ajak = usePanduan((s) => s.langkah?.tekan === "tindakan");
+  // Abang Din sedang menunjuk ke tempat lain: butang naik kekal boleh ditekan, tetapi tidak memanggil.
+  const tenang =
+    usePanduan((s) => !!s.langkah && s.langkah.tekan !== "tindakan") && /^(NAIK|MASUK) /.test(action.label);
   const dariMata = usePandanganPenunggang((s) => s.pilih);
 
   const ajakGas = usePanduan((s) => !!s.langkah?.kayu);
@@ -390,6 +400,7 @@ function TouchControls() {
           disabled={!action.enabled}
           data-sembunyi={!(action.enabled || PERLU_DIBACA.has(action.label)) || undefined}
           data-ajak={(ajak && action.enabled) || undefined}
+          data-tenang={tenang || undefined}
           onPointerDown={(e) => {
             pressedMotor.current = motorAction && e.button === 0;
             jariKedua.current = !pressedMotor.current && !e.isPrimary ? e.pointerId : null;
@@ -453,7 +464,20 @@ function TouchControls() {
               stopRun();
             }}
           >
+            <Ikon nama="lari" saiz={26} />
             Lari
+          </button>
+        )}
+        {onFoot && !paused && jauh !== null && (
+          <button
+            type="button"
+            className="touch-btn touch-btn--kenderaan"
+            aria-label={`Pergi ke ${sebut(kenderaan)}`}
+            aria-pressed={menuju}
+            onClick={keKenderaan}
+          >
+            <Ikon nama={kenderaan} saiz={26} />
+            <span>{jauh} m</span>
           </button>
         )}
         {!onFoot && <ButangRadio sentuh />}

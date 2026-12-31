@@ -5,8 +5,9 @@
  */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
-import type { PanelMeter } from "../dail";
+import { type PanelMeter, garisMeterKapcai } from "../dail";
 import { TELEFON } from "../rupa";
+import { slip } from "./barang-pemandu";
 import { helaian, paip, ruas, sapu, telur, v3 } from "./bentuk";
 import { DATA, type NamaModel } from "./kenderaan";
 import { tiub } from "./kenderaan-bahagian";
@@ -354,53 +355,72 @@ function perumah(p: PanelMeter, bingkai: Rupa = plastikLicin): Kemasan[] {
     return ubah(s, letakPanel(p));
   }
   const [w, h] = [p.lebar, p.tinggi];
-  s.push(b(kotak(w + 0.026, h + 0.03, 0.03, 0.011).translate(0, -0.003, -0.0165), plastik));
-  const tepi = segi(w + 0.016, h + 0.016, 0.009);
-  tepi.holes.push(segi(w - 0.001, h - 0.001, 0.005));
-  s.push(
-    b(
-      new THREE.ExtrudeGeometry(tepi, {
-        depth: 0.0035,
-        bevelEnabled: true,
-        bevelSize: 0.0012,
-        bevelThickness: 0.0012,
-        bevelSegments: 2,
-        curveSegments: 6,
-      }).translate(0, 0, -0.001),
-      bingkai,
-    ),
-  );
-  s.push(
-    b(
-      helaian(
-        (u, v) => {
-          const x = lerp(-0.5, 0.5, u) * (w + 0.03);
-          const lengkung = 1 - (2 * u - 1) ** 6;
-          return v3(x, h / 2 + 0.0125 + 0.006 * lengkung - 0.004 * v, lerp(-0.034, 0.012 + 0.018 * lengkung, v));
-        },
-        0.003,
-        ruas(26, 14),
-        5,
-      ),
-      plastik,
-    ),
-  );
-  for (const x of [-0.016, 0.016])
+  if (p.gaya === "analog") {
+    // Bingkai meter kapcai: bibir licin yang timbul di atas kaca, dengan dinding dalam menuju ke muka dail.
+    const skala = (besar: number) => garisMeterKapcai(besar);
+    const luar = skala(0.055);
+    luar.holes.push(skala(0));
     s.push(
       b(
-        silinder(0.0036, 0.004, 14)
-          .rotateX(Math.PI / 2)
-          .translate(x, -h / 2 - 0.0125, -0.001),
-        kelabu,
+        new THREE.ExtrudeGeometry(luar, {
+          depth: 0.05,
+          bevelEnabled: true,
+          bevelSize: 0.014,
+          bevelThickness: 0.0024,
+          bevelSegments: 3,
+          curveSegments: ruas(14, 8),
+        })
+          .scale(w, h, 1)
+          .translate(0, 0, -0.045),
+        bingkai,
       ),
     );
-  for (const x of [-1, 1])
-    s.push(
-      ...ubah(
-        bolt(0, 0, 0, 0.003),
-        new THREE.Matrix4().makeRotationX(Math.PI / 2).setPosition(x * (w / 2 + 0.0085), -h / 2 - 0.0115, -0.001),
-      ),
-    );
+    return ubah(s, letakPanel(p));
+  }
+  // Bekas bersayap: kaca di tengah, lampu amaran pada sayap, dan badan yang mengecil ke belakang.
+  const garisLuar = (tepi: number, sayap: number) => {
+    const [a, c] = [w / 2 + tepi, h / 2 + tepi];
+    const r = new THREE.Shape();
+    r.moveTo(-a * 0.72, -c - 0.006);
+    r.lineTo(a * 0.72, -c - 0.006);
+    r.quadraticCurveTo(a * 0.9, -c - 0.006, a, -c * 0.72);
+    r.lineTo(a + sayap, c * 0.18);
+    r.quadraticCurveTo(a + sayap + 0.005, c * 0.45, a + sayap * 0.6, c * 0.72);
+    r.quadraticCurveTo(a * 0.92, c + 0.002, a * 0.7, c + 0.003);
+    r.quadraticCurveTo(0, c + 0.012, -a * 0.7, c + 0.003);
+    r.quadraticCurveTo(-a * 0.92, c + 0.002, -a - sayap * 0.6, c * 0.72);
+    r.quadraticCurveTo(-a - sayap - 0.005, c * 0.45, -a - sayap, c * 0.18);
+    r.lineTo(-a, -c * 0.72);
+    r.quadraticCurveTo(-a * 0.9, -c - 0.006, -a * 0.72, -c - 0.006);
+    return r;
+  };
+  const pejal = (bentuk: THREE.Shape, depth: number, serong: number, z: number) =>
+    new THREE.ExtrudeGeometry(bentuk, {
+      depth,
+      bevelEnabled: true,
+      bevelSize: serong,
+      bevelThickness: serong,
+      bevelSegments: 2,
+      curveSegments: 5,
+    }).translate(0, 0, z);
+  const muka = garisLuar(0.008, 0.024);
+  muka.holes.push(segi(w - 0.001, h - 0.001, 0.007));
+  s.push(b(pejal(garisLuar(0.005, 0.02), 0.03, 0.004, -0.04), plastik), b(pejal(muka, 0.006, 0.0026, -0.003), bingkai));
+  const badanBelakang = pejal(garisLuar(-0.012, 0.006), 0.03, 0.008, -0.075);
+  s.push(b(badanBelakang, plastik));
+  const lampu = [merah, kuning, { ...biru, logam: 0 }, { warna: "#1f7a4a", kasar: 0.4, logam: 0 }];
+  for (const [k, sisi] of [-1, 1].entries())
+    for (const i of [0, 1])
+      s.push(
+        b(
+          silinder(0.0036, 0.002, 14)
+            .rotateX(Math.PI / 2)
+            .translate(sisi * (w / 2 + 0.0165 + i * 0.0035), h * (0.02 + i * 0.2), 0.0062),
+          lampu[k * 2 + i],
+        ),
+      );
+  for (const x of [-0.016, 0.016])
+    s.push(b(kotak(0.017, 0.006, 0.005, 0.002).translate(x, -h / 2 - 0.0095, 0.005), kelabu));
   return ubah(s, letakPanel(p));
 }
 
@@ -787,8 +807,7 @@ const RESIPI: Partial<Record<NamaModel, Resipi>> = {
     hendal: () => skuter("e-moto-pantas", [0.25, 1.098, 0.29]),
   },
   "kapcai-110": {
-    sorokHendal: (x, y, z) => y > 1.015 && Math.abs(x) < 0.08 && z < 0.27,
-    panel: { gaya: "analog", y: 1.096, z: 0.205, condong: 0.8, lebar: 0.168, tinggi: 0.094 },
+    panel: { gaya: "analog", y: 1.088, z: 0.166, condong: 0.75, lebar: 0.138, tinggi: 0.108 },
     hendal: () => {
       const g = G("kapcai-110");
       return [
@@ -801,23 +820,7 @@ const RESIPI: Partial<Record<NamaModel, Resipi>> = {
           suis: true,
         }),
         ...perumah(RESIPI["kapcai-110"]?.panel as PanelMeter),
-        // Kelongsong meter: membalut hendal dan menutup sambungan panel.
-        b(
-          sapu(
-            [
-              [1.0, 0.112, 0.085, 0.012],
-              [1.012, 0.13, 0.112, 0.026],
-              [1.028, 0.175, 0.13, 0.036],
-              [1.042, 0.235, 0.12, 0.03],
-              [1.036, 0.285, 0.085, 0.018],
-            ],
-            3.2,
-            32,
-            40,
-          ),
-          { warna: "#a30f16", kasar: 0.2, logam: 0.1 },
-        ),
-        ...kunci([-0.072, 1.046, 0.15], 0.45, 0.62),
+        ...kunci([-0.128, 1.037, 0.188], 0.5, 0.7),
         kabel([
           [0.262, 1.003, 0.232],
           [0.2, 1.035, 0.27],
@@ -983,6 +986,22 @@ function skuter(nama: "gen-2-matic" | "e-moto-pantas", dalam: P3): Kemasan[] {
   ];
 }
 
+/** Beg hendal basikal dengan slip hantaran di atas tudungnya. */
+function kerjaKurier(nama: NamaModel, hendal: boolean): Kemasan[] {
+  if (nama === "basikal" && hendal) {
+    // Beg hendal dengan slip di atas tudungnya.
+    const beg = [
+      b(kotak(0.21, 0.13, 0.11, 0.02), { warna: "#d99a12", kasar: 0.7, logam: 0 }),
+      b(kotak(0.216, 0.03, 0.116, 0.012).translate(0, 0.066, 0), plastik),
+      b(kotak(0.024, 0.05, 0.006, 0.003).translate(0.06, 0.03, -0.058), getah),
+      b(kotak(0.024, 0.05, 0.006, 0.003).translate(-0.06, 0.03, -0.058), getah),
+      ...slip(0.1, 0.07).map(([g, warna]) => b(g.translate(0, 0.083, 0), { warna, kasar: 0.7, logam: 0 })),
+    ];
+    return ubah(beg, new THREE.Matrix4().makeRotationX(-0.28).setPosition(0, 1.0, 0.47));
+  }
+  return [];
+}
+
 export const panelKokpit = (nama: string): PanelMeter | undefined => RESIPI[nama as NamaModel]?.panel;
 
 /** Geometri yang berkongsi bucu dengan asalnya, tanpa segi tiga yang digantikan. */
@@ -1020,8 +1039,9 @@ export function buatKokpit(nama: string, badan: THREE.Object3D | null, stereng: 
   const tetap = new THREE.Group();
   hendal.name = "kokpit-hendal";
   tetap.name = "kokpit-badan";
-  hendal.add(cantumKemasan(r.hendal()));
-  if (r.badan) tetap.add(cantumKemasan(r.badan()));
+  hendal.add(cantumKemasan([...r.hendal(), ...kerjaKurier(nama as NamaModel, true)]));
+  const badanKokpit = [...(r.badan?.() ?? []), ...kerjaKurier(nama as NamaModel, false)];
+  if (badanKokpit.length) tetap.add(cantumKemasan(badanKokpit));
   let kaca: THREE.MeshStandardMaterial | null = null;
   if (r.kaca) {
     kaca = new THREE.MeshStandardMaterial({

@@ -2,6 +2,53 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.36.0] — 2026-12-31
+
+### Ditambah
+
+- Tetapan "Tepi licin" untuk telefon dalam rupa realistik, dimatikan secara asal. Kosnya kira-kira 1 hingga 3 FPS di Poco M8 Pro.
+- Senarai "Pemain lain" dalam peta penuh, dengan jarak dan laluan yang mengikut pemain itu sehingga 10 m.
+- Enam isyarat baharu (jumlah 12). Worker lama menolak isyarat baharu.
+- Hadiah RM20 selepas serahan pertama dalam tutorial, dan kad yang menunjukkan jumlah sebenar serta kenderaan seterusnya.
+- Petua selepas tutorial: ambil dua atau tiga parsel, dan harga kenderaan pertama.
+
+### Diubah
+
+- "Ganti dan mula" mengosongkan tahap, wang dan kenderaan akaun semasa, bukan permainan pada peranti sahaja. Papan pendahulu tidak berubah. Worker mesti dikemas kini sebelum laman.
+- Peta mini: segi empat, condong ke hadapan semasa memandu dan rata semasa berjalan; pemain lain ialah anak panah berwarna mengikut arah mereka.
+- Kaki langit Kuala Lumpur dibina semula mengikut gambar sebenar: bidai keluli, dinding kaca, undur bertingkat, jambatan langit, kepala menara bertingkat dan 74 bangunan kota. Masih satu jaring dan satu panggilan lukis, dalam rupa realistik sahaja.
+- Parsel pertama dalam tutorial sentiasa dekat, tanpa COD, dan penerimanya ada. Butang naik kenderaan tidak menonjol semasa Abang Din menunjuk ke tempat lain.
+- Bonus harian: tujuh bungkusan yang dibuka. Upahnya tidak berubah.
+- Mata gaya memberi paling banyak 6 XP setiap serahan (dahulu 20), dan hanya kombo dipaparkan, selama 1.6 saat.
+- Kapcai: lampu depan segi empat, tempat duduk lebih tebal dan peredam lebih besar.
+
+### Dibaiki
+
+- Rupa ringan tidak lagi melukis mercu tanda, telefon hendal dan kereta yang terlalu jauh, supaya bajet 80 panggilan lukis dipatuhi.
+- Permainan Baru memulakan panduan dan petua semula walaupun pernah ditamatkan pada peranti itu.
+- Mesej pengesahan menyatakan dengan tepat apa yang dipadam bagi pemain yang pernah bermain online.
+
+## [0.35.0] — 2026-12-31
+
+### Ditambah
+
+- Butang "pergi ke kenderaan" (kekunci F di komputer): kurier mencari jalan mengelilingi halangan dalam jarak 40 m, kemudian naik sendiri.
+- Kaki langit Kuala Lumpur dalam rupa realistik: satu jaring, satu panggilan lukis, tanpa nama atau logo pemilik bangunan.
+- Papan pemuka sendiri bagi hatchback, sedan, van dan lori: panel tengah dengan radio terbina, bolong angin, tombol dan suis, serta meter dua dail. Terdapat dalam kedua-dua rupa, realistik dan ringan.
+- Parsel dan papan klip dalam van dan lori, wau kecil yang berayun, dan beg hendal basikal.
+
+### Diubah
+
+- Peta mini: 96 px pada telefon melintang, latar gelap, julat mengikut laju, tanda disusun mengikut kepentingan, dan utara ditunjukkan.
+- Kapcai: kepak putih lebar, roda jejari, raga depan dan ekzos krom.
+- Hendal kapcai dalam satu penutup bercat dengan meter jarum, lampu amaran dan tolok minyak. Bekas meter motor lain dibentuk semula.
+- Kamera penunggang melihat ke dalam selekoh, condong bersama motor dan terdorong semasa membrek. Dimatikan oleh tetapan kurangkan pergerakan.
+
+### Dibaiki
+
+- Lampu yang padam tidak lagi dikira bagi setiap piksel: 28.0 kepada 25.9 ms sebingkai di Poco M8 Pro.
+- Gambar mod foto dan kad hasil tidak lagi menunggu 4.2 saat pada telefon.
+
 ## [0.34.0] — 2026-12-30
 
 ### Ditambah

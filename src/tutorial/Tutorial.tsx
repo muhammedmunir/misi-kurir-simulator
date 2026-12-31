@@ -1,7 +1,9 @@
 import { worldAudio } from "@/audio/sound";
 import { JENIS_NAIK, PERLU_SERVIS, naikTaraf } from "@/bengkel/naik-taraf";
-import { ciriGudang, kunciCiri } from "@/career/ciri";
-import { copMenunggu, hariSebenar } from "@/career/hadir";
+import { useSasaran } from "@/career/GarisSasaran";
+import { ciriGudang, kerjayaBaharu, kunciCiri } from "@/career/ciri";
+import { UPAH_HADIR, copMenunggu, hariSebenar } from "@/career/hadir";
+import { type Sasaran, sasaranKini } from "@/career/sasaran";
 import { playerState } from "@/components/3d/PlayerController";
 import { getWorldState } from "@/components/3d/player/world-state";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
@@ -11,15 +13,17 @@ import { inHand, takeableFromMotor } from "@/delivery/carry";
 import { canCollectCustomerCod } from "@/delivery/customer";
 import { EXPRESS_MIN_REPUTATION } from "@/delivery/express";
 import { mudahPecah } from "@/delivery/mudah-pecah";
+import { HADIAH_PERTAMA } from "@/delivery/pertama";
 import { visitCod, visitPackets } from "@/delivery/visit";
 import { modPenguji } from "@/dev/full-mode";
-import { assetUrl } from "@/lib/asset-url";
 import { DELIVERY_ZONES, perluPulang, zoneById } from "@/lib/delivery-system";
+import { alamatGambar } from "@/lib/gambar-sedia";
 import { getar } from "@/lib/getar";
 import { formatRinggit } from "@/lib/utils";
 import { sasaranNav } from "@/navigation/laluan-semasa";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import type { Player, Vehicle } from "@/types/game";
 import { VEHICLE_CATALOG, modelOf, namaKenderaan } from "@/vehicles/catalog";
 import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
@@ -33,6 +37,12 @@ import { belon, usePanduan } from "./panduan";
 import { petuaSeterusnya } from "./petua";
 import { mulaTutorial, petuaDibaca, tamatTutorial, useBonus, useTutorial } from "./simpanan";
 import "./tutorial.css";
+
+/** Nama dan harga kenderaan pertama untuk dikejar, sebaik sahaja tutorial tamat. */
+function bakiPertama(player: Player, vehicles: readonly Vehicle[]): { nama: string; harga: string } | null {
+  const s = sasaranKini({ player, vehicles, cawangan: 0 });
+  return s?.id === "motor" ? { nama: s.nama, harga: formatRinggit(s.harga) } : null;
+}
 
 const jarak = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const MUKA = RUPA_BAHARU ? "/aset/din.webp" : "/aset/din-ringan.webp";
@@ -153,7 +163,7 @@ function Din({ children, aksi, langkah }: { children: ReactNode; aksi?: ReactNod
       className={`ajar din ${langkah ? "" : "din--petua"} ${panel ? "ajar--panel" : ""}`}
       aria-label="Abang Din"
     >
-      <img className="din__muka" src={assetUrl(MUKA)} alt="" width={96} height={96} />
+      <img className="din__muka" src={alamatGambar(MUKA)} alt="" width={96} height={96} />
       <div className="din__cakap">
         <p className="din__nama">Abang Din</p>
         <div className="ajar__isi" aria-live="polite">
@@ -203,6 +213,27 @@ function raikan(nombor: number) {
 const TERSANGKUT_MS = 9000;
 const CEBISAN = Array.from({ length: 22 }, (_, i) => i);
 
+/** Sebab untuk menghantar parsel kedua: kenderaan seterusnya, dan sejauh mana pemain sudah sampai. */
+function Matlamat({ sasaran, baki }: { sasaran: Sasaran; baki: string[] }) {
+  const wang = useGameStateStore((s) => s.player?.money ?? 0);
+  return (
+    <div className="raikan__sasaran">
+      {sasaran.model && (
+        <img src={alamatGambar(`/aset/kenderaan/kad/${sasaran.model}.webp`)} alt="" width={480} height={300} />
+      )}
+      <div>
+        <p>
+          Seterusnya: <b>{sasaran.nama}</b>
+        </p>
+        <div className="raikan__bar">
+          <i style={{ width: `${Math.min(100, (wang / Math.max(1, sasaran.harga)) * 100)}%` }} />
+        </div>
+        <p>{baki.join(" · ")}</p>
+      </div>
+    </div>
+  );
+}
+
 function Panduan() {
   const [mula] = useState(() => ({ ...playerState.getPosition() }));
   const [asal] = useState(() => useGameStateStore.getState().player?.successfulDeliveries ?? 0);
@@ -213,6 +244,16 @@ function Panduan() {
   const [sudahPulang, setSudahPulang] = useState(false);
   const bantu = usePanduan((s) => s.bantu);
   const ganjaran = serahan > asal && !faham;
+  const tally = useDeliveryStore((s) => s.session.tally);
+  const matlamat = useSasaran();
+  const [hadiah, setHadiah] = useState(0);
+  const diberi = useRef(false);
+  useEffect(() => {
+    if (!ganjaran || asal > 0 || diberi.current) return;
+    diberi.current = true;
+    useGameStateStore.getState().addMoney(HADIAH_PERTAMA);
+    setHadiah(HADIAH_PERTAMA);
+  }, [ganjaran, asal]);
   useEffect(mulaTutorial, []);
   useEffect(() => {
     const kira = () => {
@@ -259,23 +300,11 @@ function Panduan() {
           ))}
         </div>
         <p className="raikan__tajuk">Penghantaran pertama siap</p>
-        <ul>
-          <li>
-            <Ikon nama="hadiah" saiz={24} />
-            <b>Wang</b>
-            <span>Beli dan naik taraf kenderaan</span>
-          </li>
-          <li>
-            <Ikon nama="piala" saiz={24} />
-            <b>XP</b>
-            <span>Naik tahap dan pangkat</span>
-          </li>
-          <li>
-            <Ikon nama="bintang" saiz={24} />
-            <b>Reputasi</b>
-            <span>Setiap bintang tambah 5% bayaran</span>
-          </li>
-        </ul>
+        <p className="raikan__upah">
+          <b>+{formatRinggit(tally.earned + hadiah)}</b> <span>+{tally.xp} XP</span>
+        </p>
+        {hadiah > 0 && <p>Termasuk {formatRinggit(hadiah)} hadiah Abang Din</p>}
+        {matlamat && <Matlamat {...matlamat} />}
         <button type="button" className="ajar__tekan" onClick={() => setFaham(true)}>
           Teruskan
         </button>
@@ -328,6 +357,7 @@ function Petua() {
         .sort((a, b) => a - b)[0];
       const petua = petuaSeterusnya(
         {
+          mula: player.successfulDeliveries < 4 && kerjayaBaharu(player) ? bakiPertama(player, vehicles) : null,
           ekspres: player.reputation >= EXPRESS_MIN_REPUTATION,
           jenis: model?.kind,
           tenagaRendah: model?.energy !== "manusia" && v.fuel < v.specs.fuelCapacity * STATION_GUIDANCE_FRACTION,
@@ -408,11 +438,20 @@ export function ButangBonus({ disabled }: { disabled: boolean }) {
 /** Kekunci yang sedang ditahan ketika kad muncul tidak menutupnya sebelum sempat dibaca. */
 const MASA_BACA = 1500;
 
+/** Bungkusan sempat terbuka dan upahnya dibaca sebelum kad ditutup. */
+const BUKA_MS = 2600;
+
 /** Cop kehadiran hari sebenar. Kad mengecil kepada butang di bar atas sebaik pemain membuat perkara lain. */
 function Kehadiran({ onAmbil }: { onAmbil: () => void }) {
   const hadir = useGameStateStore((s) => s.career.hadir);
   const sibuk = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
-  const cop = copMenunggu(hadir, hariSebenar());
+  const [dibuka, setDibuka] = useState<{ ke: number; upah: number } | null>(null);
+  const cop = dibuka ?? copMenunggu(hadir, hariSebenar());
+  useEffect(() => {
+    if (!dibuka) return;
+    const id = window.setTimeout(onAmbil, BUKA_MS);
+    return () => window.clearTimeout(id);
+  }, [dibuka, onAmbil]);
   useEffect(() => {
     const tutup = () => useBonus.setState({ buka: false });
     if (sibuk) return tutup();
@@ -435,23 +474,31 @@ function Kehadiran({ onAmbil }: { onAmbil: () => void }) {
   return (
     <Kad
       kelas="ajar--hadir kertas"
-      kepala={`Kad kehadiran, cop ke-${cop.ke + 1}`}
+      kepala={dibuka ? `Anda dapat ${formatRinggit(dibuka.upah)}` : "Bungkusan hari ini sudah sampai"}
       aksi={
-        <button
-          type="button"
-          className="ajar__tekan"
-          onClick={() => {
-            const upah = useGameStateStore.getState().ambilHadir();
-            if (upah) useGameStateStore.setState({ missionNotice: { text: `Kehadiran +${formatRinggit(upah)}` } });
-            onAmbil();
-          }}
-        >
-          Ambil {formatRinggit(cop.upah)}
-        </button>
+        dibuka ? null : (
+          <button
+            type="button"
+            className="ajar__tekan"
+            onClick={() => {
+              const upah = useGameStateStore.getState().ambilHadir();
+              if (!upah) return onAmbil();
+              for (const [i, hz] of [392, 523, 659, 784, 1047].entries()) worldAudio()?.note(hz, 0.22, 0.07, i * 0.08);
+              getar("wang");
+              setDibuka({ ke: cop.ke, upah });
+            }}
+          >
+            Ambil {formatRinggit(cop.upah)}
+          </button>
+        )
       }
     >
-      <KadHadir terkumpul={cop.ke} menunggu />
-      <p>Cop tidak hilang jika anda terlepas sehari.</p>
+      <KadHadir terkumpul={cop.ke} menunggu dibuka={!!dibuka} />
+      <p>
+        {dibuka
+          ? `Esok: ${formatRinggit(UPAH_HADIR[(dibuka.ke + 1) % UPAH_HADIR.length])}. Jumpa lagi!`
+          : "Terlepas sehari? Bungkusan seterusnya tetap menunggu."}
+      </p>
     </Kad>
   );
 }
@@ -462,6 +509,7 @@ export function Tutorial() {
   const [baharu] = useState(() => (useGameStateStore.getState().player?.successfulDeliveries ?? 0) === 0);
   const malam = useGameStateStore((s) => syif(s.worldMinutes) === "malam");
   const [hadir, setHadir] = useState(false);
+  const sudahAmbil = useCallback(() => setHadir(false), []);
   useEffect(() => {
     const semak = () => setHadir(!!copMenunggu(useGameStateStore.getState().career.hadir, hariSebenar()));
     semak();
@@ -478,5 +526,5 @@ export function Tutorial() {
   }, [ada]);
   if (modPenguji || (malam && panduan)) return null;
   if (panduan) return <Panduan />;
-  return ada && buka ? <Kehadiran onAmbil={() => setHadir(false)} /> : <Petua />;
+  return ada && buka ? <Kehadiran onAmbil={sudahAmbil} /> : <Petua />;
 }

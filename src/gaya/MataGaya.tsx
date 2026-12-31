@@ -1,15 +1,24 @@
 import { worldAudio } from "@/audio/sound";
-import { useEffect } from "react";
-import { type Aksi, HAD_KOMBO, MASA_KOMBO, useGaya } from "./gaya";
+import { useEffect, useState } from "react";
+import { type Aksi, HAD_KOMBO, useGaya } from "./gaya";
 import "./gaya.css";
 
 const NAMA: Record<Aksi, string> = { selit: "Selit kemas", selekoh: "Selekoh kemas", awal: "Sampai awal" };
 const NOTA = [523, 587, 659, 784, 880];
 
-/** Mata gaya semasa memandu: aksi terakhir, kombo, dan masa yang tinggal untuk menyambungnya. */
+/** Cukup untuk sekali pandang; mata pemain milik jalan. */
+const PAPAR_MS = 1600;
+
+/** Kombo gaya semasa memandu. Satu selekoh biasa tidak disebut; hanya aksi yang disambung. */
 export function MataGaya() {
   const { aksi, kombo, berjalan, putus } = useGaya();
-  const n = aksi?.n;
+  const n = kombo > 1 ? aksi?.n : undefined;
+  const [luput, setLuput] = useState<number>();
+  useEffect(() => {
+    if (!n) return;
+    const id = window.setTimeout(() => setLuput(n), PAPAR_MS);
+    return () => window.clearTimeout(id);
+  }, [n]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: satu nota bagi setiap aksi
   useEffect(() => {
     if (n) worldAudio()?.note(NOTA[Math.min(HAD_KOMBO, kombo) - 1], 0.16, 0.07);
@@ -20,13 +29,12 @@ export function MataGaya() {
         Kombo hilang
       </p>
     );
-  if (!kombo || !aksi) return null;
+  if (!n || !aksi || luput === n) return null;
   return (
     <p className="gaya" aria-hidden="true" key={aksi.n}>
-      {kombo > 1 && <b>x{kombo}</b>}
+      <b>x{kombo}</b>
       <span className="gaya__nama">{NAMA[aksi.jenis]}</span>
       <strong>{berjalan}</strong>
-      <i style={{ animationDuration: `${MASA_KOMBO}s` }} />
     </p>
   );
 }

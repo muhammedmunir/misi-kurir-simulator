@@ -15,9 +15,10 @@ import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
 import { INDUSTRIAL_ZONES } from "@/world/industrial";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useIkut } from "./ikut-pemain";
 import { type Titik, cariLaluan, panjang } from "./laluan";
 import { laluanSemasa, pintuMasuk } from "./laluan-semasa";
-import { lukisBandar, lukisIkon, lukisLaluan, lukisPemain } from "./lukis-bandar";
+import { lukisBandar, lukisIkon, lukisKawan, lukisLaluan, lukisPemain } from "./lukis-bandar";
 import { formatDistance } from "./nav";
 
 interface Tempat {
@@ -122,6 +123,16 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
   const kemudahan = tempat.filter((t) => t.ikon !== "pin");
   const tuju = useTempat((s) => s.tuju);
   const dipilih = tempat.find((t) => t.id === pilih);
+  const ikut = useIkut((s) => s.id);
+  // Pemain lain bergerak semasa peta dibuka, jadi jaraknya dikira semula setiap saat.
+  const [, detik] = useState(0);
+  useEffect(() => {
+    if (!ramai) return;
+    const id = window.setInterval(() => detik((n) => n + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [ramai]);
+  const kawan = remoteView.current.map((r) => ({ ...r, jarak: Math.hypot(r.x - pemain.x, r.z - pemain.z) }));
+  kawan.sort((a, b) => a.jarak - b.jarak);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -209,13 +220,15 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
 
       for (const r of remoteView.current) {
         const q = skrin(r);
-        ctx.fillStyle = remoteColor(r.id);
-        ctx.strokeStyle = "#151515";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(q.x, q.y, 6, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fill();
+        lukisKawan(ctx, q.x, q.y, Math.PI - r.h, remoteColor(r.id), 1.15);
+        ctx.font = '700 14px "Barlow Semi Condensed", system-ui, sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 4;
+        ctx.strokeText(r.name, q.x, q.y + 13);
+        ctx.fillStyle = "#151515";
+        ctx.fillText(r.name, q.x, q.y + 13);
       }
       const q = skrin(p);
       // Peta: x dunia ke kanan, z ke bawah; arah hadapan ialah (sin h, cos h).
@@ -414,6 +427,35 @@ export function PetaPenuh({ onTutup }: { onTutup: () => void }) {
           </div>
         )}
         <div className="peta__senarai">
+          {kawan.length > 0 && (
+            <>
+              <h3>Pemain lain</h3>
+              <ul>
+                {kawan.map((r) => (
+                  <li key={r.id} className="peta__kawan">
+                    <button type="button" onClick={() => pergi(r)}>
+                      <span className="peta__tanda" style={{ background: remoteColor(r.id) }}>
+                        <Ikon nama={r.vk === "kaki" ? "orang" : (r.vk as NamaIkon)} saiz={18} />
+                      </span>
+                      <span className="peta__nama">
+                        {r.name}
+                        <small>{formatDistance(r.jarak)} dari anda</small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="butang-ikon"
+                      aria-pressed={ikut === r.id}
+                      aria-label={`Tunjuk jalan ke ${r.name}`}
+                      onClick={() => useIkut.setState({ id: ikut === r.id ? null : r.id })}
+                    >
+                      <Ikon nama="lurus" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <h3>Penghantaran</h3>
           {hantar.length ? (
             <ul>{hantar.map((t, i) => baris(t, i === 0))}</ul>

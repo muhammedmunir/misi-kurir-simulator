@@ -186,6 +186,24 @@ function henti(kamera: PerspectiveCamera): false {
   return false;
 }
 
+/** Gerakan kepala: melihat ke dalam selekoh, terdorong ketika membrek, dan bergoyang mengikut jalan. */
+const badan = { laju: 0, haluan: 0, pecut: 0, belok: 0, jarak: 0 };
+const GOYANG: Partial<Record<string, number>> = { basikal: 0.0045, motor: 0.0032, lori: 0.004 };
+
+function gerakBadan(baharu: boolean, laju: number, dt: number) {
+  const h = MathUtils.clamp(dt, 1 / 240, 0.1);
+  const beza = Math.atan2(Math.sin(s.motor.heading - badan.haluan), Math.cos(s.motor.heading - badan.haluan));
+  // Kenderaan yang dialihkan ke tempat lain bukan selekoh atau brek.
+  const lompat = baharu || Math.abs(beza) > 0.5 || Math.abs(laju - badan.laju) > 8;
+  const pecut = lompat ? 0 : MathUtils.clamp((laju - badan.laju) / h, -8, 6);
+  const belok = lompat ? 0 : MathUtils.clamp(beza / h, -1.4, 1.4);
+  badan.pecut = baharu ? 0 : badan.pecut + (pecut - badan.pecut) * (1 - Math.exp(-5 * h));
+  badan.belok = baharu ? 0 : badan.belok + (belok - badan.belok) * (1 - Math.exp(-4 * h));
+  badan.laju = laju;
+  badan.haluan = s.motor.heading;
+  badan.jarak = (badan.jarak + Math.abs(laju) * h) % 6283;
+}
+
 /** Dipanggil oleh `CameraFollow`. `true` apabila kamera sudah ditulis. */
 export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, laju: number, dt: number): boolean {
   if (s.onFoot || s.transition || !usePandanganPenunggang.getState().pilih || !cariTulang(adegan)) return henti(kamera);
@@ -199,12 +217,17 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
     tempat.copy(kepala);
   } else tempat.lerp(kepala, 1 - Math.exp(-5 * dt));
 
+  const tenang = useGameStateStore.getState().settings.reducedMotion;
+  gerakBadan(baharu, laju, dt);
+  const hidup = tenang ? 0 : 1;
   cameraOrbit.yaw = MathUtils.clamp(cameraOrbit.yaw, -PANDANG_MAKS, PANDANG_MAKS);
-  const yaw = cameraOrbit.yaw;
-  sorokKepala(true);
-  const genggam = rideFit.current?.grip;
   const jenis = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
   const kereta = isCarLike(jenis);
+  // Mata mendahului kenderaan ke dalam selekoh, kecuali semasa mengundur atau apabila pemain sendiri menoleh.
+  const selekoh = laju > 0.5 ? MathUtils.clamp(badan.belok * (kereta ? 0.2 : 0.12), -0.2, 0.2) * hidup : 0;
+  const yaw = cameraOrbit.yaw + selekoh * (1 - MathUtils.smoothstep(Math.abs(cameraOrbit.yaw), 0.1, 0.5));
+  sorokKepala(true);
+  const genggam = rideFit.current?.grip;
   // Skrin lebar pada telefon: sudut mendatar dihadkan supaya tepi gambar tidak terherot.
   const tegak = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(54)) / kamera.aspect));
   const fovRehat = Math.min(kereta ? KABIN.fov : FOV_HENDAL, tegak);
@@ -244,7 +267,7 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
   tundukRehat += (rehat - tundukRehat) * lembut;
   turunRehat += (turun - turunRehat) * lembut;
   undurRehat += (undur - undurRehat) * lembut;
-  const tunduk = MathUtils.clamp(tundukRehat + cameraOrbit.pitch, -0.45, 1);
+  const tunduk = MathUtils.clamp(tundukRehat + cameraOrbit.pitch - badan.pecut * 0.006 * hidup, -0.45, 1);
   arah.set(Math.sin(yaw) * Math.cos(tunduk), -Math.sin(tunduk), Math.cos(yaw) * Math.cos(tunduk));
 
   m.updateWorldMatrix(true, false);
@@ -254,13 +277,27 @@ export function kameraPenunggang(kamera: PerspectiveCamera, adegan: Object3D, la
   mata.x += Math.sin(yaw) * HADAPAN_MUKA;
   mata.z += Math.cos(yaw) * HADAPAN_MUKA - undurRehat * hadapan;
   mata.y += NAIK_MATA - turunRehat * hadapan;
+  const sisi = badan.belok * laju;
+  if (!tenang) {
+    const j = badan.jarak;
+    const goyang = (GOYANG[jenis ?? ""] ?? 0.0022) * MathUtils.smoothstep(Math.abs(laju), 0.5, 10);
+    mata.y += goyang * (Math.sin(j * 1.9) + 0.6 * Math.sin(j * 4.7 + 1.3) * Math.sin(j * 0.31));
+    mata.x += goyang * 0.7 * Math.sin(j * 0.83);
+    mata.z -= badan.pecut * 0.004;
+    // Penunggang merebahkan badan ke dalam selekoh; penumpang kereta pula terdorong ke luar.
+    mata.x += MathUtils.clamp(sisi * (kereta ? -0.0025 : 0.0015), -0.03, 0.03);
+    if (jenis === "basikal") {
+      mata.x += Math.sin(s.bicycleCrank) * 0.007 * Math.min(1, Math.abs(s.lastThrottle));
+      mata.y += Math.sin(s.bicycleCrank * 2) * 0.004 * Math.min(1, Math.abs(s.lastThrottle));
+    }
+  }
   m.localToWorld(mata);
-  const tenang = useGameStateStore.getState().settings.reducedMotion;
   if (!tenang) mata.y += Math.min(0.006, Math.max(0, laju - 6) * 0.0006) * Math.sin(performance.now() * 0.023);
-  // Ufuk kekal rata: hanya haluan kenderaan diikut, bukan condong atau angguknya.
+  // Ufuk hampir rata: hanya haluan kenderaan diikut, dengan sedikit condong supaya selekoh terasa.
   arah.applyQuaternion(putar.setFromAxisAngle(kamera.up, s.motor.heading));
   kamera.position.copy(mata);
   kamera.lookAt(mata.add(arah));
+  kamera.rotateZ(MathUtils.clamp(sisi * (kereta ? -0.003 : 0.024), -0.17, 0.17) * hidup);
 
   const fov = fovRehat + (tenang ? 0 : Math.min(5, laju * 0.2));
   if (baharu || Math.abs(kamera.fov - fov) > 0.01 || kamera.near !== near) {

@@ -124,3 +124,15 @@ test("Langkau menamatkan tutorial dan Tetapan boleh mengulanginya", async ({ pag
   await page.getByRole("button", { name: /Teruskan/ }).click();
   await expect(kad(page)).toContainText("Tutorial 1/8", { timeout: 60_000 });
 });
+
+test("Permainan Baru memulakan panduan semula selepas ia pernah ditamatkan", async ({ page, isMobile }) => {
+  await mula(page, isMobile);
+  await page.getByRole("button", { name: "Langkau tutorial" }).click();
+  await expect(kad(page)).toBeHidden();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurier...").fill("Kedua");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  await page.getByRole("button", { name: "Ganti dan mula" }).click();
+  await expect(kad(page)).toContainText("Tutorial 1/8", { timeout: 60_000 });
+});

@@ -20,7 +20,7 @@ test("Lumba Risalah: lima peti surat, balik ke gudang, dan masa disimpan", async
   test.setTimeout(120_000);
   page.setDefaultTimeout(20_000);
   await page.addInitScript(() =>
-    localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true, petua: ["tenaga"] })),
+    localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true, kekal: true, petua: ["tenaga"] })),
   );
   await page.goto(isMobile ? "/?touch=1" : "/?touch=0");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();

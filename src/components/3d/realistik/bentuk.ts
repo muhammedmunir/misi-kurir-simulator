@@ -58,6 +58,49 @@ export function sapu(keratan: Keratan[], kuasa = 2.5, langkahPenuh = 40, sisiPen
   return g;
 }
 
+type KeratanLintang = [x: number, y: number, z: number, separuhTinggi: number, separuhDalam: number];
+
+/** Badan setangkup yang direntang dari kiri ke kanan; keratan diberi dari tengah (x = 0) ke hujung kiri. */
+export function rentang(keratan: KeratanLintang[], kuasa = 2.4, langkahPenuh = 22, sisiPenuh = 28) {
+  const [n, sisi] = [ruas(langkahPenuh, 12), ruas(sisiPenuh, 16)];
+  const pusat = new THREE.CatmullRomCurve3(
+    keratan.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    false,
+    "centripetal",
+  );
+  const ukuran = new THREE.CatmullRomCurve3(
+    keratan.map(([x, , , h, d]) => new THREE.Vector3(x, h, d)),
+    false,
+    "centripetal",
+  );
+  const p: number[] = [];
+  const indeks: number[] = [];
+  for (let i = -n; i <= n; i++) {
+    const t = Math.abs(i) / n;
+    const c = pusat.getPoint(t);
+    const u = ukuran.getPoint(t);
+    for (let j = 0; j < sisi; j++) {
+      const a = (j / sisi) * Math.PI * 2;
+      const [cs, sn] = [Math.cos(a), Math.sin(a)];
+      p.push(
+        Math.sign(i) * c.x,
+        c.y + Math.sign(sn) * Math.abs(sn) ** (2 / kuasa) * u.y,
+        c.z + Math.sign(cs) * Math.abs(cs) ** (2 / kuasa) * u.z,
+      );
+    }
+  }
+  for (let i = 0; i < n * 2; i++)
+    for (let j = 0; j < sisi; j++) {
+      const [a, b] = [i * sisi + j, i * sisi + ((j + 1) % sisi)];
+      indeks.push(a, a + sisi, b, b, a + sisi, b + sisi);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex(indeks);
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Helaian melengkung dengan ketebalan; `f(u,v)` memberi titik pada permukaan luar. */
 export function helaian(f: (u: number, v: number) => THREE.Vector3, tebal: number, nu = 22, nv = 14) {
   const luar: THREE.Vector3[] = [];

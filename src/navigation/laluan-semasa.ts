@@ -16,6 +16,7 @@ import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { kenderaanMalam, syif } from "@/world/waktu-kerja";
+import { pemainDiikut } from "./ikut-pemain";
 import { type Titik, cariLaluan } from "./laluan";
 import { currentNavTarget } from "./nav";
 
@@ -43,6 +44,8 @@ function sasaranAsal(): Sasaran | null {
   if (diketepikan()) return sasaranPendek();
   const lumba = sasaranLumba(playerState.getPosition());
   if (lumba) return lumba;
+  const kawan = pemainDiikut();
+  if (kawan) return { name: kawan.name, position: { x: kawan.x, z: kawan.z } };
   const online = useOnlineWorld.getState().active;
   const { tuju } = useTempat.getState();
   if (tuju && tempatTerbuka(online).includes(tuju)) return keTempat(tuju);

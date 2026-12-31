@@ -13,6 +13,7 @@ import {
   generatePalletInbound,
   isPallet,
 } from "@/delivery/pallet";
+import { mudahkanPertama } from "@/delivery/pertama";
 import { bolehPulang, parselHarian, simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import type { DeliveryAction, DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
@@ -255,6 +256,8 @@ export function interact(
     minit?: number;
     /** Rak dikongsi: semua parsel yang dipulangkan terus tersedia untuk pemain lain. */
     rakKongsi?: boolean;
+    /** Tutorial berjalan dan belum ada serahan: parsel pertama dekat dan tanpa COD. */
+    pertama?: boolean;
   },
 ): { result: DeliveryResult; session: DeliverySession } {
   // Default: no context = onFoot is false (not inferred from zone type).
@@ -319,7 +322,7 @@ export function interact(
         (ctx?.minit === undefined || syif(ctx.minit) === "siang") &&
         !next.inbound.some((p) => !isBulk(p) && !isPallet(p) && !p.semalam)
       ) {
-        const batch = generateInbound(
+        const tiba = generateInbound(
           ctx?.inboundBatch ?? INBOUND_BATCH,
           DESTINATIONS,
           zone.name,
@@ -328,6 +331,7 @@ export function interact(
           ctx?.reputation,
           ctx?.peluangEkspres,
         );
+        const batch = ctx?.pertama ? mudahkanPertama(tiba, DESTINATIONS, zone) : tiba;
         next = {
           ...next,
           inbound: [...next.inbound, ...batch.packets],

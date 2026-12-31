@@ -11,6 +11,8 @@ Cadangan, 30 Disember 2026, selepas melihat permainan lain yang dihantar pemilik
 
 ## Susunan
 
+Status 31 Disember 2026: 1, 2, 3 dan 5 terbit dalam 0.34.0. Treler (4) dirakam daripada 0.34.0 dan disimpan di luar repo.
+
 1. **Ganjaran yang terasa (0.34).** Mata gaya semasa memandu: menyelit dengan selamat, membelok kemas, sampai awal. Kombo putus apabila melanggar. Kamera merapat semasa serahan.
 2. **Cabaran pendek (0.34).** Satu hingga dua minit dari menu: hantar sebelum hujan, waktu puncak, lorong sempit. Kad keputusan boleh dikongsi.
 3. **Sudut bergambar (0.34).** Beberapa mercu tanda rekaan sendiri bergaya Malaysia, dengan tempat berdiri untuk mod foto.

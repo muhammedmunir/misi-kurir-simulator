@@ -7,6 +7,33 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.36.0",
+    tarikh: "2026-12-31",
+    isi: [
+      "Permulaan lebih mudah: parsel pertama dekat dan sudah dibayar, dengan hadiah RM20 daripada Abang Din.",
+      "Bonus harian kini tujuh bungkusan untuk dibuka, dan mata gaya muncul sekejap sahaja untuk kombo.",
+      "Permainan Baru benar-benar bermula dari kosong: tahap, wang dan kenderaan lama tidak lagi kembali daripada akaun.",
+      "Panduan langkah demi langkah muncul semula setiap kali anda memulakan permainan baharu.",
+      "Tepi licin dalam Tetapan: garisan kurang bergerigi di telefon yang memakai rupa realistik.",
+      "Peta mini memandang ke hadapan: condong semasa memandu, rata semasa berjalan, dan menunjukkan arah pemain lain.",
+      "Nama pemain lain dalam peta penuh, dengan jalan terus kepada mereka, dan 12 isyarat untuk berbual.",
+      "Menara di kaki langit dibina semula: bidai keluli, kaca, jambatan langit dan bangunan kota di sekelilingnya.",
+      "Kapcai lebih menyerupai yang sebenar: lampu depan segi empat, tempat duduk tebal dan ekzos besar.",
+    ],
+  },
+  {
+    versi: "0.35.0",
+    tarikh: "2026-12-31",
+    isi: [
+      "Butang kenderaan semasa berjalan: tekan sekali, dan kurier berlari ke kenderaannya lalu naik sendiri.",
+      "Peta mini baharu: lebih besar dan gelap, dengan laluan jelas, tanda yang tidak bertindih dan tempat kenderaan anda.",
+      "Kuala Lumpur di kaki langit utara: menara berkembar, Merdeka 118 dan Menara KL, menyala pada waktu malam.",
+      "Kapcai dibentuk semula: kepak putih yang lebar, roda jejari, raga depan dan ekzos krom.",
+      "Papan pemuka sendiri bagi setiap kereta, van dan lori: meter dua dail, radio dalam panel tengah, bolong angin dan suis. Meter kapcai dan motor turut dibina semula.",
+      "Grafik realistik lebih lancar di telefon, dan gambar mod foto siap serta-merta.",
+    ],
+  },
+  {
     versi: "0.34.0",
     tarikh: "2026-12-30",
     isi: [

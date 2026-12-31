@@ -11,6 +11,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { stopCharging, useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { bolehTukarPandangan, tukarPandangan } from "./kamera-penunggang";
+import { keKenderaan } from "./ke-kenderaan";
 import { playerMutable } from "./state";
 
 const keysDown = new Set<string>();
@@ -49,6 +50,7 @@ export function bindKeyboard(): () => void {
     }
     if (e.code === "KeyV" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && bolehTukarPandangan())
       tukarPandangan();
+    if (e.code === "KeyF" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) keKenderaan();
     keysDown.add(e.code);
   };
   const onKeyUp = (e: KeyboardEvent) => {

@@ -301,6 +301,11 @@ button svg {
   color: var(--dakwat);
 }
 
+.touch-btn--action[data-tenang]:enabled {
+  background: var(--hud-bg);
+  color: var(--color-text);
+}
+
 .touch-btn--action:enabled:active {
   background: var(--color-primary-strong);
 }
@@ -312,6 +317,33 @@ button svg {
   background: var(--hud-bg);
   border: 2px solid rgba(255, 255, 255, 0.6);
   color: var(--color-text);
+}
+
+.touch-btn--run {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+}
+
+/* Kurier berjalan sendiri ke kenderaannya. Tempatnya sama dengan butang pandangan semasa memandu. */
+.touch-btn--kenderaan {
+  grid-area: pandangan;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  width: 64px;
+  height: 64px;
+  margin-right: 6px;
+  background: var(--hud-bg);
+  color: var(--color-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.touch-btn--kenderaan[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--dakwat);
 }
 
 .touch-btn--run[data-active="true"] {

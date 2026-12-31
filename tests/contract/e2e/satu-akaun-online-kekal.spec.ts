@@ -10,6 +10,7 @@ const stor = (page: Page) =>
     const { player, vehicles } = useGameStateStore.getState();
     return {
       wang: player.money as number,
+      tahap: player.level as number,
       hasil: (player.hasilSerahan ?? 0) as number,
       milik: vehicles.filter((v: { owned: boolean }) => v.owned).map((v: { id: string }) => v.id) as string[],
     };
@@ -129,4 +130,22 @@ test("satu akaun: solo, papan pendahulu dan bilik online berkongsi kemajuan", as
   await siap(page);
   await expect.poll(async () => (await stor(page)).wang).toBeCloseTo(baki, 2);
   expect((await stor(page)).milik).toHaveLength(3);
+
+  // Permainan Baru yang disahkan bermula dari kosong, dan akaun tidak membawa balik kemajuan lama.
+  await keMenu(page);
+  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await page.getByPlaceholder("Nama kurier...").fill("Aina Baru");
+  await page.getByRole("button", { name: "Mula Misi" }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("termasuk dalam main bersama");
+  const kosong = page.waitForResponse(
+    (r) => r.url().endsWith("/pemain/selaras") && r.request().postData()?.includes('"ganti":true') === true,
+  );
+  await page.getByRole("button", { name: "Ganti dan mula" }).click();
+  const bersendirian = page.getByRole("button", { name: "Main bersendirian" });
+  await bersendirian.or(page.locator("[data-bermain]")).first().waitFor();
+  if (await bersendirian.isVisible()) await bersendirian.click();
+  await siap(page);
+  expect(await (await kosong).json()).toMatchObject({ money: 500, xp: 0, vehicles: ["basikal"] });
+  await expect.poll(async () => (await stor(page)).tahap).toBe(1);
+  expect(await stor(page)).toMatchObject({ wang: 500, milik: ["basikal"] });
 });

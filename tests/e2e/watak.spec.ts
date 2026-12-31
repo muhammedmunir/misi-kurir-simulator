@@ -4,7 +4,9 @@ const state = (page: Page) => page.evaluate(() => window.__mks?.state());
 
 test("Abang Din menetapkan sasaran, dan Kak Lina menjual kenderaan di halaman", async ({ page, isMobile }) => {
   test.setTimeout(120_000);
-  await page.addInitScript(() => localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true, petua: [] })));
+  await page.addInitScript(() =>
+    localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true, kekal: true, petua: [] })),
+  );
   await page.goto(isMobile ? "/?touch=1" : "/?touch=0");
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kurier Baharu");

@@ -10,6 +10,8 @@ interface Rekod {
   /** Diminta semula dari Tetapan, walaupun kurier sudah pernah menghantar. */
   ulang: boolean;
   petua: string[];
+  /** Rekod ini kekal walaupun permainan baharu dimulakan; dipakai oleh ujian automatik yang tidak memerlukan panduan. */
+  kekal?: boolean;
 }
 
 function baca(): Rekod {
@@ -20,6 +22,7 @@ function baca(): Rekod {
       mula: r?.mula === true,
       ulang: r?.ulang === true,
       petua: Array.isArray(r?.petua) ? r.petua.filter((x) => typeof x === "string") : [],
+      kekal: r?.kekal === true || undefined,
     };
   } catch {
     return { selesai: false, mula: false, ulang: false, petua: [] };
@@ -36,9 +39,9 @@ export const useBonus = create<{ ada: boolean; buka: boolean }>(() => ({ ada: fa
 
 function simpan(ubah: Partial<Rekod>) {
   useTutorial.setState(ubah);
-  const { selesai, mula, ulang, petua } = useTutorial.getState();
+  const { selesai, mula, ulang, petua, kekal } = useTutorial.getState();
   try {
-    localStorage.setItem(KUNCI_TUTORIAL, JSON.stringify({ selesai, mula, ulang, petua }));
+    localStorage.setItem(KUNCI_TUTORIAL, JSON.stringify({ selesai, mula, ulang, petua, kekal }));
   } catch {
     // Storan disekat: tutorial tetap tamat untuk sesi ini.
   }
@@ -46,6 +49,10 @@ function simpan(ubah: Partial<Rekod>) {
 
 export const mulaTutorial = () => {
   if (!useTutorial.getState().mula) simpan({ mula: true });
+};
+/** Permainan baharu bermula dari kosong, jadi panduan dan petuanya juga bermula semula. */
+export const tutorialPermainanBaharu = () => {
+  if (!useTutorial.getState().kekal) simpan({ selesai: false, mula: false, ulang: false, petua: [] });
 };
 export const tamatTutorial = () => simpan({ selesai: true, mula: false, ulang: false });
 export const ulangTutorial = () => simpan({ selesai: false, ulang: true, petua: [] });

@@ -362,7 +362,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
     if (k.engkol && Math.abs(motor.speed) < 0.05) p.bicycleCrank = keSedia(p.bicycleCrank, dt);
     k.engkol?.putar(p.bicycleCrank);
     if (k.kabin) k.kabin.roda.rotation.z = steeringAngle(steer);
-    k.kabin?.dalam.kemas(penunggang.aktif);
+    k.kabin?.dalam.kemas(penunggang.aktif, dt, motor.speed, motor.heading);
 
     if (k.pintu && d.pintu && ukur.cabin) {
       const titik = t?.kind === "mounting" ? t.side : t?.end;

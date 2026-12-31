@@ -2,6 +2,7 @@
 import { useFoto } from "@/store/foto";
 import { gambarUtama } from "@/world/musim";
 import { assetUrl } from "./asset-url";
+import { kanvasKeFail } from "./kanvas-fail";
 import { kod39 } from "./kod39";
 import { formatRinggit } from "./utils";
 
@@ -145,8 +146,7 @@ export async function failKad(k: Kad): Promise<File | null> {
     ),
   ]);
   lukis(c, k, foto, foto ? foto.naturalWidth / foto.naturalHeight : 1);
-  const blob = await new Promise<Blob | null>((siap) => kanvas.toBlob(siap, "image/jpeg", 0.9));
-  return blob && new File([blob], k.fail, { type: "image/jpeg" });
+  return kanvasKeFail(kanvas, k.fail);
 }
 
 export const teksHasil = (h: Hasil): string =>

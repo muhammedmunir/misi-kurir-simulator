@@ -1,5 +1,6 @@
 /** Ukuran tunggangan setiap kenderaan rupa baharu, dikira daripada titik yang diukur pada model. */
 import { jenisTopi } from "../jenis-topi";
+import { letakPapan } from "../papan-pemuka";
 import type { RideFit } from "../ride-fit";
 import { SKRIN_BASIKAL } from "./basikal-moden";
 import { DATA, MODEL } from "./kenderaan";
@@ -41,18 +42,23 @@ export function ukuranTunggang(id: string): RideFit {
   const d = DATA[nama];
   const kosong = { pitch: 0, roll: 0, heave: 0 };
   const k = KABIN[nama];
-  if (k && d.pintu)
+  if (k && d.pintu) {
+    const x = nama === "lori" ? -0.45 : -0.37;
+    const { skrin, dail } = letakPapan(nama, { ...k, x });
     return {
       ...kosong,
       cabin: {
         ...k,
-        x: nama === "lori" ? -0.45 : -0.37,
+        x,
+        skrin,
+        dail,
         front: k.wheelZ + 0.43,
         hinge: d.pintu.z,
         door: d.pintu.z - d.pintu.belakang,
         swing: 0.78,
       },
     };
+  }
   if (!d.pelana || !d.genggam || !d.paksi) throw new Error(`Ukuran tunggangan tiada: ${id}`);
   const [depan, belakang] = d.roda;
   return {

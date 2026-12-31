@@ -12,7 +12,7 @@ const fail = readdirSync("src", { recursive: true, encoding: "utf8" })
 
 /** Kod pelorek, fon dan warna kanvas, dan nama fail bukan ayat. */
 const KOD =
-  /[;{}]\s*$|[;{}]\s*\n|gl_|vec[234]|#include|varying|uniform|sans-serif|rgba?\(|px |^\W*$|^[#.@/]|:\/\/|^[a-z-]+(--?[a-z_]+)+( |$)|^M[\d ]|\.(glb|webp|jpg|png)|^(Key|Arrow|Digit|Shift|Space|Enter|Escape|Tab)|^[\w./:|()+-]*(\$\{\d+\}[\w./:|()+-]*)+$|^[a-z]+\(|^[A-Z][a-z]+([A-Z][a-z]*)+$/;
+  /;\s*$|[{]\s*$|(?<!\$\{\d+)\}\s*$|[;{]\s*\n|(?<!\$\{\d+)\}\s*\n|gl_|totalEmissiveRadiance|warnaKabus, |vec[234]|#include|varying|uniform|sans-serif|rgba?\(|px |^\W*$|^[#.@/]|:\/\/|^[a-z-]+(--?[a-z_]+)+( |$)|^M[\d ]|\.(glb|webp|jpg|png)|^(Key|Arrow|Digit|Shift|Space|Enter|Escape|Tab)|^[\w./:|()+-]*(\$\{\d+\}[\w./:|()+-]*)+$|^[a-z]+\(|^[A-Z][a-z]+([A-Z][a-z]*)+$/;
 
 describe("terjemahan Bahasa Inggeris", () => {
   it("setiap teks yang dilihat pemain ada dalam kamus", () => {

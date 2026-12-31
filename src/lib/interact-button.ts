@@ -87,6 +87,12 @@ export interface MotorContext {
   canTake?: boolean;
 }
 
+/** Kereta/van guna MASUK (pelan 041 D4, 042); motor/basikal kekal NAIK (kontrak 013/037/005). */
+export function labelNaik(jenis: MotorContext["vehicle"] = "motor"): string {
+  const nama = sebut(jenis).toUpperCase();
+  return jenis === "kereta" || jenis === "van" || jenis === "lori" ? `MASUK ${nama}` : `NAIK ${nama}`;
+}
+
 /**
  * Full action button = what one tap (or the E key) will do.
  * Same priority as PlayerController.performInteract(): a delivery action wins,
@@ -94,9 +100,7 @@ export interface MotorContext {
  */
 export function getActionButton(delivery: ButtonInfo, motor: MotorContext): ButtonInfo {
   const vehicle = sebut(motor.vehicle ?? "motor").toUpperCase();
-  // Kereta/van guna MASUK/KELUAR (pelan 041 D4, 042); motor/basikal kekal NAIK/TURUN (kontrak 013/037/005).
   const isCar = motor.vehicle === "kereta" || motor.vehicle === "van" || motor.vehicle === "lori";
-  const mountLabel = isCar ? `MASUK ${vehicle}` : `NAIK ${vehicle}`;
   const dismountLabel = isCar ? `KELUAR ${vehicle}` : `TURUN ${vehicle}`;
   // Needs on foot but rider is on motor → suggest dismount instead of delivery action
   if (delivery.needsOnFoot && !motor.onFoot) {
@@ -117,7 +121,7 @@ export function getActionButton(delivery: ButtonInfo, motor: MotorContext): Butt
   }
   if (motor.atCharger) return { label: motor.atCharger === "cas" ? "CAS BATERI" : "TUKAR BATERI", enabled: true };
   if (motor.atPump) return { label: "ISI MINYAK / CAS", enabled: true };
-  if (motor.nearMotor) return { label: mountLabel, enabled: true };
+  if (motor.nearMotor) return { label: labelNaik(motor.vehicle), enabled: true };
   if (motor.atTempat && !motor.carrying) return { label: motor.atTempat, enabled: true };
   return delivery;
 }

@@ -22,10 +22,10 @@ it("serahan menukar mata gaya kepada XP, menyebutnya dalam notis, dan mengosongk
   ambilPesananUjian();
   const mesej = stor().session.completeMessage ?? "";
   // 350, kemudian "sampai awal" sebagai aksi kedua dalam kombo.
-  expect((350 + MATA_AWAL * 2) / 50).toBe(13);
-  expect(mesej).toContain("gaya +13 XP");
+  expect(Math.floor((350 + MATA_AWAL * 2) / 150)).toBe(4);
+  expect(mesej).toContain("gaya +4 XP");
   const asas = Number(/· \+(\d+) XP/.exec(mesej)?.[1]);
-  expect(xp()).toBe(asas + 13);
+  expect(xp()).toBe(asas + 4);
   expect(useGaya.getState()).toMatchObject({ kombo: 0, simpanan: 0 });
 });
 

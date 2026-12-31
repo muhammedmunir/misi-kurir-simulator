@@ -56,6 +56,7 @@ import { MINIT_SYIF, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
 import { tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
+import { jarakKenderaan, keKenderaan } from "./3d/player/ke-kenderaan";
 import { RUPA_BAHARU } from "./3d/rupa";
 import { AppTelefon } from "./AppTelefon";
 import { Ikon } from "./Ikon";
@@ -153,6 +154,7 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const [stamina, setStamina] = useState(() => Math.ceil(playerState.getStamina().value));
   const [exhausted, setExhausted] = useState(() => playerState.getStamina().exhausted);
   const [prompt, setPrompt] = useState(gesaan);
+  const [jauh, setJauh] = useState<number | null>(null);
   const ajak = usePanduan((s) => s.langkah?.tekan === "tindakan");
   const dariMata = usePandanganPenunggang((s) => s.pilih);
 
@@ -161,6 +163,8 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   useEffect(() => {
     const id = window.setInterval(() => {
       setIsOnFoot(playerState.isOnFoot());
+      const d = jarakKenderaan();
+      setJauh(d === null ? null : Math.round(d));
       setSpeed(speedKmh(playerState.getSpeed()));
       const nextStamina = playerState.getStamina();
       setStamina(Math.ceil(nextStamina.value));
@@ -220,6 +224,22 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             </button>
           )}
           {!isOnFoot && !touch && <ButangRadio />}
+          {isOnFoot && !touch && jauh !== null && (
+            <button
+              type="button"
+              className="hud-pandangan hud-pandangan--ke"
+              aria-label={`Pergi ke ${vehicleLabel}`}
+              aria-keyshortcuts="f"
+              onClick={(e) => {
+                keKenderaan();
+                e.currentTarget.blur();
+              }}
+            >
+              <Ikon nama={jenis} />
+              <span>{`Ke ${vehicleLabel}, ${jauh} m`}</span>
+              <kbd>F</kbd>
+            </button>
+          )}
           {isOnFoot && (
             <div className="hud-stamina">
               <span id="stamina-label">Tenaga</span>

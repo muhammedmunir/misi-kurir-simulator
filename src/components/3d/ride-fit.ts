@@ -33,7 +33,14 @@ export interface RideFit {
   panel?: PanelMeter;
   bicycle?: BicycleSet;
   /** `swing` ialah nisbah bukaan pintu berbanding pintu asas. */
-  cabin?: Cabin & { hinge: number; door: number; swing: number };
+  cabin?: Cabin & {
+    hinge: number;
+    door: number;
+    swing: number;
+    /** Skrin radio pada panel tengah dan muka meter, dalam ruang kenderaan. */
+    skrin?: { x: number; y: number; z: number; condong: number; serong: number; lebar: number; tinggi: number };
+    dail?: { x: number; y: number; z: number; condong: number; lebar: number; tinggi: number };
+  };
   /** Gantungan: badan sahaja bergerak, roda kekal di tanah. */
   pitch: number;
   roll: number;

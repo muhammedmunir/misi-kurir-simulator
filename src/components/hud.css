@@ -210,8 +210,8 @@
   top: calc(74px + env(safe-area-inset-top));
   right: max(18px, env(safe-area-inset-right));
   z-index: 1001;
-  width: 164px;
-  height: 164px;
+  width: 216px;
+  height: 148px;
   pointer-events: none;
 }
 .minimap__butang {
@@ -219,8 +219,11 @@
   display: block;
   width: 100%;
   height: 100%;
-  border: 3px solid var(--color-bg);
-  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #f4f2ec;
+  border-radius: 12px;
+  background: #26332c;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.45);
   pointer-events: auto;
 }
 .minimap__butang:hover {
@@ -537,6 +540,15 @@
   background: none;
   color: #fff;
 }
+.hud-pandangan--ke {
+  margin: 4px 0;
+  background: rgba(255, 255, 255, 0.14);
+}
+.hud-pandangan--ke kbd {
+  padding: 3px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 4px;
+}
 .hud-pandangan:hover {
   background: rgba(255, 255, 255, 0.16);
 }
@@ -661,9 +673,9 @@
   right: max(18px, env(safe-area-inset-right));
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
-  width: min(18rem, calc(100vw - 24px));
+  width: min(24rem, calc(100vw - 24px));
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--color-bg);
@@ -740,6 +752,23 @@ body:has(.peta[open]) :is(.hud, .nav-hud, .minimap) {
 }
 body:has(.peta[open]) .touch-controls {
   visibility: hidden;
+}
+.peta__kawan {
+  display: flex;
+  align-items: center;
+}
+.peta__kawan > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.peta__senarai .peta__kawan .butang-ikon {
+  flex: none;
+  justify-content: center;
+  width: 48px;
+}
+.peta__senarai .peta__kawan .butang-ikon[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: #151515;
 }
 .peta__kanvas {
   position: relative;
@@ -1002,18 +1031,13 @@ body:has(.peta[open]) .touch-controls {
   .minimap {
     top: calc(56px + env(safe-area-inset-top));
     right: max(8px, env(safe-area-inset-right));
-    width: 84px;
-    height: 84px;
+    width: 128px;
+    height: 88px;
   }
   .minimap__butang {
     border-width: 2px;
   }
   .minimap__tanda {
-    right: -4px;
-    bottom: -4px;
-    padding: 4px;
-  }
-  .minimap__tanda kbd {
     display: none;
   }
   .nav-hud {
@@ -1160,8 +1184,8 @@ body:has(.peta[open]) .touch-controls {
   .minimap {
     right: auto;
     left: max(8px, env(safe-area-inset-left));
-    width: 72px;
-    height: 72px;
+    width: 148px;
+    height: 98px;
   }
   .hud-notis {
     top: calc(56px + env(safe-area-inset-top));
@@ -1173,7 +1197,7 @@ body:has(.peta[open]) .touch-controls {
   /* Kad tutorial atau petua duduk di kiri (tutorial.css): notis bermula di sebelahnya, bukan di bawahnya. */
   .hud-notis:has(.ajar:not(.ajar--hadir, .din--petua)):not(:has(.notis--waktu)) {
     right: max(8px, env(safe-area-inset-right));
-    left: calc(max(8px, env(safe-area-inset-left)) + 88px + min(260px, 50vw - 160px));
+    left: calc(max(8px, env(safe-area-inset-left)) + 164px + min(260px, 50vw - 160px));
     width: auto;
     max-width: 420px;
     margin-inline: 0 auto;

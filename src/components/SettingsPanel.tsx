@@ -266,7 +266,9 @@ function PadamData() {
           isi={
             terpautGoogle()
               ? "Permainan pada peranti ini akan hilang. Simpanan Google anda kekal dan akan dibuka semula di menu; untuk membuangnya juga, padam kemajuan online."
-              : "Kurier, wang, kenderaan dan kemajuan akan hilang. Ini tidak boleh dibatalkan."
+              : adaIdentiti()
+                ? "Permainan pada peranti ini akan hilang. Tahap, wang dan kenderaan main bersama kekal; untuk membuangnya juga, padam kemajuan online."
+                : "Kurier, wang, kenderaan dan kemajuan akan hilang. Ini tidak boleh dibatalkan."
           }
           onBatal={() => setTanya(false)}
           onPadam={() => {
@@ -463,6 +465,14 @@ export function SettingsPanel() {
             label="Pendar lampu malam"
             value={settings.bloom !== false}
             onChange={(v) => updateSetting("bloom", v)}
+          />
+        )}
+        {TELEFON && RUPA_BAHARU && (
+          <Suis
+            label="Tepi licin"
+            nota="Garisan kurang bergerigi, tetapi permainan perlahan sedikit."
+            value={settings.tepiLicin === true}
+            onChange={(v) => updateSetting("tepiLicin", v)}
           />
         )}
         <Pilih

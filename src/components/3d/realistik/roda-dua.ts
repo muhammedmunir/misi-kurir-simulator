@@ -31,13 +31,10 @@ const REKA: Record<string, Reka> = {
     jalur: "#b3121c",
   },
   "kapcai-110": {
-    rim: "aloi",
-    warna: "#9da2a5",
-    bilang: 5,
-    cabang: true,
+    rim: "jejari",
+    warna: "#c6cacc",
+    bilang: 36,
     nisbah: 0.62,
-    cakera: "depan",
-    cakeraKecil: 0.5,
   },
   basikal: { rim: "jejari", warna: "#c6cacc", bilang: 32, nisbah: 0.9 },
 };
