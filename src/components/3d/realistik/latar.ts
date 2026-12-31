@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { TELEFON } from "../rupa";
 import { rawak, suntik } from "./bahan";
+import { LEMBAH } from "./mercu-negara";
 import { pecah } from "./ringkas";
 
 /** Banjaran jauh di belakang lereng hutan; puncaknya bergerigi seperti kanopi. */
@@ -25,7 +26,10 @@ export function buatBanjaran(): THREE.Group {
       const kol = i % (KOL + 1);
       const a = (kol / KOL) * TAU;
       const t = p.getY(i) + 0.5;
-      const puncak = l.asas + Math.max(0, profil(a, l.benih)) * l.tinggi;
+      // Lembah di utara membuka pandangan ke Kuala Lumpur; hanya lereng dekat yang merendah.
+      const beza = Math.atan2(Math.sin(a - LEMBAH), Math.cos(a - LEMBAH));
+      const lembah = l.jejari < 600 ? 1 - 0.8 * Math.exp(-((beza / 0.42) ** 4)) : 1;
+      const puncak = (l.asas + Math.max(0, profil(a, l.benih)) * l.tinggi) * lembah;
       const lurah = Math.sin(a * 37 + l.benih) * Math.sin(a * 13) * (1 - t) * l.tinggi * 0.24;
       const bonjol = Math.sin(a * l.jejari * 0.5 + t * 40) * Math.cos(a * l.jejari * 0.31 - t * 61);
       const y = t * puncak + (t > 0.9 ? gerigi[kol] * 2.4 : bonjol * 0.8) - 4;

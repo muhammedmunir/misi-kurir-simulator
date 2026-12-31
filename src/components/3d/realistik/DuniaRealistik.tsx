@@ -33,6 +33,7 @@ import { Haiwan } from "./haiwan";
 import { type Jalan, buatJalan } from "./jalan";
 import { buatJalanContoh } from "./jalan-contoh";
 import { buatBanjaran } from "./latar";
+import { buatMercuNegara } from "./mercu-negara";
 import { ARAS as ARAS_KOMPUTER, ARAS_TELEFON, HAD_TELEFON, JULAT, NISBAH_KANVAS, PengawalMutu, arasMula } from "./mutu";
 import { contohWatak } from "./orang";
 import { buatPasca } from "./pasca";
@@ -51,7 +52,9 @@ pasangShader();
 const ARAS = TELEFON ? ARAS_TELEFON : ARAS_KOMPUTER;
 
 /** Telefon: pantulan pada jalan basah hanya memerlukan langit, bangunan, pokok dan kenderaan yang bergerak. */
-const TIDAK_DIPANTUL = TELEFON ? ["tanah-realistik", "banjaran", "pejalan-kaki", "kereta-parkir", "pameran"] : [];
+const TIDAK_DIPANTUL = TELEFON
+  ? ["tanah-realistik", "banjaran", "mercu-negara", "pejalan-kaki", "kereta-parkir", "pameran"]
+  : [];
 const WAJIB = ["character-courier", "player-vehicle", "kereta-parkir", "trafik"];
 /** Muat turun yang langsung tidak bergerak selama ini dianggap tersangkut. */
 const HAD_SEKAT_MS = 45_000;
@@ -103,7 +106,16 @@ function bina(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Perspec
   const cuaca = new CuacaDekat(adaSalji() ? [] : [...susunan.hujan, ...susunan.angsana]);
   const haiwan = new Haiwan();
   const contoh = buatJalanContoh();
-  akar.add(cahaya.kumpulan, jalan.kumpulan, tanah, rumput.kumpulan, buatBanjaran(), cuaca.kumpulan, haiwan.kumpulan);
+  akar.add(
+    cahaya.kumpulan,
+    jalan.kumpulan,
+    tanah,
+    rumput.kumpulan,
+    buatBanjaran(),
+    buatMercuNegara(),
+    cuaca.kumpulan,
+    haiwan.kumpulan,
+  );
   akar.add(contoh.kumpulan);
   jalan.tanpaPantulan.push(tanah, rumput.kumpulan, cuaca.kumpulan, haiwan.kumpulan);
   scene.add(akar);
