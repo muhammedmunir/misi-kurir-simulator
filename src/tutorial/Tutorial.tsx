@@ -1,7 +1,7 @@
 import { worldAudio } from "@/audio/sound";
 import { JENIS_NAIK, PERLU_SERVIS, naikTaraf } from "@/bengkel/naik-taraf";
 import { ciriGudang, kunciCiri } from "@/career/ciri";
-import { copMenunggu, hariSebenar } from "@/career/hadir";
+import { UPAH_HADIR, copMenunggu, hariSebenar } from "@/career/hadir";
 import { playerState } from "@/components/3d/PlayerController";
 import { getWorldState } from "@/components/3d/player/world-state";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
@@ -408,11 +408,20 @@ export function ButangBonus({ disabled }: { disabled: boolean }) {
 /** Kekunci yang sedang ditahan ketika kad muncul tidak menutupnya sebelum sempat dibaca. */
 const MASA_BACA = 1500;
 
+/** Bungkusan sempat terbuka dan upahnya dibaca sebelum kad ditutup. */
+const BUKA_MS = 2600;
+
 /** Cop kehadiran hari sebenar. Kad mengecil kepada butang di bar atas sebaik pemain membuat perkara lain. */
 function Kehadiran({ onAmbil }: { onAmbil: () => void }) {
   const hadir = useGameStateStore((s) => s.career.hadir);
   const sibuk = useDeliveryStore(({ session: s }) => s.panelOpen || !!s.handover || !!s.summary);
-  const cop = copMenunggu(hadir, hariSebenar());
+  const [dibuka, setDibuka] = useState<{ ke: number; upah: number } | null>(null);
+  const cop = dibuka ?? copMenunggu(hadir, hariSebenar());
+  useEffect(() => {
+    if (!dibuka) return;
+    const id = window.setTimeout(onAmbil, BUKA_MS);
+    return () => window.clearTimeout(id);
+  }, [dibuka, onAmbil]);
   useEffect(() => {
     const tutup = () => useBonus.setState({ buka: false });
     if (sibuk) return tutup();
@@ -435,23 +444,31 @@ function Kehadiran({ onAmbil }: { onAmbil: () => void }) {
   return (
     <Kad
       kelas="ajar--hadir kertas"
-      kepala={`Kad kehadiran, cop ke-${cop.ke + 1}`}
+      kepala={dibuka ? `Anda dapat ${formatRinggit(dibuka.upah)}` : "Bungkusan hari ini sudah sampai"}
       aksi={
-        <button
-          type="button"
-          className="ajar__tekan"
-          onClick={() => {
-            const upah = useGameStateStore.getState().ambilHadir();
-            if (upah) useGameStateStore.setState({ missionNotice: { text: `Kehadiran +${formatRinggit(upah)}` } });
-            onAmbil();
-          }}
-        >
-          Ambil {formatRinggit(cop.upah)}
-        </button>
+        dibuka ? null : (
+          <button
+            type="button"
+            className="ajar__tekan"
+            onClick={() => {
+              const upah = useGameStateStore.getState().ambilHadir();
+              if (!upah) return onAmbil();
+              for (const [i, hz] of [392, 523, 659, 784, 1047].entries()) worldAudio()?.note(hz, 0.22, 0.07, i * 0.08);
+              getar("wang");
+              setDibuka({ ke: cop.ke, upah });
+            }}
+          >
+            Ambil {formatRinggit(cop.upah)}
+          </button>
+        )
       }
     >
-      <KadHadir terkumpul={cop.ke} menunggu />
-      <p>Cop tidak hilang jika anda terlepas sehari.</p>
+      <KadHadir terkumpul={cop.ke} menunggu dibuka={!!dibuka} />
+      <p>
+        {dibuka
+          ? `Esok: ${formatRinggit(UPAH_HADIR[(dibuka.ke + 1) % UPAH_HADIR.length])}. Jumpa lagi!`
+          : "Terlepas sehari? Bungkusan seterusnya tetap menunggu."}
+      </p>
     </Kad>
   );
 }
@@ -462,6 +479,7 @@ export function Tutorial() {
   const [baharu] = useState(() => (useGameStateStore.getState().player?.successfulDeliveries ?? 0) === 0);
   const malam = useGameStateStore((s) => syif(s.worldMinutes) === "malam");
   const [hadir, setHadir] = useState(false);
+  const sudahAmbil = useCallback(() => setHadir(false), []);
   useEffect(() => {
     const semak = () => setHadir(!!copMenunggu(useGameStateStore.getState().career.hadir, hariSebenar()));
     semak();
@@ -478,5 +496,5 @@ export function Tutorial() {
   }, [ada]);
   if (modPenguji || (malam && panduan)) return null;
   if (panduan) return <Panduan />;
-  return ada && buka ? <Kehadiran onAmbil={() => setHadir(false)} /> : <Petua />;
+  return ada && buka ? <Kehadiran onAmbil={sudahAmbil} /> : <Petua />;
 }

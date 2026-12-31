@@ -13,8 +13,9 @@ export type Tunggangan = { x: number; z: number; heading: number; speed: number;
 export const HAD_KOMBO = 5;
 /** Kombo ditutup dan disimpan selepas masa ini tanpa aksi baharu (s). */
 export const MASA_KOMBO = 9;
-export const HAD_XP = 20;
-const MATA_SE_XP = 50;
+/** Satu serahan memberi 25 hingga 49 XP; gaya hanya perasa, bukan jalan pintas untuk naik level. */
+export const HAD_XP = 6;
+const MATA_SE_XP = 150;
 /** Jurang badan ke badan yang dikira menyelit (m); jurang lorong biasa melebihi 4 m. */
 const DEKAT = 1.4;
 const LEPAS = 2.2;
@@ -66,7 +67,13 @@ export function putusGaya(kekal = false): void {
   const { kombo, berjalan, simpanan } = useGaya.getState();
   if (!kombo) return;
   baki = 0;
-  useGaya.setState({ kombo: 0, berjalan: 0, simpanan: simpanan + (kekal ? berjalan : 0), aksi: null, putus: true });
+  useGaya.setState({
+    kombo: 0,
+    berjalan: 0,
+    simpanan: simpanan + (kekal ? berjalan : 0),
+    aksi: null,
+    putus: kombo > 1,
+  });
 }
 
 export function kosongkanGaya(): void {

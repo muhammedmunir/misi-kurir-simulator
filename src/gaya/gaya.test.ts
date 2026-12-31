@@ -79,13 +79,19 @@ describe("mata gaya", () => {
     expect(useGaya.getState()).toMatchObject({ kombo: 0, simpanan: 100 });
     beriGaya("selit", 100);
     putusGaya();
+    expect(useGaya.getState()).toMatchObject({ kombo: 0, berjalan: 0, simpanan: 100, putus: false });
+    beriGaya("selit", 100);
+    beriGaya("selit", 100);
+    putusGaya();
     expect(useGaya.getState()).toMatchObject({ kombo: 0, berjalan: 0, simpanan: 100, putus: true });
   });
 
   it("menuntut XP sekali sahaja, dengan had", () => {
-    beriGaya("selit", 100);
+    beriGaya("selit", 300);
     expect(tuntutGaya()).toBe(2);
     expect(tuntutGaya()).toBe(0);
     expect(xpGaya(1e6)).toBe(HAD_XP);
+    // Serahan paling murah memberi 25 XP: gaya tidak melebihi suku daripadanya.
+    expect(HAD_XP / 25).toBeLessThanOrEqual(0.25);
   });
 });

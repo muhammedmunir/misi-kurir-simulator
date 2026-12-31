@@ -1,27 +1,188 @@
+/* Rak bungkusan: enam kotak kecil, dan kotak ketujuh yang mengisi dua tingkat rak. */
 .kad-hadir {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  max-width: 360px;
-  margin-block: 4px 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr);
+  gap: 6px;
+  max-width: 420px;
+  margin-block: 6px;
   padding: 0;
   list-style: none;
 }
 .kad-hadir li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  min-height: 78px;
+  padding: 4px 4px 5px;
+  border-radius: 6px;
+  background: var(--color-surface);
+  font: 700 0.9375rem / 1 var(--font-cetak);
+}
+.kad-hadir li:last-child {
+  grid-area: 1 / 4 / 3 / 5;
+  align-content: center;
+  gap: 4px;
+  background: var(--dakwat);
+  color: var(--kuning);
+  font-size: 1.75rem;
+}
+.kad-hadir__hari {
+  color: var(--color-text-muted);
+  font: 600 0.75rem / 1 var(--font-main);
+}
+.kad-hadir li:last-child .kad-hadir__hari {
+  color: #d5d5d5;
+}
+.bungkus {
+  width: 46px;
+  height: 40px;
+  overflow: visible;
+}
+li:last-child > .bungkus {
+  width: min(96px, 100%);
+  height: 84px;
+}
+.bungkus__dalam {
+  fill: #6b4420;
+}
+.bungkus__kiri {
+  fill: #b9824a;
+}
+.bungkus__kanan {
+  fill: #9a6835;
+}
+.bungkus__atas {
+  fill: #dba66b;
+}
+.bungkus__bibir {
+  fill: #a8733d;
+}
+.bungkus__pita {
+  fill: #f0dcb4;
+}
+.bungkus__label {
+  fill: #fff;
+}
+.bungkus__garis {
+  stroke: #151515;
+  stroke-width: 1.4;
+}
+.bungkus__reben {
+  fill: none;
+  stroke: #d8232a;
+  stroke-width: 3;
+}
+.bungkus__tutup {
+  transform-origin: 32px 18px;
+}
+/* Sudah diambil: kotak kosong pudar di belakang cop. */
+.kad-hadir li[data-cop="ada"] > :is(.bungkus, b, .kad-hadir__hari) {
+  opacity: 0.38;
+}
+.kad-hadir__cop {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  height: 34px;
-  border: 1px dashed var(--garis);
-  border-radius: var(--radius-md);
-  color: var(--color-text-muted);
-  font: 600 0.8125rem / 1 var(--font-display);
+  width: 36px;
+  height: 36px;
+  margin: auto;
+  border: 3px solid var(--cop);
+  border-radius: 50%;
+  color: var(--cop);
+  transform: rotate(-14deg);
 }
-.kad-hadir li[data-cop="ada"] {
-  border: 2px solid var(--color-info);
-  color: var(--color-info);
-}
-.kad-hadir li[data-cop="kini"] {
-  border: 2px solid var(--dakwat);
+.kad-hadir li[data-cop="kini"],
+.kad-hadir li[data-cop="buka"] {
   background: var(--kuning);
-  color: var(--color-text);
+  color: var(--dakwat);
+  outline: 2px solid var(--dakwat);
+}
+.kad-hadir li:is([data-cop="kini"], [data-cop="buka"]) .kad-hadir__hari {
+  color: var(--dakwat);
+}
+.kad-hadir li[data-cop="kini"] > .bungkus {
+  animation: bungkus-goyang 700ms 500ms ease-in-out 2;
+}
+.kad-hadir li[data-cop="buka"] .bungkus__tutup {
+  animation: bungkus-buka 620ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+.kad-hadir li[data-cop="buka"] > b {
+  z-index: 1;
+  animation: bungkus-wang 900ms 120ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.kad-hadir__keping {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  width: 11px;
+  height: 6px;
+  border-radius: 1px;
+  background: #2f8f5b;
+  animation: bungkus-keping 900ms calc(100ms + var(--k) * 12ms) ease-out both;
+}
+.kad-hadir__keping:nth-of-type(3n) {
+  background: #d8232a;
+}
+.kad-hadir__keping:nth-of-type(3n + 1) {
+  background: var(--cop);
+}
+@keyframes bungkus-goyang {
+  20% {
+    transform: translateY(-4px) rotate(-6deg);
+  }
+  45% {
+    transform: translateY(-5px) rotate(6deg);
+  }
+  70% {
+    transform: translateY(0) rotate(-2deg);
+  }
+}
+@keyframes bungkus-buka {
+  35% {
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 0;
+    transform: translate(16px, -34px) rotate(38deg);
+  }
+}
+@keyframes bungkus-wang {
+  from {
+    transform: translateY(-22px) scale(0.4);
+  }
+  55% {
+    transform: translateY(-24px) scale(1.7);
+  }
+}
+@keyframes bungkus-keping {
+  to {
+    opacity: 0;
+    transform: rotate(calc(var(--k) * 30deg)) translateX(64px) rotate(200deg);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .kad-hadir {
+    margin-block: 2px;
+  }
+  .kad-hadir li {
+    min-height: 62px;
+  }
+  .kad-hadir li:not(:last-child) > .bungkus {
+    width: 36px;
+    height: 30px;
+  }
+  li:last-child > .bungkus {
+    height: 66px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kad-hadir * {
+    animation: none !important;
+  }
+  .kad-hadir li[data-cop="buka"] .bungkus__tutup,
+  .kad-hadir__keping {
+    display: none;
+  }
 }

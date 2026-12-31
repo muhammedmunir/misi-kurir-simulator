@@ -81,7 +81,7 @@ it("pemain lama tanpa rekod tutorial tetap mendapat butang Bonus pada waktu mala
     </>,
   );
   expect(document.querySelector(".hud-bonus")).not.toBeNull();
-  expect(teks()).toContain("Kad kehadiran");
+  expect(teks()).toContain("Bungkusan hari ini");
 });
 
 it("Tab menuju ke butang Ambil tanpa menutup kad kehadiran; kekunci lain menutupnya", () => {
@@ -90,9 +90,9 @@ it("Tab menuju ke butang Ambil tanpa menutup kad kehadiran; kekunci lain menutup
   act(() => vi.advanceTimersByTime(2000));
   tekan("Shift");
   tekan("Tab");
-  expect(teks()).toContain("Kad kehadiran");
+  expect(teks()).toContain("Bungkusan hari ini");
   tekan("w");
-  expect(teks()).not.toContain("Kad kehadiran");
+  expect(teks()).not.toContain("Bungkusan hari ini");
 });
 
 function diPintu(cod: number[], mood: CustomerMood) {
