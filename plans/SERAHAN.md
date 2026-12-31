@@ -40,7 +40,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 **2026-12-31, malam (cabang `realistik-030`).** Laman 0.36.0 (master `a3347da`), Worker `89ff2ada-e6a8-4b84-9d0b-78fcd10fa914`.
 - **0.36.0** terbit 20:08, isinya `9cb5574`. Semua kegagalan semakan penuh lulus apabila diulang pada komit itu.
-- **0.37.0** = komit `27d8ec9`: sembang bilik berkod, halaman Cara bermain, tutorial lebih mudah, cara berjalan lelaki, E-Skuter, Motor 150 dan Sport 250 baharu. Semakan penuh: `gate37.sh <scratch> 27d8ec9` dalam `C:\Project\mks-polisi`, log `<scratch>/g37/ringkas.log`. Lulus dahulu, kemudian Worker, kemudian laman.
+- **0.37.0** = komit `4e917c0`: bayaran COD dari tangan ke tangan dengan baki dan QR, sembang bilik berkod, halaman Cara bermain, tutorial lebih mudah, cara berjalan lelaki, E-Skuter, Motor 150 dan Sport 250 baharu. Semakan penuh: `gate37.sh <scratch> 4e917c0` dalam `C:\Project\mks-polisi`, log `<scratch>/g37/ringkas.log`. Lulus dahulu, kemudian Worker, kemudian laman.
 - **Worker mesti di-deploy sebelum laman** (`sembang` ditolak oleh Worker lama).
 - Amaran Dependabot `ws` (dua, tinggi) hanya pada kebergantungan pembangunan; naikkan kepada 8.23.4 selepas 0.37.0.
 - Seterusnya: tepi tingkap hatchback dan sedan, lampu ambar sedan, cat van.
