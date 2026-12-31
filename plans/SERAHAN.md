@@ -38,14 +38,11 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-**Titik berhenti 2026-12-31, petang (cabang `realistik-030`).** Laman masih 0.34.0.
-- **0.35.0** = komit `ca4bc6c`, wujud hanya dalam `C:\Project\mks-polisi` (`a40b387` + cahaya malam menara). Semakan `gate35c.sh <scratch> ca4bc6c` dihentikan atas arahan pemilik. Lulus: biome, server, tsc, u1, u2, p1, d1, p2.
-  - d2 gagal kerana ujian lain berkongsi port 5180 (`ERR_CONNECTION_REFUSED`). Ulang seluruh d2.
-  - p3 gagal 3 daripada 36: `vertical-slice.spec.ts:74`, `ekonomi-skuter.spec.ts:7`, `kenderaan.spec.ts:156`. Mesin sibuk ketika itu, tetapi punca BELUM disahkan. Ulang bersendirian.
-  - d3 juga bertanda gagal; baca `g35c/d3.log` dan ulang bersendirian.
-  - Belum: d4, d5, p4, p5, bina, luar, realistik dan online. Skrip melangkau yang lulus dan mengulang yang gagal.
-- **0.36.0** = hujung `realistik-030`: suis "Tepi licin", panduan bermula semula, "Ganti dan mula" mengosongkan akaun. Ujian unit berkaitan dan `satu-akaun-online-kekal` lulus; semakan penuh belum. **Worker mesti di-deploy sebelum laman.** Tambah `kekal: true` pada `mks-tutorial` dalam `mks-polisi/pw-telefon.config.ts` sebelum menyemaknya.
-- Jangan jalankan ujian Playwright di folder utama semasa semakan berjalan: port 5180 dikongsi.
+**Titik berhenti 2026-12-31, malam (cabang `realistik-030`).** Laman masih 0.34.0.
+- **0.35.0 tidak diterbitkan berasingan**; isinya masuk 0.36.0. Tiga kegagalan p3 dan satu d3 pada semakan 0.35 lulus apabila diulang bersendirian (mesin sibuk).
+- **0.36.0** = komit `1510caa`: suis "Tepi licin", Permainan Baru yang sah, peta mini condong, senarai pemain dengan jalan, 12 isyarat, menara KL dan kapcai dibina semula. Semakan penuh sedang berjalan dalam `C:\Project\mks-polisi`: `gate36.sh <scratch> 1510caa`, log `<scratch>/g36/ringkas.log`. Ia menyambung dan melangkau langkah yang lulus.
+- **Worker mesti di-deploy sebelum laman** (`ganti` dan isyarat 6 hingga 11 ditolak oleh Worker lama).
+- Belum diukur: kos menara dan peta mini baharu di Poco M8 Pro.
 - Seterusnya: bandingkan sedan, skuter, motor lain dan luaran kapcai dengan gambar sebenar; butang telefon yang menutup papan pemuka; CrazyGames mulai 10 Januari (`031-crazygames.md`).
 
 **Semua kerja yang belum dibuat, termasuk pepijat kecil, berada dalam `plans/026-senarai-baki.md`.** Mulakan dengan bahagian 1 (Google menyimpan seluruh permainan).
