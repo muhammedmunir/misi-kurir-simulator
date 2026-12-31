@@ -9,6 +9,9 @@ import { RUPA_BAHARU } from "./rupa";
 import { buatSudut } from "./sudut-foto";
 import { surfaceLift } from "./surface-lift";
 
+/** Rupa ringan mempunyai bajet lukisan yang ketat dan kabus yang lebih dekat. */
+const JAUH = RUPA_BAHARU ? 1 : 0.5;
+
 export function SudutFoto() {
   const alat = useMemo(() => buatSudut(!RUPA_BAHARU), []);
   useEffect(() => alat.buang, [alat]);
@@ -17,7 +20,7 @@ export function SudutFoto() {
     alat.malam.value = 1 - MathUtils.smoothstep(dayPhase(worldMinutes).sun, 0.05, 0.6);
     SUDUT_FOTO.forEach((s, i) => {
       alat.kumpulan[i].position.set(s.x, surfaceLift(s.x, s.z), s.z);
-      alat.kumpulan[i].visible = Math.hypot(camera.position.x - s.x, camera.position.z - s.z) < s.nampak;
+      alat.kumpulan[i].visible = Math.hypot(camera.position.x - s.x, camera.position.z - s.z) < s.nampak * JAUH;
     });
     alat.putarJarum(worldMinutes);
   });

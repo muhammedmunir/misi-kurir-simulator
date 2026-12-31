@@ -276,6 +276,9 @@ function useSkrin(kereta: boolean) {
 }
 
 const paksi = new Vector3();
+const tempat = new Vector3();
+/** Pemegang pada hendal terlalu kecil untuk dilihat melebihi jarak ini (m). */
+const NAMPAK_PEMEGANG = 20;
 const paksiRingan = (id: string) => {
   const z = id === "basikal" ? bicycleSetFor(false).front : RIDER_STEER_PIVOT_Z;
   return { y: 0, z, ya: 1, za: z };
@@ -303,8 +306,9 @@ function TelefonHendal({ id, realistik }: { id: string; realistik: boolean }) {
     },
     [model],
   );
-  useFrame(() => {
+  useFrame(({ camera }) => {
     if (!kumpulan.current || !skrin.current) return;
+    kumpulan.current.visible = kumpulan.current.getWorldPosition(tempat).distanceTo(camera.position) < NAMPAK_PEMEGANG;
     const kaki = playerMutable.onFoot;
     ikutHendal(kumpulan.current, rideFit.current?.axis ?? asas, kaki ? 0 : playerMutable.motorSteer);
     // Kurier membawa telefonnya apabila turun; pemegangnya tinggal pada hendal.

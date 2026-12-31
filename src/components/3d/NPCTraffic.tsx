@@ -18,11 +18,12 @@ import { carBody } from "@/vehicles/car";
 import { modelOf } from "@/vehicles/catalog";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Box3, Frustum, type InstancedMesh, Matrix4, type MeshStandardMaterial, Sphere } from "three";
+import { Box3, Frustum, type InstancedMesh, Matrix4, type MeshStandardMaterial, Sphere, Vector3 } from "three";
 import { livePeds } from "./Pedestrians";
 import { playerState } from "./PlayerController";
 import { trafficModel } from "./car-geometry";
 import { CAR_MODELS, carModelFor, carModelPath, trafficCarSize } from "./car-models";
+import { pikselDilihat } from "./kabut";
 import { fitMatrix, useMergedModels } from "./merged-model";
 import { kotakDalamCermin } from "./pandangan-belakang";
 import { playerMutable } from "./player/state";
@@ -33,6 +34,9 @@ import { Segera } from "./segera";
 
 const TrafikBaharu = lazy(() => import("./realistik/TrafikBaharu"));
 const NPC_COUNT = 8;
+/** Kereta (tinggi 1.5 m) yang lebih kecil daripada ini pada skrin hanya titik dalam kabut. */
+const PIKSEL_KERETA = 4;
+const pusat = new Vector3();
 daftarPramuat(CAR_MODELS);
 const sizes = CAR_MODELS.map((url) => trafficCarSize(carModelPath(url)));
 
@@ -189,7 +193,7 @@ function TrafficModels() {
   );
 
   const view = useMemo(() => new Frustum(), []);
-  useFrame(({ camera, clock }, delta) => {
+  useFrame(({ camera, clock, size }, delta) => {
     const { before: list, now: updated } = step(clock.elapsedTime, delta);
 
     // Kereta trafik tidak membuang bayang. Muat hanya instans yang terlihat,
@@ -203,10 +207,12 @@ function TrafficModels() {
       const mesh = meshRefs.current[modelIndex];
       if (!mesh) return;
       const { x, z } = npc.position;
+      const jauh = pikselDilihat(camera, pusat.set(x, 0.75, z), 1.5, size.height) < PIKSEL_KERETA;
       const model = models[modelIndex];
       const previous = list[i];
       const travelled = Math.hypot(x - previous.position.x, z - previous.position.z);
       angles.current[i] = ((angles.current[i] ?? 0) + travelled / model.r) % (2 * Math.PI);
+      if (jauh) return;
       fitMatrix(model.box, { x, z, ...sizes[modelIndex], rotY: npc.heading }, matrix);
       matrix.elements[13] += VEHICLE_ROOT_Y;
       carBounds.copy(model.box).applyMatrix4(matrix);
