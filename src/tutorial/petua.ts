@@ -1,5 +1,7 @@
 /** Penerangan sekali sahaja, dipaparkan apabila ciri itu benar-benar relevan kepada pemain. */
 export interface Situasi {
+  /** Baru tamat tutorial: kenderaan pertama untuk dikejar. */
+  mula?: { nama: string; harga: string } | null;
   ekspres: boolean;
   jenis: string | undefined;
   tenagaRendah: boolean;
@@ -19,6 +21,7 @@ export interface Situasi {
 }
 
 export type IdPetua =
+  | "mula"
   | "ekspres"
   | "tenaga"
   | "van"
@@ -56,6 +59,13 @@ const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
         ? s.elektrik
           ? "Bateri hampir habis. Cas di stesen cas, atau tukar bateri jika anda terburu-buru. Stesen bertanda pada peta."
           : "Minyak hampir habis. Berhenti di pam Stesen Minyak Bandar. Stesen bertanda pada peta."
+        : null,
+  ],
+  [
+    "mula",
+    (s) =>
+      s.mula
+        ? `Ambil dua atau tiga parsel sekali jalan. Cukup ${s.mula.harga}, beli ${s.mula.nama} daripada Kak Lina.`
         : null,
   ],
   [

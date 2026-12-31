@@ -349,6 +349,9 @@ function TouchControls() {
   const label = action.label.replace(/^(LETAK DALAM|AMBIL DI) MOTOR$/, `$1 ${sebut(kenderaan).toUpperCase()}`);
 
   const ajak = usePanduan((s) => s.langkah?.tekan === "tindakan");
+  // Abang Din sedang menunjuk ke tempat lain: butang naik kekal boleh ditekan, tetapi tidak memanggil.
+  const tenang =
+    usePanduan((s) => !!s.langkah && s.langkah.tekan !== "tindakan") && /^(NAIK|MASUK) /.test(action.label);
   const dariMata = usePandanganPenunggang((s) => s.pilih);
 
   const ajakGas = usePanduan((s) => !!s.langkah?.kayu);
@@ -397,6 +400,7 @@ function TouchControls() {
           disabled={!action.enabled}
           data-sembunyi={!(action.enabled || PERLU_DIBACA.has(action.label)) || undefined}
           data-ajak={(ajak && action.enabled) || undefined}
+          data-tenang={tenang || undefined}
           onPointerDown={(e) => {
             pressedMotor.current = motorAction && e.button === 0;
             jariKedua.current = !pressedMotor.current && !e.isPrimary ? e.pointerId : null;

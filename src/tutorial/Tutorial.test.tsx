@@ -1,7 +1,7 @@
 import type { Hadir } from "@/career/hadir";
 import { restoreWorld } from "@/components/3d/player/world-state";
 import type { CustomerMood } from "@/delivery/customer";
-import { createSession } from "@/lib/delivery-system";
+import { DELIVERY_ZONES, createSession } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { CAFE, SHOP, deliveringTo, testDeps } from "@/test/delivery-fixtures";
@@ -164,4 +164,43 @@ it("petua hilang sebaik nasihatnya diikuti", () => {
   haus(100);
   act(() => vi.advanceTimersByTime(1600));
   expect(teks()).not.toMatch(/Servis/);
+});
+
+it("serahan pertama dalam tutorial memberi hadiah sekali dan menunjukkan kenderaan seterusnya", () => {
+  render(<Tutorial />);
+  const wang = () => useGameStateStore.getState().player?.money;
+  expect(wang()).toBe(500);
+  act(() => {
+    serahan(1);
+    sesi({ ...createSession(), phase: "returning", tally: { earned: 5, xp: 30 } });
+  });
+  expect(wang()).toBe(520);
+  expect(teks()).toContain("+RM25.00");
+  expect(teks()).toContain("E-Skuter");
+  act(() => document.querySelector<HTMLElement>(".ajar__tekan")?.click());
+  act(() => vi.advanceTimersByTime(300));
+  expect(teks()).toContain("Tutorial 8/8");
+  expect(wang()).toBe(520);
+});
+
+it("parsel pertama tutorial dekat, tanpa COD, dan penerimanya ada; selepas tutorial kumpulan parsel tidak disentuh", () => {
+  const buka = (mula: boolean) => {
+    useTutorial.setState({ mula, selesai: false });
+    // Setiap parsel yang dijana ialah COD.
+    useDeliveryStore.setState({
+      session: { ...createSession(), nearbyZone: DELIVERY_ZONES[0] },
+      deps: { ...testDeps(), rng: () => 0.3 },
+    });
+    useDeliveryStore.getState().interact(1000, { onFoot: true });
+    return useDeliveryStore.getState().session;
+  };
+  const s = buka(true);
+  expect(s.inbound[0]).toMatchObject({
+    codAmount: 0,
+    paymentMethod: "prepaid",
+    receiverAddress: "Kedai Runcit Mak Minah",
+  });
+  expect(s.targets[s.inbound[0].id]).toBe("zone-delivery-1");
+  expect(s.inbound[1].codAmount).toBeGreaterThan(0);
+  expect(buka(false).inbound[0].codAmount).toBeGreaterThan(0);
 });

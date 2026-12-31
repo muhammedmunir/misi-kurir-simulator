@@ -301,6 +301,11 @@ button svg {
   color: var(--dakwat);
 }
 
+.touch-btn--action[data-tenang]:enabled {
+  background: var(--hud-bg);
+  color: var(--color-text);
+}
+
 .touch-btn--action:enabled:active {
   background: var(--color-primary-strong);
 }

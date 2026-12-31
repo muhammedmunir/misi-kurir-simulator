@@ -10,6 +10,8 @@ export const SEJARAH: readonly Versi[] = [
     versi: "0.36.0",
     tarikh: "2026-12-31",
     isi: [
+      "Permulaan lebih mudah: parsel pertama dekat dan sudah dibayar, dengan hadiah RM20 daripada Abang Din.",
+      "Bonus harian kini tujuh bungkusan untuk dibuka, dan mata gaya muncul sekejap sahaja untuk kombo.",
       "Permainan Baru benar-benar bermula dari kosong: tahap, wang dan kenderaan lama tidak lagi kembali daripada akaun.",
       "Panduan langkah demi langkah muncul semula setiap kali anda memulakan permainan baharu.",
       "Tepi licin dalam Tetapan: garisan kurang bergerigi di telefon yang memakai rupa realistik.",

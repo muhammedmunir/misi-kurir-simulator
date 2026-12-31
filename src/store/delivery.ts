@@ -34,6 +34,7 @@ import { useTempat } from "@/malam/tempat";
 import { TAMBAHAN_JUALAN, mingguAktif } from "@/minggu/minggu";
 import { actErrorText } from "@/online/protocol";
 import { useGameStateStore } from "@/store/gamestate";
+import { useTutorial } from "@/tutorial/simpanan";
 import type { DeliveryHandover, DeliveryResult, DeliverySession, DeliveryZone } from "@/types/delivery";
 import type { Packet } from "@/types/game";
 import { modelOf } from "@/vehicles/catalog";
@@ -269,6 +270,8 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const { worldMinutes: minit, vehicles, activeVehicleId } = useGameStateStore.getState();
       const activeModel = modelBermuatan(activeVehicleOf(vehicles, activeVehicleId)) ?? modelOf(activeVehicleId);
       const gudang = tahapGudang(useGameStateStore.getState().player);
+      const { mula, selesai } = useTutorial.getState();
+      const pertama = !online && mula && !selesai && !useGameStateStore.getState().player?.successfulDeliveries;
       const pemanggil =
         !nextCustomer &&
         (panggilanAktif(useGameStateStore.getState().career.panggilan, s, minit)?.zoneId === s.nearbyZone.id ||
@@ -286,7 +289,8 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         bulkBatch: online ? 0 : bulkBatchFor(activeModel),
         palletBatch: online ? 0 : palletBatchFor(activeModel),
         // Pelanggan yang menelefon atau memesan makanan sedang menunggu di alamatnya.
-        nextCustomer: online || pemanggil ? "home" : nextCustomer,
+        nextCustomer: online || pemanggil || (pertama && !nextCustomer) ? "home" : nextCustomer,
+        pertama,
         reputation: useGameStateStore.getState().player?.reputation,
         grade: rank(useGameStateStore.getState().player),
       });
