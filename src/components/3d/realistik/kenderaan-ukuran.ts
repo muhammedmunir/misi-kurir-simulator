@@ -5,6 +5,7 @@ import { SKRIN_BASIKAL } from "./basikal-moden";
 import { DATA, MODEL } from "./kenderaan";
 import { panelKokpit } from "./kokpit";
 import { SKRIN_MOTO } from "./moto-elektrik";
+import { letakPapan } from "./papan-pemuka";
 
 /** Kabin: pinggul, tempat duduk dan stereng diukur di dalam cengkerang model, bukan pada model asas. */
 export const KABIN: Record<
@@ -41,18 +42,23 @@ export function ukuranTunggang(id: string): RideFit {
   const d = DATA[nama];
   const kosong = { pitch: 0, roll: 0, heave: 0 };
   const k = KABIN[nama];
-  if (k && d.pintu)
+  if (k && d.pintu) {
+    const x = nama === "lori" ? -0.45 : -0.37;
+    const { skrin, dail } = letakPapan(nama, { ...k, x });
     return {
       ...kosong,
       cabin: {
         ...k,
-        x: nama === "lori" ? -0.45 : -0.37,
+        x,
+        skrin,
+        dail,
         front: k.wheelZ + 0.43,
         hinge: d.pintu.z,
         door: d.pintu.z - d.pintu.belakang,
         swing: 0.78,
       },
     };
+  }
   if (!d.pelana || !d.genggam || !d.paksi) throw new Error(`Ukuran tunggangan tiada: ${id}`);
   const [depan, belakang] = d.roda;
   return {

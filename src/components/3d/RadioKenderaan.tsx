@@ -1,4 +1,4 @@
-/** Radio yang kelihatan pada kenderaan: telefon dalam pemegang hendal, atau skrin pada papan pemuka kereta. */
+/** Radio yang kelihatan pada kenderaan: telefon dalam pemegang hendal, atau unit pada panel tengah kereta. */
 import { LUKISAN } from "@/components/Ikon";
 import { type Papan, bacaArahan } from "@/navigation/arahan";
 import { lukisKad } from "@/radio/kad-stesen";
@@ -46,11 +46,39 @@ function ikonRadio(c: CanvasRenderingContext2D, x: number, y: number, skala: num
   c.restore();
 }
 
-function lukisPapan(c: CanvasRenderingContext2D, stesen: Stesen | undefined, status: Status) {
-  c.fillStyle = "#565e62";
+/** Skrin unit radio kereta apabila tiada stesen: anak panah ke perhentian seterusnya, jarak dan jam. */
+function lukisArah(c: CanvasRenderingContext2D, p: Papan, jam: string) {
+  c.fillStyle = "#0a0d0f";
   c.fillRect(0, 0, 256, 128);
-  c.fillStyle = "#050607";
-  c.fillRect(6, 6, 244, 116);
+  c.fillStyle = "#0b5d3b";
+  c.fillRect(0, 0, 96, 128);
+  c.fillStyle = "#fff";
+  c.save();
+  c.translate(48, 46);
+  c.scale(3, 3);
+  c.rotate(p.turn);
+  c.translate(-12, -12);
+  c.fill(new Path2D(LUKISAN[p.ikon]), "evenodd");
+  c.restore();
+  c.textBaseline = "middle";
+  c.textAlign = "center";
+  c.font = `700 23px ${FON}`;
+  c.fillText(p.arahan ?? "", 48, 106, 88);
+  c.textAlign = "left";
+  c.fillStyle = "#a3a9ad";
+  c.font = `600 22px ${FON}`;
+  c.fillText(jam, 110, 22);
+  c.fillStyle = "#ffc21a";
+  c.font = `800 46px ${FON}`;
+  c.fillText(p.dist, 110, 62, 138);
+  c.fillStyle = "#fff";
+  c.font = `600 25px ${FON}`;
+  c.fillText(p.name, 110, 100, 138);
+}
+
+function lukisPapan(c: CanvasRenderingContext2D, stesen: Stesen | undefined, status: Status) {
+  c.fillStyle = "#0a0d0f";
+  c.fillRect(0, 0, 256, 128);
   c.textBaseline = "middle";
   c.textAlign = "left";
   if (stesen) lukisKad(c, stesen, 16, 16, 96, status !== "main");
@@ -194,17 +222,20 @@ function useSkrin(kereta: boolean) {
   const stesen = useRadio((s) => cariStesen(s.stesen));
   const status = useRadio((s): Status => (s.stesen ? s.keadaan : "tiada"));
   // Jam telefon dilukis semula sekali setiap sepuluh minit permainan, bukan setiap minit.
-  const minit = useGameStateStore((s) => (kereta ? 0 : Math.floor((s.worldMinutes % 1440) / 10) * 10));
+  const minit = useGameStateStore((s) => Math.floor((s.worldMinutes % 1440) / 10) * 10);
   const alat = useMemo(() => {
     const kanvas = document.createElement("canvas");
-    kanvas.width = 256;
-    kanvas.height = kereta ? 128 : 512;
+    const k = kereta ? 2 : 1;
+    kanvas.width = 256 * k;
+    kanvas.height = kereta ? 256 : 512;
     const peta = new CanvasTexture(kanvas);
     peta.colorSpace = SRGBColorSpace;
     peta.anisotropy = 4;
+    const c = kanvas.getContext("2d");
+    c?.scale(k, k);
     // Skrin menyala sendiri, jadi ia terbaca pada waktu malam tanpa lampu tambahan.
     return {
-      c: kanvas.getContext("2d"),
+      c,
       peta,
       nav: "",
       masa: 0,
@@ -229,7 +260,7 @@ function useSkrin(kereta: boolean) {
   }, [alat, kereta, stesen, status, minit]);
   useFrame(({ clock }) => {
     // Hanya mata penunggang yang dapat membaca skrin ini, dan hanya apabila tiada stesen dipasang.
-    if (kereta || stesen || !alat.c || !penunggang.aktif || clock.elapsedTime < alat.masa) return;
+    if (stesen || !alat.c || !penunggang.aktif || clock.elapsedTime < alat.masa) return;
     alat.masa = clock.elapsedTime + 0.5;
     const p = bacaArahan();
     if (!p) return;
@@ -238,7 +269,8 @@ function useSkrin(kereta: boolean) {
     const kunci = `${jam}|${malam}|${p.ikon}|${p.arahan}|${p.dist}|${p.name}|${p.turn.toFixed(1)}`;
     if (kunci === alat.nav) return;
     alat.nav = kunci;
-    lukisNavigasi(alat.c, p, jam, malam);
+    if (kereta) lukisArah(alat.c, p, jam);
+    else lukisNavigasi(alat.c, p, jam, malam);
     alat.peta.needsUpdate = true;
   });
   return alat.bahan;
@@ -308,8 +340,12 @@ function SkrinPapan({ id }: { id: string }) {
     const k = rideFit.current?.cabin ?? kabinRingan;
     // Rapat dengan stereng: pada telefon, penjuru kiri bawah ditutup kayu kawalan.
     // Rupa ringan: unit berdiri di atas papan pemuka, di hadapan cerun cermin.
-    if (rideFit.current?.cabin) mesh.current.position.set(k.x + 0.25, k.wheelY + 0.1, k.wheelZ + 0.2);
-    else mesh.current.position.set(k.x + 0.25, k.wheelY + 0.092, k.wheelZ + 0.095);
+    const s = rideFit.current?.cabin?.skrin;
+    if (s) {
+      mesh.current.position.set(s.x, s.y, s.z);
+      mesh.current.rotation.set(-s.condong, Math.PI + s.serong, 0, "YXZ");
+      mesh.current.scale.set(s.lebar / 0.17, s.tinggi / 0.085, 1);
+    } else mesh.current.position.set(k.x + 0.25, k.wheelY + 0.092, k.wheelZ + 0.095);
   });
   return (
     <mesh

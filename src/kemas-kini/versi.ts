@@ -14,7 +14,7 @@ export const SEJARAH: readonly Versi[] = [
       "Peta mini baharu: lebih besar dan gelap, dengan laluan jelas, tanda yang tidak bertindih dan tempat kenderaan anda.",
       "Kuala Lumpur di kaki langit utara: menara berkembar, Merdeka 118 dan Menara KL, menyala pada waktu malam.",
       "Kapcai dibentuk semula: kepak putih yang lebar, roda jejari, raga depan dan ekzos krom.",
-      "Pandangan pemandu lebih hidup: barang harian dalam kabin, slip hantaran pada motor, dan kepala yang melihat ke dalam selekoh.",
+      "Papan pemuka sendiri bagi setiap kereta, van dan lori: meter dua dail, radio dalam panel tengah, bolong angin dan suis. Meter kapcai dan motor turut dibina semula.",
       "Grafik realistik lebih lancar di telefon, dan gambar mod foto siap serta-merta.",
     ],
   },

@@ -42,87 +42,6 @@ function papanKlip(): Berwarna[] {
   return s;
 }
 
-function tisu(warna: string): Berwarna[] {
-  const s: Berwarna[] = [
-    [kotak(0.2, 0.068, 0.105, 0.006).translate(0, 0.034, 0), warna],
-    [keping(0.202, 0.016, 0.107).translate(0, 0.02, 0), "#e9e4d6"],
-    [keping(0.11, 0.002, 0.03).translate(0, 0.0685, 0), "#1c1d1f"],
-  ];
-  // Helaian tisu yang ditarik separuh keluar: tiga lipatan yang mengembang ke atas.
-  for (const [x, z, a, h] of [
-    [-0.016, 0, 0.5, 0.058],
-    [0.004, 0.006, -0.1, 0.07],
-    [0.022, -0.004, -0.62, 0.05],
-  ]) {
-    const g = new THREE.PlaneGeometry(0.05, h, 5, 3);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const t = p.getY(i) / h + 0.5;
-      p.setX(i, p.getX(i) * (0.55 + t * 0.6));
-      p.setZ(i, Math.sin(p.getX(i) * 110 + x * 90) * 0.007 * t);
-    }
-    g.computeVertexNormals();
-    g.rotateZ(a).translate(x - Math.sin(a) * h * 0.4, 0.066 + h * 0.42, z);
-    // Kedua-dua belah kelihatan.
-    const belakang = g.clone();
-    const n = belakang.index;
-    if (n)
-      for (let i = 0; i < n.count; i += 3) {
-        const b = n.getX(i + 1);
-        n.setX(i + 1, n.getX(i + 2));
-        n.setX(i + 2, b);
-      }
-    belakang.computeVertexNormals();
-    s.push([g, "#f3f2ee"], [belakang, "#f3f2ee"]);
-  }
-  return s;
-}
-
-function pokokKecil(): Berwarna[] {
-  const s: Berwarna[] = [
-    [tong(0.03, 0.022, 0.044).translate(0, 0.022, 0), "#b4633a"],
-    [tong(0.027, 0.027, 0.004).translate(0, 0.043, 0), "#3a2a1e"],
-  ];
-  for (let i = 0; i < 9; i++) {
-    const a = i * 2.4;
-    const condong = 0.25 + (i / 9) * 0.65;
-    s.push([
-      new THREE.ConeGeometry(0.008, 0.052, 6).translate(0, 0.026, 0).rotateX(condong).rotateY(a).translate(0, 0.044, 0),
-      i % 2 ? "#4f7f3b" : "#6a9a4a",
-    ]);
-  }
-  return s;
-}
-
-function botol(): Berwarna[] {
-  const badan = new THREE.LatheGeometry(
-    [
-      [0.001, 0],
-      [0.031, 0],
-      [0.033, 0.01],
-      [0.033, 0.125],
-      [0.028, 0.15],
-      [0.013, 0.172],
-      [0.013, 0.182],
-    ].map(([r, y]) => new THREE.Vector2(r, y)),
-    14,
-  );
-  return [
-    [badan, "#9fc4d2"],
-    [tong(0.0338, 0.0338, 0.045, 14).translate(0, 0.085, 0), "#2358a8"],
-    [tong(0.0155, 0.0155, 0.017, 12).translate(0, 0.19, 0), "#e8eaea"],
-  ];
-}
-
-function kole(): Berwarna[] {
-  return [
-    [tong(0.04, 0.037, 0.078, 22).translate(0, 0.039, 0), "#e8e4d8"],
-    [new THREE.TorusGeometry(0.04, 0.0026, 8, 24).rotateX(Math.PI / 2).translate(0, 0.078, 0), "#1f49b6"],
-    [tong(0.036, 0.036, 0.002, 22).translate(0, 0.0775, 0), "#7a4a26"],
-    [new THREE.TorusGeometry(0.021, 0.0048, 8, 18).translate(0.05, 0.04, 0), "#e8e4d8"],
-  ];
-}
-
 /** Kotak parsel berpita, dengan slip pada mukanya yang menghadap pemandu. */
 function parsel(w: number, h: number, d: number): Berwarna[] {
   return [
@@ -168,34 +87,18 @@ export function barangKabin(nama: string, pad: Pad, kerusi: { x: number; y: numb
   const { x, y, z } = kerusi;
   switch (nama) {
     case "hatchback":
-      return [
-        ...atas(tisu("#1f7a72"), 0.4, 0.12, 0.22),
-        ...atas(pokokKecil(), 0.04, 0.13, 0),
-        ...sandar(slip(), 0.18, 0.19, 0.125),
-        ...letak(parsel(0.3, 0.2, 0.26), x, y, z, 0.12),
-      ];
+      return [...letak(parsel(0.3, 0.2, 0.26), x, y, z, 0.12)];
     case "sedan":
-      return [
-        ...atas(tisu("#7c2231"), 0.42, 0.17, 0.16),
-        ...sandar(slip(), 0.06, 0.2, 0.125),
-        ...sandar(slip(), 0.17, 0.215, 0.125),
-        ...letak(parsel(0.34, 0.14, 0.28), x, y, z, -0.1),
-      ];
+      return [...letak(parsel(0.34, 0.14, 0.28), x, y, z, -0.1)];
     case "van":
       return [
-        ...sandar(papanKlip(), 0.22, 0.17, 0.225),
-        ...atas(parsel(0.16, 0.095, 0.12), 0.45, 0.13, -0.15),
-        ...atas(botol(), 0.05, 0.13, 0),
+        ...sandar(papanKlip(), 0.42, 0.17, 0.225),
+        ...atas(parsel(0.16, 0.095, 0.12), 0.62, 0.13, -0.15),
         ...letak(parsel(0.36, 0.24, 0.32), x, y, z, 0.08),
         ...letak(parsel(0.24, 0.15, 0.22), x + 0.03, y + 0.242, z, -0.2),
       ];
     case "lori":
-      return [
-        ...sandar(papanKlip(), 0.24, 0.12, 0.225),
-        ...letak(kole(), 0.03, pad.y(pad.z) + 0.004, pad.z + 0.035, 0.5),
-        ...letak(tisu("#c0392b"), 0.5, pad.y(pad.z) + 0.004, pad.z + 0.06, 0.2),
-        ...letak(parsel(0.36, 0.22, 0.32), x, y, z, 0.1),
-      ];
+      return [...sandar(papanKlip(), 0.45, 0.12, 0.225), ...letak(parsel(0.36, 0.22, 0.32), x, y, z, 0.1)];
     default:
       return [];
   }

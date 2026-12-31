@@ -31,7 +31,8 @@ describe("kabin yang dilukis dengan kod", () => {
       // Tidak menembusi badan kereta.
       expect(Math.max(-min.x, max.x)).toBeLessThan(kabin.edge);
     }
-    expect(segi).toBeLessThan(16_000);
+    // Panel tengah, bolong angin dan suis setiap kelas; semuanya masih dalam lapan panggilan lukisan.
+    expect(segi).toBeLessThan(18_000);
   });
 
   it.each(KERETA)("%s: papan pemuka tidak menutup pandangan ke jalan", (id) => {

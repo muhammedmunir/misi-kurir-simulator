@@ -8,12 +8,14 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 - Butang "pergi ke kenderaan" (kekunci F di komputer): kurier mencari jalan mengelilingi halangan dalam jarak 40 m, kemudian naik sendiri.
 - Kaki langit Kuala Lumpur dalam rupa realistik: satu jaring, satu panggilan lukis, tanpa nama atau logo pemilik bangunan.
-- Barang pemandu dalam kabin, wau kecil yang berayun, slip hantaran pada enam motor dan beg hendal basikal.
+- Papan pemuka sendiri bagi hatchback, sedan, van dan lori: panel tengah dengan radio terbina, bolong angin, tombol dan suis, serta meter dua dail.
+- Parsel dan papan klip dalam van dan lori, wau kecil yang berayun, dan beg hendal basikal.
 
 ### Diubah
 
 - Peta mini: 96 px pada telefon melintang, latar gelap, julat mengikut laju, tanda disusun mengikut kepentingan, dan utara ditunjukkan.
 - Kapcai: kepak putih lebar, roda jejari, raga depan dan ekzos krom.
+- Hendal kapcai dalam satu penutup bercat dengan meter jarum, lampu amaran dan tolok minyak. Bekas meter motor lain dibentuk semula.
 - Kamera penunggang melihat ke dalam selekoh, condong bersama motor dan terdorong semasa membrek. Dimatikan oleh tetapan kurangkan pergerakan.
 
 ### Dibaiki

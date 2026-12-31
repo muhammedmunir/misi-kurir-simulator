@@ -12,10 +12,11 @@ import {
   MeshBasicMaterial,
   PlaneGeometry,
   SRGBColorSpace,
+  ShapeGeometry,
   Vector3,
 } from "three";
 import { PETAK, SAPU, meterDigital, skalaMeter } from "../Meter";
-import { type PanelMeter, buatPelukis } from "./dail";
+import { type PanelMeter, buatPelukis, garisMeterKapcai } from "./dail";
 import type { Kelengkapan } from "./kelengkapan-ringan";
 import { penunggang } from "./player/kamera-penunggang";
 import { playerMutable } from "./player/state";
@@ -117,6 +118,7 @@ function lukisSkrin(c: CanvasRenderingContext2D, laju: number, had: number, jam:
 }
 
 const titik = new Vector3();
+const KERETA = { gaya: "kereta", tetap: true } as const;
 
 /** Papan meter penuh pada kokpit motor, dengan minyak, gear, jam dan lampu isyarat. */
 export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "paksiZ"> }) {
@@ -127,7 +129,12 @@ export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "
     pelukis: ReturnType<typeof buatPelukis>;
     peta: CanvasTexture;
   } | null>(null);
-  const bentuk = useMemo(() => ({ segi: new PlaneGeometry(1, 1), bulat: new CircleGeometry(0.5, 56) }), []);
+  const bentuk = useMemo(() => {
+    const kapcai = new ShapeGeometry(garisMeterKapcai(), 8);
+    const { position, uv } = kapcai.attributes;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, position.getX(i) + 0.5, position.getY(i) + 0.5);
+    return { segi: new PlaneGeometry(1, 1), bulat: new CircleGeometry(0.5, 56), kapcai };
+  }, []);
   // Skrin menyala sendiri, jadi ia terbaca pada waktu malam tanpa lampu tambahan.
   const bahan = useMemo(() => new MeshBasicMaterial({ color: "#dcdcdc" }), []);
   const lalu = useRef({ kunci: "", masa: 0, jarak: 0 });
@@ -140,6 +147,7 @@ export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "
       alat.current?.peta.dispose();
       bentuk.segi.dispose();
       bentuk.bulat.dispose();
+      bentuk.kapcai.dispose();
       bahan.dispose();
     },
     [bentuk, bahan],
@@ -153,15 +161,21 @@ export function PanelKokpit({ ringan }: { ringan?: Pick<Kelengkapan, "panel" | "
     const { motor, motorSteer } = playerMutable;
     const l = lalu.current;
     l.jarak += Math.abs(motor.speed) * Math.min(dt, 0.25);
-    m.visible = !!ukur?.panel && !!ukur.axis && penunggang.aktif;
-    if (!m.visible || !ukur?.panel || !ukur.axis) return;
-    const p = ukur.panel;
+    const dail = ringan ? undefined : rideFit.current?.cabin?.dail;
+    const p: PanelMeter | undefined = dail ? { ...KERETA, ...dail } : ukur?.panel;
+    m.visible = !!p && (!!dail || !!ukur?.axis) && penunggang.aktif;
+    if (!m.visible || !p) return;
     // Panel motor sport melekat pada badan; yang lain membelok bersama hendal.
     const steer = p.tetap ? 0 : motorSteer;
-    m.position.copy(steerPoint(ukur.axis, steer, titik.set(0, p.y, p.z)));
-    m.rotation.set(p.condong - Math.PI / 2, Math.PI - steer * RIDER_STEER_ANGLE, 0, "YXZ");
+    if (dail) {
+      m.position.set(dail.x, dail.y, dail.z);
+      m.rotation.set(-dail.condong, Math.PI, 0, "YXZ");
+    } else if (ukur?.axis) {
+      m.position.copy(steerPoint(ukur.axis, steer, titik.set(0, p.y, p.z)));
+      m.rotation.set(p.condong - Math.PI / 2, Math.PI - steer * RIDER_STEER_ANGLE, 0, "YXZ");
+    }
     m.scale.set(p.lebar, p.tinggi, 1);
-    m.geometry = p.bulat ? bentuk.bulat : bentuk.segi;
+    m.geometry = p.bulat ? bentuk.bulat : p.gaya === "analog" ? bentuk.kapcai : bentuk.segi;
     if (alat.current?.gaya !== p.gaya) {
       alat.current?.peta.dispose();
       const pelukis = buatPelukis(p.gaya, TELEFON);
@@ -250,7 +264,8 @@ export function MeterKenderaan({ ringan }: { ringan?: Pick<Kelengkapan, "meter" 
     const ukur = ringan ? null : rideFit.current;
     if (!m) return;
     // Skrin basikal sentiasa menyala; meter bulat hanya untuk mata penunggang kerana motor sudah ada meternya sendiri.
-    m.visible = (!!ukur || !!ringan) && (penunggang.aktif ? !(ukur ?? ringan)?.panel : !!ukur?.skrin);
+    m.visible =
+      (!!ukur || !!ringan) && (penunggang.aktif ? !(ukur ?? ringan)?.panel && !ukur?.cabin?.dail : !!ukur?.skrin);
     if (!m.visible) return;
     const skrin = ukur?.skrin ?? ringan?.meter.skrin;
     m.geometry = skrin ? alat.skrin : alat.geometri;
