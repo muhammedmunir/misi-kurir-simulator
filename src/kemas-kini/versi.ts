@@ -7,6 +7,18 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.37.0",
+    tarikh: "2026-12-31",
+    isi: [
+      "Berbual dengan menaip dalam bilik berkod, dengan belon kata di atas kepala dan butang senyap bagi setiap pemain.",
+      "Kurier lelaki berjalan lebih semula jadi: kaki selebar pinggul, bahu dan lengan lebih terbuka.",
+      "Cara bermain di menu utama: langkah kerja, kawalan dan maksud perkataan, untuk dibuka bila-bila masa.",
+      "Abang Din memberitahu caranya lebih awal, dengan ayat yang lebih mudah.",
+      "E-Skuter, Motor 150 dan Sport 250 dilukis semula mengikut motor sebenar, luar dan pandangan penunggang.",
+      "Kenderaan di halaman Kak Lina dan kenderaan pemain lain memakai bentuk baharu yang sama.",
+    ],
+  },
+  {
     versi: "0.36.0",
     tarikh: "2026-12-31",
     isi: [

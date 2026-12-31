@@ -2,6 +2,23 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.37.0] — 2026-12-31
+
+### Ditambah
+
+- Sembang taip bebas dalam bilik berkod sahaja: 80 aksara, selang 1.5 saat, penapis pada pelayan, belon kata dan senyapkan pemain. Bandar awam kekal dengan isyarat siap. Worker mesti dikemas kini sebelum laman.
+- Halaman "Cara bermain" di menu utama, dan dua petua baharu bagi enam penghantaran pertama.
+
+### Diubah
+
+- Klip jalan lelaki: jarak buku lali 13.6 cm kepada 22 cm, lutut dan jari kaki ke luar, berat badan beralih ke kaki yang memijak. Perempuan 13.6 cm kepada 16.5 cm.
+- Tutorial menyebut cara membuat selepas 6 saat, dan cara bergerak selepas 3 saat (dahulu 9). Istilah manifest dan COD diterangkan.
+- E-Skuter, Motor 150 dan Sport 250 dilukis dengan kod; model asalnya tidak lagi dimuat untuk pemain. Pemain lain dan bilik pameran memakai badan yang sama.
+
+### Dibaiki
+
+- E-Moto Pantas tidak lagi mempunyai ekzos.
+
 ## [0.36.0] — 2026-12-31
 
 ### Ditambah
@@ -24,6 +41,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 
 ### Dibaiki
 
+- Wajah Abang Din dan gambar kad kenderaan dimuat di skrin pembuka pada kedua-dua rupa.
 - Rupa ringan tidak lagi melukis mercu tanda, telefon hendal dan kereta yang terlalu jauh, supaya bajet 80 panggilan lukis dipatuhi.
 - Permainan Baru memulakan panduan dan petua semula walaupun pernah ditamatkan pada peranti itu.
 - Mesej pengesahan menyatakan dengan tepat apa yang dipadam bagi pemain yang pernah bermain online.
