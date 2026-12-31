@@ -38,11 +38,14 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-**Titik berhenti 2026-12-31 (cabang `realistik-030`).** Laman masih 0.34.0; 0.35.0 (`a40b387`) belum terbit.
-- Semakan penuh 0.35.0 dihentikan atas arahan pemilik. Lulus: biome, server, tsc, u1, u2, p1, d1, p2. Belum: p3, d2 dan yang selepasnya. Sambung dengan `gate35c.sh` dalam `C:\Project\mks-polisi`; bahagian yang lulus dilangkau.
-- Suis "Tepi licin" (telefon, rupa realistik, asalnya tutup) berfungsi di Poco: 39.7 FPS tutup, 38.8 FPS buka. Untuk 0.36.0; semakan penuh belum dibuat.
-- `mercu-negara.ts`: cahaya malam menara ditukar daripada tompok rawak kepada jalur aras. BELUM dilihat dalam permainan; ambil gambar malam dahulu.
-- Seterusnya: bandingkan sedan, skuter dan motor lain serta luaran kapcai dengan gambar sebenar; butang telefon yang menutup papan pemuka; CrazyGames mulai 10 Januari (`031-crazygames.md`).
+**Titik berhenti 2026-12-31, petang (cabang `realistik-030`).** Laman masih 0.34.0.
+- **0.35.0** = komit `ca4bc6c`, wujud hanya dalam `C:\Project\mks-polisi` (`a40b387` + cahaya malam menara). Semakan `gate35c.sh <scratch> ca4bc6c` dihentikan atas arahan pemilik. Lulus: biome, server, tsc, u1, u2, p1, d1, p2.
+  - d2 gagal kerana ujian lain berkongsi port 5180 (`ERR_CONNECTION_REFUSED`). Ulang seluruh d2.
+  - p3 gagal 3 daripada 36: `vertical-slice.spec.ts:74`, `ekonomi-skuter.spec.ts:7`, `kenderaan.spec.ts:156`. Mesin sibuk ketika itu, tetapi punca BELUM disahkan. Ulang bersendirian.
+  - Belum: d3 hingga d5, p4, p5, bina, luar, realistik dan online. Skrip melangkau yang lulus dan mengulang yang gagal.
+- **0.36.0** = hujung `realistik-030`: suis "Tepi licin", panduan bermula semula, "Ganti dan mula" mengosongkan akaun. Ujian unit berkaitan dan `satu-akaun-online-kekal` lulus; semakan penuh belum. **Worker mesti di-deploy sebelum laman.** Tambah `kekal: true` pada `mks-tutorial` dalam `mks-polisi/pw-telefon.config.ts` sebelum menyemaknya.
+- Jangan jalankan ujian Playwright di folder utama semasa semakan berjalan: port 5180 dikongsi.
+- Seterusnya: bandingkan sedan, skuter, motor lain dan luaran kapcai dengan gambar sebenar; butang telefon yang menutup papan pemuka; CrazyGames mulai 10 Januari (`031-crazygames.md`).
 
 **Semua kerja yang belum dibuat, termasuk pepijat kecil, berada dalam `plans/026-senarai-baki.md`.** Mulakan dengan bahagian 1 (Google menyimpan seluruh permainan).
 
