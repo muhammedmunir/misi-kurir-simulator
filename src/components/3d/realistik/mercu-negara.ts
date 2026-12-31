@@ -236,11 +236,16 @@ export function buatMercuNegara(): THREE.Group {
       warna: `float jalur = vW.y / 5.2;
         float halus = 1.0 - smoothstep(0.25, 0.7, fwidth(jalur));
         diffuseColor.rgb *= 1.0 - 0.34 * vCiri.y * mix(0.5, step(0.42, fract(jalur)), halus);`,
-      pancar: `{ vec2 petak = floor(vec2(dot(vW.xz, vec2(0.8, 0.6)) / 1.5, vW.y / 1.9));
-        float undi = cincang(petak);
-        float hidup = mix(0.24, step(0.62, undi) * (0.35 + 1.6 * (undi - 0.62)), 1.0 - smoothstep(0.5, 1.1, fwidth(vW.y / 1.9))) * vCiri.y;
+      // Menara berlampu ikut aras: jalur teratur, setiap aras sedikit berbeza. Tingkap rawak hanya untuk bangunan biasa.
+      pancar: `{ float aras = vW.y / 5.2;
+        float jelas = 1.0 - smoothstep(0.25, 0.7, fwidth(aras));
+        float pita = mix(0.5, smoothstep(0.38, 0.5, fract(aras)) * (0.75 + 0.5 * cincang(vec2(floor(aras), 7.0))), jelas);
+        float undi = cincang(floor(vec2(dot(vW.xz, vec2(0.8, 0.6)) / 1.5, vW.y / 1.9)));
+        float rawakan = mix(0.24, step(0.62, undi) * 0.7, 1.0 - smoothstep(0.5, 1.1, fwidth(vW.y / 1.9)));
+        float hidup = mix(rawakan, pita * 0.6, smoothstep(0.05, 0.12, vCiri.x)) * vCiri.y;
         float tepi = 0.55 + 0.45 * abs(normalize(vNW).x);
-        vec3 malam = vec3(1.0, 0.76, 0.46) * hidup * 0.5 + vec3(0.78, 0.88, 1.0) * vCiri.x * 0.3 * tepi;
+        float kaki = mix(0.12, 1.0, smoothstep(25.0, 130.0, vW.y));
+        vec3 malam = (vec3(1.0, 0.76, 0.46) * hidup * 0.5 + vec3(0.78, 0.88, 1.0) * vCiri.x * 0.3 * tepi) * kaki;
         totalEmissiveRadiance += malam * lampu; }`,
     },
   );
