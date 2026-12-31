@@ -26,6 +26,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { musimKini, salamMusim } from "@/world/musim";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
+import { CaraBermain } from "./CaraBermain";
 import { Ikon, IkonGoogle, Logo } from "./Ikon";
 import { KodBar } from "./KodBar";
 import { PanduanGrafik } from "./PanduanGrafik";
@@ -64,6 +65,7 @@ export function MainMenu() {
   const [saved, setSaved] = useState<{ ada: boolean; ringkas: Ringkasan | null }>({ ada: false, ringkas: null });
   const [error, setError] = useState<string | null>(null);
   const [tanpaKad] = useState(() => sebabRingan(bacaPeranti()) === "perisian");
+  const [cara, setCara] = useState(false);
   const [panduan, setPanduan] = useState(false);
   const { konflik, sebab, masa } = useAwan();
   const [ditangguh, setDitangguh] = useState(false);
@@ -203,6 +205,9 @@ export function MainMenu() {
             </button>
           </>
         )}
+        <button type="button" onClick={() => setCara(true)}>
+          Cara bermain
+        </button>
         <button type="button" onClick={() => navigate(Scene.SETTINGS)}>
           Tetapan
         </button>
@@ -250,6 +255,7 @@ export function MainMenu() {
         </div>
       )}
       {siap && konflik && !ditangguh && <PilihPermainanAwan onNanti={() => setDitangguh(true)} />}
+      {cara && <CaraBermain onTutup={() => setCara(false)} />}
       {panduan && <PanduanGrafik onTutup={() => setPanduan(false)} />}
 
       <footer className="menu__kaki">

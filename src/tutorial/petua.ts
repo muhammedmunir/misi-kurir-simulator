@@ -2,6 +2,8 @@
 export interface Situasi {
   /** Baru tamat tutorial: kenderaan pertama untuk dikejar. */
   mula?: { nama: string; harga: string } | null;
+  /** Beberapa penghantaran pertama. */
+  baharu?: boolean;
   ekspres: boolean;
   jenis: string | undefined;
   tenagaRendah: boolean;
@@ -22,6 +24,8 @@ export interface Situasi {
 
 export type IdPetua =
   | "mula"
+  | "peta"
+  | "cara"
   | "ekspres"
   | "tenaga"
   | "van"
@@ -68,6 +72,8 @@ const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
         ? `Ambil dua atau tiga parsel sekali jalan. Cukup ${s.mula.harga}, beli ${s.mula.nama} daripada Kak Lina.`
         : null,
   ],
+  ["peta", (s) => (s.baharu ? "Buka peta kecil untuk melihat stesen, bengkel dan kedai di seluruh bandar." : null)],
+  ["cara", (s) => (s.baharu ? "Terlupa sesuatu? Buka menu dan pilih Cara bermain." : null)],
   [
     "van",
     (s) =>

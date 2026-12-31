@@ -209,8 +209,9 @@ function raikan(nombor: number) {
   getar("wang");
 }
 
-/** Tersangkut selama ini pada satu langkah: cara membuatnya disebut. */
-const TERSANGKUT_MS = 9000;
+/** Tersangkut selama ini pada satu langkah: cara membuatnya disebut. Cara bergerak disebut lebih awal. */
+const TERSANGKUT_MS = 6000;
+const KAYU_MS = 3000;
 const CEBISAN = Array.from({ length: 22 }, (_, i) => i);
 
 /** Sebab untuk menghantar parsel kedua: kenderaan seterusnya, dan sejauh mana pemain sudah sampai. */
@@ -280,12 +281,13 @@ function Panduan() {
     if (langkah && lama && langkah.nombor > lama.nombor) raikan(lama.nombor);
   }, [langkah, ganjaran]);
   const teks = langkah?.teks;
+  const kayu = !!langkah?.kayu;
   useEffect(() => {
     usePanduan.setState({ bantu: false });
     if (!teks) return;
-    const id = window.setTimeout(() => usePanduan.setState({ bantu: true }), TERSANGKUT_MS);
+    const id = window.setTimeout(() => usePanduan.setState({ bantu: true }), kayu ? KAYU_MS : TERSANGKUT_MS);
     return () => window.clearTimeout(id);
-  }, [teks]);
+  }, [teks, kayu]);
   useEffect(() => {
     if (!ganjaran) return;
     for (const [i, hz] of [523, 659, 784, 1047].entries()) worldAudio()?.note(hz, 0.32, 0.07, i * 0.11);
@@ -358,6 +360,7 @@ function Petua() {
       const petua = petuaSeterusnya(
         {
           mula: player.successfulDeliveries < 4 && kerjayaBaharu(player) ? bakiPertama(player, vehicles) : null,
+          baharu: player.successfulDeliveries < 6 && kerjayaBaharu(player),
           ekspres: player.reputation >= EXPRESS_MIN_REPUTATION,
           jenis: model?.kind,
           tenagaRendah: model?.energy !== "manusia" && v.fuel < v.specs.fuelCapacity * STATION_GUIDANCE_FRACTION,

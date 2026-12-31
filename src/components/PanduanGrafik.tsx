@@ -5,7 +5,7 @@ import { PANDUAN, type Pelayar, kenalPelayar } from "./pelayar";
 import "./courier-look.css";
 import "./panduan-grafik.css";
 
-function Kotak({ tajuk, onTutup, children }: { tajuk: string; onTutup: () => void; children: ReactNode }) {
+export function Kotak({ tajuk, onTutup, children }: { tajuk: string; onTutup: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal();

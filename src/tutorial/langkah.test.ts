@@ -37,7 +37,7 @@ describe("langkah tutorial", () => {
       [{ phase: "delivering", tangan: true, kePintu: 2, diPintu: true }, /Serahkan kepada pelanggan/],
       [{ phase: "delivering", serahan: { cod: false, bukti: false, terima: true } }, /Ambil bukti/],
       [{ phase: "delivering", serahan: { cod: false, bukti: true, terima: true } }, /Serahkan parsel/],
-      [{ phase: "returning" }, /Balik ke gudang.*menutup manifest/],
+      [{ phase: "returning" }, /Balik ke gudang.*melapor kerja siap/],
       [{ phase: "complete", ringkasan: true }, /Manifest baharu/],
     ];
     let lepas = 0;

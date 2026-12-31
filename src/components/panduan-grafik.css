@@ -43,3 +43,43 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.cara {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.cara h3 {
+  margin-top: 8px;
+  font: 700 1.125rem / 1.3 var(--font-display);
+}
+.cara :is(ol, ul) {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+}
+.cara ul {
+  list-style: disc;
+}
+.cara dl {
+  display: grid;
+  gap: 6px;
+}
+.cara dl > div {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 12px;
+}
+.cara dt {
+  font-weight: 700;
+}
+/* Butang Tutup sentiasa kelihatan, jadi fokus pertama tidak menatal ke hujung. */
+.cara + .replace-confirm__actions {
+  position: sticky;
+  bottom: -20px;
+  margin: 0 -20px -20px;
+  padding: 10px 20px 14px;
+  background: var(--color-bg);
+}
