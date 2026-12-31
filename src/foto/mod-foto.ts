@@ -4,6 +4,7 @@ import { cameraOrbit } from "@/components/3d/camera-orbit";
 import { usePandanganPenunggang } from "@/components/3d/player/kamera-penunggang";
 import { playerMutable } from "@/components/3d/player/state";
 import { alamatLaman } from "@/lib/kad-hasil";
+import { kanvasKeFail } from "@/lib/kanvas-fail";
 import { isProfileOpen, setProfileOpen } from "@/lib/profile-panel";
 import { FOTO_TUTUP, useModFoto } from "@/store/mod-foto";
 import type { SudutFoto } from "@/world/sudut-foto";
@@ -82,13 +83,7 @@ export function tangkapFoto(): void {
     const bunyi = worldAudio();
     bunyi?.rustle(3200, 0.12, 0.05);
     bunyi?.rustle(1900, 0.14, 0.09);
-    salinan.toBlob(
-      (b) => {
-        if (b && useModFoto.getState().aktif)
-          useModFoto.setState({ fail: new File([b], "Misi Kurir.jpg", { type: "image/jpeg" }) });
-      },
-      "image/jpeg",
-      0.92,
-    );
+    const fail = kanvasKeFail(salinan, "Misi Kurir.jpg", 0.92);
+    if (fail && useModFoto.getState().aktif) useModFoto.setState({ fail });
   });
 }
