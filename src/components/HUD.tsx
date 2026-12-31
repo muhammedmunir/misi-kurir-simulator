@@ -29,6 +29,7 @@ import { type ButtonInfo, PERLU_DIBACA } from "@/lib/interact-button";
 import { useOnline } from "@/lib/online-client";
 import { returnToOnlineLobby, useOnlineWorld } from "@/lib/online-world";
 import { setProfileOpen } from "@/lib/profile-panel";
+import { useSembang } from "@/lib/sembang";
 import { formatRinggit } from "@/lib/utils";
 import { ButangPesanan, NotisPesanan, PanelPesanan, usePesanan } from "@/malam/AppPesanan";
 import { kunciMakanan } from "@/malam/pesanan";
@@ -53,7 +54,7 @@ import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
 import { gantiUmum, sebut } from "@/vehicles/sebutan";
 import { MINIT_SYIF, kenderaanMalam, syif } from "@/world/waktu-kerja";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
 import { tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
 import { jarakKenderaan, keKenderaan } from "./3d/player/ke-kenderaan";
@@ -63,6 +64,7 @@ import { Ikon } from "./Ikon";
 import { ButangIsyarat, NotisIsyarat, PilihIsyarat } from "./IsyaratBilik";
 import { Meter, meterDigital } from "./Meter";
 import { BarisPanggilan, NotisPanggilan } from "./PanggilanPelanggan";
+import { ButangSembang, KotakSembang, NotisSembang } from "./Sembang";
 import { shouldShowTouchControls } from "./TouchJoystick";
 import { CipSyif, NotisMusim, NotisSyif, TamatKerja } from "./WaktuKerja";
 import { staminaHint } from "./stamina-hint";
@@ -603,6 +605,14 @@ function OnlineHUD() {
   const boardId = useId();
   const [isyarat, setIsyarat] = useState(false);
   const isyaratId = useId();
+  const bolehSembang = useSembang((s) => s.boleh) && players.length > 1;
+  const [sembang, setSembang] = useState(false);
+  const sembangId = useId();
+  const togolSembang = useCallback((v: boolean) => {
+    setSembang(v);
+    setIsyarat(false);
+    setOpen(false);
+  }, []);
   const { completeMessage, interactionMessage } = useDeliveryStore((state) => state.session);
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const message = completeMessage ?? (interactionMessage && sebutKenderaan(interactionMessage, kenderaan));
@@ -634,6 +644,7 @@ function OnlineHUD() {
               onClick={() => {
                 setOpen(!open);
                 setIsyarat(false);
+                setSembang(false);
               }}
             >
               <Ikon nama="ramai" />
@@ -647,9 +658,11 @@ function OnlineHUD() {
               onBuka={(v) => {
                 setIsyarat(v);
                 setOpen(false);
+                setSembang(false);
               }}
             />
           )}
+          {bolehSembang && <ButangSembang id={sembangId} buka={sembang} onBuka={togolSembang} />}
           <ButangKamera disabled={serahan} />
           <button type="button" title="Keluar ke lobi" onClick={returnToOnlineLobby}>
             <Ikon nama="kembali" />
@@ -671,10 +684,12 @@ function OnlineHUD() {
           </ul>
         )}
         {isyarat && players.length > 1 && <PilihIsyarat id={isyaratId} onTutup={() => setIsyarat(false)} />}
+        {sembang && bolehSembang && <KotakSembang id={sembangId} onTutup={() => setSembang(false)} />}
         <div className="hud-notis">
           <NotisSyif online />
           {reconnecting && <output className="notis">Menyambung semula…</output>}
           <NotisIsyarat />
+          {!sembang && <NotisSembang />}
           {message && <output className="notis">{message}</output>}
         </div>
       </section>

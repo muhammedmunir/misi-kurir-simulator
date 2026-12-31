@@ -26,10 +26,13 @@ describe("model kenderaan rupa baharu", () => {
     const peta = Object.fromEntries(
       [...kenderaan.matchAll(/^ {2}"?([a-z0-9-]+)"?: "([a-z0-9-]+)",$/gm)].map(([, id, nama]) => [id, nama]),
     );
+    // Badan yang dilukis dengan kod tidak memuat turun fail model.
+    const dilukis = kenderaan.match(/DILUKIS[^=]*= new Set\(\[([^\]]*)\]/)?.[1] ?? "";
     for (const { id } of VEHICLE_CATALOG) {
       expect(peta[id], id).toBeDefined();
       expect(Object.keys(data), id).toContain(peta[id]);
-      expect(Object.keys(model), id).toContain(`../../public/aset/jalan/${peta[id]}.glb`);
+      if (!dilukis.includes(`"${peta[id]}"`))
+        expect(Object.keys(model), id).toContain(`../../public/aset/jalan/${peta[id]}.glb`);
     }
   });
 

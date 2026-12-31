@@ -4,6 +4,7 @@ import { barangAcaraGeometry, parcelGeometry, playerState } from "@/components/3
 import { begMakananGeometry } from "@/components/3d/beg-makanan";
 import { BULK_BOX_SIZE, TIMBUNAN } from "@/components/3d/parcel-pose";
 import { PINTU_RINGAN, arasPintu, buatPintu, pintuDekat, sasaranPintu } from "@/components/3d/pintu-masuk";
+import { Pertukaran, capaiBayar, tanganBayar } from "@/components/3d/player/tangan-bayar";
 import { solveTwoBoneIK } from "@/components/3d/rider-ik";
 import { surfaceLift } from "@/components/3d/surface-lift";
 import { isBulk } from "@/delivery/bulk";
@@ -21,7 +22,6 @@ import { ReceiverClothes } from "./ReceiverClothes";
 import { ialahMakanan } from "./carry";
 import { expressOutcome } from "./express";
 import { receiverOutfit } from "./receiver-look";
-import { buatWang, isiWang } from "./wang-kertas";
 
 /** Laju berjalan (m/s), dan masa (s) penerima memegang parsel sebelum masuk semula. */
 const LAJU = 1.45;
@@ -112,10 +112,9 @@ function Resident({
     [beg, acara],
   );
   useEffect(() => () => parsel.dispose(), [parsel]);
-  const wang = useMemo(buatWang, []);
-  useEffect(() => {
-    if (cash) isiWang(wang);
-  }, [cash, wang]);
+  const tukarWang = useMemo(() => new Pertukaran(), []);
+  useEffect(() => () => tukarWang.buang(), [tukarWang]);
+  const membayar = useRef(false);
   useEffect(() => {
     const g = group.current;
     if (!g) return;
@@ -170,6 +169,8 @@ function Resident({
       j.pintu = MathUtils.clamp(j.pintu + (buka ? dt : -dt) / 0.4, 0, 1);
       daun.buka(j.pintu);
     }
+    const sampai = receive && !preview && akhir < 0.3;
+    membayar.current = tukarWang.kemas(Math.min(dt, 0.1), g, cash && sampai, sampai && !reaction, player.z - p.z);
   });
   function pose(root: Object3D) {
     const head = root.getObjectByName("head");
@@ -194,11 +195,10 @@ function Resident({
       if (!arm || !elbow || !hand) continue;
       remember(arm);
       remember(elbow);
-      if (cash && side === -1) {
-        // Tangan kanan menghulur wang; tangan kiri menunggu parsel.
-        root.localToWorld(grip.point.set(-0.32, 1.17, 0.4));
-        root.localToWorld(grip.pole.set(-0.6, 0.7, -0.1));
-        solveTwoBoneIK(arm, elbow, hand, grip.point, grip.pole);
+      if (membayar.current && side === -1) {
+        // Tangan kanan membayar; tangan kiri menunggu parsel.
+        remember(hand);
+        capaiBayar(root, tanganBayar.pelanggan);
       } else if (beg && box?.visible) {
         if (side === 1) continue;
         box.localToWorld(grip.point.set(0, 0.05, 0));
@@ -246,8 +246,8 @@ function Resident({
             </mesh>
           ))}
         </group>
-        {cash && <primitive object={wang} position={[-0.32, 1.16, 0.56]} rotation={[0.35, Math.PI / 2 + 0.35, 0]} />}
       </group>
+      <primitive object={tukarWang.akar} />
     </>
   );
 }

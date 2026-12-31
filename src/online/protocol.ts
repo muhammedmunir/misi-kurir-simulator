@@ -43,7 +43,7 @@ export type ActMessage =
 /** Permintaan yang diselesaikan oleh storan pemain, bukan oleh bilik (O3). */
 export type KekalMessage = { t: "kekal"; a: "beli"; id: string } | { t: "kekal"; a: "kod" };
 
-/** Isyarat tetap antara pemain sebilik. Tiada teks bebas, jadi tiada kandungan yang perlu diawasi. Susunan ialah kontrak. */
+/** Isyarat tetap antara pemain sebilik; satu-satunya percakapan di bandar awam. Susunan ialah kontrak. */
 export const ISYARAT = [
   "Hai!",
   "Ikut saya",
@@ -60,6 +60,8 @@ export const ISYARAT = [
 ] as const;
 export const ISYARAT_SELA_MS = 1_500;
 export type IsyaratMessage = { t: "isyarat"; k: number };
+/** Teks bebas dalam bilik berkod sahaja. Pelayan menapisnya dan menolaknya di bandar awam. */
+export type SembangMessage = { t: "sembang"; s: string };
 
 const actErrors = {
   diambil: "Parsel sudah diambil pemain lain.",
@@ -92,7 +94,7 @@ export function actErrorText(code: ActError): string {
   return actErrors[code];
 }
 
-export type ClientMessage = HelloMessage | PosMessage | ActMessage | KekalMessage | IsyaratMessage;
+export type ClientMessage = HelloMessage | PosMessage | ActMessage | KekalMessage | IsyaratMessage | SembangMessage;
 export type SnapEntry = [id: string, x: number, z: number, h: number, vk: RemoteKind, s: number];
 export type RoomPlayer = { id: string; name: string; look?: string; topi?: string; lv?: number };
 
@@ -110,7 +112,7 @@ const errors = {
 };
 export type ErrorCode = keyof typeof errors;
 export type ServerMessage =
-  | { t: "welcome"; v: number; you: string; code: string; players: RoomPlayer[]; now?: number }
+  | { t: "welcome"; v: number; you: string; code: string; players: RoomPlayer[]; now?: number; sembang?: true }
   | { t: "join"; player: RoomPlayer }
   | { t: "leave"; id: string }
   | { t: "snap"; p: SnapEntry[] }
@@ -121,6 +123,7 @@ export type ServerMessage =
   | { t: "profil"; money: number; xp: number; vehicles: string[]; look?: string }
   | { t: "kod"; kod: string }
   | { t: "isyarat"; id: string; k: number }
+  | { t: "sembang"; id: string; s: string }
   | { t: "tolak"; id?: string; e: RalatKekal }
   | ResultMessage
   | { t: "err"; code: ErrorCode };
@@ -158,6 +161,10 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     if (t === "isyarat") {
       const { k } = value as Record<string, unknown>;
       return typeof k === "number" && Number.isInteger(k) && k >= 0 && k < ISYARAT.length ? { t, k } : null;
+    }
+    if (t === "sembang") {
+      const { s: teks } = value as Record<string, unknown>;
+      return typeof teks === "string" ? { t, s: teks } : null;
     }
     if (t === "kekal") {
       if (a === "kod") return { t, a };

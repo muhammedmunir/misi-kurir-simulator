@@ -76,7 +76,11 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
         bantu: "Tinggalkan pada jiran jika ada, atau simpan semula parsel.",
       };
     if (k.serahan.cod)
-      return { nombor: 7, teks: "Dia bayar tunai. Kira bakinya.", bantu: "Baki ialah wang diterima tolak harga COD." };
+      return {
+        nombor: 7,
+        teks: "Dia bayar tunai. Kira bakinya.",
+        bantu: "Tolak harga parsel daripada wang yang dia beri, kemudian pilih bakinya.",
+      };
     return k.serahan.bukti
       ? { nombor: 7, teks: "Cantik. Serahkan parsel.", bantu: "Tekan Serahkan parsel.", tekan: "Serahkan" }
       : {
@@ -90,21 +94,21 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
     if (k.meja.dimuat > 0)
       return {
         nombor: 3,
-        teks: "Satu dah cukup. Jom bertolak!",
+        teks: "Satu dah cukup. Tekan Bertolak!",
         bantu: "Tekan Bertolak untuk mengambil parsel ini.",
         tekan: "Bertolak",
       };
     if (k.meja.diimbas > 0)
       return {
         nombor: 3,
-        teks: "Bagus. Sekarang muat parsel itu.",
-        bantu: "Tekan Muat pada parsel yang sudah diimbas.",
+        teks: "Bagus. Sekarang tekan Muat.",
+        bantu: "Muat bermaksud anda akan membawa parsel ini.",
         tekan: "Muat",
       };
     return {
       nombor: 3,
-      teks: "Imbas satu parsel dulu.",
-      bantu: "Tekan Imbas pada mana-mana parsel. Alamat dan beratnya tertulis di situ.",
+      teks: "Pilih satu parsel. Tekan Imbas.",
+      bantu: "Tekan butang Imbas yang menyala. Alamat dan berat parsel tertulis di situ.",
       tekan: "Imbas",
     };
   }
@@ -187,14 +191,14 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
     return k.diMeja
       ? {
           nombor: 8,
-          teks: "Tutup manifest, siap kerja.",
-          bantu: `Di meja isihan, ${tekan}.`,
+          teks: "Lapor di meja isihan. Siap kerja!",
+          bantu: `${tekan[0].toUpperCase()}${tekan.slice(1)} untuk menutup senarai parsel hari ini.`,
           tekan: "tindakan",
         }
       : {
           nombor: 8,
           teks: "Hebat! Balik ke gudang sekarang.",
-          bantu: k.menunggang ? memandu : `Pergi ke meja isihan, kemudian ${tekan} untuk menutup manifest.`,
+          bantu: k.menunggang ? memandu : `Pergi ke meja isihan, kemudian ${tekan} untuk melapor kerja siap.`,
           sasaran: k.menunggang ? "jalan" : "meja",
         };
   if (k.menunggang)

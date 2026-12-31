@@ -84,6 +84,7 @@ export class RoomHost extends RoomCore {
     const welcome = result.out[0].msg;
     if (welcome.t === "welcome") welcome.now = now;
     if (msg.hadir) return result;
+    if (welcome.t === "welcome" && this.sembangDibuka) welcome.sembang = true;
     if (profil) {
       this.profil.set(msg.playerId, [...profil.vehicles]);
       this.delivery.setWallet(msg.playerId, profil);

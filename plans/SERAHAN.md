@@ -38,10 +38,13 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-**Titik berhenti 2026-12-31, malam (cabang `realistik-030`).** Laman masih 0.34.0.
-- **0.35.0 tidak diterbitkan berasingan**; isinya masuk 0.36.0. Tiga kegagalan p3 dan satu d3 pada semakan 0.35 lulus apabila diulang bersendirian (mesin sibuk).
-- **0.36.0** = komit `1510caa`: suis "Tepi licin", Permainan Baru yang sah, peta mini condong, senarai pemain dengan jalan, 12 isyarat, menara KL dan kapcai dibina semula. Semakan penuh sedang berjalan dalam `C:\Project\mks-polisi`: `gate36.sh <scratch> 1510caa`, log `<scratch>/g36/ringkas.log`. Ia menyambung dan melangkau langkah yang lulus.
-- **Worker mesti di-deploy sebelum laman** (`ganti` dan isyarat 6 hingga 11 ditolak oleh Worker lama).
+**2026-12-31, malam (cabang `realistik-030`).** Laman 0.36.0 (master `a3347da`), Worker `89ff2ada-e6a8-4b84-9d0b-78fcd10fa914`.
+- **0.36.0** terbit 20:08, isinya `9cb5574`. Semua kegagalan semakan penuh lulus apabila diulang pada komit itu.
+- **0.37.0** = komit `27d8ec9`: sembang bilik berkod, halaman Cara bermain, tutorial lebih mudah, cara berjalan lelaki, E-Skuter, Motor 150 dan Sport 250 baharu. Semakan penuh: `gate37.sh <scratch> 27d8ec9` dalam `C:\Project\mks-polisi`, log `<scratch>/g37/ringkas.log`. Lulus dahulu, kemudian Worker, kemudian laman.
+- **Worker mesti di-deploy sebelum laman** (`sembang` ditolak oleh Worker lama).
+- Amaran Dependabot `ws` (dua, tinggi) hanya pada kebergantungan pembangunan; naikkan kepada 8.23.4 selepas 0.37.0.
+- Seterusnya: tepi tingkap hatchback dan sedan, lampu ambar sedan, cat van.
+- Belum diuji: sembang dengan papan kekunci telefon sebenar.
 - Belum diukur: kos menara dan peta mini baharu di Poco M8 Pro.
 - Seterusnya: bandingkan sedan, skuter, motor lain dan luaran kapcai dengan gambar sebenar; butang telefon yang menutup papan pemuka; CrazyGames mulai 10 Januari (`031-crazygames.md`).
 

@@ -7,7 +7,7 @@ import { Ikon } from "./Ikon";
 export function ButangIsyarat({ id, buka, onBuka }: { id: string; buka: boolean; onBuka: (v: boolean) => void }) {
   return (
     <button type="button" title="Isyarat" aria-expanded={buka} aria-controls={id} onClick={() => onBuka(!buka)}>
-      <Ikon nama="mesej" />
+      <Ikon nama="tangan" />
       <span>Isyarat</span>
     </button>
   );

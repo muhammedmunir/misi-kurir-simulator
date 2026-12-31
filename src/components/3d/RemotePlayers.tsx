@@ -2,6 +2,7 @@ import { isLookCode } from "@/data/courier-look";
 import { teksIsyarat } from "@/lib/isyarat";
 import { useOnline } from "@/lib/online-client";
 import { type VisibleRemote, remoteColor, remoteTracks, remoteView } from "@/lib/online-remotes";
+import { kataSembang } from "@/lib/sembang";
 import { isKodTopi } from "@/online/gaya-topi";
 import { REMOTE_KINDS, type RemoteKind } from "@/online/presence";
 import { MAX_FULL, MAX_LABELS, pickLod } from "@/online/remote-lod";
@@ -101,7 +102,7 @@ function placeLabels(
   const occupied: LabelBox[] = [];
   if (candidates.some(Boolean)) {
     for (const hud of document.querySelectorAll(
-      ".online-room-bar, .online-room-board:not([hidden]), .hud-top__status, .hud-top__actions, .nav-hud, .minimap",
+      ".online-room-bar, .online-room-board:not([hidden]), .hud-top__status, .hud-top__actions, .nav-hud, .minimap, .sembang",
     )) {
       occupied.push(hud.getBoundingClientRect());
     }
@@ -112,10 +113,12 @@ function placeLabels(
   const spots = candidates.map((pose, slot) => {
     const el = elements[slot];
     if (!el || !pose) return null;
-    const halfW = el.offsetWidth / 2;
+    const belon = el.querySelector<HTMLElement>(".online-player-kata");
+    const naik = belon ? belon.offsetHeight + 8 : 0;
+    const halfW = Math.max(el.offsetWidth, belon?.offsetWidth ?? 0) / 2;
     const halfH = el.offsetHeight / 2;
     const xs = THREE.MathUtils.clamp(pose.x, halfW + 4, width - halfW - 4);
-    const ys = THREE.MathUtils.clamp(pose.y, halfH + 4, height - halfH - 4);
+    const ys = THREE.MathUtils.clamp(pose.y, halfH + naik + 4, height - halfH - 4);
     for (const [x, y] of [
       [xs, ys],
       [xs, ys + halfH * 2 + 4],
@@ -123,8 +126,13 @@ function placeLabels(
       [xs, height / 2],
       [xs, height - halfH - 4],
     ]) {
-      if (y - halfH < 0 || y + halfH > height) continue;
-      const box = { left: left + x - halfW, right: left + x + halfW, top: top + y - halfH, bottom: top + y + halfH };
+      if (y - halfH - naik < 0 || y + halfH > height) continue;
+      const box = {
+        left: left + x - halfW,
+        right: left + x + halfW,
+        top: top + y - halfH - naik,
+        bottom: top + y + halfH,
+      };
       if (
         occupied.some(
           (b) => box.left < b.right + 2 && box.right > b.left - 2 && box.top < b.bottom + 2 && box.bottom > b.top - 2,
@@ -147,7 +155,7 @@ function placeLabels(
   }
 }
 
-export type RemoteLabel = { name: string; grade: string } | undefined;
+export type RemoteLabel = { name: string; grade: string; kata?: string } | undefined;
 export function RemotePlayers({
   labels,
   onNames,
@@ -270,7 +278,11 @@ export function RemotePlayers({
         fading ||= opacity < 1;
       }
       if (label >= 0) {
-        names[label] = { name, grade: teksIsyarat(id) ?? (lv ? `Lv.${lv}` : (grades?.[id] ?? "Kurier Pelatih")) };
+        names[label] = {
+          name,
+          grade: lv ? `Lv.${lv}` : (grades?.[id] ?? "Kurier Pelatih"),
+          kata: kataSembang(id) ?? teksIsyarat(id),
+        };
         const p = assets.point.set(x, vk === "lori" || vk === "van" ? 2.65 : 1.9, z).project(camera);
         // Titik di belakang kamera diunjurkan terbalik ke hadapan.
         if (p.z <= 1)
@@ -303,7 +315,10 @@ export function RemotePlayers({
     }
     remoteView.current = view;
     if (
-      names.some((item, i) => item?.name !== lastNames.current[i]?.name || item?.grade !== lastNames.current[i]?.grade)
+      names.some((item, i) => {
+        const lalu = lastNames.current[i];
+        return item?.name !== lalu?.name || item?.grade !== lalu?.grade || item?.kata !== lalu?.kata;
+      })
     ) {
       lastNames.current = names;
       onNames(names);

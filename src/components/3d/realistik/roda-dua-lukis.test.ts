@@ -1,19 +1,11 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 import type { JenisTopi } from "../jenis-topi";
-import { buatBasikal } from "./basikal-moden";
-import type { BadanDua } from "./bentuk";
-import { buatKapcai } from "./kapcai";
-import { DATA, DILUKIS } from "./kenderaan";
-import { buatMotoElektrik } from "./moto-elektrik";
+import { binaKenderaan } from "./KenderaanJauh";
+import { DATA, DILUKIS, MODEL } from "./kenderaan";
+import { LUKIS } from "./lukis";
 import { satukanBahan } from "./satu-bahan";
 import { buatTopi } from "./topi";
-
-const BINA: Record<string, () => BadanDua> = {
-  basikal: () => buatBasikal(),
-  "kapcai-110": () => buatKapcai(),
-  "e-moto-prestasi": () => buatMotoElektrik(),
-};
 
 const terkecil = (n: number[]) => n.reduce((a, b) => Math.min(a, b), Number.POSITIVE_INFINITY);
 const terbesar = (n: number[]) => n.reduce((a, b) => Math.max(a, b), Number.NEGATIVE_INFINITY);
@@ -43,11 +35,11 @@ const arahRosak = (akar: THREE.Object3D) => {
 
 describe("kenderaan roda dua yang dilukis dengan kod", () => {
   it("setiap badan yang ditanda dilukis mempunyai pembinanya", () => {
-    expect(Object.keys(BINA).sort()).toEqual([...DILUKIS].sort());
+    expect(Object.keys(LUKIS).sort()).toEqual([...DILUKIS].sort());
   });
 
-  it.each(Object.keys(BINA))("%s: bentuk sah, di atas jalan dan sepadan dengan ukuran tunggangan", (nama) => {
-    const kod = BINA[nama]();
+  it.each(Object.keys(LUKIS))("%s: bentuk sah, di atas jalan dan sepadan dengan ukuran tunggangan", (nama) => {
+    const kod = LUKIS[nama]();
     const d = DATA[nama as keyof typeof DATA];
     const hendal = titik(kod.hendal);
     expect(arahRosak(kod.tetap) + arahRosak(kod.hendal), "arah cahaya rosak").toBe(0);
@@ -68,10 +60,13 @@ describe("kenderaan roda dua yang dilukis dengan kod", () => {
 
 it.each([
   ["basikal", 3, 4],
+  ["e-skuter", 7, 3],
   ["kapcai-110", 5, 4],
+  ["kapcai-150", 5, 4],
+  ["sport-250", 7, 2],
   ["e-moto-prestasi", 3, 3],
 ])("%s: bahagian yang berbeza warna sahaja dilukis sekali gus", (nama, tetap, hendal) => {
-  const kod = BINA[nama]();
+  const kod = LUKIS[nama]();
   satukanBahan(kod.tetap);
   satukanBahan(kod.hendal);
   expect(kod.tetap.children.length, "rangka").toBeLessThanOrEqual(tetap);
@@ -93,4 +88,15 @@ describe("topi keledar", () => {
       expect(buatTopi(jenis).name).toBe("topi");
     },
   );
+});
+
+it.each([...DILUKIS])("%s lengkap berbadan pada pemain lain dan di bilik pameran", (nama) => {
+  const id = Object.keys(MODEL).find((k) => MODEL[k] === nama) as string;
+  const contoh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ map: new THREE.Texture() }));
+  const { akar } = binaKenderaan(id, new THREE.Group().add(contoh));
+  const badan = akar.getObjectByName(LUKIS[nama]().tetap.name) as THREE.Group;
+  expect(badan.children.length).toBeGreaterThan(1);
+  akar.traverse((o) => {
+    if (o instanceof THREE.Mesh) expect(o.geometry.attributes.position?.count).toBeGreaterThan(0);
+  });
 });

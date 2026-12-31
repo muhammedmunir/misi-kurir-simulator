@@ -287,11 +287,13 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
             remoteNames[slot] && (
               <span
                 className="online-player-name"
+                data-kata={remoteNames[slot].kata ? "" : undefined}
                 key={slot}
                 ref={(el) => {
                   labels.current[slot] = el;
                 }}
               >
+                {remoteNames[slot].kata && <em className="online-player-kata">{remoteNames[slot].kata}</em>}
                 <span>{remoteNames[slot].name}</span>
                 <br />
                 <small>{remoteNames[slot].grade}</small>

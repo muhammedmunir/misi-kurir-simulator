@@ -56,6 +56,7 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
       this.createdAt = saved.createdAt;
       this.awam = saved.awam ?? false;
       this.room = new RoomHost(saved.code, saved.createdAt, saved.snapshot, saved.delivery, saved.away, saved.profil);
+      this.room.sembangDibuka = !this.awam;
       for (const ws of ctx.getWebSockets()) {
         const { socket, pos } = ws.deserializeAttachment() as SocketAttachment;
         if (pos) this.room.restorePos(socket, pos);
@@ -97,6 +98,7 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
     this.awam = awam;
     this.createdAt = this.kini();
     this.room = new RoomHost(code, this.createdAt);
+    this.room.sembangDibuka = !awam;
     await this.persist(this.room);
     return true;
   }
@@ -156,6 +158,10 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
     if (msg.t === "isyarat") {
       if (!room.hasSocket(socket)) return this.reject(ws, "mesej");
       return this.dispatch(room.isyarat(socket, msg.k, now));
+    }
+    if (msg.t === "sembang") {
+      if (!room.hasSocket(socket)) return this.reject(ws, "mesej");
+      return this.dispatch(room.sembang(socket, msg.s, now));
     }
     if (msg.t === "act" || msg.t === "kekal") {
       if (msg.t === "kekal" && msg.a === "kod" && !this.kod.hit(room.playerOf(socket) ?? socket, now)) return;

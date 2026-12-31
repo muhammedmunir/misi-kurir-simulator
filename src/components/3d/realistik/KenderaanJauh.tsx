@@ -8,13 +8,14 @@ import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import WatakKurier from "./WatakKurier";
-import { buatBasikal } from "./basikal-moden";
 import { DATA, MODEL, bahagian, bahanAsal, bahanKenderaan, failBadan, khas, seragamKenderaan } from "./kenderaan";
 import { buangGeometri, buatEngkol, buatKotak, buatPlat } from "./kenderaan-bahagian";
 import { ukuranTunggang } from "./kenderaan-ukuran";
+import { lukisBadan } from "./lukis";
 import type { Watak } from "./orang";
 import { poseJauh } from "./pose-jauh";
 import { buatRodaDua } from "./roda-dua";
+import { buatBahanSatu } from "./satu-bahan";
 import { useSediaShader } from "./sedia-shader";
 
 const ID: Record<Exclude<RemoteKind, "kaki">, string> = {
@@ -35,7 +36,7 @@ export function binaKenderaan(id: string, adegan: THREE.Object3D) {
   const bahan = bahanKenderaan(bahanAsal(adegan), "pejal", s, { catAsal: d.cat, ...khas(nama) });
   const akar = new THREE.Group();
   const plat = buatPlat(d, "MKS 2057", !d.pintu);
-  const kod = nama === "basikal" ? buatBasikal() : null;
+  const kod = lukisBadan(nama, buatBahanSatu());
   akar.add(kod ? kod.tetap : new THREE.Mesh(g.badan, bahan), plat);
   const hendal = new THREE.Group();
   hendal.matrixAutoUpdate = false;

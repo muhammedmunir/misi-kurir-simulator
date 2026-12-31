@@ -54,11 +54,11 @@ test("tutorial membimbing penghantaran pertama hingga manifest ditutup", async (
   await langkah(2, /di meja sana|meja isihan/);
   await ke("zone-pickup-1");
   await buat("BUKA GUDANG");
-  await langkah(3, /Imbas satu parsel|Tekan Imbas/);
+  await langkah(3, /Tekan Imbas|butang Imbas/);
   await page.getByRole("button", { name: "Imbas", exact: true }).first().click();
-  await langkah(3, /muat parsel|Tekan Muat/);
+  await langkah(3, /tekan Muat|Muat bermaksud/);
   await page.getByRole("button", { name: "Muat", exact: true }).first().click();
-  await langkah(3, /Jom bertolak|Tekan Bertolak/);
+  await langkah(3, /Tekan Bertolak/);
   await page.getByRole("button", { name: "Bertolak (1 parsel)" }).click();
   await langkah(4, /Bawa parsel ini ke basikal|sebelah basikal/);
   await page.evaluate(() => window.__mks?.goToMotor());
@@ -80,7 +80,7 @@ test("tutorial membimbing penghantaran pertama hingga manifest ditutup", async (
   await ke(alamat);
   await buat("SERAH PARSEL");
   if (paket.cod > 0) {
-    await langkah(7, /Kira bakinya|tolak harga COD/);
+    await langkah(7, /Kira bakinya|pilih bakinya/);
     const nota = paket.cod <= 20 ? 20 : paket.cod <= 50 ? 50 : 100;
     await page.getByRole("button", { name: `Baki ${(nota - paket.cod).toFixed(2)}` }).click();
   }
@@ -92,7 +92,7 @@ test("tutorial membimbing penghantaran pertama hingga manifest ditutup", async (
   await expect(kad(page)).toContainText("Penghantaran pertama siap");
   if (gambar) await page.screenshot({ path: `${gambar}/${info.project.name}-siap.png` });
   await kad(page).getByRole("button", { name: "Teruskan" }).click();
-  await langkah(8, /Balik ke gudang|menutup manifest|untuk jalan/);
+  await langkah(8, /Balik ke gudang|melapor kerja siap|untuk jalan/);
   await ke("zone-pickup-1");
   await buat("TUTUP MANIFEST");
   await langkah(8, /Kerja pertama selesai|Manifest baharu/);

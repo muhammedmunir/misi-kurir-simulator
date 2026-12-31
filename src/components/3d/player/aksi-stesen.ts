@@ -141,8 +141,8 @@ function lubang(jenis: JenisAlat, dari: Titik): Letak & { hala: Vector3 } {
     arah.y = jenis === "muncung" ? -0.42 : -0.1;
   } else {
     const { y, z } = rideFit.current?.seat ?? { y: 0.78, z: -0.12 };
-    // Motor sport dan 150 cc mempunyai tangki di hadapan pelana; kapcai mengisi di bawah pelana.
-    const tangki = !!k.model && ["motor-150", "sport-250"].includes(k.model.id);
+    // Motor sport mempunyai tangki di hadapan pelana; kapcai mengisi di bawah pelana.
+    const tangki = k.model?.id === "sport-250";
     if (jenis === "muncung") {
       setempat.set(0, tangki ? y + 0.13 : y - 0.02, z + (tangki ? 0.38 : 0.2));
       arah.y = -1.9;

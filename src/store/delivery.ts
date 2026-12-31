@@ -5,6 +5,7 @@ import { panggilanAktif } from "@/career/panggilan";
 import { rank } from "@/career/ranks";
 import { type DeliveryOutcome, reputationDelta } from "@/career/reputation";
 import { kirimanDari } from "@/cerita/cerita";
+import { terimaBayar } from "@/delivery/bayar";
 import { bulkBatchFor } from "@/delivery/bulk";
 import { ialahMakanan, stowCarry as stowCarryPure, takeFromMotor as takeFromMotorPure } from "@/delivery/carry";
 import { codChange, collectCod as collectCodPure } from "@/delivery/cod";
@@ -15,7 +16,7 @@ import { type Pesanan, ambilPesanan, kenderaanPesanan, waktuPesanan } from "@/de
 import { REPUTASI_PECAH } from "@/delivery/mudah-pecah";
 import { palletBatchFor } from "@/delivery/pallet";
 import { simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
-import { visitPackets } from "@/delivery/visit";
+import { visitCod, visitPackets } from "@/delivery/visit";
 import { paparGanjaran } from "@/gaya/ganjaran";
 import { beriGaya, tuntutGaya } from "@/gaya/gaya";
 import { acknowledgeSummary as acknowledgeSummaryPure } from "@/lib/delivery-system";
@@ -467,6 +468,10 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       const before = get().session;
       const session = collectCodPure(before, change, now);
       const handover = session.handover;
+      if (!before.handover?.codCollected && handover?.codCollected) {
+        const jumlah = visitCod(visitPackets(session));
+        terimaBayar(jumlah, codChange(jumlah));
+      }
       if (!useOnlineWorld.getState().active && !before.handover?.codCollected && handover?.codCollected) {
         const paid = visitPackets(session).filter((p) => p.paymentMethod === "cod" && !p.codMissionCredited);
         if (paid.length) {

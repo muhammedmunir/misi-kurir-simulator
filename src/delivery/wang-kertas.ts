@@ -1,11 +1,25 @@
+import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 /** Wang kertas yang dihulur pelanggan COD: warna dan nilai mengikut jumlah, tanpa meniru reka bentuk wang sebenar. */
-import { BoxGeometry, CanvasTexture, Group, Mesh, MeshStandardMaterial, SRGBColorSpace } from "three";
+import {
+  BoxGeometry,
+  CanvasTexture,
+  CylinderGeometry,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  PlaneGeometry,
+  SRGBColorSpace,
+} from "three";
+import { SISI_QR, corakQr } from "./bayar";
 import { codNote } from "./cod";
 import { visitCod, visitPackets } from "./visit";
 
 export const NAMA_WANG = "wang-cod";
 const WARNA: Record<number, [string, string]> = {
+  1: ["#8fb4dc", "#1f3f74"],
+  5: ["#8cc09a", "#1d5a35"],
+  10: ["#dd8f8a", "#7d1f22"],
   20: ["#e8954a", "#8a3f12"],
   50: ["#5fae9a", "#144d43"],
   100: ["#a98bc9", "#46256b"],
@@ -88,4 +102,109 @@ export function isiWang(g: Group): void {
     keping.castShadow = true;
     g.add(keping);
   });
+}
+
+/** Baki sebenar: wang kertas dari yang terbesar, kemudian syiling dalam sen. */
+export function pecahBaki(jumlah: number): { kertas: number[]; syiling: number[] } {
+  let sen = Math.round(jumlah * 100);
+  const ambil = (nilai: readonly number[]) =>
+    nilai.flatMap((n) => {
+      const bil = Math.floor(sen / n);
+      sen -= bil * n;
+      return Array<number>(bil).fill(n);
+    });
+  return { kertas: ambil([2000, 1000, 500, 100]).map((n) => n / 100), syiling: ambil([50, 20, 10, 5]) };
+}
+
+const duitSyiling = new CylinderGeometry(0.0113, 0.0113, 0.0018, 20);
+const emas = new MeshStandardMaterial({ color: "#c9a04a", roughness: 0.35, metalness: 0.75 });
+
+export const buatBaki = () => new Group();
+export function isiBaki(g: Group, jumlah: number): void {
+  if (g.userData.jumlah === jumlah) return;
+  g.userData.jumlah = jumlah;
+  g.clear();
+  const { kertas, syiling } = pecahBaki(jumlah);
+  kertas.forEach((nilai, i, semua) => {
+    const keping = new Mesh(geometri, lukis(nilai));
+    // Setiap keping turun sedikit ke arah kurier supaya nilai di tepi atasnya kelihatan.
+    keping.position.set(0, i * 0.0016, (i - (semua.length - 1) / 2) * Math.min(0.026, 0.09 / semua.length));
+    keping.rotation.y = (i - (semua.length - 1) / 2) * 0.05;
+    g.add(keping);
+  });
+  syiling.forEach((_, i) => {
+    const duit = new Mesh(duitSyiling, emas);
+    duit.position.set(0.012 + i * 0.017, kertas.length * 0.0016 + 0.001 + i * 0.001, 0.008 - i * 0.006);
+    g.add(duit);
+  });
+}
+
+const badanTelefon = new BoxGeometry(0.076, 0.0085, 0.156);
+const skrinTelefon = new PlaneGeometry(0.069, 0.147).rotateX(-Math.PI / 2).translate(0, 0.0046, 0);
+const hitam = new MeshStandardMaterial({ color: "#15171a", roughness: 0.3 });
+
+/** Telefon rebah dengan skrin ke atas: kod QR kurier, atau kamera bank pelanggan. */
+export function buatTelefonBayar() {
+  const akar = new Group();
+  const kanvas = document.createElement("canvas");
+  kanvas.width = 256;
+  kanvas.height = 546;
+  const c = kanvas.getContext("2d");
+  const peta = new CanvasTexture(kanvas);
+  peta.colorSpace = SRGBColorSpace;
+  peta.anisotropy = 4;
+  const skrin = new MeshStandardMaterial({
+    color: "#000",
+    emissive: "#fff",
+    emissiveMap: peta,
+    emissiveIntensity: 0.9,
+    roughness: 0.4,
+  });
+  akar.add(new Mesh(badanTelefon, hitam), new Mesh(skrinTelefon, skrin));
+  let tadi = "";
+  return {
+    akar,
+    lukis(jenis: "qr" | "siap" | "imbas", jumlah: number) {
+      const kunci = `${jenis}${jumlah}`;
+      if (!c || kunci === tadi) return;
+      tadi = kunci;
+      const siap = jenis === "siap";
+      c.fillStyle = siap ? "#0f7a4c" : jenis === "imbas" ? "#20262b" : "#ffc21a";
+      c.fillRect(0, 0, 256, 546);
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      if (siap) {
+        c.strokeStyle = "#fff";
+        c.lineWidth = 22;
+        c.lineCap = "round";
+        c.lineJoin = "round";
+        c.beginPath();
+        c.moveTo(72, 220);
+        c.lineTo(112, 262);
+        c.lineTo(188, 172);
+        c.stroke();
+        c.fillStyle = "#fff";
+        c.font = "700 46px 'Barlow Condensed', sans-serif";
+        c.fillText("Diterima", 128, 345);
+        c.fillText(formatRinggit(jumlah), 128, 400);
+      } else {
+        c.fillStyle = "#fff";
+        c.fillRect(16, 130, 224, 224);
+        c.fillStyle = "#151515";
+        const kotak = 208 / SISI_QR;
+        corakQr("MISI KURIR").forEach((gelap, i) => {
+          if (gelap)
+            c.fillRect(24 + (i % SISI_QR) * kotak, 138 + Math.floor(i / SISI_QR) * kotak, kotak + 0.5, kotak + 0.5);
+        });
+        c.fillStyle = jenis === "imbas" ? "#fff" : "#151515";
+        c.font = "700 50px 'Barlow Condensed', sans-serif";
+        c.fillText(formatRinggit(jumlah), 128, 420);
+      }
+      peta.needsUpdate = true;
+    },
+    buang() {
+      peta.dispose();
+      skrin.dispose();
+    },
+  };
 }

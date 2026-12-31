@@ -1,0 +1,186 @@
+.sembang {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: max(18px, env(safe-area-inset-left));
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+  width: min(22rem, calc(100vw - 24px));
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  pointer-events: auto;
+}
+.sembang__log {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  height: min(11rem, 30dvh);
+  margin: 0;
+  padding: 2px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.sembang__log b,
+.notis--sembang b {
+  color: var(--kuning);
+}
+.sembang__log [data-saya] b {
+  color: var(--color-text-muted);
+}
+.sembang__kosong {
+  color: var(--color-text-muted);
+}
+.sembang__tulis {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.sembang__tulis input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--color-text-muted);
+  border-radius: var(--radius-sm);
+  background: var(--kertas);
+  color: var(--dakwat);
+  /* Bawah 16 px, Safari iPhone membesarkan seluruh halaman apabila medan difokus. */
+  font: 500 1rem var(--font-main);
+}
+.sembang__tulis input:focus-visible {
+  border-color: var(--kuning);
+  outline: none;
+  box-shadow: 0 0 0 2px var(--kuning);
+}
+.sembang__tulis button,
+.sembang__pemain button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+.sembang__tulis button {
+  background: var(--kuning);
+  color: var(--dakwat);
+}
+.sembang__pemain button {
+  background: var(--color-surface-elevated);
+}
+.sembang__pemain button[aria-pressed="true"] {
+  background: var(--kertas);
+  color: var(--dakwat);
+}
+.sembang :is(button, summary) {
+  cursor: pointer;
+}
+.sembang__pemain summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.sembang__pemain summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.sembang__pemain[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.sembang__pemain ul {
+  display: grid;
+  gap: 6px;
+  max-height: 28dvh;
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.sembang__pemain li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 4px;
+}
+.sembang__nota {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+.notis--sembang {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Belon di atas kepala: di luar label nama, jadi label tidak berubah saiz apabila seseorang bercakap. */
+.online-player-name[data-kata] {
+  overflow: visible;
+}
+.online-player-kata {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  display: -webkit-box;
+  width: max-content;
+  max-width: 190px;
+  overflow: hidden;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: var(--kertas);
+  color: var(--dakwat);
+  font-size: 0.875rem;
+  font-style: normal;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.online-player-name[data-kata]::before {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  border: 6px solid transparent;
+  border-top-color: var(--kertas);
+  border-bottom: 0;
+  transform: translateX(-50%);
+  content: "";
+}
+
+/* Telefon melintang: peta mini di kiri, jadi kotak ini di kanan seperti papan bilik. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sembang {
+    top: calc(100% + 4px);
+    right: max(8px, env(safe-area-inset-right));
+    left: auto;
+    width: min(46vw, 20rem);
+  }
+  .sembang__log {
+    height: 26dvh;
+  }
+}
+@media (orientation: portrait) and (max-width: 640px) {
+  .sembang {
+    left: 12px;
+    top: calc(100% + 100px);
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  /* Papan kekunci telefon meninggalkan jalur nipis: hanya medan menulis yang perlu nampak. */
+  .sembang:has(input:focus) :is(.sembang__pemain, .sembang__log) {
+    display: none;
+  }
+}

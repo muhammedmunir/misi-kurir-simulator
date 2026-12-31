@@ -70,11 +70,11 @@ function tanpaAtas(asal: THREE.BufferGeometry) {
 /** Tempat kotak pada basikal dan setiap motor: tinggi tapak dan pusat z. */
 const TEMPAT_KOTAK: Record<string, [y: number, z: number]> = {
   basikal: [0.745, -0.625],
-  "gen-2-matic": [0.87, -0.7],
+  "e-skuter": [0.9, -0.71],
   "e-moto-pantas": [0.9, -0.72],
   "e-moto-prestasi": [0.95, -0.7],
   "kapcai-110": [0.87, -0.72],
-  "motor-150": [0.96, -0.72],
+  "kapcai-150": [0.93, -0.72],
   "sport-250": [0.98, -0.68],
 };
 

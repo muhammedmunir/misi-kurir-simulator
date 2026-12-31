@@ -1,11 +1,3 @@
-/**
- * Pemain: komponen React + satu `useFrame` (Pelan 039).
- *
- * Fizik, input, peralihan, interaksi, pose dan susunan bingkai tinggal dalam
- * `player/`. Fail ini hanya memiliki rujukan mesh, menghantar rujukan itu ke
- * `stepPlayerFrame`, dan mengeksport semula permukaan yang digunakan stor, HUD,
- * kamera dan simpanan.
- */
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { usePentas } from "@/store/pentas";
@@ -52,6 +44,15 @@ import { HeadLights } from "./player/lights";
 import { poseParcel, resetParcel } from "./player/parcel-pose";
 import { pickRiderClip, poseRider, resetIK, setWalkingRoot } from "./player/rider-pose";
 import { playerMutable } from "./player/state";
+/**
+ * Pemain: komponen React + satu `useFrame` (Pelan 039).
+ *
+ * Fizik, input, peralihan, interaksi, pose dan susunan bingkai tinggal dalam
+ * `player/`. Fail ini hanya memiliki rujukan mesh, menghantar rujukan itu ke
+ * `stepPlayerFrame`, dan mengeksport semula permukaan yang digunakan stor, HUD,
+ * kamera dan simpanan.
+ */
+import { capaiBayar, kurierBerbayar, tanganBayar } from "./player/tangan-bayar";
 import { poseTelefon, pulihTelefon } from "./player/telefon";
 import { poseCubaTopi } from "./player/topi-pemain";
 import { finishMotorTransition } from "./player/transition";
@@ -292,6 +293,7 @@ export function PlayerController() {
     poseCubaTopi(root);
     poseAngkat(root, motorRef.current, dt);
     poseJatuhRingan(root);
+    if (!root.userData.watak && kurierBerbayar()) capaiBayar(root, tanganBayar.kurier);
   };
   const poseRiderFor = (root: Object3D) => {
     poseRider(root, {

@@ -50,11 +50,11 @@ export const DATA = data as unknown as Record<NamaModel, DataKenderaan>;
 /** Id katalog kepada fail model. */
 export const MODEL: Record<string, NamaModel> = {
   basikal: "basikal",
-  "gen-2-matic": "gen-2-matic",
+  "gen-2-matic": "e-skuter",
   "e-moto-pantas": "e-moto-pantas",
   "e-moto-prestasi": "e-moto-prestasi",
   "kapcai-110": "kapcai-110",
-  "motor-150": "motor-150",
+  "motor-150": "kapcai-150",
   "sport-250": "sport-250",
   "hatchback-13": "hatchback",
   "sedan-16": "sedan",
@@ -63,9 +63,24 @@ export const MODEL: Record<string, NamaModel> = {
 };
 export const failJalan = (nama: string) => `/aset/jalan/${nama}.glb`;
 /** Kenderaan yang badannya dilukis dengan kod; model asalnya tidak dimuat turun. */
-export const DILUKIS: ReadonlySet<string> = new Set(["basikal", "kapcai-110", "e-moto-prestasi"]);
+export const DILUKIS: ReadonlySet<string> = new Set([
+  "basikal",
+  "kapcai-110",
+  "e-skuter",
+  "kapcai-150",
+  "sport-250",
+  "e-moto-prestasi",
+]);
 /** Topi keledar sentiasa dimuat, jadi ia mengisi tempat model yang tidak diperlukan. */
 export const failBadan = (nama: string) => failJalan(DILUKIS.has(nama) ? "topi" : nama);
+
+/** Model e-moto datang dengan peredam ekzos, sedangkan ia kenderaan elektrik. */
+function buangEkzos(g: THREE.BufferGeometry) {
+  const p = g.attributes.position;
+  const asal = Array.from(g.index?.array ?? []);
+  const ekzos = (i: number) => p.getX(i) > 0.2 && p.getY(i) < 0.3 && p.getZ(i) > -0.66 && p.getZ(i) < -0.3;
+  g.setIndex(asal.filter((_, i) => !ekzos(asal[i - (i % 3)])));
+}
 
 /** GLB menyimpan bucu sebagai integer dengan skala pada nod; permainan memerlukan geometri dalam meter. */
 const dibaca = new WeakMap<THREE.Object3D, Record<string, THREE.BufferGeometry>>();
@@ -89,6 +104,7 @@ export function bahagian(adegan: THREE.Object3D, nama: string): Record<string, T
     licinkanNormal(g, m.name.startsWith("badan") ? 3 : 0);
     const roda = /^roda-.*-(kiri|kanan)(~1)?$/.exec(m.name);
     if (roda) g = kemasRoda(g, roda[1] === "kiri" ? 1 : -1, !!roda[2]);
+    if (nama === "e-moto-pantas" && m.name.startsWith("badan")) buangEkzos(g);
     if (m.name.startsWith("badan")) ratakanTampal(g, nama);
     if (nama === "lori" && m.name.startsWith("badan")) g = tambahMukaLori(g, m.name.endsWith("~1"));
     g.computeBoundingBox();
