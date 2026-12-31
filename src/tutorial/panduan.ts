@@ -5,6 +5,7 @@ import { getWorldState } from "@/components/3d/player/world-state";
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import type { Titik } from "@/navigation/laluan";
 import { laluanSemasa, pintuMasuk, sasaranNav } from "@/navigation/laluan-semasa";
+import { useDeliveryStore } from "@/store/delivery";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { create } from "zustand";
 import type { Langkah } from "./langkah";
@@ -51,6 +52,19 @@ export function keLorong(t: readonly Titik[], anjak = LORONG): Titik[] {
 }
 const lurus = ([a, b]: Titik[]) => Math.abs(a.x * b.x + a.z * b.z) > 0.5;
 
+/** Pintu dan meja lebih dekat daripada ini dituju dengan berjalan; selebihnya, kurier ke kenderaannya dahulu. */
+const JALAN_KAKI = 30;
+
+/** Selepas tutorial: parsel masih dalam kenderaan bermaksud ke kenderaan, parsel di tangan bermaksud ke pintu. */
+export function titikBerjalan(): Titik | null {
+  const s = sasaranNav();
+  const p = playerState.getPosition();
+  const { session } = useDeliveryStore.getState();
+  const dekat = !!s && Math.hypot(s.position.x - p.x, s.position.z - p.z) < JALAN_KAKI;
+  const ambilDahulu = session.phase === "delivering" && s?.type === "delivery" && !session.carry?.length;
+  return dekat && !ambilDahulu ? s.position : s && getWorldState().motor;
+}
+
 /** Garis di tanah dari kurier ke tempat seterusnya. */
 export function jejak(l: Langkah | null): Titik[] {
   const p = playerState.getPosition();
@@ -62,7 +76,7 @@ export function jejak(l: Langkah | null): Titik[] {
     // Titik pertama ialah unjuran kurier pada jalan, jadi ia sudah di sebelahnya.
     return [kini, ...jalan.slice(1), pintuMasuk(s)];
   }
-  const ke = titikSasaran(l);
+  const ke = l ? titikSasaran(l) : titikBerjalan();
   if (!ke) return [];
   return dalamGudang(kini) === dalamGudang(ke) ? [kini, ke] : [kini, AMBANG, ke];
 }

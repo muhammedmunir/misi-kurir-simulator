@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.38.0",
+    tarikh: "2026-12-31",
+    isi: [
+      "Anak panah kuning di tanah kini bertepi hitam dan lebih besar, jadi jelas di jalan, rumput dan salji.",
+      "Anak panah juga menunjuk jalan semasa berjalan: ke kenderaan, ke meja isihan dan terus ke pintu pelanggan.",
+      "Pemain baharu ditunjukkan jalan untuk 10 penghantaran pertama. Dalam Tetapan, pilih Auto, Sentiasa atau Tutup.",
+      "Lampu depan sedan lebih kemas.",
+    ],
+  },
+  {
     versi: "0.37.0",
     tarikh: "2026-12-31",
     isi: [

@@ -2,6 +2,18 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.38.0] — 2026-12-31
+
+### Ditambah
+
+- Tetapan "Anak panah di jalan": Auto (10 penghantaran pertama, dahulu 5), Sentiasa atau Tutup. Tutorial sentiasa menunjukkannya. Permainan bersendirian sahaja.
+- Selepas tutorial, anak panah juga muncul semasa berjalan: ke kenderaan jika parsel masih di dalamnya, ke pintu jika parsel di tangan.
+
+### Diubah
+
+- Anak panah di tanah: tepi gelap dan saiz lebih besar. Masih satu panggilan lukis.
+- Lampu depan sedan tanpa bucu jingga yang bergerigi.
+
 ## [0.37.0] — 2026-12-31
 
 ### Ditambah

@@ -198,6 +198,8 @@ export interface GameSettings {
   bloom?: boolean;
   /** Tepi licin pada telefon dalam rupa realistik; tiada nilai bermakna dimatikan. */
   tepiLicin?: boolean;
+  /** Anak panah di tanah: `auto` hanya untuk penghantaran-penghantaran pertama. */
+  anakPanah?: "auto" | "sentiasa" | "tutup";
   /** Getaran telefon; tiada nilai bermakna dihidupkan. */
   getaran?: boolean;
   graphicsPreset: "low" | "medium" | "high";

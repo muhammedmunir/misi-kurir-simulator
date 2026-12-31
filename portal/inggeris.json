@@ -2145,5 +2145,13 @@
   "Terima bayaran QR": "Take QR payment",
   "Pelanggan sedang mengimbas kod QR anda": "The customer is scanning your QR code",
   "Bayaran COD kelihatan dari mula hingga akhir: pelanggan menghulur wang, anda mengambilnya dan memulangkan baki ke tangannya.": "You now see a COD payment from start to finish: the customer holds out the money, you take it and put the change in their hand.",
-  "Sesetengah pelanggan COD boleh membayar dengan kod QR: tunjuk telefon anda, dan tiada baki perlu dikira.": "Some COD customers can pay by QR code: show your phone, and there is no change to count."
+  "Sesetengah pelanggan COD boleh membayar dengan kod QR: tunjuk telefon anda, dan tiada baki perlu dikira.": "Some COD customers can pay by QR code: show your phone, and there is no change to count.",
+  "Anak panah di jalan": "Arrows on the road",
+  "Auto menunjukkannya untuk 10 penghantaran pertama. Untuk permainan bersendirian.": "Auto shows them for your first 10 deliveries. For solo play.",
+  "Auto": "Auto",
+  "Sentiasa": "Always",
+  "Anak panah kuning di tanah kini bertepi hitam dan lebih besar, jadi jelas di jalan, rumput dan salji.": "The yellow arrows on the ground are bigger and have a black edge, so they stand out on road, grass and snow.",
+  "Anak panah juga menunjuk jalan semasa berjalan: ke kenderaan, ke meja isihan dan terus ke pintu pelanggan.": "The arrows also lead the way on foot: to your vehicle, to the sorting desk and right to the customer's door.",
+  "Pemain baharu ditunjukkan jalan untuk 10 penghantaran pertama. Dalam Tetapan, pilih Auto, Sentiasa atau Tutup.": "New players are shown the way for their first 10 deliveries. In Settings, choose Auto, Always or Off.",
+  "Lampu depan sedan lebih kemas.": "The sedan's headlights look cleaner."
 }

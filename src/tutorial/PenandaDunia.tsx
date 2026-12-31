@@ -3,9 +3,11 @@ import { surfaceLift } from "@/components/3d/surface-lift";
 import type { Titik } from "@/navigation/laluan";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import type { GameSettings } from "@/types/game";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { jejak, titikSasaran, usePanduan } from "./panduan";
 
 const KUNING = "#ffc21a";
@@ -77,12 +79,58 @@ export function Penunjuk() {
 }
 
 const MAKS = 18;
-const JARAK = { kaki: 1.15, pandu: 3 };
+const JARAK = { kaki: 1.6, pandu: 3.4 };
 /** Jejak bermula di hadapan kurier dan pudar sebelum sasaran, supaya ia tidak menutup kaki atau gelang. */
-const MULA = { kaki: 1.1, pandu: 4 };
+const MULA = { kaki: 0.7, pandu: 3 };
 const HILANG_DEKAT = 1.4;
 /** Selepas tutorial, pemain baharu masih ditunjukkan jalan sehingga penghantaran ini. */
-export const JEJAK_SEHINGGA = 5;
+export const JEJAK_SEHINGGA = 10;
+
+/** Tutorial sentiasa menunjukkan jalan; selepas itu pilihan pemain dalam Tetapan menentukannya. */
+export function tunjukJejak(ajar: boolean, pilihan: GameSettings["anakPanah"], serahan: number): boolean {
+  return ajar || pilihan === "sentiasa" || (pilihan !== "tutup" && serahan < JEJAK_SEHINGGA);
+}
+
+/** Satu anak panah: tepi dakwat di bawah, kuning di atasnya, supaya ia jelas di jalan, rumput dan salji. */
+export function bentukJejak(): THREE.BufferGeometry {
+  const lapis = (titik: [number, number][], warna: string, y: number) => {
+    const g = new THREE.ShapeGeometry(new THREE.Shape(titik.map(([x, z]) => new THREE.Vector2(x, z))));
+    g.rotateX(Math.PI / 2).translate(0, y, 0);
+    const c = new THREE.Color(warna);
+    const n = g.getAttribute("position").count;
+    g.setAttribute("color", new THREE.Float32BufferAttribute(Array(n).fill([c.r, c.g, c.b]).flat(), 3));
+    return g;
+  };
+  const semua = [
+    lapis(
+      [
+        [0, 0.6],
+        [0.61, -0.01],
+        [0.61, -0.57],
+        [0, 0.02],
+        [-0.61, -0.57],
+        [-0.61, -0.01],
+      ],
+      DAKWAT,
+      0,
+    ),
+    lapis(
+      [
+        [0, 0.48],
+        [0.52, -0.05],
+        [0.52, -0.37],
+        [0, 0.15],
+        [-0.52, -0.37],
+        [-0.52, -0.05],
+      ],
+      KUNING,
+      0.012,
+    ),
+  ];
+  const satu = mergeGeometries(semua);
+  for (const g of semua) g.dispose();
+  return satu;
+}
 
 /** Titik dan arah pada jarak `d` sepanjang garis; null jika garis sudah habis. */
 export function sepanjang(t: readonly Titik[], d: number): (Titik & { arah: number }) | null {
@@ -103,28 +151,19 @@ export function sepanjang(t: readonly Titik[], d: number): (Titik & { arah: numb
 export function JejakTanah() {
   const ref = useRef<THREE.InstancedMesh>(null);
   const garis = useRef<{ titik: Titik[]; pada: number }>({ titik: [], pada: 0 });
-  const a = useMemo(() => {
-    const s = new THREE.Shape();
-    for (const [i, [x, z]] of [
-      [0, 0.42],
-      [0.5, -0.08],
-      [0.5, -0.42],
-      [0, 0.08],
-      [-0.5, -0.42],
-      [-0.5, -0.08],
-    ].entries())
-      i ? s.lineTo(x, z) : s.moveTo(x, z);
-    return {
-      bentuk: new THREE.ShapeGeometry(s).rotateX(Math.PI / 2),
+  const a = useMemo(
+    () => ({
+      bentuk: bentukJejak(),
       bahan: new THREE.MeshBasicMaterial({
-        color: KUNING,
+        vertexColors: true,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.95,
         depthWrite: false,
       }),
-    };
-  }, []);
+    }),
+    [],
+  );
   const objek = useMemo(() => new THREE.Object3D(), []);
   useEffect(() => buang(a), [a]);
   useFrame(({ clock }) => {
@@ -133,10 +172,10 @@ export function JejakTanah() {
     const { langkah } = usePanduan.getState();
     const { session: s } = useDeliveryStore.getState();
     const kaki = playerState.isOnFoot();
-    const { player } = useGameStateStore.getState();
-    const baharu = (player?.successfulDeliveries ?? 0) < JEJAK_SEHINGGA && s.phase === "delivering" && !kaki;
+    const { player, settings } = useGameStateStore.getState();
+    const tunjuk = tunjukJejak(!!langkah, settings.anakPanah, player?.successfulDeliveries ?? 0);
     m.count = 0;
-    if (s.panelOpen || s.handover || !(langkah?.sasaran || baharu)) return;
+    if (s.panelOpen || s.handover || !tunjuk || (langkah && !langkah.sasaran)) return;
     const t = clock.elapsedTime;
     if (Math.abs(t - garis.current.pada) > 0.2) garis.current = { titik: jejak(langkah), pada: t };
     const { titik } = garis.current;
@@ -146,7 +185,7 @@ export function JejakTanah() {
     titik[0] = { x: p.x, z: p.z };
     const ruang = kaki ? JARAK.kaki : JARAK.pandu;
     const mula = kaki ? MULA.kaki : MULA.pandu;
-    const besar = kaki ? 0.62 : 1.5;
+    const besar = kaki ? 1.05 : 1.6;
     const alir = (t * (kaki ? 1.5 : 1.1)) % 1;
     for (let i = 0; i < MAKS; i++) {
       const d = mula + (i + alir) * ruang;
