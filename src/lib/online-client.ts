@@ -16,6 +16,7 @@ import {
   type Parcel,
   type ResultMessage,
   type RoomPlayer,
+  type SembangMessage,
   type ServerMessage,
   errorText,
   isPlayerId,
@@ -40,6 +41,7 @@ import {
 import { padamJam, terimaJam } from "./online-jam";
 import { receiveSnapshot, remoteTracks } from "./online-remotes";
 import { returnToOnlineLobby, useOnlineWorld } from "./online-world";
+import { bukaSembang, kosongkanSembang, terimaSembang, useSembang } from "./sembang";
 
 type OnlineState = {
   status: "luar" | "menyambung" | "dalam-bilik";
@@ -140,6 +142,19 @@ export function hantarIsyarat(k: number): boolean {
   return true;
 }
 
+let sembangLalu = Number.NEGATIVE_INFINITY;
+
+/** Pelayan memulangkan teks yang sudah ditapis kepada penghantar juga, jadi tiada apa-apa dipaparkan di sini. */
+export function hantarSembang(s: string): boolean {
+  const { status, reconnecting } = useOnline.getState();
+  const kini = performance.now();
+  if (status !== "dalam-bilik" || reconnecting || !useSembang.getState().boleh) return false;
+  if (socket?.readyState !== WebSocket.OPEN || kini - sembangLalu < ISYARAT_SELA_MS) return false;
+  sembangLalu = kini;
+  socket.send(JSON.stringify({ t: "sembang", s } satisfies SembangMessage));
+  return true;
+}
+
 function receiveResult(message: ResultMessage) {
   if (message.ok) useOnline.setState({ wallet: { money: message.money, xp: message.xp } });
   if (!action || action.a !== message.a || action.id !== message.id) return;
@@ -177,6 +192,7 @@ export function leaveRoom() {
   padamJam();
   previous?.close(1000);
   useOnline.setState(initial);
+  kosongkanSembang();
 }
 
 function fail(active: AbortController, error: string) {
@@ -386,6 +402,8 @@ function connect(active: AbortController, code: string, name: string, look?: str
           clearTimeout(timer);
           retry = 0;
           terimaJam(message.now);
+          if (useOnline.getState().code !== message.code) kosongkanSembang();
+          bukaSembang(message.sembang === true);
           const present = new Set(message.players.map((p) => p.id));
           for (const id of remoteTracks.keys()) if (!present.has(id)) remoteTracks.delete(id);
           useOnline.setState({
@@ -436,7 +454,10 @@ function connect(active: AbortController, code: string, name: string, look?: str
         } else if (message.t === "kod") {
           useOnline.setState({ kod: message.kod });
         } else if (message.t === "isyarat") {
-          terimaIsyarat(message.id, message.k);
+          if (!useSembang.getState().senyap.includes(message.id)) terimaIsyarat(message.id, message.k);
+        } else if (message.t === "sembang") {
+          const nama = useOnline.getState().players.find((p) => p.id === message.id)?.name;
+          if (nama) terimaSembang(message.id, nama, message.s);
         } else if (message.t === "tolak") {
           useOnline.setState({ notis: teksRalatKekal(message.e) });
         } else if (message.t === "result") {

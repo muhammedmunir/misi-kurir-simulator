@@ -126,7 +126,9 @@ function ciptaBilik(now: number, umum = false): string | null {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = makeRoomCode(Math.random);
     if (rooms.has(code)) continue;
-    rooms.set(code, { core: new RoomHost(code, now), awam: umum, sockets: new Map() });
+    const core = new RoomHost(code, now);
+    core.sembangDibuka = !umum;
+    rooms.set(code, { core, awam: umum, sockets: new Map() });
     return code;
   }
   return null;
@@ -297,6 +299,10 @@ function connect(ws: WebSocket, room: Room) {
     if (msg.t === "isyarat") {
       if (!core.hasSocket(id)) return reject(ws, "mesej");
       return dispatch(core.isyarat(id, msg.k, now));
+    }
+    if (msg.t === "sembang") {
+      if (!core.hasSocket(id)) return reject(ws, "mesej");
+      return dispatch(core.sembang(id, msg.s, now));
     }
     if (msg.t === "act" || msg.t === "kekal") {
       const result = await urusAct(core, stor, id, msg, now, async (c) => papan.catat(c, now));

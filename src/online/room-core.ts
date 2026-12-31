@@ -20,6 +20,7 @@ import {
   type ServerMessage,
   cleanName,
 } from "./protocol";
+import { bersihSembang } from "./tapis-sembang";
 
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 export const MESSAGE_LIMIT = { count: 45, windowMs: 3000 };
@@ -45,6 +46,9 @@ export class RoomCore {
   private readonly positions = new Map<string, StoredPos>();
   private readonly fixes = new Map<string, number>();
   private readonly isyaratLalu = new Map<string, number>();
+  private readonly sembangLalu = new Map<string, number>();
+  /** Dibuka oleh pelayan bagi bilik berkod sahaja; bandar awam tidak pernah membukanya. */
+  sembangDibuka = false;
   private emptySince: number | null;
   private readonly limiter = createLimiter({ limit: MESSAGE_LIMIT.count, windowMs: MESSAGE_LIMIT.windowMs });
 
@@ -195,6 +199,18 @@ export class RoomCore {
     return to.length ? [{ to, msg: { t: "isyarat", id, k } }] : [];
   }
 
+  /** Penghantar turut menerimanya, supaya dia melihat teks yang sudah ditapis seperti orang lain. */
+  sembang(socket: string, mentah: string, now: number): Outbound[] {
+    const id = this.sockets.get(socket);
+    if (!this.sembangDibuka || id === undefined || this.hanyaHadir(id)) return [];
+    if (now - (this.sembangLalu.get(socket) ?? Number.NEGATIVE_INFINITY) < ISYARAT_SELA_MS) return [];
+    const s = bersihSembang(mentah);
+    if (s === null) return [];
+    this.sembangLalu.set(socket, now);
+    const to = this.socketIds().filter((key) => !this.hanyaHadir(this.sockets.get(key)));
+    return [{ to, msg: { t: "sembang", id, s } }];
+  }
+
   protected clearPosition(socket: string): void {
     this.positions.delete(socket);
     this.fixes.delete(socket);
@@ -203,6 +219,7 @@ export class RoomCore {
   private clearSocket(socket: string): void {
     this.limiter.clear(socket);
     this.isyaratLalu.delete(socket);
+    this.sembangLalu.delete(socket);
     this.clearPosition(socket);
   }
 
