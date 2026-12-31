@@ -32,6 +32,7 @@ import { MINI_SEAT_DROP, MOTOR_Y, QUATERNIUS_RIDER_OFFSET, RIDER_OFFSET, SEAT_TO
 import { dekatKenderaan } from "./dekat-kenderaan";
 import { stepFoot } from "./foot";
 import { type PlayerInput, clearSprintInput, freezeInput, readInput } from "./input";
+import { inputKeKenderaan } from "./ke-kenderaan";
 import { stepJatuh } from "./langgar";
 import { jenisDiTangan, parselDiTangan, pusingKe, stepMuatan } from "./muatan";
 import { playerMutable, stopped } from "./state";
@@ -362,7 +363,7 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
   useDeliveryStore.getState().setPlayerPosition({ x: s.pos.x, z: s.pos.z });
 
   // Input dibaca sekali per bingkai: kekunci tidak berubah antara substep.
-  const input = readInput();
+  const input = inputKeKenderaan(readInput(), delta);
 
   // Setiap substep berjalan sehingga jumlah masa simulasi sama dengan `delta`,
   // supaya masa permainan kekal sama dengan masa nyata pada apa pun kadar frame.

@@ -2,6 +2,7 @@ import { kosongkanGaya } from "@/gaya/gaya";
 import { useTempat } from "@/malam/tempat";
 import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
+import type { MotorState } from "@/vehicles/motor-state";
 import { isIndustrialPosition } from "@/world/industrial";
 import { MathUtils } from "three";
 /**
@@ -89,6 +90,8 @@ export const playerState = {
     const s = playerMutable;
     return s.transition ? s.transitionHeading : s.onFoot ? s.viewYaw : s.motor.heading;
   },
+  /** Tempat kenderaan aktif berada, sama ada ditunggang atau ditinggalkan. */
+  getMotor: (): Readonly<MotorState> => playerMutable.motor,
   getSpeed: () => playerMutable.motor.speed,
   /** Stereng semasa (-1…1); roda depan kereta belok ikut nilai ini (Pelan 041c). */
   getSteer: () => playerMutable.motorSteer,

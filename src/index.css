@@ -314,6 +314,33 @@ button svg {
   color: var(--color-text);
 }
 
+.touch-btn--run {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+}
+
+/* Kurier berjalan sendiri ke kenderaannya. Tempatnya sama dengan butang pandangan semasa memandu. */
+.touch-btn--kenderaan {
+  grid-area: pandangan;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1px;
+  width: 64px;
+  height: 64px;
+  margin-right: 6px;
+  background: var(--hud-bg);
+  color: var(--color-text);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.touch-btn--kenderaan[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--dakwat);
+}
+
 .touch-btn--run[data-active="true"] {
   background: var(--color-primary);
   border-color: var(--color-primary);

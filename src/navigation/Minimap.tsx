@@ -1,12 +1,14 @@
 import { playerState } from "@/components/3d/PlayerController";
+import type { NamaIkon } from "@/components/Ikon";
 import { isPallet } from "@/delivery/pallet";
 import { pendingCargo } from "@/lib/delivery-system";
 import { remoteColor, remoteView } from "@/lib/online-remotes";
 import { useOnlineWorld } from "@/lib/online-world";
 import { isProfileOpen } from "@/lib/profile-panel";
-import { IKON_TEMPAT, tempatTerbuka } from "@/malam/tempat";
+import { IKON_TEMPAT, tempatTerbuka, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { modelOf, namaKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
@@ -15,8 +17,8 @@ import { isIndustrialPosition } from "@/world/industrial";
 import { useEffect, useRef } from "react";
 import { ButangPeta } from "./PetaPenuh";
 import { laluanSemasa } from "./laluan-semasa";
-import { SEMPADAN, WARNA, gambarBandar, lukisIkon, lukisLaluan, lukisPemain } from "./lukis-bandar";
-import { MINIMAP_RANGE, clampToRadius, toMinimap } from "./minimap-math";
+import { SEMPADAN, WARNA_MINI, gambarBandar, lukisIkon, lukisLaluan, lukisPemain } from "./lukis-bandar";
+import { clampToRadius, julatPeta, tanpaTindih, toMinimap } from "./minimap-math";
 import { deliveryNavPosition } from "./nav";
 
 /** Peta telefon separuh saiz peta desktop. Tanda sebesar desktop menutup jalan di bawahnya. */
@@ -24,8 +26,8 @@ const PETA_KECIL = 120;
 
 /**
  * Minimap bulat, arah hadapan ke atas. Dilukis terus ke kanvas pada ~15 Hz
- * (tiada render semula React). Bandar dan laluan jalan, gudang, stesen, alamat dengan
- * parsel (amber; di tepi jika jauh) dan alamat lain. Disorok semasa panel terbuka.
+ * (tiada render semula React). Hanya yang membantu pemandu sekarang: jalan, laluan, alamat dengan parsel,
+ * kenderaan yang ditinggalkan dan gudang (di tepi jika jauh), serta stesen dan kedai yang dekat.
  */
 export function Minimap() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -36,6 +38,9 @@ export function Minimap() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
+    let julat = julatPeta(true, 0, false);
+    let turun = 0;
+    let masa = performance.now();
     const draw = () => {
       const { settings } = useGameStateStore.getState();
       const { playerPos, session, handoverPreview } = useDeliveryStore.getState();
@@ -59,14 +64,26 @@ export function Minimap() {
       }
       const r = size / 2;
       const kecil = size < PETA_KECIL;
-      const ikon = kecil ? 9 : 16;
       const p = playerState.getPosition();
-      const k = r / (isIndustrialPosition(p) ? MINIMAP_RANGE * 1.5 : MINIMAP_RANGE);
       const h = playerState.getHeading();
-      const proj = (x: number, z: number) => toMinimap({ x, z }, p, h);
+      const kaki = playerState.isOnFoot();
+      const kini = performance.now();
+      const sasaranJulat = julatPeta(kaki, playerState.getSpeed(), isIndustrialPosition(p));
+      julat += (sasaranJulat - julat) * (1 - Math.exp(-Math.min(1, (kini - masa) / 1000) * 2));
+      masa = kini;
+      const k = r / julat;
+      // Pemandu perlu melihat ke hadapan, jadi kenderaannya duduk di bawah tengah peta.
+      turun += ((kaki ? 0 : 0.3) - turun) * 0.12;
+      const py = r * (1 + turun);
       const skrin = (x: number, z: number) => {
-        const q = proj(x, z);
-        return { x: r + q.x * k, y: r + q.y * k };
+        const q = toMinimap({ x, z }, p, h);
+        return { x: r + q.x * k, y: py + q.y * k };
+      };
+      /** Titik di luar bulatan ditarik ke tepinya. */
+      const tepi = (x: number, z: number, had: number) => {
+        const q = skrin(x, z);
+        const c = clampToRadius({ x: q.x - r, y: q.y - r }, had);
+        return { x: r + c.x, y: r + c.y, luar: c.clamped };
       };
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -75,94 +92,103 @@ export function Minimap() {
       ctx.beginPath();
       ctx.arc(r, r, r, 0, Math.PI * 2);
       ctx.clip();
-      ctx.fillStyle = WARNA.tanah;
+      ctx.fillStyle = WARNA_MINI.tanah;
       ctx.fillRect(0, 0, size, size);
 
       // Bandar yang sudah dilukis, dipusing supaya arah hadapan ke atas (matriks sama dengan `toMinimap`).
       const c = Math.cos(h) * k * dpr;
       const s = Math.sin(h) * k * dpr;
-      ctx.setTransform(-c, -s, s, -c, r * dpr + p.x * c - p.z * s, r * dpr + p.x * s + p.z * c);
+      ctx.setTransform(-c, -s, s, -c, r * dpr + p.x * c - p.z * s, py * dpr + p.x * s + p.z * c);
       ctx.drawImage(gambarBandar(), SEMPADAN.x, SEMPADAN.z, SEMPADAN.w, SEMPADAN.d);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       lukisLaluan(
         ctx,
         laluanSemasa().map((t) => skrin(t.x, t.z)),
-        kecil ? 3 : 4,
+        kecil ? 4 : 5,
       );
 
-      // Gudang.
-      const wh = skrin(WAREHOUSE.center.x, WAREHOUSE.center.z);
-      ctx.fillStyle = "#22c55e";
-      ctx.strokeStyle = "#151515";
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.arc(wh.x, wh.y, 5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      lukisIkon(ctx, "gudang", wh.x, wh.y, kecil ? 12 : 16, settings.colorblindMode ? "#8cc4ff" : "#8fe0b5", "#151515");
-
-      for (const { position } of FUEL_STATIONS) {
-        const q = skrin(position.x, position.z);
-        lukisIkon(ctx, "minyak", q.x, q.y, ikon, "#ffffff", "#151515");
-      }
-      for (const { position } of CHARGE_STATIONS) {
-        const q = skrin(position.x, position.z);
-        lukisIkon(ctx, "bateri", q.x, q.y, ikon, "#ffffff", "#151515");
-      }
-
-      for (const { jenis, position } of tempatTerbuka(useOnlineWorld.getState().active)) {
-        const q = skrin(position.x, position.z);
-        lukisIkon(ctx, IKON_TEMPAT[jenis], q.x, q.y, ikon, "#ffffff", "#151515");
-      }
-
-      // Alamat: amber jika ada parsel menunggu, kelabu jika tidak.
+      // Alamat yang mempunyai parsel, kemudian kenderaan sendiri, gudang dan akhir sekali kedai.
       const pending = pendingCargo(session);
       const targets = new Set(pending.map((pk) => session.targets[pk.id]));
       const palletTargets = new Set(pending.filter(isPallet).map((pk) => session.targets[pk.id]));
-      for (const z of useDeliveryStore.getState().zones) {
-        if (z.type !== "delivery") continue;
-        const active = targets.has(z.id);
-        const { x, z: targetZ } = deliveryNavPosition(z, palletTargets.has(z.id));
-        const q = proj(x, targetZ);
-        if (!active) {
-          ctx.fillStyle = "#5c5c5c";
-          ctx.beginPath();
-          if (z.areaCode === "industri") {
-            ctx.rect(r + q.x * k - 3, r + q.y * k - 3, 6, 6);
-          } else {
-            ctx.arc(r + q.x * k, r + q.y * k, kecil ? 1.5 : 2.5, 0, Math.PI * 2);
-          }
-          ctx.fill();
+      const alamat = useDeliveryStore
+        .getState()
+        .zones.filter((z) => z.type === "delivery" && targets.has(z.id))
+        .map((z) => deliveryNavPosition(z, palletTargets.has(z.id)));
+      const { activeVehicleId } = useGameStateStore.getState();
+      const jenis = namaKenderaan(activeVehicleId);
+      const ikon = kecil ? 14 : 19;
+      type Tanda = { x: number; y: number; luar: boolean; saiz: number; nama?: NamaIkon; latar: string; warna: string };
+      const tanda: Tanda[] = [];
+      const letak = (
+        q: { x: number; z: number },
+        nama: NamaIkon | undefined,
+        latar: string,
+        warna: string,
+        wajib = false,
+      ) => {
+        const t = tepi(q.x, q.z, r - ikon / 2 - 2);
+        // Kedai dan stesen di luar bulatan tidak ditarik ke tepi; hanya tempat yang perlu dituju.
+        if (!t.luar || wajib) tanda.push({ ...t, saiz: nama ? ikon : ikon * 0.72, nama, latar, warna });
+      };
+      for (const q of alamat) letak(q, undefined, "#ffc21a", "#151515", true);
+      if (kaki) {
+        const m = playerState.getMotor();
+        letak(m, jenis, "#1f49b6", "#ffffff", true);
+      }
+      letak(WAREHOUSE.center, "gudang", settings.colorblindMode ? "#8cc4ff" : "#8fe0b5", "#151515", true);
+      const tenaga = modelOf(activeVehicleId)?.energy;
+      if (tenaga === "petrol")
+        for (const { position } of FUEL_STATIONS) letak(position, "minyak", "#ffffff", "#151515");
+      if (tenaga === "elektrik")
+        for (const { position } of CHARGE_STATIONS) letak(position, "bateri", "#ffffff", "#151515");
+      const { tuju } = useTempat.getState();
+      const tempat = tempatTerbuka(useOnlineWorld.getState().active);
+      if (tuju && tempat.includes(tuju)) letak(tuju.position, IKON_TEMPAT[tuju.jenis], "#ffffff", "#151515", true);
+      for (const { jenis, position } of tempat) letak(position, IKON_TEMPAT[jenis], "#ffffff", "#151515");
+      for (const t of tanpaTindih(tanda).reverse()) {
+        if (t.nama) {
+          lukisIkon(ctx, t.nama, t.x, t.y, t.saiz, t.latar, t.warna);
           continue;
         }
-        const c = clampToRadius({ x: q.x * k, y: q.y * k }, r - 7);
-        ctx.fillStyle = "#ffc21a";
-        ctx.strokeStyle = "#0b0b10";
+        ctx.fillStyle = t.latar;
+        ctx.strokeStyle = "#151515";
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.arc(r + c.x, r + c.y, c.clamped || kecil ? 4 : 5.5, 0, Math.PI * 2);
+        ctx.arc(t.x, t.y, t.saiz / 2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
       ctx.restore();
 
+      // Utara di tepi bulatan; arah −z ialah utara pada peta penuh.
+      const utara = toMinimap({ x: 0, z: -1 }, { x: 0, z: 0 }, h);
+      const u = { x: r + utara.x * (r - 7), y: r + utara.y * (r - 7) };
+      ctx.font = `700 ${kecil ? 10 : 13}px "Barlow Semi Condensed", Arial, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = "#151515";
+      ctx.strokeText("U", u.x, u.y);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("U", u.x, u.y);
+
       for (const remote of remoteView.current) {
-        const q = proj(remote.x, remote.z);
-        const c = clampToRadius({ x: q.x * k, y: q.y * k }, r - 7);
+        const c = tepi(remote.x, remote.z, r - 7);
         ctx.globalAlpha = remote.opacity;
         ctx.fillStyle = remoteColor(remote.id);
         ctx.strokeStyle = "#0b0b10";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(r + c.x, r + c.y, 3, 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, 3, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
 
-      // Pemain: anak panah di tengah, sentiasa ke atas.
-      lukisPemain(ctx, r, r, 0, kecil ? 0.6 : 0.85);
+      // Pemain: anak panah sentiasa ke atas.
+      lukisPemain(ctx, r, py, 0, kecil ? 0.78 : 1);
     };
 
     draw();

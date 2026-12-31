@@ -32,7 +32,7 @@ import { flushVehicleDistance } from "./vehicle";
 const vehicleLabel = () => namaKenderaan(useGameStateStore.getState().activeVehicleId);
 
 /** Interaksi dilumpuhkan: peralihan, panel, stesen minyak, atau sesi terbuka. */
-function interactPaused(): boolean {
+export function interactPaused(): boolean {
   const { session, handoverPreview } = useDeliveryStore.getState();
   return !!(
     playerMutable.transition ||

@@ -21,28 +21,43 @@ export const WARNA = {
   gudang: "#6fcf9f",
 } as const;
 
+type Warna = Record<keyof typeof WARNA, string>;
+
+/** Peta mini di atas dunia 3D yang cerah: tanah gelap dan jalan terang, seperti skrin navigasi kereta. */
+export const WARNA_MINI: Warna = {
+  tanah: "#26332c",
+  blok: "#2b3234",
+  sungai: "#2d6b8d",
+  industri: "#343739",
+  tepiJalan: "#1b2022",
+  jalan: "#a9b0b2",
+  garis: "#a9b0b2",
+  bangunan: "#434b4e",
+  gudang: "#3f8f69",
+};
+
 const lebar = (v: { ax: string; v: number; a: number }) =>
   v.a >= WORLD_RING || v.v > WORLD_RING ? INDUSTRIAL_ROAD_WIDTH : ROAD_WIDTH;
 
 const bangunan = () =>
   cameraObstacles().filter((b) => b.maxX - b.minX > 3 && b.maxZ - b.minZ > 3 && b.maxY - b.minY > 2.5);
 
-export function lukisBandar(ctx: CanvasRenderingContext2D): void {
+export function lukisBandar(ctx: CanvasRenderingContext2D, WARNA_PETA: Warna = WARNA): void {
   const kotak = (x: number, z: number, w: number, d: number, warna: string) => {
     ctx.fillStyle = warna;
     ctx.fillRect(x, z, w, d);
   };
-  kotak(-1000, -1000, 2000, 2000, WARNA.tanah);
+  kotak(-1000, -1000, 2000, 2000, WARNA_PETA.tanah);
   const tepi = WORLD_RING + ROAD_WIDTH / 2;
-  kotak(-tepi, -tepi, tepi * 2, tepi * 2, WARNA.blok);
-  kotak(176, -1000, 25, 2000, WARNA.sungai);
+  kotak(-tepi, -tepi, tepi * 2, tepi * 2, WARNA_PETA.blok);
+  kotak(176, -1000, 25, 2000, WARNA_PETA.sungai);
   const { minX, maxX, minZ, maxZ } = INDUSTRIAL_AREA;
   // Kawasan industri bermula di tebing timur sungai.
-  kotak(Math.max(minX, 201), minZ, maxX - Math.max(minX, 201), maxZ - minZ, WARNA.industri);
+  kotak(Math.max(minX, 201), minZ, maxX - Math.max(minX, 201), maxZ - minZ, WARNA_PETA.industri);
 
   for (const [tambah, warna] of [
-    [3, WARNA.tepiJalan],
-    [0, WARNA.jalan],
+    [3, WARNA_PETA.tepiJalan],
+    [0, WARNA_PETA.jalan],
   ] as const) {
     ctx.strokeStyle = warna;
     ctx.lineCap = "square";
@@ -51,16 +66,16 @@ export function lukisBandar(ctx: CanvasRenderingContext2D): void {
       garis(ctx, j);
     }
   }
-  ctx.strokeStyle = WARNA.garis;
+  ctx.strokeStyle = WARNA_PETA.garis;
   ctx.lineWidth = 0.7;
   ctx.lineCap = "butt";
   ctx.setLineDash([5, 7]);
   for (const j of JALAN) garis(ctx, j);
   ctx.setLineDash([]);
 
-  for (const b of bangunan()) kotak(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ, WARNA.bangunan);
+  for (const b of bangunan()) kotak(b.minX, b.minZ, b.maxX - b.minX, b.maxZ - b.minZ, WARNA_PETA.bangunan);
   const { center, width, depth } = WAREHOUSE;
-  kotak(center.x - width / 2, center.z - depth / 2, width, depth, WARNA.gudang);
+  kotak(center.x - width / 2, center.z - depth / 2, width, depth, WARNA_PETA.gudang);
 }
 
 function garis(ctx: CanvasRenderingContext2D, j: (typeof JALAN)[number]) {
@@ -85,7 +100,7 @@ export function gambarBandar(): HTMLCanvasElement {
   const ctx = salinan.getContext("2d");
   if (ctx) {
     ctx.setTransform(3, 0, 0, 3, -SEMPADAN.x * 3, -SEMPADAN.z * 3);
-    lukisBandar(ctx);
+    lukisBandar(ctx, WARNA_MINI);
   }
   return salinan;
 }
