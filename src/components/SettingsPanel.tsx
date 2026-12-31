@@ -490,6 +490,17 @@ export function SettingsPanel() {
       <BandarAwam />
 
       <Bahagian tajuk="Bantuan">
+        <Pilih
+          label="Anak panah di jalan"
+          nota="Auto menunjukkannya untuk 10 penghantaran pertama. Untuk permainan bersendirian."
+          value={settings.anakPanah ?? "auto"}
+          options={[
+            { value: "auto", label: "Auto" },
+            { value: "sentiasa", label: "Sentiasa" },
+            { value: "tutup", label: "Tutup" },
+          ]}
+          onChange={(v) => updateSetting("anakPanah", v)}
+        />
         <UlangTutorial />
         <PasangPermainan />
       </Bahagian>

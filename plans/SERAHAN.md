@@ -38,13 +38,13 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-**2026-12-31, malam (cabang `realistik-030`).** Laman 0.36.0 (master `a3347da`), Worker `89ff2ada-e6a8-4b84-9d0b-78fcd10fa914`.
+**2026-12-31, malam (cabang `realistik-030`).** Laman 0.37.0 (master `8c0bf78`), Worker `f3032a39-f6db-4866-802e-2d1eaa7d9545`.
 - **0.36.0** terbit 20:08, isinya `9cb5574`. Semua kegagalan semakan penuh lulus apabila diulang pada komit itu.
-- **0.37.0** = komit `27d8ec9`: sembang bilik berkod, halaman Cara bermain, tutorial lebih mudah, cara berjalan lelaki, E-Skuter, Motor 150 dan Sport 250 baharu. Semakan penuh: `gate37.sh <scratch> 27d8ec9` dalam `C:\Project\mks-polisi`, log `<scratch>/g37/ringkas.log`. Lulus dahulu, kemudian Worker, kemudian laman.
+- **0.37.0** = komit `4e917c0`: bayaran COD dari tangan ke tangan dengan baki dan QR, sembang bilik berkod, halaman Cara bermain, tutorial lebih mudah, cara berjalan lelaki, E-Skuter, Motor 150 dan Sport 250 baharu. Terbit kira-kira 22:35. Semakan penuh lulus; `hud-320.spec.ts` 568×320 tamat masa sekali semasa komputer sibuk dan lulus 3/3 apabila diulang sendirian.
 - **Worker mesti di-deploy sebelum laman** (`sembang` ditolak oleh Worker lama).
 - Amaran Dependabot `ws` (dua, tinggi) hanya pada kebergantungan pembangunan; naikkan kepada 8.23.4 selepas 0.37.0.
 - Seterusnya: tepi tingkap hatchback dan sedan, lampu ambar sedan, cat van.
-- Belum diuji: sembang dengan papan kekunci telefon sebenar.
+- Belum diuji: sembang dengan papan kekunci telefon sebenar; animasi COD dan QR pada telefon sebenar.
 - Belum diukur: kos menara dan peta mini baharu di Poco M8 Pro.
 - Seterusnya: bandingkan sedan, skuter, motor lain dan luaran kapcai dengan gambar sebenar; butang telefon yang menutup papan pemuka; CrazyGames mulai 10 Januari (`031-crazygames.md`).
 

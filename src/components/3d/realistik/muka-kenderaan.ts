@@ -42,7 +42,6 @@ const MUKA: Readonly<Record<string, Muka>> = {
     lampu: [0.385, 0.66, 0.68, 0.768, 0.722, 0.62, 0.4, 0.603],
     mentol: [0.49, 0.645, 0.605, 0.683],
     jejari: 0.046,
-    jingga: 0.67,
     gril: [0.525, 0.735, 0.24, 0.35, 0.042],
     bawah: 0.42,
     lencana: [0.632, 0.056],

@@ -7,6 +7,7 @@ const MEDAN = [
   "graphicsPreset",
   "bloom",
   "tepiLicin",
+  "anakPanah",
   "getaran",
   "fontScale",
   "colorblindMode",
@@ -20,6 +21,7 @@ export function bacaPaparan(): Partial<Paparan> {
     const v = JSON.parse(localStorage.getItem(KUNCI) ?? "{}");
     const out: Partial<Paparan> = {};
     if (["low", "medium", "high"].includes(v.graphicsPreset)) out.graphicsPreset = v.graphicsPreset;
+    if (["auto", "sentiasa", "tutup"].includes(v.anakPanah)) out.anakPanah = v.anakPanah;
     if ([1, 1.25, 1.5].includes(v.fontScale)) out.fontScale = v.fontScale;
     for (const k of ["bloom", "tepiLicin", "getaran", "colorblindMode", "highContrast", "reducedMotion"] as const)
       if (typeof v[k] === "boolean") out[k] = v[k];
