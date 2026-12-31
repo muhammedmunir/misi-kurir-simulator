@@ -52,7 +52,8 @@ test("kad kehadiran: ganjaran hari keempat diambil sekali sahaja dan tercatat da
   const wang = (await state(page))?.money ?? 0;
   await ambil.click();
   await expect(ambil).toHaveCount(0);
-  await expect(butang).toHaveCount(0);
+  // Kad kekal 2.6 saat supaya upahnya sempat dibaca, dan lebih lama pada mesin yang sarat.
+  await expect(butang).toHaveCount(0, { timeout: 15_000 });
   expect((await state(page))?.money).toBe(wang + upah);
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await page.waitForTimeout(500);

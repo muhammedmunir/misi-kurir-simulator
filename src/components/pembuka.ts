@@ -77,7 +77,7 @@ function paparKemajuan(): Promise<void> {
 }
 
 /**
- * Fail kecil yang pelayar hanya minta apabila ia pertama kali dilukis: fon panel dan gambar kad kenderaan.
+ * Fail kecil yang pelayar hanya minta apabila ia pertama kali dilukis: fon panel, wajah Abang Din dan gambar kad kenderaan.
  * Selesai apabila gambarnya sudah dimuat.
  */
 function mintaFailKecil(): Promise<unknown> {
@@ -85,9 +85,11 @@ function mintaFailKecil(): Promise<unknown> {
   for (const berat of [500, 600, 700])
     void document.fonts?.load(`${berat} 1em "Barlow Semi Condensed"`).catch(() => {});
   void document.fonts?.load('800 1em "Barlow Condensed"').catch(() => {});
-  // Hanya rupa realistik memaparkan gambar kenderaan di Pengedar.
-  const kad = RUPA_BAHARU ? VEHICLE_CATALOG.map(({ id }) => `aset/kenderaan/kad/${id}.webp`) : [];
-  return Promise.all([`aset/kepala/ikon-${RUPA_BAHARU ? "baharu" : "asas"}.webp`, ...kad].map(sediaGambar));
+  const kad = VEHICLE_CATALOG.map(({ id }) => `aset/kenderaan/kad/${id}.webp`);
+  const watak = RUPA_BAHARU
+    ? ["aset/kepala/ikon-baharu.webp", "aset/din.webp"]
+    : ["aset/kepala/ikon-asas.webp", "aset/din-ringan.webp"];
+  return Promise.all([...watak, ...kad].map(sediaGambar));
 }
 
 let ditutup: Promise<void> | undefined;

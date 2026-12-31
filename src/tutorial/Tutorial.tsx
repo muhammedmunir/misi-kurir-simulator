@@ -16,8 +16,8 @@ import { mudahPecah } from "@/delivery/mudah-pecah";
 import { HADIAH_PERTAMA } from "@/delivery/pertama";
 import { visitCod, visitPackets } from "@/delivery/visit";
 import { modPenguji } from "@/dev/full-mode";
-import { assetUrl } from "@/lib/asset-url";
 import { DELIVERY_ZONES, perluPulang, zoneById } from "@/lib/delivery-system";
+import { alamatGambar } from "@/lib/gambar-sedia";
 import { getar } from "@/lib/getar";
 import { formatRinggit } from "@/lib/utils";
 import { sasaranNav } from "@/navigation/laluan-semasa";
@@ -163,7 +163,7 @@ function Din({ children, aksi, langkah }: { children: ReactNode; aksi?: ReactNod
       className={`ajar din ${langkah ? "" : "din--petua"} ${panel ? "ajar--panel" : ""}`}
       aria-label="Abang Din"
     >
-      <img className="din__muka" src={assetUrl(MUKA)} alt="" width={96} height={96} />
+      <img className="din__muka" src={alamatGambar(MUKA)} alt="" width={96} height={96} />
       <div className="din__cakap">
         <p className="din__nama">Abang Din</p>
         <div className="ajar__isi" aria-live="polite">
@@ -219,7 +219,7 @@ function Matlamat({ sasaran, baki }: { sasaran: Sasaran; baki: string[] }) {
   return (
     <div className="raikan__sasaran">
       {sasaran.model && (
-        <img src={assetUrl(`/aset/kenderaan/kad/${sasaran.model}.webp`)} alt="" width={480} height={300} />
+        <img src={alamatGambar(`/aset/kenderaan/kad/${sasaran.model}.webp`)} alt="" width={480} height={300} />
       )}
       <div>
         <p>
