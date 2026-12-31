@@ -26,7 +26,7 @@ for (const { musim, notis, hadiah } of [
         return Number(document.documentElement?.dataset.rawak ?? 0.95) + n * 1e-9;
       };
       // Notis musim menunggu kurier baharu habis belajar.
-      localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true }));
+      localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true, kekal: true }));
     });
     await page.goto(`/?musim=${musim}&touch=${isMobile ? 1 : 0}`);
     // Menu dibuka selepas seluruh bandar dimuat, yang lebih lama pada komputer yang sibuk.

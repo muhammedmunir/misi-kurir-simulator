@@ -26,6 +26,7 @@ export default defineConfig({
               name: "mks-tutorial",
               value: JSON.stringify({
                 selesai: true,
+                kekal: true,
                 petua: ["tenaga", "van", "lori", "ekspres", "beli", "naik", "servis", "gudang"],
               }),
             },

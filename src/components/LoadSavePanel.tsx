@@ -8,6 +8,7 @@ import { inspectSave } from "@/save/save-game";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { lupakanAsal, usePentas } from "@/store/pentas";
+import { tutorialPermainanBaharu } from "@/tutorial/simpanan";
 import { Scene } from "@/types/scene";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -80,6 +81,7 @@ export function LoadSavePanel() {
     restoreWorld(SOLO_START);
     createNewGame(name, supportsLook ? look : undefined);
     ingatTopi(KOD_ASAL);
+    tutorialPermainanBaharu();
     navigate(Scene.GAME);
   }
 

@@ -22,7 +22,7 @@ test("Cabaran pendek dari menu: lima alamat, keputusan, dan permainan asal dipul
   test.setTimeout(120_000);
   page.setDefaultTimeout(20_000);
   await page.addInitScript(() =>
-    localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true, petua: ["tenaga"] })),
+    localStorage.setItem("mks-tutorial", JSON.stringify({ selesai: true, kekal: true, petua: ["tenaga"] })),
   );
   await page.goto(isMobile ? "/?touch=1" : "/?touch=0");
   // Tanpa simpanan tiada permainan untuk disambung, jadi cabaran belum ditawarkan.

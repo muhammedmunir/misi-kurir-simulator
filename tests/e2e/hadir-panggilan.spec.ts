@@ -8,6 +8,7 @@ async function mula(page: Page, sentuh: boolean) {
       "mks-tutorial",
       JSON.stringify({
         selesai: true,
+        kekal: true,
         petua: ["tenaga", "van", "lori", "ekspres", "beli", "naik", "servis", "gudang"],
       }),
     );

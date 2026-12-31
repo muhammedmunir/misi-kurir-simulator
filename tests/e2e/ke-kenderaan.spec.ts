@@ -9,7 +9,7 @@ for (const [bahasa, butang] of [
     if (!isMobile) await page.setViewportSize({ width: 640, height: 360 });
     await page.addInitScript((b) => {
       localStorage.setItem("mks.bahasa", b);
-      localStorage.setItem("mks-tutorial", '{"selesai":true,"petua":["tenaga"]}');
+      localStorage.setItem("mks-tutorial", '{"selesai":true,"kekal":true,"petua":["tenaga"]}');
     }, bahasa);
     await page.goto(isMobile ? "/?touch=1" : "/", { waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: /Permainan Baru|New Game/i }).click();
