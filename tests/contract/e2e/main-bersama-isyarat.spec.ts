@@ -44,9 +44,12 @@ test("isyarat sampai kepada pemain lain, dan bilik seorang tiada butang isyarat"
 
     await butang.click();
     const pilihan = ali.getByRole("group", { name: "Isyarat kepada pemain lain" });
-    await expect(pilihan.getByRole("button")).toHaveCount(6);
+    await expect(pilihan.getByRole("button")).toHaveCount(12);
     const kotak = await pilihan.boundingBox();
     expect(kotak && kotak.x >= 0 && kotak.x + kotak.width <= 800).toBe(true);
+    const tinggi = ali.viewportSize()?.height ?? 0;
+    expect(kotak && kotak.y + kotak.height <= tinggi).toBe(true);
+    await ali.screenshot({ path: test.info().outputPath("isyarat.png") });
     await ali.keyboard.press("Escape");
     await expect(pilihan).toHaveCount(0);
 
