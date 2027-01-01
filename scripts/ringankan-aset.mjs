@@ -15,6 +15,8 @@ const MUTU = {
 async function mampat(asal, jenis, lebarMaks = 4096) {
   const g = sharp(asal);
   const { width } = await g.metadata();
+  // Petak warna kereta lukisan: mampatan bersusut mencampurkan warna petak yang berjiran.
+  if (width <= 16) return asal;
   const baru = await (width > lebarMaks ? g.resize(lebarMaks) : g).webp({ ...MUTU[jenis], effort: 6 }).toBuffer();
   // Penjimatan kecil tidak berbaloi dengan satu lagi susutan mutu.
   return baru.length < asal.length * 0.92 ? baru : asal;

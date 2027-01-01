@@ -83,16 +83,17 @@ function bentukCermin(w: number, h: number) {
   return s;
 }
 /** Sarung yang menirus ke hadapan dan kaca yang duduk sedikit di dalam bibirnya. */
-export function cerminKemas(nama: string, sisi: number) {
+export function cerminKemas(nama: string, sisi: number, butir = 9) {
   const [x, y, z, w, h, d] = SARUNG[nama];
-  const garis = bentukCermin(w, h).getPoints(9);
+  const garis = bentukCermin(w, h).getPoints(butir);
   const keratan = [
     [0.93, 0.006],
     [0.97, 0],
     [1, 0.008],
     [1, d * 0.4],
-    [0.9, d * 0.75],
-    [0.62, d],
+    [0.94, d * 0.66],
+    [0.8, d * 0.86],
+    [0.52, d * 0.99],
     [0, d * 1.04],
   ];
   const n = garis.length;
@@ -109,7 +110,7 @@ export function cerminKemas(nama: string, sisi: number) {
   sarung.setAttribute("position", new THREE.Float32BufferAttribute(titik, 3));
   sarung.setIndex(indeks);
   sarung.computeVertexNormals();
-  const kaca = new THREE.ShapeGeometry(bentukCermin(w * 0.93, h * 0.93), 9);
+  const kaca = new THREE.ShapeGeometry(bentukCermin(w * 0.93, h * 0.93), butir);
   const muka = kaca.toNonIndexed().rotateY(Math.PI);
   kaca.dispose();
   if (sisi > 0) muka.scale(-1, 1, 1);

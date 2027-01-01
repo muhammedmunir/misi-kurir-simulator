@@ -9,12 +9,14 @@ interface Bukaan {
   lebar: number;
   /** `daun`: dua pintu ke sisi. `angkat`: satu pintu berengsel di atas. */
   jenis: "daun" | "angkat";
+  /** Sudut pintu terangkat dari keadaan tergantung (rad); but sedan berdiri lebih tegak daripada pintu hatchback. */
+  dongak?: number;
 }
 
 const BUKAAN: Record<string, Bukaan> = {
-  van: { atas: [1.78, -2.36], bawah: [0.62, -2.42], lebar: 1.36, jenis: "daun" },
-  hatchback: { atas: [1.32, -1.62], bawah: [0.72, -2.0], lebar: 1.04, jenis: "angkat" },
-  sedan: { atas: [0.98, -1.62], bawah: [0.8, -2.24], lebar: 1.1, jenis: "angkat" },
+  van: { atas: [1.82, -2.3], bawah: [0.64, -2.36], lebar: 1.5, jenis: "daun" },
+  hatchback: { atas: [1.33, -1.74], bawah: [0.64, -1.99], lebar: 1.16, jenis: "angkat" },
+  sedan: { atas: [1.005, -1.62], bawah: [0.985, -2.17], lebar: 1.16, jenis: "angkat", dongak: 2.5 },
 };
 
 export function buatPintuBelakang(nama: string): THREE.Group | null {
@@ -58,7 +60,7 @@ export function buatPintuBelakang(nama: string): THREE.Group | null {
   else {
     const engsel = new THREE.Group();
     engsel.position.y = tinggi / 2;
-    engsel.rotation.x = 1.45 - condong;
+    engsel.rotation.x = (b.dongak ?? 1.45) - condong;
     const d = daun(b.lebar, tinggi);
     d.position.y = -tinggi / 2;
     engsel.add(d);

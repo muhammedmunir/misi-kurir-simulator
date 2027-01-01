@@ -7,14 +7,26 @@ import { DATA, MODEL } from "./kenderaan";
 import { panelKokpit } from "./kokpit";
 import { SKRIN_MOTO } from "./moto-elektrik";
 
-/** Kabin: pinggul, tempat duduk dan stereng diukur di dalam cengkerang model, bukan pada model asas. */
+/**
+ * Kabin: pinggul, tempat duduk dan stereng diukur di dalam cengkerang model, bukan pada model asas. `kaca` ialah z kaki
+ * cermin depan di tengah; `lengkung` ialah kadar kaki itu berundur ke arah tiang.
+ */
 export const KABIN: Record<
   string,
-  { hip: number; seatZ: number; belt: number; edge: number; wheelY: number; wheelZ: number; kaca: number }
+  {
+    hip: number;
+    seatZ: number;
+    belt: number;
+    edge: number;
+    wheelY: number;
+    wheelZ: number;
+    kaca: number;
+    lengkung?: number;
+  }
 > = {
-  hatchback: { hip: 0.46, seatZ: 0.09, belt: 0.92, edge: 0.8, wheelY: 0.88, wheelZ: 0.52, kaca: 1.0 },
-  sedan: { hip: 0.45, seatZ: 0.24, belt: 0.94, edge: 0.82, wheelY: 0.87, wheelZ: 0.67, kaca: 1.24 },
-  van: { hip: 0.8, seatZ: 0.8, belt: 1.12, edge: 0.88, wheelY: 1.2, wheelZ: 1.24, kaca: 1.6 },
+  hatchback: { hip: 0.46, seatZ: 0.09, belt: 0.92, edge: 0.8, wheelY: 0.88, wheelZ: 0.52, kaca: 0.95, lengkung: 1 },
+  sedan: { hip: 0.45, seatZ: 0.24, belt: 0.94, edge: 0.82, wheelY: 0.87, wheelZ: 0.67, kaca: 1.13, lengkung: 1 },
+  van: { hip: 0.8, seatZ: 0.8, belt: 1.12, edge: 0.88, wheelY: 1.2, wheelZ: 1.24, kaca: 1.6, lengkung: 0.43 },
   lori: { hip: 1.12, seatZ: 2.15, belt: 1.55, edge: 0.98, wheelY: 1.55, wheelZ: 2.58, kaca: 2.88 },
 };
 

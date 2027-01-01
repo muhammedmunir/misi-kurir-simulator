@@ -22,7 +22,6 @@ import { CerminBaharu, cerminSisi } from "./cermin";
 import { Gantungan } from "./gantungan";
 import { bahanKabin, binaKabin } from "./kabin";
 import {
-  BUKAAN,
   DATA,
   MODEL,
   bahagian,
@@ -107,11 +106,10 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   akar.name = "player-vehicle";
   const badan = bahanKenderaan(asal, "badan", s, {
     catAsal: d.cat,
-    buka: BUKAAN[nama],
     ...khas(nama),
   });
   const kod = lukisBadan(nama);
-  akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
+  akar.add(kod ? kod.tetap : kapKelas(g.pejal ?? g.badan, badan));
   const plat = buatPlat(d, "MKS 2057", !kereta);
   akar.add(plat);
   const buang: THREE.Material[] = [badan];
@@ -122,12 +120,12 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     kabin = buatKabin(kabinAdegan, ukur.cabin, nama);
     const kaca = bahanKaca(asal, s, false);
     const kacaPintu = bahanKaca(asal, s, true);
-    const panel = bahanKenderaan(asal, "pintu", s, { catAsal: d.cat, buka: BUKAAN[nama] });
+    const panel = bahanKenderaan(asal, "pintu", s, { catAsal: d.cat, ...khas(nama) });
     pintu = new THREE.Group();
-    pintu.add(kapKelas(g.badan, panel), kapKelas(g.badan, kacaPintu, false));
+    pintu.add(kapKelas(g.pintu ?? g.badan, panel), kapKelas(g.kacaPintu ?? g.badan, kacaPintu, false));
     pintu.visible = false;
     buang.push(...kabin.buang);
-    akar.add(kabin.akar, kapKelas(g.badan, kaca, false), pintu);
+    akar.add(kabin.akar, kapKelas(g.kaca ?? g.badan, kaca, false), pintu);
     buang.push(kaca, kacaPintu, panel);
   }
 
