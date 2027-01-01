@@ -56,8 +56,11 @@ export function beriGaya(jenis: Aksi, asas: number): void {
   useGaya.setState({ aksi: { n: ++nombor, jenis, mata }, kombo: baharu, berjalan: berjalan + mata, putus: false });
 }
 
-function simpan() {
-  const { berjalan, simpanan } = useGaya.getState();
+/** Kombo ditutup dan matanya disimpan: masa tamat, atau kurier turun dari kenderaan. */
+export function simpanGaya(): void {
+  baki = 0;
+  const { kombo, berjalan, simpanan } = useGaya.getState();
+  if (!kombo) return;
   useGaya.setState({ kombo: 0, berjalan: 0, simpanan: simpanan + berjalan, putus: false });
 }
 
@@ -149,6 +152,6 @@ export function langkahGaya(t: Tunggangan, trafik: readonly Kotak[], dt: number)
   kiraSelekoh(t, dt);
   if (baki > 0) {
     baki -= dt;
-    if (baki <= 0) simpan();
+    if (baki <= 0) simpanGaya();
   }
 }

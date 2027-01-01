@@ -340,7 +340,9 @@ function WarehouseContents() {
             />
           ))}
           {session.inbound.length === 0 && session.cargo.length === 0 && (
-            <li className="wh-empty">Tiada parsel di gudang.</li>
+            <li className="wh-empty">
+              {kini === "siang" ? "Tiada parsel di gudang." : "Alamat sudah tutup. Parsel baharu tiba pukul 8 pagi."}
+            </li>
           )}
         </ul>
 

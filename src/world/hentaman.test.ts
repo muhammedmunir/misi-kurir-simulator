@@ -29,6 +29,7 @@ it("sentuhan perlahan percuma bagi semua kenderaan", () => {
 
 it("basikal permulaan jatuh pada laju penuh, dan motor tidak pada laju yang sama", () => {
   expect(nilaiHentaman(23, "basikal").tahap).toBe("jatuh");
+  expect(nilaiHentaman(18, "basikal").tahap).toBe("goyang");
   expect(nilaiHentaman(23, "motor").tahap).toBe("goyang");
   expect(nilaiHentaman(45, "motor").tahap).toBe("jatuh");
   // Melanggar orang: badannya menyerap hentaman.

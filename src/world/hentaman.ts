@@ -6,9 +6,10 @@ export type Sasaran = "benda" | "kenderaan" | "orang";
 export type Tahap = "sentuh" | "goyang" | "jatuh";
 export type JenisKenderaan = "basikal" | "motor" | "kereta" | "van" | "lori";
 
-/** Had bawah (km/j) bagi hentaman yang dikira dan yang menjatuhkan. Basikal permulaan hanya mencapai 23 km/j. */
+/** Had bawah (km/j) bagi hentaman yang dikira dan yang menjatuhkan. Basikal permulaan hanya mencapai 23 km/j:
+ * ia jatuh apabila dilanggarkan hampir tepat pada laju penuh, dan selain itu hanya bergoyang. */
 const HAD: Record<"basikal" | "lain", { goyang: number; jatuh: number; penuh: number }> = {
-  basikal: { goyang: 9, jatuh: 16, penuh: 28 },
+  basikal: { goyang: 9, jatuh: 20, penuh: 36 },
   lain: { goyang: 12, jatuh: 34, penuh: 80 },
 };
 /** Badan orang menyerap sebahagian hentaman, jadi penunggang lebih jarang terjatuh. */

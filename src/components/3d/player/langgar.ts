@@ -27,7 +27,10 @@ import { playerMutable, stopped } from "./state";
 
 /** Hentaman lain dalam masa ini ialah kemalangan yang sama (ms). */
 const SATU_KEMALANGAN = 1800;
-/** Sehingga serahan sebanyak ini, kemalangan tidak mengambil wang atau reputasi: kurier masih belajar memandu. */
+/**
+ * Sehingga serahan sebanyak ini kurier masih belajar memandu: kemalangan tidak mengambil wang atau reputasi, parsel
+ * tidak pecah, dan kenderaan hanya rosak separuh.
+ */
 const MASIH_BELAJAR = 3;
 /** Jarak penunggang tercampak ke sisi kenderaan (m). */
 const CAMPAK = 1.75;
@@ -94,7 +97,7 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   const kini = performance.now();
   const game = useGameStateStore.getState();
   const jenis = modelOf(game.activeVehicleId)?.kind ?? "motor";
-  const { tahap, rosak } = nilaiHentaman(kmj, jenis, sasaran);
+  const { tahap, rosak: penuh } = nilaiHentaman(kmj, jenis, sasaran);
   const sebelum = sasaran === "orang" ? orangTerakhir : terakhir;
   if (tahap === "sentuh" || kini - sebelum < SATU_KEMALANGAN) return "sentuh";
   terakhir = kini;
@@ -113,6 +116,7 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   const hari = game.career.day;
   if (orangHariIni.hari !== hari) orangHariIni = { hari, kali: 0 };
   const belajar = !online && (game.player?.successfulDeliveries ?? MASIH_BELAJAR) < MASIH_BELAJAR;
+  const rosak = belajar ? Math.round(penuh / 2) : penuh;
   // Dalam bilik hanya kenderaan sendiri yang rosak: wang dan reputasi dikira oleh pelayan, dan parsel milik bersama.
   const { reputasi, bayar } =
     belajar || online ? { reputasi: 0, bayar: 0 } : akibatLanggar(sasaran, tahap, orangHariIni.kali);
@@ -134,7 +138,7 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   }));
   // Hanya hentaman kuat memecahkan isi parsel; goyangan biasa sudah dibayar dengan keadaan kenderaan.
   let bilanganPecah = 0;
-  if (tahap === "jatuh" && !online) {
+  if (tahap === "jatuh" && !online && !belajar) {
     const { session } = useDeliveryStore.getState();
     const { cargo, bilangan } = pecahkan(session.cargo);
     bilanganPecah = bilangan;

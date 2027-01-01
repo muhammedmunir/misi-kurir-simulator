@@ -3,7 +3,7 @@ import { createSession } from "@/lib/delivery-system";
 import { RUMAH, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
-import { TUTUP } from "@/world/waktu-kerja";
+import { ALAMAT_TUTUP, TUTUP } from "@/world/waktu-kerja";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { laluanSemasa, sasaranNav } from "./laluan-semasa";
 
@@ -26,6 +26,11 @@ afterEach(() => {
 
 it("syif malam: basikal ditunjuk ke bilik sewa, van dan lori ke gudang", () => {
   expect(sasaranNav()?.name).toBe(RUMAH.nama);
+  useGameStateStore.setState({ worldMinutes: ALAMAT_TUTUP + 5 });
+  expect(sasaranNav()?.name).toBe(RUMAH.nama);
+  useGameStateStore.setState({ worldMinutes: ALAMAT_TUTUP - 5 });
+  expect(sasaranNav()?.type).toBe("pickup");
+  useGameStateStore.setState({ worldMinutes: TUTUP + 30 });
   for (const id of ["van-kargo", "lori-kargo"]) {
     pandu(id);
     expect(sasaranNav()?.type).toBe("pickup");

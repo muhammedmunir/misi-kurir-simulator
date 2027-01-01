@@ -1,4 +1,5 @@
 import { masalahKenderaan } from "@/bengkel/bantuan";
+import { simpanGaya } from "@/gaya/gaya";
 import { PARKING_BOXES } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -137,6 +138,7 @@ export function toggleMotor(): void {
     return;
   }
   flushVehicleDistance();
+  simpanGaya();
   const start = s.pos.clone();
   // Kereta: cuba pintu kanan, jika terhalang cuba kiri, jika kedua-dua terhalang tolak keluar.
   if (car) {

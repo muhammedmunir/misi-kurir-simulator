@@ -1557,6 +1557,7 @@
   "Gudang menerima parsel semula pukul 8 pagi. Kerja malam hanya untuk van dan lori.": "The warehouse gets parcels again at 8 am. Night work is for vans and trucks only.",
   "Dimuat": "Loaded",
   "Tiada parsel di gudang.": "No parcels in the warehouse.",
+  "Alamat sudah tutup. Parsel baharu tiba pukul 8 pagi.": "Addresses are closed. New parcels arrive at 8 am.",
   "Muat parsel untuk bertolak": "Load parcels to depart",
   "Bertolak (${0} parsel)": "Depart (${0} ${0:parcel|parcels})",
   "Punggah palet di dok kilang": "Unload pallets at the factory dock",

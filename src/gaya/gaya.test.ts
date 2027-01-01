@@ -8,6 +8,7 @@ import {
   kosongkanGaya,
   langkahGaya,
   putusGaya,
+  simpanGaya,
   tuntutGaya,
   useGaya,
   xpGaya,
@@ -94,4 +95,15 @@ describe("mata gaya", () => {
     // Serahan paling murah memberi 25 XP: gaya tidak melebihi suku daripadanya.
     expect(HAD_XP / 25).toBeLessThanOrEqual(0.25);
   });
+});
+
+it("turun dari kenderaan menutup kombo dan menyimpan matanya", () => {
+  kosongkanGaya();
+  beriGaya("selekoh", 60);
+  beriGaya("selekoh", 60);
+  simpanGaya();
+  expect(useGaya.getState()).toMatchObject({ kombo: 0, berjalan: 0, simpanan: 180, putus: false });
+  simpanGaya();
+  expect(useGaya.getState().simpanan).toBe(180);
+  kosongkanGaya();
 });
