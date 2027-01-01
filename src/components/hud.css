@@ -1173,7 +1173,7 @@ body:has(.peta[open]) .touch-controls {
   @media (max-width: 720px) {
     .nav-hud {
       right: calc(max(8px, env(safe-area-inset-right)) + 98px);
-      left: calc(max(8px, env(safe-area-inset-left)) + 180px);
+      left: calc(max(8px, env(safe-area-inset-left)) + 204px);
       width: fit-content;
       max-width: none;
       padding-inline: 8px;
@@ -1201,6 +1201,31 @@ body:has(.peta[open]) .touch-controls {
     width: auto;
     max-width: 420px;
     margin-inline: 0 auto;
+  }
+  /* Telefon kecil: notis di sebelah peta mini, bukan di bawahnya. */
+  @media (max-width: 720px) {
+    .hud-notis:not(:has(.ajar:not(.ajar--hadir, .din--petua))),
+    .hud-notis:has(.notis--waktu) {
+      right: max(8px, env(safe-area-inset-right));
+      left: calc(max(8px, env(safe-area-inset-left)) + 156px);
+      width: auto;
+      max-width: 420px;
+    }
+  }
+  /* Skrin 320 piksel: ruang untuk kayu bedik, dan stereng yang lebih tinggi, di bawah peta mini. */
+  @media (max-height: 340px) {
+    .minimap {
+      height: 84px;
+    }
+    :root:has([data-tunggang]) .hud-top__sasaran {
+      display: none;
+    }
+    :root:has([data-tunggang]) :is(.minimap, .hud-notis) {
+      top: calc(56px + env(safe-area-inset-top));
+    }
+    :root:has([data-tunggang]) .minimap {
+      height: 74px;
+    }
   }
   .peta {
     grid-template: 100% / minmax(0, 1fr) 238px;

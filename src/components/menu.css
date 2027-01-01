@@ -720,6 +720,26 @@
     padding: 8px 12px;
   }
 }
+/* Skrin 320 piksel: pautan undang-undang kekal di atas tepi bawah. */
+@media (orientation: landscape) and (max-height: 340px) {
+  .layar {
+    padding-block: 4px;
+  }
+  .menu {
+    gap: 2px;
+  }
+  .menu__jenama h1,
+  .menu__jenama strong {
+    font-size: 2.375rem;
+  }
+  .menu__jenama p {
+    margin-top: 2px;
+  }
+  .menu__label .menu__utama {
+    min-height: 50px;
+    padding-block: 3px;
+  }
+}
 
 .skrin-ralat {
   display: grid;

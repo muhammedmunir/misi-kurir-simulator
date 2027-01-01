@@ -9,6 +9,11 @@ for (const [width, height] of [
     test.skip(testInfo.project.name !== "pixel-7", "Susun atur kawalan sentuh diuji pada profil Pixel 7.");
     await page.setViewportSize({ width, height });
     await page.goto("/?touch=1", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("button", { name: /Permainan Baru/ })).toBeVisible();
+    // Menu biasa lebih tinggi daripada skrin ini; pautan terakhirnya mesti boleh ditatal sehingga kelihatan penuh.
+    const kredit = page.locator(".menu__kaki a").last();
+    await kredit.scrollIntoViewIfNeeded();
+    await expect(kredit).toBeInViewport({ ratio: 1 });
     await page.getByRole("button", { name: /Permainan Baru/ }).click();
     await page.getByPlaceholder("Nama kurier...").fill("Kurir Ujian");
     await page.getByRole("button", { name: "Mula Misi" }).click();
@@ -51,6 +56,26 @@ for (const [width, height] of [
           .toBe(true);
       }
     }
+
+    // Notis panggilan ialah notis biasa yang paling panjang; peta mini pernah menutup permulaannya.
+    const tindih = await page.evaluate(() => {
+      const notis = document.createElement("output");
+      notis.className = "notis notis--waktu";
+      notis.textContent = "Puan Siti Aminah menelefon: “Boleh sampai sebelum 14:35?” Bonus RM12.";
+      document.querySelector(".hud-notis")?.append(notis);
+      const kotak = (e: Element | null) => e?.getBoundingClientRect() ?? new DOMRect();
+      const [n, peta, arah, wang] = [
+        notis,
+        document.querySelector(".minimap"),
+        document.querySelector(".nav-hud"),
+        document.querySelector(".hud-top__profil"),
+      ].map(kotak);
+      notis.remove();
+      return { notis: peta.right - n.left, arah: arah.width ? wang.right - arah.left : 0, kanan: n.right };
+    });
+    expect(tindih.notis, "notis bermula di sebelah peta mini").toBeLessThanOrEqual(0);
+    expect(tindih.arah, "papan arah tidak menyentuh kad wang").toBeLessThanOrEqual(0);
+    expect(tindih.kanan).toBeLessThanOrEqual(width);
 
     await page.evaluate(() => window.__mks?.goToMotor());
     await expect(action).toHaveText("NAIK BASIKAL");

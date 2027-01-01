@@ -33,7 +33,7 @@ Misi Kurir Simulator menggunakan perisian sumber terbuka di bawah. Versi dan les
 | `vite` | 6.4.6 | MIT | https://github.com/vitejs/vite | Pelayan dev & build |
 | `vitest` | 4.1.12 | MIT | https://github.com/vitest-dev/vitest | Ujian unit |
 | `vite-node` | 3.2.4 | MIT | https://github.com/vitest-dev/vitest | Menjalankan pelayan bilik tiruan tempatan |
-| `ws` | 8.23.1 | MIT | https://github.com/websockets/ws | WebSocket untuk pelayan bilik tiruan tempatan |
+| `ws` | 8.23.4 | MIT | https://github.com/websockets/ws | WebSocket untuk pelayan bilik tiruan tempatan |
 
 ## Fon
 
