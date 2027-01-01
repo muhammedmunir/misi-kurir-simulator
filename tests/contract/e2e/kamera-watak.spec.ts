@@ -124,10 +124,14 @@ test("permainan baharu: tiada NPC menutup pemain dan tiada kereta NPC dalam 6 m 
   }
 });
 
+/**
+ * Ambang = 85% jarak bingkai (`CAR_CAMERA_DISTANCE` 10 m, `CAMERA_DISTANCE` 4.1 m): gagal jika rumah menolak
+ * kamera ke hadapan. Dua roda diturunkan daripada 6.8 m apabila kamera motor didekatkan 8 → 4.1 m (0.39.0).
+ */
 for (const [vehicle, min] of [
   ["hatchback-13", 8.5],
-  ["gen-2-matic", 6.8],
-  ["basikal", 6.8],
+  ["gen-2-matic", 3.5],
+  ["basikal", 3.5],
 ] as const) {
   test(`${vehicle} berhenti dengan rumah di belakang: kamera kekal jauh (≥ ${min} m) dan pemain kelihatan`, async ({
     page,
