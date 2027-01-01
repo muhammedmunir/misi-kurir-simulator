@@ -17,7 +17,7 @@ import {
   khas,
   teksturPlat,
 } from "./kenderaan";
-import { ringkas } from "./ringkas";
+import { ringkas, ringkasRapat } from "./ringkas";
 
 /** Model rupa baharu bagi setiap model kereta permainan. */
 export const PENGGANTI: Record<string, NamaModel> = {
@@ -73,7 +73,7 @@ export function gabungKereta(nama: NamaModel, adegan: THREE.Object3D, lod: 0 | 1
   if (lod === 2) {
     const ada = jauhDikongsi.get(adegan);
     if (ada) return ada;
-    const g = ringkas(gabungAsal(nama, adegan, "~1"), SEL_JAUH, PETAK_UV);
+    const g = ringkasRapat(gabungAsal(nama, adegan, "~1"), SEL_JAUH, PETAK_UV);
     jauhDikongsi.set(adegan, g);
     return g;
   }
@@ -171,7 +171,7 @@ export function instansPlat(kereta: number) {
     tambah(nama: NamaModel, matriks: THREE.Matrix4, benih: number) {
       DATA[nama].plat.forEach((p, i) => {
         if (!p) return;
-        m.makeTranslation(0, p.y, p.z);
+        m.makeTranslation(p.x ?? 0, p.y, p.z);
         if (i) m.multiply(balik);
         const n = benih % NOMBOR.length;
         petak.setXY(mesh.count, n % 2, baris - 1 - Math.floor(n / 2));

@@ -310,6 +310,8 @@ interface Segi {
   b: [Bucu, Bucu, Bucu];
   m: string;
   pintu: boolean;
+  /** Sebahagian daripada penutup belakang yang terbuka semasa memuat. */
+  but?: boolean;
 }
 const campur = (p: Bucu, q: Bucu, t: number): Bucu => {
   const l = (i: number) => p[i] + (q[i] - p[i]) * t;
@@ -475,7 +477,7 @@ export class Kepingan {
       const baharu: Segi[] = [];
       for (const s of kini) {
         const [a, b, d] = s.b;
-        const t = (x: Bucu, y: Bucu, z: Bucu) => baharu.push({ b: [x, y, z], m: s.m, pintu: s.pintu });
+        const t = (x: Bucu, y: Bucu, z: Bucu) => baharu.push({ b: [x, y, z], m: s.m, pintu: s.pintu, but: s.but });
         const belah = [titik(a, b), titik(b, d), titik(d, a)];
         const n = belah.filter(Boolean).length;
         if (!n) {
@@ -556,7 +558,8 @@ export class Kepingan {
         continue;
       }
       const ke = (nilai: number) => (nilai < 0 ? dalam : luar);
-      const t = (w: number, x: Bucu, y: Bucu, z: Bucu) => ke(w).push({ b: [x, y, z], m: s.m, pintu: s.pintu });
+      const t = (w: number, x: Bucu, y: Bucu, z: Bucu) =>
+        ke(w).push({ b: [x, y, z], m: s.m, pintu: s.pintu, but: s.but });
       /** Rantai titik dari p ke q; titik tengahnya ditarik ke arah bucu yang bertentangan tanda sehingga jatuh pada garis. */
       const rantai = (p: Bucu, q: Bucu, sasar: (w: number) => Bucu, dalamnya = 0): Bucu[] => {
         const m = campur(p, q, 0.5);
@@ -629,9 +632,11 @@ export class Kepingan {
     if (jalur) [teras, cincin] = this.belah(dalam, (b) => c.nilai(b) + jalur[0]);
     const hasil: Segi[] = [];
     if (isi !== null)
-      for (const s of teras) hasil.push({ b: s.b, m: isi ?? s.m, pintu: pintu === undefined ? s.pintu : pintu });
+      for (const s of teras)
+        hasil.push({ b: s.b, m: isi ?? s.m, pintu: pintu === undefined ? s.pintu : pintu, but: s.but });
     if (jalur)
-      for (const s of cincin) hasil.push({ b: s.b, m: jalur[1], pintu: pintu === undefined ? s.pintu : false });
+      for (const s of cincin)
+        hasil.push({ b: s.b, m: jalur[1], pintu: pintu === undefined ? s.pintu : false, but: s.but });
     if (lekuk) {
       const lebar = jalur?.[0] ?? 0.006;
       const pindah = new Map<Bucu, Bucu>();
@@ -655,6 +660,14 @@ export class Kepingan {
     return this.lapis(c, { jalur: [lebar, "celah"], pintu, dari });
   }
 
+  /** Tandakan semua permukaan di dalam garis, apa pun bahannya, sebagai penutup belakang. Panggil paling akhir. */
+  tandaBut(c: Ciri) {
+    const [kena, lain] = this.asing(c, [...new Set(this.segi.map((s) => s.m))]);
+    const [dalam, luar] = this.belah(kena, c.nilai);
+    this.segi = [...lain, ...luar, ...dalam.map((s) => ({ ...s, but: true }))];
+    return this;
+  }
+
   get bilang() {
     return this.segi.length;
   }
@@ -672,13 +685,15 @@ export class Kepingan {
       return x;
     };
     this.segi.push(
-      ...this.segi.map((s): Segi => ({ b: [ambil(s.b[0]), ambil(s.b[2]), ambil(s.b[1])], m: s.m, pintu: s.pintu })),
+      ...this.segi.map(
+        (s): Segi => ({ b: [ambil(s.b[0]), ambil(s.b[2]), ambil(s.b[1])], m: s.m, pintu: s.pintu, but: s.but }),
+      ),
     );
     return this;
   }
 
   /** `uv` memberi petak warna bagi setiap bahan. `pilih` mengehadkan segi tiga yang diambil. */
-  geometri(uv: (m: string, pintu: boolean) => P2, pilih?: (m: string, pintu: boolean) => boolean) {
+  geometri(uv: (m: string, pintu: boolean, but?: boolean) => P2, pilih?: (m: string, pintu: boolean) => boolean) {
     const p: number[] = [];
     const n: number[] = [];
     const t: number[] = [];
@@ -686,7 +701,7 @@ export class Kepingan {
     const sudah = new Map<string, number>();
     for (const s of this.segi) {
       if (pilih && !pilih(s.m, s.pintu)) continue;
-      const [u, v] = uv(s.m, s.pintu);
+      const [u, v] = uv(s.m, s.pintu, s.but);
       const tiga = s.b.map((b) => {
         const k = `${Math.round(b[0] * 2e4)},${Math.round(b[1] * 2e4)},${Math.round(b[2] * 2e4)},${Math.round(b[3] * 60)},${Math.round(b[4] * 60)},${Math.round(b[5] * 60)},${u},${v}`;
         let i = sudah.get(k);

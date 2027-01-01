@@ -1,0 +1,85 @@
+import * as THREE from "three";
+import { expect, it } from "vitest";
+import { DATA, KERETA_LUKIS } from "./kenderaan";
+import { lukisKereta, petakKereta, ukuranKereta } from "./kereta-lukis";
+import type { NamaKereta } from "./kereta-reka";
+import { bukaBelakang } from "./pintu-belakang";
+
+const PETAK = 16;
+const kereta = ["sedan", "hatchback", "van"] as const;
+
+it("senarai kereta lukisan sepadan dengan penjananya", () => {
+  expect([...KERETA_LUKIS].sort()).toEqual([...kereta].sort());
+});
+
+it.each(kereta)("%s: bentuknya sah, setangkup dan dalam had segi tiga", (nama: NamaKereta) => {
+  const roda = DATA[nama].roda.map((r) => ({ ...r }));
+  const g = lukisKereta(nama, roda as Parameters<typeof lukisKereta>[1]);
+  const bil = (n: string) => (g[n].index?.count ?? 0) / 3;
+  expect(Object.keys(g).sort()).toEqual(
+    ["badan", ...["depan", "belakang"].flatMap((d) => [`roda-${d}-kiri`, `roda-${d}-kanan`])]
+      .flatMap((n) => [n, `${n}~1`])
+      .sort(),
+  );
+  expect(bil("badan")).toBeLessThan(45_000);
+  expect(bil("badan~1")).toBeLessThan(bil("badan") / 2);
+  for (const [n, h] of Object.entries(g)) {
+    for (const a of ["position", "normal"])
+      expect((h.attributes[a].array as Float32Array).every(Number.isFinite), n).toBe(true);
+    const { normal, uv } = h.attributes;
+    for (let i = 0; i < normal.count; i++) {
+      const panjang = Math.hypot(normal.getX(i), normal.getY(i), normal.getZ(i));
+      if (Math.abs(panjang - 1) > 0.02) throw new Error(`${n}: normal ${i} sepanjang ${panjang}`);
+      const warna = Math.floor(uv.getX(i) * PETAK) + Math.floor(uv.getY(i) * PETAK) * PETAK;
+      if (warna < 0 || warna >= PETAK * PETAK) throw new Error(`${n}: petak ${warna}`);
+    }
+  }
+  const k = g.badan.boundingBox as THREE.Box3;
+  expect(Math.abs(k.max.x + k.min.x)).toBeLessThan(0.01);
+
+  // Data yang dipakai oleh permainan mestilah daripada resipi yang sama.
+  const ukur = ukuranKereta(nama);
+  expect(DATA[nama]).toMatchObject(ukur);
+  for (const [y, xk, zk, xt, zt] of ukur.tiang) {
+    expect(y).toBeGreaterThan(0.9);
+    expect(xt).toBeGreaterThan(xk);
+    // Tiang yang lebih lebar menghalang pandangan pemandu ke kanan.
+    expect(Math.hypot(xt - xk, zt - zk)).toBeLessThan(0.21);
+  }
+});
+
+it.each(kereta)("%s: penutup belakang terbuka dan tertutup semula tanpa kehilangan segi tiga", (nama: NamaKereta) => {
+  const asal = lukisKereta(nama, DATA[nama].roda as Parameters<typeof lukisKereta>[1]).badan;
+  const bahan = new THREE.MeshBasicMaterial();
+  const [badan, kaca, plat] = [0, 1, 2].map(() => new THREE.Mesh(asal, bahan));
+  const akar = new THREE.Group();
+  const tutup = bukaBelakang(nama, akar, { asal, badan, kaca, plat });
+  const bil = (g: THREE.BufferGeometry) => g.index?.count ?? 0;
+  const daun: THREE.Mesh[] = [];
+  const penutup = akar.getObjectByName("pintu-belakang") as THREE.Group;
+  for (const e of penutup.children.slice(1)) e.traverse((o) => (o as THREE.Mesh).isMesh && daun.push(o as THREE.Mesh));
+  const bahagian = daun.filter((m) => m.geometry !== asal).reduce((a, m) => a + bil(m.geometry), 0);
+  expect(bahagian).toBeGreaterThan(600);
+  expect(bil(badan.geometry) + bil(kaca.geometry) + bahagian).toBe(bil(asal));
+  expect(plat.visible).toBe(false);
+
+  // Terbuka ke belakang atau ke atas, bukan ke dalam kereta.
+  const kotak = new THREE.Box3().setFromObject(penutup.children[penutup.children.length - 1]);
+  const k = DATA[nama].kotak;
+  expect(nama === "van" ? k[2] - kotak.min.z : kotak.max.y - k[4] * 0.7).toBeGreaterThan(0.3);
+
+  tutup?.();
+  expect(badan.geometry).toBe(asal);
+  expect(plat.visible).toBe(true);
+  expect(akar.children).toHaveLength(0);
+});
+
+it("petak warna: kaca, pintu, lampu dan cat ditanda dalam topeng", () => {
+  const { topeng, warna } = petakKereta([0.2, 0.3, 0.4]);
+  const baca = (x: number, y: number) => [...topeng.slice((y * PETAK + x) * 4, (y * PETAK + x) * 4 + 4)];
+  expect(baca(0, 0)).toEqual([0, 0, 0, 255]);
+  expect(baca(0, 1)).toEqual([0, 255, 0, 255]);
+  expect(baca(1, 0)).toEqual([255, 0, 0, 63]);
+  expect(baca(1, 4)).toEqual(baca(1, 0));
+  expect(warna[3]).toBe(255);
+});

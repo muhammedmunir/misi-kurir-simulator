@@ -43,11 +43,17 @@ const PETAK: Record<string, [warna: string, kasar: number, logam: number, topeng
 const NAMA_PETAK = Object.keys(PETAK);
 /** Petak tekstur 16 x 16 sepadan dengan pembahagian UV semasa kereta jauh dicantum (`armada.ts`). */
 const PETAK_UV = 16;
-/** Dua baris lajur: bahagian biasa, dan bahagian yang berpusing bersama pintu. */
-const uv = (m: string, pintu: boolean): P2 => {
+/**
+ * Setiap bahan ada empat petak: baris ganjil berpusing bersama pintu pemandu, dan empat baris kedua ialah penutup belakang.
+ */
+const BARIS_BUT = 4;
+const uv = (m: string, pintu: boolean, but = false): P2 => {
   const i = NAMA_PETAK.indexOf(m);
   if (i < 0) throw new Error(`Bahan kereta tidak dikenali: ${m}`);
-  return [((i % PETAK_UV) + 0.5) / PETAK_UV, (Math.floor(i / PETAK_UV) * 2 + (pintu ? 1 : 0) + 0.5) / PETAK_UV];
+  return [
+    ((i % PETAK_UV) + 0.5) / PETAK_UV,
+    (Math.floor(i / PETAK_UV) * 2 + (pintu ? 1 : 0) + (but ? BARIS_BUT : 0) + 0.5) / PETAK_UV,
+  ];
 };
 
 /** Kandungan RGBA tekstur petak: warna (sRGB), sifat (g = kasar, b = logam) dan topeng (kaca, pintu, lampu, cat). */
@@ -60,8 +66,9 @@ export function petakKereta(cat: readonly number[]) {
     if (m === "cat") c.setRGB(cat[0], cat[1], cat[2]);
     else c.set(hex);
     const kod = c.getHex(THREE.SRGBColorSpace);
-    for (const pintu of [0, 1]) {
-      const k = ((Math.floor(i / PETAK_UV) * 2 + pintu) * PETAK_UV + (i % PETAK_UV)) * 4;
+    for (const baris of [0, 1, BARIS_BUT, BARIS_BUT + 1]) {
+      const pintu = baris % 2;
+      const k = ((Math.floor(i / PETAK_UV) * 2 + baris) * PETAK_UV + (i % PETAK_UV)) * 4;
       warna.set([kod >> 16, (kod >> 8) & 255, kod & 255, 255], k);
       sifat.set([255, Math.round(kasar * 255), Math.round(logam * 255), 255], k);
       // Alfa 63 dibaca sebagai sifar oleh shader; sifar sebenar membuang warna piksel itu di sesetengah pelayar.
@@ -224,7 +231,8 @@ function mukaBelakang(k: Kepingan, { belakang: b }: RekaKereta, halus: boolean) 
     [x1, y1],
     [-1, y1],
   ];
-  k.lapis(poligon("muka", empat(lebar, bawah, atas), 0.022, belakangSahaja), { jalur: [0.016, "cat"], lekuk: 0.014 });
+  if (!b.platX)
+    k.lapis(poligon("muka", empat(lebar, bawah, atas), 0.022, belakangSahaja), { jalur: [0.016, "cat"], lekuk: 0.014 });
   if (b.krom && halus)
     k.lapis(poligon("muka", empat(lebar + 0.03, atas + 0.004, atas + 0.022), 0.008, belakangSahaja), {
       isi: "krom",
@@ -356,6 +364,23 @@ function badanKereta(nama: NamaKereta, roda: readonly Roda[], halus: boolean): K
   }
   for (const p of r.tingkap) k.lapis(poligon("sisi", p, 0.022, sisi), { ...kaca, dari: ["cat", "kilat"] });
 
+  // Dua daun pintu van bertemu di tengah.
+  if (nama === "van" && halus)
+    k.lapis(
+      poligon(
+        "muka",
+        [
+          [-1, 0.62],
+          [0.003, 0.62],
+          [0.003, 1.84],
+          [-1, 1.84],
+        ],
+        0.001,
+        belakangSahaja,
+      ),
+      { isi: "celah" },
+    );
+
   lampuDepan(k, t, r, halus);
   mukaBelakang(k, r, halus);
   lampuBelakang(k, r, halus);
@@ -465,6 +490,22 @@ function badanKereta(nama: NamaKereta, roda: readonly Roda[], halus: boolean): K
     "bawah",
   );
 
+  if (halus) {
+    // Dipotong mengikut jarak dari permukaan belakang, jadi tepinya licin walaupun segi tiga di situ besar.
+    const jarakBelakang = (b: readonly number[]) =>
+      Math.min(...[t, u].map((x) => (b[1] < x.p.bawah ? 1 : Math.abs(b[2] - x.muka(b[0], b[1], -1)))));
+    const atas = r.butAtas ? t.tinggi(0, r.butAtas[0][1]) : u.tinggi(0, u.p.belakang[u.p.belakang.length - 1][1]);
+    // Dua milimeter pertama kekal pada badan sebagai getah di sekeliling bukaan.
+    const garis = poligon("muka", r.but, 0.03);
+    k.tandaBut({
+      ...garis,
+      nilai: (b) => Math.max(garis.nilai(b) + 0.002, jarakBelakang(b) - 0.08, b[1] - atas + 0.02),
+    });
+    if (r.butAtas) {
+      const dek = poligon("atas", r.butAtas, 0.02);
+      k.tandaBut({ ...dek, nilai: (b) => Math.max(dek.nilai(b) + 0.002, atas - 0.16 - b[1], b[1] - atas - 0.05) });
+    }
+  }
   k.pantul();
   tunggal(k, t, u, r, halus);
   return k;
@@ -550,6 +591,24 @@ function tunggal(k: Kepingan, t: Tindan, u: Tindan, r: RekaKereta, halus: boolea
       .translate(-0.47, t.p.bawah - 0.018, t.muka(0.47, t.p.bawah + 0.02, -1) + 0.15),
     "krom",
   );
+  if (r.belakang.platX) {
+    const [x, [lebar, bawah, atas]] = [r.belakang.platX, r.belakang.plat];
+    const [x0, x1] = [x - lebar + 0.03, x + lebar - 0.03];
+    k.lapis(
+      poligon(
+        "muka",
+        [
+          [x0, bawah],
+          [x1, bawah],
+          [x1, atas],
+          [x0, atas],
+        ],
+        0.022,
+        belakangSahaja,
+      ),
+      { jalur: [0.016, "cat"], lekuk: 0.014 },
+    );
+  }
   // Penutup minyak di sebelah kiri sahaja, tempat muncung pam dipasang.
   const [zm, ym] = r.minyak;
   k.celah(
@@ -780,8 +839,9 @@ export function ukuranKereta(nama: NamaKereta) {
   const bulat = (v: number) => Number(v.toFixed(4));
   const platDepan = (r.gril[0].muka[0][1] + Math.max(...r.gril[1].muka.map((p) => p[1]))) / 2;
   // Muka badan condong, jadi plat diletakkan di hadapan titik yang paling menonjol di belakangnya.
-  const platZ = (y: number, arah: 1 | -1) => {
-    const z = [-0.055, 0, 0.055].map((d) => arah * t.muka(0, y + d, arah));
+  const { platX } = r.belakang;
+  const platZ = (y: number, arah: 1 | -1, x = 0) => {
+    const z = [-0.055, 0, 0.055].map((d) => arah * t.muka(x, y + d, arah));
     return bulat(arah * (Math.max(...z) + (arah > 0 ? 0.006 : -0.009)));
   };
   const platBelakang = (r.belakang.plat[1] + r.belakang.plat[2]) / 2;
@@ -795,7 +855,7 @@ export function ukuranKereta(nama: NamaKereta) {
     kotak: [-lebar, 0, t.muka(0, 0.47, -1), lebar, u.tinggi(0, u.p.pusat), t.muka(0, 0.47, 1)].map(bulat),
     plat: [
       { y: bulat(platDepan), z: platZ(platDepan, 1) },
-      { y: bulat(platBelakang), z: platZ(platBelakang, -1) },
+      { y: bulat(platBelakang), z: platZ(platBelakang, -1, platX && platX - 0.25), ...(platX && { x: platX }) },
     ],
     lampu: {
       depan: { x: mx, y: my, z: bulat(t.muka(mx, my, 1)) },

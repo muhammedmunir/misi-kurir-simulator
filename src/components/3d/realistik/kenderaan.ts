@@ -31,7 +31,7 @@ interface Titik {
 /** Ukuran yang ditulis oleh `sudut/alat/susun-kenderaan.mjs`, dalam meter. */
 export interface DataKenderaan {
   kotak: number[];
-  plat: (null | { y: number; z: number })[];
+  plat: (null | { y: number; z: number; x?: number })[];
   lantai?: number;
   ekor?: { y: number; z: number };
   cat: number[];
@@ -89,16 +89,24 @@ function buangEkzos(g: THREE.BufferGeometry) {
   g.setIndex(asal.filter((_, i) => !ekzos(asal[i - (i % 3)])));
 }
 
+interface PetakKereta {
+  kaca: boolean;
+  pintu: boolean;
+  /** Penutup belakang. */
+  but: boolean;
+}
 /** Segi tiga kereta lukisan yang petak warnanya lulus ujian; bucunya dikongsi dengan geometri asal. */
-function petik(g: THREE.BufferGeometry, pilih: (kaca: boolean, pintu: boolean) => boolean) {
-  const { uv } = g.attributes;
+function petik(g: THREE.BufferGeometry, pilih: (p: PetakKereta, x: number) => boolean) {
+  const { uv, position } = g.attributes;
   const asal = g.index?.array ?? [];
   const indeks: number[] = [];
   for (let i = 0; i < asal.length; i += 3) {
-    // Lajur kedua tekstur petak ialah kaca; baris ganjil ialah bahagian yang berpusing bersama pintu.
+    // Susunan petak ditetapkan oleh `uv` dalam kereta-lukis.ts: lajur kedua kaca, baris ganjil pintu, baris 4 hingga 7 but.
     const lajur = Math.floor(uv.getX(asal[i]) * 16);
     const baris = Math.floor(uv.getY(asal[i]) * 16);
-    if (pilih(lajur === 1 && baris < 2, baris % 2 === 1)) indeks.push(asal[i], asal[i + 1], asal[i + 2]);
+    const petak = { kaca: lajur === 1 && baris % 4 < 2, pintu: baris % 2 === 1, but: baris >= 4 };
+    const x = position.getX(asal[i]) + position.getX(asal[i + 1]) + position.getX(asal[i + 2]);
+    if (pilih(petak, x)) indeks.push(asal[i], asal[i + 1], asal[i + 2]);
   }
   const h = new THREE.BufferGeometry();
   for (const [n, a] of Object.entries(g.attributes)) h.setAttribute(n, a);
@@ -107,6 +115,11 @@ function petik(g: THREE.BufferGeometry, pilih: (kaca: boolean, pintu: boolean) =
   h.boundingSphere = g.boundingSphere;
   return h;
 }
+
+/** Badan tanpa penutup belakang, dan penutup itu sendiri; `sebelah` memilih satu daun pintu van (1 kiri, -1 kanan). */
+export const tanpaBut = (badan: THREE.BufferGeometry, kaca: boolean) => petik(badan, (p) => p.kaca === kaca && !p.but);
+export const butSahaja = (badan: THREE.BufferGeometry, kaca: boolean, sebelah = 0) =>
+  petik(badan, (p, x) => p.kaca === kaca && p.but && x * sebelah >= 0);
 
 /** GLB menyimpan bucu sebagai integer dengan skala pada nod; permainan memerlukan geometri dalam meter. */
 const dibaca = new WeakMap<THREE.Object3D, Record<string, THREE.BufferGeometry>>();
@@ -141,10 +154,10 @@ export function bahagian(adegan: THREE.Object3D, nama: string): Record<string, T
   });
   if (KERETA_LUKIS.has(nama) && hasil.badan) {
     // Kereta pemain dilukis dalam beberapa lapisan; setiap lapisan hanya memproses segi tiganya sendiri.
-    hasil.pejal = petik(hasil.badan, (kaca) => !kaca);
-    hasil.kaca = petik(hasil.badan, (kaca) => kaca);
-    hasil.pintu = petik(hasil.badan, (kaca, pintu) => pintu && !kaca);
-    hasil.kacaPintu = petik(hasil.badan, (kaca, pintu) => pintu && kaca);
+    hasil.pejal = petik(hasil.badan, (p) => !p.kaca);
+    hasil.kaca = petik(hasil.badan, (p) => p.kaca);
+    hasil.pintu = petik(hasil.badan, (p) => p.pintu && !p.kaca);
+    hasil.kacaPintu = petik(hasil.badan, (p) => p.pintu && p.kaca);
   }
   dibaca.set(adegan, hasil);
   return hasil;
@@ -253,7 +266,7 @@ const TOPENG_KOTOR: ReadonlySet<string> = new Set(["motor-150"]);
 const LAPIK: Record<string, { aras: number; warna: string } | undefined> = {
   hatchback: { aras: 1, warna: "#a9a79f" },
   sedan: { aras: 0.97, warna: "#b3ab9c" },
-  van: { aras: 1.15, warna: "#aaa89f" },
+  van: { aras: 0.6, warna: "#aaa89f" },
 };
 export const khas = (nama: string) => ({
   ketat: TOPENG_KOTOR.has(nama),
@@ -292,7 +305,7 @@ export function bahanKenderaan(
   if (licin && kemasDalam) {
     const { r, g, b: biru } = new THREE.Color(kemasDalam.warna).multiplyScalar(0.8);
     const atas = [r, g, biru].map((v) => v.toFixed(3)).join(", ");
-    lapik = `mix(vec3(0.16, 0.155, 0.145), vec3(${atas}), step(${kemasDalam.aras.toFixed(3)}, vP.y))`;
+    lapik = `mix(vec3(0.035, 0.034, 0.032), vec3(${atas}), step(${kemasDalam.aras.toFixed(3)}, vP.y))`;
   }
   const tukar = instans || !!cat;
   const b = new THREE.MeshPhysicalMaterial({

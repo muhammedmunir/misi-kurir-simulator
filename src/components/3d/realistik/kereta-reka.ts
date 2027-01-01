@@ -48,6 +48,8 @@ export interface RekaKereta {
   belakang: {
     /** Lekuk plat nombor: [separuh lebar, bawah, atas]. */
     plat: readonly [number, number, number];
+    /** Tengah plat, apabila ia berada pada satu daun pintu sahaja. */
+    platX?: number;
     krom?: boolean;
     /** Plastik bawah bampar: [separuh lebar, atas]. */
     diffuser: P2;
@@ -832,7 +834,7 @@ const van: RekaKereta = {
   celahRoda: 0.055,
   bibir: "plastik",
   kaki: 0.27,
-  ruang: [1.5, -2.2],
+  ruang: [1.5, -2.5],
   cerminDepan: [
     [-0.9, 1.16],
     [0.73, 1.16],
@@ -989,7 +991,7 @@ const van: RekaKereta = {
       [-2.27, 0.52],
     ],
   ],
-  belakang: { plat: [0.33, 0.68, 0.84], diffuser: [0.5, 0.3], pemantul: [0.66, 0.45] },
+  belakang: { plat: [0.33, 0.68, 0.84], platX: 0.38, diffuser: [0.5, 0.3], pemantul: [0.66, 0.45] },
   minyak: [-1.42, 1.02],
   cermin: "plastik",
   lencana: 0.742,

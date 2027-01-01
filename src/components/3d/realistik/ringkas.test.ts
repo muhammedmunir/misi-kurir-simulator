@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { pecah, ringkas } from "./ringkas";
+import { pecah, ringkas, ringkasRapat } from "./ringkas";
 
 const segi = (g: THREE.BufferGeometry) => (g.index?.count ?? 0) / 3;
 
@@ -17,6 +17,24 @@ describe("ringkas", () => {
     for (const i of g.index?.array ?? []) kotak.expandByPoint(new THREE.Vector3().fromBufferAttribute(p, i));
     const saiz = kotak.getSize(new THREE.Vector3());
     for (const s of [saiz.x, saiz.y, saiz.z]) expect(s).toBeGreaterThan(1.7);
+  });
+});
+
+describe("ringkasRapat", () => {
+  it("dua warna yang bersebelahan bertemu pada titik yang sama", () => {
+    const asal = new THREE.SphereGeometry(1, 64, 48);
+    const uv = asal.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, asal.attributes.position.getX(i) > 0.1 ? 0.9 : 0.1, 0.5);
+    const g = ringkasRapat(asal, 0.25, 16);
+    const p = g.attributes.position;
+    const titik = new Map<string, Set<number>>();
+    for (let i = 0; i < p.count; i++) {
+      const k = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v.toFixed(4)).join();
+      titik.set(k, (titik.get(k) ?? new Set()).add(g.attributes.uv.getX(i)));
+    }
+    expect([...titik.values()].filter((s) => s.size === 2).length).toBeGreaterThan(5);
+    expect(segi(g)).toBeLessThan(segi(asal) / 5);
+    expect(p.count).toBeLessThan(asal.attributes.position.count / 4);
   });
 });
 

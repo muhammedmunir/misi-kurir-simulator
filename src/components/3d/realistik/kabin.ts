@@ -403,6 +403,18 @@ export function binaKabin(k: Ukuran, nama: string) {
     kusam.push(...b.kusam);
     perak.push(...b.perak);
   }
+  // Lantai berkarpet: tanpanya ambang pintu yang terbuka menampakkan bahagian dalam plat bawah.
+  if (lengkung) {
+    const hujung = nama === "van" ? k.seatZ - 0.5 : k.seatZ - 1.3;
+    kusam.push(
+      cat(
+        new THREE.PlaneGeometry(k.edge * 2 - 0.06, z + 0.32 - hujung)
+          .rotateX(-Math.PI / 2)
+          .translate(0, k.hip * 0.8, (z + 0.32 + hujung) / 2),
+        WARNA.atas,
+      ),
+    );
+  }
   // Konsol dan tuil gear.
   kusam.push(cat(kotak(0.21, 0.22, 0.62, 0.04).translate(x + 0.37, k.hip - 0.02, z - 0.16), WARNA.bawah));
   const gear = new THREE.Vector3(x + 0.34, k.hip + 0.08, z - 0.06);
