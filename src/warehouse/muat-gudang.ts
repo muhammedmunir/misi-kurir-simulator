@@ -24,7 +24,7 @@ import {
 } from "./pekerja";
 import { pulangan, pulanganKini } from "./pulangan";
 
-/** Masa berjalan dibaca setiap bingkai oleh gambar; hanya `memuat`, `punggah` dan bilangan `palet` yang belum masuk melukis semula. */
+/** Masa berjalan dibaca setiap bingkai oleh gambar; hanya `memuat`, `punggah` dan bilangan `palet` yang tiada di atas lori melukis semula. */
 export const muat = { rancangan: null as RancanganMuat | null, t: 0 };
 export const useMuat = create<{ memuat: boolean; punggah: boolean; palet: number }>(() => ({
   /** Kenderaan menunggu pekerja, sama ada memuat atau memunggah. */
@@ -96,10 +96,16 @@ export function membantu(p: { x: number; z: number }): boolean {
 
 export function langkahMuat(dt: number, bantu: boolean): void {
   const r = muat.rancangan;
-  if (!r) return;
   const { memuat, palet, punggah } = useMuat.getState();
+  if (!r) {
+    // Palet yang dipunggah kekal tiada di atas lori sehingga meja menerimanya.
+    if (palet > 0 && pulangan.dipunggah.size === 0) useMuat.setState({ palet: 0 });
+    return;
+  }
   muat.t += dt * (memuat && bantu ? LAJU_BANTU : 1);
   if (punggah) {
+    const turun = paletBelumMasuk(r, tamatMuat(r) - muat.t);
+    if (turun !== palet) useMuat.setState({ palet: turun });
     if (memuat && muat.t >= siapPunggah(r)) useMuat.setState({ memuat: false });
     if (muat.t >= tamatMuat(r)) muat.rancangan = null;
     return;

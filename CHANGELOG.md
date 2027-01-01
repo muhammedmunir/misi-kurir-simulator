@@ -7,7 +7,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Ditambah
 
 - Parsel pulangan dibawa sekali jalan dari kenderaan ke meja isihan (`pemulangan.ts`, `pulangan.ts`). Kurier meletaknya di atas meja, dan slip membezakan parsel yang disimpan untuk esok daripada yang dipulangkan.
-- Pekerja gudang (tahap 1 ke atas) memunggah kereta, van dan lori di petak muat tanpa disuruh.
+- Pekerja gudang memunggah kereta dan van (tahap 1 ke atas) dan lori (tahap 3) di petak muat tanpa disuruh; palet hilang dari lori satu demi satu.
 
 ### Diubah
 

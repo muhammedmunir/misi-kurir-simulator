@@ -10,7 +10,7 @@ test("gudang tahap 1: pekerja memuat kereta di petak, dan kurier menunggu sehing
   page,
   isMobile,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await page.goto(`/?touch=${isMobile ? 1 : 0}`);
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Gudang");
@@ -53,8 +53,16 @@ test("gudang tahap 1: pekerja memuat kereta di petak, dan kurier menunggu sehing
   expect((await state(page)).cargo).toHaveLength(1);
 
   // Alamat tutup: pekerja memunggah kereta tanpa disuruh, dan meja menerimanya tanpa menunggu mereka.
-  await page.evaluate(() => window.__mks?.setWorldMinutes(20 * 60 + 2));
-  await expect.poll(async () => (await state(page)).actionLabel).toBe("Pekerja memunggah");
+  // Kawasan kilang buka 24 jam, jadi parsel rawak ditukar ke kedai yang tutup pukul 8 malam.
+  await page.evaluate(async (fail) => {
+    const { useDeliveryStore: d } = await import(fail);
+    const { session } = d.getState();
+    const targets = Object.fromEntries(Object.keys(session.targets).map((id) => [id, "zone-delivery-1"]));
+    d.setState({ session: { ...session, targets } });
+    window.__mks?.setWorldMinutes(20 * 60 + 2);
+  }, "/src/store/delivery.ts");
+  // Pekerja yang memuat tadi perlu kembali ke tempatnya dahulu.
+  await expect.poll(async () => (await state(page)).actionLabel, { timeout: 60_000 }).toBe("Pekerja memunggah");
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
   await expect.poll(async () => (await state(page)).actionLabel).toBe("PULANGKAN PARSEL");
   if (isMobile) await page.getByRole("button", { name: "PULANGKAN PARSEL", exact: true }).tap();

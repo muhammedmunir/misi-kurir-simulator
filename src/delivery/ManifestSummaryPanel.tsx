@@ -14,13 +14,13 @@ function SlipMeja({ esok, pulang }: Slip) {
     <output className="slip-meja">
       {esok > 0 && (
         <span className="slip-meja__baris">
-          <span>{esok} parsel disimpan untuk esok</span>
+          <span>{`${esok} parsel disimpan untuk esok`}</span>
           <Cop>Esok</Cop>
         </span>
       )}
       {pulang > 0 && (
         <span className="slip-meja__baris" data-pulang>
-          <span>{pulang} parsel dipulangkan</span>
+          <span>{`${pulang} parsel dipulangkan`}</span>
           <Cop>Pulang</Cop>
         </span>
       )}

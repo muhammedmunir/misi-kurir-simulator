@@ -175,3 +175,27 @@ it("gudang asal dan motosikal: kurier mengangkat sendiri walaupun di petak", () 
     expect(label()).toBe("AMBIL PARSEL");
   }
 });
+
+it("palet hilang dari lori satu demi satu semasa dipunggah, dan lori berikutnya bermula penuh", () => {
+  const s = gagal(deliveringTo([SHOP, CAFE]));
+  mula({ ...s, cargo: s.cargo.map((p) => ({ ...p, pallet: true })) }, { id: "lori-kargo", gudang: 3, minit: 700 });
+  diMotor();
+  expect(mulaPunggah(Date.now())).toBe(true);
+  expect(useMuat.getState().palet).toBe(0);
+  const dilihat: number[] = [];
+  for (let i = 0; i < 2_000 && muat.rancangan; i++) {
+    langkahMuat(0.05, false);
+    const { palet } = useMuat.getState();
+    if (palet !== dilihat.at(-1)) dilihat.push(palet);
+  }
+  expect(dilihat).toEqual([0, 1, 2]);
+  langkahMuat(0.05, false);
+  expect(useMuat.getState().palet).toBe(2);
+
+  diMeja();
+  tekan();
+  expect(useSlip.getState().slip).toEqual({ esok: 0, pulang: 2, diMeja: 0 });
+  pulanganKini();
+  langkahMuat(0.05, false);
+  expect(useMuat.getState().palet).toBe(0);
+});

@@ -336,9 +336,11 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             {!hasPacket && !interactionMessage && (
               <p className="hud-bottom__petunjuk">
                 {session.phase === "returning"
-                  ? gagal
-                    ? sebutKenderaan("Di gudang, ambil parsel dari motor dan bawa ke meja isihan", vehicle?.id)
-                    : "Pulang ke gudang dan tutup manifest di meja isihan"
+                  ? balik
+                    ? "Pulangkan parsel di meja isihan."
+                    : gagal
+                      ? sebutKenderaan("Di gudang, ambil parsel dari motor dan bawa ke meja isihan", vehicle?.id)
+                      : "Pulang ke gudang dan tutup manifest di meja isihan"
                   : pesanan
                     ? `Untuk ${pesanan.pesanan.zon.name}. Berjalan ke kaunter gerai`
                     : kiriman && !rehat
