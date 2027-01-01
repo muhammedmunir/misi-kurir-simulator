@@ -32,7 +32,6 @@ const ATLAS_H = 512;
 const PRICE_REGION: AtlasRegion = { x: 0, y: 0, w: 256, h: 224 };
 const SHOP_REGION: AtlasRegion = { x: 0, y: 224, w: 256, h: 96 };
 const LAMP_REGION: AtlasRegion = { x: 0, y: 320, w: 60, h: 84 };
-const PUMP_REGION: AtlasRegion = { x: 68, y: 322, w: 186, h: 80 };
 const FLOOR_REGION: AtlasRegion = { x: 0, y: 404, w: 256, h: 108 };
 
 function drawAtlas(ctx: CanvasRenderingContext2D) {
@@ -172,7 +171,6 @@ export function buildFuelStation() {
     // Skrin digital menghadap +z (jalan) dan −z.
     for (const facing of [1, -1]) {
       b.box(0.36, 0.2, 0.04, x, 1.48, facing * 0.21, "#12302a");
-      b.glowPlane(0.337, 0.161, x, 1.48, facing * 0.232, PUMP_REGION, 0, facing === 1 ? 0 : Math.PI, true);
       // Panel label ambar di badan bawah
       b.box(0.34, 0.2, 0.03, x, 0.86, facing * 0.235, amber);
     }

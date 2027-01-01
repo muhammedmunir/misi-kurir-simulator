@@ -18,7 +18,9 @@ const PINTU: Tempat = { x: 0, z: -7.5, arah: 0 };
 /** Setempat kepada stesen; `s` ialah pulau kiri (−1) atau kanan (1). */
 const lap = (s: number): Tempat => ({ x: s * 2.98, z: 0.05, arah: (-s * Math.PI) / 2 });
 const rehat = (s: number): Tempat => ({ x: s * 2.05, z: 2.15, arah: 0 });
-const terima = (s: number): Tempat => ({ x: s * 1.2, z: 1.2, arah: Math.PI });
+/** Tempat pekerja berdiri untuk menerima wang, bagi pulau kanan. */
+export const TERIMA = { x: 1.2, z: 1.2 } as const;
+const terima = (s: number): Tempat => ({ x: s * TERIMA.x, z: TERIMA.z, arah: Math.PI });
 /** Keluar dari pintu kedai melalui luar pulau, jauh dari lorong di antara dua pam. */
 const DARI_PINTU: readonly Titik[] = [
   { x: 0, z: -6 },

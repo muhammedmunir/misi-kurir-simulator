@@ -676,6 +676,42 @@ button svg {
   }
 }
 
+/* Semasa minyak mengalir atau bateri dicas: satu jalur nipis, supaya tangan kurier dan pam kelihatan. */
+.wh-panel.wh-station[data-sibuk] {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 4px 16px;
+  width: min(100%, 560px);
+  padding-block: 10px calc(10px + env(safe-area-inset-bottom));
+}
+.wh-station[data-sibuk] > .wh-panel__head {
+  position: static;
+  order: 3;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.wh-station[data-sibuk] > .wh-panel__head > div {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.wh-station[data-sibuk] > :is(.wh-station__details, .wh-meter) {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.wh-station[data-sibuk] > .wh-btn {
+  flex: 0 0 auto;
+  width: auto;
+}
+.wh-station[data-sibuk] :is(.wh-station__actions, .wh-fuel__vehicle, .wh-panel__note),
+.wh-station[data-sibuk][data-tukar] > .wh-btn {
+  display: none;
+}
+
 .wh-cod__options {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

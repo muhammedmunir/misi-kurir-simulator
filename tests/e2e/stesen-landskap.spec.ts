@@ -45,6 +45,8 @@ for (const [id, title, action, count] of [
     await check();
     if (id === "minyak") {
       await panel.getByRole("button", { name: /^Isi minyak ·/ }).click();
+      // Semasa mengisi, panel menjadi jalur nipis dengan Tutup sahaja.
+      await expect(buttons).toHaveCount(1);
       await check();
     }
   });

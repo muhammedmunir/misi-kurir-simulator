@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useMemo } from "react";
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from "three";
+import { AlatStesen } from "./AlatStesen";
 import { Buildings } from "./Buildings";
 import { ChargeStationMeshes } from "./ChargeStationMeshes";
 import { CityRoads } from "./CityRoads";
@@ -7,6 +8,7 @@ import { FactoryWorkers } from "./FactoryWorkers";
 import { FuelStationMeshes } from "./FuelStationMeshes";
 import { HosStesen } from "./HosStesen";
 import { OutdoorMotion } from "./OutdoorMotion";
+import { PekerjaStesen } from "./PekerjaStesen";
 import { WorldEdges } from "./WorldEdges";
 import { RUPA_BAHARU } from "./rupa";
 import { tandaSalji } from "./salji";
@@ -62,6 +64,8 @@ export function WorldEnvironment() {
       <OutdoorMotion />
       <FactoryWorkers />
       <HosStesen />
+      <AlatStesen />
+      <PekerjaStesen />
       {!RUPA_BAHARU && <FuelStationMeshes />}
       {!RUPA_BAHARU && <ChargeStationMeshes />}
     </group>

@@ -425,7 +425,7 @@ export function buatKapcai(warna = "#a30f16"): BadanDua {
       ]),
       gelap,
     ),
-    new THREE.Mesh(pelana, jok),
+    Object.assign(new THREE.Mesh(pelana, jok), { name: "pelana" }),
     new THREE.Mesh(
       satu([
         ...silinder,

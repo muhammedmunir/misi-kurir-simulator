@@ -132,18 +132,30 @@ test("panel minyak: RM10, RM20, penuh dan meter tangki", async ({ page, isMobile
   const litres = async () => Number(await meter.getAttribute("aria-valuenow"));
   await expect(meter).toBeVisible();
   const before = await money();
-  await panel.getByRole("button", { name: /^Isi RM10/ }).click();
+  const pilihan = panel.getByRole("button", { name: /^Isi / });
+  const saizSentuh = async () => {
+    for (const button of await panel.getByRole("button").all())
+      expect((await button.boundingBox())?.height ?? 0, "kawasan sentuh").toBeGreaterThanOrEqual(isMobile ? 44 : 32);
+  };
+  // Semasa minyak mengalir hanya meter dan Tutup yang tinggal; menutup panel tidak membatalkan minyak yang dibayar.
+  const isi = async (name: RegExp) => {
+    await panel.getByRole("button", { name }).click();
+    await expect(pilihan).toHaveCount(0);
+    await expect(meter).toBeVisible();
+    await saizSentuh();
+    await panel.getByRole("button", { name: "Tutup" }).click();
+    await expect(panel).toBeHidden();
+    await press(page, isMobile, /ISI MINYAK/);
+  };
+  await saizSentuh();
+  await isi(/^Isi RM10/);
   expect(await money()).toBeCloseTo(before - 10, 2);
   await expect.poll(litres, { timeout: 5000 }).toBeCloseTo(10 / 2.05, 0);
-  await panel.getByRole("button", { name: /^Isi RM20/ }).click();
+  await isi(/^Isi RM20/);
   expect(await money()).toBeCloseTo(before - 30, 2);
-  for (const button of await panel.getByRole("button").all()) {
-    const box = await button.boundingBox();
-    expect(box?.height ?? 0, "kawasan sentuh").toBeGreaterThanOrEqual(isMobile ? 44 : 32);
-  }
   await panel.getByRole("button", { name: /^Isi minyak ·/ }).click();
-  for (const name of [/^Isi RM10/, /^Isi RM20/, /^Isi minyak ·/])
-    await expect(panel.getByRole("button", { name })).toBeDisabled();
+  await expect(pilihan).toHaveCount(0);
+  await expect.poll(litres).toBe(30);
 });
 
 test("panel cas dan tukar bateri mempunyai meter bateri", async ({ page, isMobile }) => {

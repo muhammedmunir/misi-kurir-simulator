@@ -3,8 +3,9 @@ import { useCharging } from "@/vehicles/charge-session";
 import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
 import { FUEL_STATIONS, useFuelStation } from "@/vehicles/fuel-stations";
 import { useIsian } from "@/vehicles/isian";
+import { langkahPekerja, pekerjaBaharu } from "@/vehicles/pekerja-stesen";
 import { afterEach, describe, expect, it } from "vitest";
-import { PUNCA, aksi, stepAksiStesen } from "./aksi-stesen";
+import { PUNCA, aksi, bukaan, kenderaanDiPam, pekerja, skrinPam, stepAksiStesen } from "./aksi-stesen";
 import { playerMutable as s } from "./state";
 import { restoreWorld } from "./world-state";
 
@@ -67,8 +68,20 @@ describe("aksi stesen", () => {
           stepAksiStesen(DT, 0);
           expect(aksi.hidup).toBe(true);
           expect(useIsian.getState().belum).toBeCloseTo(3);
-          const { t, alat } = jalankan(30);
-          expect([...alat]).toEqual(["muncung"]);
+          const bawahPelana = id === "kapcai-110" || id === "motor-150";
+          let bayar = false;
+          const { t, alat } = jalankan(30, () => {
+            const { belum } = useIsian.getState();
+            bayar ||= skrinPam.diterima;
+            if (belum < 2.99) expect(bayar).toBe(true);
+            if (belum > 0 && belum < 2.99) {
+              expect(bukaan.penutup).toBe(1);
+              expect(bukaan.pelana).toBe(bawahPelana ? 1 : 0);
+            }
+          });
+          expect([...alat]).toEqual(["telefon", "muncung"]);
+          expect(skrinPam.liter).toBeCloseTo(3);
+          expect([bukaan.penutup, bukaan.pelana]).toEqual([0, 0]);
           expect(t).toBeGreaterThan(3);
           expect(useIsian.getState().belum).toBe(0);
           useFuelStation.setState({ station: null });
@@ -115,9 +128,55 @@ describe("aksi stesen", () => {
     stepAksiStesen(DT, 0);
     isi("e-moto-pantas", 2);
     stepAksiStesen(DT, 0);
-    const { alat } = jalankan(45);
+    const dibuka = [0, 0];
+    let bersama = 0;
+    let ambil = 0;
+    let tadi = false;
+    const { alat } = jalankan(45, () => {
+      const [a, b] = bukaan.kabinet;
+      dibuka[0] = Math.max(dibuka[0], a);
+      dibuka[1] = Math.max(dibuka[1], b);
+      bersama = Math.max(bersama, Math.min(a, b));
+      if (aksi.alat && !tadi) ambil++;
+      tadi = !!aksi.alat;
+      // Bateri tidak pernah menembusi pintu kabinet yang masih tertutup.
+      if (aksi.alat)
+        PUNCA.find((st) => st.x === stesen.position.x && st.z === stesen.position.z)?.punca.forEach((p, i) => {
+          if (aksi.alat && aksi.alat.pos.distanceTo(p.pos) < 0.2) expect(bukaan.kabinet[i]).toBeGreaterThan(0.6);
+        });
+    });
     expect([...alat]).toEqual(["bateri"]);
+    expect(ambil).toBe(2);
+    expect(dibuka).toEqual([1, 1]);
+    expect(bersama).toBeLessThan(0.9);
+    expect(bukaan.pelana).toBe(0);
+    expect(bukaan.kabinet[0] + bukaan.kabinet[1]).toBeLessThan(0.01);
     expect(useIsian.getState().belum).toBe(0);
+  });
+
+  it.each(["kapcai-110", "hatchback-13"])("%s: pekerja yang bertugas menerima wang selepas isian", (id) => {
+    for (const sisi of [0, 1] as const) {
+      pekerja.orang = pekerjaBaharu();
+      for (let t = 0; t < 20; t += DT) langkahPekerja(pekerja.orang, DT, 12 * 60, 0);
+      sedia(id, FUEL_STATIONS[0], 0, sisi);
+      useFuelStation.setState({ station: FUEL_STATIONS[0] });
+      stepAksiStesen(DT, 0);
+      isi(id, 3);
+      stepAksiStesen(DT, 0);
+      let wang = false;
+      const { alat, t } = jalankan(40, () => {
+        langkahPekerja(pekerja.orang, DT, 12 * 60, pekerja.panggil, kenderaanDiPam());
+        wang ||= pekerja.wang;
+      });
+      expect([...alat]).toEqual(id === "kapcai-110" ? ["muncung", "wang"] : [...alat]);
+      expect(wang).toBe([...alat].includes("wang"));
+      expect(skrinPam.diterima).toBe(true);
+      expect(t).toBeLessThan(25);
+      expect(pekerja.panggil).toBe(0);
+      useFuelStation.setState({ station: null });
+      stepAksiStesen(DT, 0);
+    }
+    pekerja.orang = pekerjaBaharu();
   });
 
   it("dunia dipulihkan di tengah aksi: kurier tidak ditarik balik ke pam", () => {
@@ -145,5 +204,7 @@ describe("aksi stesen", () => {
     expect(Math.hypot(s.pos.x - x, s.pos.z - z)).toBeLessThan(0.6);
     expect(aksi.alat).toBeNull();
     expect(useIsian.getState().belum).toBe(0);
+    for (let i = 0; i < 30; i++) stepAksiStesen(DT, 0);
+    expect([bukaan.pelana, bukaan.penutup, ...bukaan.kabinet]).toEqual([0, 0, 0, 0]);
   });
 });

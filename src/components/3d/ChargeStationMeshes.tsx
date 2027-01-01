@@ -229,12 +229,17 @@ function buildSwapLot(b: StationBuilder, halfW: number, halfD: number) {
   // Kabinet 8 slot: 2 baris × 4 lajur, berpusat x = 0 di belakang petak.
   const cz = -2.8;
   b.box(6.4, 0.12, 1.1, 0, 0.14, cz - 0.02, CONCRETE_DARK);
-  b.rounded(6.0, 2.4, 0.8, 0.06, 0, 1.4, cz, SHELL);
+  // Dua slot di tengah berongga: daun pintu dan isinya dilukis oleh `AlatStesen`.
+  b.box(6, 2.4, 0.32, 0, 1.4, cz - 0.24, SHELL);
+  b.box(6, 0.4, 0.48, 0, 0.4, cz + 0.16, SHELL);
+  b.box(6, 1.4, 0.48, 0, 1.9, cz + 0.16, SHELL);
+  for (const s of [-1, 1]) b.box(2, 0.6, 0.48, s * 2, 0.9, cz + 0.16, SHELL);
+  b.box(0.8, 0.6, 0.48, 0, 0.9, cz + 0.16, SHELL);
   b.box(6.05, 0.25, 0.84, 0, 0.325, cz, DARK);
   b.box(6.2, 0.12, 0.98, 0, 2.66, cz, TEAL);
   b.box(6.24, 0.04, 1.02, 0, 2.74, cz, TEAL_DARK);
   for (const x of [-2.1, -0.7, 0.7, 2.1]) {
-    for (const y of [0.9, 1.64]) slotDoor(b, x, y, cz);
+    for (const y of [0.9, 1.64]) if (y > 1 || Math.abs(x) > 1) slotDoor(b, x, y, cz);
   }
   // Skrin utama pada jalur atas kabinet.
   b.box(0.94, 0.54, 0.05, 0, 2.28, cz + 0.41, DARK);

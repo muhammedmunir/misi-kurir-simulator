@@ -274,6 +274,8 @@ export interface BadanDua {
   depan: THREE.MeshStandardMaterial;
   ekor: THREE.MeshStandardMaterial;
   bahan: THREE.Material[];
+  /** Diasingkan untuk kenderaan pemain sahaja, supaya boleh diangkat. */
+  pelana?: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 }
 
 /**

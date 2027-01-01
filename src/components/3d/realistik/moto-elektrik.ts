@@ -127,7 +127,7 @@ export function buatMotoElektrik(warna = "#e4e6e6"): BadanDua {
       ]),
       gelap,
     ),
-    new THREE.Mesh(pelana, jok),
+    Object.assign(new THREE.Mesh(pelana, jok), { name: "pelana" }),
     new THREE.Mesh(
       satu([
         ...paipDua(

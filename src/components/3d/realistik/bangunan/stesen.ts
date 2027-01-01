@@ -94,9 +94,8 @@ function pam(b: Pembina): Papan[] {
     badan(b, 0.6, 0.5, 0.42, [x, 1.4, 0], "#dcd9cf");
     b.kotak("cat", [0.7, 0.13, 0.52], [x, 1.9, 0], HIJAU);
     for (const s of [-1, 1]) {
+      // Muka skrin dilukis oleh `AlatStesen`, kerana jumlah dan liternya berubah.
       b.kotak("cat", [0.46, 0.34, 0.02], [x, 1.47, s * 0.21], "#101c1a");
-      b.kotak("lampu", [0.36, 0.09, 0.012], [x, 1.65, s * 0.22], "#b7e6c9");
-      b.kotak("lampu", [0.24, 0.06, 0.012], [x, 1.53, s * 0.22], "#b7e6c9");
       if (b.dekat)
         for (let i = 0; i < 8; i++) b.kotak("besi", [0.44, 0.012, 0.01], [x, 0.46 + i * 0.05, s * 0.236], "#9aa09d");
       const nx = x + s * 0.37;
@@ -339,11 +338,21 @@ function tukar(b: Pembina): Papan[] {
   petak(b, -2.25, 3, [0]);
   const z = -2.8;
   b.kotak("konkrit", [6.4, 0.14, 1.1], [0, 0.06, z], "#b4b1a5");
-  b.kotak("cat", [6, 2.5, 0.8], [0, 0.2, z], "#dfe2dc");
+  // Dua slot di tengah berongga: daun pintu dan isinya dilukis oleh `AlatStesen`.
+  const putih = "#dfe2dc";
+  b.kotak("cat", [6, 2.5, 0.32], [0, 0.2, z - 0.24], putih);
+  b.kotak("cat", [6, 0.36, 0.48], [0, 0.2, z + 0.16], putih);
+  b.kotak("cat", [6, 1.62, 0.48], [0, 1.08, z + 0.16], putih);
+  for (const s of [-1, 1]) b.kotak("cat", [1.76, 0.52, 0.48], [s * 2.12, 0.56, z + 0.16], putih);
+  b.kotak("cat", [0.52, 0.52, 0.48], [0, 0.56, z + 0.16], putih);
   b.kotak("cat", [6.04, 0.2, 0.84], [0, 0.2, z], GELAP);
   b.kotak("cat", [6.04, 0.1, 0.84], [0, 1.95, z], TEAL);
   for (const x of [-2.25, -0.75, 0.75, 2.25])
     for (const y of [0.5, 1.23]) {
+      if (y < 1 && Math.abs(x) < 1) {
+        b.kotak("lampu", [0.22, 0.045, 0.012], [x - 0.28, 1.13, z + 0.41], "#7fe0c4");
+        continue;
+      }
       b.kotak("cat", [1.1, 0.64, 0.03], [x, y, z + 0.4], "#26302f");
       b.kotak("cat", [0.98, 0.52, 0.04], [x, y + 0.06, z + 0.42], (x + y) % 2 > 0.7 ? "#2b8673" : TEAL);
       b.kotak("besi", [0.05, 0.26, 0.05], [x + 0.36, y + 0.18, z + 0.46], "#c9cdca");

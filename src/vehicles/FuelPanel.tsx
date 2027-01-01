@@ -17,17 +17,21 @@ function denyReason(quote: FuelQuote, fullCost: number, capacity: number, fuel: 
   // Tangki penuh diberitahu sekali di bawah butang utama, bukan di bawah setiap pilihan.
   if (quote.allowed || (fuel >= capacity && choice !== "penuh")) return null;
   if (fuel >= capacity) return "Tangki penuh";
-  if (choice !== "penuh" && fullCost <= choice) return "Tangki hampir penuh";
+  if (choice !== "penuh" && fullCost <= choice) return "Melebihi ruang tangki";
   return "Wang tidak mencukupi";
 }
 
-const tutup = () => useFuelStation.setState({ station: null });
+const tutup = () => {
+  useFuelStation.setState({ station: null });
+  // Minyak yang sudah dibayar masuk terus, supaya panel yang dibuka semula tidak lagi dalam keadaan mengisi.
+  useIsian.setState({ belum: 0, beraksi: false });
+};
 
 export function FuelPanel() {
   const station = useFuelStation((s) => s.station);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const money = useGameStateStore((s) => s.player?.money ?? 0);
-  const belum = useIsian((s) => s.belum);
+  const { belum, beraksi } = useIsian();
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!station) return;
@@ -38,6 +42,11 @@ export function FuelPanel() {
     };
   }, [station]);
   useEsc(station ? tutup : null);
+  const sibuk = belum > 0 || beraksi;
+  // Selepas bayar, panel menjadi jalur nipis; butang yang baru ditekan hilang, jadi fokus berpindah ke Tutup.
+  useEffect(() => {
+    if (sibuk) close.current?.focus();
+  }, [sibuk]);
   if (!station) return null;
   const model = vehicle && modelOf(vehicle.id);
   const parked = stationWithin(getWorldState().motor) === station;
@@ -60,7 +69,7 @@ export function FuelPanel() {
     useGameStateStore.getState().refillActive(true, choice === "penuh" ? undefined : choice);
   };
   return (
-    <section className="wh-panel wh-station" aria-labelledby="fuel-title">
+    <section className="wh-panel wh-station" aria-labelledby="fuel-title" data-sibuk={sibuk || undefined}>
       <header className="wh-panel__head">
         <div>
           <h2 className="wh-panel__title" id="fuel-title">

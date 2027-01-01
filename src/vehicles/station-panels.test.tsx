@@ -107,7 +107,7 @@ describe("FuelPanel", () => {
     expect(button(/^Isi minyak ·/)?.disabled).toBe(false);
   });
 
-  it("butang nyahaktif dengan sebab Tangki hampir penuh dan klik membeli jumlah tepat", () => {
+  it("butang nyahaktif dengan sebab Melebihi ruang tangki dan klik membeli jumlah tepat", () => {
     own(CAR, 29);
     setMoney(500);
     atPump();
@@ -115,7 +115,7 @@ describe("FuelPanel", () => {
     expect(button(/^Isi RM10/)?.disabled).toBe(true);
     expect(button(/^Isi RM20/)?.disabled).toBe(true);
     const reasons = Array.from(container.querySelectorAll(".wh-fuel__reason"), (n) => n.textContent);
-    expect(reasons).toEqual(["Tangki hampir penuh", "Tangki hampir penuh"]);
+    expect(reasons).toEqual(["Melebihi ruang tangki", "Melebihi ruang tangki"]);
     const before = money();
     press(/^Isi minyak ·/);
     expect(fuelOf(CAR)).toBe(30);

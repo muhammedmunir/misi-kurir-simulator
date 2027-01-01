@@ -19,9 +19,14 @@ export const LUKIS: Record<string, () => BadanDua> = {
 };
 
 /** `bahan`: bahan sendiri untuk bahagian yang disatukan, apabila badan ini boleh memudar. */
-export function lukisBadan(nama: string, bahan?: THREE.Material): BadanDua | null {
+export function lukisBadan(nama: string, bahan?: THREE.Material, asingPelana = false): BadanDua | null {
   const kod = LUKIS[nama]?.();
   if (!kod) return null;
+  const pelana = asingPelana ? kod.tetap.getObjectByName("pelana") : undefined;
+  if (pelana) {
+    kod.tetap.remove(pelana);
+    kod.pelana = pelana as BadanDua["pelana"];
+  }
   for (const g of [kod.tetap, kod.hendal]) satukanBahan(g, bahan);
   if (bahan) kod.bahan.push(bahan);
   return kod;

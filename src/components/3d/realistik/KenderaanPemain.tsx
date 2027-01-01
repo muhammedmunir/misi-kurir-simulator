@@ -3,6 +3,7 @@ import { isPallet } from "@/delivery/pallet";
 import { assetUrl } from "@/lib/asset-url";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { useMuat } from "@/warehouse/muat-gudang";
 import { scooterLightingOn } from "@/world/daytime";
@@ -12,6 +13,7 @@ import { useEffect, useLayoutEffect, useMemo } from "react";
 import * as THREE from "three";
 import { steeringAngle } from "../driving";
 import { boarding } from "../motor-transition";
+import { MULUT_TANGKI, bukaan } from "../player/aksi-stesen";
 import { readInput } from "../player/input";
 import { penunggang } from "../player/kamera-penunggang";
 import { muatan } from "../player/muatan";
@@ -40,6 +42,7 @@ import { ukuranTunggang } from "./kenderaan-ukuran";
 import { buatKokpit } from "./kokpit";
 import { lampuDepan } from "./lampu-depan";
 import { lukisBadan } from "./lukis";
+import { buatPelana, gerakPelana } from "./pelana";
 import { type LapisanKereta, bukaBelakang } from "./pintu-belakang";
 import { buatRodaDua } from "./roda-dua";
 import { useSediaShader } from "./sedia-shader";
@@ -100,9 +103,21 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     catAsal: d.cat,
     ...khas(nama),
   });
-  const kod = lukisBadan(nama);
+  const kod = lukisBadan(nama, undefined, true);
   const jaringBadan = kod ? null : kapKelas(g.pejal ?? g.badan, badan);
   akar.add(kod ? kod.tetap : (jaringBadan as THREE.Mesh));
+  const model = modelOf(id);
+  const pelana =
+    kod?.pelana && ukur.seat
+      ? buatPelana(
+          kod.pelana.geometry,
+          kod.pelana.material.color,
+          kod.pelana.material.roughness,
+          { y: ukur.seat.y - 0.05, z: ukur.seat.z + MULUT_TANGKI },
+          model?.energy === "elektrik",
+        )
+      : null;
+  if (pelana) akar.add(pelana.engsel, pelana.ruang);
   const plat = buatPlat(d, "MKS 2057", !kereta);
   akar.add(plat);
   const buang: THREE.Material[] = [badan];
@@ -190,6 +205,7 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     kabin,
     ekor,
     kod,
+    pelana,
     buang,
     plat,
     lapisan,
@@ -273,7 +289,16 @@ export default function KenderaanPemain({ id }: { id: string }) {
       k.cermin.buang();
       k.kokpit?.buang();
       k.kabin?.dalam.buang();
-      buangGeometri(k.plat, k.ekor?.akar, k.engkol?.akar, k.peti, k.kod?.tetap, k.kod?.hendal);
+      buangGeometri(
+        k.plat,
+        k.ekor?.akar,
+        k.engkol?.akar,
+        k.peti,
+        k.kod?.tetap,
+        k.kod?.hendal,
+        k.pelana?.engsel,
+        k.pelana?.ruang,
+      );
     },
     [k],
   );
@@ -291,6 +316,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
     );
     s.malam.value = Number(memandu && malam);
     s.calar.value = darjahCalar(keadaan);
+    if (k.pelana) gerakPelana(k.pelana, bukaan.pelana);
     if (k.ekor) k.ekor.bahan.emissiveIntensity = s.malam.value * 0.7 + s.brek.value * 2.6;
     if (k.kod) {
       k.kod.depan.emissiveIntensity = s.malam.value * 3;

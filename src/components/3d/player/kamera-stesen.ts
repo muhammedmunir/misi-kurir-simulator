@@ -1,10 +1,11 @@
 /** Semasa panel stesen terbuka, kamera mendekati pam dan kenderaan supaya isian atau cas kelihatan. */
 import { useGameStateStore } from "@/store/gamestate";
+import { modelOf } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
 import { useFuelStation } from "@/vehicles/fuel-stations";
 import { MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from "three";
 import { handoverAim } from "../camera-framing";
-import { PUNCA } from "./aksi-stesen";
+import { PUNCA, letakTangki, sisiDari } from "./aksi-stesen";
 import { playerMutable as s } from "./state";
 
 const MASUK = 0.8;
@@ -29,8 +30,29 @@ function puncaDekat() {
   return dekat;
 }
 
+/** Kamera di pam: di celah kenderaan dan pam untuk kereta, van dan lori; di seberang pelana untuk motor. */
+function susunPam(pam: Vector3) {
+  const { x, z, heading } = s.motor;
+  const sisi = sisiDari(pam);
+  const depan = { x: Math.sin(heading), z: Math.cos(heading) };
+  // Ke pam, tegak lurus kepada badan kenderaan.
+  const ke = { x: Math.cos(heading) * sisi, z: -Math.sin(heading) * sisi };
+  const tangki = letakTangki("muncung", sisi).pos;
+  const roda4 = ["kereta", "van", "lori"].includes(modelOf(useGameStateStore.getState().activeVehicleId)?.kind ?? "");
+  if (roda4) {
+    pusat.copy(tangki).lerp(pam, 0.55).setY(1.12);
+    const undur = Math.max(0, (tangki.x - pam.x) * depan.x + (tangki.z - pam.z) * depan.z) + 2.9;
+    mata.set(pusat.x - depan.x * undur + ke.x * 0.12, 1.85, pusat.z - depan.z * undur + ke.z * 0.12);
+    return;
+  }
+  pusat.set(x + (pam.x - x) * 0.42, 0.98, z + (pam.z - z) * 0.42);
+  mata.set(x - ke.x * 2.25 - depan.x * 1.55, 1.95, z - ke.z * 2.25 - depan.z * 1.55);
+}
+
 function susun(saiz: { h: number; d: number }) {
-  const pam = puncaDekat().pos;
+  const punca = puncaDekat();
+  if (punca.jenis === "muncung") return susunPam(punca.pos);
+  const pam = punca.pos;
   pusat.set((pam.x + s.motor.x) / 2, Math.min(1.15, saiz.h * 0.5 + 0.35), (pam.z + s.motor.z) / 2);
   // Pandang tegak lurus kepada garis pam ke kenderaan, dari sisi kurier berdiri.
   const [dx, dz] = [s.motor.x - pam.x, s.motor.z - pam.z];

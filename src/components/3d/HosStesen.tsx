@@ -3,15 +3,11 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { JEJARI_HOS, RUAS_HOS, jalurHos } from "./hos-jalur";
 import { type JenisAlat, PUNCA, type Punca, aksi } from "./player/aksi-stesen";
 import { playerMutable } from "./player/state";
 
-const RUAS = 22;
 const SISI = 7;
-const JEJARI = 0.017;
-/** Panjang hos (m); lebihannya melendut ke lantai. */
-const PANJANG = 4.6;
-const LANTAI = 0.11;
 const JARAK_LUKIS = 60;
 
 function cat(g: THREE.BufferGeometry, hex: string) {
@@ -74,6 +70,11 @@ const BENTUK: Record<JenisAlat, () => THREE.BufferGeometry[]> = {
     kotak(0.016, 0.044, 0.022, 0.048, 0.138, 0, "#14181a"),
     kotak(0.016, 0.044, 0.022, -0.048, 0.138, 0, "#14181a"),
   ],
+  telefon: () => [
+    kotak(0.072, 0.15, 0.009, 0, 0.03, 0.05, "#15171a"),
+    kotak(0.064, 0.138, 0.002, 0, 0.03, 0.0445, "#ffc21a"),
+  ],
+  wang: () => [kotak(0.066, 0.002, 0.14, 0, 0, 0.07, "#b8463c"), kotak(0.05, 0.0026, 0.034, 0, 0, 0.1, "#e7c9a8")],
 };
 const siap: Partial<Record<JenisAlat, THREE.BufferGeometry>> = {};
 /** Bentuk dikongsi semua stesen sepanjang permainan. */
@@ -82,47 +83,21 @@ function bentuk(jenis: JenisAlat): THREE.BufferGeometry {
   return siap[jenis];
 }
 
-const lengkung = new THREE.CatmullRomCurve3(
-  Array.from({ length: 6 }, () => new THREE.Vector3()),
-  false,
-  "centripetal",
-);
-const titik = new THREE.Vector3();
+const titik = Array.from({ length: RUAS_HOS + 1 }, () => new THREE.Vector3());
 const depan = new THREE.Vector3();
 const u = new THREE.Vector3();
 const w = new THREE.Vector3();
-const ekor = new THREE.Vector3();
 
-/** Hos dari pam ke ekor alat; lendut mengikut panjang yang berbaki. */
+/** Hos dari pam ke ekor alat, mengikut jalur yang berbaring di atas permukaan stesen. */
 function tulisHos(g: THREE.BufferGeometry, p: Punca, pos: THREE.Vector3, putar: THREE.Quaternion) {
-  ekor.set(0, 0, -0.11).applyQuaternion(putar).add(pos);
-  const [a, b, c, d, e, f] = lengkung.points;
-  const jarak = p.saluran.distanceTo(ekor);
-  const tergantung = jarak < 0.6;
-  const lendut = tergantung ? 0.75 : Math.sqrt(Math.max(0, PANJANG ** 2 - jarak ** 2)) * 0.42;
-  const rendah = (x: number) => Math.max(LANTAI + JEJARI, x);
-  a.copy(p.saluran);
-  b.copy(a).addScaledVector(p.luar, tergantung ? 0.16 : 0.2);
-  b.y = rendah(a.y - (tergantung ? 0.32 : 0.45));
-  f.copy(ekor);
-  u.set(0, 0, -0.2).applyQuaternion(putar);
-  e.copy(ekor).add(u);
-  e.y = rendah(e.y - 0.16);
-  const dasar = rendah(Math.min(a.y, ekor.y) - lendut);
-  c.lerpVectors(b, e, 0.3);
-  d.lerpVectors(b, e, 0.72);
-  c.y = d.y = dasar;
-  if (tergantung) {
-    c.addScaledVector(p.luar, 0.1);
-    d.addScaledVector(p.luar, 0.12);
-  }
+  jalurHos(p, pos, putar, titik);
   const tempat = g.attributes.position as THREE.BufferAttribute;
   const biasa = g.attributes.normal as THREE.BufferAttribute;
-  for (let i = 0; i <= RUAS; i++) {
-    lengkung.getPoint(i / RUAS, titik);
-    lengkung.getPoint(Math.min(1, i / RUAS + 0.01), depan);
-    if (i === RUAS) depan.copy(titik).multiplyScalar(2).sub(lengkung.getPoint(0.99, u));
-    depan.sub(titik).normalize();
+  titik.forEach((q, i) => {
+    depan
+      .copy(titik[Math.min(RUAS_HOS, i + 1)])
+      .sub(titik[Math.max(0, i - 1)])
+      .normalize();
     u.set(-depan.z, 0, depan.x);
     if (u.lengthSq() < 1e-6) u.set(1, 0, 0);
     u.normalize();
@@ -134,23 +109,23 @@ function tulisHos(g: THREE.BufferGeometry, p: Punca, pos: THREE.Vector3, putar: 
       biasa.setXYZ(n, u.x * cu + w.x * su, u.y * cu + w.y * su, u.z * cu + w.z * su);
       tempat.setXYZ(
         n,
-        titik.x + biasa.getX(n) * JEJARI,
-        titik.y + biasa.getY(n) * JEJARI,
-        titik.z + biasa.getZ(n) * JEJARI,
+        q.x + biasa.getX(n) * JEJARI_HOS,
+        q.y + biasa.getY(n) * JEJARI_HOS,
+        q.z + biasa.getZ(n) * JEJARI_HOS,
       );
     }
-  }
+  });
   tempat.needsUpdate = biasa.needsUpdate = true;
 }
 
 function geometriHos() {
   const g = new THREE.BufferGeometry();
-  const n = (RUAS + 1) * SISI;
+  const n = (RUAS_HOS + 1) * SISI;
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   g.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   cat(g, "#17191a");
   const indeks: number[] = [];
-  for (let i = 0; i < RUAS; i++)
+  for (let i = 0; i < RUAS_HOS; i++)
     for (let k = 0; k < SISI; k++) {
       const a = i * SISI + k;
       const b = i * SISI + ((k + 1) % SISI);
@@ -199,7 +174,7 @@ export function HosStesen() {
     if (!rehat.current || !alat.current || !hos.current) return;
     const { x, z } = playerMutable.onFoot ? playerMutable.pos : playerMutable.motor;
     const stesen = PUNCA.findIndex((s) => Math.hypot(s.x - x, s.z - z) < JARAK_LUKIS);
-    const dipakai = aksi.alat ? aksi.punca : null;
+    const dipakai = aksi.alat?.jenis === "muncung" || aksi.alat?.jenis === "palam" ? aksi.punca : null;
     // Alat yang sedang dipegang dilukis berasingan; yang lain kekal dalam satu mesh.
     const senarai = (PUNCA[stesen]?.punca ?? []).filter((p) => p !== dipakai && p.jenis !== "bateri");
     const baharu = `${stesen}:${senarai.map((p) => p.pos.x.toFixed(1)).join()}`;
@@ -210,7 +185,7 @@ export function HosStesen() {
     }
     rehat.current.visible = senarai.length > 0;
     alat.current.visible = !!aksi.alat;
-    hos.current.visible = !!aksi.alat && aksi.alat.jenis !== "bateri";
+    hos.current.visible = !!aksi.alat && (aksi.alat.jenis === "muncung" || aksi.alat.jenis === "palam");
     if (!aksi.alat || !aksi.punca) return;
     alat.current.geometry = bentuk(aksi.alat.jenis);
     alat.current.position.copy(aksi.alat.pos);
