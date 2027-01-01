@@ -232,8 +232,24 @@ it.each([
   // Ibu jari yang meleret ke sisi tidak menghentikan kayuhan.
   jari("pointermove", 140, 102);
   expect(touchInput.joystick).toMatchObject({ forward: boleh ? 1 : 0, right: 1 });
-  jari("pointermove", 80, 140);
-  expect(touchInput).toMatchObject({ brake: boleh, joystick: { forward: 0 } });
-  jari("pointerup", 80, 140);
+  // Ibu jari melengkung ke bawah semasa membelok: kayuhan kekal dan brek tidak tertekan.
+  jari("pointermove", 135, 132);
+  expect(touchInput).toMatchObject({ brake: false, joystick: { forward: boleh ? 1 : 0 } });
+  // Tarikan kecil memperlahankan, tarikan penuh lebih kuat, tetapi tiada roda yang terkunci.
+  jari("pointermove", 82, 130);
+  const perlahan = touchInput.joystick.forward;
+  jari("pointermove", 82, 165);
+  const kuat = touchInput.joystick.forward;
+  expect(touchInput.brake).toBe(false);
+  if (boleh) {
+    expect(perlahan).toBeLessThan(-0.15);
+    expect(kuat).toBeLessThan(perlahan);
+    expect(kuat).toBeGreaterThan(-0.31);
+    // Hampir berhenti: kenderaan ditahan dan tidak terus mengundur.
+    palsu.laju = 0.5;
+    act(() => void vi.advanceTimersByTime(120));
+    expect(touchInput).toMatchObject({ brake: true, joystick: { forward: 0 } });
+  } else expect(kuat).toBe(0);
+  jari("pointerup", 82, 165);
   expect(touchInput).toMatchObject({ brake: false, joystick: { forward: 0, active: false } });
 });

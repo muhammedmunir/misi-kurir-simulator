@@ -26,6 +26,8 @@ import { playerMutable, stopped } from "./state";
 
 /** Hentaman lain dalam masa ini ialah kemalangan yang sama (ms). */
 const SATU_KEMALANGAN = 1800;
+/** Sehingga serahan sebanyak ini, kemalangan tidak mengambil wang atau reputasi: kurier masih belajar memandu. */
+const MASIH_BELAJAR = 3;
 /** Jarak penunggang tercampak ke sisi kenderaan (m). */
 const CAMPAK = 1.75;
 
@@ -108,7 +110,8 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   if (useOnlineWorld.getState().active || diketepikan()) return tahap;
   const hari = game.career.day;
   if (orangHariIni.hari !== hari) orangHariIni = { hari, kali: 0 };
-  const { reputasi, bayar } = akibatLanggar(sasaran, tahap, orangHariIni.kali);
+  const belajar = (game.player?.successfulDeliveries ?? MASIH_BELAJAR) < MASIH_BELAJAR;
+  const { reputasi, bayar } = belajar ? { reputasi: 0, bayar: 0 } : akibatLanggar(sasaran, tahap, orangHariIni.kali);
   if (sasaran === "orang") orangHariIni.kali++;
   const dibayar = Math.min(bayar, Math.max(0, game.player?.money ?? 0));
   useGameStateStore.setState((st) => ({

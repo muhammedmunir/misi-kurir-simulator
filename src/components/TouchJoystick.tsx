@@ -16,7 +16,16 @@ import { performInteract, playerState, readActionButton } from "./3d/PlayerContr
 import { bolehTukarPandangan, tukarPandangan, usePandanganPenunggang } from "./3d/player/kamera-penunggang";
 import { jarakKenderaan, keKenderaan, sedangKeKenderaan } from "./3d/player/ke-kenderaan";
 import { Ikon } from "./Ikon";
-import { GambarPedal, type Tolakan, beroda4, labelGas, lukisStereng, stereng, tolakHendal } from "./kawalan-pandu";
+import {
+  GambarPedal,
+  type Tolakan,
+  beroda4,
+  labelGas,
+  lukisStereng,
+  stereng,
+  tekananBrek,
+  tolakHendal,
+} from "./kawalan-pandu";
 
 const JOYSTICK_RADIUS = 60;
 const KNOB_RADIUS = 25;
@@ -24,6 +33,8 @@ const KNOB_RADIUS = 25;
 const REHAT_X = 88;
 /** Di bawah laju ini (m/s) kenderaan dikira berhenti, dan pedal brek menjadi undur. */
 const BERHENTI = 0.3;
+/** Brek hendal yang hampir memberhentikan kenderaan menahannya, supaya ia tidak terus mengundur. */
+const HAMPIR_BERHENTI = 0.9;
 /** Tangan dengan jari telunjuk; hujung jari berada pada (0, 0). */
 const JARI =
   typeof Path2D === "undefined"
@@ -128,9 +139,13 @@ function TouchControls() {
       const { gas, undur } = pedal.current;
       const belok = base && knob ? stereng(knob.x - base.x) : 0;
       const maju = gas || (tolakan.current === "gas" && !pedal.current.brek);
-      touchInput.joystick.forward = maju ? 1 : undur ? -1 : 0;
+      // Brek pada hendal beransur-ansur; pedal brek menahan roda sepenuhnya.
+      const tarik = tolakan.current === "brek" && !undur && !pedal.current.brek && !gas;
+      const laju = tarik && Math.abs(playerState.getSpeed()) > HAMPIR_BERHENTI;
+      if (tolakan.current === "brek" && !undur) touchInput.brake = pedal.current.brek || (tarik && !laju);
+      touchInput.joystick.forward = maju ? 1 : undur ? -1 : laju && base && knob ? -tekananBrek(knob.y - base.y) : 0;
       touchInput.joystick.right = belok;
-      touchInput.joystick.active = maju || undur || belok !== 0;
+      touchInput.joystick.active = maju || undur || laju || belok !== 0;
       touchInput.joystick.santai = maju && !gas;
       return;
     }
@@ -293,7 +308,14 @@ function TouchControls() {
     if (baharu === lama) return;
     tolakan.current = baharu;
     setHendal(baharu);
-    if ((lama === "brek") !== (baharu === "brek")) setBrake(baharu === "brek");
+    if (baharu === "brek") {
+      pedal.current.undur = Math.abs(playerState.getSpeed()) < BERHENTI;
+      setBraking(true);
+    } else if (lama === "brek") {
+      pedal.current.undur = false;
+      touchInput.brake = pedal.current.brek;
+      setBraking(pedal.current.brek);
+    }
   };
 
   const localPos = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -330,7 +352,7 @@ function TouchControls() {
     }
     knobRef.current = { x: base.x + dx, y: base.y + dy };
     if (!playerState.isOnFoot() && !beroda4(namaKenderaan(useGameStateStore.getState().activeVehicleId)))
-      tolakKe(tolakHendal(dy, tolakan.current));
+      tolakKe(tolakHendal(dx, dy, tolakan.current));
     hantarKayu();
   };
 

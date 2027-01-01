@@ -121,7 +121,8 @@ export function bantuPandu(
   dt = 1 / 60,
   keadaan: KeadaanBantu = keadaanBantu(),
 ): PlayerInput {
-  if (!input.sentuh || input.brake || input.forward < 0) {
+  // Brek perlahan pada hendal mengekalkan selekoh; brek cemas dan undur membatalkannya.
+  if (!input.sentuh || input.brake || input.forward < -0.5 || (input.forward < 0 && motor.speed < 1)) {
     Object.assign(keadaan, keadaanBantu());
     return input;
   }

@@ -141,6 +141,16 @@ describe("selekoh berpandu", () => {
     expect(Math.abs(m.z - 37)).toBeLessThan(1);
   });
 
+  it("menarik brek sedikit di tengah selekoh memperlahankan motor tanpa membatalkan selekoh", () => {
+    const { m, jejak } = tunggang(8, (p) => {
+      const tengah = p.heading > 0.3 && p.heading < 1 && p.speed > 3;
+      return { forward: tengah ? -0.2 : 1, santai: !tengah, right: p.z > 30 && p.x < 9 ? -1 : 0 };
+    });
+    expect(Math.abs(m.heading - Math.PI / 2)).toBeLessThan(0.05);
+    expect(Math.abs(m.z - 37)).toBeLessThan(1);
+    expect(Math.max(...jejak.map((p) => p.z))).toBeLessThan(44);
+  });
+
   it("jauh dari simpang, stereng penuh kekal milik pemain dan boleh membuat pusingan U", () => {
     const { m } = tunggang(4, () => ({ forward: 1, santai: true, right: 1 }), { z: 8, speed: 4 });
     expect(Math.abs(m.heading)).toBeGreaterThan(Math.PI);

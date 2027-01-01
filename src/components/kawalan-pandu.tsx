@@ -13,16 +13,27 @@ export function stereng(dx: number): number {
 export type Tolakan = "gas" | "brek" | null;
 /** Tolakan ibu jari (px) ke atas untuk mengayuh, atau ke bawah untuk brek. */
 const TOLAK = 14;
+/** Tarikan (px) sebelum brek mula menggigit, dan tarikan penuh. */
+const TARIK = 26;
+const TARIK_PENUH = 60;
 
 /**
  * Hendal basikal dan motor dikawal dengan satu ibu jari: tolak ke atas untuk jalan, tarik ke bawah untuk brek.
- * Sekali ditolak ia kekal, supaya ibu jari bebas meleret ke sisi semasa membelok.
+ * Sekali ditolak ia kekal, supaya ibu jari bebas meleret ke sisi semasa membelok. Ibu jari melengkung ke bawah apabila
+ * meleret, jadi hanya tarikan yang jelas ke bawah melepaskan kayuhan atau menekan brek.
  */
-export function tolakHendal(dy: number, kini: Tolakan): Tolakan {
+export function tolakHendal(dx: number, dy: number, kini: Tolakan): Tolakan {
   if (dy < -TOLAK) return "gas";
-  if (dy > TOLAK * 1.6) return "brek";
-  return kini === "brek" && dy < TOLAK ? null : kini;
+  if (kini === "brek") return dy < TOLAK ? null : kini;
+  if (dy < TOLAK || dy < Math.abs(dx)) return kini;
+  return dy > TARIK ? "brek" : null;
 }
+
+/**
+ * Tekanan brek pada hendal sebagai minyak negatif: tarikan kecil memperlahankan (3.5 m/s²), tarikan penuh berhenti
+ * dengan tenang (6.6 m/s²). Brek cemas kekal pada pedal.
+ */
+export const tekananBrek = (dy: number) => 0.16 + 0.14 * Math.max(0, Math.min(1, (dy - TARIK) / (TARIK_PENUH - TARIK)));
 
 export const beroda4 = (jenis: NamaKenderaan) => jenis === "kereta" || jenis === "van" || jenis === "lori";
 

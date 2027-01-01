@@ -11,6 +11,8 @@ export const SEJARAH: readonly Versi[] = [
     tarikh: "2027-01-02",
     isi: [
       "Telefon: leret ke sisi sebelum simpang, dan kenderaan membelok kemas ke lorong yang betul. Pusingan U dan masuk ke halaman gudang juga dibantu.",
+      "Brek pada hendal basikal dan motor kini beransur-ansur: tarik sedikit untuk perlahan, tarik penuh untuk berhenti. Pedal BREK masih berhenti serta-merta.",
+      "Tiga penghantaran pertama ialah masa belajar: terlanggar tidak memotong wang atau reputasi.",
       "Kurier baharu dipandu sehingga selesai: simpang disebut sebelum sampai, dan jejak kuning membawa anda naik kenderaan untuk balik ke gudang.",
       "Parsel yang tidak sempat dihantar atau ditolak kini dibawa balik dengan betul: ambil semuanya dari kenderaan sekali jalan, kemudian letak di meja isihan.",
       "Gudang yang ada pekerja memunggah kereta, van dan lori anda sendiri apabila diletak di petak muat.",
