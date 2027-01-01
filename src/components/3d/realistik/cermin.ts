@@ -68,6 +68,7 @@ const SARUNG: Record<string, [number, number, number, number, number, number]> =
   hatchback: [0.812, 1.004, 0.462, 0.172, 0.158, 0.14],
   sedan: [0.835, 1.012, 0.526, 0.172, 0.152, 0.15],
   van: [0.87, 1.196, 1.315, 0.19, 0.29, 0.115],
+  suv: [0.877, 1.212, 0.53, 0.19, 0.185, 0.155],
   lori: [1.046, 1.605, 2.86, 0.19, 0.3, 0.07],
 };
 /** Cermin dipalingkan ke arah pemandu (rad). */
@@ -83,16 +84,17 @@ function bentukCermin(w: number, h: number) {
   return s;
 }
 /** Sarung yang menirus ke hadapan dan kaca yang duduk sedikit di dalam bibirnya. */
-export function cerminKemas(nama: string, sisi: number) {
+export function cerminKemas(nama: string, sisi: number, butir = 9) {
   const [x, y, z, w, h, d] = SARUNG[nama];
-  const garis = bentukCermin(w, h).getPoints(9);
+  const garis = bentukCermin(w, h).getPoints(butir);
   const keratan = [
     [0.93, 0.006],
     [0.97, 0],
     [1, 0.008],
     [1, d * 0.4],
-    [0.9, d * 0.75],
-    [0.62, d],
+    [0.94, d * 0.66],
+    [0.8, d * 0.86],
+    [0.52, d * 0.99],
     [0, d * 1.04],
   ];
   const n = garis.length;
@@ -109,7 +111,7 @@ export function cerminKemas(nama: string, sisi: number) {
   sarung.setAttribute("position", new THREE.Float32BufferAttribute(titik, 3));
   sarung.setIndex(indeks);
   sarung.computeVertexNormals();
-  const kaca = new THREE.ShapeGeometry(bentukCermin(w * 0.93, h * 0.93), 9);
+  const kaca = new THREE.ShapeGeometry(bentukCermin(w * 0.93, h * 0.93), butir);
   const muka = kaca.toNonIndexed().rotateY(Math.PI);
   kaca.dispose();
   if (sisi > 0) muka.scale(-1, 1, 1);

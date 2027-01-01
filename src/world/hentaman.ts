@@ -9,7 +9,7 @@ export type JenisKenderaan = "basikal" | "motor" | "kereta" | "van" | "lori";
 /** Had bawah (km/j) bagi hentaman yang dikira dan yang menjatuhkan. Basikal permulaan hanya mencapai 23 km/j. */
 const HAD: Record<"basikal" | "lain", { goyang: number; jatuh: number; penuh: number }> = {
   basikal: { goyang: 9, jatuh: 16, penuh: 28 },
-  lain: { goyang: 12, jatuh: 30, penuh: 80 },
+  lain: { goyang: 12, jatuh: 34, penuh: 80 },
 };
 /** Badan orang menyerap sebahagian hentaman, jadi penunggang lebih jarang terjatuh. */
 const SERAP: Record<Sasaran, number> = { benda: 1, kenderaan: 1, orang: 0.7 };

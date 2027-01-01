@@ -9,7 +9,16 @@ import { useTrafficStep } from "../NPCTraffic";
 import { CAR_MODELS, carModelFor, carModelPath } from "../car-models";
 import { kotakDalamCermin } from "../pandangan-belakang";
 import { PENGGANTI, gabungKereta, instansKereta, instansPlat, useModelJalan, warnaKereta } from "./armada";
-import { DATA, type NamaModel, bahagian, bahanAsal, bahanKenderaan, khas, seragamKenderaan } from "./kenderaan";
+import {
+  DATA,
+  type NamaModel,
+  bahagian,
+  bahanAsal,
+  bahanKenderaan,
+  jadiTeksi,
+  khas,
+  seragamKenderaan,
+} from "./kenderaan";
 import { useSediaShader } from "./sedia-shader";
 
 const { clamp, damp } = THREE.MathUtils;
@@ -77,19 +86,16 @@ export default function TrafikBaharu({ count }: { count: number }) {
   const { initial, step } = useTrafficStep(count);
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
   const sedan = useModelJalan("sedan");
-  const teksi = useModelJalan("teksi");
-  const vanKecil = useModelJalan("van-kecil");
   const suv = useModelJalan("suv");
   const hatchback = useModelJalan("hatchback");
   const van = useModelJalan("van");
   const t = useMemo(() => {
     const model: Partial<Record<NamaModel, THREE.Object3D>> = {
       sedan,
-      teksi,
+      teksi: jadiTeksi(sedan),
       suv,
       hatchback,
       van,
-      "van-kecil": vanKecil,
     };
     const s = seragamKenderaan();
     const muat = NAMA.map((_, j) => initial.filter((_, i) => carModelFor(i) === j).length + LEBIH);
@@ -116,7 +122,7 @@ export default function TrafikBaharu({ count }: { count: number }) {
     akar.name = "trafik";
     akar.add(plat.mesh, suluh, ...kumpulan.flatMap((k) => [k.badan.mesh, k.jauh.mesh, k.roda]));
     return { akar, kumpulan, plat, suluh };
-  }, [initial, sedan, teksi, vanKecil, suv, hatchback, van]);
+  }, [initial, sedan, suv, hatchback, van]);
   useEffect(
     () => () => {
       t.plat.buang();

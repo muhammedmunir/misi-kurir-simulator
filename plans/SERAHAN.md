@@ -38,11 +38,17 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-**2026-12-31, malam (cabang `realistik-030`).** Laman 0.37.0 (master `8c0bf78`), Worker `f3032a39-f6db-4866-802e-2d1eaa7d9545`.
+**2026-12-31, malam (cabang `realistik-030`).** Laman 0.38.0 (master `11572fa`), Worker `f3032a39-f6db-4866-802e-2d1eaa7d9545`.
 - **0.36.0** terbit 20:08, isinya `9cb5574`. Semua kegagalan semakan penuh lulus apabila diulang pada komit itu.
+- **0.38.0** = komit `49c0cb6`: anak panah tanah bertepi gelap, juga semasa berjalan, 10 penghantaran pertama, dan Tetapan "Anak panah di jalan" (solo sahaja). Terbit 23:29 selepas 2,636 ujian unit, ujian luar talian, ujian main yang berkaitan (dua profil) dan 4 ujian rupa realistik lulus. Baki semakan penuh selesai selepas terbit: semua lulus. Tiga ujian gagal semasa dua aliran berjalan serentak dan lulus apabila diulang sendirian: `main-bersama-sembang`, `polisi-online-kekal`, dan `maklum-balas` dalam rupa realistik (permintaan `favicon.svg` yang lewat).
+- **Belum terbit (calon 0.39.0):** sedan, hatchback dan van dilukis dengan kod (`dcd4e13`, `7e4368c`). Jana semula dengan `npx vite-node scripts/jana-kereta.ts`, kemudian Biome. Penutup belakang dipotong daripada badan sebenar (`pintu-belakang.ts`); kereta jauh menggunakan `ringkasRapat` supaya tiada retak antara cat dan kaca. Kad `e-moto-pantas` yang kosong dan kad `sport-250` lama pada laman 0.38.0 dibetulkan di sini.
+- Aduan pemilik (1 Jan, Poco): motor sangat sukar dikawal. Punca: minyak hendal sentiasa penuh, dan stereng terpotong bulatan kayu kawalan. Dibaiki dengan `src/components/3d/player/bantu-pandu.ts`; belum dicuba pada Poco sebenar.
+- Belum disemak: kos kereta baharu pada Poco, dan kereta pemain lain dalam bilik. Hanya `lori` masih model imbasan lama.
+- **Satu folder, satu cabang (arahan pemilik, 1 Jan 2027):** semua kerja dan ujian di `C:\Project\misi-kurir-simulator` pada `master`. Push ke `master` menerbitkan laman, jadi push hanya selepas ujian penuh lulus.
+- Jangan jalankan tiga aliran Playwright serentak: memori tinggal 1.7 GB dan ujian menjadi 2 hingga 7 kali lebih perlahan. Dua sahaja.
 - **0.37.0** = komit `4e917c0`: bayaran COD dari tangan ke tangan dengan baki dan QR, sembang bilik berkod, halaman Cara bermain, tutorial lebih mudah, cara berjalan lelaki, E-Skuter, Motor 150 dan Sport 250 baharu. Terbit kira-kira 22:35. Semakan penuh lulus; `hud-320.spec.ts` 568×320 tamat masa sekali semasa komputer sibuk dan lulus 3/3 apabila diulang sendirian.
 - **Worker mesti di-deploy sebelum laman** (`sembang` ditolak oleh Worker lama).
-- Amaran Dependabot `ws` (dua, tinggi) hanya pada kebergantungan pembangunan; naikkan kepada 8.23.4 selepas 0.37.0.
+- `ws` kini 8.23.4 di semua tempat. `miniflare` mengunci 8.23.1, jadi `overrides` dalam `package.json` diperlukan sehingga `wrangler` dinaikkan.
 - Seterusnya: tepi tingkap hatchback dan sedan, lampu ambar sedan, cat van.
 - Belum diuji: sembang dengan papan kekunci telefon sebenar; animasi COD dan QR pada telefon sebenar.
 - Belum diukur: kos menara dan peta mini baharu di Poco M8 Pro.

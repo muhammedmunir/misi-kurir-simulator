@@ -86,3 +86,13 @@
     margin-top: 4px;
   }
 }
+/* Telefon melintang: tindakan utama kekal kelihatan di bawah panel sementara ceritanya ditatal. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .acara__tindakan:has(.wh-btn) {
+    position: sticky;
+    /* Menutup juga pad bawah panel, supaya teks tidak mengintai di bawah butang. */
+    bottom: -16px;
+    padding-block: 8px 16px;
+    background: var(--color-bg);
+  }
+}

@@ -194,7 +194,7 @@ export function buatPlat(d: DataKenderaan, tulisan: string, dua: boolean): THREE
   d.plat.forEach((p, i) => {
     if (!p) return;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), bahan);
-    m.position.set(0, p.y, p.z);
+    m.position.set(p.x ?? 0, p.y, p.z);
     if (i) m.rotation.y = Math.PI;
     g.add(m);
     if (!dua) return;

@@ -7,7 +7,7 @@ import type { RideFit } from "../ride-fit";
 import { seragam, suntik } from "./bahan";
 import { Ayunan, barangKabin, wauKecil } from "./barang-pemandu";
 import { TENGAH } from "./cermin";
-import { BUKAAN } from "./kenderaan";
+import { BUKAAN, DATA, type NamaModel } from "./kenderaan";
 import { KABIN } from "./kenderaan-ukuran";
 
 type Ukuran = NonNullable<RideFit["cabin"]>;
@@ -74,13 +74,14 @@ function bentuk(titik: Titik[], jejari: number) {
 }
 
 /** Keratan [z, y] yang dipanjangkan merentas kabin dari x = -separuh hingga +separuh. */
-function lintang(keratan: Titik[], jejari: number, separuh: number, bucu = 0.008) {
+function lintang(keratan: Titik[], jejari: number, separuh: number, bucu = 0.008, ruas = 1) {
   const g = new THREE.ExtrudeGeometry(bentuk(keratan, jejari), {
     depth: separuh * 2 - bucu * 2,
     bevelSize: bucu,
     bevelThickness: bucu,
     bevelSegments: 2,
     curveSegments: 6,
+    steps: ruas,
   });
   return toCreasedNormals(g.rotateY(-Math.PI / 2).translate(separuh - bucu, 0, 0), 0.7);
 }
@@ -274,9 +275,46 @@ export function bahanKabin(
 /** Ruang dunia ke ruang kenderaan pemain; hanya satu kabin wujud pada satu masa. */
 const keKabin = { value: new THREE.Matrix4() };
 
+/** Lapisan tiang depan yang terbentang tepat antara tepi cermin depan dengan tepi tingkap, dan cembung ke dalam. */
+function lapikTiang(tepi: readonly number[][], sisi: number) {
+  const [bawah, atas] = [tepi[0], tepi[tepi.length - 1]];
+  const [b1, a1] = [tepi[1], tepi[tepi.length - 2]];
+  const sambung = (p: number[], q: number[], jauh: number) => p.map((v, i) => v + ((v - q[i]) * jauh) / (p[0] - q[0]));
+  // Hujungnya masuk ke bawah papan pemuka dan ke atas lapik bumbung.
+  const baris = [sambung(bawah, b1, -0.14), ...tepi, sambung(atas, a1, 0.05)];
+  const keratan = [
+    [0, 0.003],
+    [0.12, 0.014],
+    [0.3, 0.024],
+    [0.5, 0.029],
+    [0.72, 0.026],
+    [0.94, 0.016],
+    [1.03, 0.002],
+  ];
+  const titik = baris.flatMap(([y, xk, zk, xt, zt]) => {
+    const jarak = Math.hypot(xt - xk, zt - zk);
+    const [nx, nz] = [(zt - zk) / jarak, (xk - xt) / jarak];
+    return keratan.flatMap(([t, d]) => [sisi * (xk + (xt - xk) * t + nx * d), y, zk + (zt - zk) * t + nz * d]);
+  });
+  const n = keratan.length;
+  const indeks: number[] = [];
+  for (let k = 0; k < baris.length - 1; k++)
+    for (let i = 0; i < n - 1; i++) {
+      const a = k * n + i;
+      if (sisi > 0) indeks.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
+      else indeks.push(a, a + 1, a + n, a + 1, a + n + 1, a + n);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(titik, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array((titik.length / 3) * 2), 2));
+  g.setIndex(indeks);
+  g.computeVertexNormals();
+  return g;
+}
+
 export function binaKabin(k: Ukuran, nama: string) {
   const { depan, sisi, tiang } = BUKAAN[nama];
-  const { kaca } = KABIN[nama];
+  const { kaca, lengkung = 0 } = KABIN[nama];
   const WARNA = RUPA[nama];
   const surya = { value: new THREE.Vector3(0, 1, 0) };
   const kusam: THREE.BufferGeometry[] = [];
@@ -285,15 +323,17 @@ export function binaKabin(k: Ukuran, nama: string) {
   const separuh = k.edge - 0.1;
   const bibir = { z: z + 0.15, y: y + 0.035 };
 
-  // Badan kereta menyempit di pangkal cermin depan, jadi hujung hadapan pad turut menyempit.
+  // Badan kereta menyempit di pangkal cermin depan, jadi hujung hadapan pad turut menyempit dan mengikut lengkung kacanya.
   const sempit = (g: THREE.BufferGeometry) => {
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const t = THREE.MathUtils.smoothstep(p.getZ(i), bibir.z, tiang[0]);
       const had = THREE.MathUtils.lerp(separuh, Math.min(separuh, depan[2] - 0.01), t);
-      p.setX(i, THREE.MathUtils.clamp(p.getX(i), -had, had));
+      const px = THREE.MathUtils.clamp(p.getX(i), -had, had);
+      const undur = lengkung * Math.abs(px) ** 2.7 * THREE.MathUtils.smoothstep(p.getZ(i), bibir.z, kaca - 0.02);
+      p.setXYZ(i, px, p.getY(i), Math.max(Math.min(p.getZ(i), bibir.z + 0.03), p.getZ(i) - undur));
     }
-    return g;
+    return lengkung ? toCreasedNormals(g, 0.7) : g;
   };
   // Papan pemuka: pad atas yang condong ke cermin depan, muka yang berundur, kemudian pelindung lutut.
   kusam.push(
@@ -308,6 +348,8 @@ export function binaKabin(k: Ukuran, nama: string) {
           ],
           0.016,
           separuh,
+          undefined,
+          lengkung ? 16 : 1,
         ),
       ),
       WARNA.atas,
@@ -361,6 +403,18 @@ export function binaKabin(k: Ukuran, nama: string) {
     kusam.push(...b.kusam);
     perak.push(...b.perak);
   }
+  // Lantai berkarpet: tanpanya ambang pintu yang terbuka menampakkan bahagian dalam plat bawah.
+  if (lengkung) {
+    const hujung = nama === "van" ? k.seatZ - 0.5 : k.seatZ - 1.3;
+    kusam.push(
+      cat(
+        new THREE.PlaneGeometry(k.edge * 2 - 0.06, z + 0.32 - hujung)
+          .rotateX(-Math.PI / 2)
+          .translate(0, k.hip * 0.8, (z + 0.32 + hujung) / 2),
+        WARNA.atas,
+      ),
+    );
+  }
   // Konsol dan tuil gear.
   kusam.push(cat(kotak(0.21, 0.22, 0.62, 0.04).translate(x + 0.37, k.hip - 0.02, z - 0.16), WARNA.bawah));
   const gear = new THREE.Vector3(x + 0.34, k.hip + 0.08, z - 0.06);
@@ -399,65 +453,69 @@ export function binaKabin(k: Ukuran, nama: string) {
 
   // Kemasan di keliling pemandu rapat dengan badan kereta, jadi ia hanya wujud dalam pandangan pemandu.
   const dekat: THREE.BufferGeometry[] = [];
-  // Tiang depan: menutup tepi bergerigi di antara cermin depan dan tingkap pintu.
-  const lebar = (h: number) => THREE.MathUtils.lerp(depan[2], depan[3], (h - depan[0]) / (depan[1] - depan[0]));
-  const padaTiang = (h: number, s: number) =>
-    new THREE.Vector3(s * (lebar(h) - 0.004), h, tiang[0] + tiang[1] * (h - depan[0]) - 0.02);
-  // Hujung atas tiang hanya sejengkal dari mata, jadi ia ditiruskan supaya jalan di sebelah kanan kekal kelihatan.
-  const mata = new THREE.Vector3(-Math.abs(x), y + 0.3, k.seatZ + 0.05);
-  const tebal = (p: THREE.Vector3) => THREE.MathUtils.clamp(p.distanceTo(mata) * 0.125, 0.046, 0.092);
-  for (const s of [1, -1]) {
-    const [a, b] = [padaTiang(depan[0] - 0.17, s), padaTiang(depan[1] + 0.03, s)];
-    const arah = b.clone().sub(a);
-    const [t0, t1] = [-1, 1].map((sebelah) => tebal(padaTiang(sebelah < 0 ? depan[0] : depan[1], -1)));
-    const g = kotak(1, arah.length(), 0.026, 0.012);
-    const p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const w = THREE.MathUtils.lerp(t0, t1, p.getY(i) / arah.length() + 0.5);
-      // Tepi bulat dikekalkan; hanya bahagian rata yang menyempit.
-      const px = p.getX(i);
-      p.setX(i, px - Math.sign(px) * (0.5 - w / 2));
+  const tepi = DATA[nama as NamaModel].tiang;
+  if (tepi) dekat.push(...[1, -1].map((s) => cat(lapikTiang(tepi, s), WARNA.tiang)));
+  else {
+    // Tiang depan: menutup tepi bergerigi di antara cermin depan dan tingkap pintu.
+    const lebar = (h: number) => THREE.MathUtils.lerp(depan[2], depan[3], (h - depan[0]) / (depan[1] - depan[0]));
+    const padaTiang = (h: number, s: number) =>
+      new THREE.Vector3(s * (lebar(h) - 0.004), h, tiang[0] + tiang[1] * (h - depan[0]) - 0.02);
+    // Hujung atas tiang hanya sejengkal dari mata, jadi ia ditiruskan supaya jalan di sebelah kanan kekal kelihatan.
+    const mata = new THREE.Vector3(-Math.abs(x), y + 0.3, k.seatZ + 0.05);
+    const tebal = (p: THREE.Vector3) => THREE.MathUtils.clamp(p.distanceTo(mata) * 0.125, 0.046, 0.092);
+    for (const s of [1, -1]) {
+      const [a, b] = [padaTiang(depan[0] - 0.17, s), padaTiang(depan[1] + 0.03, s)];
+      const arah = b.clone().sub(a);
+      const [t0, t1] = [-1, 1].map((sebelah) => tebal(padaTiang(sebelah < 0 ? depan[0] : depan[1], -1)));
+      const g = kotak(1, arah.length(), 0.026, 0.012);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const w = THREE.MathUtils.lerp(t0, t1, p.getY(i) / arah.length() + 0.5);
+        // Tepi bulat dikekalkan; hanya bahagian rata yang menyempit.
+        const px = p.getX(i);
+        p.setX(i, px - Math.sign(px) * (0.5 - w / 2));
+      }
+      const paksiY = arah.clone().normalize();
+      const luar = new THREE.Vector3(s * 0.75, 0, 0.66).projectOnPlane(paksiY).normalize();
+      const putar = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(paksiY, luar), paksiY, luar);
+      // Sarung kaki di tempat tiang masuk ke papan pemuka.
+      const kakiTiang = padaTiang(depan[0] - 0.02, s);
+      dekat.push(
+        cat(
+          kotak(t0 + 0.03, 0.1, 0.05, 0.014)
+            .applyMatrix4(putar)
+            .translate(...kakiTiang.toArray()),
+          WARNA.atas,
+        ),
+        cat(g.applyMatrix4(putar).translate(...a.add(b).multiplyScalar(0.5).toArray()), WARNA.tiang),
+      );
     }
-    const paksiY = arah.clone().normalize();
-    const luar = new THREE.Vector3(s * 0.75, 0, 0.66).projectOnPlane(paksiY).normalize();
-    const putar = new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(paksiY, luar), paksiY, luar);
-    // Sarung kaki di tempat tiang masuk ke papan pemuka.
-    const kakiTiang = padaTiang(depan[0] - 0.02, s);
-    dekat.push(
-      cat(
-        kotak(t0 + 0.03, 0.1, 0.05, 0.014)
-          .applyMatrix4(putar)
-          .translate(...kakiTiang.toArray()),
-        WARNA.atas,
-      ),
-      cat(g.applyMatrix4(putar).translate(...a.add(b).multiplyScalar(0.5).toArray()), WARNA.tiang),
-    );
-  }
-  // Penutup tiga segi di penjuru tingkap depan, tempat lengan cermin sisi menembusi pintu.
-  const kaki = sisi[0] - 0.02;
-  const [zBawah, zAtas] = [tiang[0] + tiang[1] * (kaki - depan[0]), tiang[0] + tiang[1] * (kaki + 0.17 - depan[0])];
-  for (const s of [1, -1]) {
-    const g = new THREE.ExtrudeGeometry(
-      bentuk(
-        [
-          [zBawah - 0.23, kaki],
-          [zBawah + 0.03, kaki],
-          [zAtas + 0.03, kaki + 0.17],
-          [zAtas - 0.02, kaki + 0.17],
-        ],
-        0.018,
-      ),
-      { depth: 0.012, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2, curveSegments: 5 },
-    );
-    dekat.push(
-      cat(
-        toCreasedNormals(g, 0.7)
-          .rotateY(-Math.PI / 2)
-          // Lebih ke dalam daripada panel pintu, supaya tapak cermin pada badan kereta tidak menembusinya.
-          .translate(s * (k.edge - 0.125), 0, 0),
-        WARNA.bawah,
-      ),
-    );
+    // Penutup tiga segi di penjuru tingkap depan, tempat lengan cermin sisi menembusi pintu.
+    const kaki = sisi[0] - 0.02;
+    const [zBawah, zAtas] = [tiang[0] + tiang[1] * (kaki - depan[0]), tiang[0] + tiang[1] * (kaki + 0.17 - depan[0])];
+    for (const s of [1, -1]) {
+      const g = new THREE.ExtrudeGeometry(
+        bentuk(
+          [
+            [zBawah - 0.23, kaki],
+            [zBawah + 0.03, kaki],
+            [zAtas + 0.03, kaki + 0.17],
+            [zAtas - 0.02, kaki + 0.17],
+          ],
+          0.018,
+        ),
+        { depth: 0.012, bevelSize: 0.004, bevelThickness: 0.004, bevelSegments: 2, curveSegments: 5 },
+      );
+      dekat.push(
+        cat(
+          toCreasedNormals(g, 0.7)
+            .rotateY(-Math.PI / 2)
+            // Lebih ke dalam daripada panel pintu, supaya tapak cermin pada badan kereta tidak menembusinya.
+            .translate(s * (k.edge - 0.125), 0, 0),
+          WARNA.bawah,
+        ),
+      );
+    }
   }
   // Bumbung dalam dan pelindung matahari.
   const hadapan = tiang[0] + tiang[1] * (depan[1] - depan[0]) + 0.08;

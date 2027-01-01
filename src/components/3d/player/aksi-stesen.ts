@@ -95,8 +95,8 @@ const BADAN = {
   basikal: { w: 0.28, l: 0.9 },
   motor: { w: 0.28, l: 0.9 },
   // Permukaan sisi diukur pada model setiap rupa; kotak tangki lori berada di bawah lantai muatan.
-  kereta: { w: 0.9, l: 2.2, tangki: [RUPA_BAHARU ? 0.755 : 0.797, 0.84, -1.26] },
-  van: { w: 0.95, l: 2.4, tangki: [RUPA_BAHARU ? 0.785 : 0.9, 1.02, -1.42] },
+  kereta: { w: 0.9, l: 2.2, tangki: [RUPA_BAHARU ? 0.842 : 0.797, 0.84, -1.26] },
+  van: { w: 0.95, l: 2.4, tangki: [RUPA_BAHARU ? 0.926 : 0.9, 1.02, -1.42] },
   lori: { w: 1.13, l: 3.3, tangki: [RUPA_BAHARU ? 0.866 : 0.72, 0.72, 0.65] },
 } as const;
 /** Pegangan ke hujung muncung, hujung palam dan muka bateri. */

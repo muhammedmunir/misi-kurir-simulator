@@ -7,6 +7,19 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.39.0",
+    tarikh: "2027-01-01",
+    isi: [
+      "Motor lebih mudah dikawal di telefon: hendal mengekalkan 50 km/j, selekoh diperlahankan sendiri, dan pedal kanan untuk laju penuh.",
+      "Motor dan penunggang condong mengikut selekoh sebenar, dan kamera lebih dekat.",
+      "Sedan, hatchback dan van dilukis semula dari luar hingga ke dalam: badan licin, lampu dan gril kemas, tingkap jelas.",
+      "Teksi merah putih dengan papan TEKSI dan SUV baharu di jalan raya.",
+      "But dan pintu belakang terbuka pada engselnya semasa memuat barang, dan ruang barang di dalamnya kelihatan.",
+      "Gambar E-Moto Pantas di kedai kenderaan tidak lagi kosong, dan gambar Sport 250 menunjukkan bentuk baharunya.",
+      "Pada telefon kecil, notis, papan arah dan stereng tidak lagi bertindih dengan peta mini.",
+    ],
+  },
+  {
     versi: "0.38.0",
     tarikh: "2026-12-31",
     isi: [

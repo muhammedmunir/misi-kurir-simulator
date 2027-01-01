@@ -22,7 +22,6 @@ import { CerminBaharu, cerminSisi } from "./cermin";
 import { Gantungan } from "./gantungan";
 import { bahanKabin, binaKabin } from "./kabin";
 import {
-  BUKAAN,
   DATA,
   MODEL,
   bahagian,
@@ -49,7 +48,7 @@ import { ukuranTunggang } from "./kenderaan-ukuran";
 import { buatKokpit } from "./kokpit";
 import { lampuDepan } from "./lampu-depan";
 import { lukisBadan } from "./lukis";
-import { buangKumpulan, buatPintuBelakang } from "./pintu-belakang";
+import { type LapisanKereta, bukaBelakang } from "./pintu-belakang";
 import { buatRodaDua } from "./roda-dua";
 import { useSediaShader } from "./sedia-shader";
 import { buatTopi, sediaTopi } from "./topi";
@@ -107,27 +106,37 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
   akar.name = "player-vehicle";
   const badan = bahanKenderaan(asal, "badan", s, {
     catAsal: d.cat,
-    buka: BUKAAN[nama],
     ...khas(nama),
   });
   const kod = lukisBadan(nama);
-  akar.add(kod ? kod.tetap : kapKelas(g.badan, badan));
+  const jaringBadan = kod ? null : kapKelas(g.pejal ?? g.badan, badan);
+  akar.add(kod ? kod.tetap : (jaringBadan as THREE.Mesh));
   const plat = buatPlat(d, "MKS 2057", !kereta);
   akar.add(plat);
   const buang: THREE.Material[] = [badan];
 
   let pintu: THREE.Group | null = null;
   let kabin: ReturnType<typeof buatKabin> | null = null;
+  let lapisan: LapisanKereta | null = null;
   if (ukur.cabin) {
     kabin = buatKabin(kabinAdegan, ukur.cabin, nama);
     const kaca = bahanKaca(asal, s, false);
     const kacaPintu = bahanKaca(asal, s, true);
-    const panel = bahanKenderaan(asal, "pintu", s, { catAsal: d.cat, buka: BUKAAN[nama] });
+    const panel = bahanKenderaan(asal, "pintu", s, { catAsal: d.cat, ...khas(nama) });
     pintu = new THREE.Group();
-    pintu.add(kapKelas(g.badan, panel), kapKelas(g.badan, kacaPintu, false));
+    pintu.add(kapKelas(g.pintu ?? g.badan, panel), kapKelas(g.kacaPintu ?? g.badan, kacaPintu, false));
+    // Panel dalam turut berpusing bersama daun yang dibuka.
+    for (const [sisi, panelDalam] of kabin.dalam.pintu) {
+      const salinan = panelDalam.clone();
+      salinan.userData.sisi = sisi;
+      pintu.add(salinan);
+    }
     pintu.visible = false;
     buang.push(...kabin.buang);
-    akar.add(kabin.akar, kapKelas(g.badan, kaca, false), pintu);
+    const jaringKaca = kapKelas(g.kaca ?? g.badan, kaca, false);
+    akar.add(kabin.akar, jaringKaca, pintu);
+    if (jaringBadan && g.kaca)
+      lapisan = { asal: g.badan, badan: jaringBadan, kaca: jaringKaca, plat: plat.children[1] };
     buang.push(kaca, kacaPintu, panel);
   }
 
@@ -192,7 +201,25 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     kereta ? Math.max(1.2, d.kotak[4] * 0.7) : 1.25,
   );
   (kereta || cermin.padaBadan ? akar : hendal).add(cermin.kaca, ...(cermin.badan ? [cermin.badan] : []));
-  return { akar, d, ukur, s, kokpit, cermin, hendal, roda, engkol, pintu, kabin, ekor, kod, buang, plat, peti: kotak };
+  return {
+    akar,
+    d,
+    ukur,
+    s,
+    kokpit,
+    cermin,
+    hendal,
+    roda,
+    engkol,
+    pintu,
+    kabin,
+    ekor,
+    kod,
+    buang,
+    plat,
+    lapisan,
+    peti: kotak,
+  };
 }
 
 const paksi = new THREE.Vector3();
@@ -235,17 +262,11 @@ export default function KenderaanPemain({ id }: { id: string }) {
       k.akar.remove(muatanPalet);
     };
   }, [k, muatanPalet]);
-  useEffect(() => () => buangKumpulan(muatanPalet), [muatanPalet]);
+  useEffect(() => () => buangGeometri(muatanPalet), [muatanPalet]);
   // Pintu belakang terbuka selagi pekerja memuat.
   useEffect(() => {
-    if (!memuat) return;
-    const buka = buatPintuBelakang(MODEL[id]);
-    if (!buka) return;
-    k.akar.add(buka);
-    return () => {
-      k.akar.remove(buka);
-      buangKumpulan(buka);
-    };
+    if (!memuat || !k.lapisan) return;
+    return bukaBelakang(MODEL[id], k.akar, k.lapisan) ?? undefined;
   }, [memuat, id, k]);
   const topi = useGLTF(assetUrl(failJalan("topi")));
   useSediaShader(k.akar, {
@@ -354,6 +375,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
           : 0;
       s.sisi.value = sisi;
       for (const [n, panel] of k.kabin?.dalam.pintu ?? []) panel.visible = n !== sisi;
+      for (const o of k.pintu.children) if (o.userData.sisi) o.visible = o.userData.sisi === sisi;
       k.pintu.visible = sisi !== 0;
       if (sisi) {
         const x = sisi * ukur.cabin.edge;

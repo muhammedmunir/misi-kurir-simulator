@@ -69,6 +69,57 @@ export function ringkas(g: THREE.BufferGeometry, sel: number, petakUv = 0): THRE
   return h;
 }
 
+/**
+ * Seperti `ringkas`, tetapi semua bucu dalam satu petak ruang bertemu pada titik yang sama walaupun warnanya berlainan:
+ * tiada retak di antara cat, kaca dan lampu kereta jauh. Hasilnya memegang penimbal kecilnya sendiri.
+ */
+export function ringkasRapat(g: THREE.BufferGeometry, sel: number, petakUv: number): THREE.BufferGeometry {
+  const kasar = ringkas(g, sel, petakUv);
+  const { position: p, normal: n, uv } = g.attributes;
+  const LEBAR = 8192;
+  const petak = (i: number) =>
+    [p.getX(i), p.getY(i), p.getZ(i)].reduce((k, v) => k * LEBAR + Math.floor(v / sel) + LEBAR / 2, 0);
+  // Purata bucu asal, bukan satu wakil: permukaan melengkung kekal licin.
+  const pusat = new Map<number, [number, number, number, number]>();
+  for (let i = 0; i < p.count; i++) {
+    const k = petak(i);
+    const a = pusat.get(k) ?? [0, 0, 0, 0];
+    a[0] += p.getX(i);
+    a[1] += p.getY(i);
+    a[2] += p.getZ(i);
+    a[3]++;
+    pusat.set(k, a);
+  }
+  const nombor = new Map<number, number>();
+  const [titik, normal, peta, urutan]: number[][] = [[], [], [], []];
+  const asal = kasar.index?.array ?? [];
+  for (let t = 0; t < asal.length; t += 3) {
+    const tiga = [asal[t], asal[t + 1], asal[t + 2]];
+    const [a, b, c] = tiga.map(petak);
+    if (a === b || b === c || a === c) continue;
+    for (const i of tiga) {
+      let j = nombor.get(i);
+      if (j === undefined) {
+        j = nombor.size;
+        nombor.set(i, j);
+        const [x, y, z, bil] = pusat.get(petak(i)) as [number, number, number, number];
+        titik.push(x / bil, y / bil, z / bil);
+        normal.push(n.getX(i), n.getY(i), n.getZ(i));
+        peta.push(uv.getX(i), uv.getY(i));
+      }
+      urutan.push(j);
+    }
+  }
+  const h = new THREE.BufferGeometry();
+  h.setAttribute("position", new THREE.Float32BufferAttribute(titik, 3));
+  h.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+  h.setAttribute("uv", new THREE.Float32BufferAttribute(peta, 2));
+  h.setIndex(urutan);
+  h.boundingBox = kasar.boundingBox;
+  h.boundingSphere = kasar.boundingSphere;
+  return h;
+}
+
 /** Pecahkan permukaan luas kepada petak mendatar `saiz` meter, supaya bahagian di belakang kamera tidak dilukis. */
 export function pecah(g: THREE.BufferGeometry, saiz: number): THREE.BufferGeometry[] {
   const p = g.attributes.position;

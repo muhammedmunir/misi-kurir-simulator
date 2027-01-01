@@ -91,6 +91,9 @@ export interface PlayerInput {
   right: number;
   sprint: boolean;
   brake: boolean;
+  /** Kawalan sentuh sedang dipakai; `bantuPandu` membantu memandu. */
+  sentuh?: boolean;
+  santai?: boolean;
 }
 
 /**
@@ -115,6 +118,7 @@ export function readInput(): PlayerInput {
     right,
     sprint: keysDown.has("ShiftLeft") || keysDown.has("ShiftRight") || ti.sprint,
     brake: ti.brake,
+    ...(ti.joystick.active && { sentuh: true, santai: ti.joystick.santai }),
   };
 }
 

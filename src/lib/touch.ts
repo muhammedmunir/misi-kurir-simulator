@@ -4,6 +4,8 @@ export interface JoystickInput {
   forward: number;
   right: number;
   active: boolean;
+  /** Hendal ditolak dengan ibu jari tanpa pedal minyak: kekal pada laju bandar. */
+  santai?: boolean;
 }
 
 export interface TouchInput {
