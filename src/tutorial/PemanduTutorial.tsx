@@ -11,7 +11,7 @@ import { useFrame } from "@react-three/fiber";
 import { type RefObject, Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { JejakTanah, Penunjuk } from "./PenandaDunia";
-import { belon, titikSasaran, usePanduan } from "./panduan";
+import { belon, elakPeta, titikSasaran, usePanduan } from "./panduan";
 import { type Pemandu, arahTunjuk, gerakkan, pemanduBaharu } from "./pemandu";
 import { useTutorial } from "./simpanan";
 
@@ -129,10 +129,9 @@ function letakBelon(d: Pemandu, camera: THREE.Camera, lebar: number, tinggi: num
   const x = ((kepala.x + 1) / 2) * lebar;
   const y = ((1 - kepala.y) / 2) * tinggi;
   const tepi = Math.min(Math.max(x - w * 0.5, TEPI.kiri), lebar - w - TEPI.kanan);
-  // Pada skrin pendek peta kecil lebih lebar daripada jalur tepi; belon yang setinggi peta itu beralih ke kanannya.
   const peta = document.querySelector(".minimap")?.getBoundingClientRect();
   const atas = Math.min(Math.max(y - h - 12, TEPI.atas), tinggi - h - TEPI.bawah);
-  const kiri = peta && atas < peta.bottom + 6 ? Math.max(tepi, peta.right + 8) : tepi;
+  const kiri = peta ? elakPeta({ kiri: tepi, atas, w, h }, peta, lebar, TEPI) : tepi;
   el.style.transform = `translate(${Math.round(kiri)}px, ${Math.round(atas)}px)`;
   el.style.setProperty("--ekor", `${Math.round(Math.min(Math.max(x - kiri, 22), w - 22))}px`);
 }

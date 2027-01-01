@@ -14,6 +14,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Diubah
 
 - Brek pada hendal basikal dan motor (sentuh) beransur-ansur, 3.5 hingga 6.6 m/s², dahulu 30 m/s² sebaik ditarik. Ibu jari yang melengkung ke bawah semasa membelok tidak lagi menekan brek, dan brek perlahan mengekalkan selekoh berpandu.
+- Butang bertolak di meja isihan tidak lagi lut sinar di atas senarai parsel pada skrin komputer.
 - Kaki dan tayar tidak lagi tenggelam 6 cm di lantai stesen minyak, cas dan tukar bateri dalam rupa realistik.
 - Kemalangan sebelum tiga serahan berjaya tidak memotong wang atau reputasi.
 - Selepas serahan yang jauh, tutorial membawa kurier ke kenderaannya. Dahulu jejaknya menyuruh berjalan kaki ke gudang dan menembusi dinding.

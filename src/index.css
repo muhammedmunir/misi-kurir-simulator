@@ -1298,6 +1298,11 @@ button svg {
   margin-top: 12px;
   box-shadow: 0 8px 0 12px var(--color-bg);
 }
+/* Butang ini terapung di atas senarai: semasa belum aktif ia mesti tetap legap. */
+.wh-bertolak:disabled {
+  background: var(--color-bg);
+  opacity: 1;
+}
 
 .muatan {
   display: grid;

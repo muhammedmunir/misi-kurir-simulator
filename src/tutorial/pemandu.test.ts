@@ -1,7 +1,7 @@
 import { TIANG_PINTU, WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { expect, it } from "vitest";
 import type { Langkah } from "./langkah";
-import { keLorong, keliling } from "./panduan";
+import { elakPeta, keLorong, keliling } from "./panduan";
 import { DI, HILANG, gerakkan, pemanduBaharu } from "./pemandu";
 
 const l = (nombor: number, sasaran?: Langkah["sasaran"]): Langkah => ({
@@ -88,4 +88,15 @@ it("jejak ke pintu gudang mengelilingi dinding, bukan menembusinya", () => {
     { x: 20, z: 13.1 },
   ])
     expect(keliling(p)).toEqual([]);
+});
+
+it("belon Abang Din tidak menutup peta kecil dan kekal di dalam skrin, di telefon dan di komputer", () => {
+  const tepi = { kiri: 96, kanan: 12 };
+  const telefon = { left: 48, right: 196, top: 70, bottom: 168 };
+  const komputer = { left: 1080, right: 1260, top: 500, bottom: 690 };
+  const b = { w: 260, h: 90 };
+  expect(elakPeta({ ...b, kiri: 100, atas: 80 }, telefon, 851, tepi)).toBe(204);
+  expect(elakPeta({ ...b, kiri: 100, atas: 200 }, telefon, 851, tepi)).toBe(100);
+  expect(elakPeta({ ...b, kiri: 500, atas: 80 }, komputer, 1280, tepi)).toBe(500);
+  expect(elakPeta({ ...b, kiri: 1000, atas: 480 }, komputer, 1280, tepi)).toBe(812);
 });

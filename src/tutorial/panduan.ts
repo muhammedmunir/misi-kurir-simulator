@@ -101,3 +101,21 @@ export function jejak(l: Langkah | null): Titik[] {
     ? [kini, ke]
     : [kini, ...(dalamGudang(kini) ? [] : keliling(kini)), AMBANG, ke];
 }
+
+type Kotak = { left: number; right: number; top: number; bottom: number };
+/**
+ * Kedudukan kiri belon Abang Din yang tidak menutup peta kecil. Peta berada di kiri pada telefon dan di kanan pada
+ * komputer; belon beralih ke sisi yang menghadap tengah skrin dan tidak pernah keluar dari skrin.
+ */
+export function elakPeta(
+  b: { kiri: number; atas: number; w: number; h: number },
+  peta: Kotak,
+  lebar: number,
+  tepi: { kiri: number; kanan: number },
+): number {
+  const bertindih =
+    b.atas < peta.bottom + 6 && b.atas + b.h > peta.top - 6 && b.kiri < peta.right + 8 && b.kiri + b.w > peta.left - 8;
+  if (!bertindih) return b.kiri;
+  const alih = peta.left + peta.right < lebar ? peta.right + 8 : peta.left - b.w - 8;
+  return Math.max(tepi.kiri, Math.min(alih, lebar - b.w - tepi.kanan));
+}
