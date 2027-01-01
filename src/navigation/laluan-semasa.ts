@@ -31,6 +31,8 @@ const PELATARAN = { x: WAREHOUSE.center.x, z: WAREHOUSE.center.z - WAREHOUSE.dep
 const DEKAT = 24;
 /** Pemandu mengekalkan laluan selagi masih ada selekoh, supaya papan arah tidak menyuruh memotong halaman. */
 const DEKAT_PANDU = 11;
+/** Kenderaan lebih jauh daripada ini (m) dari garis tengah jalan sedang berada di halaman. */
+const HALAMAN = 7;
 
 const keTempat = ({ nama, position, parking }: Tempat): Sasaran => ({ name: nama, position, parking });
 
@@ -71,7 +73,7 @@ function sasaranAsal(): Sasaran | null {
 /** Titik di sisi jalan yang dituju oleh pemandu. */
 export const pintuMasuk = (s: Sasaran): Titik => (s.type === "pickup" ? PELATARAN : (s.parking ?? s.position));
 
-let ingat: { dari: Titik; ke: Titik; titik: Titik[] } | undefined;
+let ingat: { dari: Titik; ke: Titik; kaki: boolean; lurus: boolean; titik: Titik[] } | undefined;
 
 /** Laluan jalan ke sasaran semasa; kosong apabila sasaran sudah dekat. Dikira semula setiap 3 m. */
 export function laluanSemasa(sasaran = sasaranNav()): Titik[] {
@@ -80,10 +82,15 @@ export function laluanSemasa(sasaran = sasaranNav()): Titik[] {
   const jarak = Math.hypot(sasaran.position.x - p.x, sasaran.position.z - p.z);
   const ke = pintuMasuk(sasaran);
   if (jarak < DEKAT && (playerState.isOnFoot() || jarak < DEKAT_PANDU)) return [];
-  if (!ingat || ingat.ke.x !== ke.x || ingat.ke.z !== ke.z || Math.hypot(ingat.dari.x - p.x, ingat.dari.z - p.z) > 3) {
+  const kaki = playerState.isOnFoot();
+  const beralih = ingat && (ingat.kaki !== kaki || ingat.ke.x !== ke.x || ingat.ke.z !== ke.z);
+  if (!ingat || beralih || Math.hypot(ingat.dari.x - p.x, ingat.dari.z - p.z) > 3) {
     const dari = { x: p.x, z: p.z };
-    ingat = { dari, ke, titik: cariLaluan(dari, ke) };
+    const titik = cariLaluan(dari, ke);
+    // Dari halaman, pemandu dibawa keluar ke jalan dahulu, bukan memintas palet dan rumput terus ke simpang.
+    const diHalaman = !kaki && Math.hypot(titik[0].x - p.x, titik[0].z - p.z) > HALAMAN;
+    ingat = { dari, ke, kaki, lurus: titik.length <= 2, titik: diHalaman ? [dari, ...titik] : titik };
   }
   // Selekoh terakhir sudah dilepasi: jalan lurus ke kotak parkir.
-  return jarak < DEKAT && ingat.titik.length <= 2 ? [] : ingat.titik;
+  return jarak < DEKAT && ingat.lurus ? [] : ingat.titik;
 }
