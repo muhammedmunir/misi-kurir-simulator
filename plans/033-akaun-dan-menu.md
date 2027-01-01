@@ -1,4 +1,4 @@
-# Pelan 033: simpan kemajuan dan menu yang ringkas (cadangan, belum diluluskan)
+# Pelan 033: simpan kemajuan dan menu yang ringkas (diluluskan pemilik, 2027-01-02)
 
 Permintaan pemilik (2027-01-02): cara log masuk Google sekarang menyusahkan. Solo dan online sudah digabungkan, jadi tetamu perlu diberitahu cara menyelamatkan kemajuannya. Menu terlalu banyak pilihan.
 
@@ -9,7 +9,7 @@ Permintaan pemilik (2027-01-02): cara log masuk Google sekarang menyusahkan. Sol
 - Log masuk pada peranti yang sudah ada permainan membuka dialog yang menyebut pemadaman dan "tidak boleh dipulihkan".
 - `navigator.storage.persist()` tidak diminta.
 
-## Cadangan
+## Langkah
 
 1. **Main dahulu.** Tiada log masuk sebelum bermain. Tiada tetingkap Google yang muncul sendiri.
 2. **Beritahu pada masa yang sesuai.** Kad "Kemajuan anda hanya ada dalam pelayar ini" dengan "Simpan dengan Google" dan "Nanti". Muncul selepas kenderaan pertama dibeli atau hari pertama tamat, yang mana dahulu, kemudian pada tahap 5 dan 10. Tidak pernah semasa menunggang atau menghantar. Paling banyak tiga kali.
@@ -23,3 +23,5 @@ Permintaan pemilik (2027-01-02): cara log masuk Google sekarang menyusahkan. Sol
 ## Turutan
 
 Selepas langkah 0 Pelan 032 (stesen) dan sebelum langkah 6 (keadaan, minyak dan bateri dalam akaun), kerana kedua-duanya mengubah simpanan akaun.
+
+Turutan penuh yang dipersetujui: terbitkan 0.40.0, stesen (Pelan 032 langkah 0), Pelan 033, baki Pelan 032, main berulang kali seperti pemain biasa dan baiki yang ditemui, kemudian treler baharu dan pos ke media sosial pemilik. Sasaran pemilik: sebelum 11 malam pada hari yang sama.
