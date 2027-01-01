@@ -9,6 +9,12 @@ Permintaan pemilik (2027-01-02): kerosakan dikira dalam bilik online juga, keran
 
 ## Langkah
 
+0. **Nampak jelas semasa mengisi dan dibaiki** (diuji di Poco, 2027-01-02). Isi minyak, cas dan tukar bateri sudah ada animasi tangan, tetapi panel menutup separuh bawah skrin, tangki kapcai terlindung, dan kurier hampir hilang di belakang katil lori.
+   - Selepas bayar, panel mengecil menjadi jalur nipis (meter, harga, Tutup) sehingga isian selesai.
+   - Kamera di sisi tangki dan dekat dengan tangan, bagi setiap jenis kenderaan; lori dari sisi tangki.
+   - Servis: Raju datang ke kenderaan, mencangkung dan membaiki, dengan bunyi alatan, kemudian meter keadaan naik. Kira-kira 4 saat dan boleh dilangkau.
+   - Naik taraf: Raju memasang bahagian itu (kotak, enjin, tangki atau bateri), kemudian perubahan ditunjukkan.
+   - Kapcai bertangki 15% memaparkan "Tangki hampir penuh" pada Isi RM10 dan RM20. Sebab sebenar: jumlah itu melebihi ruang tangki. Betulkan teks.
 1. **Resit servis.** Satu butang dan satu harga. Resit menyenaraikan kerja ikut jenis kenderaan (rantai, brek, tayar, minyak hitam, bateri).
 2. **Rosak (solo).** Pada 5% ke bawah kenderaan tidak boleh ditunggang. Amaran pada 30% dan 15%. Tidak berlaku sebelum tiga serahan berjaya.
 3. **Dorong.** Basikal, skuter dan motor: percuma, selaju berjalan, anak panah ke bengkel.
