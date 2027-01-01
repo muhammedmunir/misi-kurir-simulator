@@ -3,6 +3,7 @@
  * gudang (z = 0, x 0 hingga 40) paling padat; `hias-jalan` menentukan tempatnya di seluruh bandar.
  * Tiada satu pun pejal, jadi trafik dan pelanggaran kekal sama.
  */
+import { adaSalji } from "@/components/3d/salji";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import * as THREE from "three";
 import { gabung, rawak, suntik } from "./bahan";
@@ -259,6 +260,8 @@ export function buatJalanContoh() {
   const daun = buatLonggokDaun();
   const bandar = new DaunBandar();
   const isi = [daun, bandar.mesh, buatSampah(), buatBunting(), buatPoster()];
+  // Daun yang masih berwarna di atas salji nampak terapung; sampah kecil kekal.
+  daun.visible = bandar.mesh.visible = !adaSalji();
   kumpulan.add(...isi);
   return {
     kumpulan,

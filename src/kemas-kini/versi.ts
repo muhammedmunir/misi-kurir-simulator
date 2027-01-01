@@ -7,6 +7,16 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.39.0",
+    tarikh: "2027-01-01",
+    isi: [
+      "Sedan, hatchback dan van dilukis semula dari luar hingga ke dalam: badan licin, lampu dan gril kemas, tingkap jelas.",
+      "But dan pintu belakang terbuka pada engselnya semasa memuat barang, dan ruang barang di dalamnya kelihatan.",
+      "Gambar E-Moto Pantas di kedai kenderaan tidak lagi kosong, dan gambar Sport 250 menunjukkan bentuk baharunya.",
+      "Pada telefon kecil, notis, papan arah dan stereng tidak lagi bertindih dengan peta mini.",
+    ],
+  },
+  {
     versi: "0.38.0",
     tarikh: "2026-12-31",
     isi: [

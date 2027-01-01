@@ -27,17 +27,17 @@ Had untuk dipantau: sandaran harian menghantar bahagian 44 KB, dan pelan percuma
 
 ## 3. Kecacatan kecil pada rupa
 
-- [ ] Tepi tingkap van bergerigi.
-- [ ] Cat sedan tidak rata.
-- [ ] Pemegang pintu hatchback ada kesan pelik.
-- [ ] Tepi putih pada topi keledar basikal.
-- [ ] Daun kaku di atas jalan bersalji.
-- [ ] Kalungan perayaan bertindih dengan papan iklan.
-- [ ] Joystick bertindih dengan tepi kiri radio kereta.
-- [ ] Meter kapcai separuh terlindung oleh petua HUD pada tetingkap komputer yang sempit.
-- [ ] Notis panggilan bertindih dengan peta mini pada 568×320.
-- [ ] Pautan undang-undang menu terlalu rapat dengan tepi bawah pada telefon melintang.
-- [ ] Butang utama panel musim terpotong sedikit pada telefon pendek (boleh ditatal).
+- [x] Tepi tingkap van bergerigi. (van dilukis semula, 0.39.0)
+- [x] Cat sedan tidak rata. (0.39.0)
+- [x] Pemegang pintu hatchback ada kesan pelik. (0.39.0)
+- [x] Tepi putih pada topi keledar basikal. (disemak 1 Jan 2027: bersih)
+- [x] Daun kaku di atas jalan bersalji. (disembunyikan semasa salji, 0.39.0)
+- [x] Kalungan perayaan bertindih dengan papan iklan. (tiang terdekat 9 m; garis pandangan sahaja)
+- [x] Joystick bertindih dengan tepi kiri radio kereta. (tidak lagi pada 568 hingga 851 piksel)
+- [x] Meter kapcai separuh terlindung oleh petua HUD pada tetingkap komputer yang sempit. (disemak pada 1024×640)
+- [x] Notis panggilan bertindih dengan peta mini pada 568×320. (0.39.0, ada ujian)
+- [x] Pautan undang-undang menu terlalu rapat dengan tepi bawah pada telefon melintang. (0.39.0)
+- [x] Butang utama panel musim terpotong sedikit pada telefon pendek. (melekat di bawah panel, 0.39.0)
 - [ ] Label "SERAH PARSEL" juga dipakai untuk makanan dan barang acara. Label ini dirujuk oleh ujian.
 
 ## 4. Sudah dibina, belum diuji dalam keadaan sebenar

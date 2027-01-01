@@ -2,6 +2,28 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.39.0] — 2027-01-01
+
+### Ditambah
+
+- Penutup but sedan, pintu belakang hatchback dan dua daun van dipotong daripada badan sebenar dan berputar pada engselnya semasa memuat.
+- Panel dalam pintu pemandu berpusing bersama daunnya, dan kabin mempunyai lantai.
+- Ujian bagi penjana kereta, penutup belakang dan gambar kad kenderaan.
+
+### Diubah
+
+- Sedan, hatchback dan van dijana oleh kod (`scripts/jana-kereta.ts`), bukan lagi model imbasan. Kereta jauh tidak lagi retak di antara cat dan kaca.
+- Daun di tepi jalan disembunyikan semasa musim salji.
+
+### Dibaiki
+
+- Kad E-Moto Pantas kosong dan kad Sport 250 menunjukkan model lama di kedai kenderaan.
+- Telefon kecil: notis di bawah peta mini, papan arah melekat pada kad wang, stereng menyentuh peta mini, dan butang utama panel musim di luar skrin.
+
+### Keselamatan
+
+- `ws` 8.23.4 (kebergantungan pembangunan sahaja).
+
 ## [0.38.0] — 2026-12-31
 
 ### Ditambah
