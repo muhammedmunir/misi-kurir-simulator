@@ -201,7 +201,7 @@ function papanTeksi(bumbung: number, z: number, huruf: boolean): THREE.BufferGeo
   };
   const tengah = bumbung + 0.085;
   const bahagian = [
-    // Tapaknya ditinggalkan dari jauh; pencantuman bucu menjadikan seluruh papan hitam.
+    // Dari jauh, tapak gelap ini bercantum dengan papan.
     ...(huruf ? [petak(new THREE.BoxGeometry(0.62, 0.03, 0.17).translate(0, bumbung + 0.008, z), "plastik")] : []),
     petak(new THREE.BoxGeometry(0.56, 0.13, 0.12).translate(0, tengah, z), "putih"),
   ];
@@ -278,7 +278,8 @@ export function jadiTeksi(sedan: THREE.Object3D): THREE.Object3D {
   for (const n of ["badan", "badan~1"]) {
     const g = asal[n];
     const kotak = g.boundingBox as THREE.Box3;
-    const papan = papanTeksi(kotak.max.y, -0.2, n === "badan");
+    // Muka depan dan belakang papan mesti jatuh dalam dua petak `SEL_JAUH`; jika tidak, papan jauh membayangi dirinya.
+    const papan = papanTeksi(kotak.max.y, -0.26, n === "badan");
     hasil[n] = catDuaWarna(g, papan);
     papan.dispose();
   }

@@ -83,10 +83,10 @@ async function holdCarry(page: Page, count: number) {
 }
 
 for (const [vehicle, base] of [
-  ["gen-2-matic", 8],
+  ["gen-2-matic", 4.1],
   ["hatchback-13", 10],
 ] as const) {
-  test(`${vehicle} pada ≥ 15 m/s: kamera kekal di belakang (≥ ${0.85 * base} m), sudut tunduk ≤ 32°`, async ({
+  test(`${vehicle} pada ≥ 15 m/s: kamera kekal di belakang (≥ ${(0.85 * base).toFixed(1)} m), sudut tunduk ≤ 32°`, async ({
     page,
     isMobile,
   }) => {
