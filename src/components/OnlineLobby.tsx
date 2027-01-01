@@ -1,5 +1,5 @@
 import { isLookCode, watakSama } from "@/data/courier-look";
-import { KUNCI_WATAK, KUNCI_WATAK_TETAP, ingatWatak } from "@/data/watak-online";
+import { KUNCI_WATAK, KUNCI_WATAK_TETAP } from "@/data/watak-online";
 import { createRoom, joinPublic, joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
 import { enterOnlineWorld } from "@/lib/online-world";
 import { kodDaripadaPautan, pautanWhatsApp } from "@/lib/pautan-bilik";
@@ -16,10 +16,9 @@ import { SCOOTER_ID, VEHICLE_CATALOG } from "@/vehicles/catalog";
 import { useEffect, useRef, useState } from "react";
 import { useCharacterSet } from "./3d/character-style";
 import { RUPA_BAHARU } from "./3d/rupa";
-import { AkaunGoogle } from "./AkaunGoogle";
 import { CourierLookPicker, LOOK_MULA, lookLabel } from "./CourierLookPicker";
 import { Ikon } from "./Ikon";
-import { GambarKenderaan, KemajuanOnline, PulihKemajuan } from "./OnlineKemajuan";
+import { GambarKenderaan, KemajuanOnline } from "./OnlineKemajuan";
 import { Pautan } from "./Pautan";
 import { PratontonKurier } from "./PratontonKurier";
 import { useSeretKurier } from "./seret-kurier";
@@ -74,7 +73,6 @@ export function OnlineLobby() {
   const codeInput = useRef<HTMLInputElement>(null);
   const inside = status === "dalam-bilik";
   const [menyelaras, setMenyelaras] = useState(false);
-  const [pulihan, setPulihan] = useState(0);
   const connecting = status === "menyambung" || menyelaras;
   const alert = validation?.text ?? error;
 
@@ -157,14 +155,6 @@ export function OnlineLobby() {
     if (!dipasang.current) return;
     if (join && normalized) joinRoom(normalized, cleaned, supportsLook ? kodWatak : undefined);
     else void (cara === "awam" ? joinPublic : createRoom)(cleaned, supportsLook ? kodWatak : undefined);
-  }
-
-  /** Watak daripada rekod yang baru dibuka pada peranti ini. */
-  function pakaiWatak(pulihan?: string) {
-    if (!pulihan) return;
-    setLook(pulihan);
-    setLocked(true);
-    ingatWatak(pulihan);
   }
 
   async function copyCode() {
@@ -376,15 +366,11 @@ export function OnlineLobby() {
                 </div>
               </form>
               {connecting && <output>Menyambung ke pelayan online…</output>}
-              {/* Butang Google terikat kepada kunci peranti, dan kod pemulihan menukar kunci itu. */}
-              {!connecting && <AkaunGoogle key={pulihan} onMasuk={pakaiWatak} />}
-              <PulihKemajuan
-                tidakAktif={connecting}
-                onPulih={(look) => {
-                  setPulihan((n) => n + 1);
-                  pakaiWatak(look);
-                }}
-              />
+              {!connecting && (
+                <button type="button" className="pautan online-lobby__profil" onClick={() => navigate(Scene.AKAUN)}>
+                  Pernah main di peranti lain? Buka Profil
+                </button>
+              )}
             </>
           )}
         </div>

@@ -104,7 +104,7 @@ const errors = {
   "bilik-penuh": "Bilik ini sudah penuh.",
   "bilik-tiada": "Bilik tidak ditemui. Semak kod bilik.",
   "kunci-salah":
-    "Akaun online ini sudah dipindahkan atau dipadam. Tekan Padam kemajuan online di Tetapan untuk bermula semula.",
+    "Akaun online ini sudah dipindahkan atau dipadam. Tekan Padam kemajuan online di Profil untuk bermula semula.",
   diganti: "Sambungan ini diganti oleh tab lain.",
   kadar: "Terlalu banyak cubaan. Cuba lagi kemudian.",
   pelayan: "Pelayan bilik mencapai had harian. Cuba lagi selepas 8:00 pagi, atau main solo.",

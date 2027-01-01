@@ -50,8 +50,9 @@ async function keMenu(page: Page) {
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   await expect(page.getByRole("button", { name: /Teruskan/ })).toBeVisible();
 }
-async function masuk(page: Page, butang: string) {
-  await page.getByRole("button", { name: butang }).click();
+/** Log masuk dari kad kurier di atas menu, yang membuka Profil. */
+async function masuk(page: Page) {
+  await page.getByRole("button", { name: /^Profil: / }).click();
   await page.getByRole("button", { name: "Google tiruan" }).click();
 }
 const tiadaLimpah = async (page: Page) =>
@@ -61,15 +62,16 @@ test("tukar telefon: log masuk di menu membuka permainan yang sama", async ({ br
   test.setTimeout(240_000);
   const akaun = `penuh${Date.now()}`;
   const laptop = await peranti(browser, akaun, { width: 1280, height: 720 });
-  await expect(laptop.page.getByRole("button", { name: "Log masuk Google" })).toBeVisible();
+  await expect(laptop.page.getByRole("button", { name: /Sudah pernah main\? Log masuk/ })).toBeVisible();
   await mulaBaharu(laptop.page, "Aina", 3_210);
-  await masuk(laptop.page, "Simpan dengan Google");
+  await expect(laptop.page.getByRole("button", { name: /Tetamu, belum disimpan/ })).toBeVisible();
+  await masuk(laptop.page);
   await expect(laptop.page.getByText(/kini dipautkan dengan akaun Google/)).toBeVisible();
   await laptop.page.getByRole("button", { name: "Kembali" }).click();
-  await expect(laptop.page.getByRole("button", { name: /Akaun Google.*Disimpan/ })).toBeVisible();
+  await expect(laptop.page.getByRole("button", { name: /^Profil: Aina.*Disimpan/ })).toBeVisible();
 
   const telefon = await peranti(browser, akaun, { width: 823, height: 360 });
-  await masuk(telefon.page, "Log masuk Google");
+  await masuk(telefon.page);
   await expect(telefon.page.getByText(/sudah dibuka pada peranti ini/)).toBeVisible();
   await tiadaLimpah(telefon.page);
   await telefon.page.getByRole("button", { name: "Kembali" }).click();
@@ -98,13 +100,14 @@ test("dua permainan berlainan: pemain memilih, dan tiada yang diganti sebelum it
   const akaun = `pilih${Date.now()}`;
   const laptop = await peranti(browser, akaun, { width: 1280, height: 720 });
   await mulaBaharu(laptop.page, "Aina", 2_000);
-  await masuk(laptop.page, "Simpan dengan Google");
+  await expect(laptop.page.getByRole("button", { name: /Tetamu, belum disimpan/ })).toBeVisible();
+  await masuk(laptop.page);
   await expect(laptop.page.getByText(/kini dipautkan dengan akaun Google/)).toBeVisible();
   await laptop.context.close();
 
   const telefon = await peranti(browser, akaun, { width: 823, height: 309 });
   await mulaBaharu(telefon.page, "Badrul", 900);
-  await masuk(telefon.page, "Simpan dengan Google");
+  await masuk(telefon.page);
   const pilih = telefon.page.getByRole("dialog", { name: "Permainan mana yang mahu disambung?" });
   await expect(pilih.getByRole("region", { name: "Akaun Google" })).toContainText("Aina");
   await expect(pilih.getByRole("region", { name: "Akaun Google" })).toContainText("RM2,000.00");
@@ -121,10 +124,41 @@ test("dua permainan berlainan: pemain memilih, dan tiada yang diganti sebelum it
   await telefon.page.reload();
   await expect(pilih).toBeVisible({ timeout: 60_000 });
   await telefon.page.keyboard.press("Escape");
-  await telefon.page.getByRole("button", { name: "Pilih permainan" }).click();
+  await telefon.page.getByRole("button", { name: /^Profil: .*Pilih permainan/ }).click();
   await pilih.getByRole("button", { name: "Buka dari Google" }).click();
   await expect(pilih).toBeHidden();
   await expect(telefon.page.getByRole("button", { name: /Teruskan/ })).toContainText("RM2,000.00");
+  expect((await pemain(telefon.page))?.nama).toBe("Aina");
+
+  // Yang tidak dipilih masih ada di Profil selama 30 hari.
+  await telefon.page.getByRole("button", { name: /^Profil: / }).click();
+  await expect(telefon.page.getByText("Permainan lama: Badrul")).toBeVisible();
+  await telefon.page.getByRole("button", { name: "Buka semula" }).click();
+  await expect(telefon.page.getByText("Permainan lama: Aina")).toBeVisible();
+  expect((await pemain(telefon.page))?.nama).toBe("Badrul");
+  await telefon.context.close();
+});
+
+test("permainan yang baru bermula mengalah kepada akaun tanpa soalan", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const akaun = `mula${Date.now()}`;
+  const laptop = await peranti(browser, akaun, { width: 1280, height: 720 });
+  await mulaBaharu(laptop.page, "Aina", 2_000);
+  await masuk(laptop.page);
+  await expect(laptop.page.getByText(/kini dipautkan dengan akaun Google/)).toBeVisible();
+  await laptop.context.close();
+
+  const telefon = await peranti(browser, akaun, { width: 823, height: 360 });
+  await telefon.page.getByRole("button", { name: /Permainan Baru/ }).click();
+  await telefon.page.getByPlaceholder("Nama kurier...").fill("Chong");
+  await telefon.page.getByRole("button", { name: "Mula Misi" }).click();
+  await telefon.page.getByRole("button", { name: "Main bersendirian" }).click();
+  await siap(telefon.page);
+  await keMenu(telefon.page);
+  await masuk(telefon.page);
+  await expect(telefon.page.getByText(/sudah dibuka pada peranti ini/)).toBeVisible();
+  await expect(telefon.page.getByRole("dialog")).toHaveCount(0);
+  await expect(telefon.page.getByText("Permainan lama: Chong")).toBeVisible();
   expect((await pemain(telefon.page))?.nama).toBe("Aina");
   await telefon.context.close();
 });

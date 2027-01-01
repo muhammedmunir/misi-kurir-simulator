@@ -29,9 +29,14 @@ async function peranti(browser: Browser, akaun: string, lebar: number) {
   await page.getByRole("button", { name: /Main bersama/ }).click();
   return { page, context, minta };
 }
+/** Dari lobi ke Profil: akaun tidak lagi diurus di dalam lobi. */
 async function masuk(page: Page) {
-  await page.getByRole("button", { name: "Sambung akaun Google" }).click();
+  await page.getByRole("button", { name: /Buka Profil/ }).click();
   await page.getByRole("button", { name: "Google tiruan" }).click();
+}
+async function keLobi(page: Page) {
+  await page.getByRole("button", { name: "Kembali" }).click();
+  await page.getByRole("button", { name: /Main bersama/ }).click();
 }
 async function beli(page: Page, nama: string) {
   await page.getByLabel("Nama samaran").fill(nama);
@@ -64,6 +69,7 @@ test("kemajuan dibuka di peranti kedua dengan akaun Google yang sama", async ({ 
   await expect(telefon.page.getByText(/sudah dibuka pada peranti ini/)).toBeVisible();
 
   for (const { page } of [laptop, telefon]) {
+    await keLobi(page);
     await page.getByRole("button", { name: "Cipta bilik" }).click();
     await expect(page.getByText("RM50.00").first()).toBeVisible({ timeout: 20_000 });
   }
@@ -75,8 +81,9 @@ test("skrip Google yang disekat memberi mesej dan tidak menghalang tetamu", asyn
   await page.route("https://accounts.google.com/**", (route) => route.abort());
   await page.goto("/?touch=0");
   await page.getByRole("button", { name: /Main bersama/ }).click();
-  await page.getByRole("button", { name: "Sambung akaun Google" }).click();
+  await page.getByRole("button", { name: /Buka Profil/ }).click();
   await expect(page.getByRole("alert")).toContainText("Google tidak dapat dimuat");
+  await keLobi(page);
   await page.getByLabel("Nama samaran").fill("Mei");
   await page.getByRole("button", { name: "Cipta bilik" }).click();
   await expect(page.getByText("RM700.00").first()).toBeVisible({ timeout: 20_000 });

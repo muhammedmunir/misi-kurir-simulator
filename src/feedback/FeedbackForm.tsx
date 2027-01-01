@@ -98,7 +98,7 @@ export function FeedbackForm() {
   };
 
   return (
-    <Helaian tajuk="Maklum balas" kelas="maklum" onKembali={() => navigate(Scene.MENU)}>
+    <Helaian tajuk="Maklum balas" kelas="maklum" onKembali={() => navigate(Scene.SETTINGS)}>
       <p className="nota">
         {adaPelayanMaklum() ? (
           <>

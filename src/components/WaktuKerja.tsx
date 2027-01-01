@@ -19,6 +19,7 @@ import { type Syif, TUTUP, type TahapPulang, kenderaanMalam, syif } from "@/worl
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AjakSokong } from "./AjakSokong";
+import { KadSimpan } from "./KadSimpan";
 import { Cop } from "./KodBar";
 import { KongsiHasil } from "./KongsiHasil";
 import { useMasaNotis } from "./masa-notis";
@@ -296,6 +297,7 @@ function Ringkasan() {
           Jalan-jalan
         </button>
       </div>
+      <KadSimpan hariTamat={!semalam} />
       <AjakSokong hasil={{ hari: career.day + (semalam ? 0 : 1), parsel, hilang: r.hilang, denda: r.denda }} />
     </dialog>
   );

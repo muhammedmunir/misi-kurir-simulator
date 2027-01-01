@@ -133,6 +133,7 @@ test("satu akaun: solo, papan pendahulu dan bilik online berkongsi kemajuan", as
 
   // Permainan Baru yang disahkan bermula dari kosong, dan akaun tidak membawa balik kemajuan lama.
   await keMenu(page);
+  await page.getByRole("button", { name: /^Profil: / }).click();
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Aina Baru");
   await page.getByRole("button", { name: "Mula Misi" }).click();

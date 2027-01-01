@@ -94,7 +94,7 @@ export function PilihPermainan({
         Permainan mana yang mahu disambung?
       </h2>
       <p id="pilih-permainan-isi">
-        Yang tidak dipilih akan diganti dan tidak boleh dipulihkan.
+        Yang tidak dipilih disimpan pada peranti ini selama 30 hari. Buka semula di Profil jika anda berubah fikiran.
         {!serumpun && " Wang, tahap dan kenderaan dalam akaun kekal walaupun anda memilih peranti ini."}
       </p>
       <div className="pilih-permainan__dua">
@@ -147,6 +147,11 @@ export function PilihPermainanAwan({ onNanti, onSiap }: { onNanti: () => void; o
         }
         // Penghantaran yang gagal dicuba semula semasa bermain; pilihan pemain sudah direkodkan.
         if (pilihan === "peranti") await simpanPermainanPeranti();
+        if (useAwan.getState().konflik) {
+          setRalat("Permainan yang tidak dipilih tidak dapat disimpan dahulu. Kosongkan storan pelayar dan cuba lagi.");
+          setSibuk(false);
+          return;
+        }
         setSibuk(false);
         onSiap?.(pilihan === "akaun");
       }}

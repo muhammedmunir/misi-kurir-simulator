@@ -102,7 +102,7 @@ export async function masukGoogle(token: string, ganti = false): Promise<HasilMa
     if (jawapan.status === 403)
       return {
         jenis: "ralat",
-        teks: "Kemajuan pada peranti ini sudah dipindahkan ke peranti lain. Tekan Padam kemajuan online di Tetapan, kemudian cuba lagi.",
+        teks: "Kemajuan pada peranti ini sudah dipindahkan ke peranti lain. Tekan Padam kemajuan online di Profil, kemudian cuba lagi.",
       };
     if (jawapan.status === 422)
       return {

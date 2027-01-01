@@ -1,6 +1,8 @@
+import { beriCorakAkaun } from "@/lib/hadiah-akaun";
+import { onlineIdentity, tandaGoogle } from "@/lib/online-identity";
 import { CORAK_TOPI, GAYA_ASAL, KOD_ASAL, VISOR_TOPI, WARNA_TOPI, isKodTopi, kodTopi } from "@/online/gaya-topi";
 import { useGameStateStore } from "@/store/gamestate";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { KEDAI_TOPI, bacaTopi, kosTopi, topiPeranti } from "./kedai-topi";
 
 const game = () => useGameStateStore.getState();
@@ -80,4 +82,19 @@ it("topi emas ialah ganjaran Lv.40, bukan barang jualan", () => {
   game().updatePlayer(() => ({ level: 40 }));
   expect(game().pakaiTopi(EMAS)).toBe(true);
   expect(game().player?.money).toBe(9999);
+});
+
+it("corak Cop pos hanya untuk pemain yang menyimpan dalam akaun, dan diberi sekali", () => {
+  const COP = { warna: "asal", corak: "cop", visor: "asal" } as const;
+  vi.stubEnv("VITE_ONLINE_URL", "https://example.test");
+  vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "klien");
+  expect(game().pakaiTopi(COP)).toBe(false);
+  expect(beriCorakAkaun()).toBe(false);
+  onlineIdentity();
+  tandaGoogle();
+  expect(beriCorakAkaun()).toBe(true);
+  expect(beriCorakAkaun()).toBe(false);
+  expect(game().player?.topi).toEqual({ gaya: KOD_ASAL, milik: ["corak:cop"] });
+  expect(game().pakaiTopi(COP)).toBe(true);
+  vi.unstubAllEnvs();
 });

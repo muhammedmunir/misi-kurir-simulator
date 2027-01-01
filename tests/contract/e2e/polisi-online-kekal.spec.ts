@@ -6,6 +6,7 @@ const PELAYAN = process.env.MKS_KEKAL_URL ?? "http://127.0.0.1:8788";
 test("maklum balas dihantar, dibaca dan dipadam oleh pemilik", async ({ page, context }) => {
   const nota = `Susah cari rumah <img src=x onerror=alert(1)> ${Date.now()}`;
   await page.goto("/?touch=0");
+  await page.getByRole("button", { name: "Tetapan" }).click();
   await page.getByRole("button", { name: "Maklum balas" }).click();
   await expect(page.getByText(/Dihantar kepada pembangun/)).toBeVisible();
   await page.getByRole("button", { name: "2 - mengelirukan" }).click();
@@ -79,7 +80,7 @@ test("bermain solo dikira pada papan pemuka tanpa menghantar pengenalan", async 
 test("pemain memadam kemajuan onlinenya", async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto("/?touch=0");
-  await page.getByRole("button", { name: "Tetapan" }).click();
+  await page.getByRole("button", { name: /^Profil: / }).click();
   await expect(page.getByRole("button", { name: "Padam data permainan" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Padam kemajuan online" })).toHaveCount(0);
   await page.getByRole("button", { name: "Kembali" }).click();
@@ -96,7 +97,7 @@ test("pemain memadam kemajuan onlinenya", async ({ page }) => {
   await page.getByRole("button", { name: "Keluar bilik" }).click();
   await page.getByRole("button", { name: "Kembali" }).click();
 
-  await page.getByRole("button", { name: "Tetapan" }).click();
+  await page.getByRole("button", { name: /^Profil: / }).click();
   await page.getByRole("button", { name: "Padam kemajuan online" }).click();
   const tanya = page.getByRole("alertdialog", { name: "Padam kemajuan online?" });
   await tanya.getByRole("button", { name: "Batal" }).click();
@@ -105,9 +106,6 @@ test("pemain memadam kemajuan onlinenya", async ({ page }) => {
   await tanya.getByRole("button", { name: "Padam" }).click();
   await expect(page.getByText("Kemajuan online dipadam daripada pelayan.")).toBeVisible();
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("mks-online-")))).toEqual([]);
-  await page.getByRole("button", { name: "Kembali" }).click();
-
-  await page.getByRole("button", { name: /Main bersama/ }).click();
   await page.getByText("Ada kod pemulihan?").click();
   await page.getByLabel("Kod pemulihan").fill(kod);
   await page.getByRole("button", { name: "Pulihkan kemajuan" }).click();

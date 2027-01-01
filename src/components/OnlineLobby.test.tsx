@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { joinRoom, leaveRoom, useOnline } from "@/lib/online-client";
-import { onlineIdentity, tandaGoogle } from "@/lib/online-identity";
 import { enterOnlineWorld, leaveOnlineWorld, returnToOnlineLobby } from "@/lib/online-world";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
@@ -90,28 +89,6 @@ describe("lobi online", () => {
         useSceneStore.setState(previousScene, true);
       });
     }
-  });
-
-  it("peranti yang pernah terpaut boleh log masuk Google semula, dan kod pemulihan memasang semula butangnya", async () => {
-    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "klien");
-    onlineIdentity();
-    tandaGoogle();
-    act(() => root.render(<OnlineLobby />));
-    click("Log masuk Google semula");
-    expect(host.querySelector(".akaun__butang")).not.toBeNull();
-    const playerId = "00000000-0000-4000-8000-000000000009";
-    vi.stubGlobal("fetch", async () => Response.json({ playerId }));
-    const kod = host.querySelector<HTMLInputElement>('input[name="recovery"]');
-    if (!kod) throw new Error("Input kod pemulihan tiada");
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(kod, "ABCDEFGHJKMNPQRS");
-      kod.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    click("Pulihkan kemajuan");
-    await act(() => new Promise<void>((siap) => setTimeout(siap, 50)));
-    expect(host.textContent).toContain("Kemajuan dipulihkan");
-    expect(host.querySelector(".akaun__butang")).toBeNull();
-    expect(host.textContent).toContain("Sambung akaun Google");
   });
 
   it("memaparkan senarai pemain, menyimpan nama dan kembali ke borang selepas keluar", async () => {

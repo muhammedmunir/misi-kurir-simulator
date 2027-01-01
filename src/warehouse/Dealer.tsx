@@ -1,5 +1,6 @@
 import { modelBermuatan } from "@/bengkel/naik-taraf";
 import { RUPA_BAHARU } from "@/components/3d/rupa";
+import { KadSimpan } from "@/components/KadSimpan";
 import { alamatGambar } from "@/lib/gambar-sedia";
 import { formatRinggit } from "@/lib/utils";
 import { useGameStateStore } from "@/store/gamestate";
@@ -46,6 +47,7 @@ export function Dealer({ dahulu }: { dahulu?: string }) {
   const [message, setMessage] = useState("");
   const kini = modelBermuatan(activeVehicleOf(vehicles, active)) ?? modelOf(active);
   const { buyVehicle, switchVehicle } = useGameStateStore.getState();
+  const [dibeli, setDibeli] = useState(false);
 
   return (
     <div className="wh-dealer">
@@ -53,6 +55,7 @@ export function Dealer({ dahulu }: { dahulu?: string }) {
       <output className="wh-panel__msg" role="status" data-empty={!message}>
         {message}
       </output>
+      {dibeli && <KadSimpan />}
       {[
         ...(dahulu ? [{ title: "Di halaman sekarang", match: (m: VehicleModel) => m.id === dahulu }] : []),
         ...GROUPS,
@@ -120,6 +123,7 @@ export function Dealer({ dahulu }: { dahulu?: string }) {
                         aria-label={`${required ?? (owned ? "Guna" : "Beli")} ${m.name}`}
                         onClick={() => {
                           const result = owned ? switchVehicle(m.id) : buyVehicle(m.id);
+                          if (result.ok && !owned) setDibeli(true);
                           setMessage(result.ok ? `${m.name} ${owned ? "sedang digunakan" : "dibeli"}` : result.reason);
                         }}
                       >

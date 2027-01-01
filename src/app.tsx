@@ -13,6 +13,7 @@ import { kunciMelintang, useTegak } from "@/lib/skrin-melintang";
 import { dengarRadio } from "@/radio/radio";
 import { saveBackends } from "@/save/backend";
 import { loadSaved } from "@/save/save-game";
+import { useDeliveryStore } from "@/store/delivery";
 import { useSceneStore } from "@/store/game";
 import { useGameStateStore } from "@/store/gamestate";
 import { useModFoto } from "@/store/mod-foto";
@@ -26,12 +27,13 @@ import { Latar, SkrinMuat } from "./components/Latar";
 import { LoadSavePanel } from "./components/LoadSavePanel";
 import { MainMenu } from "./components/MainMenu";
 import { OnlineLobby } from "./components/OnlineLobby";
-import { PanelAkaun } from "./components/PanelAkaun";
+import { PanelProfil } from "./components/PanelProfil";
 import { PapanPendahulu } from "./components/PapanPendahulu";
 import { PusingTelefon } from "./components/PusingTelefon";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { useButangKembali } from "./components/butang-kembali";
 import { useTetapanPaparan } from "./components/tetapan-paparan";
+import { beriCorakAkaun } from "./lib/hadiah-akaun";
 import { PanelSokong } from "./sokong/PanelSokong";
 import { adaHadiahPenyokong, beriCorakPenyokong, semakKod, usePenyokong } from "./sokong/penyokong";
 import "./components/menu.css";
@@ -104,6 +106,12 @@ function useHadiahPenyokong() {
   useEffect(() => {
     if (sah && adaPemain) beriCorakPenyokong();
   }, [sah, adaPemain]);
+  const bermain = useSceneStore((s) => s.currentScene === Scene.GAME);
+  const siap = useMuat((s) => s.siap);
+  useEffect(() => {
+    if (!bermain || !siap || !adaPemain || !beriCorakAkaun()) return;
+    useDeliveryStore.getState().notify("Hadiah akaun: corak topi Cop pos. Pakai di bengkel Raju.", Date.now());
+  }, [bermain, siap, adaPemain]);
 }
 
 export function App() {
@@ -169,7 +177,7 @@ export function App() {
       {currentScene === Scene.KEMAS_KINI && <KemasKini />}
       {currentScene === Scene.SETTINGS && <SettingsPanel />}
       {currentScene === Scene.SOKONG && <PanelSokong />}
-      {currentScene === Scene.AKAUN && <PanelAkaun />}
+      {currentScene === Scene.AKAUN && <PanelProfil />}
       {currentScene === Scene.FEEDBACK && <FeedbackForm />}
       <HUD />
       <TanyaBandar />

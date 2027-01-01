@@ -26,6 +26,7 @@ const NOMBOR: Record<GayaTopi["corak"], number> = {
   plum: 11,
   manik: 12,
   kolam: 13,
+  cop: 14,
 };
 const GELAP = "#1b1d21";
 const CERAH = "#f3efe4";
@@ -51,6 +52,7 @@ export function aksenTopi(cat: string, corak: GayaTopi["corak"]): string {
   if (corak === "plum") return cerah ? "#c2183c" : "#ff9db4";
   if (corak === "manik") return cerah ? "#a8321c" : "#f0b02e";
   if (corak === "kolam") return cerah ? "#8a2a86" : "#ffd9ec";
+  if (corak === "cop") return cerah ? "#1f49b6" : "#dfe6fb";
   if (corak === "hati") return cerah ? "#c3182c" : "#ffc9cf";
   return cerah ? GELAP : CERAH;
 }
@@ -116,6 +118,23 @@ const GLSL = `
     warna = mix(warna, vec3(0.95, 0.66, 0.1), sari * n);
     return mix(warna, vec3(0.55, 0.05, 0.1), (1.0 - smoothstep(0.13 - a, 0.13 + a, r)) * n);
   }
+  vec3 copTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
+    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
+    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
+    q = mat2(cos(putar), sin(putar), -sin(putar), cos(putar)) * q;
+    float r = length(q), n = step(0.0, dot(d, pusat)), a = aa / saiz;
+    float dalam = 1.0 - smoothstep(0.6 - a, 0.6 + a, r), luar = smoothstep(0.96 - a, 0.96 + a, r);
+    float m = max(garisTopi(r - 0.92, 0.055, a), garisTopi(r - 0.6, 0.035, a));
+    // Huruf di keliling dan tarikh di tengah menjadi takuk pendek; dari jauh ia larut, bukan berkelip.
+    float huruf = abs(mod(atan(q.y, q.x), 0.3926991) - 0.1963495) * r;
+    m = max(m, garisTopi(huruf, 0.055, a) * garisTopi(r - 0.76, 0.065, a));
+    m = max(m, garisTopi(abs(q.y) - 0.2, 0.03, a) * dalam);
+    m = max(m, garisTopi(fract(q.x * 4.5) - 0.5, 0.3, a * 4.5) * garisTopi(q.y, 0.09, a) * garisTopi(q.x, 0.44, a));
+    // Tiga garis beralun yang membatalkan setem, di sebelah copnya.
+    float alun = abs(mod(q.y + 0.07 * sin(q.x * 9.0) + 0.2, 0.4) - 0.2);
+    m = max(m, garisTopi(alun - 0.2, 0.05, a) * luar * step(0.0, q.x) * garisTopi(q.y, 0.64, a) * (1.0 - smoothstep(1.85 - a, 1.85 + a, q.x)));
+    return mix(warna, aksenTopi, m * n);
+  }
   vec3 catkanTopi(vec3 asas){
     vec3 d = normalize(vTopi);
     float aa = clamp(length(fwidth(d)) * 0.75, 0.002, 0.2);
@@ -148,6 +167,12 @@ const GLSL = `
       return mix(asas, aksenTopi, m);
     }
     vec3 w = asas;
+    if (corakTopi > 13.5) {
+      w = copTopi(w, d, normalize(vec3(0.86, 0.42, -0.1)), 0.36, 0.25, aa);
+      w = copTopi(w, d, normalize(vec3(-0.84, 0.4, 0.22)), 0.36, -0.2, aa);
+      w = copTopi(w, d, normalize(vec3(0.28, 0.42, -0.86)), 0.3, 0.3, aa);
+      return copTopi(w, d, normalize(vec3(0.1, 0.94, 0.3)), 0.24, -0.35, aa);
+    }
     if (corakTopi > 12.5) {
       // Kolam: titik dengan garis yang melingkari setiap satunya tanpa putus.
       vec2 c = vec2(az * 10.0 / 6.2831853, el * 1.75);

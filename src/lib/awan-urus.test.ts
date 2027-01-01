@@ -13,9 +13,10 @@ import { Scene } from "@/types/scene";
 import { MINUTES_PER_DAY } from "@/world/daytime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAwan } from "./awan";
-import { bukaPermainanAkaun, keluarGoogle, semakAwan, simpanPermainanPeranti } from "./awan-urus";
+import { bukaPermainanAkaun, bukaPermainanLama, keluarGoogle, semakAwan, simpanPermainanPeranti } from "./awan-urus";
 import { adaIdentiti, adoptIdentity, tandaGoogle } from "./online-identity";
 import { selaraskan } from "./selaras";
+import { bacaLama } from "./simpanan-lama";
 
 const ID = "33333333-3333-4333-8333-333333333333";
 const asal = saveBackends.current;
@@ -193,6 +194,7 @@ describe("satu permainan, banyak peranti", () => {
     const laptop = peranti(2);
     await guna(laptop);
     store().createNewGame("Badrul");
+    store().updatePlayer(() => ({ successfulDeliveries: 3 }));
     main(20);
     await simpan();
     await masuk(laptop);
@@ -201,6 +203,39 @@ describe("satu permainan, banyak peranti", () => {
     expect(await simpanPermainanPeranti()).toBe(true);
     expect([store().player?.name, wang()]).toEqual(["Badrul", 750]);
     expect(rekod.ringkasAwan()?.nama).toBe("Badrul");
+    expect(bacaLama()).toMatchObject({ asal: "akaun", simpanan: { player: { name: "Aina" } } });
+    expect(await bukaPermainanLama()).toBe(true);
+    expect(store().player?.name).toBe("Aina");
+    expect(bacaLama()?.simpanan.player.name).toBe("Badrul");
+  });
+
+  it("permainan yang baru bermula mengalah kepada akaun tanpa soalan, dan boleh dibuka semula", async () => {
+    await telefonBermain();
+    const laptop = peranti(2);
+    await guna(laptop);
+    store().createNewGame("Chong");
+    await simpan();
+    await masuk(laptop);
+    expect(await semakAwan()).toBe("dibuka");
+    expect([store().player?.name, wang()]).toEqual(["Aina", 750]);
+    expect(useAwan.getState().konflik).toBeUndefined();
+    expect(bacaLama()).toMatchObject({ asal: "peranti", simpanan: { player: { name: "Chong" } } });
+  });
+
+  it("storan penuh: tiada permainan yang dibuang tanpa salinan", async () => {
+    await telefonBermain();
+    const laptop = peranti(2);
+    await guna(laptop);
+    store().createNewGame("Devi");
+    await simpan();
+    await masuk(laptop);
+    const tulis = vi.spyOn(Storage.prototype, "setItem").mockImplementation((k) => {
+      if (k === "mks-simpanan-lama") throw new Error("penuh");
+    });
+    expect(await semakAwan()).toBe("pilih");
+    expect(await bukaPermainanAkaun()).toBe(false);
+    tulis.mockRestore();
+    expect(store().player?.name).toBe("Devi");
   });
 
   it("halaman ditutup sebelum jawapan sampai: peranti sendiri tidak ditanya", async () => {

@@ -53,6 +53,7 @@ test("bandar awam, pembelian dan kod pemulihan", async ({ browser }) => {
   await ali.page.getByRole("button", { name: "Keluar bilik" }).click();
   await ali.page.evaluate(() => localStorage.clear());
   await buka(ali.page, "Ali");
+  await ali.page.getByRole("button", { name: /Buka Profil/ }).click();
 
   await ali.page.getByText("Ada kod pemulihan?").click();
   const medan = ali.page.getByLabel("Kod pemulihan");
@@ -62,6 +63,9 @@ test("bandar awam, pembelian dan kod pemulihan", async ({ browser }) => {
   await medan.fill(nilai.toLowerCase());
   await ali.page.getByRole("button", { name: "Pulihkan kemajuan" }).click();
   await expect(ali.page.getByText(/Kemajuan dipulihkan/)).toBeVisible();
+  await ali.page.getByRole("button", { name: "Kembali" }).click();
+  await ali.page.getByRole("button", { name: /Main bersama/ }).click();
+  await ali.page.getByLabel("Nama samaran").fill("Ali");
   await ali.page.getByRole("button", { name: "Masuk bandar awam" }).click();
   await expect(ali.page.getByText("RM50.00").first()).toBeVisible({ timeout: 20_000 });
   await expect(kenderaan(ali.page)).toHaveCount(2);

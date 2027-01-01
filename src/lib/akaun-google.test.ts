@@ -46,7 +46,7 @@ it("identiti hanya disimpan selepas log masuk Google diterima, dengan kunci yang
 
 it("ralat akaun yang dipindahkan menyebut nama butang sebenar", async () => {
   vi.stubGlobal("fetch", async () => Response.json({ code: "kunci-salah" }, { status: 403 }));
-  expect(await masukGoogle("t")).toMatchObject({ teks: expect.stringContaining("Padam kemajuan online di Tetapan") });
+  expect(await masukGoogle("t")).toMatchObject({ teks: expect.stringContaining("Padam kemajuan online di Profil") });
 });
 
 it("akaun Google lain ditolak dengan sebab yang jelas", async () => {

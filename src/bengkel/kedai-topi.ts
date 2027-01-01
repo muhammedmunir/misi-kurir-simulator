@@ -12,8 +12,8 @@ import {
 } from "@/online/gaya-topi";
 import type { TopiPemain } from "@/types/game";
 
-/** `level`: ganjaran kerjaya. `acara`: kenangan acara bermusim. `penyokong`: terima kasih kepada penyumbang. Tidak dijual. */
-export type Barang = { nama: string; harga: number; level?: number; acara?: string; penyokong?: true };
+/** `level`: ganjaran kerjaya. `acara`: kenangan acara bermusim. `penyokong`: terima kasih kepada penyumbang. `akaun`: untuk pemain yang menyimpan permainan dalam akaun. Tidak dijual. */
+export type Barang = { nama: string; harga: number; level?: number; acara?: string; penyokong?: true; akaun?: true };
 
 export const KEDAI_TOPI: {
   warna: Record<(typeof WARNA_TOPI)[number], Barang>;
@@ -45,6 +45,7 @@ export const KEDAI_TOPI: {
     plum: { nama: "Bunga plum", harga: 0, acara: "Tahun Baru Cina" },
     manik: { nama: "Anyaman manik", harga: 0, acara: "Kaamatan dan Gawai" },
     kolam: { nama: "Corak kolam", harga: 0, acara: "Deepavali" },
+    cop: { nama: "Cop pos", harga: 0, akaun: true },
   },
   visor: {
     asal: { nama: "Gelap", harga: 0 },
@@ -61,12 +62,16 @@ const barang = (b: BahagianTopi, id: string): Barang | undefined =>
   Object.hasOwn(KEDAI_TOPI[b], id) ? (KEDAI_TOPI[b] as Record<string, Barang>)[id] : undefined;
 export function sudahMilik(topi: TopiPemain | undefined, b: BahagianTopi, id: string): boolean {
   const b1 = barang(b, id);
-  return (b1?.harga === 0 && !b1.acara && !b1.penyokong) || !!topi?.milik.includes(`${b}:${id}`);
+  return (b1?.harga === 0 && !b1.acara && !b1.penyokong && !b1.akaun) || !!topi?.milik.includes(`${b}:${id}`);
 }
 
 /** Benar jika gaya ini memakai hadiah penyokong yang belum diterima. */
 export const kunciPenyokong = (topi: TopiPemain | undefined, gaya: GayaTopi): boolean =>
   BAHAGIAN_TOPI.some((b) => barang(b, gaya[b])?.penyokong && !sudahMilik(topi, b, gaya[b]));
+
+/** Benar jika gaya ini memakai hadiah akaun yang belum diterima. */
+export const kunciAkaun = (topi: TopiPemain | undefined, gaya: GayaTopi): boolean =>
+  BAHAGIAN_TOPI.some((b) => barang(b, gaya[b])?.akaun && !sudahMilik(topi, b, gaya[b]));
 
 /** Acara yang perlu ditamatkan dahulu untuk memakai gaya ini, atau `null`. */
 export const kunciAcara = (topi: TopiPemain | undefined, gaya: GayaTopi): string | null =>

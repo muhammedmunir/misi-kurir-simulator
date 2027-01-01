@@ -12,7 +12,7 @@ const tarikhPenuh = (t: string) =>
 export function KemasKini() {
   useEffect(() => catatVersi(APP_VERSION), []);
   return (
-    <Helaian tajuk="Yang baharu" kelas="kertas" onKembali={() => useSceneStore.getState().navigate(Scene.MENU)}>
+    <Helaian tajuk="Yang baharu" kelas="kertas" onKembali={() => useSceneStore.getState().navigate(Scene.SETTINGS)}>
       {/* biome-ignore lint/a11y/noNoninteractiveTabindex: senarai panjang mesti boleh ditatal dengan papan kekunci */}
       <ol className="kemas-kini" tabIndex={0} aria-label="Sejarah kemas kini">
         {SEJARAH.map(({ versi, tarikh, isi }) => (

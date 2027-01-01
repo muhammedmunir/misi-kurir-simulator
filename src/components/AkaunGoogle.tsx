@@ -3,6 +3,7 @@ import { ingatWatak } from "@/data/watak-online";
 import { type HasilMasuk, idKlienGoogle, lukisButangGoogle, masukGoogle } from "@/lib/akaun-google";
 import { useAwan } from "@/lib/awan";
 import { type HasilSemak, bukaPermainanAkaun, semakAwan, simpanPermainanPeranti } from "@/lib/awan-urus";
+import { baruBermula } from "@/lib/ingat-simpan";
 import { terpautGoogle } from "@/lib/online-identity";
 import { selaraskan } from "@/lib/selaras";
 import { formatRinggit } from "@/lib/utils";
@@ -59,6 +60,10 @@ export function AkaunGoogle({
     // Akaun lama peranti ini akan dipadam, jadi pendapatan online terakhirnya diserap dahulu.
     if (pilihan) await selaraskan();
     const hasil = await masukGoogle(token, !!pilihan);
+    // Permainan yang baru bermula mengalah tanpa soalan; salinannya disimpan 30 hari.
+    const { player, vehicles } = useGameStateStore.getState();
+    const mula = player && baruBermula(player) && vehicles.filter((v) => v.owned).length < 2;
+    if (hasil.jenis === "tanya" && hasil.permainan && !pilihan && mula) return void hantar(hasil.token, "akaun");
     if (hasil.jenis === "ralat" || hasil.jenis === "tanya") {
       setSibuk(false);
       setTanya(hasil.jenis === "tanya" ? hasil : undefined);

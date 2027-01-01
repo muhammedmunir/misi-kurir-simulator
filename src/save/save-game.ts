@@ -5,6 +5,7 @@ import { restoreCareer } from "@/career/restore";
 import { kosLevel, tukarLengkung } from "@/career/tahap";
 import { flushVehicleDistance, restoreWorld } from "@/components/3d/PlayerController";
 import { createSession, zoneById } from "@/lib/delivery-system";
+import { mintaStoranKekal } from "@/lib/ingat-simpan";
 import { useOnlineWorld } from "@/lib/online-world";
 import { KOD_ASAL } from "@/online/gaya-topi";
 import type { SaveBackend } from "@/save/backend";
@@ -35,6 +36,14 @@ export function namakanSemula<S extends { inbound: Packet[]; cargo: Packet[]; ta
   return { ...session, inbound: session.inbound.map(namakan), cargo: session.cargo.map(namakan) };
 }
 
+let diminta = false;
+/** Selepas permainan pertama ditulis, minta pelayar tidak membuangnya apabila storan peranti penuh. */
+function mintaSekali() {
+  if (diminta) return;
+  diminta = true;
+  void mintaStoranKekal();
+}
+
 /** `senyap`: simpanan automatik hanya bersuara apabila gagal, supaya mesej permainan tidak tertimpa. */
 export async function saveNow(backend: SaveBackend, now: number, senyap = false): Promise<boolean> {
   if (useOnlineWorld.getState().active) return false;
@@ -56,6 +65,7 @@ export async function saveNow(backend: SaveBackend, now: number, senyap = false)
     // Simpanan dari menu tidak menukar tanda, supaya ia tidak menyekat tab yang sedang bermain.
     if (!usePentas.getState().aktif) ambilSimpanan();
     await backend.write(save);
+    mintaSekali();
     if (!senyap) useDeliveryStore.getState().notify("Tersimpan", now);
     return true;
   } catch {

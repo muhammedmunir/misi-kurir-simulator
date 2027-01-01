@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-// Pelan 040: borang maklum balas dibuka hanya dari menu utama. Tiada data
+// Borang maklum balas dibuka dari Tetapan (Pelan 033). Tiada data
 // dihantar ke luar peranti — pemain memuat turun .json dan menghantar sendiri.
 const MENU_BUTTON = "Maklum balas";
 
 async function bukaBorang(page: import("@playwright/test").Page) {
   await page.goto("/?touch=0");
+  await page.getByRole("button", { name: "Tetapan" }).click();
   await page.getByRole("button", { name: MENU_BUTTON }).click();
   await expect(page.getByRole("heading", { name: "Maklum balas" })).toBeVisible();
 }

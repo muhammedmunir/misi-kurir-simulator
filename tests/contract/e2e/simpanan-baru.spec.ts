@@ -5,7 +5,7 @@
  * - "Mula Misi" dalam Permainan Baru, apabila simpanan atau permainan dalam memori wujud: `alertdialog` bernama
  *   "Ganti permainan lama?" yang menyebut nama kurier lama, dengan butang "Batal" (fokus awal) dan "Ganti dan mula".
  *   Tiada simpanan: permainan bermula terus, tanpa dialog (dituntut oleh semua E2E lain).
- * - Menu utama selepas bermain: satu "Teruskan" dan satu "Permainan Baru"; tiada "Muat / Simpan" atau "Mula Misi".
+ * - Menu utama selepas bermain: satu "Teruskan" (Permainan Baru berada di Profil); tiada "Muat / Simpan" atau "Mula Misi".
  * - "Menu" dalam permainan solo menyimpan permainan.
  */
 import { type Page, expect, test } from "@playwright/test";
@@ -21,8 +21,16 @@ const world = async (page: Page) => {
     .toBeGreaterThan(0);
 };
 
+/** Menu menawarkan Permainan Baru kepada pemain pertama kali; selepas ada simpanan, ia berada di Profil. */
 async function fill(page: Page, name: string) {
-  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  const profil = page.getByRole("button", { name: /^Profil: / });
+  await expect(profil).toBeVisible({ timeout: 60_000 });
+  // Butang utama menunggu simpanan dibaca sebelum menawarkan salah satu.
+  const teruskan = page.getByRole("button", { name: /Teruskan/ });
+  const baru = page.getByRole("button", { name: /Permainan Baru/ });
+  await expect(teruskan.or(baru).first()).toBeVisible({ timeout: 30_000 });
+  if (await teruskan.isVisible()) await profil.click();
+  await baru.click();
   await page.getByPlaceholder("Nama kurier...").fill(name);
   await page.getByRole("button", { name: "Mula Misi" }).click();
 }
@@ -113,7 +121,11 @@ test("Permainan Baru bertanya sebelum menindih; Batal dan Escape mengekalkan sim
   await expect(page.locator("[data-bermain]"), "permainan belum bermula").toHaveCount(0);
   expect(await saved(page)).toEqual(before);
   await page.getByRole("button", { name: /Kembali/ }).click();
-  await page.getByRole("button", { name: /Teruskan/ }).click();
+  const teruskan = page.getByRole("button", { name: /Teruskan/ });
+  const profil = page.getByRole("heading", { name: "Profil" });
+  await teruskan.or(profil).first().waitFor();
+  if (await profil.isVisible()) await page.getByRole("button", { name: /Kembali/ }).click();
+  await teruskan.click();
   await world(page);
   expect(await memory(page)).toEqual(before);
 });
@@ -139,7 +151,7 @@ test("Ganti dan mula: kurier baharu tanpa wang atau parsel lama, termasuk dari p
   await expect.poll(() => saved(page)).toEqual({ name: "Budi", money: 500, cargo: 0 });
 });
 
-test("Menu menyimpan permainan, dan menu utama hanya menawarkan Teruskan atau Permainan Baru", async ({
+test("Menu menyimpan permainan, dan menu utama hanya menawarkan Teruskan; Permainan Baru di Profil", async ({
   page,
   isMobile,
 }) => {
@@ -148,8 +160,8 @@ test("Menu menyimpan permainan, dan menu utama hanya menawarkan Teruskan atau Pe
   await world(page);
   await addMoney(page, 123);
   await page.getByRole("button", { name: /Menu/ }).first().click();
-  await expect(page.getByRole("button", { name: /Permainan Baru/ })).toHaveCount(1);
   await expect(page.getByRole("button", { name: /Teruskan/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /Permainan Baru/ })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Muat \/ Simpan|Mula Misi/ })).toHaveCount(0);
   await expect.poll(async () => (await saved(page))?.money).toBe(623);
   await page.reload();

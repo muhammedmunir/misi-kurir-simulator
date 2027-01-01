@@ -26,7 +26,6 @@ import { modelOf } from "@/vehicles/catalog";
 import { musimKini, salamMusim } from "@/world/musim";
 import { useEffect, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
-import { CaraBermain } from "./CaraBermain";
 import { Ikon, IkonGoogle, Logo } from "./Ikon";
 import { KodBar } from "./KodBar";
 import { PanduanGrafik } from "./PanduanGrafik";
@@ -40,6 +39,56 @@ const jam = (minit: number) =>
 
 const ringkasan = ({ player, worldMinutes, activeVehicleId, day }: Ringkasan) =>
   `Hari ${day + 1}, ${jam(worldMinutes)} · ${formatRinggit(player.money)} · ${modelOf(activeVehicleId ?? "")?.name ?? "Basikal"}`;
+
+/** Siapa yang bermain dan di mana kemajuannya disimpan. Menyentuhnya membuka Profil. */
+function KadKurier({
+  ringkas,
+  boleh,
+  dibaca,
+  onPilih,
+}: { ringkas: Ringkasan | null; boleh: boolean; dibaca: boolean; onPilih: () => void }) {
+  const navigate = useSceneStore((s) => s.navigate);
+  const { konflik, sebab, masa } = useAwan();
+  const google = !!idKlienGoogle() && !modPenguji;
+  const terpaut = google && terpautGoogle();
+  const nama = ringkas
+    ? `${ringkas.player.name}, ${grades[rank(ringkas.player)].name} Lv.${ringkas.player.level}`
+    : boleh || !dibaca
+      ? "Kurier"
+      : "Kurier baharu";
+  const status = !google
+    ? "Profil"
+    : konflik
+      ? "Pilih permainan"
+      : terpaut
+        ? sebab === "versi"
+          ? "Muat semula untuk versi baharu"
+          : sebab
+            ? "Log masuk semula"
+            : masa
+              ? `Disimpan ${waktuSimpan(masa)}`
+              : "Akaun Google"
+        : boleh
+          ? "Tetamu, belum disimpan"
+          : !dibaca
+            ? "Profil"
+            : "Sudah pernah main? Log masuk";
+  return (
+    <button
+      type="button"
+      className="menu__slip"
+      aria-label={`Profil: ${nama}. ${status}`}
+      onClick={() => (konflik ? onPilih() : navigate(Scene.AKAUN))}
+    >
+      <strong>{nama}</strong>
+      <KodBar teks={ringkas?.player.name ?? "MISI KURIR"} />
+      <span className="menu__status" data-perlu={(google && boleh && (!terpaut || !!sebab || !!konflik)) || undefined}>
+        {google && <IkonGoogle />}
+        {status}
+      </span>
+    </button>
+  );
+}
 
 export function MainMenu() {
   const navigate = useSceneStore((s) => s.navigate);
@@ -62,28 +111,34 @@ export function MainMenu() {
   const [saveFailed, setSaveFailed] = useState(gagalKini);
   if (gagalKini && gagalKini !== saveFailed) setSaveFailed(gagalKini);
   const tabLain = saveFailed === TAB_LAIN;
-  const [saved, setSaved] = useState<{ ada: boolean; ringkas: Ringkasan | null }>({ ada: false, ringkas: null });
+  const [saved, setSaved] = useState<{ dibaca: boolean; ada: boolean; ringkas: Ringkasan | null }>({
+    dibaca: false,
+    ada: false,
+    ringkas: null,
+  });
   const [error, setError] = useState<string | null>(null);
   const [tanpaKad] = useState(() => sebabRingan(bacaPeranti()) === "perisian");
-  const [cara, setCara] = useState(false);
   const [panduan, setPanduan] = useState(false);
-  const { konflik, sebab, masa } = useAwan();
+  const konflik = useAwan((s) => s.konflik);
   const [ditangguh, setDitangguh] = useState(false);
   const [menyambung, setMenyambung] = useState(false);
   const siap = useMuat((s) => s.siap);
 
   useEffect(() => {
     let cancelled = false;
+    // Storan yang tersekat tidak boleh mengunci menu.
+    const had = setTimeout(() => setSaved((s) => (s.dibaca ? s : { ...s, dibaca: true })), 4_000);
     saveBackends.current
       .read()
       .then((data) => {
-        if (!cancelled) setSaved({ ada: data != null, ringkas: data == null ? null : saveSummary(data) });
+        if (!cancelled) setSaved({ dibaca: true, ada: data != null, ringkas: data == null ? null : saveSummary(data) });
       })
       .catch(() => {
-        if (!cancelled) setSaved({ ada: false, ringkas: null });
+        if (!cancelled) setSaved({ dibaca: true, ada: false, ringkas: null });
       });
     return () => {
       cancelled = true;
+      clearTimeout(had);
     };
   }, []);
 
@@ -133,17 +188,7 @@ export function MainMenu() {
       </header>
 
       <nav className="menu__label kertas" aria-label="Menu utama">
-        <div className="menu__slip">
-          <div>
-            <small>Kurier</small>
-            <strong>
-              {ringkas
-                ? `${ringkas.player.name}, ${grades[rank(ringkas.player)].name} Lv.${ringkas.player.level}`
-                : "Belum berdaftar"}
-            </strong>
-          </div>
-          <KodBar teks={ringkas?.player.name ?? "MISI KURIR"} />
-        </div>
+        <KadKurier ringkas={ringkas} boleh={boleh} dibaca={saved.dibaca} onPilih={() => setDitangguh(false)} />
         {boleh && (
           <button type="button" className="menu__utama" disabled={menyambung} onClick={() => handleContinue()}>
             <span>
@@ -156,43 +201,23 @@ export function MainMenu() {
             <Ikon nama="main" saiz={40} />
           </button>
         )}
-        <button type="button" className={boleh ? undefined : "menu__utama"} onClick={permainanBaru}>
-          {boleh ? (
-            "Permainan Baru"
-          ) : (
+        {!boleh && (
+          <button type="button" className="menu__utama" disabled={!saved.dibaca} onClick={permainanBaru}>
             <span>
               <span className="menu__tajuk">Main</span>
-              <span className="menu__butir">Permainan Baru</span>
+              <span className="menu__butir">{saved.dibaca ? "Permainan Baru" : "Membaca simpanan…"}</span>
             </span>
-          )}
-          {!boleh && <Ikon nama="main" saiz={40} />}
-        </button>
+            <Ikon nama="main" saiz={40} />
+          </button>
+        )}
+        {boleh && error && (
+          <button type="button" onClick={permainanBaru}>
+            Permainan Baru
+          </button>
+        )}
         {boleh && !belajar && (
           <button type="button" disabled={menyambung} onClick={() => handleContinue(true)}>
             Cabaran pendek
-          </button>
-        )}
-        {idKlienGoogle() && !modPenguji && (
-          <button
-            type="button"
-            className="menu__google"
-            onClick={() => (konflik ? setDitangguh(false) : navigate(Scene.AKAUN))}
-          >
-            <IkonGoogle />
-            <span>
-              {konflik
-                ? "Pilih permainan"
-                : !terpautGoogle()
-                  ? boleh
-                    ? "Simpan dengan Google"
-                    : "Log masuk Google"
-                  : sebab === "keluar"
-                    ? "Log masuk semula"
-                    : "Akaun Google"}
-              {!konflik && !sebab && masa && terpautGoogle() && (
-                <span className="menu__butir">Disimpan {waktuSimpan(masa)}</span>
-              )}
-            </span>
           </button>
         )}
         {onlineUrl() && !modPenguji && (
@@ -205,23 +230,12 @@ export function MainMenu() {
             </button>
           </>
         )}
-        <button type="button" onClick={() => setCara(true)}>
-          Cara bermain
-        </button>
         <button type="button" onClick={() => navigate(Scene.SETTINGS)}>
           Tetapan
+          {!PORTAL && boleh && versiDibaca() !== APP_VERSION && (
+            <span className="menu__versi">Versi {APP_VERSION}</span>
+          )}
         </button>
-        {!PORTAL && (
-          <>
-            <button type="button" onClick={() => navigate(Scene.FEEDBACK)}>
-              Maklum balas
-            </button>
-            <button type="button" onClick={() => navigate(Scene.KEMAS_KINI)}>
-              Yang baharu
-              {boleh && versiDibaca() !== APP_VERSION && <span className="menu__versi">{APP_VERSION}</span>}
-            </button>
-          </>
-        )}
       </nav>
 
       {(error || saveFailed) && (
@@ -255,17 +269,10 @@ export function MainMenu() {
         </div>
       )}
       {siap && konflik && !ditangguh && <PilihPermainanAwan onNanti={() => setDitangguh(true)} />}
-      {cara && <CaraBermain onTutup={() => setCara(false)} />}
       {panduan && <PanduanGrafik onTutup={() => setPanduan(false)} />}
 
       <footer className="menu__kaki">
-        {!PORTAL && (
-          <>
-            <Pautan ke="privasi">Dasar Privasi</Pautan>
-            <Pautan ke="terma">Terma Penggunaan</Pautan>
-          </>
-        )}
-        <Pautan ke="kredit">Kredit</Pautan>
+        {!PORTAL && <Pautan ke="privasi">Dasar Privasi</Pautan>}
         <span className="menu__sudut">
           <button
             type="button"

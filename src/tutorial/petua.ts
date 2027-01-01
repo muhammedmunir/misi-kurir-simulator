@@ -73,7 +73,7 @@ const SEMUA: readonly [IdPetua, (s: Situasi) => string | null][] = [
         : null,
   ],
   ["peta", (s) => (s.baharu ? "Buka peta kecil untuk melihat stesen, bengkel dan kedai di seluruh bandar." : null)],
-  ["cara", (s) => (s.baharu ? "Terlupa sesuatu? Buka menu dan pilih Cara bermain." : null)],
+  ["cara", (s) => (s.baharu ? "Terlupa sesuatu? Buka menu, Tetapan, kemudian Cara bermain." : null)],
   [
     "van",
     (s) =>

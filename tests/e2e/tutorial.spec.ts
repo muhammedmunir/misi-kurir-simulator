@@ -130,6 +130,7 @@ test("Permainan Baru memulakan panduan semula selepas ia pernah ditamatkan", asy
   await page.getByRole("button", { name: "Langkau tutorial" }).click();
   await expect(kad(page)).toBeHidden();
   await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await page.getByRole("button", { name: /^Profil: / }).click();
   await page.getByRole("button", { name: /Permainan Baru/ }).click();
   await page.getByPlaceholder("Nama kurier...").fill("Kedua");
   await page.getByRole("button", { name: "Mula Misi" }).click();

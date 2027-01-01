@@ -1,6 +1,6 @@
 import { JUMLAH_ACARA, acaraKini, catatSampai, kemajuanAcara } from "@/acara/acara";
 import { rememberAudio } from "@/audio/preferences";
-import { ingatTopi, kosTopi, kunciAcara, kunciPenyokong, kunciTopi } from "@/bengkel/kedai-topi";
+import { ingatTopi, kosTopi, kunciAcara, kunciAkaun, kunciPenyokong, kunciTopi } from "@/bengkel/kedai-topi";
 import { type JenisNaik, hauskan, kosServis, naikTaraf } from "@/bengkel/naik-taraf";
 import { peringkatDicapai } from "@/bersama/gotong";
 import { ciriGudang, kunciCiri } from "@/career/ciri";
@@ -718,7 +718,8 @@ export const useGameStateStore = create<GameState>((set, get) => ({
 
   pakaiTopi: (gaya) => {
     const { level, topi } = get().player ?? { level: 1 };
-    if (kunciTopi(level, gaya) || kunciAcara(topi, gaya) || kunciPenyokong(topi, gaya)) return false;
+    if (kunciTopi(level, gaya) || kunciAcara(topi, gaya) || kunciPenyokong(topi, gaya) || kunciAkaun(topi, gaya))
+      return false;
     const { harga, baharu } = kosTopi(topi, gaya);
     if (!get().spendMoney(harga)) return false;
     const kod = kodTopi(gaya);

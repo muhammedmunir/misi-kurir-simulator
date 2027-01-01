@@ -10,10 +10,12 @@ import { useGameStateStore } from "@/store/gamestate";
 import { pentasSemula } from "@/store/pentas";
 import { Scene } from "@/types/scene";
 import { awanAktif, bacaJejak, ringkasSimpanan, tandaKemajuan, tulisJejak, useAwan } from "./awan";
+import { baruBermula } from "./ingat-simpan";
 import { onlineEndpoint } from "./online-client";
 import { lupakanIdentiti, onlineIdentity } from "./online-identity";
 import { useOnlineWorld } from "./online-world";
 import { selaraskan, tungguSelaras } from "./selaras";
+import { bacaLama, buangLama, simpanLama } from "./simpanan-lama";
 
 /** Permainan yang sedang dimainkan tidak pernah ditukar di bawah kaki pemain. */
 function diMenu(): boolean {
@@ -105,6 +107,16 @@ async function semak(): Promise<HasilSemak> {
     useAwan.setState({ tertunda: false, konflik: undefined, sebab: undefined });
     return "dibuka";
   }
+  // Permainan yang baru bermula mengalah kepada akaun tanpa soalan, tetapi salinannya disimpan dahulu.
+  if (
+    peranti.player.id !== simpanan.player.id &&
+    baruBermula(peranti.player) &&
+    simpanLama("peranti", peranti) &&
+    (await pakai(simpanan, awan.rev))
+  ) {
+    useAwan.setState({ tertunda: false, konflik: undefined, sebab: undefined });
+    return "dibuka";
+  }
   const { rev, salasilah, ringkas } = awan;
   useAwan.setState({
     tertunda: true,
@@ -151,15 +163,21 @@ export const tungguSemakan = (hadMs: number): Promise<unknown> =>
 
 export async function bukaPermainanAkaun(): Promise<boolean> {
   const { konflik } = useAwan.getState();
-  if (!konflik || !(await pakai(konflik.simpanan, konflik.rev).catch(() => false))) return false;
+  if (!konflik) return false;
+  const peranti = await permainanPeranti().catch(() => "baharu" as const);
+  if (peranti === "baharu" || (peranti && !simpanLama("peranti", peranti))) return false;
+  if (!(await pakai(konflik.simpanan, konflik.rev).catch(() => false))) return false;
   useAwan.setState({ tertunda: false, konflik: undefined });
   return true;
 }
 
-/** Pemain sudah melihat permainan dalam akaun dan memilih yang ini; `rev` itu menjadi asas tulisan seterusnya. */
+/**
+ * Pemain sudah melihat permainan dalam akaun dan memilih yang ini; `rev` itu menjadi asas tulisan seterusnya. Konflik
+ * kekal jika permainan akaun tidak dapat disandarkan dahulu.
+ */
 export async function simpanPermainanPeranti(): Promise<boolean> {
   const { konflik } = useAwan.getState();
-  if (!konflik) return false;
+  if (!konflik || !simpanLama("akaun", konflik.simpanan)) return false;
   tulisJejak({ rev: konflik.rev, tanda: "", masa: konflik.ringkas.pada });
   useAwan.setState({ tertunda: false, konflik: undefined });
   return selaraskan();
@@ -170,4 +188,24 @@ export async function keluarGoogle(): Promise<void> {
   await selaraskan();
   lupakanIdentiti();
   useAwan.setState({ tertunda: false, konflik: undefined, sebab: undefined, masa: undefined });
+}
+
+/** Tukar permainan semasa dengan yang disimpan 30 hari. Kedua-duanya sentiasa ada salinan. */
+export async function bukaPermainanLama(): Promise<boolean> {
+  const lama = bacaLama();
+  const simpanan = lama && sahkan(lama.simpanan);
+  if (!lama || !simpanan || !diMenu() || useAwan.getState().tertunda) return false;
+  await selaraskan();
+  const kini = await permainanPeranti().catch(() => "baharu" as const);
+  if (kini === "baharu" || (kini && !simpanLama("peranti", kini))) return false;
+  const jejak = bacaJejak();
+  if (!(await pakai(simpanan, jejak?.rev ?? 0).catch(() => false))) {
+    simpanLama(lama.asal, lama.simpanan, lama.pada);
+    return false;
+  }
+  if (!kini) buangLama();
+  // Tanda kosong: permainan ini belum pernah dilihat oleh akaun, jadi peranti lain yang lebih baharu tetap ditanya.
+  tulisJejak(jejak && { ...jejak, tanda: "" });
+  await selaraskan();
+  return true;
 }
