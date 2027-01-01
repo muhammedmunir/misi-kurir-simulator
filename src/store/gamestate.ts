@@ -25,7 +25,8 @@ import { STARTING_MONEY, VEHICLE_PRICES } from "@/data/economy";
 import { inHand } from "@/delivery/carry";
 import { jedaMasa } from "@/delivery/express";
 import { BILANGAN_SET, ingatRupa, kosRupa } from "@/kedai-rupa/barang-rupa";
-import { useOnlineWorld } from "@/lib/online-world";
+import { bayarHaus, bolehBayarHaus, catatCas } from "@/lib/haus-online";
+import { bilikTanpaHaus, useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit, generateId, keSen } from "@/lib/utils";
 import { useTempat } from "@/malam/tempat";
 import {
@@ -617,7 +618,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
   },
 
   drainActive: (metres) => {
-    if (useOnlineWorld.getState().active) return false;
+    if (bilikTanpaHaus()) return false;
     const { vehicles, activeVehicleId } = get();
     const vehicle = activeVehicleOf(vehicles, activeVehicleId);
     const model = modelOf(activeVehicleId);
@@ -635,7 +636,7 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     const { vehicles, activeVehicleId, player } = get();
     const vehicle = activeVehicleOf(vehicles, activeVehicleId);
     const model = modelOf(activeVehicleId);
-    if (!player || !vehicle || model?.energy !== "petrol") return false;
+    if (!player || !vehicle || model?.energy !== "petrol" || !bolehBayarHaus()) return false;
     const capacity = vehicle.specs.fuelCapacity;
     if (vehicle.fuel >= capacity) return false;
     if (maxSpend !== undefined && (typeof maxSpend !== "number" || Number.isNaN(maxSpend) || maxSpend <= 0))
@@ -644,18 +645,17 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     const sen = (amount: number) => Math.floor(amount * 100 + 1e-9) / 100;
     const budget = Math.min(cost, sen(player.money), maxSpend === undefined ? cost : sen(maxSpend));
     if (budget <= 0) return false;
-    if (budget >= cost) return get().spendMoney(cost, { ...vehicle, fuel: capacity });
-    if (!partial) return false;
-    return get().spendMoney(budget, {
-      ...vehicle,
-      fuel: Math.min(capacity, vehicle.fuel + budget / PETROL_PRICE_PER_L),
-    });
+    if (budget < cost && !partial) return false;
+    const fuel = budget >= cost ? capacity : Math.min(capacity, vehicle.fuel + budget / PETROL_PRICE_PER_L);
+    if (!get().spendMoney(budget, { ...vehicle, fuel })) return false;
+    void bayarHaus("isi", vehicle, fuel / capacity);
+    return true;
   },
 
   chargeActive: (rate, dt) => {
     const { vehicles, activeVehicleId, player } = get();
     const vehicle = activeVehicleOf(vehicles, activeVehicleId);
-    if (!player || !vehicle || modelOf(activeVehicleId)?.energy !== "elektrik") return 0;
+    if (!player || !vehicle || modelOf(activeVehicleId)?.energy !== "elektrik" || !bolehBayarHaus()) return 0;
     const { fuel, cost } = chargeTick({
       fuel: vehicle.fuel,
       capacity: vehicle.specs.fuelCapacity,
@@ -663,11 +663,13 @@ export const useGameStateStore = create<GameState>((set, get) => ({
       rate,
       dt,
     });
-    if (cost > 0)
+    if (cost > 0) {
       set({
         vehicles: vehicles.map((v) => (v === vehicle ? { ...v, fuel } : v)),
         player: { ...player, money: player.money - cost, updatedAt: Date.now() },
       });
+      catatCas(vehicle);
+    }
     return cost;
   },
 
@@ -679,9 +681,10 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     const capacity = vehicle.specs.fuelCapacity;
     if (vehicle.fuel >= capacity) return { ok: false, reason: "Bateri sudah penuh" };
     const cost = swapCost(vehicle.fuel, capacity);
-    return get().spendMoney(cost, { ...vehicle, fuel: capacity })
-      ? { ok: true, cost }
-      : { ok: false, reason: "Wang tidak cukup" };
+    if (!bolehBayarHaus()) return { ok: false, reason: "Menyambung semula…" };
+    if (!get().spendMoney(cost, { ...vehicle, fuel: capacity })) return { ok: false, reason: "Wang tidak cukup" };
+    void bayarHaus("tukar", vehicle);
+    return { ok: true, cost };
   },
 
   buyScooterUpgrade: (kind) => {
@@ -703,7 +706,10 @@ export const useGameStateStore = create<GameState>((set, get) => ({
     const { vehicles, activeVehicleId } = get();
     const vehicle = activeVehicleOf(vehicles, activeVehicleId);
     const kos = vehicle ? kosServis(vehicle) : 0;
-    return !!vehicle && kos > 0 && get().spendMoney(kos, { ...vehicle, condition: 100 });
+    if (!vehicle || kos <= 0 || !bolehBayarHaus()) return false;
+    if (!get().spendMoney(kos, { ...vehicle, condition: 100 })) return false;
+    void bayarHaus("servis", vehicle);
+    return true;
   },
 
   naikGudang: () => {

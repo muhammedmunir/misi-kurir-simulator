@@ -1,6 +1,7 @@
 import { KataWatak } from "@/career/PanelWatak";
 import { sapaanRaju } from "@/career/cakap-watak";
 import { getWorldState } from "@/components/3d/PlayerController";
+import { useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { Rangka } from "@/malam/Rangka";
 import { BENGKEL, kenderaanDiBengkel } from "@/malam/tempat";
@@ -21,6 +22,7 @@ export function BengkelPanel() {
   const [mesej, setMesej] = useState("");
   const [topi, setTopi] = useState(false);
   const model = vehicle && modelOf(vehicle.id);
+  const online = useOnlineWorld((s) => s.active);
   const ada = kenderaanDiBengkel(getWorldState().motor);
   const { naikTarafAktif, servisAktif } = useGameStateStore.getState();
   const kos = vehicle ? kosServis(vehicle) : 0;
@@ -40,22 +42,25 @@ export function BengkelPanel() {
       tajuk={BENGKEL.nama}
       anak={`${model?.name ?? "Kenderaan"} · Baki ${formatRinggit(money)}`}
     >
-      <nav className="wh-panel__row wh-tab" aria-label="Bahagian bengkel">
-        {[false, true].map((t) => (
-          <button
-            key={String(t)}
-            type="button"
-            className="wh-btn"
-            aria-pressed={topi === t}
-            onClick={() => {
-              setTopi(t);
-              setMesej("");
-            }}
-          >
-            {t ? "Topi keledar" : "Kenderaan"}
-          </button>
-        ))}
-      </nav>
+      {/* Topi dan naik taraf milik permainan solo; bilik hanya menyimpan keadaan dan tenaga. */}
+      {!online && (
+        <nav className="wh-panel__row wh-tab" aria-label="Bahagian bengkel">
+          {[false, true].map((t) => (
+            <button
+              key={String(t)}
+              type="button"
+              className="wh-btn"
+              aria-pressed={topi === t}
+              onClick={() => {
+                setTopi(t);
+                setMesej("");
+              }}
+            >
+              {t ? "Topi keledar" : "Kenderaan"}
+            </button>
+          ))}
+        </nav>
+      )}
       <output className="wh-panel__msg" data-empty={!mesej && !kerja.jenis}>
         {kerja.jenis && model
           ? kerja.jenis === "servis"
@@ -130,13 +135,15 @@ export function BengkelPanel() {
             >
               Servis · {kos === 0 ? "belum perlu" : formatRinggit(kos)}
             </button>
-            <SenaraiNaik
-              vehicle={vehicle}
-              money={money}
-              beli={(jenis) => {
-                if (naikTarafAktif(jenis)) mula(jenis, `${namaNaik(jenis, model)} ${model.name} dinaik taraf`);
-              }}
-            />
+            {!online && (
+              <SenaraiNaik
+                vehicle={vehicle}
+                money={money}
+                beli={(jenis) => {
+                  if (naikTarafAktif(jenis)) mula(jenis, `${namaNaik(jenis, model)} ${model.name} dinaik taraf`);
+                }}
+              />
+            )}
           </>
         )
       )}

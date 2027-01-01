@@ -41,4 +41,31 @@ describe("satu akaun: sisi solo", () => {
     expect(hasil.player.money).toBe(0);
     expect(laporan(hasil.player, hasil.vehicles, S).bersihWang).toBe(10);
   });
+
+  it("keadaan, minyak dan bateri pergi balik bersama akaun", () => {
+    const { vehicles } = newGameVehicles();
+    const player = createPlayer("Ali");
+    const solo = vehicles.map((v) => (v.id === "basikal" ? { ...v, condition: 62 } : v));
+    const pertama = laporan(player, solo, S);
+    expect(pertama.haus).toEqual({ basikal: [62, 1] });
+    const akaun = gabungSolo({ money: 500, xp: 0, vehicles: ["basikal"] }, pertama, 0).akaun;
+    expect(akaun.haus).toEqual({ basikal: [62, 1] });
+
+    // Bilik menghauskannya lagi; solo menerima nilai itu sekali, kemudian servis solo mengatasinya.
+    const online = { ...akaun, haus: { basikal: [40, 1] }, hausRev: 1 };
+    const hasil = serap(player, solo, pertama, online);
+    expect(hasil.vehicles.find((v) => v.id === "basikal")?.condition).toBe(40);
+    const diservis = hasil.vehicles.map((v) => (v.id === "basikal" ? { ...v, condition: 100 } : v));
+    expect(gabungSolo(online, laporan(hasil.player, diservis, S), 1_000).akaun.haus).toEqual({ basikal: [100, 1] });
+  });
+
+  it("servis yang dibuat semasa menunggu jawapan tidak hilang", () => {
+    const { vehicles } = newGameVehicles();
+    const player = createPlayer("Ali");
+    const solo = vehicles.map((v) => (v.id === "basikal" ? { ...v, condition: 62 } : v));
+    const dihantar = laporan(player, solo, S);
+    const jawapan = { money: 500, xp: 0, vehicles: [], haus: { basikal: [40, 1] }, hausRev: 1 };
+    const diservis = solo.map((v) => (v.id === "basikal" ? { ...v, condition: 100 } : v));
+    expect(serap(player, diservis, dihantar, jawapan).vehicles.find((v) => v.id === "basikal")?.condition).toBe(100);
+  });
 });

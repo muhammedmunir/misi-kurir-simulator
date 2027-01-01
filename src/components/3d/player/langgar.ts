@@ -12,7 +12,7 @@ import { hadReputasi } from "@/career/reputation";
 import { pecahkan } from "@/delivery/mudah-pecah";
 import { putusGaya } from "@/gaya/gaya";
 import { getar } from "@/lib/getar";
-import { useOnlineWorld } from "@/lib/online-world";
+import { bilikTanpaHaus, useOnlineWorld } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -107,12 +107,15 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   playerMutable.goyang = { t: 0, kuat: tahap === "jatuh" ? 1 : 0.5, sisi: condong < 0 ? -1 : 1 };
   if (tahap === "jatuh" && duaRoda) mulaJatuh(condong);
 
-  // Dalam bilik online wang, reputasi dan kenderaan milik akaun; hentaman di sana hanya dilihat. Motor cabaran pendek pula dipinjam.
-  if (useOnlineWorld.getState().active || diketepikan()) return tahap;
+  // Motor cabaran pendek dipinjam, dan pelayan lama tidak menyimpan keadaan kenderaan.
+  if (bilikTanpaHaus() || diketepikan()) return tahap;
+  const online = useOnlineWorld.getState().active;
   const hari = game.career.day;
   if (orangHariIni.hari !== hari) orangHariIni = { hari, kali: 0 };
-  const belajar = (game.player?.successfulDeliveries ?? MASIH_BELAJAR) < MASIH_BELAJAR;
-  const { reputasi, bayar } = belajar ? { reputasi: 0, bayar: 0 } : akibatLanggar(sasaran, tahap, orangHariIni.kali);
+  const belajar = !online && (game.player?.successfulDeliveries ?? MASIH_BELAJAR) < MASIH_BELAJAR;
+  // Dalam bilik hanya kenderaan sendiri yang rosak: wang dan reputasi dikira oleh pelayan, dan parsel milik bersama.
+  const { reputasi, bayar } =
+    belajar || online ? { reputasi: 0, bayar: 0 } : akibatLanggar(sasaran, tahap, orangHariIni.kali);
   if (sasaran === "orang") orangHariIni.kali++;
   const dibayar = Math.min(bayar, Math.max(0, game.player?.money ?? 0));
   const lama = game.vehicles.find((v) => v.id === game.activeVehicleId)?.condition ?? 100;
@@ -131,7 +134,7 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   }));
   // Hanya hentaman kuat memecahkan isi parsel; goyangan biasa sudah dibayar dengan keadaan kenderaan.
   let bilanganPecah = 0;
-  if (tahap === "jatuh") {
+  if (tahap === "jatuh" && !online) {
     const { session } = useDeliveryStore.getState();
     const { cargo, bilangan } = pecahkan(session.cargo);
     bilanganPecah = bilangan;

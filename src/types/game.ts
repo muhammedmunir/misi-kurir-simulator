@@ -177,6 +177,8 @@ export interface Player {
     salasilah: string;
     wang: number;
     xp: number;
+    /** `hausRev` akaun yang terakhir dilihat: lebih tinggi pada pelayan bermaksud bilik sudah mengubah keadaan kenderaan. */
+    haus?: number;
     /** `playerId` akaun yang pemain setuju kosongkan apabila memulakan permainan baharu; dibuang selepas pelayan menerimanya. */
     ganti?: string;
   };

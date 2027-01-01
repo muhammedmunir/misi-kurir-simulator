@@ -104,6 +104,7 @@ function SoloAutosave() {
  */
 export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
   const online = useOnlineWorld((state) => state.active);
+  const haus = useOnlineWorld((state) => state.haus);
   /** Pemain lain ada dalam dunia ini: bilik online, atau bandar awam di sekeliling permainan solo. */
   const ramai = useOnline((s) => s.players.length > 1) && bermain;
   const siap = useMuat((s) => s.siap);
@@ -239,7 +240,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           <GudangPekerja />
           <ParselMeja />
           <Pameran />
-          {!online && <WatakTetap />}
+          {(!online || haus) && <WatakTetap />}
           <Destinations />
 
           {/* Delivery zones */}
@@ -309,8 +310,8 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           <TouchJoystick />
           {simpan}
           <WarehousePanel />
-          {!online && <FuelPanel />}
-          {!online && <ChargePanel />}
+          {(!online || haus) && <FuelPanel />}
+          {(!online || haus) && <ChargePanel />}
           <PanelTempat />
           <TiraiRaju />
           <NavArrow />

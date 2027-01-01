@@ -58,6 +58,7 @@ const stor: StorPemain | undefined = KEKAL
       selaras: async (id, hash, solo, hantar) => rekod(id).selaras(hash, solo, kini(), hantar),
       kredit: async (id, serahan) => rekod(id).kredit(serahan),
       beli: async (id, kenderaan) => rekod(id).beli(kenderaan),
+      haus: async (id, m, spot) => rekod(id).haus(m, spot),
       async tetapkanKod(id, hash) {
         kodPemilik.set(hash, id);
         const lama = rekod(id).tetapkanKod(hash);

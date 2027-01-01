@@ -168,6 +168,8 @@ export class Bilik extends DurableObject<EnvKekal | undefined> {
       const result = await urusAct(room, this.stor, socket, msg, now, this.catat);
       if (!result) return this.reject(ws, "mesej");
       if (msg.t === "act" && msg.a === "lobi") ws.serializeAttachment({ socket } satisfies SocketAttachment);
+      const ditunda = msg.t === "kekal" && msg.a === "haus" && msg.b === "tunda" && room.posOf(socket);
+      if (ditunda) ws.serializeAttachment({ socket, pos: ditunda } satisfies SocketAttachment);
       if (result.changed) this.persist(room, false);
       this.dispatch(result.out);
       return;

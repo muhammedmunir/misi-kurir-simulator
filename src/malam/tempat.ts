@@ -2,6 +2,7 @@
 import { type Acara, DATARAN, acaraKini, kemajuanAcara, labelAcara } from "@/acara/acara";
 import type { Pesanan } from "@/delivery/makanan";
 import { zoneById } from "@/lib/delivery-system";
+import { useOnlineWorld } from "@/lib/online-world";
 import { pasarBuka } from "@/minggu/minggu";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -113,9 +114,10 @@ export const ORANG_GUDANG: readonly Tempat[] = [diOrang("din"), diOrang("penjual
 const jarak = (a: Titik, b: Titik) => Math.hypot(a.x - b.x, a.z - b.z);
 
 const DALAM_TALIAN: readonly Tempat[] = [...GERAI, ...SUDUT];
-/** Dalam main bersama hanya gerai dan sudut bergambar dibuka: malam tidak boleh dilangkau dan kenderaan milik pelayan. */
+const DENGAN_BENGKEL: readonly Tempat[] = [BENGKEL, ...DALAM_TALIAN];
+/** Dalam main bersama malam tidak boleh dilangkau, dan bengkel dibuka jika pelayan menyimpan keadaan kenderaan. */
 export function tempatTerbuka(online: boolean): readonly Tempat[] {
-  if (online) return DALAM_TALIAN;
+  if (online) return useOnlineWorld.getState().haus ? DENGAN_BENGKEL : DALAM_TALIAN;
   const { kiriman } = useTempat.getState();
   const semua = semuaSolo();
   if (!kiriman) return semua;

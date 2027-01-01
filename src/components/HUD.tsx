@@ -631,6 +631,10 @@ function OnlineHUD() {
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const message = completeMessage ?? (interactionMessage && sebutKenderaan(interactionMessage, kenderaan));
   const serahan = useDeliveryStore((state) => !!state.session.handover);
+  const isi = useFuelStation((s) => s.station !== null);
+  const cas = useCharging((s) => s.station !== null);
+  const tempat = useTempat((s) => s.buka !== null);
+  const panel = isi || cas || tempat;
   const clock = useGameStateStore((s) => jam(s.worldMinutes));
   return (
     <>
@@ -708,7 +712,7 @@ function OnlineHUD() {
         </div>
       </section>
       <div className="hud">
-        <HudBawah panelTerbuka={serahan} />
+        <HudBawah panelTerbuka={serahan || panel} />
       </div>
       <HandoverPanel />
       <ManifestSummaryPanel />

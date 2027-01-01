@@ -47,6 +47,7 @@ function storan() {
     selaras: async (id, hash, solo) => buka(id).selaras(hash, solo, 0),
     kredit: async (id, s) => buka(id).kredit(s),
     beli: async (id, k) => buka(id).beli(k),
+    haus: async (id, m, spot) => buka(id).haus(m, spot),
     async tetapkanKod(id, hash) {
       kod.set(hash, id);
       const lama = buka(id).tetapkanKod(hash);

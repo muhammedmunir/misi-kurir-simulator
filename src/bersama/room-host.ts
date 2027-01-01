@@ -1,6 +1,7 @@
-import type { ActMessage, HelloMessage } from "@/online/protocol";
+import type { ActMessage, HausMessage, HelloMessage, RalatKekal } from "@/online/protocol";
 import { type Outbound, RoomCore, type RoomSnapshot, type StoredPos } from "@/online/room-core";
-import type { HasilBeli, Profil, Serahan } from "./pemain-kekal";
+import { HAUS_BAHARU } from "./haus";
+import type { HasilBeli, HasilHaus, Profil, Serahan } from "./pemain-kekal";
 import { RoomDelivery, type RoomDeliverySnapshot } from "./room-delivery";
 
 export const HOLD_MS = 60_000;
@@ -66,10 +67,13 @@ export class RoomHost extends RoomCore {
     return { to: this.socketIds(), msg: { t: "board", p, xp: p.map(([id]) => this.delivery.wallet(id).xp) } };
   }
 
-  private kirimProfil(socket: string, id: string, look?: string): Outbound {
+  private kirimProfil(socket: string, id: string, { haus }: Profil, look?: string): Outbound {
     const { money, xp } = this.delivery.wallet(id);
     const vehicles = this.profil.get(id) ?? [];
-    return { to: [socket], msg: { t: "profil", money, xp, vehicles, ...(look ? { look } : {}) } };
+    return {
+      to: [socket],
+      msg: { t: "profil", money, xp, vehicles, ...(look ? { look } : {}), ...(haus ? { haus } : {}) },
+    };
   }
 
   override hello(socket: string, msg: HelloMessage, hash: string, now: number, profil?: Profil) {
@@ -95,7 +99,7 @@ export class RoomHost extends RoomCore {
     this.away.delete(msg.playerId);
     result.out.splice(1, 0, { to: [socket], msg: { t: "held", p: this.delivery.held(msg.playerId) } });
     result.out.push(...(swept.length ? swept : [this.pool([socket])]), this.board());
-    if (profil) result.out.push(this.kirimProfil(socket, msg.playerId, profil.look));
+    if (profil) result.out.push(this.kirimProfil(socket, msg.playerId, profil, profil.look));
     return result;
   }
 
@@ -106,7 +110,25 @@ export class RoomHost extends RoomCore {
     if (!hasil.ok) return { out: [{ to: [socket], msg: { t: "tolak", id, e: hasil.e } }], changed: false };
     this.profil.set(player, [...hasil.profil.vehicles]);
     this.delivery.setWallet(player, hasil.profil);
-    return { out: [this.kirimProfil(socket, player), this.board()], changed: true };
+    return { out: [this.kirimProfil(socket, player, hasil.profil), this.board()], changed: true };
+  }
+
+  /** Laporan haus tidak dijawab. Yang berbayar dijawab dengan nilai sebenar, dan tundaan memindahkan pemain. */
+  selepasHaus(socket: string, m: HausMessage, hasil: HasilHaus, now: number): { out: Outbound[]; changed: boolean } {
+    const player = this.playerOf(socket);
+    if (!player || !m.b) return { out: [], changed: false };
+    const { id, b } = m;
+    const money = hasil.profil?.money ?? this.delivery.wallet(player).money;
+    const nilai = hasil.ok ? hasil.nilai : (hasil.profil?.haus?.[id] ?? HAUS_BAHARU);
+    const jawab = (e?: RalatKekal): Outbound => ({
+      to: [socket],
+      msg: { t: "haus", id, b, money, nilai: [...nilai], ...(e ? { e } : {}) },
+    });
+    if (!hasil.ok) return { out: [jawab(hasil.e)], changed: false };
+    const pos = hasil.pindah && this.posOf(socket);
+    if (pos) this.restorePos(socket, { ...pos, ...hasil.pindah, s: 0, vk: "kaki", at: now, kredit: now });
+    this.delivery.setWallet(player, hasil.profil);
+    return { out: [jawab(), this.board()], changed: true };
   }
 
   act(

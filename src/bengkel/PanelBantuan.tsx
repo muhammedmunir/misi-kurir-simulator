@@ -1,5 +1,6 @@
 import { mulaTolak } from "@/components/3d/player/tolak";
 import { toggleMotor } from "@/components/3d/player/transition";
+import { hausDalamBilik } from "@/lib/haus-online";
 import { formatRinggit } from "@/lib/utils";
 import { Rangka } from "@/malam/Rangka";
 import { useTempat } from "@/malam/tempat";
@@ -63,7 +64,9 @@ export function PanelBantuan() {
       </p>
       {petrol ? (
         <Pilihan tajuk="Minta Raju hantar petrol" kos={petrol.kos} utama onClick={() => mintaPetrol()}>
-          {`${petrol.liter.toFixed(1)} liter diisi di sini, kira-kira 10 minit.`}
+          {hausDalamBilik()
+            ? `${petrol.liter.toFixed(1)} liter diisi di sini.`
+            : `${petrol.liter.toFixed(1)} liter diisi di sini, kira-kira 10 minit.`}
         </Pilihan>
       ) : (
         <Pilihan tajuk="Panggil Raju" kos={kosPanggil()} utama onClick={() => mula(() => panggilRaju(masalah))}>

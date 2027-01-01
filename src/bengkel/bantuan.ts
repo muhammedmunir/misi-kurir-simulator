@@ -1,8 +1,11 @@
 /** Kenderaan yang mati di jalan: apa masalahnya, dan bantuan yang boleh dipanggil (Pelan 032 langkah 2 hingga 5). */
+import { CAS_PERCUMA, WANG_CAS } from "@/bersama/haus";
 import { diketepikan, kenderaanAsal } from "@/cabaran/asal";
 import { playerMutable } from "@/components/3d/player/state";
 import { restoreWorld } from "@/components/3d/player/world-state";
-import { useOnlineWorld } from "@/lib/online-world";
+import { bayarHaus, bolehBayarHaus, hausDalamBilik } from "@/lib/haus-online";
+import { useOnline } from "@/lib/online-client";
+import { bilikTanpaHaus } from "@/lib/online-world";
 import { formatRinggit } from "@/lib/utils";
 import { BENGKEL, type Tempat, kenderaanDiBengkel, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
@@ -14,7 +17,15 @@ import { consumeEnergy } from "@/vehicles/energy";
 import { stationWithin } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { create } from "zustand";
-import { KEADAAN_TUMPANG, amaranBaharu, bolehTumpang, hantarPetrol, kosTunda, tahapKeadaan } from "./rosak";
+import {
+  KEADAAN_TUMPANG,
+  SERAHAN_SELAMAT,
+  amaranBaharu,
+  bolehTumpang,
+  hantarPetrol,
+  kosTunda,
+  tahapKeadaan,
+} from "./rosak";
 
 export type Masalah = "rosak" | "habis";
 
@@ -23,15 +34,23 @@ const kenderaanAktif = () => {
   return { vehicle: activeVehicleOf(vehicles, activeVehicleId), model: modelOf(activeVehicleId) };
 };
 
-/** Kenderaan cabaran dipinjam, dan bilik online belum menyimpan keadaan kenderaan. */
-const dikecualikan = () => useOnlineWorld.getState().active || diketepikan() || kenderaanAsal();
+/** Kenderaan cabaran dipinjam, dan pelayan lama tidak menyimpan keadaan kenderaan. */
+const dikecualikan = () => bilikTanpaHaus() || diketepikan() || kenderaanAsal();
+
+/** Tiga serahan pertama memberi sekurang-kurangnya 75 XP; kiraan serahan solo tidak dibawa ke dalam bilik. */
+const XP_SELAMAT = 75;
+const serahan = (): number =>
+  hausDalamBilik()
+    ? (useOnline.getState().wallet?.xp ?? 0) >= XP_SELAMAT
+      ? SERAHAN_SELAMAT
+      : 0
+    : (useGameStateStore.getState().player?.successfulDeliveries ?? 0);
 
 export function masalahKenderaan(): Masalah | null {
   if (dikecualikan()) return null;
   const { vehicle, model } = kenderaanAktif();
   if (!vehicle || !model) return null;
-  const { player } = useGameStateStore.getState();
-  if (tahapKeadaan(vehicle.condition, player?.successfulDeliveries ?? 0) === "rosak") return "rosak";
+  if (tahapKeadaan(vehicle.condition, serahan()) === "rosak") return "rosak";
   if (model.energy === "manusia") return null;
   return consumeEnergy(model, vehicle.fuel, playerMutable.vehicleMetres) <= 0 ? "habis" : null;
 }
@@ -106,6 +125,8 @@ const TIRAI_MS = 1800;
 
 /** Jam berjalan, tetapi tidak melepasi pukul 9 malam: pemain yang ditunda tidak dihukum kerana lewat. */
 function masaBerlalu(minit: number) {
+  // Jam bilik dikongsi oleh semua pemain.
+  if (hausDalamBilik()) return;
   const { worldMinutes, advanceWorldClock } = useGameStateStore.getState();
   const MALAM = 21 * 60;
   const had = worldMinutes < MALAM ? MALAM - 2 - worldMinutes : minit;
@@ -127,14 +148,10 @@ export const kosPanggil = (): number => {
   return model ? kosTunda(model.kind, useGameStateStore.getState().player?.money ?? 0) : 0;
 };
 
-/** Bateri yang diberi apabila kurier tidak mampu membayar cas selepas ditunda. */
-const CAS_PERCUMA = 0.15;
-const WANG_CAS = 5;
-
 /** Raju menunda kenderaan, kurier dan parselnya ke bengkel, atau ke stesen cas bagi bateri yang habis. */
 export function panggilRaju(masalah: Masalah): boolean {
   const { vehicle, model } = kenderaanAktif();
-  if (!vehicle || !model || useRaju.getState().tirai) return false;
+  if (!vehicle || !model || useRaju.getState().tirai || !bolehBayarHaus()) return false;
   const kos = kosPanggil();
   const ke = destinasiBantuan(masalah);
   const baki = (useGameStateStore.getState().player?.money ?? 0) - kos;
@@ -142,20 +159,41 @@ export function panggilRaju(masalah: Masalah): boolean {
     ke.jenis === "stesen" && baki < WANG_CAS
       ? Math.max(vehicle.fuel, vehicle.specs.fuelCapacity * CAS_PERCUMA)
       : vehicle.fuel;
+  const tajuk = `Raju menunda ${model.name}`;
+  const anak = `Ke ${ke.nama}. ${bayaran(kos)}.`;
+  const sampai = () => bukaDestinasi(ke);
+  if (hausDalamBilik()) {
+    // Pelayan memindahkan pemain dahulu; jika tidak, kedudukan baharu dianggap mustahil dan ditolak.
+    useRaju.setState({ tirai: { tajuk, anak } });
+    // Jarak terakhir mungkin belum ditolak daripada tangki, sedangkan pelayan hanya menunda bateri yang kosong.
+    void bayarHaus("tunda", masalah === "habis" ? { ...vehicle, fuel: 0 } : vehicle).then((ok) => {
+      useRaju.setState({ tirai: null });
+      if (!ok) return beritahu("Raju tidak dapat dihubungi. Cuba lagi.");
+      keDestinasi(ke);
+      tirai(tajuk, anak, sampai);
+    });
+    return true;
+  }
   if (!useGameStateStore.getState().spendMoney(kos, { ...vehicle, fuel })) return false;
   masaBerlalu(15);
+  keDestinasi(ke);
+  tirai(tajuk, anak, sampai);
+  return true;
+}
+
+function keDestinasi(ke: Tempat): void {
   const { x, z } = ke.parking;
   const motor = { x, z, heading: ke.jenis === "stesen" ? 0 : Math.PI / 2 };
   restoreWorld({ pos: ke.jenis === "stesen" ? { x, z: z - 1 } : ke.position, onFoot: true, motor }, true);
   useTempat.setState((s) => ({ tuju: s.tuju === ke || s.tuju?.jenis === "stesen" ? null : s.tuju }));
-  tirai(`Raju menunda ${model.name}`, `Ke ${ke.nama}. ${bayaran(kos)}.`, () => {
-    if (ke.jenis === "bengkel") useTempat.setState({ buka: BENGKEL });
-    else {
-      const station = CHARGE_STATIONS.find((s) => s.name === ke.nama);
-      if (station) useCharging.setState({ station, charging: false, spent: false });
-    }
-  });
-  return true;
+}
+
+function bukaDestinasi(ke: Tempat): void {
+  if (ke.jenis === "bengkel") useTempat.setState({ buka: BENGKEL });
+  else {
+    const station = CHARGE_STATIONS.find((s) => s.name === ke.nama);
+    if (station) useCharging.setState({ station, charging: false, spent: false });
+  }
 }
 
 export const petrolDihantar = () => {
@@ -167,10 +205,11 @@ export const petrolDihantar = () => {
 export function mintaPetrol(): boolean {
   const { vehicle } = kenderaanAktif();
   const hantaran = petrolDihantar();
-  if (!vehicle || !hantaran || useRaju.getState().tirai) return false;
+  if (!vehicle || !hantaran || useRaju.getState().tirai || !bolehBayarHaus()) return false;
   playerMutable.vehicleMetres = 0;
   const { spendMoney } = useGameStateStore.getState();
   if (!spendMoney(hantaran.kos, { ...vehicle, fuel: vehicle.fuel + hantaran.liter })) return false;
+  void bayarHaus("petrol", { ...vehicle, fuel: 0 });
   masaBerlalu(10);
   useTempat.setState((s) => ({ buka: null, tuju: s.tuju?.jenis === "stesen" ? null : s.tuju }));
   tirai("Raju datang membawa petrol", `${hantaran.liter.toFixed(1)} liter diisi. ${bayaran(hantaran.kos)}.`);
@@ -184,6 +223,8 @@ export const bolehBaikiPercuma = (): boolean => {
 };
 export function baikiPercuma(): boolean {
   const { vehicle } = kenderaanAktif();
-  if (!vehicle || !bolehBaikiPercuma()) return false;
-  return useGameStateStore.getState().spendMoney(0, { ...vehicle, condition: KEADAAN_TUMPANG });
+  if (!vehicle || !bolehBaikiPercuma() || !bolehBayarHaus()) return false;
+  if (!useGameStateStore.getState().spendMoney(0, { ...vehicle, condition: KEADAAN_TUMPANG })) return false;
+  void bayarHaus("tampal", vehicle);
+  return true;
 }

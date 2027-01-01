@@ -1,5 +1,6 @@
 /** Selaraskan permainan solo dengan akaun pada pelayan. Gagal senyap: solo sentiasa boleh dimain tanpa internet. */
 import type { LaporanSolo } from "@/bersama/akaun";
+import type { Haus } from "@/bersama/haus";
 import { fullMode } from "@/dev/full-mode";
 import { saveBackends } from "@/save/backend";
 import { migrate } from "@/save/migrate";
@@ -59,7 +60,7 @@ async function hantar(solo: LaporanSolo, save: () => SaveV1): Promise<Jawapan | 
         .notify("Akaun Google anda ada permainan yang lain. Buka Menu untuk memilih yang mana disimpan", Date.now());
   }
   if (!response.ok) return null;
-  const { money, xp, vehicles, rev } = (await response.json()) as Record<string, unknown>;
+  const { money, xp, vehicles, rev, haus, hausRev } = (await response.json()) as Record<string, unknown>;
   // `rev` yang lebih lama daripada jejak ialah jawapan lewat; pemain sudah membuka permainan lain.
   if (
     awan &&
@@ -69,7 +70,12 @@ async function hantar(solo: LaporanSolo, save: () => SaveV1): Promise<Jawapan | 
   )
     tulisJejak({ rev, tanda: tandaKemajuan(awan.simpanan), masa: Date.now() });
   return Number.isFinite(money) && Number.isFinite(xp) && Array.isArray(vehicles)
-    ? { money: money as number, xp: xp as number, vehicles: vehicles.filter((v) => typeof v === "string") }
+    ? {
+        money: money as number,
+        xp: xp as number,
+        vehicles: vehicles.filter((v) => typeof v === "string"),
+        ...(haus && typeof haus === "object" && typeof hausRev === "number" ? { haus: haus as Haus, hausRev } : {}),
+      }
     : null;
 }
 

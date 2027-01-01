@@ -6,7 +6,7 @@
 import { hadiahAntara, tahapDaripada } from "@/career/tahap";
 import { STARTING_MONEY } from "@/data/economy";
 import { watakSama } from "@/online/courier-look";
-import type { RalatKekal } from "@/online/protocol";
+import type { HausMessage, RalatKekal } from "@/online/protocol";
 import { ROOM_CODE_ALPHABET } from "@/online/room-code";
 import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
 import { type JejakSolo, type LaporanSolo, gabungSolo } from "./akaun";
@@ -19,8 +19,18 @@ import {
   bolehTindih,
   kepalaAwan,
 } from "./awan";
+import { type Haus, laksanaHaus } from "./haus";
 
-export type Profil = { money: number; xp: number; delivered: number; vehicles: string[]; look?: string };
+type Titik = { x: number; z: number };
+export type Profil = {
+  money: number;
+  xp: number;
+  delivered: number;
+  vehicles: string[];
+  look?: string;
+  /** Sentiasa ada daripada pelayan ini; kenderaan tanpa entri masih baharu. */
+  haus?: Haus;
+};
 export type RekodPemain = Profil & {
   hash: string;
   /** Kunci peranti lain yang masuk melalui akaun Google yang sama. */
@@ -30,14 +40,23 @@ export type RekodPemain = Profil & {
   resit?: string[];
   solo?: JejakSolo[];
   kreditPapan?: number;
+  hausRev?: number;
   /** Simpanan penuh permainan solo; hanya bagi akaun yang dipautkan dengan Google. */
   awan?: SimpananAwan;
 };
-export type HasilSelaras = { profil: Profil; papan: { serahan: number; wang: number } | null; rev?: number };
+export type HasilSelaras = {
+  profil: Profil;
+  papan: { serahan: number; wang: number } | null;
+  rev?: number;
+  hausRev?: number;
+};
 /** Akaun memegang permainan yang belum dilihat oleh peranti ini; tiada apa-apa yang diubah. */
 export type KonflikAwan = { konflik: KepalaAwan };
 export type RalatBeli = Exclude<RalatKekal, "tetamu">;
 export type HasilBeli = { ok: true; profil: Profil } | { ok: false; e: RalatBeli };
+export type HasilHaus =
+  | { ok: true; profil: Profil; nilai: number[]; pindah?: Titik }
+  | { ok: false; e: RalatKekal; profil: Profil | null };
 /** `resit` unik bagi setiap serahan, supaya kredit yang diulang selepas ralat rangkaian tidak dibayar dua kali. */
 export type Serahan = { resit: string; money: number; xp: number };
 const RESIT_DISIMPAN = 40;
@@ -82,8 +101,8 @@ export class PemainKekal {
 
   profil(): Profil | null {
     if (!this.rekod) return null;
-    const { money, xp, delivered, vehicles, look } = this.rekod;
-    return { money, xp, delivered, vehicles: [...vehicles], ...(look ? { look } : {}) };
+    const { money, xp, delivered, vehicles, look, haus } = this.rekod;
+    return { money, xp, delivered, vehicles: [...vehicles], ...(look ? { look } : {}), haus: { ...haus } };
   }
 
   private kenal(hash: string): boolean {
@@ -135,7 +154,13 @@ export class PemainKekal {
       ringkas: { ...hantar.ringkas, pada: now },
     };
     this.tulis({ ...(this.rekod as RekodPemain), ...akaun, ...(awan ? { awan } : {}) });
-    return { profil: this.profil() as Profil, papan, ...(awan ? { rev: awan.rev } : {}) };
+    const { hausRev } = akaun;
+    return {
+      profil: this.profil() as Profil,
+      papan,
+      ...(awan ? { rev: awan.rev } : {}),
+      ...(hausRev ? { hausRev } : {}),
+    };
   }
 
   /** Simpanan penuh akaun ini. Isinya tidak diulang apabila peranti sudah memegang `rev` itu. */
@@ -180,6 +205,16 @@ export class PemainKekal {
     if (r.money < model.price) return { ok: false, e: "wang" };
     this.tulis({ ...r, money: r.money - model.price, vehicles: [...r.vehicles, id] });
     return { ok: true, profil: this.profil() as Profil };
+  }
+
+  /** Haus, servis, isian atau tundaan di dalam bilik; `spot` ialah kedudukan pemain yang disahkan oleh bilik. */
+  haus(m: HausMessage, spot: Titik | undefined): HasilHaus {
+    const r = this.rekod;
+    const hasil = r ? laksanaHaus(r, m, spot) : ({ ok: false, e: "kenderaan" } as const);
+    if (!r || !hasil.ok) return { ok: false, e: hasil.ok ? "kenderaan" : hasil.e, profil: this.profil() };
+    const { money, nilai, pindah } = hasil;
+    this.tulis({ ...r, money, haus: { ...r.haus, [m.id]: nilai }, hausRev: (r.hausRev ?? 0) + 1 });
+    return { ok: true, profil: this.profil() as Profil, nilai, ...(pindah ? { pindah } : {}) };
   }
 
   /** Simpan hash kod baharu; pulangkan hash kod lama supaya ia dibatalkan. */
@@ -240,6 +275,7 @@ export interface StorPemain {
   ): Promise<HasilSelaras | KonflikAwan | "dipadam" | null>;
   kredit(id: string, serahan: Serahan): Promise<void>;
   beli(id: string, kenderaan: string): Promise<HasilBeli>;
+  haus(id: string, m: HausMessage, spot: Titik | undefined): Promise<HasilHaus>;
   tetapkanKod(id: string, kodHash: string): Promise<void>;
   pulih(kodHash: string, hash: string): Promise<{ playerId: string; look?: string; google?: true } | null>;
 }

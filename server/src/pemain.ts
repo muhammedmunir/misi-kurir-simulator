@@ -5,6 +5,7 @@ import type { BacaanAwan, HantarSimpanan } from "@/bersama/awan";
 import {
   type BacaAwan,
   type HasilBeli,
+  type HasilHaus,
   type HasilSelaras,
   type KonflikAwan,
   type PadamPemain,
@@ -15,6 +16,7 @@ import {
   type Serahan,
   type StorPemain,
 } from "@/bersama/pemain-kekal";
+import type { HausMessage } from "@/online/protocol";
 import { type Sandaran, storSandaran } from "./sandaran";
 
 const REKOD = "rekod";
@@ -96,6 +98,9 @@ export class Pemain extends DurableObject<Env> {
   }
   beli(id: string): HasilBeli {
     return this.rekod.beli(id);
+  }
+  haus(m: HausMessage, spot: { x: number; z: number } | undefined): HasilHaus {
+    return this.rekod.haus(m, spot);
   }
   tetapkanKod(kod: string): string | undefined {
     return this.rekod.tetapkanKod(kod);
@@ -187,6 +192,7 @@ export function storPemain(ruang: DurableObjectNamespace<Pemain>): StorPemain {
     selaras: async (id, hash, solo, hantar) => pemain(id).selaras(hash, solo, hantar),
     kredit: async (id, serahan) => pemain(id).kredit(serahan),
     beli: async (id, kenderaan) => pemain(id).beli(kenderaan),
+    haus: async (id, m, spot) => pemain(id).haus(m, spot && { x: spot.x, z: spot.z }),
     async tetapkanKod(id, hash) {
       await kod(hash).tetapkanPemilik(id);
       const lama = await pemain(id).tetapkanKod(hash);

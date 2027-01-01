@@ -6,6 +6,7 @@
 import { cleanName, isPlayerId, isSecret } from "@/online/protocol";
 import { STARTER_VEHICLE_ID, modelOf } from "@/vehicles/catalog";
 import { type HantarSimpanan, SIMPANAN_MAKS, bacaSimpanan } from "./awan";
+import { type Haus, gabungHaus, hausSah } from "./haus";
 
 export const WANG_MAKS = 10_000_000;
 export const XP_MAKS = 1_000_000_000;
@@ -29,6 +30,9 @@ export type LaporanSolo = {
   serahan: number;
   hasil: number;
   kenderaan: string[];
+  /** Keadaan dan tenaga setiap kenderaan, serta `hausRev` akaun yang terakhir dilihat. Tiada daripada klien sebelum 0.41.0. */
+  haus?: Haus;
+  hausRev?: number;
   /** Pemain memilih "Ganti dan mula": akaun bermula semula daripada permainan ini. */
   ganti?: true;
 };
@@ -47,6 +51,15 @@ const nombor = (v: unknown, min: number, maks: number): v is number =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= maks;
 
 const LAPORAN_MAKS = 2_048;
+
+/** Nilai yang rosak dibuang tanpa menolak laporan: wang dan XP lebih penting daripada keadaan kenderaan. */
+function bacaHausSolo(s: Record<string, unknown>, milik: readonly string[]): Pick<LaporanSolo, "haus" | "hausRev"> {
+  if (!s.haus || typeof s.haus !== "object") return {};
+  const nilai = s.haus as Record<string, unknown>;
+  const haus: Haus = {};
+  for (const id of milik) if (Object.hasOwn(nilai, id) && hausSah(nilai[id])) haus[id] = nilai[id];
+  return { haus, hausRev: nombor(s.hausRev, 0, 1e9) ? Math.floor(s.hausRev) : 0 };
+}
 
 /** Badan `POST /pemain/selaras`. */
 export function bacaSelaras(badan: string): PermintaanSelaras | null {
@@ -79,6 +92,7 @@ export function bacaSelaras(badan: string): PermintaanSelaras | null {
       serahan: Math.floor(s.serahan),
       hasil: s.hasil,
       kenderaan: [...new Set(kenderaan)],
+      ...bacaHausSolo(s, kenderaan),
       ...(s.ganti === true ? { ganti: true as const } : {}),
     },
     ...(awan ? { awan } : {}),
@@ -89,6 +103,8 @@ type Akaun = {
   money: number;
   xp: number;
   vehicles: string[];
+  haus?: Haus;
+  hausRev?: number;
   solo?: JejakSolo[];
   /** Masa yang sudah digunakan oleh serahan solo pada papan, bagi semua peranti dan permainan solo akaun ini. */
   kreditPapan?: number;
@@ -128,6 +144,7 @@ export function gabungSolo(akaun: Akaun, solo: LaporanSolo, now: number): HasilG
       ),
       xp: had(jejak ? akaun.xp + bersihXp - jejak.bersihXp : ganti ? solo.xp : Math.max(akaun.xp, solo.xp), XP_MAKS),
       vehicles: [...new Set([...(ganti ? [STARTER_VEHICLE_ID] : akaun.vehicles), ...solo.kenderaan])],
+      ...gabungHaus(akaun, { haus: solo.haus, hausRev: solo.hausRev, ganti }),
       solo: [...lain, { salasilah, bersihWang, bersihXp, serahan, hasil, pada: now }].slice(-JEJAK_MAKS),
       kreditPapan: n > 0 ? Math.max(kredit + n * SELA_SERAHAN_MS, now - LONGGAR * SELA_SERAHAN_MS) : kredit,
     },

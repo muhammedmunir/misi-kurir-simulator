@@ -41,7 +41,14 @@ export type ActMessage =
   | { t: "act"; a: "drop" }
   | { t: "act"; a: "lobi" };
 /** Permintaan yang diselesaikan oleh storan pemain, bukan oleh bilik (O3). */
-export type KekalMessage = { t: "kekal"; a: "beli"; id: string } | { t: "kekal"; a: "kod" };
+export const BAYAR_HAUS = ["servis", "tampal", "isi", "tukar", "petrol", "tunda"] as const;
+export type BayarHaus = (typeof BAYAR_HAUS)[number];
+/**
+ * Keadaan `k` (0–100) dan tenaga `n` (0–1) kenderaan sebelum `b`; `ke` ialah tenaga selepas diisi. Tanpa `b` ia laporan haus sahaja dan tidak dijawab. Hanya
+ * dihantar kepada pelayan yang memberi `haus` dalam `profil`; pelayan lama menganggapnya mesej yang tidak sah.
+ */
+export type HausMessage = { t: "kekal"; a: "haus"; id: string; k: number; n: number; b?: BayarHaus; ke?: number };
+export type KekalMessage = { t: "kekal"; a: "beli"; id: string } | { t: "kekal"; a: "kod" } | HausMessage;
 
 /** Isyarat tetap antara pemain sebilik; satu-satunya percakapan di bandar awam. Susunan ialah kontrak. */
 export const ISYARAT = [
@@ -81,6 +88,8 @@ const ralatKekal = {
   tahap: "Tahap anda belum mencukupi untuk kenderaan ini.",
   wang: "Wang online tidak mencukupi.",
   tetamu: "Pelayan ini belum menyimpan kemajuan.",
+  jauh: "Dekati bengkel atau stesen dahulu.",
+  "belum-perlu": "Kenderaan ini belum memerlukannya.",
 };
 export type RalatKekal = keyof typeof ralatKekal;
 export const teksRalatKekal = (e: RalatKekal): string => ralatKekal[e];
@@ -120,7 +129,17 @@ export type ServerMessage =
   | { t: "held"; p: Parcel[] }
   | { t: "pool"; p: Parcel[] }
   | { t: "board"; p: BoardEntry[]; xp?: number[] }
-  | { t: "profil"; money: number; xp: number; vehicles: string[]; look?: string }
+  | {
+      t: "profil";
+      money: number;
+      xp: number;
+      vehicles: string[];
+      look?: string;
+      /** [keadaan, tenaga] bagi setiap kenderaan; kenderaan tanpa entri masih baharu. */
+      haus?: Record<string, number[]>;
+    }
+  /** Jawapan bagi `HausMessage` yang berbayar: nilai sebenar dalam akaun, sama ada diterima atau ditolak. */
+  | { t: "haus"; id: string; b: BayarHaus; money: number; nilai: number[]; e?: RalatKekal }
   | { t: "kod"; kod: string }
   | { t: "isyarat"; id: string; k: number }
   | { t: "sembang"; id: string; s: string }
@@ -152,6 +171,17 @@ function isActId(value: unknown): value is string {
   return typeof value === "string" && /^[A-Za-z0-9-]{1,40}$/.test(value);
 }
 
+const antara = (v: unknown, maks: number): v is number =>
+  typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= maks;
+
+function bacaHaus({ id, k, n, b, ke }: Record<string, unknown>): HausMessage | null {
+  if (!isActId(id) || !antara(k, 100) || !antara(n, 1)) return null;
+  const bayar = BAYAR_HAUS.find((item) => item === b);
+  if (b !== undefined && !bayar) return null;
+  if (ke !== undefined && !antara(ke, 1)) return null;
+  return { t: "kekal", a: "haus", id, k, n, ...(bayar ? { b: bayar } : {}), ...(ke === undefined ? {} : { ke }) };
+}
+
 export function parseClientMessage(raw: unknown): ClientMessage | null {
   if (typeof raw !== "string" || raw.length > MAX_MESSAGE_CHARS) return null;
   try {
@@ -168,6 +198,7 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
     }
     if (t === "kekal") {
       if (a === "kod") return { t, a };
+      if (a === "haus") return bacaHaus(value as Record<string, unknown>);
       return a === "beli" && isActId(id) ? { t, a, id } : null;
     }
     if (t === "act") {

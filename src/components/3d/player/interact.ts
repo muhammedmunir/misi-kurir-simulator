@@ -4,7 +4,7 @@ import { inHand, takeableFromMotor } from "@/delivery/carry";
 import { bukaFoto } from "@/foto/mod-foto";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
 import { type ButtonInfo, getActionButton, getInteractButtonInfo, labelNaik } from "@/lib/interact-button";
-import { useOnlineWorld } from "@/lib/online-world";
+import { bilikTanpaHaus, useOnlineWorld } from "@/lib/online-world";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { labelTempat, tempatDi, useTempat } from "@/malam/tempat";
 import { useDeliveryStore } from "@/store/delivery";
@@ -149,8 +149,8 @@ export function readActionButton(): ButtonInfo {
       onFoot: playerMutable.onFoot,
       nearMotor: playerMutable.onFoot && dekatKenderaan(),
       atTempat: tempat && labelTempat(tempat.jenis),
-      atPump: !useOnlineWorld.getState().active && !!availablePump(),
-      atCharger: useOnlineWorld.getState().active ? undefined : availableCharger()?.kind,
+      atPump: !bilikTanpaHaus() && !!availablePump(),
+      atCharger: bilikTanpaHaus() ? undefined : availableCharger()?.kind,
       vehicle: vehicleLabel(),
       speed: playerMutable.motor.speed,
       carrying: inHand(session).length > 0,
@@ -225,7 +225,7 @@ export function performInteract(): void {
       return;
     }
   }
-  if (useOnlineWorld.getState().active) {
+  if (bilikTanpaHaus()) {
     toggleMotor();
     return;
   }

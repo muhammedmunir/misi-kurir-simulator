@@ -37,7 +37,9 @@ const bercakap = (id: IdWatak) => useTempat.getState().buka?.jenis === PANEL[id]
 const RAJU = "zone-delivery-7";
 let rajuSibuk = 0;
 function ada(id: IdWatak, dt: number): boolean {
-  if (useOnlineWorld.getState().active) return false;
+  // Dalam bilik hanya Raju bekerja, kerana bengkelnya dibuka.
+  const { active, haus } = useOnlineWorld.getState();
+  if (active) return haus && id === "raju";
   if (id !== "raju") return watakBertugas();
   const { session } = useDeliveryStore.getState();
   if (pendingCargo(session).some((p) => session.targets[p.id] === RAJU)) rajuSibuk = 12;

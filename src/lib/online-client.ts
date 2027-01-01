@@ -9,6 +9,7 @@ import {
   type ActMessage,
   type BoardEntry,
   type ErrorCode,
+  type HausMessage,
   ISYARAT_SELA_MS,
   type IsyaratMessage,
   type KekalMessage,
@@ -29,6 +30,7 @@ import { useGameStateStore } from "@/store/gamestate";
 import type { Packet } from "@/types/game";
 import { modelOf } from "@/vehicles/catalog";
 import { create } from "zustand";
+import { terimaHaus } from "./haus-online";
 import { terimaIsyarat } from "./isyarat";
 import {
   adoptIdentity,
@@ -40,7 +42,7 @@ import {
 } from "./online-identity";
 import { padamJam, terimaJam } from "./online-jam";
 import { receiveSnapshot, remoteTracks } from "./online-remotes";
-import { returnToOnlineLobby, useOnlineWorld } from "./online-world";
+import { laporSebelumKeluar, returnToOnlineLobby, useOnlineWorld } from "./online-world";
 import { bukaSembang, kosongkanSembang, terimaSembang, useSembang } from "./sembang";
 
 type OnlineState = {
@@ -56,7 +58,12 @@ type OnlineState = {
   pending: "load" | "deliver" | null;
   reconnecting: boolean;
   /** Rekod kekal pada pelayan; `null` pada pelayan yang belum menyokongnya, dan semua kenderaan terbuka. */
-  profil: { vehicles: string[]; look?: string } | null;
+  profil: {
+    vehicles: string[];
+    look?: string;
+    /** [keadaan, tenaga] setiap kenderaan; tiada pada pelayan yang belum menyimpannya. */
+    haus?: Record<string, number[]>;
+  } | null;
   /** Kod pemulihan yang baru dijana; ditunjukkan sekali. */
   kod: string | null;
   /** Ralat pembelian atau kod di dalam lobi. Tidak memutuskan sambungan. */
@@ -128,6 +135,19 @@ export function mintaKekal(message: KekalMessage): boolean {
   return true;
 }
 
+export function bolehHantarKekal(): boolean {
+  const { status, reconnecting, profil } = useOnline.getState();
+  return status === "dalam-bilik" && !reconnecting && !!profil && socket?.readyState === WebSocket.OPEN;
+}
+
+/** Pelayan menyemak tempat, jadi kedudukan terkini dihantar dahulu. */
+export function hantarHaus(message: HausMessage): boolean {
+  if (!bolehHantarKekal() || !useOnline.getState().profil?.haus) return false;
+  if (message.b) sendOnlinePosition();
+  socket?.send(JSON.stringify(message));
+  return true;
+}
+
 let isyaratLalu = Number.NEGATIVE_INFINITY;
 
 /** `false` = belum dihantar: terlalu kerap, atau sambungan terputus. */
@@ -175,6 +195,7 @@ export function onlineEndpoint(path: string, base = onlineUrl()): string {
 }
 
 export function leaveRoom() {
+  laporSebelumKeluar();
   attempt?.abort();
   attempt = undefined;
   clearTimeout(timer);
@@ -445,12 +466,14 @@ function connect(active: AbortController, code: string, name: string, look?: str
             };
           });
         } else if (message.t === "profil") {
-          const { money, xp, vehicles, look: tetap } = message;
+          const { money, xp, vehicles, look: tetap, haus } = message;
           useOnline.setState(({ profil }) => ({
             wallet: { money, xp },
-            profil: { vehicles, look: tetap ?? profil?.look },
+            profil: { vehicles, look: tetap ?? profil?.look, ...(haus ? { haus } : {}) },
             notis: null,
           }));
+        } else if (message.t === "haus") {
+          terimaHaus(message);
         } else if (message.t === "kod") {
           useOnline.setState({ kod: message.kod });
         } else if (message.t === "isyarat") {

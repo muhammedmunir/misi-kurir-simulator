@@ -54,6 +54,7 @@ export async function urusAct(
   }
   if (!stor || !room.profilOf(id)) return { out: [{ to: [socket], msg: { t: "tolak", e: "tetamu" } }], changed: false };
   if (msg.a === "beli") return room.selepasBeli(socket, msg.id, await stor.beli(id, msg.id));
+  if (msg.a === "haus") return room.selepasHaus(socket, msg, await stor.haus(id, msg, room.posOf(socket)), now);
   const kod = buatKod(rawak);
   await stor.tetapkanKod(id, await hashSecret(kod));
   return { out: [{ to: [socket], msg: { t: "kod", kod } }], changed: false };
@@ -83,8 +84,15 @@ export async function selaraskanSolo(stor: StorPemain, badan: string, catat: (c:
   if (hasil === "dipadam" || "konflik" in hasil) return hasil;
   if (hasil.papan && minta.nama)
     await catat({ id: minta.playerId, nama: minta.nama, ...hasil.papan, solo: true }).catch(() => {});
-  const { money, xp, vehicles } = hasil.profil;
-  return { money, xp, vehicles, ...(hasil.rev ? { rev: hasil.rev } : {}) };
+  const { money, xp, vehicles, haus } = hasil.profil;
+  return {
+    money,
+    xp,
+    vehicles,
+    haus,
+    hausRev: hasil.hausRev ?? 0,
+    ...(hasil.rev ? { rev: hasil.rev } : {}),
+  };
 }
 
 /** Jawapan HTTP bagi `selaraskanSolo` dan `bacaSimpananAwan`, sama dalam Worker dan pelayan tiruan. */

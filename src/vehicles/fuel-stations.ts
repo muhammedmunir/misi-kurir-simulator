@@ -1,8 +1,10 @@
 import { create } from "zustand";
+import { FUEL_STATIONS } from "./fuel-station-map";
+
+export { FUEL_STATIONS };
 
 export const STATION_GUIDANCE_FRACTION = 0.15;
 
-export const FUEL_STATIONS = [{ name: "Stesen Minyak Bandar", position: { x: -20, z: -132 }, radius: 7 }] as const;
 type FuelStation = (typeof FUEL_STATIONS)[number];
 type Point = { x: number; z: number };
 

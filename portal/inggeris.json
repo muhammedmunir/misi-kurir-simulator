@@ -1,4 +1,7 @@
 {
+  "Raju tidak dapat dihubungi. Cuba lagi.": "Raju could not be reached. Try again.",
+  "Dekati bengkel atau stesen dahulu.": "Move closer to the workshop or station first.",
+  "Kenderaan ini belum memerlukannya.": "This vehicle does not need it yet.",
   "Sembang": "Chat",
   "Sembang ( / )": "Chat ( / )",
   "Sembang bilik": "Room chat",
@@ -2263,6 +2266,7 @@
   "Pilih cara untuk mengisi semula. Parsel anda selamat di dalam kenderaan.": "Choose how to refill. Your parcels are safe in the vehicle.",
   "Minta Raju hantar petrol": "Ask Raju to bring petrol",
   "${0} liter diisi di sini, kira-kira 10 minit.": "${0} litres added right here, about 10 minutes.",
+  "${0} liter diisi di sini.": "${0} litres added right here.",
   "Panggil Raju": "Call Raju",
   "Raju menunda ${0}, anda dan parsel ke ${1}.": "Raju tows your ${0}, you and your parcels to ${1}.",
   "Dorong sendiri": "Push it yourself",

@@ -1,5 +1,5 @@
 import type { VehicleModel } from "./catalog";
-import { FUEL_STATIONS } from "./fuel-stations";
+import { FUEL_STATIONS } from "./fuel-station-map";
 
 type Point = { x: number; z: number };
 export type ChargeStation = {
