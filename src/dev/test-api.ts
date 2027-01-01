@@ -173,6 +173,10 @@ export interface MksTestApi {
   goToTempat(jenis: JenisTempat, kenderaan?: boolean): void;
   /** Motor diparkir di kotak parkir alamat; pemain berdiri di sebelahnya (ganti pemanduan). */
   parkAt(zoneId: string): void;
+  /** Keadaan dan tenaga kenderaan aktif, bagi kurier yang sudah melepasi serahan pertama. */
+  hauskanKenderaan(ubah: { condition?: number; fuel?: number }): void;
+  /** Letak kenderaan di titik ini dengan kurier berdiri di sebelah kirinya. */
+  letakKenderaan(x: number, z: number, heading: number): void;
   miniParcelGrip(): ReturnType<typeof readMiniParcelGrip>;
   prepareCarry(count: number): void;
   carryInfo(): ReturnType<typeof readCarryInfo>;
@@ -474,6 +478,18 @@ export function createTestApi(): MksTestApi {
 
     hentiAutosave() {
       pauseAutosave();
+    },
+
+    hauskanKenderaan(ubah) {
+      useGameStateStore.setState((s) => ({
+        player: s.player && { ...s.player, successfulDeliveries: Math.max(10, s.player.successfulDeliveries) },
+        vehicles: s.vehicles.map((v) => (v.id === s.activeVehicleId ? { ...v, ...ubah } : v)),
+      }));
+    },
+
+    letakKenderaan(x, z, heading) {
+      const pos = { x: x + Math.cos(heading) * 1.4, z: z - Math.sin(heading) * 1.4 };
+      restoreWorld({ pos, onFoot: true, motor: { x, z, heading }, pandang: heading });
     },
 
     setActiveFuel(amount) {

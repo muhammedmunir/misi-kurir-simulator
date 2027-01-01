@@ -54,6 +54,7 @@ import { playerMutable } from "./player/state";
  */
 import { capaiBayar, kurierBerbayar, tanganBayar } from "./player/tangan-bayar";
 import { poseTelefon, pulihTelefon } from "./player/telefon";
+import { poseTolak, pulihTolak } from "./player/tolak";
 import { poseCubaTopi } from "./player/topi-pemain";
 import { finishMotorTransition } from "./player/transition";
 import { flushVehicleDistance } from "./player/vehicle";
@@ -280,6 +281,7 @@ export function PlayerController() {
     if (walkingRoot.current) {
       pulihTelefon(walkingRoot.current);
       pulihAksi(walkingRoot.current);
+      pulihTolak(walkingRoot.current);
       resetParcel(walkingRoot.current);
     }
     gesture.reset();
@@ -289,6 +291,7 @@ export function PlayerController() {
     if (characterSet === "realistik" && groupRef.current?.visible) gesture.pose(root, groupRef.current.rotation.y, dt);
     poseParcel(parcelRef.current, Boolean(groupRef.current?.visible), dt);
     poseAksi(root);
+    poseTolak(root, motorRef.current);
     poseTelefon(root, dt);
     poseCubaTopi(root);
     poseAngkat(root, motorRef.current, dt);

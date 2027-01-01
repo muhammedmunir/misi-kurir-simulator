@@ -10,6 +10,7 @@ import { activeVehicleOf } from "@/vehicles/garage";
 import { useState } from "react";
 import { KedaiTopi } from "./KedaiTopi";
 import { SenaraiNaik, namaNaik } from "./SenaraiNaik";
+import { baikiPercuma, bolehBaikiPercuma } from "./bantuan";
 import { type Kerja, mulaKerja, useKerjaRaju } from "./kerja-raju";
 import { PERLU_SERVIS, kosServis } from "./naik-taraf";
 import { resitServis } from "./rosak";
@@ -95,6 +96,19 @@ export function BengkelPanel() {
                   : `Pecutan berkurang apabila keadaan di bawah ${PERLU_SERVIS}%.`}
               </p>
             </div>
+            {bolehBaikiPercuma() && (
+              <button
+                type="button"
+                className="wh-btn wh-btn--wide wh-btn--primary"
+                onClick={() => {
+                  setDari(sebenar);
+                  if (baikiPercuma())
+                    mula("servis", `${model.name} boleh ditunggang semula. Servis penuh apabila wang cukup.`);
+                }}
+              >
+                Minta Raju tolong dulu · percuma
+              </button>
+            )}
             {resit.length > 0 && (
               <dl className="resit-servis">
                 {resit.map(({ nama, harga }) => (

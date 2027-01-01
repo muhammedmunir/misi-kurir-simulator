@@ -21,7 +21,10 @@ export type JenisTempat =
   | "kiriman"
   | "acara"
   | "din"
-  | "penjual";
+  | "penjual"
+  /** Panel bantuan bagi kenderaan yang mati, dan stesen yang dituju untuknya. */
+  | "bantuan"
+  | "stesen";
 
 export interface Tempat {
   jenis: JenisTempat;
@@ -148,6 +151,8 @@ export const LABEL_TEMPAT: Record<JenisTempat, string> = {
   acara: "KE DATARAN",
   din: "MINTA NASIHAT",
   penjual: "TENGOK KENDERAAN",
+  bantuan: "MINTA BANTUAN",
+  stesen: "ISI MINYAK / CAS",
 };
 
 export function labelTempat(jenis: JenisTempat): string {
@@ -167,6 +172,8 @@ export const IKON_TEMPAT = {
   acara: "hadiah",
   din: "gudang",
   penjual: "gudang",
+  bantuan: "sepana",
+  stesen: "minyak",
 } as const;
 
 interface KeadaanTempat {

@@ -6,6 +6,7 @@
  * tenaga, dan memaklumkan notis langgar. Notis tenaga rendah diproses oleh
  * `flushVehicleDistance` (dipanggil daripada stor, bukan di sini).
  */
+import { beritahuHaus, masalahKenderaan } from "@/bengkel/bantuan";
 import { faktorServis } from "@/bengkel/naik-taraf";
 import { diketepikan, kenderaanAsal } from "@/cabaran/asal";
 import { pendekBergaya } from "@/cabaran/pendek";
@@ -40,7 +41,11 @@ export function flushVehicleDistance(): void {
   if (s.vehicleMetres === 0) return;
   const metres = s.vehicleMetres;
   s.vehicleMetres = 0;
-  if (useGameStateStore.getState().drainActive(metres)) {
+  const { vehicles, activeVehicleId } = useGameStateStore.getState();
+  const dari = activeVehicleOf(vehicles, activeVehicleId);
+  const rendah = useGameStateStore.getState().drainActive(metres);
+  if (dari && beritahuHaus(dari)) return;
+  if (rendah) {
     const model = modelOf(useGameStateStore.getState().activeVehicleId);
     useDeliveryStore
       .getState()
@@ -103,6 +108,8 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
       : "kereta"
     : "motor";
   const input = bantuPandu(asal, motor, model?.topSpeed ?? MOTOR_PHYS.maxSpeed, casis, dt, bantuan);
+  // Enjin yang mati tidak memecut atau mengundur; kenderaan meluncur sehingga berhenti.
+  if (masalahKenderaan() === "rosak") input.forward = motor.speed > 0.5 ? Math.min(0, input.forward) : 0;
   s.lastThrottle = input.forward;
   // Kereta/van: casis berbeza (tanpa condong, belok lebih lebar) dan badan dua bulatan (Pelan 041/042).
   const carLike = isCarLike(model?.kind);

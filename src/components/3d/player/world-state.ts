@@ -58,6 +58,8 @@ export function restoreWorld(w: WorldState, kekalTujuan = false): void {
   s.transition = null;
   s.jatuh = s.goyang = null;
   s.rebah = 0;
+  s.tolak = null;
+  s.mintaBantuan = false;
   s.onFoot = w.onFoot;
   const edge = WORLD_RING + ROAD_WIDTH / 2;
   const inside = (value: number) => MathUtils.clamp(value, -edge, edge);

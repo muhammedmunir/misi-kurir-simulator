@@ -1,8 +1,9 @@
+import { bukaBantuan, masalahKenderaan, perluBantuan, sudahSampai } from "@/bengkel/bantuan";
 import { diketepikan, kenderaanAsal } from "@/cabaran/asal";
 import { inHand, takeableFromMotor } from "@/delivery/carry";
 import { bukaFoto } from "@/foto/mod-foto";
 import { interactBlocksMotorSwap } from "@/lib/delivery-system";
-import { type ButtonInfo, getActionButton, getInteractButtonInfo } from "@/lib/interact-button";
+import { type ButtonInfo, getActionButton, getInteractButtonInfo, labelNaik } from "@/lib/interact-button";
 import { useOnlineWorld } from "@/lib/online-world";
 import { isProfileOpen } from "@/lib/profile-panel";
 import { labelTempat, tempatDi, useTempat } from "@/malam/tempat";
@@ -11,8 +12,9 @@ import { useGameStateStore } from "@/store/gamestate";
 import { modelOf, namaKenderaan } from "@/vehicles/catalog";
 import { useCharging } from "@/vehicles/charge-session";
 import { chargeStationAt } from "@/vehicles/charge-stations";
-import { pumpFor, useFuelStation } from "@/vehicles/fuel-stations";
+import { pumpFor, stationWithin, useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
+import { sebut } from "@/vehicles/sebutan";
 import { useMuat } from "@/warehouse/muat-gudang";
 import { pulangan, pulanganKini } from "@/warehouse/pulangan";
 import { useCharacterSet } from "../character-style";
@@ -27,6 +29,7 @@ import { dekatKenderaan } from "./dekat-kenderaan";
 import { muatan, mulaMuatan } from "./muatan";
 import { serahDiMeja } from "./serah-meja";
 import { playerMutable } from "./state";
+import { lepasTolak } from "./tolak";
 import { toggleMotor } from "./transition";
 import { flushVehicleDistance } from "./vehicle";
 
@@ -83,11 +86,37 @@ const tungguPekerja = () => useMuat.getState().memuat && playerMutable.onFoot &&
 
 const minitDunia = () => useGameStateStore.getState().worldMinutes;
 
+/** Kenderaan yang mati tidak dinaiki: butang naik menjadi bantuan, atau terus bengkel jika sudah di sana. */
+function labelBantuan(): string | null {
+  const masalah = perluBantuan();
+  if (!masalah) return null;
+  return masalah === "rosak" && sudahSampai(masalah) ? "BUKA BENGKEL" : "MINTA BANTUAN";
+}
+
+/** Semasa mendorong, satu butang sahaja: selesaikan masalah di tempatnya, atau lepaskan kenderaan. */
+function labelTolak(): string {
+  const masalah = masalahKenderaan();
+  if (masalah === "rosak" && sudahSampai(masalah)) return "BUKA BENGKEL";
+  const cas = availableCharger();
+  if (cas) return cas.kind === "cas" ? "CAS BATERI" : "TUKAR BATERI";
+  return stationWithin(playerMutable.motor) ? "LETAK DI SINI" : `LEPASKAN ${sebut(vehicleLabel()).toUpperCase()}`;
+}
+function tamatTolak(): void {
+  const label = labelTolak();
+  lepasTolak();
+  const cas = availableCharger();
+  if (label === "BUKA BENGKEL") bukaBantuan();
+  else if (cas) useCharging.setState({ station: cas, charging: false, spent: false });
+  else if (label === "LETAK DI SINI")
+    useDeliveryStore.getState().notify("Berjalan ke pam untuk mengisi minyak", Date.now());
+}
+
 /** Keadaan butang tindakan untuk HUD: label dan sama ada butang boleh ditekan. */
 export function readActionButton(): ButtonInfo {
   if (interactPaused()) return { label: "Tunggu...", enabled: false };
   if (tungguPekerja())
     return { label: useMuat.getState().punggah ? "Pekerja memunggah" : "Pekerja memuat", enabled: false };
+  if (playerMutable.tolak) return { label: labelTolak(), enabled: playerMutable.tolak.masuk === 1 };
   // Berhenti di alamat cabaran pendek menyerahkan parsel sendiri; turun dari motor hanya membuang masa.
   if (diketepikan() && !playerMutable.onFoot) return { label: "Lumba", enabled: false };
   if (kenderaanAsal())
@@ -103,7 +132,7 @@ export function readActionButton(): ButtonInfo {
   const session = useDeliveryStore.getState().session;
   const tempat = tempatDiSini();
   const pulang = pulanganKini();
-  return getActionButton(
+  const butang = getActionButton(
     getInteractButtonInfo(
       session,
       Date.now(),
@@ -129,6 +158,7 @@ export function readActionButton(): ButtonInfo {
       canTake: takeableFromMotor(session, playerMutable.motor, minitDunia()) !== null,
     },
   );
+  return butang.label === labelNaik(vehicleLabel()) ? { ...butang, label: labelBantuan() ?? butang.label } : butang;
 }
 
 /**
@@ -137,6 +167,10 @@ export function readActionButton(): ButtonInfo {
  */
 export function performInteract(): void {
   if (interactPaused() || tungguPekerja()) return;
+  if (playerMutable.tolak) {
+    if (playerMutable.tolak.masuk === 1) tamatTolak();
+    return;
+  }
   if (kenderaanAsal()) {
     if (!diketepikan() || playerMutable.onFoot) toggleMotor();
     return;
@@ -205,6 +239,10 @@ export function performInteract(): void {
   if (station) {
     flushVehicleDistance();
     useFuelStation.setState({ station });
+    return;
+  }
+  if (playerMutable.onFoot && dekatKenderaan() && labelBantuan()) {
+    bukaBantuan();
     return;
   }
   toggleMotor();

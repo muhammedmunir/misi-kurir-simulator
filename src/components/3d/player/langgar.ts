@@ -1,10 +1,11 @@
+import { worldAudio } from "@/audio/sound";
 /**
  * Akibat pelanggaran pemain (Pelan 019): kerosakan, reputasi, wang, notis, bunyi dan jatuh.
  *
  * `langgar` dipanggil oleh fizik kenderaan dan pejalan kaki; satu kemalangan dikira sekali. Semasa jatuh pemain
  * berada dalam keadaan berjalan kaki (`onFoot`), jadi kamera, HUD dan simpanan tidak memerlukan kes ketiga.
  */
-import { worldAudio } from "@/audio/sound";
+import { amaranKeadaan } from "@/bengkel/bantuan";
 import { diketepikan } from "@/cabaran/asal";
 import { pendekBergaya } from "@/cabaran/pendek";
 import { hadReputasi } from "@/career/reputation";
@@ -114,6 +115,7 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   const { reputasi, bayar } = belajar ? { reputasi: 0, bayar: 0 } : akibatLanggar(sasaran, tahap, orangHariIni.kali);
   if (sasaran === "orang") orangHariIni.kali++;
   const dibayar = Math.min(bayar, Math.max(0, game.player?.money ?? 0));
+  const lama = game.vehicles.find((v) => v.id === game.activeVehicleId)?.condition ?? 100;
   useGameStateStore.setState((st) => ({
     vehicles: st.vehicles.map((v) =>
       v.id === st.activeVehicleId
@@ -149,7 +151,8 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
     `keadaan −${rosak}%`,
     bilanganPecah && `${bilanganPecah} parsel pecah`,
   ].filter(Boolean);
-  useDeliveryStore.getState().notify(`${apa}: ${kesan.join(", ")}`, Date.now());
+  const amaran = amaranKeadaan(lama, Math.min(lama, Math.max(KEADAAN_MINIMUM, lama - rosak)));
+  useDeliveryStore.getState().notify(`${apa}: ${kesan.join(", ")}${amaran && `. ${amaran}`}`, Date.now());
   return tahap;
 }
 

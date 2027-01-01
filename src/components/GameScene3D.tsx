@@ -1,6 +1,7 @@
 import { EngineAudio } from "@/audio/EngineAudio";
 import { worldAudio } from "@/audio/sound";
 import { mulaBandar } from "@/bandar/bandar";
+import { TiraiRaju } from "@/bengkel/PanelBantuan";
 import { DuniaPendek } from "@/cabaran/DuniaPendek";
 import { PetiLumba } from "@/cabaran/PetiLumba";
 import { kenderaanAsal } from "@/cabaran/asal";
@@ -311,6 +312,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           {!online && <FuelPanel />}
           {!online && <ChargePanel />}
           <PanelTempat />
+          <TiraiRaju />
           <NavArrow />
           <Minimap />
         </>

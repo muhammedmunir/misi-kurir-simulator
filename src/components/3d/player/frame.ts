@@ -1,3 +1,4 @@
+import { bukaBantuan, masalahKenderaan } from "@/bengkel/bantuan";
 import { cubaTopi } from "@/bengkel/cuba-topi";
 import { isBulk } from "@/delivery/bulk";
 import { inHand } from "@/delivery/carry";
@@ -37,6 +38,7 @@ import { stepJatuh } from "./langgar";
 import { jenisDiTangan, parselDiTangan, pusingKe, stepMuatan } from "./muatan";
 import { playerMutable, stopped } from "./state";
 import { arahMeja, telefon } from "./telefon";
+import { condongTolak, stepTolak } from "./tolak";
 import { finishMotorTransition, kemajuanAngkat, stepTransition, toggleMotor } from "./transition";
 import { stepVehicle } from "./vehicle";
 import { parkActiveAtWarehouse } from "./world-state";
@@ -153,6 +155,20 @@ function condongHentaman(dt: number): number {
   return -s.rebah * SUDUT_REBAH - gegar;
 }
 
+/** Kenderaan rosak yang sudah berhenti: kurier turun sendiri, kemudian panel bantuan dibuka. */
+const CUBA_TURUN_MS = 5000;
+let cubaTurun = Number.NEGATIVE_INFINITY;
+function turunJikaRosak(): void {
+  const s = playerMutable;
+  if (s.transition || s.jatuh || Math.abs(s.motor.speed) > 0.3 || masalahKenderaan() !== "rosak") return;
+  // Panel yang ditutup tidak dibuka semula serta-merta apabila tiada ruang untuk turun.
+  const kini = performance.now();
+  if (kini - cubaTurun < CUBA_TURUN_MS) return;
+  cubaTurun = kini;
+  toggleMotor();
+  s.mintaBantuan = true;
+}
+
 /**
  * Satu langkah fizik: peralihan, panel terbuka, berjalan kaki atau memandu.
  *
@@ -216,6 +232,11 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     return false;
   }
 
+  if (s.mintaBantuan) {
+    s.mintaBantuan = false;
+    bukaBantuan();
+  }
+
   // Panel profil terbuka: hentikan input dan pergerakan.
   const beraksi = stepAksiStesen(dt, group.rotation.y);
   if (isProfileOpen() || useFuelStation.getState().station || useCharging.getState().station) {
@@ -264,11 +285,24 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     const pintu = facing && zoneById((session.handover ?? handoverPreview?.handover)?.zoneId ?? "")?.position.z;
     if (typeof pintu === "number" && s.pos.z < pintu - 0.38)
       s.pos.z += (pintu - 0.38 - s.pos.z) * (1 - Math.exp(-8 * dt));
-    const { angle } = stepFoot(input.forward, input.right, input.sprint, held, paused, facing, dt, heavy);
+    const arahTolak = stepTolak(input, paused, dt);
+    const { angle } =
+      arahTolak === null
+        ? stepFoot(input.forward, input.right, input.sprint, held, paused, facing, dt, heavy)
+        : { angle: null };
+    if (arahTolak !== null && bicycle)
+      s.bicycleWheel = advanceBicycle(
+        s.bicycleWheel,
+        s.bicycleCrank,
+        s.motor.speed * dt,
+        rideFit.current?.bicycle ?? bicycleSetFor(ctx.mini),
+      ).wheel;
 
     group.position.copy(s.pos);
 
-    if (hadap !== null) {
+    if (arahTolak !== null) {
+      group.rotation.y = pusingKe(group.rotation.y, arahTolak, dt);
+    } else if (hadap !== null) {
       // Melangkah ke peti kenderaan: laju dan arah milik gerakan itu, bukan input pemain.
       s.footSpeed = langkah;
       group.rotation.y = pusingKe(group.rotation.y, hadap, dt);
@@ -325,12 +359,13 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
     // Penunggang ialah anak kumpulan motor (condong bersama); kurier berjalan disorok.
     group.visible = false;
     if (riderGroup) riderGroup.visible = true;
+    turunJikaRosak();
   }
 
   // ── Motor mesh: sibling of the player group, placed in world space ──
   if (motorGroup) {
     motorGroup.position.set(s.motor.x, MOTOR_Y, s.motor.z);
-    motorGroup.rotation.set(0, s.motor.heading, (s.onFoot ? 0 : s.motorLean) + hentaman);
+    motorGroup.rotation.set(0, s.motor.heading, (s.onFoot ? condongTolak() : s.motorLean) + hentaman);
     setScooterRidden(!s.onFoot);
     const steering = motorGroup.getObjectByName(bicycle ? "bicycle-steering" : "scooter-steering");
     if (bicycle) {
@@ -340,7 +375,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
         if (part) part.rotation.x = name === "bicycle-crank" ? crank : wheel;
       }
     }
-    if (steering) steering.rotation.y = s.onFoot ? 0 : -s.motorSteer * RIDER_STEER_ANGLE;
+    if (steering) steering.rotation.y = s.onFoot && !s.tolak ? 0 : -s.motorSteer * RIDER_STEER_ANGLE;
   }
   return true;
 }

@@ -343,7 +343,7 @@ export default function KenderaanPemain({ id }: { id: string }) {
       .invert();
 
     k.kokpit?.tunjuk(penunggang.aktif);
-    const steer = memandu ? p.motorSteer : 0;
+    const steer = memandu || p.tolak ? p.motorSteer : 0;
     if (ukur.axis) {
       const a = ukur.axis;
       paksi.set(0, a.ya - a.y, a.za - a.z).normalize();

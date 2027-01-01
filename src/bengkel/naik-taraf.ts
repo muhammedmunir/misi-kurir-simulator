@@ -79,7 +79,7 @@ export function hauskan(condition: number, metres: number): number {
   return Math.max(0, condition - (Math.max(0, metres) * 100) / JARAK_HAUS);
 }
 
-/** Kenderaan yang lama tidak diservis memecut lebih perlahan, tetapi tidak pernah rosak di jalan. */
+/** Kenderaan yang lama tidak diservis memecut lebih perlahan; pada 5% ia mati (lihat `rosak.ts`). */
 export function faktorServis(condition: number): number {
   return condition >= PERLU_SERVIS ? 1 : 0.7 + (0.3 * Math.max(0, condition)) / PERLU_SERVIS;
 }

@@ -1,3 +1,4 @@
+import { masalahKenderaan } from "@/bengkel/bantuan";
 import { PARKING_BOXES } from "@/lib/delivery-system";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
@@ -201,7 +202,8 @@ export function finishMotorTransition(): void {
   const active = playerMutable.transition;
   if (!active) return;
   playerMutable.transition = null;
-  if (active.kind === "dismounting") {
+  // Kenderaan yang mati berhenti di mana-mana; itu bukan kesalahan parkir.
+  if (active.kind === "dismounting" && !masalahKenderaan()) {
     const truck = modelOf(useGameStateStore.getState().activeVehicleId)?.kind === "lori";
     // Badan penuh lori mesti muat di dok kilang; petak bandar lebih pendek daripada lori, jadi pusatnya sahaja dikira.
     const dok = truck ? checkParking(playerMutable.motor, DOCK_BOXES, carBody("lori")) : null;

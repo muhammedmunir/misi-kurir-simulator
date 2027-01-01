@@ -1,5 +1,6 @@
-/** Kata-kata Abang Din, Kak Lina dan Raju, mengikut keadaan kerjaya pemain. */
 import { PERLU_SERVIS } from "@/bengkel/naik-taraf";
+/** Kata-kata Abang Din, Kak Lina dan Raju, mengikut keadaan kerjaya pemain. */
+import { ROSAK } from "@/bengkel/rosak";
 import { formatRinggit } from "@/lib/utils";
 import type { Player } from "@/types/game";
 import type { VehicleModel } from "@/vehicles/catalog";
@@ -26,6 +27,7 @@ export function sapaanPenjual(m: VehicleModel, { level, money }: Pick<Player, "l
 
 export function sapaanRaju(keadaan: number, ada: boolean): string {
   if (!ada) return "Bawa kenderaan awak ke hadapan bengkel. Saya servis dan naik taraf di sini.";
+  if (keadaan <= ROSAK) return "Enjin dah mengalah ni. Tinggalkan pada saya.";
   if (keadaan < PERLU_SERVIS) return "Bunyinya dah lain. Elok servis dulu sebelum jalan jauh.";
   return "Keadaannya baik. Kalau nak lebih laju atau muat lebih banyak, saya boleh buat.";
 }

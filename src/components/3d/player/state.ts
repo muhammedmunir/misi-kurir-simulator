@@ -54,6 +54,10 @@ interface PlayerMutable {
   goyang: { t: number; kuat: number; sisi: 1 | -1 } | null;
   /** Kenderaan beroda dua terbaring 0–1, bertanda mengikut sisi. */
   rebah: number;
+  /** Kenderaan beroda dua didorong; `sisi` ialah belah kurier berdiri, `masuk` 0–1 langkah ke tempat itu. */
+  tolak: { sisi: 1 | -1; masuk: number; masa: number; dari: Vector3 } | null;
+  /** Kenderaan mati di jalan: panel bantuan dibuka sebaik kurier turun. */
+  mintaBantuan: boolean;
   /** Kedudukan kamera semasa peralihan naik/turun. */
   transitionPosition: Vector3;
   /** 0 = pose berjalan kaki, 1 = pose duduk. */
@@ -87,6 +91,8 @@ export const playerMutable: PlayerMutable = {
   jatuh: null,
   goyang: null,
   rebah: 0,
+  tolak: null,
+  mintaBantuan: false,
   transitionPosition: new Vector3(),
   seatBlend: 0,
   transitionHeading: 0,

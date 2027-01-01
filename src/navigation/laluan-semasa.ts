@@ -1,4 +1,5 @@
 /** Sasaran navigasi dan laluan pemain, dikongsi oleh papan arah, peta mini dan peta penuh. */
+import { masalahKenderaan } from "@/bengkel/bantuan";
 import { diketepikan } from "@/cabaran/asal";
 import { sasaranLumba } from "@/cabaran/lumba";
 import { sasaranPendek } from "@/cabaran/pendek";
@@ -49,7 +50,8 @@ function sasaranAsal(): Sasaran | null {
   if (kawan) return { name: kawan.name, position: { x: kawan.x, z: kawan.z } };
   const online = useOnlineWorld.getState().active;
   const { tuju } = useTempat.getState();
-  if (tuju && tempatTerbuka(online).includes(tuju)) return keTempat(tuju);
+  if (tuju && (tuju.jenis === "stesen" ? masalahKenderaan() === "habis" : tempatTerbuka(online).includes(tuju)))
+    return keTempat(tuju);
   const { session } = useDeliveryStore.getState();
   const { vehicles, activeVehicleId, worldMinutes } = useGameStateStore.getState();
   const vehicle = activeVehicleOf(vehicles, activeVehicleId);
