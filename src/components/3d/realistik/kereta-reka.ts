@@ -63,6 +63,8 @@ export interface RekaKereta {
   /** Jalur pelindung sisi: [z, y]. */
   pelindung?: readonly (readonly P2[])[];
   cermin: "cat" | "plastik";
+  /** Rel bumbung: [z mula, z akhir]. */
+  rel?: P2;
   /** Lencana di hadapan: aras y. */
   lencana: number;
   rim: { bilang: number; cabang: boolean; bahan: string; keluli?: boolean };
@@ -998,5 +1000,81 @@ const van: RekaKereta = {
   rim: { bilang: 10, cabang: false, bahan: "rim", keluli: true },
 };
 
-export const REKA_KERETA = { sedan, hatchback, van } as const;
+/** Skala seluruh resipi: lebar, tinggi (selepas dinaikkan `naik` meter) dan panjang. */
+function skala(r: RekaKereta, kx: number, ky: number, kz: number, naik: number): RekaKereta {
+  const x = (v: number) => v * kx;
+  const y = (v: number) => v * ky + naik;
+  const z = (v: number) => v * kz;
+  const h = (v: number) => v * ky;
+  type Paksi = (v: number) => number;
+  const t = (p: readonly P2[], a: Paksi, b: Paksi) => p.map(([m, n]): P2 => [a(m), b(n)]);
+  const profil = (p: Profil): Profil => ({
+    ...p,
+    pusat: z(p.pusat),
+    bawah: y(p.bawah),
+    depan: t(p.depan, y, z),
+    belakang: t(p.belakang, y, z),
+    lebar: t(p.lebar, y, x),
+    atas: t(p.atas, z, y),
+    bulat: typeof p.bulat === "number" ? p.bulat : t(p.bulat, z, h),
+    bonjol: t(p.bonjol, z, h),
+    ...(p.lipat && { lipat: { ...p.lipat, garis: t(p.lipat.garis, z, y) } }),
+    ...(p.rabung && { rabung: { ...p.rabung, garis: t(p.rabung.garis, z, x), tinggi: t(p.rabung.tinggi, z, h) } }),
+  });
+  const { lampu, ekor, belakang } = r;
+  return {
+    ...r,
+    badan: profil(r.badan),
+    rumah: profil(r.rumah),
+    kaki: y(r.kaki),
+    ruang: [z(r.ruang[0]), z(r.ruang[1])],
+    cerminDepan: t(r.cerminDepan, x, y),
+    cerminBelakang: t(r.cerminBelakang, x, y),
+    bingkai: r.bingkai && t(r.bingkai, z, y),
+    tingkap: r.tingkap.map((p) => t(p, z, y)),
+    pintu: r.pintu.map((p) => t(p, z, y)),
+    pemegang: t(r.pemegang, z, y),
+    bonet: t(r.bonet, x, z),
+    but: t(r.but, x, y),
+    butAtas: r.butAtas && t(r.butAtas, x, z),
+    lampu: {
+      muka: t(lampu.muka, x, y),
+      hujung: t(lampu.hujung, y, z),
+      mentol: lampu.mentol.map(([a, b, j]) => [x(a), y(b), j * 1.1] as const),
+      isyarat: lampu.isyarat && t(lampu.isyarat, x, y),
+      jalur: lampu.jalur && t(lampu.jalur, x, y),
+    },
+    ekor: {
+      muka: t(ekor.muka, x, y),
+      hujung: t(ekor.hujung, y, z),
+      putih: t(ekor.putih, x, y),
+      jingga: ekor.jingga && t(ekor.jingga, x, y),
+    },
+    gril: r.gril.map((g) => ({ ...g, muka: t(g.muka, x, y), bilah: g.bilah.map(y) })),
+    kabus: r.kabus && [x(r.kabus[0]), y(r.kabus[1]), r.kabus[2]],
+    belakang: {
+      ...belakang,
+      plat: [belakang.plat[0], y(belakang.plat[1]), y(belakang.plat[2])],
+      diffuser: [x(belakang.diffuser[0]), y(belakang.diffuser[1])],
+      pemantul: [x(belakang.pemantul[0]), y(belakang.pemantul[1])],
+    },
+    minyak: [z(r.minyak[0]), y(r.minyak[1])],
+    bampar: r.bampar.map((p) => t(p, z, y)),
+    pelindung: r.pelindung?.map((p) => t(p, z, y)),
+    lencana: y(r.lencana),
+  };
+}
+
+/** SUV: platform hatchback yang lebih tinggi dan panjang, dengan kaki dan lengkung roda plastik serta rel bumbung. */
+const suv: RekaKereta = {
+  ...skala(hatchback, 1.08, 1.157, 1.148, 0.05),
+  celahRoda: 0.06,
+  bibir: "plastik",
+  kaki: 0.46,
+  cermin: "plastik",
+  rel: [0.05, -1.72],
+  rim: { bilang: 5, cabang: true, bahan: "rimGelap" },
+};
+
+export const REKA_KERETA = { sedan, hatchback, van, suv } as const;
 export type NamaKereta = keyof typeof REKA_KERETA;

@@ -20,10 +20,9 @@ export default function KeretaParkir({ cars }: { cars: readonly Placement[] }) {
   const sedan = useModelJalan("sedan");
   const hatchback = useModelJalan("hatchback");
   const suv = useModelJalan("suv");
-  const vanKecil = useModelJalan("van-kecil");
   const van = useModelJalan("van");
   const a = useMemo(() => {
-    const model: Partial<Record<NamaModel, THREE.Object3D>> = { sedan, hatchback, suv, van, "van-kecil": vanKecil };
+    const model: Partial<Record<NamaModel, THREE.Object3D>> = { sedan, hatchback, suv, van };
     const s = seragamKenderaan();
     const senarai = cars.map((p) => {
       const benih = Math.abs(Math.round(p.x * 13 + p.z * 7));
@@ -57,7 +56,7 @@ export default function KeretaParkir({ cars }: { cars: readonly Placement[] }) {
     akar.name = "kereta-parkir";
     akar.add(plat.mesh, ...kelompok.flatMap((k) => k.tahap.map((t) => t.mesh)));
     return { akar, kelompok, plat, tanda: "" };
-  }, [cars, sedan, hatchback, suv, vanKecil, van]);
+  }, [cars, sedan, hatchback, suv, van]);
   useEffect(
     () => () => {
       a.plat.buang();

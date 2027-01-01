@@ -68,6 +68,7 @@ const SARUNG: Record<string, [number, number, number, number, number, number]> =
   hatchback: [0.812, 1.004, 0.462, 0.172, 0.158, 0.14],
   sedan: [0.835, 1.012, 0.526, 0.172, 0.152, 0.15],
   van: [0.87, 1.196, 1.315, 0.19, 0.29, 0.115],
+  suv: [0.877, 1.212, 0.53, 0.19, 0.185, 0.155],
   lori: [1.046, 1.605, 2.86, 0.19, 0.3, 0.07],
 };
 /** Cermin dipalingkan ke arah pemandu (rad). */

@@ -7,7 +7,7 @@ import sharp from "sharp";
 
 const DIR = "public/aset/jalan/";
 const DATA = JSON.parse(readFileSync("src/components/3d/realistik/kenderaan-data.json", "utf8"));
-const KERETA = new Set(["hatchback", "sedan", "teksi", "suv", "van-kecil", "van", "lori"]);
+const KERETA = new Set(["lori"]);
 /** Serpihan lebih besar daripada ini (m²) ialah bahagian sebenar. */
 const LUAS_SERPIHAN = 0.006;
 const MUTU = [

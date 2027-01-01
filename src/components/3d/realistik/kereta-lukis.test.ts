@@ -1,15 +1,16 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { expect, it } from "vitest";
-import { DATA, KERETA_LUKIS } from "./kenderaan";
+import { DATA, KERETA_LUKIS, bahagian, jadiTeksi } from "./kenderaan";
 import { lukisKereta, petakKereta, ukuranKereta } from "./kereta-lukis";
 import type { NamaKereta } from "./kereta-reka";
 import { bukaBelakang } from "./pintu-belakang";
 
 const PETAK = 16;
-const kereta = ["sedan", "hatchback", "van"] as const;
+const kereta = ["sedan", "hatchback", "van", "suv"] as const;
 
 it("senarai kereta lukisan sepadan dengan penjananya", () => {
-  expect([...KERETA_LUKIS].sort()).toEqual([...kereta].sort());
+  expect([...KERETA_LUKIS].sort()).toEqual([...kereta, "teksi"].sort());
 });
 
 it.each(kereta)("%s: bentuknya sah, setangkup dan dalam had segi tiga", (nama: NamaKereta) => {
@@ -48,31 +49,35 @@ it.each(kereta)("%s: bentuknya sah, setangkup dan dalam had segi tiga", (nama: N
   }
 });
 
-it.each(kereta)("%s: penutup belakang terbuka dan tertutup semula tanpa kehilangan segi tiga", (nama: NamaKereta) => {
-  const asal = lukisKereta(nama, DATA[nama].roda as Parameters<typeof lukisKereta>[1]).badan;
-  const bahan = new THREE.MeshBasicMaterial();
-  const [badan, kaca, plat] = [0, 1, 2].map(() => new THREE.Mesh(asal, bahan));
-  const akar = new THREE.Group();
-  const tutup = bukaBelakang(nama, akar, { asal, badan, kaca, plat });
-  const bil = (g: THREE.BufferGeometry) => g.index?.count ?? 0;
-  const daun: THREE.Mesh[] = [];
-  const penutup = akar.getObjectByName("pintu-belakang") as THREE.Group;
-  for (const e of penutup.children.slice(1)) e.traverse((o) => (o as THREE.Mesh).isMesh && daun.push(o as THREE.Mesh));
-  const bahagian = daun.filter((m) => m.geometry !== asal).reduce((a, m) => a + bil(m.geometry), 0);
-  expect(bahagian).toBeGreaterThan(600);
-  expect(bil(badan.geometry) + bil(kaca.geometry) + bahagian).toBe(bil(asal));
-  expect(plat.visible).toBe(false);
+it.each(["sedan", "hatchback", "van"] as const)(
+  "%s: penutup belakang terbuka dan tertutup semula tanpa kehilangan segi tiga",
+  (nama: NamaKereta) => {
+    const asal = lukisKereta(nama, DATA[nama].roda as Parameters<typeof lukisKereta>[1]).badan;
+    const bahan = new THREE.MeshBasicMaterial();
+    const [badan, kaca, plat] = [0, 1, 2].map(() => new THREE.Mesh(asal, bahan));
+    const akar = new THREE.Group();
+    const tutup = bukaBelakang(nama, akar, { asal, badan, kaca, plat });
+    const bil = (g: THREE.BufferGeometry) => g.index?.count ?? 0;
+    const daun: THREE.Mesh[] = [];
+    const penutup = akar.getObjectByName("pintu-belakang") as THREE.Group;
+    for (const e of penutup.children.slice(1))
+      e.traverse((o) => (o as THREE.Mesh).isMesh && daun.push(o as THREE.Mesh));
+    const bahagian = daun.filter((m) => m.geometry !== asal).reduce((a, m) => a + bil(m.geometry), 0);
+    expect(bahagian).toBeGreaterThan(600);
+    expect(bil(badan.geometry) + bil(kaca.geometry) + bahagian).toBe(bil(asal));
+    expect(plat.visible).toBe(false);
 
-  // Terbuka ke belakang atau ke atas, bukan ke dalam kereta.
-  const kotak = new THREE.Box3().setFromObject(penutup.children[penutup.children.length - 1]);
-  const k = DATA[nama].kotak;
-  expect(nama === "van" ? k[2] - kotak.min.z : kotak.max.y - k[4] * 0.7).toBeGreaterThan(0.3);
+    // Terbuka ke belakang atau ke atas, bukan ke dalam kereta.
+    const kotak = new THREE.Box3().setFromObject(penutup.children[penutup.children.length - 1]);
+    const k = DATA[nama].kotak;
+    expect(nama === "van" ? k[2] - kotak.min.z : kotak.max.y - k[4] * 0.7).toBeGreaterThan(0.3);
 
-  tutup?.();
-  expect(badan.geometry).toBe(asal);
-  expect(plat.visible).toBe(true);
-  expect(akar.children).toHaveLength(0);
-});
+    tutup?.();
+    expect(badan.geometry).toBe(asal);
+    expect(plat.visible).toBe(true);
+    expect(akar.children).toHaveLength(0);
+  },
+);
 
 it("petak warna: kaca, pintu, lampu dan cat ditanda dalam topeng", () => {
   const { topeng, warna } = petakKereta([0.2, 0.3, 0.4]);
@@ -82,4 +87,32 @@ it("petak warna: kaca, pintu, lampu dan cat ditanda dalam topeng", () => {
   expect(baca(1, 0)).toEqual([255, 0, 0, 63]);
   expect(baca(1, 4)).toEqual(baca(1, 0));
   expect(warna[3]).toBe(255);
+});
+
+it("teksi: sedan dengan bumbung putih dan papan, dan rodanya masih boleh dicantum seperti fail GLB", () => {
+  const bahan = new THREE.MeshStandardMaterial();
+  const sedan = new THREE.Group();
+  const asal = lukisKereta("sedan", DATA.sedan.roda as Parameters<typeof lukisKereta>[1]);
+  for (const [nama, g] of Object.entries(asal)) {
+    // Fail GLB memberi normal Int16 yang berselang, bukan Float32.
+    const n = g.attributes.normal;
+    const padat = new THREE.InterleavedBuffer(new Int16Array(n.count * 4), 4);
+    const b = new THREE.InterleavedBufferAttribute(padat, 3, 0, true);
+    for (let i = 0; i < n.count; i++) b.setXYZ(i, n.getX(i), n.getY(i), n.getZ(i));
+    const h = g.clone().setAttribute("normal", b as unknown as THREE.BufferAttribute);
+    const m = new THREE.Mesh(h, bahan);
+    m.name = nama;
+    sedan.add(m);
+  }
+  const teksi = jadiTeksi(sedan);
+  expect(jadiTeksi(sedan)).toBe(teksi);
+  const g = bahagian(teksi, "teksi");
+  for (const akhir of ["", "~1"]) {
+    expect(mergeGeometries([g[`badan${akhir}`], g[`roda-depan-kiri${akhir}`]])).not.toBeNull();
+    const [baharu, lama] = [g, bahagian(sedan, "sedan")].map((x) => x[`badan${akhir}`].boundingBox as THREE.Box3);
+    expect(baharu.max.y).toBeGreaterThan(lama.max.y + 0.1);
+  }
+  const { uv } = g.badan.attributes;
+  const petak = new Set(Array.from({ length: uv.count }, (_, i) => Math.floor(uv.getX(i) * PETAK)));
+  expect(petak.has(14)).toBe(true);
 });

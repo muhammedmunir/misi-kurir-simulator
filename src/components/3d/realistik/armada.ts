@@ -23,7 +23,7 @@ import { ringkas, ringkasRapat } from "./ringkas";
 export const PENGGANTI: Record<string, NamaModel> = {
   "car-kit/sedan": "sedan",
   "car-kit/taxi": "teksi",
-  "car-kit/van": "van-kecil",
+  "car-kit/van": "van",
   "car-kit/suv": "suv",
   "car-kit/hatchback-sports": "hatchback",
   "car-kit/delivery": "van",
@@ -33,7 +33,13 @@ export const PENGGANTI: Record<string, NamaModel> = {
 export const useModelJalan = (nama: NamaModel) => useGLTF(assetUrl(failJalan(nama))).scene;
 // Tanpa ini setiap model menunggu yang sebelumnya selesai dimuat turun. Kenderaan yang belum dimiliki turut disertakan,
 // supaya membeli, bertukar kenderaan atau bertemu pemain lain tidak memerlukan muat turun lagi.
-for (const nama of new Set([...Object.values(PENGGANTI), ...Object.values(MODEL), "gen-2-matic", "motor-150", "topi"]))
+for (const nama of new Set([
+  ...Object.values(PENGGANTI).filter((n) => n !== "teksi"),
+  ...Object.values(MODEL),
+  "gen-2-matic",
+  "motor-150",
+  "topi",
+]))
   useGLTF.preload(assetUrl(failBadan(nama)));
 // Kurier wajib ada sebelum tirai dibuka, tetapi modulnya hanya sampai selepas dunia dibina. Yang lain hanya muncul
 // di alamat, gudang atau taraf tertentu.
@@ -44,13 +50,11 @@ const WARNA = ["#e4e5e2", "#a9adb0", "#54595d", "#141618", "#5b1218", "#1c3158",
   (w) => new THREE.Color(w),
 );
 const PUTIH = new THREE.Color("#dfe0dc");
+const MERAH_TEKSI = new THREE.Color("#8a1216");
 
 /** Warna cat tetap bagi satu kereta; van kerja kebanyakannya putih dan teksi kekal dengan catnya. */
 export function warnaKereta(nama: NamaModel, benih: number): THREE.Color {
-  const [r, g, b] = DATA[nama].cat;
-  if (nama === "teksi") return new THREE.Color(r, g, b);
-  // Van kecil mempunyai panel putih di sekeliling lampu, jadi hanya warna cerah sesuai.
-  if (nama === "van-kecil") return benih % 3 ? PUTIH : WARNA[1];
+  if (nama === "teksi") return MERAH_TEKSI;
   if (nama === "van" && benih % 4 !== 3) return PUTIH;
   return WARNA[benih % WARNA.length];
 }

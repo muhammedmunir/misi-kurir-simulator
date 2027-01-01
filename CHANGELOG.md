@@ -14,6 +14,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Diubah
 
 - Sedan, hatchback dan van dijana oleh kod (`scripts/jana-kereta.ts`), bukan lagi model imbasan. Kereta jauh tidak lagi retak di antara cat dan kaca.
+- SUV dijana daripada resipi hatchback yang diskalakan; teksi memakai badan sedan dengan papan yang dibina semasa berjalan (`jadiTeksi`); van kecil memakai van baharu. Tiga model imbasan lama dibuang.
 - Daun di tepi jalan disembunyikan semasa musim salji.
 - Condong motor dan basikal dikira daripada laju dan kadar belok sebenar. Kamera motor lebih dekat dan rendah.
 - Motor menjatuhkan penunggang mulai 34 km/j, bukan 30 km/j.

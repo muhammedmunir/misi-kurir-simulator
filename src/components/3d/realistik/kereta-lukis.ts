@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { cerminKemas } from "./cermin";
 import { type Ciri, Kepingan, type P2, Tindan, bulatan, lengkung, poligon } from "./kereta-bentuk";
+import { BARIS_BUT, NAMA_PETAK, PETAK, PETAK_UV, uv } from "./kereta-petak";
 import { type NamaKereta, REKA_KERETA, type RekaKereta } from "./kereta-reka";
 
 interface Roda {
@@ -14,47 +15,6 @@ interface Roda {
   r: number;
   x: number;
 }
-
-/** Warna, kekasaran, logam, dan topeng (kaca, lampu, cat) setiap bahan. */
-const PETAK: Record<string, [warna: string, kasar: number, logam: number, topeng?: "kaca" | "lampu" | "cat"]> = {
-  cat: ["#ffffff", 0.5, 0, "cat"],
-  kaca: ["#0a0d0e", 0.05, 0, "kaca"],
-  celah: ["#050606", 0.9, 0],
-  getah: ["#0b0c0d", 0.75, 0],
-  plastik: ["#1c1e20", 0.62, 0],
-  kilat: ["#08090a", 0.14, 0],
-  krom: ["#d9dcde", 0.13, 1],
-  kromGelap: ["#8b9094", 0.22, 1],
-  rumahLampu: ["#15181b", 0.2, 0, "lampu"],
-  kanta: ["#f2f5f7", 0.06, 0, "lampu"],
-  pemantul: ["#c9ced2", 0.14, 1],
-  jingga: ["#9a4208", 0.15, 0],
-  merah: ["#9d0c12", 0.12, 0, "lampu"],
-  merahGelap: ["#4a060a", 0.2, 0, "lampu"],
-  putih: ["#dfe2e2", 0.15, 0],
-  tayar: ["#151617", 0.92, 0],
-  rim: ["#b4b9bd", 0.3, 0.9],
-  rimGelap: ["#26282a", 0.55, 0.4],
-  cakera: ["#85898c", 0.35, 0.9],
-  angkup: ["#33363a", 0.5, 0.5],
-  bawah: ["#0b0c0c", 0.95, 0],
-  cermin: ["#a9bac4", 0.04, 1],
-};
-const NAMA_PETAK = Object.keys(PETAK);
-/** Petak tekstur 16 x 16 sepadan dengan pembahagian UV semasa kereta jauh dicantum (`armada.ts`). */
-const PETAK_UV = 16;
-/**
- * Setiap bahan ada empat petak: baris ganjil berpusing bersama pintu pemandu, dan empat baris kedua ialah penutup belakang.
- */
-const BARIS_BUT = 4;
-const uv = (m: string, pintu: boolean, but = false): P2 => {
-  const i = NAMA_PETAK.indexOf(m);
-  if (i < 0) throw new Error(`Bahan kereta tidak dikenali: ${m}`);
-  return [
-    ((i % PETAK_UV) + 0.5) / PETAK_UV,
-    (Math.floor(i / PETAK_UV) * 2 + (pintu ? 1 : 0) + (but ? BARIS_BUT : 0) + 0.5) / PETAK_UV,
-  ];
-};
 
 /** Kandungan RGBA tekstur petak: warna (sRGB), sifat (g = kasar, b = logam) dan topeng (kaca, pintu, lampu, cat). */
 export function petakKereta(cat: readonly number[]) {
@@ -560,6 +520,15 @@ function tunggal(k: Kepingan, t: Tindan, u: Tindan, r: RekaKereta, halus: boolea
     new THREE.CircleGeometry(0.034, halus ? 24 : 10).scale(1.25, 0.8, 1).translate(0, r.lencana, z + 0.0088),
     "kilat",
   );
+  for (const sisi of r.rel ? [-1, 1] : []) {
+    const [z0, z1] = r.rel as P2;
+    const x = sisi * 0.56;
+    const titik = [0, 0.06, 0.35, 0.65, 0.94, 1].map((s, i) => {
+      const zr = z0 + (z1 - z0) * s;
+      return new THREE.Vector3(x, u.tinggi(Math.abs(x), zr) + (i % 5 ? 0.045 : -0.01), zr);
+    });
+    k.tambah(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(titik), halus ? 20 : 6, 0.014, halus ? 8 : 4), "krom");
+  }
   if (!halus) return;
   // Pengelap cermin depan.
   for (const [x0, x1] of [

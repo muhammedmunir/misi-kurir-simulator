@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { suntik } from "./bahan";
 import data from "./kenderaan-data.json";
+import { NAMA_PETAK, PETAK_UV, uv } from "./kereta-petak";
 import { licinkanNormal } from "./licin";
 import {
   MUKA_ATAS,
@@ -77,7 +79,7 @@ export const DILUKIS: ReadonlySet<string> = new Set([
  * Kereta yang dijana oleh `scripts/jana-kereta.ts`. Failnya sudah kemas: warnanya petak rata, jadi pembetulan untuk model
  * berimbas (gerigi, lampu kabur, rim bertampal) tidak dijalankan.
  */
-export const KERETA_LUKIS: ReadonlySet<string> = new Set(["sedan", "hatchback", "van"]);
+export const KERETA_LUKIS: ReadonlySet<string> = new Set(["sedan", "hatchback", "van", "suv", "teksi"]);
 /** Topi keledar sentiasa dimuat, jadi ia mengisi tempat model yang tidak diperlukan. */
 export const failBadan = (nama: string) => failJalan(DILUKIS.has(nama) ? "topi" : nama);
 
@@ -161,6 +163,128 @@ export function bahagian(adegan: THREE.Object3D, nama: string): Record<string, T
   }
   dibaca.set(adegan, hasil);
   return hasil;
+}
+
+/** Huruf TEKSI sebagai garis [x0, y0, x1, y1] dalam kotak 0 hingga 1. */
+const HURUF: readonly (readonly [number, number, number, number])[][] = [
+  [
+    [0, 1, 1, 1],
+    [0.5, 1, 0.5, 0],
+  ],
+  [
+    [0, 0, 0, 1],
+    [0, 1, 1, 1],
+    [0, 0.5, 0.8, 0.5],
+    [0, 0, 1, 0],
+  ],
+  [
+    [0, 0, 0, 1],
+    [0, 0.45, 1, 1],
+    [0.25, 0.58, 1, 0],
+  ],
+  [
+    [1, 1, 0, 1],
+    [0, 1, 0, 0.5],
+    [0, 0.5, 1, 0.5],
+    [1, 0.5, 1, 0],
+    [1, 0, 0, 0],
+  ],
+  [[0.5, 0, 0.5, 1]],
+];
+/** Papan TEKSI di atas bumbung, dengan huruf pada muka depan dan belakang. */
+function papanTeksi(bumbung: number, z: number, huruf: boolean): THREE.BufferGeometry {
+  const petak = (g: THREE.BufferGeometry, bahan: string) => {
+    const [u, v] = uv(bahan, false);
+    const t = g.attributes.uv;
+    for (let i = 0; i < t.count; i++) t.setXY(i, u, v);
+    return g;
+  };
+  const tengah = bumbung + 0.085;
+  const bahagian = [
+    // Tapaknya ditinggalkan dari jauh; pencantuman bucu menjadikan seluruh papan hitam.
+    ...(huruf ? [petak(new THREE.BoxGeometry(0.62, 0.03, 0.17).translate(0, bumbung + 0.008, z), "plastik")] : []),
+    petak(new THREE.BoxGeometry(0.56, 0.13, 0.12).translate(0, tengah, z), "putih"),
+  ];
+  for (const arah of huruf ? [1, -1] : [])
+    HURUF.forEach((garis, i) => {
+      for (const [x0, y0, x1, y1] of garis) {
+        const [dx, dy] = [(x1 - x0) * 0.06, (y1 - y0) * 0.078];
+        bahagian.push(
+          petak(
+            new THREE.PlaneGeometry(Math.hypot(dx, dy) + 0.014, 0.014)
+              .rotateZ(Math.atan2(dy, dx))
+              .translate((i - 2) * 0.1 - 0.03 + ((x0 + x1) / 2) * 0.06, ((y0 + y1) / 2 - 0.5) * 0.078, 0.0615)
+              .rotateY(arah > 0 ? 0 : Math.PI)
+              .translate(0, tengah, z),
+            "merahGelap",
+          ),
+        );
+      }
+    });
+  return mergeGeometries(bahagian) as THREE.BufferGeometry;
+}
+
+/** Cat di atas paras ini (m) putih, seperti teksi bajet merah dan putih. */
+const GARIS_TEKSI = 0.98;
+/** Badan dengan bumbung putih, dicantum dengan papan. Jenis atribut asal dikekalkan supaya roda masih boleh dicantum. */
+function catDuaWarna(g: THREE.BufferGeometry, papan: THREE.BufferGeometry): THREE.BufferGeometry {
+  const { position, uv: petak } = g.attributes;
+  const indeks = Array.from(g.index?.array ?? []);
+  const putih = (NAMA_PETAK.indexOf("putih") - NAMA_PETAK.indexOf("cat")) / PETAK_UV;
+  const sumber: number[] = Array.from({ length: position.count }, (_, i) => i);
+  const salinan = new Map<number, number>();
+  for (let i = 0; i < indeks.length; i += 3) {
+    const a = indeks[i];
+    const cat = petak.getX(a) * PETAK_UV < 1 && Math.floor(petak.getY(a) * PETAK_UV) % 4 < 2;
+    const y = (position.getY(a) + position.getY(indeks[i + 1]) + position.getY(indeks[i + 2])) / 3;
+    if (!cat || y < GARIS_TEKSI) continue;
+    for (let k = i; k < i + 3; k++) {
+      const asal = indeks[k];
+      const baharu = salinan.get(asal) ?? sumber.push(asal) - 1;
+      salinan.set(asal, baharu);
+      indeks[k] = baharu;
+    }
+  }
+  const h = new THREE.BufferGeometry();
+  for (const [n, a] of Object.entries(g.attributes)) {
+    const p = papan.attributes[n];
+    const Jenis = a.array.constructor as new (n: number) => THREE.TypedArray;
+    const jumlah = sumber.length + p.count;
+    const b = new THREE.BufferAttribute(new Jenis(jumlah * a.itemSize), a.itemSize, a.normalized);
+    // Atribut berselang daripada GLB tiada `gpuType`, dan `mergeGeometries` menolak jenis yang berbeza.
+    b.gpuType = (a as THREE.BufferAttribute).gpuType;
+    for (let i = 0; i < jumlah; i++)
+      for (let c = 0; c < a.itemSize; c++) {
+        const nilai = i < sumber.length ? a.getComponent(sumber[i], c) : p.getComponent(i - sumber.length, c);
+        b.setComponent(i, c, n === "uv" && c === 0 && i >= position.count && i < sumber.length ? nilai + putih : nilai);
+      }
+    h.setAttribute(n, b);
+  }
+  h.setIndex([...indeks, ...Array.from(papan.index?.array ?? [], (i) => i + sumber.length)]);
+  h.computeBoundingBox();
+  h.computeBoundingSphere();
+  return h;
+}
+
+/** Teksi memakai badan sedan, jadi tiada model tambahan dimuat turun. */
+const teksi = new WeakMap<THREE.Object3D, THREE.Object3D>();
+export function jadiTeksi(sedan: THREE.Object3D): THREE.Object3D {
+  const ada = teksi.get(sedan);
+  if (ada) return ada;
+  const asal = bahagian(sedan, "sedan");
+  const akar = new THREE.Group();
+  akar.add(new THREE.Mesh(new THREE.BufferGeometry(), bahanAsal(sedan)));
+  const hasil = { ...asal };
+  for (const n of ["badan", "badan~1"]) {
+    const g = asal[n];
+    const kotak = g.boundingBox as THREE.Box3;
+    const papan = papanTeksi(kotak.max.y, -0.2, n === "badan");
+    hasil[n] = catDuaWarna(g, papan);
+    papan.dispose();
+  }
+  dibaca.set(akar, hasil);
+  teksi.set(sedan, akar);
+  return akar;
 }
 
 export const bahanAsal = (adegan: THREE.Object3D) => {
