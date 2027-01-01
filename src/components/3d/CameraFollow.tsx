@@ -51,8 +51,8 @@ const KABINET = kabinetTukar().map((b) => ({
   at: { x: (b.minX + b.maxX) / 2, z: (b.minZ + b.maxZ) / 2, heading: 0 },
   size: { w: b.maxX - b.minX, h: b.maxY, d: b.maxZ - b.minZ },
 }));
-const CAMERA_HEIGHT_MOTOR = 3.7;
-const CAMERA_DISTANCE = 8;
+const CAMERA_HEIGHT_MOTOR = 2.55;
+const CAMERA_DISTANCE = 4.1;
 const CAMERA_LERP = 6;
 /** Kamera dalam kereta lebih jauh dan tinggi (Pelan 041), direndahkan supaya ufuk kelihatan (Pelan R2). */
 const CAR_CAMERA_HEIGHT = 4.2;

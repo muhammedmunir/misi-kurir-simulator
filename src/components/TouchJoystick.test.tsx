@@ -174,9 +174,9 @@ it("gas memecut sambil stereng membelok; brek memberhentikan, kemudian pijakan b
   pijak(".touch-btn--gas", "pointerdown");
   leret("pointerdown", 80);
   leret("pointermove", 200);
-  expect(touchInput.joystick).toEqual({ forward: 1, right: 1, active: true });
+  expect(touchInput.joystick).toMatchObject({ forward: 1, right: 1, active: true, santai: false });
   leret("pointerup", 200);
-  expect(touchInput.joystick).toEqual({ forward: 1, right: 0, active: true });
+  expect(touchInput.joystick).toMatchObject({ forward: 1, right: 0, active: true });
   pijak(".touch-btn--gas", "pointerup");
   expect(touchInput.joystick.active).toBe(false);
 

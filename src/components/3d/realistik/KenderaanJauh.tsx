@@ -94,7 +94,7 @@ export default function KenderaanJauh({
   const k = useMemo(() => binaKenderaan(ID[kind], model), [kind, model]);
   useSediaShader(k.akar);
   const motor = useRef<THREE.Group>(null);
-  const gerak = useRef({ jarak: 0, engkol: 0, steer: 0, arah: Number.NaN });
+  const gerak = useRef({ jarak: 0, engkol: 0, steer: 0, condong: 0, arah: Number.NaN });
   const kurier = useRef<THREE.Object3D | null>(null);
   const badan = useRef<THREE.Group>(null);
   const malam = useGameStateStore((s) => scooterLightingOn(s.settings.rainMode, s.worldMinutes));
@@ -115,6 +115,11 @@ export default function KenderaanJauh({
     const steer = laju > 0.4 ? THREE.MathUtils.clamp((-pusing / laju) * 4, -1, 1) : 0;
     g.steer = THREE.MathUtils.damp(g.steer, steer, 6, dt);
     g.jarak += laju * dt;
+    if (motor.current && k.ukur.seat) {
+      const sudut = THREE.MathUtils.clamp(-Math.atan((laju * pusing) / 9.81) * (k.engkol ? 0.45 : 0.72), -0.6, 0.6);
+      g.condong = THREE.MathUtils.damp(g.condong, laju > 0.5 ? sudut : 0, 5, dt);
+      motor.current.rotation.z = g.condong;
+    }
     g.engkol = ((g.jarak / GEAR) * Math.PI * 2) % (Math.PI * 2);
     k.s.malam.value = Number(malam);
     // Watak disediakan berasingan daripada kenderaan; motor tanpa penunggang tidak ditunjukkan sementara menunggu.

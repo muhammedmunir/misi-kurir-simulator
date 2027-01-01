@@ -24,6 +24,7 @@ import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
 import { isRaining } from "@/world/daytime";
 import { kuasaHentaman } from "@/world/hentaman";
 import { MOTOR_RADIUS, type Rect, resolveCircle } from "../world-collision";
+import { bantuPandu } from "./bantu-pandu";
 import { AMBANG_GUDANG, COLLIDERS } from "./colliders";
 import { MOTOR_Y } from "./constants";
 import type { PlayerInput } from "./input";
@@ -52,6 +53,22 @@ export function flushVehicleDistance(): void {
   }
 }
 
+/** Pecutan graviti (m/s²). */
+const G = 9.81;
+/**
+ * Condong badan motor dan penunggang (rad). Sudutnya dikira daripada selekoh yang sebenarnya diambil (laju × kadar belok),
+ * seperti motor sebenar: condong lebih di selekoh tajam, hampir tegak semasa menukar lorong perlahan-lahan.
+ */
+export function condong(kini: number, m: { speed: number; steer: number }, basikal: boolean, dt: number): number {
+  const v = Math.abs(m.speed);
+  const belok =
+    MOTOR_PHYS.turnRate *
+    Math.min(v / MOTOR_PHYS.turnFullAt, 1) *
+    (1 - MOTOR_PHYS.turnHighSpeedLoss * Math.min(v / MOTOR_PHYS.maxSpeed, 1));
+  const sudut = m.speed > 0.5 ? Math.atan((v * belok * m.steer) / G) * (basikal ? 0.45 : 0.72) : 0;
+  return kini + (Math.max(-0.6, Math.min(0.6, sudut)) - kini) * (1 - Math.exp(-7 * dt));
+}
+
 /** Hasil satu langkah pemanduan; jenis ini tidak dieksport kerana hanya digunakan di sini. */
 type VehicleResult = {
   /** Jarak yang diukur bingkai ini (m), untuk animasi roda basikal. */
@@ -72,13 +89,14 @@ function hentam(sasaran: "benda" | "kenderaan", tolak: { x: number; z: number },
 }
 
 /** Satu langkah pemanduan; `dt` sudah diklimkan (maks 0.05). */
-export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): VehicleResult {
+export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): VehicleResult {
   const s = playerMutable;
   const motor = s.motor;
-  s.lastThrottle = input.forward;
   const { settings, worldMinutes, vehicles, activeVehicleId } = useGameStateStore.getState();
   const vehicle = activeVehicleOf(vehicles, activeVehicleId);
   const model = modelOf(activeVehicleId);
+  const input = bantuPandu(asal, motor, model?.topSpeed ?? MOTOR_PHYS.maxSpeed);
+  s.lastThrottle = input.forward;
   // Kereta/van: casis berbeza (tanpa condong, belok lebih lebar) dan badan dua bulatan (Pelan 041/042).
   const carLike = isCarLike(model?.kind);
   const carBodyOf = model?.kind === "van" || model?.kind === "lori" ? carBody(model.kind) : undefined;
@@ -102,7 +120,7 @@ export function stepVehicle(input: PlayerInput, bicycle: boolean, dt: number): V
   motor.speed = next.speed;
   motor.heading = next.heading;
   s.motorSteer = next.steer;
-  s.motorLean = next.lean;
+  s.motorLean = carLike ? 0 : condong(s.motorLean, next, bicycle, dt);
 
   // Move motor; the rider (and camera target) moves with it
   const { x: prevX, z: prevZ } = motor;

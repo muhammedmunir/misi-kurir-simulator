@@ -131,6 +131,7 @@ function TouchControls() {
       touchInput.joystick.forward = maju ? 1 : undur ? -1 : 0;
       touchInput.joystick.right = belok;
       touchInput.joystick.active = maju || undur || belok !== 0;
+      touchInput.joystick.santai = maju && !gas;
       return;
     }
     if (!base || !knob) return;
@@ -305,7 +306,7 @@ function TouchControls() {
     pointerIdRef.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = localPos(e);
-    baseRef.current = p;
+    baseRef.current = { ...p };
     knobRef.current = p;
   };
 
@@ -315,10 +316,17 @@ function TouchControls() {
     const p = localPos(e);
     let dx = p.x - base.x;
     let dy = p.y - base.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > JOYSTICK_RADIUS) {
-      dx = (dx / dist) * JOYSTICK_RADIUS;
-      dy = (dy / dist) * JOYSTICK_RADIUS;
+    if (!playerState.isOnFoot()) {
+      // Stereng dan minyak diukur berasingan, dan titik mula mengikut ibu jari yang meleret jauh. Dengan itu menolak ke
+      // hadapan tidak melemahkan stereng, dan membalas ke arah lain terus berkesan.
+      dx = Math.max(-JOYSTICK_RADIUS, Math.min(JOYSTICK_RADIUS, dx));
+      dy = Math.max(-JOYSTICK_RADIUS, Math.min(JOYSTICK_RADIUS, dy));
+      base.x = p.x - dx;
+      base.y = p.y - dy;
+    } else if (Math.hypot(dx, dy) > JOYSTICK_RADIUS) {
+      const skala = JOYSTICK_RADIUS / Math.hypot(dx, dy);
+      dx *= skala;
+      dy *= skala;
     }
     knobRef.current = { x: base.x + dx, y: base.y + dy };
     if (!playerState.isOnFoot() && !beroda4(namaKenderaan(useGameStateStore.getState().activeVehicleId)))
@@ -503,7 +511,7 @@ function TouchControls() {
           <button
             type="button"
             className="touch-btn pedal touch-btn--gas"
-            data-active={gas || hendal === "gas"}
+            data-active={gas || (hendal === "gas" && jenis === "basikal")}
             data-ajak={ajakGas || undefined}
             {...tahan(pijakGas)}
           >

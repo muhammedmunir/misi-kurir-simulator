@@ -5,7 +5,7 @@ import { Kotak } from "./PanduanGrafik";
 
 const SENTUH: readonly [string, string][] = [
   ["Berjalan", "Tolak kayu kawalan di kiri. Seret skrin untuk melihat sekeliling."],
-  ["Basikal dan motor", "Tolak hendal di kiri ke atas untuk jalan, ke sisi untuk belok, ke bawah untuk brek."],
+  ["Basikal dan motor", "Tolak hendal di kiri ke atas untuk jalan, ke sisi untuk belok, ke bawah untuk brek. Tahan pedal kanan untuk laju penuh."],
   ["Kereta, van dan lori", "Tahan pedal kanan untuk jalan. Leret stereng di kiri untuk belok."],
   ["Butang kuning", "Membuat perkara di hadapan anda: naik, ambil, serah atau buka."],
   ["Peta kecil", "Ketik untuk membuka peta bandar dan memilih tempat."],

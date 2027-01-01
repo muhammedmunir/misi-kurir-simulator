@@ -9,15 +9,19 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Penutup but sedan, pintu belakang hatchback dan dua daun van dipotong daripada badan sebenar dan berputar pada engselnya semasa memuat.
 - Panel dalam pintu pemandu berpusing bersama daunnya, dan kabin mempunyai lantai.
 - Ujian bagi penjana kereta, penutup belakang dan gambar kad kenderaan.
+- Bantuan memandu untuk kawalan sentuh (`bantu-pandu.ts`): hendal mengekalkan 50 km/j, laju diturunkan di selekoh, dan arah diluruskan di atas jalan apabila ibu jari di tengah. Papan kekunci dan `motor-physics.ts` tidak berubah.
 
 ### Diubah
 
 - Sedan, hatchback dan van dijana oleh kod (`scripts/jana-kereta.ts`), bukan lagi model imbasan. Kereta jauh tidak lagi retak di antara cat dan kaca.
 - Daun di tepi jalan disembunyikan semasa musim salji.
+- Condong motor dan basikal dikira daripada laju dan kadar belok sebenar. Kamera motor lebih dekat dan rendah.
+- Motor menjatuhkan penunggang mulai 34 km/j, bukan 30 km/j.
 
 ### Dibaiki
 
 - Kad E-Moto Pantas kosong dan kad Sport 250 menunjukkan model lama di kedai kenderaan.
+- Telefon: menolak hendal ke atas dan ke sisi serentak menghadkan stereng kepada kira-kira 60%.
 - Telefon kecil: notis di bawah peta mini, papan arah melekat pada kad wang, stereng menyentuh peta mini, dan butang utama panel musim di luar skrin.
 
 ### Keselamatan
