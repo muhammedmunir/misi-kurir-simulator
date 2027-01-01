@@ -200,6 +200,8 @@
   "Pecutan sudah berkurang. Servis memulihkannya.": "Acceleration has dropped. A service restores it.",
   "Pecutan berkurang apabila keadaan di bawah ${0}%.": "Acceleration drops when condition is below ${0}%.",
   "${0} sudah diservis": "${0} serviced",
+  "Raju sedang servis ${0}": "Raju is servicing the ${0}",
+  "Raju sedang memasang ${0} baharu": "Raju is fitting the new ${0}",
   "Servis ·": "Service ·",
   "belum perlu": "not needed yet",
   "${0} ${1} dinaik taraf": "${0} ${1} upgraded",

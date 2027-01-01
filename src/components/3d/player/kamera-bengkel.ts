@@ -1,6 +1,7 @@
 /** Semasa panel bengkel terbuka, kamera berayun mengelilingi kenderaan, atau kepala kurier apabila mencuba topi. Kedai
  * gunting dan butik memakai kamera yang sama dari arah jalan. */
 import { cubaTopi } from "@/bengkel/cuba-topi";
+import { raju, useKerjaRaju } from "@/bengkel/kerja-raju";
 import { kenderaanDiBengkel, useTempat } from "@/malam/tempat";
 import { useGameStateStore } from "@/store/gamestate";
 import { MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from "three";
@@ -32,6 +33,11 @@ let t = 0;
 let masa = 0;
 /** 0 = kenderaan, 1 = topi. */
 let fokus = 0;
+/** 0 = mengelilingi kenderaan, 1 = menghadap tangan Raju. */
+let kerja = 0;
+const mataKerja = new Vector3();
+const pusatKerja = new Vector3();
+
 /** Kekal semasa kamera kembali, supaya ia tidak melompat apabila panel ditutup. */
 let rupa: (typeof RUPA)[keyof typeof RUPA] | null = null;
 
@@ -67,6 +73,25 @@ export function kameraBengkel(kamera: PerspectiveCamera, saiz: { h: number; d: n
   const jarak = saiz.d * 1.15 + 2.1;
   pusat.set(s.motor.x, saiz.h * 0.5, s.motor.z);
   mata.set(pusat.x + Math.sin(sudut) * jarak, saiz.h * 0.55 + 0.75, pusat.z + Math.cos(sudut) * jarak);
+  const { tempat } = raju;
+  const bekerja = buka && !topi && !!tempat && useKerjaRaju.getState().jenis !== null;
+  kerja = tegun ? Number(bekerja) : MathUtils.clamp(kerja + (bekerja ? dt : -dt) / 0.8, 0, 1);
+  if (tempat && kerja > 0) {
+    // Dari hadapan-sisi Raju, pada sebelah yang menghadap jalan: muka, tangan dan bahagian itu kelihatan serentak.
+    const asas = tempat.arah + Math.PI;
+    const arah = Math.cos(asas + 1) > Math.cos(asas - 1) ? 1 : -1;
+    const a = asas + arah * 1;
+    const jauh = 2.5 + saiz.d * 0.22;
+    pusatKerja.set(
+      MathUtils.lerp(tempat.x, tempat.tangan.x, 0.5),
+      tempat.cangkung ? 0.62 : 1.02,
+      MathUtils.lerp(tempat.z, tempat.tangan.z, 0.5),
+    );
+    mataKerja.set(pusatKerja.x + Math.sin(a) * jauh, tempat.cangkung ? 1.15 : 1.5, pusatKerja.z + Math.cos(a) * jauh);
+    const g = MathUtils.smootherstep(kerja, 0, 1);
+    mata.lerp(mataKerja, g);
+    pusat.lerp(pusatKerja, g);
+  }
   const tumpu = rupa ?? TOPI;
   const sudutTopi = ayunan(tumpu, tegun) + (rupa ? Math.PI : 0);
   pusatTopi.set(s.pos.x, rupa ? rupa.aras : cubaTopi.aras - 0.03, s.pos.z);

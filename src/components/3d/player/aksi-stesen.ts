@@ -5,6 +5,7 @@
  * pelana atau penutup tangki, mengisi, menutupnya semula dan memulangkan muncung. `playerMutable.pos` tidak berubah
  * semasa aksi.
  */
+import { SELA_ALIR, bipPengimbas, bunyiAlir, bunyiKlik } from "@/audio/sound";
 import { useGameStateStore } from "@/store/gamestate";
 import { modelOf } from "@/vehicles/catalog";
 import { stopCharging, useCharging } from "@/vehicles/charge-session";
@@ -172,6 +173,11 @@ function berdiri(p: Letak, hala: Vector3, kanan: number): Titik {
   return { x: p.pos.x - hala.x * 0.44 + hala.z * kanan, z: p.pos.z - hala.z * 0.44 - hala.x * kanan };
 }
 
+/** Kotak badan kenderaan aktif, untuk orang yang berjalan mengelilinginya. */
+export const badanAktif = () => {
+  const { model, badan, x, z, heading } = kenderaan();
+  return { x, z, heading, w: badan.w, l: badan.l, rodaDua: !("tangki" in badan), kind: model?.kind ?? "motor" };
+};
 function kenderaan() {
   const id = useGameStateStore.getState().activeVehicleId;
   const model = modelOf(id);
@@ -368,6 +374,7 @@ function* sentuhBayar(p: Punca): Skrip {
   pindah({ pos: baca.pos.clone().addScaledVector(p.luar, 0.06), putar: baca.putar }, 0.5);
   yield* tunggu(0.8);
   skrinPam.diterima = true;
+  bipPengimbas();
   yield* tunggu(0.3);
   pindah({ pos: poket, putar }, 0.4);
   yield* tunggu(0.42);
@@ -423,8 +430,15 @@ function* hos(p: Punca): Skrip {
   if (p.jenis === "muncung") {
     const kadar = MathUtils.clamp(useIsian.getState().belum / 2.6, 1.6, 40);
     // Aliran setiap bingkai dikumpul dahulu: panel hanya dilukis semula setiap 0.04 L.
+    let senyap = 0;
     for (let alir = 0; useIsian.getState().belum > 0; ) {
-      alir += kadar * (yield);
+      const dt = yield;
+      alir += kadar * dt;
+      senyap -= dt;
+      if (senyap <= 0) {
+        bunyiAlir();
+        senyap = SELA_ALIR;
+      }
       const { belum } = useIsian.getState();
       if (alir < 0.04 && alir < belum) continue;
       const masuk = Math.min(alir, belum);
@@ -435,6 +449,7 @@ function* hos(p: Punca): Skrip {
     yield* tunggu(0.25);
   } else {
     useIsian.setState({ menyambung: false });
+    bunyiKlik();
     aksi.pegang = false;
     aksi.tunduk = 0;
     yield* tunggu(0.6);
@@ -500,6 +515,7 @@ function* bateri(p: Punca): Skrip {
   yield* tunggu(0.55);
   pindah(beralih(p, masuk), 0.35);
   yield* tunggu(0.4);
+  bunyiKlik();
   aksi.alat = null;
   aksi.pegang = false;
   aksi.tunduk = 0;
@@ -526,6 +542,7 @@ function* bateri(p: Punca): Skrip {
   yield* tunggu(0.55);
   pindah(beralih(l, TURUN), 0.4);
   yield* tunggu(0.45);
+  bunyiKlik();
   aksi.alat = null;
   aksi.pegang = false;
   aksi.tunduk = 0;

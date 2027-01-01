@@ -10,7 +10,9 @@ import { activeVehicleOf } from "@/vehicles/garage";
 import { useState } from "react";
 import { KedaiTopi } from "./KedaiTopi";
 import { SenaraiNaik, namaNaik } from "./SenaraiNaik";
+import { type Kerja, mulaKerja, useKerjaRaju } from "./kerja-raju";
 import { PERLU_SERVIS, kosServis } from "./naik-taraf";
+import { resitServis } from "./rosak";
 
 export function BengkelPanel() {
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
@@ -21,7 +23,16 @@ export function BengkelPanel() {
   const ada = kenderaanDiBengkel(getWorldState().motor);
   const { naikTarafAktif, servisAktif } = useGameStateStore.getState();
   const kos = vehicle ? kosServis(vehicle) : 0;
-  const keadaan = Math.round(vehicle?.condition ?? 100);
+  const kerja = useKerjaRaju();
+  const [dari, setDari] = useState(100);
+  const sebenar = vehicle?.condition ?? 100;
+  // Semasa Raju bekerja, meter naik dari keadaan lama mengikut tangannya.
+  const keadaan = Math.round(kerja.jenis === "servis" ? dari + (sebenar - dari) * kerja.siap : sebenar);
+  const resit = vehicle ? resitServis(vehicle) : [];
+  const mula = (jenis: Kerja, siap: string) => {
+    mulaKerja(jenis);
+    setMesej(siap);
+  };
   return (
     <Rangka
       bengkel={ada || topi}
@@ -44,10 +55,14 @@ export function BengkelPanel() {
           </button>
         ))}
       </nav>
-      <output className="wh-panel__msg" data-empty={!mesej}>
-        {mesej}
+      <output className="wh-panel__msg" data-empty={!mesej && !kerja.jenis}>
+        {kerja.jenis && model
+          ? kerja.jenis === "servis"
+            ? `Raju sedang servis ${model.name}`
+            : `Raju sedang memasang ${namaNaik(kerja.jenis, model).toLowerCase()} baharu`
+          : mesej}
       </output>
-      {!topi && <KataWatak>{sapaanRaju(keadaan, !!vehicle && ada)}</KataWatak>}
+      {!topi && <KataWatak>{sapaanRaju(kerja.jenis === "servis" ? dari : sebenar, !!vehicle && ada)}</KataWatak>}
       {topi ? (
         <KedaiTopi money={money} beritahu={setMesej} />
       ) : (
@@ -80,12 +95,23 @@ export function BengkelPanel() {
                   : `Pecutan berkurang apabila keadaan di bawah ${PERLU_SERVIS}%.`}
               </p>
             </div>
+            {resit.length > 0 && (
+              <dl className="resit-servis">
+                {resit.map(({ nama, harga }) => (
+                  <div key={nama}>
+                    <dt>{nama}</dt>
+                    <dd>{formatRinggit(harga)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             <button
               type="button"
-              className="wh-btn wh-btn--wide"
+              className={`wh-btn wh-btn--wide${kos > 0 && keadaan < PERLU_SERVIS ? " wh-btn--primary" : ""}`}
               disabled={kos === 0 || money < kos}
               onClick={() => {
-                if (servisAktif()) setMesej(`${model.name} sudah diservis`);
+                setDari(sebenar);
+                if (servisAktif()) mula("servis", `${model.name} sudah diservis`);
               }}
             >
               Servis · {kos === 0 ? "belum perlu" : formatRinggit(kos)}
@@ -94,7 +120,7 @@ export function BengkelPanel() {
               vehicle={vehicle}
               money={money}
               beli={(jenis) => {
-                if (naikTarafAktif(jenis)) setMesej(`${namaNaik(jenis, model)} ${model.name} dinaik taraf`);
+                if (naikTarafAktif(jenis)) mula(jenis, `${namaNaik(jenis, model)} ${model.name} dinaik taraf`);
               }}
             />
           </>

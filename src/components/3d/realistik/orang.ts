@@ -371,6 +371,8 @@ export class Watak {
   private readonly rentak = Math.random() * 60;
   /** Membongkok untuk mengangkat kenderaan: 0 berdiri, 1 paling rendah. */
   rendah = 0;
+  /** 0–1: mencangkung dengan belakang hampir tegak. */
+  cangkung = 0;
   private toleh = 8 + Math.random() * 14;
   private lihat = { yaw: 0, pitch: 0, mata: 0 };
   private lirik = { t: 0, x: 0, y: 0 };
@@ -659,6 +661,14 @@ export class Watak {
       t.spine0.rotateX(0.4 * s);
       t.spine.rotateX(0.32 * s);
       t.neck.rotateX(-0.25 * s);
+    }
+    if (this.cangkung > 0.005) {
+      const s = this.cangkung;
+      t.pelvis.position.y -= 0.5 * s;
+      t.pelvis.position.z -= 0.2 * s;
+      t.spine0.rotateX(0.34 * s);
+      t.spine.rotateX(0.2 * s);
+      t.neck.rotateX(-0.06 * s);
     }
     if (this.angkat >= 0) {
       this.angkat += dt / 0.62;

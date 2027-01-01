@@ -153,6 +153,24 @@ export function bipPengimbas() {
   sound?.note(2050, 0.11, 0.07);
 }
 
+/** Sepana roda gegas: klik pendek semasa ditarik, kemudian satu ketukan logam. */
+export function bunyiSepana() {
+  for (let i = 0; i < 5; i++) sound?.note(2300 + i * 90, 0.022, 0.03, i * 0.07);
+  sound?.note(1480, 0.12, 0.028, 0.4, undefined, 1320);
+}
+
+/** Pam mengalir: desis air dan dengung motor, dipanggil semula setiap `SELA_ALIR` saat. */
+export const SELA_ALIR = 0.28;
+export function bunyiAlir() {
+  sound?.rustle(820, 0.07, SELA_ALIR + 0.16);
+  sound?.note(118, SELA_ALIR + 0.1, 0.03);
+}
+/** Kabel cas disambung atau bateri masuk ke slot. */
+export function bunyiKlik() {
+  sound?.rustle(2600, 0.11, 0.05);
+  sound?.note(430, 0.06, 0.06, 0.02, undefined, 260);
+}
+
 const diimbas = (senarai: readonly { status: string }[]) =>
   senarai.filter((p) => p.status === "ready_to_dispatch").length;
 

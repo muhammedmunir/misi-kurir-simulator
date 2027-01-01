@@ -1,12 +1,13 @@
+import { ayunSepana, raju } from "@/bengkel/kerja-raju";
 import { ReceiverClothes } from "@/delivery/ReceiverClothes";
 import type { IdWatak } from "@/malam/watak";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, lazy, useEffect, useMemo, useRef } from "react";
 import { type Group, MathUtils, type Object3D } from "three";
 import { orangBerbayang } from "./BayangSentuh";
-import { CharacterGLB, type CharacterKey } from "./CharacterGLB";
+import { CharacterGLB, type CharacterKey, type Clip } from "./CharacterGLB";
 import { useCharacterSet } from "./character-style";
-import { cakapRingan, lambaiRingan } from "./isyarat-ringan";
+import { LUTUT_RINGAN, baikiRingan, cakapRingan, lambaiRingan } from "./isyarat-ringan";
 import { RUPA_BAHARU } from "./rupa";
 import { keadaanBaharu, kemasWatak } from "./watak-tetap";
 
@@ -32,7 +33,9 @@ function Ringan({ id }: { id: IdWatak }) {
     return () => void orangBerbayang.delete(o);
   }, []);
   useFrame(({ camera }, dt) => {
-    if (kumpulan.current) kemasWatak(id, k, kumpulan.current, camera, Math.min(dt, 0.1));
+    const g = kumpulan.current;
+    if (!g || !kemasWatak(id, k, g, camera, Math.min(dt, 0.1)) || id !== "raju") return;
+    if (raju.tempat?.cangkung) g.position.y -= raju.turun * LUTUT_RINGAN;
   });
   const gaya = (akar: Object3D, dt: number) => {
     const s = kuat.current;
@@ -47,6 +50,8 @@ function Ringan({ id }: { id: IdWatak }) {
       }
       return b;
     };
+    if (id === "raju" && raju.tempat)
+      baikiRingan(tulang, raju.turun, raju.tempat.cangkung, raju.putar ? ayunSepana(raju.putar) : 0);
     lambaiRingan(tulang, s.lambai, s.masa);
     cakapRingan(tulang, s.cakap, s.masa);
   };
@@ -56,7 +61,7 @@ function Ringan({ id }: { id: IdWatak }) {
         model={model}
         characterSet="realistik"
         dockWorker={model === "courier"}
-        clip="idle"
+        pickClip={(): { clip: Clip } => ({ clip: id === "raju" && raju.laju > 0 ? "walk" : "idle" })}
         tidur={() => !kumpulan.current?.visible}
         beforeAnimate={() => {
           for (const undur of pulih.current) undur();

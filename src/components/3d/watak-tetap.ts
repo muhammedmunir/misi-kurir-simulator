@@ -1,11 +1,13 @@
 /** Kelakuan orang yang menunggu di tempatnya: menoleh, melambai apabila kurier datang, dan bercakap semasa panel terbuka. */
+import { type BadanKenderaan, langkahRaju, raju } from "@/bengkel/kerja-raju";
 import { pendingCargo } from "@/lib/delivery-system";
 import { useOnlineWorld } from "@/lib/online-world";
-import { useTempat } from "@/malam/tempat";
+import { kenderaanDiBengkel, useTempat } from "@/malam/tempat";
 import { type IdWatak, WATAK, watakBertugas } from "@/malam/watak";
 import { useDeliveryStore } from "@/store/delivery";
 import { Box3, type Camera, type Object3D, Vector3 } from "three";
 import { belakangGudang } from "./belakang-gudang";
+import { badanAktif } from "./player/aksi-stesen";
 import { playerMutable } from "./player/state";
 import { surfaceLift } from "./surface-lift";
 import { angleDelta } from "./world-collision";
@@ -43,11 +45,23 @@ function ada(id: IdWatak, dt: number): boolean {
   return rajuSibuk === 0;
 }
 
+const TINGGI = { basikal: 1, motor: 1.1, kereta: 1.5, van: 2, lori: 2.4 };
+/** Kenderaan yang sedang dibuka panelnya; Raju datang kepadanya. */
+function kenderaanBengkel(): BadanKenderaan | null {
+  if (!bercakap("raju") || !kenderaanDiBengkel(playerMutable.motor)) return null;
+  const { kind, ...badan } = badanAktif();
+  return { ...badan, h: TINGGI[kind] };
+}
+
 /** Mengemas kini kedudukan dan isyarat; memulangkan `false` apabila orang itu tidak perlu dilukis. */
 export function kemasWatak(id: IdWatak, k: KeadaanWatak, g: Object3D, kamera: Camera, dt: number): boolean {
-  const { x, z, arah } = WATAK[id];
+  if (id === "raju") {
+    raju.ada = ada(id, dt);
+    langkahRaju(dt, raju.ada ? kenderaanBengkel() : null);
+  }
+  const { x, z, arah } = id === "raju" && raju.bertugas ? raju : WATAK[id];
   const jauh = Math.hypot(kamera.position.x - x, kamera.position.z - z);
-  g.visible = ada(id, dt) && jauh < LUKIS && !terlindung(id, kamera);
+  g.visible = (id === "raju" ? raju.ada : ada(id, dt)) && jauh < LUKIS && !terlindung(id, kamera);
   if (!g.visible) return false;
   const p = playerMutable.onFoot ? playerMutable.pos : playerMutable.motor;
   const d = Math.hypot(p.x - x, p.z - z);
@@ -58,8 +72,9 @@ export function kemasWatak(id: IdWatak, k: KeadaanWatak, g: Object3D, kamera: Ca
     k.sapa = SAPA.lama;
   }
   k.sapa = Math.max(0, k.sapa - dt);
-  k.isyarat = bercakap(id) ? "cakap" : k.sapa > 0 ? "lambai" : null;
-  const hadap = k.dekat ? Math.atan2(p.x - x, p.z - z) : arah;
+  const sibuk = id === "raju" && (raju.laju > 0 || raju.turun > 0);
+  k.isyarat = sibuk ? null : bercakap(id) ? "cakap" : k.sapa > 0 ? "lambai" : null;
+  const hadap = sibuk ? arah : k.dekat ? Math.atan2(p.x - x, p.z - z) : arah;
   g.rotation.y += angleDelta(hadap, g.rotation.y) * (1 - Math.exp(-dt * 5));
   g.position.set(x, surfaceLift(x, z), z);
   return true;

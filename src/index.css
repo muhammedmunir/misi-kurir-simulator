@@ -791,6 +791,24 @@ button svg {
 .wh-pilihan > .wh-btn--primary {
   grid-column: 1 / -1;
 }
+.resit-servis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 2px 20px;
+  margin: 10px 0 8px;
+  font-size: 0.875rem;
+}
+.resit-servis > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--color-border);
+}
+.resit-servis dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
 .wh-tempat .wh-panel__msg[data-empty="true"] {
   position: absolute;
   padding: 0;
