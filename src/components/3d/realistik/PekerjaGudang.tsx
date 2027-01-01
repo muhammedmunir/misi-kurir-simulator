@@ -1,6 +1,6 @@
 import { assetUrl } from "@/lib/asset-url";
-import { muat } from "@/warehouse/muat-gudang";
-import { type Angkut, TEMPAT, gayaPekerja, naikPalet } from "@/warehouse/pekerja";
+import { gayaKini } from "@/warehouse/muat-gudang";
+import { type Angkut, TEMPAT, naikPalet } from "@/warehouse/pekerja";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, useEffect, useMemo, useRef } from "react";
@@ -52,7 +52,7 @@ function Seorang({ nombor }: { nombor: number }) {
     g.visible = Math.hypot(pemain.x - TEMPAT[0].x, pemain.z - TEMPAT[0].z) < JAUH;
     if (!g.visible) return;
     const dt = Math.min(delta, 0.1);
-    const k = gayaPekerja(muat.rancangan, nombor, muat.t);
+    const k = gayaKini(nombor);
     const beza = Math.atan2(Math.sin(k.arah - arah.current), Math.cos(k.arah - arah.current));
     arah.current += beza * (1 - Math.exp(-dt * 8));
     g.position.set(k.x, surfaceLift(k.x, k.z), k.z);

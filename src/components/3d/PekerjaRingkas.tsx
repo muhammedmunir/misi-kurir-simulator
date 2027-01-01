@@ -1,5 +1,5 @@
-import { muat } from "@/warehouse/muat-gudang";
-import { type GayaPekerja, TEMPAT, gayaPekerja, naikPalet } from "@/warehouse/pekerja";
+import { gayaKini } from "@/warehouse/muat-gudang";
+import { type GayaPekerja, TEMPAT, naikPalet } from "@/warehouse/pekerja";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import type { Group } from "three";
@@ -22,7 +22,7 @@ function Seorang({ nombor }: { nombor: number }) {
   useFrame((_, dt) => {
     const o = kumpulan.current;
     if (!o) return;
-    const g = gayaPekerja(muat.rancangan, nombor, muat.t);
+    const g = gayaKini(nombor);
     o.position.set(g.x, surfaceLift(g.x, g.z), g.z);
     o.rotation.y += angleDelta(g.arah, o.rotation.y) * (1 - Math.exp(-dt * 9));
     barang.tunjuk(g.bawa?.jenis ?? null, g.troli, naikPalet(g));
@@ -38,7 +38,7 @@ function Seorang({ nombor }: { nombor: number }) {
         model="courier"
         characterSet="realistik"
         dockWorker
-        pickClip={() => ({ clip: klip(gayaPekerja(muat.rancangan, nombor, muat.t)) })}
+        pickClip={() => ({ clip: klip(gayaKini(nombor)) })}
       />
       <group position={[0, 1.02, 0.36]}>
         <primitive object={barang.isi.kotak} />

@@ -2,6 +2,17 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.40.0] — 2027-01-01
+
+### Ditambah
+
+- Parsel pulangan dibawa sekali jalan dari kenderaan ke meja isihan (`pemulangan.ts`, `pulangan.ts`). Kurier meletaknya di atas meja, dan slip membezakan parsel yang disimpan untuk esok daripada yang dipulangkan.
+- Pekerja gudang (tahap 1 ke atas) memunggah kereta, van dan lori di petak muat tanpa disuruh.
+
+### Diubah
+
+- Meja isihan tidak lagi menerima pulangan semasa parsel masih dalam kenderaan. Kotak pukal dan palet diterima terus apabila kenderaan berada di halaman gudang.
+
 ## [0.39.1] — 2027-01-01
 
 ### Diubah

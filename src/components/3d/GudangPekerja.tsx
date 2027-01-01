@@ -1,6 +1,6 @@
 import { useOnlineWorld } from "@/lib/online-world";
 import { useGameStateStore } from "@/store/gamestate";
-import { batalMuat, langkahMuat, membantu } from "@/warehouse/muat-gudang";
+import { batalMuat, langkahMuat, membantu, mulaPunggah } from "@/warehouse/muat-gudang";
 import { nomborTahap } from "@/warehouse/naik-gudang";
 import { useFrame } from "@react-three/fiber";
 import { Suspense, lazy, useEffect } from "react";
@@ -15,7 +15,10 @@ const PekerjaGudang = lazy(() => import("./realistik/PekerjaGudang"));
 /** Masa memuat berjalan bersama permainan walaupun model pekerja belum dimuat turun. */
 function JamMuat() {
   useEffect(() => batalMuat, []);
-  useFrame((_, dt) => langkahMuat(Math.min(dt, 0.1), playerMutable.onFoot && membantu(playerMutable.pos)));
+  useFrame((_, dt) => {
+    if (playerMutable.onFoot && !playerMutable.transition) mulaPunggah(Date.now());
+    langkahMuat(Math.min(dt, 0.1), playerMutable.onFoot && membantu(playerMutable.pos));
+  });
   return null;
 }
 

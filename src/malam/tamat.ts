@@ -11,6 +11,7 @@ import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { DeliverySession } from "@/types/delivery";
 import { modelOf } from "@/vehicles/catalog";
+import { pulangan } from "@/warehouse/pulangan";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { kerjaMalam, syif } from "@/world/waktu-kerja";
 import { create } from "zustand";
@@ -63,7 +64,8 @@ function kiraParsel(): Ringkasan {
   if (online && session.phase === "loading") return lepasMuatan(session, jenis, now);
   const parsel = parselHarian(session, jenis);
   if (parsel.length === 0) return KOSONG;
-  const sempat = diGudang(playerState.getPosition());
+  // Parsel yang sudah dipunggah pekerja selamat walaupun kurier sudah keluar dari halaman.
+  const sempat = diGudang(playerState.getPosition()) || parsel.every((p) => pulangan.dipunggah.has(p.id));
   const amaran = !online && !sempat && career.day === 0;
   const simpan = !online && (sempat || amaran);
   const selesai = (s: DeliverySession) => acknowledgeSummary(tutupKerja(s, now));

@@ -50,6 +50,14 @@ test("parsel dibawa balik sebelum 9 malam disimpan, kemudian pemain tidur di bil
   await expect(page.locator(".hud-syif[data-tahap]")).toContainText("min ke gudang");
   await expect(page.getByText(/Alamat sudah tutup\. Bawa balik parsel/)).toBeVisible();
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
+  await expect.poll(async () => (await state(page))?.actionLabel).toBe("AMBIL DI MOTOR");
+  await page.keyboard.press("KeyE");
+  await expect(page.getByText("Ambil parsel di basikal dahulu")).toBeVisible();
+  await page.evaluate(() => window.__mks?.goToMotor());
+  await expect.poll(async () => (await state(page))?.actionLabel).toBe("AMBIL PARSEL");
+  await page.keyboard.press("KeyE");
+  await expect.poll(async () => (await state(page))?.carry?.length).toBe(1);
+  await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
   await expect.poll(async () => (await state(page))?.actionLabel).toBe("PULANGKAN PARSEL");
   const sebelum = (await state(page))?.money;
   await page.keyboard.press("KeyE");

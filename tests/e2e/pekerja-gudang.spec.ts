@@ -51,4 +51,14 @@ test("gudang tahap 1: pekerja memuat kereta di petak, dan kurier menunggu sehing
   // Masa dunia berjalan lebih perlahan daripada jam dinding dalam pelukis perisian.
   await expect.poll(async () => (await state(page)).actionLabel, { timeout: 110_000 }).toBe("MASUK KERETA");
   expect((await state(page)).cargo).toHaveLength(1);
+
+  // Alamat tutup: pekerja memunggah kereta tanpa disuruh, dan meja menerimanya tanpa menunggu mereka.
+  await page.evaluate(() => window.__mks?.setWorldMinutes(20 * 60 + 2));
+  await expect.poll(async () => (await state(page)).actionLabel).toBe("Pekerja memunggah");
+  await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
+  await expect.poll(async () => (await state(page)).actionLabel).toBe("PULANGKAN PARSEL");
+  if (isMobile) await page.getByRole("button", { name: "PULANGKAN PARSEL", exact: true }).tap();
+  else await page.keyboard.press("KeyE");
+  await expect(page.locator(".slip-meja")).toContainText("1 parsel disimpan untuk esok");
+  await expect(page.getByRole("dialog")).toContainText("Disimpan untuk esok");
 });

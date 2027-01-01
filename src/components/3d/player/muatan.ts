@@ -12,6 +12,7 @@ import { MathUtils, type Object3D, Vector3 } from "three";
 import { RUPA_BAHARU } from "../rupa";
 import { PLAYER_RADIUS, angleDelta, resolveCircle } from "../world-collision";
 import { COLLIDERS } from "./colliders";
+import { MEJA } from "./petak-gudang";
 import { playerMutable, stopped } from "./state";
 
 /** Parsel 0.42 m dikecilkan supaya muat dalam peti basikal dan motor (bukaan 0.39 m). */
@@ -19,6 +20,8 @@ const SKALA_PETI = 0.74;
 /** Parsel kereta, van dan lori: tiga kotak bertindan berhenti di bawah dagu. */
 const SKALA_BESAR = 0.88;
 const JARAK_BERDIRI = 0.66;
+/** Hadapan meja isihan, di luar jejari badan kurier. */
+const BERDIRI_DI_MEJA = MEJA.z - MEJA.dalam / 2 - PLAYER_RADIUS - 0.02;
 const LAJU = 1.35;
 /** Masa (s) tangan membawa parsel antara badan dan peti. */
 const MASA = { masuk: 0.95, keluar: 1.25 };
@@ -32,7 +35,14 @@ interface Muatan {
   bil: number;
   berjalan: number;
   t: number;
+  /** Diletak di atas meja isihan, bukan ke dalam peti kenderaan. */
+  meja?: Object3D;
+  /** Dipanggil sekali apabila parsel sudah di atas meja. */
+  diletak?: () => void;
 }
+
+/** Selepas meletak di meja, kurier beralih ke tepi supaya parselnya kelihatan. */
+const KE_TEPI = 0.62;
 
 export const muatan = {
   aktif: null as Muatan | null,
@@ -50,11 +60,14 @@ export function skalaParsel(): number {
 }
 
 /** Mulakan gerakan; false apabila kenderaan ini tiada peti. */
-export function mulaMuatan(arah: Muatan["arah"], bil: number): boolean {
-  if (!muatan.peti || bil < 1) return false;
-  muatan.aktif = { arah, bil, berjalan: 0, t: 0 };
+export function mulaMuatan(arah: Muatan["arah"], bil: number, meja?: Object3D, diletak?: () => void): boolean {
+  if (!(meja ?? muatan.peti) || bil < 1) return false;
+  muatan.aktif = { arah, bil, berjalan: 0, t: 0, meja, diletak };
   return true;
 }
+
+/** Tempat parsel dimasukkan atau diletak sekarang. */
+export const tujuanMuatan = (): Object3D | null => muatan.aktif && (muatan.aktif.meja ?? muatan.peti);
 
 /** Bilangan parsel yang kelihatan di tangan, termasuk yang sedang dimasukkan ke dalam peti. */
 export function parselDiTangan(): number {
@@ -84,23 +97,25 @@ const titik = new Vector3();
 /** Satu langkah gerakan; memulangkan arah hadap (rad) selagi badan dikawal oleh gerakan ini. */
 export function stepMuatan(dt: number): number | null {
   const m = muatan.aktif;
-  const buka = m && muatan.peti ? 1 : 0;
+  const tujuan = tujuanMuatan();
+  const buka = m && tujuan && !m.meja ? 1 : 0;
   muatan.tudung = MathUtils.damp(muatan.tudung, buka, buka ? 9 : 7, dt);
   if (!m) return null;
   const s = playerMutable;
-  if (!muatan.peti || s.transition || !s.onFoot) {
+  if (!tujuan || s.transition || !s.onFoot) {
     muatan.aktif = null;
     return null;
   }
-  muatan.peti.getWorldPosition(titik);
+  tujuan.getWorldPosition(titik);
   const { heading } = s.motor;
   const kanan = { x: Math.cos(heading), z: -Math.sin(heading) };
   const sisi = (s.pos.x - titik.x) * kanan.x + (s.pos.z - titik.z) * kanan.z < 0 ? -1 : 1;
-  const dx = titik.x + sisi * JARAK_BERDIRI * kanan.x - s.pos.x;
-  const dz = titik.z + sisi * JARAK_BERDIRI * kanan.z - s.pos.z;
+  const sudahDiletak = !!m.meja && m.t === 1;
+  const dx = titik.x + (m.meja ? (sudahDiletak ? KE_TEPI : 0) : sisi * JARAK_BERDIRI * kanan.x) - s.pos.x;
+  const dz = (m.meja ? BERDIRI_DI_MEJA : titik.z + sisi * JARAK_BERDIRI * kanan.z) - s.pos.z;
   const baki = Math.hypot(dx, dz);
   s.vel = stopped;
-  if (m.t === 0 && baki > 0.04 && m.berjalan < 2.2) {
+  if ((m.t === 0 || sudahDiletak) && baki > 0.04 && m.berjalan < 2.2) {
     m.berjalan += dt;
     const langkah = Math.min(baki, dt * Math.min(LAJU, 0.3 + baki * 4, 0.5 + m.berjalan * 3));
     const p = resolveCircle(
@@ -110,13 +125,17 @@ export function stepMuatan(dt: number): number | null {
     );
     s.footSpeed = Math.hypot(p.x - s.pos.x, p.z - s.pos.z) / dt;
     s.pos.set(p.x, s.pos.y, p.z);
-    return baki > 0.35 ? Math.atan2(dx, dz) : Math.atan2(titik.x - s.pos.x, titik.z - s.pos.z);
+    return baki > 0.35 && !sudahDiletak ? Math.atan2(dx, dz) : Math.atan2(titik.x - s.pos.x, titik.z - s.pos.z);
   }
   s.footSpeed = 0;
   // Tudung dibuka dahulu, kemudian tangan bergerak.
-  if (muatan.tudung > 0.55) m.t = Math.min(1, m.t + dt / MASA[m.arah]);
+  if (m.meja || muatan.tudung > 0.55) m.t = Math.min(1, m.t + dt / MASA[m.arah]);
   const hadap = Math.atan2(titik.x - s.pos.x, titik.z - s.pos.z);
-  if (m.t === 1) muatan.aktif = null;
+  if (m.t < 1) return hadap;
+  if (m.meja && !sudahDiletak) {
+    m.berjalan = 0;
+    m.diletak?.();
+  } else muatan.aktif = null;
   return hadap;
 }
 

@@ -31,6 +31,9 @@ export function getInteractButtonInfo(
     onFoot: boolean;
     vehicle?: MotorContext["vehicle"];
     dock: { x: number; z: number; speed: number; heading?: number };
+    /** Parsel pulangan yang masih dalam kenderaan, dan sama ada ia sedang ditawarkan di sana. */
+    belumAngkut?: number;
+    tawarAngkat?: boolean;
   },
   minit?: number,
 ): ButtonInfo {
@@ -40,6 +43,10 @@ export function getInteractButtonInfo(
   if (now < session.cooldownUntil) return { label: "Tunggu...", enabled: false };
 
   if (zone.type === "pickup") {
+    if (rider?.belumAngkut)
+      return rider.tawarAngkat
+        ? { label: "AMBIL DI MOTOR", enabled: false }
+        : { label: "PULANGKAN PARSEL", enabled: true };
     if (session.phase === "returning") {
       const hasFailed = session.cargo.some((p) => p.status === "failed");
       if (hasFailed) return { label: "PULANGKAN PARSEL", enabled: true };
@@ -85,6 +92,8 @@ export interface MotorContext {
   carrying?: boolean;
   /** Ada parsel dalam motor untuk alamat berdekatan. */
   canTake?: boolean;
+  /** Parsel pulangan diangkat bersama yang sudah di tangan, sebelum ditawarkan untuk disimpan semula. */
+  ambilPulangan?: boolean;
 }
 
 /** Kereta/van guna MASUK (pelan 041 D4, 042); motor/basikal kekal NAIK (kontrak 013/037/005). */
@@ -116,6 +125,7 @@ export function getActionButton(delivery: ButtonInfo, motor: MotorContext): Butt
       : { label: "BERHENTI DULU", enabled: false };
   }
   if (motor.nearMotor) {
+    if (motor.ambilPulangan) return { label: "AMBIL PARSEL", enabled: true };
     if (motor.carrying) return { label: "LETAK DALAM MOTOR", enabled: true };
     if (motor.canTake) return { label: "AMBIL PARSEL", enabled: true };
   }

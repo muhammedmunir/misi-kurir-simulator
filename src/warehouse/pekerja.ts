@@ -23,6 +23,8 @@ export interface RancanganMuat {
   laluan: Titik[][];
   pekerja: Perjalanan[][];
   laju: number;
+  /** Lama pekerja terakhir melambai selepas siap. */
+  isyarat: number;
   /** Saat parsel terakhir masuk ke kenderaan. */
   siap: number;
 }
@@ -121,6 +123,7 @@ export function rancangMuat(
     laluan: pekerja.map((p, i) => laluanKe(i, kenderaan, badan, p[0]?.jenis ?? "kotak")),
     pekerja,
     laju: tahap >= 2 ? 1.15 : 1,
+    isyarat: ISYARAT,
     siap: 0,
   };
   r.siap = Math.max(...pekerja.map((_, i) => siapPekerja(r, i)));
@@ -143,7 +146,7 @@ function siapPekerja(r: RancanganMuat, i: number): number {
 
 /** Saat semua pekerja kembali ke tempat menunggu. */
 export const tamatMuat = (r: RancanganMuat) =>
-  r.siap + ISYARAT + Math.max(...r.laluan.map((_, i) => tempohBalik(r, i)));
+  r.siap + r.isyarat + Math.max(...r.laluan.map((_, i) => tempohBalik(r, i)));
 
 function diLaluan(l: readonly Titik[], jarak: number, songsang: boolean): Titik & { arah: number } {
   let baki = songsang ? panjang(l) - jarak : jarak;
@@ -183,8 +186,8 @@ export function gayaPekerja(r: RancanganMuat | null, i: number, t: number): Gaya
     if (s < letak) return { ...hujung, arah: kePintu, bawa: s < letak * 0.7 ? p : null, troli, t: s, babak: "letak" };
     s -= letak;
     if (akhir && n === giliran.length - 1) {
-      if (s < ISYARAT) return { ...hujung, arah: kePintu, bawa: null, troli, t: s, babak: "siap" };
-      s -= ISYARAT;
+      if (s < r.isyarat) return { ...hujung, arah: kePintu, bawa: null, troli, t: s, babak: "siap" };
+      s -= r.isyarat;
     }
     const balik = tempohBalik(r, i);
     if (s < balik) return { ...diLaluan(l, (s / balik) * panjang(l), true), bawa: null, troli, t: s, babak: "balik" };
@@ -192,6 +195,17 @@ export function gayaPekerja(r: RancanganMuat | null, i: number, t: number): Gaya
   }
   return rehat;
 }
+
+/** Memunggah ialah memuat yang dimainkan terbalik: pekerja keluar dengan tangan kosong dan membawa parsel masuk. */
+export function gayaPunggah(r: RancanganMuat | null, i: number, t: number): GayaPekerja {
+  const g = gayaPekerja(r, i, r ? tamatMuat(r) - t : 0);
+  return g.babak === "angkut" || g.babak === "balik" ? { ...g, arah: g.arah + Math.PI } : g;
+}
+
+/** Saat parsel terakhir keluar dari kenderaan semasa memunggah. */
+export const siapPunggah = (r: RancanganMuat): number =>
+  tamatMuat(r) -
+  Math.min(...r.pekerja.flatMap((p, i) => (p.length ? [mula(i) + AMBIL + tempohPergi(r, i, p[0].jenis)] : [])));
 
 /** Palet yang masih di tangan pekerja atau belum diambil; ia belum boleh kelihatan di atas lori. */
 export function paletBelumMasuk(r: RancanganMuat, t: number): number {

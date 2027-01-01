@@ -16,6 +16,8 @@ export function sackSize(count: number) {
 export interface Letak {
   skala: number;
   peti: Object3D | null;
+  /** `peti` ialah permukaan rata seperti meja: parsel diletak di atasnya, bukan diturunkan melepasi bibir. */
+  rata?: boolean;
   /** 0 di badan, 1 di dalam peti. */
   p: number;
   pegang: boolean;
@@ -236,8 +238,10 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
           const turun = lembut(letak.p, 0.52, 1);
           center.x += (peti.x - center.x) * u;
           center.z += (peti.z - center.z) * u;
-          center.y += (bibir + separuh + 0.04 - center.y) * lembut(letak.p, 0, 0.36);
-          center.y += (bibir - 0.03 - tindan - separuh - center.y) * turun;
+          const puncak = letak.rata ? peti.y + separuh + 0.07 : bibir + separuh + 0.04;
+          const akhir = letak.rata ? peti.y + separuh : bibir - 0.03 - tindan - separuh;
+          center.y += (puncak - center.y) * lembut(letak.p, 0, 0.36);
+          center.y += (akhir - center.y) * turun;
           person.tunduk = u;
         }
         const [, siku, tangan] = arms[0];
@@ -284,7 +288,8 @@ export function bindParcelRig(root: Object3D, set: CharacterSet) {
             pole.set(side * 0.5, 0.75, -0.35);
             parent.localToWorld(pole);
             // Tangan berhenti di bibir peti; ia tidak menembusi dinding untuk mengikut parsel ke bawah.
-            if (letak.peti && letak.p > 0.5) target.y = Math.max(target.y, peti.y + BIBIR_PETI + 0.03);
+            if (letak.peti && letak.p > 0.5)
+              target.y = Math.max(target.y, peti.y + (letak.rata ? 0 : BIBIR_PETI) + 0.03);
             parent.localToWorld(target);
           }
           solveTwoBoneIK(upper, lower, hand, target, pole);

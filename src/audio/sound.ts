@@ -148,6 +148,11 @@ export function deringTelefon() {
   for (const mula of [0, 1.1]) for (let i = 0; i < 8; i++) sound?.note(i % 2 ? 660 : 880, 0.07, 0.05, mula + i * 0.075);
 }
 
+/** Pengimbas di meja isihan membaca parsel yang dipulangkan. */
+export function bipPengimbas() {
+  sound?.note(2050, 0.11, 0.07);
+}
+
 const diimbas = (senarai: readonly { status: string }[]) =>
   senarai.filter((p) => p.status === "ready_to_dispatch").length;
 

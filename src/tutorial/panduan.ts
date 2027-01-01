@@ -6,6 +6,7 @@ import { DELIVERY_ZONES } from "@/lib/delivery-system";
 import type { Titik } from "@/navigation/laluan";
 import { laluanSemasa, pintuMasuk, sasaranNav } from "@/navigation/laluan-semasa";
 import { useDeliveryStore } from "@/store/delivery";
+import { pulanganKini } from "@/warehouse/pulangan";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { create } from "zustand";
 import type { Langkah } from "./langkah";
@@ -57,6 +58,9 @@ const JALAN_KAKI = 30;
 
 /** Selepas tutorial: parsel masih dalam kenderaan bermaksud ke kenderaan, parsel di tangan bermaksud ke pintu. */
 export function titikBerjalan(): Titik | null {
+  // Parsel pulangan diambil dari kenderaan dahulu, kemudian dibawa ke meja.
+  const { ambil } = pulanganKini();
+  if (ambil.length > 0) return getWorldState().motor;
   const s = sasaranNav();
   const p = playerState.getPosition();
   const { session } = useDeliveryStore.getState();

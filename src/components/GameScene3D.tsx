@@ -46,6 +46,7 @@ import { InteractionPrompt } from "./3d/InteractionPrompt";
 import { NPCTraffic } from "./3d/NPCTraffic";
 import { Pameran } from "./3d/Pameran";
 import { PapanIklan } from "./3d/PapanIklan";
+import { ParselMeja } from "./3d/ParselMeja";
 import { Pedestrians } from "./3d/Pedestrians";
 import { PlayerController, performInteract } from "./3d/PlayerController";
 import { Rain } from "./3d/Rain";
@@ -235,6 +236,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           </Suspense>
           <WarehouseBuilding />
           <GudangPekerja />
+          <ParselMeja />
           <Pameran />
           {!online && <WatakTetap />}
           <Destinations />

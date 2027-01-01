@@ -14,8 +14,10 @@ export interface Keadaan {
   menunggang: boolean;
   /** Parsel di tangan ditolak atau tiada penerima, jadi ia perlu disimpan semula. */
   gagal?: boolean;
-  /** Alamat sudah tutup dan baki muatan perlu dibawa balik; `dekat` = pemain sudah di gudang. */
-  pulang?: { dekat: boolean };
+  /** Alamat sudah tutup dan baki muatan perlu dibawa balik. */
+  pulang?: boolean;
+  /** Di gudang dengan parsel pulangan: masih dalam kenderaan, atau sedia untuk diserahkan di meja. */
+  pulangan?: "ambil" | "serah";
   /** Jarak (m) kenderaan ke petak parkir, dan ke pintu parsel yang dipegang atau boleh diambil. */
   keParkir: number;
   kePintu: number;
@@ -112,6 +114,22 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
       tekan: "Imbas",
     };
   }
+  if (k.pulangan === "ambil")
+    return {
+      nombor: 8,
+      teks: `Ambil parsel dari ${bekas}.`,
+      bantu: `Berdiri di sebelah ${nama}, kemudian ${tekan}. Semua parsel diangkat sekali jalan.`,
+      sasaran: "kenderaan",
+      tekan: "tindakan",
+    };
+  if (k.pulangan === "serah")
+    return {
+      nombor: 8,
+      teks: "Pulangkan parsel di meja isihan.",
+      bantu: `Berdiri di meja isihan, kemudian ${tekan}, sebelum 9 malam.`,
+      sasaran: "meja",
+      tekan: k.diMeja ? "tindakan" : undefined,
+    };
   if (k.gagal)
     return {
       nombor: 7,
@@ -164,21 +182,13 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
         tekan: "tindakan",
       };
     if (k.pulang)
-      return k.pulang.dekat
-        ? {
-            nombor: 8,
-            teks: "Pulangkan parsel di meja isihan.",
-            bantu: `Berdiri di meja isihan, kemudian ${tekan}, sebelum 9 malam.`,
-            sasaran: "meja",
-            tekan: k.diMeja ? "tindakan" : undefined,
-          }
-        : {
-            nombor: 8,
-            teks: "Alamat dah tutup. Balik ke gudang.",
-            bantu: `Naik ${nama} dan pulang sebelum 9 malam.`,
-            sasaran: "kenderaan",
-            tekan: "tindakan",
-          };
+      return {
+        nombor: 8,
+        teks: "Alamat dah tutup. Balik ke gudang.",
+        bantu: `Naik ${nama} dan pulang sebelum 9 malam.`,
+        sasaran: "kenderaan",
+        tekan: "tindakan",
+      };
     return {
       nombor: 5,
       teks: `Naik ${nama}. Kita hantar sekarang!`,

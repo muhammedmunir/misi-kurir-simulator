@@ -14,6 +14,7 @@ import { chargeStationAt } from "@/vehicles/charge-stations";
 import { pumpFor, useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { useMuat } from "@/warehouse/muat-gudang";
+import { pulangan, pulanganKini } from "@/warehouse/pulangan";
 import { useCharacterSet } from "../character-style";
 /**
  * Interaksi satu butang (Pelan 039).
@@ -24,6 +25,7 @@ import { useCharacterSet } from "../character-style";
  */
 import { dekatKenderaan } from "./dekat-kenderaan";
 import { muatan, mulaMuatan } from "./muatan";
+import { serahDiMeja } from "./serah-meja";
 import { playerMutable } from "./state";
 import { toggleMotor } from "./transition";
 import { flushVehicleDistance } from "./vehicle";
@@ -84,7 +86,8 @@ const minitDunia = () => useGameStateStore.getState().worldMinutes;
 /** Keadaan butang tindakan untuk HUD: label dan sama ada butang boleh ditekan. */
 export function readActionButton(): ButtonInfo {
   if (interactPaused()) return { label: "Tunggu...", enabled: false };
-  if (tungguPekerja()) return { label: "Pekerja memuat", enabled: false };
+  if (tungguPekerja())
+    return { label: useMuat.getState().punggah ? "Pekerja memunggah" : "Pekerja memuat", enabled: false };
   // Berhenti di alamat cabaran pendek menyerahkan parsel sendiri; turun dari motor hanya membuang masa.
   if (diketepikan() && !playerMutable.onFoot) return { label: "Lumba", enabled: false };
   if (kenderaanAsal())
@@ -99,6 +102,7 @@ export function readActionButton(): ButtonInfo {
     );
   const session = useDeliveryStore.getState().session;
   const tempat = tempatDiSini();
+  const pulang = pulanganKini();
   return getActionButton(
     getInteractButtonInfo(
       session,
@@ -107,6 +111,8 @@ export function readActionButton(): ButtonInfo {
         onFoot: playerMutable.onFoot,
         vehicle: vehicleLabel(),
         dock: playerMutable.motor,
+        belumAngkut: pulang.baki.length,
+        tawarAngkat: pulang.tawar,
       },
       minitDunia(),
     ),
@@ -119,6 +125,7 @@ export function readActionButton(): ButtonInfo {
       vehicle: vehicleLabel(),
       speed: playerMutable.motor.speed,
       carrying: inHand(session).length > 0,
+      ambilPulangan: pulang.ambil.length > 0,
       canTake: takeableFromMotor(session, playerMutable.motor, minitDunia()) !== null,
     },
   );
@@ -147,16 +154,31 @@ export function performInteract(): void {
     useTempat.setState((s) => ({ buka: tempat, tuju: s.tuju?.jenis === tempat.jenis ? null : s.tuju }));
     return;
   }
+  const pulang = pulanganKini();
+  const { nearbyZone, carry } = useDeliveryStore.getState().session;
   const { result } = useDeliveryStore.getState().interact(now, {
     onFoot: playerMutable.onFoot,
     vehicle: vehicleLabel(),
     dock: playerMutable.motor,
+    belumAngkut: pulang.baki.length,
   });
+  if (result?.action === "return_packets") serahDiMeja(pulang.perlu, carry ?? []);
+  else if (nearbyZone?.type === "pickup" && pulang.baki.length > 0) pulangan.tawar = "ya";
   if (interactBlocksMotorSwap(result?.action ?? null)) return;
   const store = useDeliveryStore.getState();
   if (playerMutable.onFoot && dekatKenderaan()) {
+    // Di gudang: semua parsel pulangan diangkat sekali jalan.
+    const { ambil, perlu } = pulanganKini();
+    if (ambil.length > 0) {
+      store.angkatPulangan(ambil, now);
+      if (!mulaMuatan("keluar", inHand(useDeliveryStore.getState().session).length))
+        playerMutable.miniPickupStarted = performance.now();
+      return;
+    }
     // Di sebelah motor: letak barang dahulu, kemudian ambil parsel, barulah naik.
     if (inHand(store.session).length > 0) {
+      // Menyimpannya semula bermaksud kurier belum mahu memulangkannya; kenderaan boleh dinaiki.
+      if (perlu.length > 0) pulangan.tawar = "tidak";
       mulaMuatan("masuk", inHand(store.session).length);
       store.stowCarry(now);
       return;

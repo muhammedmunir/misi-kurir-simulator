@@ -6,6 +6,27 @@ import { useOnlineWorld } from "@/lib/online-world";
 import { formatDuration, formatRinggit } from "@/lib/utils";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { type Slip, useSlip } from "./slip-pulangan";
+
+/** Dua cop berbeza, supaya parsel yang menunggu esok tidak disangka gagal. */
+function SlipMeja({ esok, pulang }: Slip) {
+  return (
+    <output className="slip-meja">
+      {esok > 0 && (
+        <span className="slip-meja__baris">
+          <span>{esok} parsel disimpan untuk esok</span>
+          <Cop>Esok</Cop>
+        </span>
+      )}
+      {pulang > 0 && (
+        <span className="slip-meja__baris" data-pulang>
+          <span>{pulang} parsel dipulangkan</span>
+          <Cop>Pulang</Cop>
+        </span>
+      )}
+    </output>
+  );
+}
 
 export function ManifestSummaryPanel() {
   const summary = useDeliveryStore((s) => s.session.summary);
@@ -14,7 +35,9 @@ export function ManifestSummaryPanel() {
   const missions = useGameStateStore((s) => s.career.missions);
   // Misi dan reputasi hanya wujud dalam permainan solo.
   const online = useOnlineWorld((s) => s.active);
+  const { slip, tertulis } = useSlip();
 
+  if (slip) return tertulis ? <SlipMeja {...slip} /> : null;
   if (!summary) return null;
 
   const { delivered, returned, earned, xp, durationMs } = summary;

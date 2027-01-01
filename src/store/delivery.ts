@@ -15,6 +15,7 @@ import { completeHandover, failHandover, takeProof as takeProofPure } from "@/de
 import { type Pesanan, ambilPesanan, kenderaanPesanan, waktuPesanan } from "@/delivery/makanan";
 import { REPUTASI_PECAH } from "@/delivery/mudah-pecah";
 import { palletBatchFor } from "@/delivery/pallet";
+import { angkatPulangan } from "@/delivery/pemulangan";
 import { simpanUntukEsok, tutupKerja } from "@/delivery/tamat-hari";
 import { visitCod, visitPackets } from "@/delivery/visit";
 import { paparGanjaran } from "@/gaya/ganjaran";
@@ -157,6 +158,7 @@ interface DeliveryStore {
       onFoot: boolean;
       vehicle?: "basikal" | "motor" | "kereta" | "van" | "lori";
       dock?: { x: number; z: number; speed: number; heading?: number };
+      belumAngkut?: number;
     },
   ): { result: DeliveryResult | null };
 
@@ -188,6 +190,8 @@ interface DeliveryStore {
   stowCarry: (now: number) => void;
   /** Ambil parsel untuk alamat berdekatan dari motor di `motor`. */
   takeFromMotor: (motor: { x: number; z: number }, now: number) => void;
+  /** Angkat parsel pulangan dari kenderaan untuk dibawa ke meja isihan. */
+  angkatPulangan: (parsel: readonly Packet[], now: number) => void;
   /** Collect COD cash for the active handover. Does NOT add money to the player. */
   collectCod: (change: number, now: number) => void;
   confirmHandover(now: number): void;
@@ -283,6 +287,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
         onFoot: ctx?.onFoot ?? false,
         vehicle: ctx?.vehicle,
         dock: ctx?.dock,
+        belumAngkut: ctx?.belumAngkut,
         inboundBatch: online
           ? 0
           : inboundBatchFor(activeModel) + gudang.tambahan + (mingguAktif()?.jenis === "jualan" ? TAMBAHAN_JUALAN : 0),
@@ -462,6 +467,7 @@ export const useDeliveryStore = create<DeliveryStore>((set, get) => {
       set({ session: takeProofPure(get().session, Date.now()) });
     },
     stowCarry: (now) => set({ session: stowCarryPure(get().session, now) }),
+    angkatPulangan: (parsel, now) => set({ session: angkatPulangan(get().session, parsel, now) }),
     takeFromMotor: (motor, now) =>
       set({ session: takeFromMotorPure(get().session, motor, now, useGameStateStore.getState().worldMinutes) }),
     collectCod: (change, now) => {

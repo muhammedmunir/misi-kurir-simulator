@@ -22,7 +22,7 @@ export const TAHAP_GUDANG: readonly TahapGudang[] = [
     tambahan: 2,
     ekspres: 0.2,
     isihAuto: false,
-    pekerja: "Seorang pekerja memuat kereta dan van",
+    pekerja: "Seorang pekerja memuat dan memunggah kereta dan van",
   },
   {
     nama: "Kaunter ekspres",
@@ -38,7 +38,7 @@ export const TAHAP_GUDANG: readonly TahapGudang[] = [
     tambahan: 4,
     ekspres: 0.35,
     isihAuto: true,
-    pekerja: "Pekerja memuat palet ke dalam lori",
+    pekerja: "Pekerja memuat dan memunggah palet lori",
   },
 ];
 

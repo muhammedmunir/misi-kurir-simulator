@@ -1,6 +1,9 @@
 /** Petak bertanda di hadapan gudang. Kenderaan yang dipilih di Pengedar menunggu di sini. */
 import { modelOf } from "@/vehicles/catalog";
 
+/** Permukaan meja isihan dan ruang kosong di atasnya untuk parsel pulangan. */
+export const MEJA = { x: 20, z: 22.5, dalam: 1.2, atas: 1.01, kosong: [19.56, 19.2], letakZ: 22.1 } as const;
+
 interface Petak {
   x: number;
   z: number;

@@ -92,10 +92,11 @@ describe("langkah tutorial", () => {
     expect(teks({ serahan: tolak })).toMatch(/Tekan Pelanggan menolak.*bakul/);
     for (const phase of ["delivering", "returning"] as const)
       expect(teks({ phase, tangan: true, gagal: true })).toMatch(/Simpan semula dalam bakul/);
-    expect(teks({ phase: "delivering", pulang: { dekat: true } })).toMatch(/meja isihan/);
-    expect(teks({ phase: "delivering", pulang: { dekat: false } })).toMatch(
-      /Alamat dah tutup.*Naik basikal dan pulang/,
-    );
+    for (const phase of ["delivering", "returning"] as const) {
+      expect(teks({ phase, pulangan: "ambil", pulang: true })).toMatch(/Ambil parsel dari bakul.*sekali jalan/);
+      expect(teks({ phase, pulangan: "serah", tangan: true, gagal: true })).toMatch(/Pulangkan parsel di meja isihan/);
+    }
+    expect(teks({ phase: "delivering", pulang: true })).toMatch(/Alamat dah tutup.*Naik basikal dan pulang/);
   });
 });
 

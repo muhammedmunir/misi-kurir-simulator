@@ -689,6 +689,35 @@ button svg {
   padding-bottom: 24px;
 }
 
+/* Slip meja isihan: kertas kecil yang dicop sebelum ringkasan keluar. */
+.slip-meja {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 14px 18px;
+  border-radius: 4px;
+  background: var(--kertas);
+  color: var(--dakwat);
+  font-weight: 600;
+}
+
+.slip-meja__baris {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.slip-meja__baris[data-pulang] .cop {
+  border-color: #b3261e;
+  color: #b3261e;
+}
+
 .wh-summary__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -13,7 +13,7 @@ import { useCharacterSet } from "../character-style";
 import { bindParcelRig } from "../parcel-pose";
 import { RUPA_BAHARU } from "../rupa";
 import { miniPickupPhase } from "./clip";
-import { jenisDiTangan, laluanMuatan, muatan, parselDiTangan, skalaParsel } from "./muatan";
+import { jenisDiTangan, laluanMuatan, muatan, parselDiTangan, skalaParsel, tujuanMuatan } from "./muatan";
 import { playerMutable } from "./state";
 
 /** Rigu parsel yang terikat pada akar model semasa. */
@@ -59,12 +59,13 @@ export function poseParcel(parcel: Object3D | null, visible: boolean, dt: number
   parcel.visible =
     bound.update(parcel.parent, parcel.matrix, kind, pose, miniPickupPhase(), shown, extension, dt, {
       skala: skalaParsel(),
-      peti: muatan.aktif && muatan.peti,
+      peti: tujuanMuatan(),
+      rata: !!muatan.aktif?.meja,
       ...laluanMuatan(),
     }) ?? false;
   if (lepas) parcel.visible = false;
   parcel.matrixWorldNeedsUpdate = true;
-  if (muatan.aktif && muatan.peti && kind !== "bulk" && kind !== "beg") {
+  if (muatan.aktif && !muatan.aktif.meja && muatan.peti && kind !== "bulk" && kind !== "beg") {
     // Tindanan lebih tinggi daripada peti: parsel di bawah dasar peti tidak dilukis.
     const dasar = muatan.peti.getWorldPosition(titik).y + 0.1;
     parcel.updateWorldMatrix(true, true);

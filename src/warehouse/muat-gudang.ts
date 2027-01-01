@@ -10,11 +10,31 @@ import { modelOf, namaKenderaan, sebutKenderaan } from "@/vehicles/catalog";
 import { sebut } from "@/vehicles/sebutan";
 import { create } from "zustand";
 import { nomborTahap } from "./naik-gudang";
-import { type RancanganMuat, bilPekerja, diPetakMuat, paletBelumMasuk, rancangMuat, tamatMuat } from "./pekerja";
+import {
+  type GayaPekerja,
+  type RancanganMuat,
+  bilPekerja,
+  diPetakMuat,
+  gayaPekerja,
+  gayaPunggah,
+  paletBelumMasuk,
+  rancangMuat,
+  siapPunggah,
+  tamatMuat,
+} from "./pekerja";
+import { pulangan, pulanganKini } from "./pulangan";
 
-/** Masa berjalan dibaca setiap bingkai oleh gambar; hanya `memuat` dan bilangan `palet` yang belum masuk melukis semula. */
+/** Masa berjalan dibaca setiap bingkai oleh gambar; hanya `memuat`, `punggah` dan bilangan `palet` yang belum masuk melukis semula. */
 export const muat = { rancangan: null as RancanganMuat | null, t: 0 };
-export const useMuat = create<{ memuat: boolean; palet: number }>(() => ({ memuat: false, palet: 0 }));
+export const useMuat = create<{ memuat: boolean; punggah: boolean; palet: number }>(() => ({
+  /** Kenderaan menunggu pekerja, sama ada memuat atau memunggah. */
+  memuat: false,
+  punggah: false,
+  palet: 0,
+}));
+
+export const gayaKini = (i: number): GayaPekerja =>
+  (useMuat.getState().punggah ? gayaPunggah : gayaPekerja)(muat.rancangan, i, muat.t);
 
 const kira = (cargo: readonly Packet[]) => {
   const palet = cargo.filter(isPallet).length;
@@ -41,9 +61,28 @@ export function bertolak(now: number): void {
   if (!rancangan) return;
   muat.rancangan = rancangan;
   muat.t = 0;
-  useMuat.setState({ memuat: true, palet: paletBelumMasuk(rancangan, 0) });
+  useMuat.setState({ memuat: true, punggah: false, palet: paletBelumMasuk(rancangan, 0) });
   store.setState({ session: { ...session, carry: [] } });
   store.getState().notify(`Pekerja sedang memuat ${sebut(namaKenderaan(activeVehicleId))} anda`, now);
+}
+
+/** Kurier turun di petak muat dengan parsel pulangan: pekerja keluar dan memunggahnya tanpa disuruh. */
+export function mulaPunggah(now: number): boolean {
+  if (muat.rancangan || !getWorldState().onFoot || !siapaMuat()?.diPetak) return false;
+  const { dalam, tawar } = pulanganKini();
+  if (!tawar || dalam.length === 0) return false;
+  const { player, activeVehicleId } = useGameStateStore.getState();
+  const jenis = modelOf(activeVehicleId)?.kind;
+  const rancangan = rancangMuat(nomborTahap(player), jenis, getWorldState().motor, kira(dalam));
+  if (!rancangan) return false;
+  muat.rancangan = { ...rancangan, isyarat: 0 };
+  muat.t = 0;
+  for (const p of dalam) pulangan.dipunggah.add(p.id);
+  useMuat.setState({ memuat: true, punggah: true, palet: 0 });
+  useDeliveryStore
+    .getState()
+    .notify(`Pekerja memunggah ${sebut(namaKenderaan(activeVehicleId))} anda. Sahkan di meja isihan`, now);
+  return true;
 }
 
 /** Pemain di belakang kenderaan membantu menyusun, jadi kerja lebih cepat. */
@@ -58,8 +97,13 @@ export function membantu(p: { x: number; z: number }): boolean {
 export function langkahMuat(dt: number, bantu: boolean): void {
   const r = muat.rancangan;
   if (!r) return;
-  const { memuat, palet } = useMuat.getState();
+  const { memuat, palet, punggah } = useMuat.getState();
   muat.t += dt * (memuat && bantu ? LAJU_BANTU : 1);
+  if (punggah) {
+    if (memuat && muat.t >= siapPunggah(r)) useMuat.setState({ memuat: false });
+    if (muat.t >= tamatMuat(r)) muat.rancangan = null;
+    return;
+  }
   const baki = paletBelumMasuk(r, muat.t);
   if (baki !== palet) useMuat.setState({ palet: baki });
   if (memuat && muat.t >= r.siap) {
@@ -74,5 +118,6 @@ export function langkahMuat(dt: number, bantu: boolean): void {
 
 export function batalMuat(): void {
   muat.rancangan = null;
-  useMuat.setState({ memuat: false, palet: 0 });
+  pulangan.dipunggah.clear();
+  useMuat.setState({ memuat: false, punggah: false, palet: 0 });
 }

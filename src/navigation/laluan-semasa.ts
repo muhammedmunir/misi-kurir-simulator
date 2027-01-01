@@ -14,6 +14,7 @@ import { modelOf } from "@/vehicles/catalog";
 import { energyStationFor } from "@/vehicles/charge-stations";
 import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
+import { pulanganKini } from "@/warehouse/pulangan";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { pemainDiikut } from "./ikut-pemain";
@@ -60,6 +61,8 @@ function sasaranAsal(): Sasaran | null {
     return keTempat(RUMAH);
   // Masa pulang sudah suntuk: gudang didahulukan walaupun alamat seterusnya masih buka.
   if (kiraPulang()?.tahap === "merah" && !session.carry?.length) return MEJA;
+  // Parsel yang diangkat dari kenderaan di halaman dibawa ke meja, bukan ke alamatnya yang sudah tutup.
+  if (pulanganKini().sedia) return MEJA;
   return currentNavTarget(session, worldMinutes);
 }
 

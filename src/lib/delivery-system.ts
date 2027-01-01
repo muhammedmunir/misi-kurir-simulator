@@ -254,6 +254,8 @@ export function interact(
     grade?: number;
     /** Minit dunia; tanpanya semua alamat dianggap buka. */
     minit?: number;
+    /** Parsel pulangan yang masih dalam kenderaan; meja menerimanya selepas dibawa masuk. */
+    belumAngkut?: number;
     /** Rak dikongsi: semua parsel yang dipulangkan terus tersedia untuk pemain lain. */
     rakKongsi?: boolean;
     /** Tutorial berjalan dan belum ada serahan: parsel pertama dekat dan tanpa COD. */
@@ -270,6 +272,9 @@ export function interact(
 
   // ── Warehouse desk ────────────────────────────────────────────
   if (zone.type === "pickup") {
+    if (ctx?.belumAngkut) {
+      return say(session, "nothing", `Ambil parsel di ${sebut(ctx.vehicle ?? "motor")} dahulu`, now);
+    }
     if (session.phase === "returning") {
       // Delegate to returnFailedPackets which returns DeliverySession directly.
       // Derive action from whether failed packets were present.

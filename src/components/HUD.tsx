@@ -21,6 +21,7 @@ import { expressDeadline } from "@/delivery/express";
 import { kenderaanPesanan } from "@/delivery/makanan";
 import { isPallet } from "@/delivery/pallet";
 import { distinctReceiverName } from "@/delivery/receiver-display";
+import { useSlip } from "@/delivery/slip-pulangan";
 import { ButangKamera } from "@/foto/ModFoto";
 import { GanjaranSerahan } from "@/gaya/GanjaranSerahan";
 import { MataGaya } from "@/gaya/MataGaya";
@@ -53,6 +54,7 @@ import { useFuelStation } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { speedKmh } from "@/vehicles/motor-physics";
 import { gantiUmum, sebut } from "@/vehicles/sebutan";
+import { pulanganKini } from "@/warehouse/pulangan";
 import { MINIT_SYIF, kenderaanMalam, syif } from "@/world/waktu-kerja";
 import { useCallback, useEffect, useId, useState } from "react";
 import { playerState, readActionButton } from "./3d/PlayerController";
@@ -140,7 +142,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
   const rehat = kini === "malam" && !kenderaanMalam(kind);
   const hantarMakanan = useGameStateStore((s) => !kunciMakanan(s.player)) && kenderaanPesanan(kind);
   const pulang = perluPulang(session, waktu);
-  const nextPacket = nextPending(session, waktu);
+  // Parsel pulangan di tangan dibawa ke meja, bukan ke alamat yang tertulis padanya.
+  const [balik, setBalik] = useState(0);
+  const nextPacket = balik ? null : nextPending(session, waktu);
   const targetZone = nextTargetZone(session, waktu);
   const receiver = nextPacket ? distinctReceiverName(targetZone?.name, nextPacket.receiverName) : null;
   const deadline = nextPacket ? expressDeadline(nextPacket) : null;
@@ -171,6 +175,8 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
       const nextStamina = playerState.getStamina();
       setStamina(Math.ceil(nextStamina.value));
       setExhausted(nextStamina.exhausted);
+      const p = pulanganKini();
+      setBalik(p.sedia ? p.perlu.length : 0);
       setPrompt((lama) => {
         const kini = gesaan();
         return kini?.label === lama?.label && kini?.enabled === lama?.enabled ? lama : kini;
@@ -285,28 +291,30 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
               <span>
                 {memuat
                   ? `Memuat: ${sebutan.bil}${sebutan.butir}`
-                  : nextPacket?.acara
-                    ? `${pending.length} ${acaraMusim(nextPacket.acara)?.barang ?? "barang"} untuk dihantar`
-                    : nextPacket?.makanan
-                      ? nextPacket.khas
-                        ? "Kiriman pelanggan"
-                        : "Pesanan makanan"
-                      : pending.length > 0
-                        ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
-                        : session.phase === "returning"
-                          ? gagal
-                            ? `Pulangkan ${gagal} parsel ke gudang`
-                            : "Semua parsel selesai"
-                          : pesanan
-                            ? `Ambil makanan di ${pesanan.gerai.nama}`
-                            : rehat
-                              ? "Gudang buka 8 pagi"
-                              : kiriman
-                                ? `Ambil kiriman ${kiriman.nama}`
-                                : "Ambil parsel di gudang"}
+                  : balik
+                    ? `Pulangkan ${balik} parsel ke gudang`
+                    : nextPacket?.acara
+                      ? `${pending.length} ${acaraMusim(nextPacket.acara)?.barang ?? "barang"} untuk dihantar`
+                      : nextPacket?.makanan
+                        ? nextPacket.khas
+                          ? "Kiriman pelanggan"
+                          : "Pesanan makanan"
+                        : pending.length > 0
+                          ? `${sebutan.bil} untuk dihantar${sebutan.butir}`
+                          : session.phase === "returning"
+                            ? gagal
+                              ? `Pulangkan ${gagal} parsel ke gudang`
+                              : "Semua parsel selesai"
+                            : pesanan
+                              ? `Ambil makanan di ${pesanan.gerai.nama}`
+                              : rehat
+                                ? "Gudang buka 8 pagi"
+                                : kiriman
+                                  ? `Ambil kiriman ${kiriman.nama}`
+                                  : "Ambil parsel di gudang"}
               </span>
             </p>
-            {pulang && (
+            {pulang && !balik && (
               <p className="hud-bottom__pulang">Alamat sudah tutup. Bawa balik parsel ke gudang sebelum 9 malam.</p>
             )}
             {nextPacket && targetZone && (
@@ -328,7 +336,9 @@ function HudBawah({ panelTerbuka }: { panelTerbuka: boolean }) {
             {!hasPacket && !interactionMessage && (
               <p className="hud-bottom__petunjuk">
                 {session.phase === "returning"
-                  ? "Pulang ke gudang dan tutup manifest di meja isihan"
+                  ? gagal
+                    ? sebutKenderaan("Di gudang, ambil parsel dari motor dan bawa ke meja isihan", vehicle?.id)
+                    : "Pulang ke gudang dan tutup manifest di meja isihan"
                   : pesanan
                     ? `Untuk ${pesanan.pesanan.zon.name}. Berjalan ke kaunter gerai`
                     : kiriman && !rehat
@@ -395,6 +405,7 @@ function SoloHUD() {
   const kenderaan = useGameStateStore((s) => s.activeVehicleId);
   const interactionMessage = session.interactionMessage && sebutKenderaan(session.interactionMessage, kenderaan);
   const completeMessage = session.completeMessage;
+  const slip = useSlip((s) => s.slip);
 
   const [levelUpNotice, setLevelUpNotice] = useState<NaikLevel | null>(null);
   const [showProfile, setShowProfile] = useState(false);
@@ -551,7 +562,7 @@ function SoloHUD() {
           </output>
         )}
         <Promotion tunggu={lain || ringkasan || !!levelUpNotice || !!missionNotice || !!completeMessage} />
-        {completeMessage && (
+        {completeMessage && !slip && (
           <output className="notis" data-jenis="siap">
             <Ikon nama="siap" />
             <span>{completeMessage}</span>
@@ -559,6 +570,7 @@ function SoloHUD() {
         )}
         {/* Panel gudang memaparkan mesejnya sendiri. */}
         {interactionMessage &&
+          !slip &&
           !session.panelOpen &&
           (!completeMessage || ["Tersimpan", "Gagal menyimpan", TAB_LAIN].includes(interactionMessage)) && (
             <output

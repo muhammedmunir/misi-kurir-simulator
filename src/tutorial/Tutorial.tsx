@@ -28,6 +28,7 @@ import { VEHICLE_CATALOG, modelOf, namaKenderaan } from "@/vehicles/catalog";
 import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
 import { activeVehicleOf } from "@/vehicles/garage";
 import { TAHAP_GUDANG, nomborTahap } from "@/warehouse/naik-gudang";
+import { pulanganKini } from "@/warehouse/pulangan";
 import { syif } from "@/world/waktu-kerja";
 import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -48,12 +49,14 @@ const jarak = (a: { x: number; z: number }, b: { x: number; z: number }) => Math
 const MUKA = RUPA_BAHARU ? "/aset/din.webp" : "/aset/din-ringan.webp";
 /** Pelataran tempat kenderaan diletak masih dikira gudang. */
 const DEKAT_MEJA = 20;
+const MEJA = DELIVERY_ZONES[0].position;
 
 function baca(mula: { x: number; z: number }): Keadaan {
   const { session: s } = useDeliveryStore.getState();
   const { activeVehicleId, worldMinutes } = useGameStateStore.getState();
   const { motor } = getWorldState();
   const h = s.handover;
+  const pulang = pulanganKini();
   const sasaran = sasaranNav();
   const tangan = s.cargo.filter((p) => inHand(s).includes(p.id));
   const dipegang = tangan.filter((p) => p.status === "out_for_delivery");
@@ -73,9 +76,14 @@ function baca(mula: { x: number; z: number }): Keadaan {
       : null,
     tangan: tangan.length > 0,
     gagal: tangan.length > 0 && dipegang.length === 0,
-    pulang: perluPulang(s, worldMinutes)
-      ? { dekat: jarak(playerState.getPosition(), DELIVERY_ZONES[0].position) < DEKAT_MEJA }
-      : undefined,
+    pulang: perluPulang(s, worldMinutes),
+    pulangan: !playerState.isOnFoot()
+      ? undefined
+      : pulang.ambil.length > 0
+        ? "ambil"
+        : pulang.sedia && jarak(playerState.getPosition(), MEJA) < DEKAT_MEJA
+          ? "serah"
+          : undefined,
     menunggang: !playerState.isOnFoot(),
     keParkir: sasaran?.parking ? jarak(motor, sasaran.parking) : Number.POSITIVE_INFINITY,
     kePintu: Math.min(...kePintu),

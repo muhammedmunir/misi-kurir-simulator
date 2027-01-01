@@ -142,11 +142,16 @@ it("parsel gagal di tangan disimpan semula sebelum perkara lain", () => {
   expect(teks()).toMatch(/Simpan semula dalam bakul.*Tutorial 7\/8/);
 });
 
-it("selepas 8 malam pemain di gudang dihantar ke meja isihan, bukan ke basikal", () => {
+it("selepas 8 malam parsel diambil dari bakul dahulu, kemudian dibawa ke meja isihan", () => {
   jam(AKHIR);
-  sesi({ ...deliveringTo([SHOP]), carry: [] });
+  const s = deliveringTo([SHOP]);
+  sesi({ ...s, carry: [] });
   render(<Tutorial />);
+  expect(teks()).toMatch(/Ambil parsel dari bakul/);
+  sesi({ ...s, carry: [s.cargo[0].id] });
+  act(() => vi.advanceTimersByTime(300));
   expect(teks()).toMatch(/Pulangkan parsel di meja isihan/);
+  sesi({ ...s, carry: [] });
   di({ x: -100, z: 20 });
   act(() => vi.advanceTimersByTime(300));
   expect(teks()).toMatch(/Alamat dah tutup\. Balik ke gudang/);
