@@ -34,6 +34,16 @@ const TAPAK = [...FUEL_STATIONS, ...CHARGE_STATIONS].map((s) => ({
   hz: "halfZ" in s ? s.halfZ : 6,
 }));
 
+/** Aras lantai simen di dalam tapak stesen, 0 di luarnya; kaki dan tayar menaiki tepinya beransur-ansur. */
+export function arasStesen(x: number, z: number): number {
+  let aras = 0;
+  for (const t of TAPAK) {
+    const dalam = Math.min(t.hx - Math.abs(x - t.x), t.hz - Math.abs(z - t.z));
+    if (dalam > 0) aras = Math.max(aras, ARAS.stesen * halus(0, NAIK, dalam));
+  }
+  return aras;
+}
+
 /** Ketinggian permukaan di bawah kaki dan tayar dalam rupa ringan. */
 export function arasAsas(x: number, z: number): number {
   const dx = Math.abs(x - WAREHOUSE.center.x);

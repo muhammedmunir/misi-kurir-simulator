@@ -9,6 +9,7 @@ import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { FACTORY_BODY, INDUSTRIAL_ACCESS_Z, INDUSTRIAL_AREA, INDUSTRIAL_ZONES } from "@/world/industrial";
 import { SUDUT_FOTO } from "@/world/sudut-foto";
+import { arasStesen } from "../aras-asas";
 import { blockPlacements, placementFootprint } from "../city-blocks";
 import { buildingLayout } from "../city-layout";
 import { edgePlacements } from "../edge-placements";
@@ -90,8 +91,10 @@ export function diJalanKilang(x: number, z: number, lebih = 0): boolean {
   return INDUSTRIAL_ACCESS_Z.some((l) => Math.abs(z - l) < s) || (Math.abs(x - 240) < s && z > za && z < zb);
 }
 
-/** Ketinggian permukaan yang dilukis di bawah kaki dan tayar. */
-export function tinggiPermukaan(x: number, z: number): number {
+/** Ketinggian permukaan yang dilukis di bawah kaki dan tayar, termasuk lantai simen stesen. */
+export const tinggiPermukaan = (x: number, z: number): number => Math.max(tinggiTanah(x, z), arasStesen(x, z));
+
+function tinggiTanah(x: number, z: number): number {
   const { center, width, depth } = WAREHOUSE;
   if (Math.abs(x - center.x) < width / 2 && Math.abs(z - center.z) < depth / 2) return 0.06;
   if (x > TEPI_BANDAR) return diJalanKilang(x, z) ? Y.aspal : Y.lot;

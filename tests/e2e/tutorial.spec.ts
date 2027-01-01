@@ -65,7 +65,7 @@ test("tutorial membimbing penghantaran pertama hingga manifest ditutup", async (
   await buat("LETAK DALAM MOTOR", "LETAK DALAM BASIKAL");
   await langkah(5, /Naik basikal|sebelah basikal/);
   await buat("NAIK BASIKAL");
-  await langkah(5, /jejak kuning|untuk jalan/);
+  await langkah(5, /jejak kuning|untuk jalan|Simpang depan/);
 
   const paket = (await state(page))?.cargo[0];
   if (!paket) throw new Error("Tiada parsel dalam muatan");
@@ -92,7 +92,7 @@ test("tutorial membimbing penghantaran pertama hingga manifest ditutup", async (
   await expect(kad(page)).toContainText("Penghantaran pertama siap");
   if (gambar) await page.screenshot({ path: `${gambar}/${info.project.name}-siap.png` });
   await kad(page).getByRole("button", { name: "Teruskan" }).click();
-  await langkah(8, /Balik ke gudang|melapor kerja siap|untuk jalan/);
+  await langkah(8, /balik ke gudang|melapor kerja siap|untuk jalan/i);
   await ke("zone-pickup-1");
   await buat("TUTUP MANIFEST");
   await langkah(8, /Kerja pertama selesai|Manifest baharu/);

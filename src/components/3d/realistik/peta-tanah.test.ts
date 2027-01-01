@@ -1,4 +1,6 @@
 import { DELIVERY_ZONES } from "@/lib/delivery-system";
+import { CHARGE_STATIONS } from "@/vehicles/charge-stations";
+import { FUEL_STATIONS } from "@/vehicles/fuel-stations";
 import { INDUSTRIAL_ACCESS_Z } from "@/world/industrial";
 import { describe, expect, it } from "vitest";
 import { PUSAT_BLOK } from "./jalan";
@@ -28,6 +30,16 @@ describe("tanah realistik", () => {
     expect(tinggiPermukaan(0, 20)).toBe(Y.aspal);
     expect(tinggiPermukaan(-5.4, 20)).toBeCloseTo(Y.kakiLima, 3);
     expect(tinggiPermukaan(-20, -20)).toBeCloseTo(Y.lot, 3);
+  });
+
+  it("kaki dan tayar berdiri di atas lantai simen setiap stesen", () => {
+    for (const { position } of [...FUEL_STATIONS, ...CHARGE_STATIONS])
+      for (const [dx, dz] of [
+        [0, 0],
+        [3.5, 0],
+        [0, -3],
+      ])
+        expect(tinggiPermukaan(position.x + dx, position.z + dz)).toBeCloseTo(0.08, 3);
   });
 
   it("laluan gudang rendah supaya kenderaan masuk tanpa melompat", () => {

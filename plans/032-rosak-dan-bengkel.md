@@ -15,6 +15,9 @@ Permintaan pemilik (2027-01-02): kerosakan dikira dalam bilik online juga, keran
    - Isi minyak: kurier membuka tempat isian dahulu dan menutupnya selepas itu. Kapcai: pelana diangkat, penutup tangki dibuka. motor-150 dan sport-250: penutup di atas tangki. Kereta, van, lori: pintu kecil dan penutup.
    - Tukar bateri: pelana diangkat, bateri keluar dari ruang di bawahnya. Pintu kabinet terbuka, bateri lama masuk, pintu lain terbuka dengan bateri penuh, pintu ditutup. Sekarang bateri menembusi pintu yang tertutup. Cas: penutup port dibuka.
    - Stesen: skrin pam memaparkan RM dan liter yang bergerak (sekarang kosong), nombor pam, papan harga, skrin cas dengan peratus, lampu status pada setiap pintu kabinet, tepi dan permukaan yang tidak rata dan kosong. Tiada logo jenama sebenar. Had draw call dan segi tiga kekal.
+   - Hos dan kabel berbaring di atas lantai, mengelilingi penahan tayar, tiang dan pulau pam; sekarang ia menembusinya. (Lantai yang tenggelam 6 cm sudah dibetulkan dalam 0.40.0.)
+   - Bayar di pam: kurier menyentuh kad atau telefon pada pembaca di pam, atau membayar pekerja dengan wang kertas; skrin pam menunjukkan jumlah dan "Diterima". Guna semula animasi bayaran COD. Kira-kira 2 saat, dan isian tidak menunggu animasi.
+   - Pekerja stesen minyak: mengikut waktu kerja, mengisi minyak, mengelap pam, kemudian balik apabila syif tamat. Stesen tetap boleh digunakan tanpa mereka (layan diri). Had orang dan draw call di telefon kekal.
    - Ketiga-tiga kenderaan elektrik (E-Skuter Gen-2, E-Moto Pantas, E-Moto Prestasi) kekal boleh dicas dan ditukar baterinya. Kenderaan elektrik beroda empat, jika ada kelak, hanya dicas.
    - Servis: Raju datang ke kenderaan, mencangkung dan membaiki, dengan bunyi alatan, kemudian meter keadaan naik. Kira-kira 4 saat dan boleh dilangkau.
    - Naik taraf: Raju memasang bahagian itu (kotak, enjin, tangki atau bateri), kemudian perubahan ditunjukkan.
