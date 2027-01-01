@@ -12,6 +12,10 @@ Permintaan pemilik (2027-01-02): kerosakan dikira dalam bilik online juga, keran
 0. **Nampak jelas semasa mengisi dan dibaiki** (diuji di Poco, 2027-01-02). Isi minyak, cas dan tukar bateri sudah ada animasi tangan, tetapi panel menutup separuh bawah skrin, tangki kapcai terlindung, dan kurier hampir hilang di belakang katil lori.
    - Selepas bayar, panel mengecil menjadi jalur nipis (meter, harga, Tutup) sehingga isian selesai.
    - Kamera di sisi tangki dan dekat dengan tangan, bagi setiap jenis kenderaan; lori dari sisi tangki.
+   - Isi minyak: kurier membuka tempat isian dahulu dan menutupnya selepas itu. Kapcai: pelana diangkat, penutup tangki dibuka. motor-150 dan sport-250: penutup di atas tangki. Kereta, van, lori: pintu kecil dan penutup.
+   - Tukar bateri: pelana diangkat, bateri keluar dari ruang di bawahnya. Pintu kabinet terbuka, bateri lama masuk, pintu lain terbuka dengan bateri penuh, pintu ditutup. Sekarang bateri menembusi pintu yang tertutup. Cas: penutup port dibuka.
+   - Stesen: skrin pam memaparkan RM dan liter yang bergerak (sekarang kosong), nombor pam, papan harga, skrin cas dengan peratus, lampu status pada setiap pintu kabinet, tepi dan permukaan yang tidak rata dan kosong. Tiada logo jenama sebenar. Had draw call dan segi tiga kekal.
+   - Ketiga-tiga kenderaan elektrik (E-Skuter Gen-2, E-Moto Pantas, E-Moto Prestasi) kekal boleh dicas dan ditukar baterinya. Kenderaan elektrik beroda empat, jika ada kelak, hanya dicas.
    - Servis: Raju datang ke kenderaan, mencangkung dan membaiki, dengan bunyi alatan, kemudian meter keadaan naik. Kira-kira 4 saat dan boleh dilangkau.
    - Naik taraf: Raju memasang bahagian itu (kotak, enjin, tangki atau bateri), kemudian perubahan ditunjukkan.
    - Kapcai bertangki 15% memaparkan "Tangki hampir penuh" pada Isi RM10 dan RM20. Sebab sebenar: jumlah itu melebihi ruang tangki. Betulkan teks.
