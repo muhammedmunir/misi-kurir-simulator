@@ -205,7 +205,8 @@
   "${0} sudah diservis": "${0} serviced",
   "Raju sedang servis ${0}": "Raju is servicing the ${0}",
   "Raju sedang memasang ${0} baharu": "Raju is fitting the new ${0}",
-  "Servis ·": "Service ·",
+  "Servis · ${0}": "Service · ${0}",
+  "Sedang diservis": "Being serviced",
   "belum perlu": "not needed yet",
   "${0} ${1} dinaik taraf": "${0} ${1} upgraded",
   "Asal": "Original",
@@ -2277,5 +2278,9 @@
   "Isi tenaga kenderaan": "Refuel or recharge",
   "LETAK DI SINI": "PARK HERE",
   "LEPASKAN ${0}": "LET GO OF ${0}",
-  "Berjalan ke pam untuk mengisi minyak": "Walk to the pump to fill up"
+  "Berjalan ke pam untuk mengisi minyak": "Walk to the pump to fill up",
+  "Untuk esok": "For tomorrow",
+  "${0} menunggu balasan mesej anda.": "${0} is waiting for your reply.",
+  "${0} sudah mampu dibeli.": "You can afford the ${0} now.",
+  "Satu kunjungan lagi, dan ${0} ada cerita untuk anda.": "One more visit and ${0} has a story for you."
 }

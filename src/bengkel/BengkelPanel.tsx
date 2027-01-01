@@ -133,7 +133,9 @@ export function BengkelPanel() {
                 if (servisAktif()) mula("servis", `${model.name} sudah diservis`);
               }}
             >
-              Servis · {kos === 0 ? "belum perlu" : formatRinggit(kos)}
+              {kerja.jenis === "servis"
+                ? "Sedang diservis"
+                : `Servis · ${kos === 0 ? "belum perlu" : formatRinggit(kos)}`}
             </button>
             {!online && (
               <SenaraiNaik

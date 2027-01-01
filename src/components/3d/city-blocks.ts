@@ -123,7 +123,8 @@ export function blockPlacements(): Placement[] {
           add(prop(`${SUB}/driveway-short`, x + dx, z + 11.5, 3.6, 0.08, 4.6));
           const model = pick(CAR_MODELS);
           const { w, h, d } = trafficCarSize(model);
-          add(prop(model, x + dx, z + 11.5, w, h, d, true));
+          // Di alamat penghantaran hidung kereta diundur dari kaki lima, tempat kurier keluar masuk.
+          add(prop(model, x + dx, z + (address ? 10.8 : 11.5), w, h, d, true));
           const fenceX = dx + (dx > 0 ? 3.25 : -3.25);
           add(prop(`${SUB}/fence-low`, x + fenceX, z + 10.8, 5.8, 0.95, 0.2, true, QUARTER));
         }

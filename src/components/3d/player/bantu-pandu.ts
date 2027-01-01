@@ -179,7 +179,7 @@ export function bantuPandu(
     if (speed > sasaran + 0.5) forward = -had((speed - sasaran) * 0.4, 0.16, 1);
     else if (sasaran < lajuPuncak) forward *= had((sasaran - speed) * 0.8, 0, 1);
   }
-  if (!s && input.right === 0 && speed > 0.5) {
+  if (!s && leret < NIAT && speed > 0.5) {
     const { arah, ax, kiri } = paksiKini(heading);
     const jalan = jalanDi(motor, ax, KAKI_LIMA);
     if (jalan && Math.abs(lilit(heading - arah)) < LURUS) {
@@ -187,8 +187,13 @@ export function bantuPandu(
       const lebih = Math.abs(sisi) - TEPI_LORONG;
       // Terlalu ke tepi atau di kaki lima: kembali ke jalan, jauh dari pagar dan kereta yang diparkir.
       const turun = Math.sign(sisi) * kiri * had(lebih * 0.25, 0, 0.45);
-      if (turun !== 0 || (speed > LAJU_LURUS && Math.abs(sisi) < SEPARUH))
-        right = had(halaTuju(motor, arah - turun, 2), -0.6, 0.6);
+      if (input.right === 0) {
+        if (turun !== 0 || (speed > LAJU_LURUS && Math.abs(sisi) < SEPARUH))
+          right = had(halaTuju(motor, arah - turun, 2), -0.6, 0.6);
+      } else if (turun !== 0) {
+        // Leretan kecil di kaki lima ditambah dorongan ke jalan; leretan yang jelas tidak diganggu.
+        right = had(right + halaTuju(motor, arah - turun, 1.4), -0.8, 0.8);
+      }
     }
   }
   return { ...input, forward, right };

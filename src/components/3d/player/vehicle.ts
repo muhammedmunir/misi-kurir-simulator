@@ -23,7 +23,7 @@ import { activeVehicleOf } from "@/vehicles/garage";
 import { MOTOR_PHYS, stepMotor } from "@/vehicles/motor-physics";
 import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
 import { isRaining } from "@/world/daytime";
-import { kuasaHentaman } from "@/world/hentaman";
+import { gelongsor, kuasaHentaman } from "@/world/hentaman";
 import { MOTOR_RADIUS, type Rect, resolveCircle } from "../world-collision";
 import { bantuPandu, keadaanBantu } from "./bantu-pandu";
 import { AMBANG_GUDANG, COLLIDERS } from "./colliders";
@@ -81,7 +81,7 @@ type VehicleResult = {
 };
 
 /** Kenakan satu hentaman: laju hilang mengikut arah, dan akibatnya dikira sekali bagi setiap kemalangan. */
-function hentam(sasaran: "benda" | "kenderaan", tolak: { x: number; z: number }, hilang: number) {
+function hentam(sasaran: "benda" | "kenderaan", tolak: { x: number; z: number }, hilang: number, dt: number) {
   const { motor } = playerMutable;
   const v = { x: Math.sin(motor.heading) * motor.speed, z: Math.cos(motor.heading) * motor.speed };
   const kmj = kuasaHentaman(v, tolak);
@@ -89,6 +89,8 @@ function hentam(sasaran: "benda" | "kenderaan", tolak: { x: number; z: number },
   const tahap = langgar(sasaran, kmj, tolak.x * Math.cos(motor.heading) - tolak.z * Math.sin(motor.heading));
   // Bergesel di sisi hanya memperlahankan; hentaman terus menghentikan.
   if (tahap === "jatuh") motor.speed = 0;
+  else if (tahap === "sentuh" && playerMutable.lastThrottle > 0)
+    Object.assign(motor, gelongsor(motor.heading, motor.speed, tolak, playerMutable.motorSteer, dt));
   else motor.speed *= 1 - hilang * Math.max(0.12, nisbah);
   return tahap;
 }
@@ -157,7 +159,7 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
       const tolak = { x: solved.x - motor.x, z: solved.z - motor.z };
       motor.x = solved.x;
       motor.z = solved.z;
-      hentam("benda", tolak, 0.5);
+      hentam("benda", tolak, 0.5, dt);
       tersentuh = true;
       break;
     }
@@ -168,7 +170,7 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
     const tolak = { x: hitCar.x - motor.x, z: hitCar.z - motor.z };
     motor.x = hitCar.x;
     motor.z = hitCar.z;
-    if (hentam("kenderaan", tolak, 0.8) !== "sentuh") berhentiSelepasLanggar(motor);
+    if (hentam("kenderaan", tolak, 0.8, dt) !== "sentuh") berhentiSelepasLanggar(motor);
   }
   // Terjatuh: kedudukan pemain kini milik jatuhan itu.
   if (s.jatuh) return { metres: 0 };

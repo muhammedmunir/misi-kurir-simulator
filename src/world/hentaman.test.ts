@@ -1,5 +1,14 @@
 import { expect, it } from "vitest";
-import { JATUH, JATUH_ORANG, akibatLanggar, klipJatuh, kuasaHentaman, nilaiHentaman, rebah } from "./hentaman";
+import {
+  JATUH,
+  JATUH_ORANG,
+  akibatLanggar,
+  gelongsor,
+  klipJatuh,
+  kuasaHentaman,
+  nilaiHentaman,
+  rebah,
+} from "./hentaman";
 
 const laju = (kmj: number, sudut = 0) => ({ x: (Math.sin(sudut) * kmj) / 3.6, z: (Math.cos(sudut) * kmj) / 3.6 });
 
@@ -57,4 +66,19 @@ it("jatuh berakhir dengan berdiri, dan klipnya bersambung", () => {
   expect(rebah(1)).toBe(1);
   expect(klipJatuh(1.3)).toEqual({ klip: "jatuh", t: JATUH.tercampak });
   expect(klipJatuh(JATUH.baring)).toEqual({ klip: "bangun", t: 0 });
+});
+
+it("bersentuhan perlahan menggelongsor melepasi bucu, bukan melekat", () => {
+  // Menghala +z; bucu menolak ke belakang dan ke kiri (+x).
+  let m = { heading: 0, speed: 1 };
+  for (let i = 0; i < 60; i++) m = gelongsor(m.heading, 1, { x: 0.3, z: -1 }, 0, 1 / 60);
+  expect(m.heading).toBeGreaterThan(1);
+  expect(m.speed).toBeGreaterThan(0.95);
+  // Cermin bagi bucu di sebelah kiri.
+  expect(gelongsor(0, 1, { x: -0.3, z: -1 }, 0, 0.1).heading).toBeLessThan(0);
+  // Tepat ke dinding: berhenti sehingga pemandu memilih sisi.
+  expect(gelongsor(0, 1, { x: 0, z: -1 }, 0, 0.1)).toEqual({ heading: 0, speed: 0.5 });
+  expect(gelongsor(0, 1, { x: 0, z: -1 }, 1, 0.1).heading).toBeLessThan(0);
+  // Bergerak menjauhi benda itu: tiada perubahan.
+  expect(gelongsor(0, 1, { x: 0, z: 1 }, 1, 0.1)).toEqual({ heading: 0, speed: 1 });
 });

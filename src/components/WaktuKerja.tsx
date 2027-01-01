@@ -8,6 +8,7 @@ import { DENDA_LEWAT, DENDA_SEHARI } from "@/delivery/tamat-hari";
 import { useOnlineWorld } from "@/lib/online-world";
 import { isMapOpen, setProfileOpen } from "@/lib/profile-panel";
 import { formatRinggit } from "@/lib/utils";
+import { untukEsok } from "@/malam/esok";
 import { kiraPulang } from "@/malam/pulang";
 import { useTamat } from "@/malam/tamat";
 import { BENGKEL, RUMAH, type Tempat, geraiTerdekat, useTempat } from "@/malam/tempat";
@@ -175,6 +176,11 @@ function Ringkasan() {
   const r = useTamat((s) => s.ringkasan);
   const nama = useGameStateStore((s) => s.player?.name ?? "Kurier");
   const pangkat = useGameStateStore((s) => grades[rank(s.player)].name);
+  const esok = useGameStateStore(
+    (s) =>
+      s.player &&
+      untukEsok(s.career, { player: s.player, vehicles: s.vehicles, cawangan: s.career.pasukan?.cawangan ?? 0 }),
+  );
   const utama = useRef<HTMLButtonElement>(null);
   // Dipasang bersama dialog: Escape yang ditekan sebaik ia muncul tidak boleh hilang.
   useLayoutEffect(() => {
@@ -264,6 +270,11 @@ function Ringkasan() {
           </div>
         ))}
       </dl>
+      {esok && !r.amaran && (
+        <p className="wh-panel__note">
+          <strong>Untuk esok</strong> {esok}
+        </p>
+      )}
       {r.amaran && (
         <p className="wh-panel__note">
           Anda tidak sempat pulang sebelum 9 malam. Hari pertama tiada tolakan. Mulai esok, setiap parsel lewat menolak{" "}

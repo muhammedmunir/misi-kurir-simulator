@@ -9,7 +9,7 @@ const PUNCAK = 24;
 function tunggang(
   saat: number,
   jari: (m: { x: number; z: number; heading: number; speed: number }, t: number) => Partial<PlayerInput>,
-  mula: { heading?: number; speed?: number; z?: number } = {},
+  mula: { heading?: number; speed?: number; x?: number; z?: number } = {},
   bantu = true,
 ) {
   const m = { x: 3, z: 0, heading: 0, speed: 0, steer: 0, lean: 0, ...mula };
@@ -191,6 +191,20 @@ describe("selekoh berpandu", () => {
     const lorong = tunggang(5, (p) => ({ forward: 1, santai: true, right: p.z > 24 && p.z < 30 ? 0.25 : 0 }));
     expect(Math.abs(lorong.m.heading)).toBeLessThan(0.05);
     expect(lorong.m.x).toBeLessThan(3);
+  });
+
+  it("leretan kecil di kaki lima kembali ke jalan, bukan terus ke kereta yang diparkir", () => {
+    const keKiri = { forward: 0.8, right: -0.15 };
+    const mula = { x: 8, z: 8, heading: 0, speed: 6 };
+    const i = bantuPandu({ ...keKiri, sprint: false, brake: false, sentuh: true }, mula, PUNCAK);
+    expect(i.right).toBeGreaterThan(0);
+    // Di dalam lorong, leretan yang sama kekal milik pemain.
+    expect(bantuPandu({ ...keKiri, sprint: false, brake: false, sentuh: true }, { ...mula, x: 3 }, PUNCAK).right).toBe(
+      -0.15,
+    );
+    const akhir = (bantu: boolean) => tunggang(2, () => keKiri, { x: 8, z: 8, speed: 6 }, bantu).m.x;
+    expect(akhir(true)).toBeLessThan(7);
+    expect(akhir(false)).toBeGreaterThan(8.5);
   });
 
   it("masuk ke halaman gudang dari jalan, dari kedua-dua arah", () => {
