@@ -21,6 +21,10 @@ export interface Keadaan {
   /** Jarak (m) kenderaan ke petak parkir, dan ke pintu parsel yang dipegang atau boleh diambil. */
   keParkir: number;
   kePintu: number;
+  /** Meja isihan terlalu jauh untuk berjalan kaki. */
+  jauhMeja?: boolean;
+  /** Laluan membelok di simpang yang sudah dekat. */
+  belok?: "kiri" | "kanan";
   serahan: { cod: boolean; bukti: boolean; terima: boolean; tolak?: boolean } | null;
   ringkasan: boolean;
   /** Nama kenderaan aktif: "basikal", "van"… */
@@ -47,6 +51,16 @@ export interface Langkah {
   kayu?: boolean;
 }
 
+/** Disebut sebelum simpang, kerana selekoh dimulakan sebelum kenderaan sampai ke situ. */
+const arahBelok = (ke: "kiri" | "kanan", sentuh: boolean) =>
+  ke === "kiri"
+    ? sentuh
+      ? "Simpang depan: leret ke kiri."
+      : "Simpang depan: tahan A ke kiri."
+    : sentuh
+      ? "Simpang depan: leret ke kanan."
+      : "Simpang depan: tahan D ke kanan.";
+
 export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
   const tekan = sentuh ? "ketik butang kuning" : "tekan E";
   const nama = sebut(k.kenderaan);
@@ -56,6 +70,7 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
       ? "Tahan pedal kanan untuk jalan, leret stereng di kiri untuk belok, BREK untuk berhenti."
       : "Tolak hendal di kiri ke atas untuk jalan, leret ke sisi untuk belok, tarik ke bawah untuk brek."
     : "W untuk jalan, S untuk brek, A dan D untuk belok.";
+  const jalan = k.belok && arahBelok(k.belok, sentuh);
   if (k.ringkasan)
     return {
       nombor: 8,
@@ -148,7 +163,13 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
             sasaran: "jalan",
             tekan: "tindakan",
           }
-        : { nombor: 5, teks: "Ikut jejak kuning di jalan.", bantu: memandu, sasaran: "jalan", kayu: true };
+        : {
+            nombor: 5,
+            teks: jalan || "Ikut jejak kuning di jalan.",
+            bantu: jalan || memandu,
+            sasaran: "jalan",
+            kayu: true,
+          };
     const sampai = k.kePintu < SAMPAI;
     if (k.tangan) {
       if (!sampai)
@@ -197,6 +218,22 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
       tekan: "tindakan",
     };
   }
+  if (k.phase === "returning" && !k.menunggang && k.jauhMeja)
+    return {
+      nombor: 8,
+      teks: `Hebat! Naik ${nama}, balik ke gudang.`,
+      bantu: `Berdiri di sebelah ${nama}, kemudian ${tekan}.`,
+      sasaran: "kenderaan",
+      tekan: "tindakan",
+    };
+  if (k.phase === "returning" && k.menunggang && k.jauhMeja === false)
+    return {
+      nombor: 8,
+      teks: "Dah sampai! Berhenti depan gudang.",
+      bantu: `Berhenti, kemudian ${tekan} untuk turun.`,
+      sasaran: "jalan",
+      tekan: "tindakan",
+    };
   if (k.phase === "returning")
     return k.diMeja
       ? {
@@ -207,8 +244,8 @@ export function langkahKini(k: Keadaan, sentuh: boolean): Langkah | null {
         }
       : {
           nombor: 8,
-          teks: "Hebat! Balik ke gudang sekarang.",
-          bantu: k.menunggang ? memandu : `Pergi ke meja isihan, kemudian ${tekan} untuk melapor kerja siap.`,
+          teks: (k.menunggang && jalan) || "Hebat! Balik ke gudang sekarang.",
+          bantu: k.menunggang ? jalan || memandu : `Pergi ke meja isihan, kemudian ${tekan} untuk melapor kerja siap.`,
           sasaran: k.menunggang ? "jalan" : "meja",
         };
   if (k.menunggang)

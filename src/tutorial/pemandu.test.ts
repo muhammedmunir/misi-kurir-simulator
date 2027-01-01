@@ -1,7 +1,7 @@
 import { TIANG_PINTU, WAREHOUSE } from "@/warehouse/warehouse-logic";
 import { expect, it } from "vitest";
 import type { Langkah } from "./langkah";
-import { keLorong } from "./panduan";
+import { keLorong, keliling } from "./panduan";
 import { DI, HILANG, gerakkan, pemanduBaharu } from "./pemandu";
 
 const l = (nombor: number, sasaran?: Langkah["sasaran"]): Langkah => ({
@@ -63,4 +63,29 @@ it("jejak jalan berada di lorong kiri, termasuk di selekoh", () => {
     { x: 3, z: 37 },
     { x: 40, z: 37 },
   ]);
+});
+
+it("jejak ke pintu gudang mengelilingi dinding, bukan menembusinya", () => {
+  const dinding = { kiri: 10, kanan: 30, depan: 13, belakang: 27 };
+  for (const p of [
+    { x: 36, z: 18 },
+    { x: 3, z: 25 },
+    { x: 22, z: 32 },
+    { x: 30.6, z: 15 },
+  ]) {
+    const t = [p, ...keliling(p), { x: 20, z: 13 }];
+    for (let i = 1; i < t.length; i++)
+      for (let s = 0; s < 1; s += 0.02) {
+        const x = t[i - 1].x + (t[i].x - t[i - 1].x) * s;
+        const z = t[i - 1].z + (t[i].z - t[i - 1].z) * s;
+        const dalam = x > dinding.kiri && x < dinding.kanan && z > dinding.depan && z < dinding.belakang;
+        expect(dalam).toBe(false);
+      }
+  }
+  for (const p of [
+    { x: 12, z: 10 },
+    { x: 17.3, z: 12.6 },
+    { x: 20, z: 13.1 },
+  ])
+    expect(keliling(p)).toEqual([]);
 });

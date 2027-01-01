@@ -8,8 +8,10 @@ export interface Versi {
 export const SEJARAH: readonly Versi[] = [
   {
     versi: "0.40.0",
-    tarikh: "2027-01-01",
+    tarikh: "2027-01-02",
     isi: [
+      "Telefon: leret ke sisi sebelum simpang, dan kenderaan membelok kemas ke lorong yang betul. Pusingan U dan masuk ke halaman gudang juga dibantu.",
+      "Kurier baharu dipandu sehingga selesai: simpang disebut sebelum sampai, dan jejak kuning membawa anda naik kenderaan untuk balik ke gudang.",
       "Parsel yang tidak sempat dihantar atau ditolak kini dibawa balik dengan betul: ambil semuanya dari kenderaan sekali jalan, kemudian letak di meja isihan.",
       "Gudang yang ada pekerja memunggah kereta, van dan lori anda sendiri apabila diletak di petak muat.",
       "Slip meja menunjukkan parsel yang disimpan untuk esok dan yang dipulangkan.",

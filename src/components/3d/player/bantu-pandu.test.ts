@@ -1,6 +1,6 @@
-import { stepMotor } from "@/vehicles/motor-physics";
+import { type Chassis, stepMotor } from "@/vehicles/motor-physics";
 import { describe, expect, it } from "vitest";
-import { LAJU_BANDAR, LAJU_SELEKOH, bantuPandu } from "./bantu-pandu";
+import { LAJU_BANDAR, LAJU_SELEKOH, bantuPandu, keadaanBantu } from "./bantu-pandu";
 import type { PlayerInput } from "./input";
 
 const DT = 1 / 60;
@@ -14,9 +14,10 @@ function tunggang(
 ) {
   const m = { x: 3, z: 0, heading: 0, speed: 0, steer: 0, lean: 0, ...mula };
   const jejak: { x: number; z: number; heading: number; speed: number }[] = [];
+  const keadaan = keadaanBantu();
   for (let t = 0; t < saat; t += DT) {
     const asal = { forward: 0, right: 0, sprint: false, brake: false, sentuh: true, ...jari(m, t) };
-    const i = bantu ? bantuPandu(asal, m, PUNCAK) : asal;
+    const i = bantu ? bantuPandu(asal, m, PUNCAK, "motor", DT, keadaan) : asal;
     Object.assign(
       m,
       stepMotor(m, { throttle: i.forward, steer: i.right, handBrake: i.brake }, DT, false, {
@@ -79,5 +80,135 @@ describe("bantuan memandu di telefon", () => {
     expect(bantuPandu(i, { ...keadaan, x: 20 }, PUNCAK).right).toBe(0);
     expect(bantuPandu({ ...i, right: -0.1 }, keadaan, PUNCAK).right).toBe(-0.1);
     expect(bantuPandu(i, { ...keadaan, heading: 0.7 }, PUNCAK).right).toBe(0);
+  });
+});
+
+/** Ibu jari manusia: mula pada jarak yang tidak tepat, melihat 0.25 s lewat, kemudian membetulkan arah. */
+function selekohManusia(sisi: number, puncak: number, casis: Chassis, rawak: () => number) {
+  const normal = () => Math.sqrt(-2 * Math.log(rawak() || 1e-9)) * Math.cos(2 * Math.PI * rawak());
+  const mula = 31 + normal() * 3.5;
+  const lepas = Math.PI / 2 - 0.35 + normal() * 0.3;
+  const kuat = 0.75 + rawak() * 0.25;
+  const m = { x: 3, z: 0, heading: 0, speed: 8, steer: 0, lean: 0 };
+  const keadaan = keadaanBantu();
+  const arah: number[] = [];
+  let ibu = 0;
+  let fasa = 0;
+  let luar = 0;
+  for (let t = 0; t < 9 && Math.abs(m.x) < 32; t += DT) {
+    arah.push(-sisi * m.heading);
+    const dilihat = arah[Math.max(0, arah.length - 15)];
+    if (fasa === 0 && m.z > mula) fasa = 1;
+    if (fasa === 1 && dilihat > lepas) fasa = 2;
+    const ralat = Math.PI / 2 - dilihat;
+    const jari =
+      fasa === 1 ? kuat : fasa === 2 && Math.abs(ralat) > 0.17 ? Math.max(-0.6, Math.min(0.6, ralat * 1.2)) : 0;
+    ibu += (sisi * jari - ibu) * (DT / 0.07);
+    if (Math.abs(ibu) < 0.02) ibu = 0;
+    const asal = { forward: 1, right: ibu, sprint: false, brake: false, sentuh: true, santai: true };
+    const i = bantuPandu(asal, m, puncak, casis, DT, keadaan);
+    const kawalan = { throttle: i.forward, steer: i.right, handBrake: i.brake };
+    Object.assign(m, stepMotor(m, kawalan, DT, false, { speedFactor: puncak / 25, chassis: casis }));
+    m.x += Math.sin(m.heading) * m.speed * DT;
+    m.z += Math.cos(m.heading) * m.speed * DT;
+    luar = Math.max(luar, Math.min(Math.abs(m.x), Math.abs(m.z - 40)) - 6);
+  }
+  return luar < 0.3 && Math.abs(-sisi * m.heading - Math.PI / 2) < 0.25;
+}
+
+describe("selekoh berpandu", () => {
+  it.each([
+    ["basikal", 8, "motor", 0.92],
+    ["kapcai", 24, "motor", 0.92],
+    ["kereta", 30, "kereta", 0.92],
+    ["van", 26, "van", 0.92],
+    ["lori", 22, "lori", 0.85],
+  ] as const)("%s: ibu jari yang tidak tepat tetap mengambil selekoh dengan bersih", (_, puncak, casis, sekurang) => {
+    let b = 7;
+    const rawak = () => {
+      b = (b * 16807) % 2147483647;
+      return b / 2147483647;
+    };
+    for (const sisi of [-1, 1]) {
+      const bersih = Array.from({ length: 200 }, () => selekohManusia(sisi, puncak, casis, rawak)).filter(Boolean);
+      expect(bersih.length / 200).toBeGreaterThan(sekurang);
+    }
+  });
+
+  it("ibu jari yang ditahan terlalu lama tidak memusingkan kenderaan, dan masuk ke lorong kiri", () => {
+    const { m } = tunggang(6, (p) => ({ forward: 1, santai: true, right: p.z > 30 && p.x < 16 ? -1 : 0 }));
+    expect(Math.abs(m.heading - Math.PI / 2)).toBeLessThan(0.05);
+    expect(Math.abs(m.z - 37)).toBeLessThan(1);
+  });
+
+  it("jauh dari simpang, stereng penuh kekal milik pemain dan boleh membuat pusingan U", () => {
+    const { m } = tunggang(4, () => ({ forward: 1, santai: true, right: 1 }), { z: 8, speed: 4 });
+    expect(Math.abs(m.heading)).toBeGreaterThan(Math.PI);
+  });
+
+  it.each([1.5, 2, 2.6])(
+    "pusingan U dari petak parkir kembali ke lorong kiri walaupun ibu jari ditahan %s s",
+    (lama) => {
+      const mula = { z: 20, speed: 0 };
+      const { m } = tunggang(
+        7,
+        (_, t) => ({ forward: 1, santai: true, right: t > 0.6 && t < 0.6 + lama ? 1 : 0 }),
+        mula,
+      );
+      expect(Math.cos(m.heading)).toBeLessThan(-0.98);
+      expect(m.x).toBeGreaterThan(-6);
+      expect(m.x).toBeLessThan(0);
+    },
+  );
+
+  it.each([7.5, -7.5])("di kaki lima (x = %s), motor turun semula ke jalan apabila ibu jari di tengah", (x) => {
+    const keadaan = keadaanBantu();
+    const m = { x, z: 10, heading: 0.1, speed: 3, steer: 0, lean: 0 };
+    for (let t = 0; t < 4; t += DT) {
+      const asal = { forward: 1, right: 0, sprint: false, brake: false, sentuh: true, santai: true };
+      const i = bantuPandu(asal, m, 8, "motor", DT, keadaan);
+      Object.assign(m, stepMotor(m, { throttle: i.forward, steer: i.right, handBrake: false }, DT, false, {}));
+      m.x += Math.sin(m.heading) * m.speed * DT;
+      m.z += Math.cos(m.heading) * m.speed * DT;
+    }
+    expect(Math.abs(m.x)).toBeLessThan(6);
+    expect(Math.abs(m.heading)).toBeLessThan(0.1);
+  });
+
+  it("dilepaskan sebelum simpang membatalkan selekoh, dan leretan kecil hanya menukar lorong", () => {
+    const batal = tunggang(6, (p) => ({ forward: 1, santai: true, right: p.z > 24 && p.z < 28 ? -0.6 : 0 }));
+    expect(Math.abs(batal.m.heading)).toBeLessThan(0.05);
+    const lorong = tunggang(5, (p) => ({ forward: 1, santai: true, right: p.z > 24 && p.z < 30 ? 0.25 : 0 }));
+    expect(Math.abs(lorong.m.heading)).toBeLessThan(0.05);
+    expect(lorong.m.x).toBeLessThan(3);
+  });
+
+  it("masuk ke halaman gudang dari jalan, dari kedua-dua arah", () => {
+    for (const [mula, heading, right] of [
+      [{ x: -10, z: -3 }, Math.PI / 2, 1],
+      [{ x: 50, z: 3 }, -Math.PI / 2, -1],
+    ] as const) {
+      const keadaan = keadaanBantu();
+      const m = { ...mula, heading: heading as number, speed: 7, steer: 0, lean: 0 };
+      for (let t = 0; t < 12 && m.z < 9; t += DT) {
+        const kanan = Math.abs(m.x - 20) < 13 ? right : 0;
+        const asal = { forward: 1, right: kanan, sprint: false, brake: false, sentuh: true, santai: true };
+        const i = bantuPandu(asal, m, 8, "motor", DT, keadaan);
+        Object.assign(m, stepMotor(m, { throttle: i.forward, steer: i.right, handBrake: false }, DT, false, {}));
+        m.x += Math.sin(m.heading) * m.speed * DT;
+        m.z += Math.cos(m.heading) * m.speed * DT;
+      }
+      expect(m.z).toBeGreaterThanOrEqual(9);
+      expect(Math.abs(m.x - 20)).toBeLessThan(2.5);
+    }
+  });
+
+  it("di hujung bandar tiada selekoh ke arah yang tiada jalan", () => {
+    const keadaan = keadaanBantu();
+    const i = { forward: 1, right: -1, sprint: false, brake: false, sentuh: true };
+    bantuPandu(i, { x: 163, z: 70, heading: 0, speed: 8 }, PUNCAK, "motor", DT, keadaan);
+    expect(keadaan.selekoh).toBeNull();
+    bantuPandu({ ...i, right: 1 }, { x: 163, z: 70, heading: 0, speed: 8 }, PUNCAK, "motor", DT, keadaan);
+    expect(keadaan.selekoh?.lorong).toBe(83);
   });
 });

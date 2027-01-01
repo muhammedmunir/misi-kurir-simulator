@@ -61,6 +61,22 @@ describe("langkah tutorial", () => {
       expect(teks(k, true)).not.toMatch(/tekan E|\bW\b|tetikus/i);
   });
 
+  it("selepas serahan yang jauh, kurier dibawa ke kenderaannya dan bukan berjalan kaki ke gudang", () => {
+    const k = { phase: "returning", jauhMeja: true } as const;
+    expect(langkahKini({ ...asas, ...k }, true)).toMatchObject({ sasaran: "kenderaan", tekan: "tindakan" });
+    expect(langkahKini({ ...asas, ...k, menunggang: true }, true)?.sasaran).toBe("jalan");
+    expect(langkahKini({ ...asas, ...k, menunggang: true, jauhMeja: false }, true)?.teks).toMatch(/Berhenti depan/);
+    expect(langkahKini({ ...asas, phase: "returning" }, true)?.sasaran).toBe("meja");
+  });
+
+  it("simpang disebut sebelum kurier sampai, mengikut kawalan yang dipakai", () => {
+    const k = { phase: "delivering", menunggang: true, keParkir: 80, belok: "kiri" } as const;
+    expect(langkahKini({ ...asas, ...k }, true)?.teks).toMatch(/leret ke kiri/);
+    expect(langkahKini({ ...asas, ...k }, false)?.teks).toMatch(/tahan A/);
+    expect(teks({ phase: "returning", menunggang: true, belok: "kanan" }, true)).toMatch(/leret ke kanan/);
+    expect(langkahKini({ ...asas, ...k, keParkir: 5 }, true)?.teks).toMatch(/petak putih/);
+  });
+
   it("Abang Din bercakap pendek, dan setiap langkah menunjuk ke suatu tempat atau butang", () => {
     for (const k of [
       {},

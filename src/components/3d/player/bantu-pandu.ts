@@ -2,7 +2,9 @@
  * Bantuan memandu untuk kawalan sentuh. Papan kekunci tidak melaluinya, dan fizik kenderaan tidak berubah: modul ini
  * hanya melaraskan minyak, brek dan stereng seperti yang dibuat oleh penunggang sebenar.
  */
-import { ROAD_LINES, ROAD_WIDTH, WORLD_RING } from "../road-tiles";
+import { JALAN } from "@/navigation/laluan";
+import { type Chassis, kadarBelok } from "@/vehicles/motor-physics";
+import { ROAD_WIDTH } from "../road-tiles";
 import type { PlayerInput } from "./input";
 
 /** Hendal yang ditolak dengan ibu jari mengekalkan laju bandar (50 km/j); pedal minyak melepasi had ini. */
@@ -10,32 +12,183 @@ export const LAJU_BANDAR = 14;
 /** Laju semasa stereng dipusing penuh: cukup perlahan untuk membelok di simpang dua lorong. */
 export const LAJU_SELEKOH = 6.2;
 /** Sudut (rad) dari paksi jalan yang masih diluruskan apabila ibu jari di tengah. */
-const LURUS = 0.35;
+const LURUS = 0.6;
 const LAJU_LURUS = 3;
-const GARIS = [-WORLD_RING, ...ROAD_LINES, WORLD_RING];
+/** Ibu jari dileret melebihi ini sebelum simpang bermaksud "belok di sini"; kurang daripadanya ialah menukar lorong. */
+const NIAT = 0.4;
+/** Tengah lorong kiri dari garis tengah jalan (m). */
+const LORONG = 3;
+const SEPARUH = ROAD_WIDTH / 2;
+/** Laluan masuk dari jalan z = 0 ke halaman gudang: dibelok seperti simpang, tetapi tiada lorong. */
+const MASUK_GUDANG = { ax: "z", v: 20, a: 0, b: 10 } as const;
 
 const had = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const atasJalan = (v: number) => GARIS.some((g) => Math.abs(v - g) < ROAD_WIDTH / 2);
+const lilit = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+type Motor = { x: number; z: number; heading: number; speed: number };
+
+/** Selekoh yang sedang diambil: menuju lorong kiri pada jalan `v` yang selari dengan paksi `ax`. */
+interface Selekoh {
+  ax: "x" | "z";
+  lorong: number;
+  /** Arah (rad) selepas membelok. */
+  arah: number;
+  /** −1 kiri, 1 kanan. */
+  sisi: number;
+  siap: boolean;
+  /** Masa (s) sejak selekoh siap. */
+  tahan: number;
+  /** Ibu jari sudah kembali ke tengah; leretan berikutnya ialah arahan baharu. */
+  lepas?: boolean;
+}
+export interface KeadaanBantu {
+  selekoh: Selekoh | null;
+  /** Sudut (rad) yang sudah dipusing sejak ibu jari dileret, untuk mengenali pusingan U. */
+  pusing: number;
+  arah: number;
+}
+export const keadaanBantu = (): KeadaanBantu => ({ selekoh: null, pusing: 0, arah: 0 });
+/** Pusingan melebihi ini bermaksud pemain mahu berpatah balik. */
+const PUSINGAN_U = 2;
+/** Di luar jarak ini (m) dari garis tengah, kenderaan sudah menghampiri bahu jalan. */
+const TEPI_LORONG = 4.8;
+/** Kaki lima masih dikira tepi jalan sehingga jarak ini (m). */
+const KAKI_LIMA = 10;
+
+/** Jalan selari `ax` yang garis tengahnya dalam `lebar` meter dari kenderaan. */
+const jalanDi = (p: Motor, ax: "x" | "z", lebar = SEPARUH) =>
+  JALAN.find((j) => {
+    const [sisi, sepanjang] = j.ax === "x" ? [p.z, p.x] : [p.x, p.z];
+    return j.ax === ax && Math.abs(sisi - j.v) < lebar && sepanjang > j.a - SEPARUH && sepanjang < j.b + SEPARUH;
+  });
+
+/** Arah paksi terdekat, paksi jalannya, dan sisi kiri pemandu pada paksi itu. */
+function paksiKini(heading: number) {
+  const arah = Math.round(heading / (Math.PI / 2)) * (Math.PI / 2);
+  const ex = Math.round(Math.sin(arah));
+  // Kiri bagi arah (dx, dz) ialah (dz, −dx).
+  return { arah, ax: ex ? ("x" as const) : ("z" as const), kiri: ex ? -ex : Math.round(Math.cos(arah)) };
+}
+
+/** Lori membelok paling lebar, jadi ia masuk simpang lebih perlahan. */
+const lajuSelekoh = (casis: Chassis) => (casis === "lori" ? 4.8 : LAJU_SELEKOH);
+
+/** Jejari selekoh bagi casis ini, dengan sedikit baki stereng untuk membetulkan arah. */
+const jejari = (laju: number, casis: Chassis) =>
+  Math.max(laju, 1) / kadarBelok(Math.max(laju, 1), casis) / (casis === "lori" ? 0.95 : 0.85);
+
+/** Jalan seterusnya yang boleh dibelok ke arah `sisi`, jika simpangnya cukup dekat. */
+function cariSelekoh(m: Motor, sisi: number, casis: Chassis, puncak: number): Selekoh | null {
+  const paksi = Math.round(m.heading / (Math.PI / 2)) * (Math.PI / 2);
+  if (Math.abs(lilit(m.heading - paksi)) > 0.5) return null;
+  const dx = Math.round(Math.sin(paksi));
+  const dz = Math.round(Math.cos(paksi));
+  const ax = dx ? "x" : "z";
+  if (!jalanDi(m, ax)) return null;
+  const arah = paksi - (sisi * Math.PI) / 2;
+  const ex = Math.round(Math.sin(arah));
+  const ez = Math.round(Math.cos(arah));
+  // Kiri bagi arah (dx, dz) ialah (dz, −dx).
+  const kiri = ex ? -ex : ez;
+  const r = jejari(Math.min(lajuSelekoh(casis), puncak), casis);
+  let pilih: Selekoh | null = null;
+  let dekat = Number.POSITIVE_INFINITY;
+  for (const j of [...JALAN, MASUK_GUDANG]) {
+    if (j.ax === ax) continue;
+    const masuk = j === MASUK_GUDANG;
+    const [kini, sepanjang, maju, keluar] = ax === "x" ? [m.x, m.z, dx, ez] : [m.z, m.x, dz, ex];
+    // Jalan itu mesti bersambung ke arah yang dipilih.
+    if (sepanjang < j.a - SEPARUH || sepanjang > j.b + SEPARUH) continue;
+    if (masuk ? keluar < 0 : keluar > 0 ? j.b - sepanjang < ROAD_WIDTH : sepanjang - j.a < ROAD_WIDTH) continue;
+    const lorong = masuk ? j.v : j.v + kiri * LORONG;
+    const baki = (lorong - kini) * maju;
+    // Terlepas sedikit masih boleh diambil; terlalu jauh bermaksud pemain hanya menukar lorong.
+    if (baki < -2 || baki - r > had(m.speed * 1.7, 6, 15) || baki >= dekat) continue;
+    dekat = baki;
+    pilih = { ax: ax === "x" ? "z" : "x", lorong, arah, sisi, siap: false, tahan: 0 };
+  }
+  return pilih;
+}
+
+/** Stereng ke arah `tuju`; bahagian kadar belok yang diperlukan untuk menutup ralat itu. */
+const halaTuju = (m: Motor, tuju: number, kuat: number) => had(lilit(m.heading - tuju) * kuat, -1, 1);
 
 export function bantuPandu(
   input: PlayerInput,
-  motor: { x: number; z: number; heading: number; speed: number },
+  motor: Motor,
   lajuPuncak: number,
+  casis: Chassis = "motor",
+  dt = 1 / 60,
+  keadaan: KeadaanBantu = keadaanBantu(),
 ): PlayerInput {
-  if (!input.sentuh || input.brake) return input;
+  if (!input.sentuh || input.brake || input.forward < 0) {
+    Object.assign(keadaan, keadaanBantu());
+    return input;
+  }
   let { forward, right } = input;
   const { speed, heading } = motor;
+  const leret = Math.abs(right);
+  let s = keadaan.selekoh;
+
+  if (!s && leret > NIAT && speed > 1) s = cariSelekoh(motor, Math.sign(right), casis, lajuPuncak);
+  const putar = Math.abs(lilit(heading - keadaan.arah));
+  keadaan.pusing = !s && leret > NIAT && putar < 0.5 ? keadaan.pusing + putar : 0;
+  keadaan.arah = heading;
+  if (!s && keadaan.pusing > PUSINGAN_U) {
+    // Pusingan U: luruskan ke lorong kiri arah yang bertentangan walaupun ibu jari dilepaskan lewat.
+    const { arah, ax, kiri } = paksiKini(heading);
+    const jalan = jalanDi(motor, ax, KAKI_LIMA);
+    if (jalan && Math.abs(lilit(heading - arah)) < 1.2)
+      s = { ax, lorong: jalan.v + kiri * LORONG, arah, sisi: Math.sign(right), siap: true, tahan: 0 };
+  }
+  // Ibu jari dibalas ke arah lain, atau terus ditahan selepas selekoh siap: pemain mengambil semula stereng.
+  if (s && right * s.sisi < -0.25) s = null;
+  if (s?.siap) {
+    s.tahan += dt;
+    if (leret < 0.2) s.lepas = true;
+    const sisi = (s.ax === "x" ? motor.z : motor.x) - s.lorong;
+    const kemas = Math.abs(sisi) < 0.8 && Math.abs(lilit(s.arah - heading)) < 0.08;
+    if (s.lepas ? leret >= 0.2 || kemas || s.tahan > 4 : s.tahan > 1.5) s = null;
+  }
+  // Dilepaskan sebelum simpang bermaksud batal; dilepaskan semasa membelok, selekoh itu diselesaikan.
+  const beza = s ? lilit(s.arah - heading) : 0;
+  if (s && !s.siap && leret < 0.2 && Math.abs(beza) > Math.PI / 2 - 0.25) s = null;
+  keadaan.selekoh = s;
+
+  let perlahan = Math.min(1, leret);
+  if (s) {
+    const sisa = s.ax === "x" ? s.lorong - motor.z : s.lorong - motor.x;
+    // Arah asal, sebelum membelok: sisa jarak ke lorong baharu diukur sepanjangnya.
+    const asal = s.arah + (s.sisi * Math.PI) / 2;
+    const baki = sisa * (s.ax === "x" ? Math.cos(asal) : Math.sin(asal));
+    const r = jejari(Math.max(speed, 2), casis);
+    const sudut = Math.abs(beza);
+    // Lengkok selekoh: pada baki `b`, baki sudut sepatutnya acos(1 − b/r).
+    const patut = baki >= r ? Math.PI / 2 : Math.acos(had(1 - baki / r, -1, 1));
+    if (s.siap || sudut < 0.3) {
+      // Masuk ke tengah lorong, kemudian lurus.
+      right = halaTuju(motor, s.arah + s.sisi * had(baki * 0.1, -0.35, 0.35), 2.2);
+      if (sudut < 0.1 && Math.abs(baki) < 1.5) s.siap = true;
+    } else right = halaTuju(motor, s.arah + s.sisi * (baki > 0 ? patut : had(baki * 0.15, -0.4, 0)), 3.2);
+    perlahan = s.siap ? 0 : baki > r ? had(1 - (baki - r - 1) / had(speed * 0.9, 3, 12), 0, 1) : 1;
+  }
   if (forward > 0.15) {
     const puncak = input.santai ? Math.min(lajuPuncak, LAJU_BANDAR) : lajuPuncak;
-    const sasaran = puncak + (Math.min(puncak, LAJU_SELEKOH) - puncak) * Math.min(1, Math.abs(right));
+    const sasaran = puncak + (Math.min(puncak, lajuSelekoh(casis)) - puncak) * perlahan;
     if (speed > sasaran + 0.5) forward = -had((speed - sasaran) * 0.4, 0.16, 1);
     else if (sasaran < lajuPuncak) forward *= had((sasaran - speed) * 0.8, 0, 1);
   }
-  if (right === 0 && speed > LAJU_LURUS) {
-    const paksi = Math.round(heading / (Math.PI / 2));
-    const beza = paksi * (Math.PI / 2) - heading;
-    // Paksi genap menghala sepanjang z, jadi jalannya dikenali melalui x.
-    if (Math.abs(beza) < LURUS && atasJalan(paksi % 2 === 0 ? motor.x : motor.z)) right = had(-beza * 1.6, -0.3, 0.3);
+  if (!s && input.right === 0 && speed > 0.5) {
+    const { arah, ax, kiri } = paksiKini(heading);
+    const jalan = jalanDi(motor, ax, KAKI_LIMA);
+    if (jalan && Math.abs(lilit(heading - arah)) < LURUS) {
+      const sisi = (ax === "x" ? motor.z : motor.x) - jalan.v;
+      const lebih = Math.abs(sisi) - TEPI_LORONG;
+      // Terlalu ke tepi atau di kaki lima: kembali ke jalan, jauh dari pagar dan kereta yang diparkir.
+      const turun = Math.sign(sisi) * kiri * had(lebih * 0.25, 0, 0.45);
+      if (turun !== 0 || (speed > LAJU_LURUS && Math.abs(sisi) < SEPARUH))
+        right = had(halaTuju(motor, arah - turun, 2), -0.6, 0.6);
+    }
   }
   return { ...input, forward, right };
 }

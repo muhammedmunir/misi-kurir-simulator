@@ -20,7 +20,8 @@ import { DELIVERY_ZONES, perluPulang, zoneById } from "@/lib/delivery-system";
 import { alamatGambar } from "@/lib/gambar-sedia";
 import { getar } from "@/lib/getar";
 import { formatRinggit } from "@/lib/utils";
-import { sasaranNav } from "@/navigation/laluan-semasa";
+import { belokanSeterusnya } from "@/navigation/laluan";
+import { laluanSemasa, sasaranNav } from "@/navigation/laluan-semasa";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import type { Player, Vehicle } from "@/types/game";
@@ -34,7 +35,7 @@ import { type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEf
 import { createPortal } from "react-dom";
 import { KadHadir } from "./KadHadir";
 import { JUMLAH_LANGKAH, type Keadaan, type Langkah, langkahKini } from "./langkah";
-import { belon, usePanduan } from "./panduan";
+import { JALAN_KAKI, belon, usePanduan } from "./panduan";
 import { petuaSeterusnya } from "./petua";
 import { mulaTutorial, petuaDibaca, tamatTutorial, useBonus, useTutorial } from "./simpanan";
 import "./tutorial.css";
@@ -45,11 +46,34 @@ function bakiPertama(player: Player, vehicles: readonly Vehicle[]): { nama: stri
   return s?.id === "motor" ? { nama: s.nama, harga: formatRinggit(s.harga) } : null;
 }
 
+/** Simpang disebut dari jarak ini (m), cukup awal untuk membaca ayatnya pada laju basikal. */
+const SEBUT_SIMPANG = 26;
+function bacaSimpang(): "kiri" | "kanan" | undefined {
+  // Kiraan yang sama dengan papan hijau, supaya Abang Din dan papan itu tidak bercanggah.
+  const laluan = laluanSemasa();
+  if (laluan.length < 2) return undefined;
+  const { jenis, jarak } = belokanSeterusnya(laluan, getWorldState().motor.heading);
+  return (jenis === "kiri" || jenis === "kanan") && jarak < SEBUT_SIMPANG ? jenis : undefined;
+}
+
+/** Laluan dikira semula di tengah simpang; ayat hanya bertukar selepas bacaan baharu kekal selama ini (ms). */
+const TETAP_MS = 900;
+const simpang: { kini?: "kiri" | "kanan"; baharu?: "kiri" | "kanan"; sejak: number } = { sejak: 0 };
+function simpangDepan() {
+  const b = bacaSimpang();
+  const masa = performance.now();
+  if (b !== simpang.baharu) Object.assign(simpang, { baharu: b, sejak: masa });
+  if (b && !simpang.kini) simpang.kini = b;
+  else if (masa - simpang.sejak > TETAP_MS) simpang.kini = b;
+  return simpang.kini;
+}
+
 const jarak = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 const MUKA = RUPA_BAHARU ? "/aset/din.webp" : "/aset/din-ringan.webp";
 /** Pelataran tempat kenderaan diletak masih dikira gudang. */
 const DEKAT_MEJA = 20;
 const MEJA = DELIVERY_ZONES[0].position;
+const DEKAT_PETAK = 13;
 
 function baca(mula: { x: number; z: number }): Keadaan {
   const { session: s } = useDeliveryStore.getState();
@@ -85,8 +109,13 @@ function baca(mula: { x: number; z: number }): Keadaan {
           ? "serah"
           : undefined,
     menunggang: !playerState.isOnFoot(),
+    // Penunggang diukur ke petak di depan gudang, supaya "Dah sampai" tidak disebut dari jalan di belakangnya.
+    jauhMeja: playerState.isOnFoot()
+      ? jarak(playerState.getPosition(), MEJA) > JALAN_KAKI
+      : !sasaran || jarak(motor, sasaran.position) > DEKAT_PETAK,
     keParkir: sasaran?.parking ? jarak(motor, sasaran.parking) : Number.POSITIVE_INFINITY,
     kePintu: Math.min(...kePintu),
+    belok: playerState.isOnFoot() ? undefined : simpangDepan(),
     serahan: h
       ? {
           cod: visitCod(visitPackets(s)) > 0 && !h.codCollected,

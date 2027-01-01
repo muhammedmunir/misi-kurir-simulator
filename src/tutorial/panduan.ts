@@ -23,6 +23,21 @@ export const usePanduan = create<{
 export const belon: { el: HTMLElement | null } = { el: null };
 
 const AMBANG = { x: WAREHOUSE.center.x, z: WAREHOUSE.center.z - WAREHOUSE.depth / 2 };
+/** Ruang (m) antara jejak dengan dinding luar gudang. */
+const TEPI_DINDING = 1.8;
+
+/** Penjuru gudang yang perlu dikelilingi dari luar untuk sampai ke pintu hadapan. */
+export function keliling(p: Titik): Titik[] {
+  const belakang = WAREHOUSE.center.z + WAREHOUSE.depth / 2;
+  // Di hadapan, atau di muka pintu: jalan terus.
+  if (p.z < AMBANG.z || (Math.abs(p.x - AMBANG.x) < WAREHOUSE.width / 2 && p.z < belakang)) return [];
+  const sisi = Math.sign(p.x - AMBANG.x) || 1;
+  const x = AMBANG.x + sisi * (WAREHOUSE.width / 2 + TEPI_DINDING);
+  const depan = { x, z: AMBANG.z - TEPI_DINDING };
+  return p.z > belakang && Math.abs(p.x - AMBANG.x) < WAREHOUSE.width / 2 + TEPI_DINDING
+    ? [{ x, z: belakang + TEPI_DINDING }, depan]
+    : [depan];
+}
 /** Pemandu Malaysia di lorong kiri; garis tengah jalan akan membawa mereka ke arah trafik. */
 const LORONG = 2.6;
 
@@ -54,7 +69,7 @@ export function keLorong(t: readonly Titik[], anjak = LORONG): Titik[] {
 const lurus = ([a, b]: Titik[]) => Math.abs(a.x * b.x + a.z * b.z) > 0.5;
 
 /** Pintu dan meja lebih dekat daripada ini dituju dengan berjalan; selebihnya, kurier ke kenderaannya dahulu. */
-const JALAN_KAKI = 30;
+export const JALAN_KAKI = 30;
 
 /** Selepas tutorial: parsel masih dalam kenderaan bermaksud ke kenderaan, parsel di tangan bermaksud ke pintu. */
 export function titikBerjalan(): Titik | null {
@@ -82,5 +97,7 @@ export function jejak(l: Langkah | null): Titik[] {
   }
   const ke = l ? titikSasaran(l) : titikBerjalan();
   if (!ke) return [];
-  return dalamGudang(kini) === dalamGudang(ke) ? [kini, ke] : [kini, AMBANG, ke];
+  return dalamGudang(kini) === dalamGudang(ke)
+    ? [kini, ke]
+    : [kini, ...(dalamGudang(kini) ? [] : keliling(kini)), AMBANG, ke];
 }

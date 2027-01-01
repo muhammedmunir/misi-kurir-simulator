@@ -24,7 +24,7 @@ import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
 import { isRaining } from "@/world/daytime";
 import { kuasaHentaman } from "@/world/hentaman";
 import { MOTOR_RADIUS, type Rect, resolveCircle } from "../world-collision";
-import { bantuPandu } from "./bantu-pandu";
+import { bantuPandu, keadaanBantu } from "./bantu-pandu";
 import { AMBANG_GUDANG, COLLIDERS } from "./colliders";
 import { MOTOR_Y } from "./constants";
 import type { PlayerInput } from "./input";
@@ -88,6 +88,8 @@ function hentam(sasaran: "benda" | "kenderaan", tolak: { x: number; z: number },
   return tahap;
 }
 
+const bantuan = keadaanBantu();
+
 /** Satu langkah pemanduan; `dt` sudah diklimkan (maks 0.05). */
 export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): VehicleResult {
   const s = playerMutable;
@@ -95,7 +97,12 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
   const { settings, worldMinutes, vehicles, activeVehicleId } = useGameStateStore.getState();
   const vehicle = activeVehicleOf(vehicles, activeVehicleId);
   const model = modelOf(activeVehicleId);
-  const input = bantuPandu(asal, motor, model?.topSpeed ?? MOTOR_PHYS.maxSpeed);
+  const casis = isCarLike(model?.kind)
+    ? model?.kind === "van" || model?.kind === "lori"
+      ? model.kind
+      : "kereta"
+    : "motor";
+  const input = bantuPandu(asal, motor, model?.topSpeed ?? MOTOR_PHYS.maxSpeed, casis, dt, bantuan);
   s.lastThrottle = input.forward;
   // Kereta/van: casis berbeza (tanpa condong, belok lebih lebar) dan badan dua bulatan (Pelan 041/042).
   const carLike = isCarLike(model?.kind);
@@ -114,7 +121,7 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
         accelFactor: kenderaanAsal()
           ? model.accel / SCOOTER_BASE_ACCEL
           : (vehicle.specs.acceleration / SCOOTER_BASE_ACCEL) * faktorServis(vehicle.condition),
-        chassis: model?.kind === "van" || model?.kind === "lori" ? model.kind : carLike ? "kereta" : "motor",
+        chassis: casis,
       },
   );
   motor.speed = next.speed;

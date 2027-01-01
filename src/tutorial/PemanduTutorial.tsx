@@ -128,8 +128,11 @@ function letakBelon(d: Pemandu, camera: THREE.Camera, lebar: number, tinggi: num
   const [w, h] = [el.offsetWidth, el.offsetHeight];
   const x = ((kepala.x + 1) / 2) * lebar;
   const y = ((1 - kepala.y) / 2) * tinggi;
-  const kiri = Math.min(Math.max(x - w * 0.5, TEPI.kiri), lebar - w - TEPI.kanan);
+  const tepi = Math.min(Math.max(x - w * 0.5, TEPI.kiri), lebar - w - TEPI.kanan);
+  // Pada skrin pendek peta kecil lebih lebar daripada jalur tepi; belon yang setinggi peta itu beralih ke kanannya.
+  const peta = document.querySelector(".minimap")?.getBoundingClientRect();
   const atas = Math.min(Math.max(y - h - 12, TEPI.atas), tinggi - h - TEPI.bawah);
+  const kiri = peta && atas < peta.bottom + 6 ? Math.max(tepi, peta.right + 8) : tepi;
   el.style.transform = `translate(${Math.round(kiri)}px, ${Math.round(atas)}px)`;
   el.style.setProperty("--ekor", `${Math.round(Math.min(Math.max(x - kiri, 22), w - 22))}px`);
 }

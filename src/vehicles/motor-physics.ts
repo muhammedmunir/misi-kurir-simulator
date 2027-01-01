@@ -63,6 +63,20 @@ const LORI_CHASSIS = { turnScale: 0.4, maxReverse: 5 } as const;
 const approach = (cur: number, target: number, rate: number, dt: number) =>
   cur + (target - cur) * (1 - Math.exp(-rate * dt));
 
+const casisKereta = (c: Chassis) => (c === "lori" ? LORI_CHASSIS : c === "van" ? VAN_CHASSIS : CAR_CHASSIS);
+
+/** Kadar belok (rad/s) dengan stereng penuh pada laju ini. */
+export function kadarBelok(speed: number, chassis: Chassis = "motor"): number {
+  const P = MOTOR_PHYS;
+  const abs = Math.abs(speed);
+  return (
+    P.turnRate *
+    (chassis === "motor" ? 1 : casisKereta(chassis).turnScale) *
+    Math.min(abs / P.turnFullAt, 1) *
+    (1 - P.turnHighSpeedLoss * Math.min(abs / P.maxSpeed, 1))
+  );
+}
+
 /** Satu langkah fizik. Tidak mengubah `s`; memulangkan keadaan baharu. */
 export function stepMotor(
   s: MotorPhysState,
@@ -77,7 +91,7 @@ export function stepMotor(
 ): MotorPhysState {
   const P = MOTOR_PHYS;
   const car = chassis !== "motor";
-  const chassisCfg = chassis === "lori" ? LORI_CHASSIS : chassis === "van" ? VAN_CHASSIS : CAR_CHASSIS;
+  const chassisCfg = casisKereta(chassis);
   const maxReverse = car ? chassisCfg.maxReverse : P.maxReverse;
   const maxSpeed = P.maxSpeed * speedFactor;
   const accelerationScale = speedFactor * accelFactor;
@@ -105,11 +119,7 @@ export function stepMotor(
 
   // ── Belok: perlahan pada laju rendah, stabil pada laju tinggi; undur membalikkan arah ──
   const abs = Math.abs(speed);
-  const turn =
-    P.turnRate *
-    (car ? chassisCfg.turnScale : 1) *
-    Math.min(abs / P.turnFullAt, 1) *
-    (1 - P.turnHighSpeedLoss * Math.min(abs / P.maxSpeed, 1));
+  const turn = kadarBelok(speed, chassis);
   const heading = s.heading - steer * Math.sign(speed) * turn * (raining ? 0.85 : 1) * dt;
 
   // ── Condong ke arah belokan, lebih banyak bila laju; kereta tidak condong ──

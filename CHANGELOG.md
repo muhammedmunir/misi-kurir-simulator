@@ -2,15 +2,18 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
-## [0.40.0] — 2027-01-01
+## [0.40.0] — 2027-01-02
 
 ### Ditambah
 
+- Kawalan sentuh: selekoh berpandu di simpang, pusingan U dan halaman gudang, serta pulangan ke lorong dari kaki lima (`bantu-pandu.ts`). Papan kekunci dan fizik kenderaan tidak berubah.
+- Tutorial menyebut simpang seterusnya, dan menyuruh kurier berhenti di depan gudang.
 - Parsel pulangan dibawa sekali jalan dari kenderaan ke meja isihan (`pemulangan.ts`, `pulangan.ts`). Kurier meletaknya di atas meja, dan slip membezakan parsel yang disimpan untuk esok daripada yang dipulangkan.
 - Pekerja gudang memunggah kereta dan van (tahap 1 ke atas) dan lori (tahap 3) di petak muat tanpa disuruh; palet hilang dari lori satu demi satu.
 
 ### Diubah
 
+- Selepas serahan yang jauh, tutorial membawa kurier ke kenderaannya. Dahulu jejaknya menyuruh berjalan kaki ke gudang dan menembusi dinding.
 - Meja isihan tidak lagi menerima pulangan semasa parsel masih dalam kenderaan. Kotak pukal dan palet diterima terus apabila kenderaan berada di halaman gudang.
 
 ## [0.39.1] — 2027-01-01
