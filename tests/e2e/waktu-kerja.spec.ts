@@ -47,7 +47,8 @@ test("parsel dibawa balik sebelum 9 malam disimpan, kemudian pemain tidur di bil
   await muatSatu(page);
 
   await jamKe(page, 20 * 60);
-  await expect(page.locator(".hud-syif[data-tahap]")).toContainText("min ke gudang");
+  // Lompatan ke malam melukis semula semua cahaya; pelukis perisian mengambil beberapa saat bagi bingkai itu.
+  await expect(page.locator(".hud-syif[data-tahap]")).toContainText("min ke gudang", { timeout: 15_000 });
   await expect(page.getByText(/Alamat sudah tutup\. Bawa balik parsel/)).toBeVisible();
   await page.evaluate(() => window.__mks?.goTo("zone-pickup-1"));
   await expect.poll(async () => (await state(page))?.actionLabel).toBe("AMBIL DI MOTOR");
