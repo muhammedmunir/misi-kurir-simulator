@@ -1,6 +1,6 @@
 # Pelan 032: kerosakan, dorong dan tunda (selepas 0.40.0)
 
-Permintaan pemilik (2027-01-02): kerosakan dikira dalam bilik online juga, kerana kemajuan solo dan online sudah digabungkan. Kenderaan yang rosak didorong (basikal, motor) atau dibawa orang ke bengkel (basikal hingga lori). Resit servis dipersetujui.
+Permintaan pemilik (2027-01-02): kerosakan dikira dalam bilik online juga, kerana kemajuan solo dan online sudah digabungkan. Kenderaan yang rosak didorong (basikal, motor) atau dibawa orang ke bengkel (basikal hingga lori). Resit servis dipersetujui. Minyak atau bateri habis mengikut cara yang sama, dan semuanya disimpan dalam akaun: keadaan, minyak dan bateri.
 
 ## Keadaan semasa
 
@@ -13,8 +13,8 @@ Permintaan pemilik (2027-01-02): kerosakan dikira dalam bilik online juga, keran
 2. **Rosak (solo).** Pada 5% ke bawah kenderaan tidak boleh ditunggang. Amaran pada 30% dan 15%. Tidak berlaku sebelum tiga serahan berjaya.
 3. **Dorong.** Basikal, skuter dan motor: percuma, selaju berjalan, anak panah ke bengkel.
 4. **Panggil Raju.** Semua kenderaan: lori tunda membawa kenderaan, kurier dan parsel ke bengkel. Bayaran kecil ikut jenis. Tanpa wang yang cukup, tundaan percuma: pemain tidak boleh tersangkut.
-5. **Online.** Keadaan kenderaan disimpan dalam akaun dan digabungkan dengan solo; bengkel dibuka dalam bilik; servis dibayar daripada wang akaun. Pelayan mengesahkan bayaran. Dilanggar pemain lain tidak merosakkan kenderaan mangsa. Worker diterbitkan sebelum laman.
-6. Minyak dan bateri dalam bilik online: selepas langkah 5 terbukti stabil.
+5. **Minyak atau bateri habis.** Motor dan skuter boleh didorong ke stesen, percuma. Semua kenderaan berenjin atau berbateri boleh memanggil Raju: petrol dihantar ke tempat itu, kenderaan elektrik ditunda ke stesen cas. Tanpa wang yang cukup, bantuan percuma dengan isian sedikit. Merangkak perlahan seperti sekarang dikekalkan sebagai pilihan.
+6. **Online.** Keadaan, minyak dan bateri setiap kenderaan disimpan dalam akaun dan digabungkan dengan solo, bersama-sama; bengkel, stesen minyak dan stesen cas dibuka dalam bilik; servis dan isian dibayar daripada wang akaun. Pelayan mengesahkan bayaran. Dilanggar pemain lain tidak merosakkan kenderaan mangsa. Worker diterbitkan sebelum laman.
 
 ## Siap apabila
 
