@@ -1,4 +1,4 @@
-/** Bahagian yang dilukis dengan kod: kotak penghantaran, engkol, jejari basikal, plat dan lampu lori. */
+/** Bahagian yang dilukis dengan kod: kotak penghantaran, engkol, jejari basikal, plat dan palet lori. */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -217,39 +217,6 @@ export function buatEkor(e: { y: number; z: number }, plat: { y: number; z: numb
       new THREE.Mesh(gabung([-0.03, 0.03].map((x) => tiub(atas.clone().setX(x), bawah.clone().setX(x), 0.007))), hitam),
     );
   }
-  return { akar: g, bahan };
-}
-
-/** Lori asal tiada lampu belakang: dua kelompok tiga kanta di bawah katil. */
-export function buatLampuLori(kotakLori: number[]) {
-  const bahan = new THREE.MeshStandardMaterial({ color: "#7a0d0a", roughness: 0.2, emissive: "#ff1a0c" });
-  const kuning = new THREE.MeshStandardMaterial({ color: "#b8640e", roughness: 0.2 });
-  const g = new THREE.Group();
-  const z = kotakLori[2] - 0.006;
-  g.add(
-    new THREE.Mesh(
-      gabung([
-        ...[-1, 1].map((s) => kotak(0.34, 0.12, 0.05, 0.012).translate(s * 0.74, 0.66, z + 0.02)),
-        // Palang pelindung merentangi casis memegang kedua-dua lampu; dua pendakap menyambungnya ke lantai.
-        kotak(1.84, 0.07, 0.045, 0.012).translate(0, 0.66, z + 0.055),
-        ...[-1, 1].map((s) => kotak(0.05, 0.26, 0.05, 0.008).translate(s * 0.42, 0.76, z + 0.085)),
-        ...[-1, 1].map((s) => kotak(0.04, 0.2, 0.05, 0.008).translate(s * 0.74, 0.76, z + 0.07)),
-      ]),
-      hitam,
-    ),
-    new THREE.Mesh(
-      gabung(
-        [-1, 1].flatMap((s) =>
-          [0.65, 0.76].map((x) => kotak(0.095, 0.09, 0.02, 0.008).translate(s * x, 0.66, z - 0.01)),
-        ),
-      ),
-      bahan,
-    ),
-    new THREE.Mesh(
-      gabung([-1, 1].map((s) => kotak(0.08, 0.09, 0.02, 0.008).translate(s * 0.86, 0.66, z - 0.01))),
-      kuning,
-    ),
-  );
   return { akar: g, bahan };
 }
 

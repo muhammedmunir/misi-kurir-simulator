@@ -405,7 +405,7 @@ export function binaKabin(k: Ukuran, nama: string) {
   }
   // Lantai berkarpet: tanpanya ambang pintu yang terbuka menampakkan bahagian dalam plat bawah.
   if (lengkung) {
-    const hujung = nama === "van" ? k.seatZ - 0.5 : k.seatZ - 1.3;
+    const hujung = nama === "van" || nama === "lori" ? k.seatZ - 0.5 : k.seatZ - 1.3;
     kusam.push(
       cat(
         new THREE.PlaneGeometry(k.edge * 2 - 0.06, z + 0.32 - hujung)

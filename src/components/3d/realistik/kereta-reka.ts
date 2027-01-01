@@ -67,9 +67,18 @@ export interface RekaKereta {
   rel?: P2;
   /** Lencana di hadapan: aras y. */
   lencana: number;
-  rim: { bilang: number; cabang: boolean; bahan: string; keluli?: boolean };
+  rim: {
+    bilang: number;
+    cabang: boolean;
+    bahan: string;
+    keluli?: boolean;
+    lebar?: number /** Dua tayar sebelah-menyebelah di belakang. */;
+    ganda?: boolean;
+  };
   /** Jalur krom di bawah tingkap. */
   krom?: boolean;
+  /** Lori: casis dan katil terbuka menggantikan bahagian belakang badan. */
+  katil?: boolean;
 }
 
 const sedan: RekaKereta = {
@@ -1065,6 +1074,173 @@ function skala(r: RekaKereta, kx: number, ky: number, kz: number, naik: number):
   };
 }
 
+/**
+ * Lori kabin hadapan. Kabinnya ialah badan dan rumah yang pendek; casis dan katilnya dalam `kereta-katil.ts`, jadi medan
+ * belakang yang diwarisi daripada van tidak dipakai.
+ */
+const lori: RekaKereta = {
+  ...van,
+  katil: true,
+  badan: {
+    pusat: 2.25,
+    bawah: 0.5,
+    depan: [
+      [0.5, 3.13],
+      [0.8, 3.15],
+      [1.1, 3.14],
+      [1.3, 3.115],
+      [1.42, 3.085],
+    ],
+    belakang: [
+      [0.5, 1.5],
+      [1.42, 1.48],
+    ],
+    lebar: [
+      [0.5, 0.972],
+      [0.75, 0.995],
+      [1.15, 1.005],
+      [1.42, 1],
+    ],
+    kuasa: [7, 16],
+    atas: [[2.25, 1.42]],
+    bulat: 0.016,
+    lipat: {
+      garis: [
+        [3.1, 1.08],
+        [1.4, 1.08],
+      ],
+      dalam: 0.008,
+    },
+    bonjol: [[2.25, 0]],
+  },
+  rumah: {
+    pusat: 2.15,
+    bawah: 1.38,
+    depan: [
+      [1.38, 3.09],
+      [1.5, 3.045],
+      [1.9, 2.885],
+      [2.2, 2.755],
+      [2.35, 2.66],
+    ],
+    belakang: [
+      [1.38, 1.485],
+      [2, 1.5],
+      [2.35, 1.54],
+    ],
+    lebar: [
+      [1.38, 0.997],
+      [1.5, 0.992],
+      [1.9, 0.962],
+      [2.2, 0.93],
+      [2.35, 0.9],
+    ],
+    kuasa: [7, 14],
+    atas: [
+      [2.66, 2.3],
+      [2.3, 2.345],
+      [1.5, 2.345],
+    ],
+    bulat: 0.09,
+    bonjol: [
+      [2.66, 0],
+      [2.3, 0.03],
+      [1.7, 0.035],
+      [1.5, 0.01],
+    ],
+  },
+  celahRoda: 0.06,
+  bibir: "cat",
+  kaki: 0.5,
+  ruang: [2.93, 1.3],
+  cerminDepan: [
+    [-0.9, 1.46],
+    [0.885, 1.46],
+    [0.865, 1.8],
+    [0.815, 2.2],
+    [-0.9, 2.2],
+  ],
+  cerminBelakang: [
+    [-0.9, 1.72],
+    [0.6, 1.72],
+    [0.58, 2.12],
+    [-0.9, 2.12],
+  ],
+  tingkap: [
+    [
+      [1.8, 1.5],
+      [1.8, 2.19],
+      [2.665, 2.19],
+      [2.8, 1.84],
+      [2.915, 1.52],
+      [2.895, 1.47],
+      [2.6, 1.47],
+    ],
+  ],
+  pintu: [
+    [
+      [2.9, 0.95],
+      [2.95, 1.1],
+      [2.95, 1.5],
+      [2.7, 2.25],
+      [1.72, 2.25],
+      [1.72, 0.95],
+    ],
+  ],
+  pemegang: [[1.86, 1.25]],
+  lampu: {
+    muka: [
+      [0.52, 0.83],
+      [0.54, 0.99],
+      [0.72, 1.04],
+      [1.1, 1.06],
+      [1.1, 0.83],
+    ],
+    hujung: [
+      [0.83, 2.9],
+      [1.06, 2.84],
+    ],
+    mentol: [
+      [0.625, 0.925, 0.055],
+      [0.765, 0.935, 0.055],
+    ],
+    isyarat: [
+      [0.86, 0.85],
+      [0.86, 1.04],
+      [1.1, 1.05],
+      [1.1, 0.85],
+    ],
+  },
+  gril: [
+    {
+      muka: [
+        [-1, 0.84],
+        [0.47, 0.84],
+        [0.49, 0.98],
+        [-1, 0.98],
+      ],
+      bilah: [0.868, 0.91, 0.952],
+      bahan: "kromGelap",
+      tinggi: 0.014,
+    },
+    {
+      muka: [
+        [-1, 1.2],
+        [0.8, 1.2],
+        [0.78, 1.285],
+        [-1, 1.285],
+      ],
+      bilah: [1.2425],
+      bahan: "plastik",
+      tinggi: 0.012,
+    },
+  ],
+  kabus: undefined,
+  pelindung: undefined,
+  lencana: 1.095,
+  rim: { bilang: 8, cabang: false, bahan: "rim", keluli: true, lebar: 0.21, ganda: true },
+};
+
 /** SUV: platform hatchback yang lebih tinggi dan panjang, dengan kaki dan lengkung roda plastik serta rel bumbung. */
 const suv: RekaKereta = {
   ...skala(hatchback, 1.08, 1.157, 1.148, 0.05),
@@ -1076,5 +1252,5 @@ const suv: RekaKereta = {
   rim: { bilang: 5, cabang: true, bahan: "rimGelap" },
 };
 
-export const REKA_KERETA = { sedan, hatchback, van, suv } as const;
+export const REKA_KERETA = { sedan, hatchback, van, suv, lori } as const;
 export type NamaKereta = keyof typeof REKA_KERETA;

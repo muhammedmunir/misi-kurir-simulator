@@ -27,7 +27,7 @@ export const KABIN: Record<
   hatchback: { hip: 0.46, seatZ: 0.09, belt: 0.92, edge: 0.8, wheelY: 0.88, wheelZ: 0.52, kaca: 0.95, lengkung: 1 },
   sedan: { hip: 0.45, seatZ: 0.24, belt: 0.94, edge: 0.82, wheelY: 0.87, wheelZ: 0.67, kaca: 1.13, lengkung: 1 },
   van: { hip: 0.8, seatZ: 0.8, belt: 1.12, edge: 0.88, wheelY: 1.2, wheelZ: 1.24, kaca: 1.6, lengkung: 0.43 },
-  lori: { hip: 1.12, seatZ: 2.15, belt: 1.55, edge: 0.98, wheelY: 1.55, wheelZ: 2.58, kaca: 2.88 },
+  lori: { hip: 1.12, seatZ: 2.15, belt: 1.5, edge: 0.975, wheelY: 1.55, wheelZ: 2.58, kaca: 3.03, lengkung: 0.12 },
 };
 
 /**

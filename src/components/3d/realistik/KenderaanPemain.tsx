@@ -35,15 +35,7 @@ import {
   khas,
   seragamKenderaan,
 } from "./kenderaan";
-import {
-  buangGeometri,
-  buatEkor,
-  buatEngkol,
-  buatKotak,
-  buatLampuLori,
-  buatPalet,
-  buatPlat,
-} from "./kenderaan-bahagian";
+import { buangGeometri, buatEkor, buatEngkol, buatKotak, buatPalet, buatPlat } from "./kenderaan-bahagian";
 import { ukuranTunggang } from "./kenderaan-ukuran";
 import { buatKokpit } from "./kokpit";
 import { lampuDepan } from "./lampu-depan";
@@ -168,26 +160,9 @@ function bina(id: string, adegan: THREE.Object3D, kabinAdegan: THREE.Object3D) {
     const sisi = n.endsWith("kiri") ? 1 : n.endsWith("kanan") ? -1 : 0;
     return { k, w, depan: n.startsWith("depan"), x: sisi * w.x, sudut: 0 };
   });
-  // Pintu lori berada tepat di atas roda depan: tanpa lengkung ini, roda terdedah di dalam ambang pintu.
-  if (nama === "lori" && ukur.cabin) {
-    const { r, x, y, z } = d.roda[0];
-    const luar = ukur.cabin.edge - 0.07;
-    const lebar = luar - (x - 0.2);
-    const bahan = new THREE.MeshStandardMaterial({ color: 0x141516, roughness: 0.92, side: THREE.DoubleSide });
-    buang.push(bahan);
-    for (const sisi of [1, -1]) {
-      const lengkung = new THREE.Mesh(
-        new THREE.CylinderGeometry(r + 0.06, r + 0.06, lebar, 20, 1, true, 0, Math.PI),
-        bahan,
-      );
-      lengkung.rotation.z = Math.PI / 2;
-      lengkung.position.set(sisi * (luar - lebar / 2), y, z);
-      akar.add(lengkung);
-    }
-  }
   const engkol = d.engkol ? buatEngkol(d.engkol) : null;
   if (engkol) akar.add(engkol.akar);
-  const ekor = d.ekor ? buatEkor(d.ekor, d.plat[1]) : nama === "lori" ? buatLampuLori(d.kotak) : null;
+  const ekor = d.ekor ? buatEkor(d.ekor, d.plat[1]) : null;
   if (ekor) akar.add(ekor.akar);
   const kotak = buatKotak(nama);
   if (kotak) akar.add(kotak);

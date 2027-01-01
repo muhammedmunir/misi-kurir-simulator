@@ -4,18 +4,6 @@ import { suntik } from "./bahan";
 import data from "./kenderaan-data.json";
 import { NAMA_PETAK, PETAK_UV, uv } from "./kereta-petak";
 import { licinkanNormal } from "./licin";
-import {
-  MUKA_ATAS,
-  MUKA_KASAR,
-  MUKA_NORMAL,
-  MUKA_SISI,
-  MUKA_TOPENG,
-  MUKA_WARNA,
-  ratakanTampal,
-  seragamMuka,
-  tambahMukaLori,
-} from "./muka-kenderaan";
-import { kemasRoda } from "./roda-kereta";
 
 interface Roda {
   z: number;
@@ -79,7 +67,7 @@ export const DILUKIS: ReadonlySet<string> = new Set([
  * Kereta yang dijana oleh `scripts/jana-kereta.ts`. Failnya sudah kemas: warnanya petak rata, jadi pembetulan untuk model
  * berimbas (gerigi, lampu kabur, rim bertampal) tidak dijalankan.
  */
-export const KERETA_LUKIS: ReadonlySet<string> = new Set(["sedan", "hatchback", "van", "suv", "teksi"]);
+export const KERETA_LUKIS: ReadonlySet<string> = new Set(["sedan", "hatchback", "van", "suv", "lori", "teksi"]);
 /** Topi keledar sentiasa dimuat, jadi ia mengisi tempat model yang tidak diperlukan. */
 export const failBadan = (nama: string) => failJalan(DILUKIS.has(nama) ? "topi" : nama);
 
@@ -132,7 +120,7 @@ export function bahagian(adegan: THREE.Object3D, nama: string): Record<string, T
   adegan.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
-    let g = m.geometry.clone();
+    const g = m.geometry.clone();
     const p = g.attributes.position;
     const f = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
@@ -144,11 +132,7 @@ export function bahagian(adegan: THREE.Object3D, nama: string): Record<string, T
     if (!KERETA_LUKIS.has(nama)) {
       // Semua bahagian memakai jenis normal yang sama, kerana trafik mencantum badan dengan roda.
       licinkanNormal(g, m.name.startsWith("badan") ? 3 : 0);
-      const roda = /^roda-.*-(kiri|kanan)(~1)?$/.exec(m.name);
-      if (roda) g = kemasRoda(g, roda[1] === "kiri" ? 1 : -1, !!roda[2]);
       if (nama === "e-moto-pantas" && m.name.startsWith("badan")) buangEkzos(g);
-      if (m.name.startsWith("badan")) ratakanTampal(g, nama);
-      if (nama === "lori" && m.name.startsWith("badan")) g = tambahMukaLori(g, m.name.endsWith("~1"));
     }
     g.computeBoundingBox();
     g.computeBoundingSphere();
@@ -342,29 +326,15 @@ export function calarCat(bahan: THREE.MeshPhysicalMaterial, s: SeragamKenderaan)
 /**
  * Bukaan cermin dilihat dari dalam kabin, diukur pada model: [bawah, atas, separuh lebar bawah, separuh lebar atas]
  * cermin depan, [bawah di hadapan, bawah di belakang, atas, tepi belakang] tingkap pintu, dan [z, cerun] tiang depan.
- * Topeng tekstur bergerigi apabila tepinya hanya sejengkal dari mata, jadi permukaan dalam memakai bentuk licin ini.
+ * Papan pemuka, tiang dan cahaya matahari di dalam kabin mengikut ukuran ini.
  */
-/** `dalam`: permukaan dalam badan memakai warna kemasan kabin yang dilukis dengan kod, bukan hitam. */
-type Bukaan = { depan: number[]; sisi: number[]; tiang: number[]; dalam?: boolean };
+type Bukaan = { depan: number[]; sisi: number[]; tiang: number[] };
 export const BUKAAN: Record<string, Bukaan> = {
-  hatchback: { depan: [1.02, 1.338, 0.63, 0.51], sisi: [1.006, 1.012, 1.325, -0.25], tiang: [0.6, -1.5], dalam: true },
-  sedan: { depan: [0.98, 1.318, 0.645, 0.52], sisi: [0.975, 0.98, 1.305, -0.145], tiang: [0.7, -1.33], dalam: true },
-  van: { depan: [1.16, 1.668, 0.69, 0.6], sisi: [1.16, 1.19, 1.655, 0.72], tiang: [1.32, -0.9], dalam: true },
-  lori: { depan: [1.42, 2.25, 0.735, 0.67], sisi: [1.52, 1.64, 2.24, 1.8], tiang: [3.0, -0.52], dalam: true },
+  hatchback: { depan: [1.02, 1.338, 0.63, 0.51], sisi: [1.006, 1.012, 1.325, -0.25], tiang: [0.6, -1.5] },
+  sedan: { depan: [0.98, 1.318, 0.645, 0.52], sisi: [0.975, 0.98, 1.305, -0.145], tiang: [0.7, -1.33] },
+  van: { depan: [1.16, 1.668, 0.69, 0.6], sisi: [1.16, 1.19, 1.655, 0.72], tiang: [1.32, -0.9] },
+  lori: { depan: [1.46, 2.2, 0.845, 0.775], sisi: [1.47, 1.5, 2.19, 1.8], tiang: [2.92, -0.36] },
 };
-const BUKAAN_GLSL = `
-  uniform vec4 bukaDepan, bukaSisi; uniform vec2 bukaTiang;
-  float bulat(vec2 d, float r) { d += r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
-  /** Negatif di dalam bukaan. */
-  float bukaan(vec3 p) {
-    float x = abs(p.x), tiang = bukaTiang.x + bukaTiang.y * (p.y - bukaDepan.x);
-    float lebar = mix(bukaDepan.z, bukaDepan.w, (p.y - bukaDepan.x) / (bukaDepan.y - bukaDepan.x));
-    float depan = bulat(vec2(x - lebar, max(bukaDepan.x - p.y, p.y - bukaDepan.y)), 0.05);
-    float bawah = mix(bukaSisi.y, bukaSisi.x, clamp((p.z - bukaSisi.w) / (tiang - bukaSisi.w), 0.0, 1.0));
-    float serong = (p.z - tiang) / length(vec2(1.0, bukaTiang.y));
-    float sisi = bulat(vec2(max(serong, bukaSisi.w - p.z), max(bawah - p.y, p.y - bukaSisi.z)), 0.04);
-    return x < lebar + 0.02 && p.z > tiang - 0.06 ? depan : x > lebar ? sisi : 1.0;
-  }`;
 
 /**
  * badan   cat, dengan lubang di tempat kaca dan pintu terbuka
@@ -376,7 +346,7 @@ type Mod = "badan" | "pintu" | "pejal";
 const ATAS = `
   uniform sampler2D topeng; uniform float brek, malam, sisi, ketat; uniform vec3 catAsal;
   varying vec3 vP; varying vec3 vCat; varying vec2 vIsyarat;
-  vec4 tp; float kCat, kKaca, kLampu;${MUKA_ATAS}`;
+  vec4 tp; float kCat, kKaca, kLampu;`;
 const BUCU_ATAS = `
   varying vec3 vP; varying vec3 vCat; varying vec2 vIsyarat;
   uniform vec3 cat; uniform float brek, malam;
@@ -392,11 +362,10 @@ const LAPIK: Record<string, { aras: number; warna: string } | undefined> = {
   hatchback: { aras: 1, warna: "#a9a79f" },
   sedan: { aras: 0.97, warna: "#b3ab9c" },
   van: { aras: 0.6, warna: "#aaa89f" },
+  lori: { aras: 1, warna: "#a5a8a8" },
 };
 export const khas = (nama: string) => ({
   ketat: TOPENG_KOTOR.has(nama),
-  muka: nama,
-  buka: KERETA_LUKIS.has(nama) ? undefined : BUKAAN[nama],
   kemasDalam: LAPIK[nama],
 });
 
@@ -408,24 +377,18 @@ export function bahanKenderaan(
     catAsal,
     cat,
     instans = false,
-    buka,
     ketat = false,
-    muka = "",
     kemasDalam,
   }: {
     catAsal: number[];
     cat?: THREE.Color;
     instans?: boolean;
-    buka?: Bukaan;
     ketat?: boolean;
-    muka?: string;
     /** Permukaan dalam badan memakai warna kemasan kabin, bukan hitam. */
     kemasDalam?: { aras: number; warna: string };
   },
 ): THREE.MeshPhysicalMaterial {
-  // Kereta di jalan dilihat dari luar sahaja, jadi bukaan kabin tidak diuji.
   const licin = mod !== "pejal";
-  if (!licin) buka = undefined;
   let lapik = "vec3(0.022, 0.021, 0.02)";
   if (licin && kemasDalam) {
     const { r, g, b: biru } = new THREE.Color(kemasDalam.warna).multiplyScalar(0.8);
@@ -457,13 +420,7 @@ export function bahanKenderaan(
       calar: s.calar,
       catAsal: { value: new THREE.Vector3(...catAsal) },
       ketat: { value: ketat ? 1 : 0 },
-      ...seragamMuka(muka),
       cat: { value: cat ?? new THREE.Color(...(catAsal as [number, number, number])) },
-      ...(buka && {
-        bukaDepan: { value: new THREE.Vector4(...buka.depan) },
-        bukaSisi: { value: new THREE.Vector4(...buka.sisi) },
-        bukaTiang: { value: new THREE.Vector2(...buka.tiang) },
-      }),
     },
     bucuAtas: BUCU_ATAS,
     bucu: `vP = position;
@@ -472,7 +429,7 @@ export function bahanKenderaan(
       #else
         vCat = cat; vIsyarat = vec2(brek, malam);
       #endif`,
-    atas: ATAS + (buka ? BUKAAN_GLSL : "") + (licin ? CALAR_GLSL : ""),
+    atas: ATAS + (licin ? CALAR_GLSL : ""),
     warna: `
       tp = texture2D(topeng, vMapUv);
       ${
@@ -481,9 +438,6 @@ export function bahanKenderaan(
           ? ""
           : "float kacaDalam = texture2D(topeng, vMapUv, 3.0).r; if (!gl_FrontFacing) tp.r = kacaDalam;"
       }
-      ${buka ? "if (!gl_FrontFacing && vP.z > bukaSisi.w) tp.r = bukaan(vP) < 0.0 ? 1.0 : 0.0;" : ""}
-      ${buka?.dalam && mod === "badan" ? "if (gl_FrontFacing && vP.z > bukaSisi.w && bukaan(vP) < 0.0) tp.r = 1.0;" : ""}
-      ${MUKA_SISI}
       kKaca = smoothstep(0.35, 0.65, tp.r); kLampu = smoothstep(0.35, 0.65, tp.b); kCat = clamp((tp.a - 0.25) / 0.75, 0.0, 1.0);
       // Topeng yang bertompok menganggap logam kelabu sebagai cat: hanya warna yang pekat dikira, bakinya dikelabukan.
       float terang3 = max(max(diffuseColor.r, diffuseColor.g), diffuseColor.b);
@@ -492,7 +446,6 @@ export function bahanKenderaan(
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.333))), ketat * (1.0 - kCat) * step(diffuseColor.r, diffuseColor.b) * 0.85);
       ${mod === "badan" ? "if (kKaca > 0.5 || (tp.g > 0.5 && vP.x * sisi > 0.0)) discard;" : ""}
       ${mod === "pintu" ? "if (kKaca > 0.5 || tp.g < 0.5 || vP.x * sisi <= 0.0) discard;" : ""}
-      ${MUKA_TOPENG}
       ${
         // Kilauan dan bayang yang terbakar dalam cat asal diratakan, kerana cahaya permainan melukisnya semula.
         // Yang halus, iaitu celah pintu dan garis panel, dipisahkan daripada yang lebar lalu dipertegas.
@@ -503,11 +456,9 @@ export function bahanKenderaan(
       float dasarCat = 0.07 * smoothstep(0.3, 0.06, terangCat);
       float garisCat = pow(clamp((dot(diffuseColor.rgb, LUMA) + dasarCat) / (lebarCat + dasarCat), 0.1, 1.0), 2.0);
       float nadaCat = 0.84 * pow(clamp((lebarCat + dasarCat) / (terangCat + dasarCat), 0.35, 1.0), 0.25);
-      garisCat = mix(garisCat, 1.0, mukaRata); nadaCat = mix(nadaCat, 0.84, mukaRata);
       diffuseColor.rgb = mix(diffuseColor.rgb, ${tukar ? "vCat" : "catAsal"} * nadaCat * garisCat, kCat);`
       }
       ${mod === "pejal" ? "diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.016, 0.018), kKaca);" : ""}
-      ${MUKA_WARNA}
       ${licin ? "float gores = goresan(vP) * kCat; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.41, 0.39), gores * 0.8);" : ""}
       float kotor = smoothstep(0.62, 0.1, vP.y) * (0.18 + 0.75 * smoothstep(0.42, 0.7, fbm(vP.zy * 9.0 + vP.x * 5.0))) * (1.0 - 0.6 * basah);
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.145, 0.115), kotor * 0.42);
@@ -515,12 +466,12 @@ export function bahanKenderaan(
     kasar: `
       roughnessFactor = mix(roughnessFactor, ${licin ? "0.5" : "0.24"}, kCat);
       metalnessFactor = mix(metalnessFactor, 0.0, kCat);
-      ${MUKA_KASAR}
       ${licin ? "roughnessFactor = mix(roughnessFactor, 0.8, gores);" : ""}
       ${mod === "pejal" ? "roughnessFactor = mix(roughnessFactor, 0.05, kKaca); metalnessFactor *= 1.0 - kKaca;" : ""}
       roughnessFactor = mix(roughnessFactor, 0.85, kotor * 0.7) * (1.0 - 0.35 * basah);
       if (!gl_FrontFacing) { roughnessFactor = 0.95; metalnessFactor = 0.0; }`,
-    normal: MUKA_NORMAL,
+    // Peta normal asal membuat panel cat berombak; garis pintunya sudah dilukis daripada warna.
+    normal: "normal = normalize(mix(normal, nonPerturbedNormal, gl_FrontFacing ? kCat * 0.75 : 0.0));",
     pancar: `
       if (kLampu > 0.01 && gl_FrontFacing) {
         vec3 asas = texture2D(map, vMapUv).rgb;
@@ -528,7 +479,7 @@ export function bahanKenderaan(
         float kecemasan = step(1.5, vIsyarat.x);
         totalEmissiveRadiance += vec3(3.0, 1.05, 0.04) * kecemasan * kLampu * smoothstep(0.48, 0.66, abs(vP.x));
         if (vP.z > 0.0) {
-          float kanta = muka ? kMentol : smoothstep(0.03, 0.4, dot(asas, vec3(0.333)));
+          float kanta = smoothstep(0.03, 0.4, dot(asas, vec3(0.333)));
           totalEmissiveRadiance += vec3(3.1, 2.75, 2.2) * kanta * kLampu * vIsyarat.y;
         } else {
           float merah = clamp((asas.r - max(asas.g, asas.b) * 0.8) * 4.0, 0.0, 1.0);
@@ -548,7 +499,7 @@ export function bahanKenderaan(
       #endif`,
     );
   };
-  const kunci = `${b.customProgramCacheKey()}|${mod}|${instans}|${tukar}|${!!buka}|${lapik}`;
+  const kunci = `${b.customProgramCacheKey()}|${mod}|${instans}|${tukar}|${lapik}`;
   b.customProgramCacheKey = () => kunci;
   return b;
 }

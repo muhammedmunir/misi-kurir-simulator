@@ -7,6 +7,14 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.39.1",
+    tarikh: "2027-01-01",
+    isi: [
+      "Lori Kargo dilukis semula: kabin moden, katil biru dengan dinding berusuk dan selak, tayar berkembar, tangki dan lampu belakang sebenar.",
+      "Pemandu lori nampak lebih luas ke hadapan dan ke sisi.",
+    ],
+  },
+  {
     versi: "0.39.0",
     tarikh: "2027-01-01",
     isi: [

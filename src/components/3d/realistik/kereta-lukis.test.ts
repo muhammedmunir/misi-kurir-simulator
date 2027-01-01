@@ -2,12 +2,13 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { expect, it } from "vitest";
 import { DATA, KERETA_LUKIS, bahagian, jadiTeksi } from "./kenderaan";
+import { LANTAI_KATIL } from "./kereta-katil";
 import { lukisKereta, petakKereta, ukuranKereta } from "./kereta-lukis";
 import type { NamaKereta } from "./kereta-reka";
 import { bukaBelakang } from "./pintu-belakang";
 
 const PETAK = 16;
-const kereta = ["sedan", "hatchback", "van", "suv"] as const;
+const kereta = ["sedan", "hatchback", "van", "suv", "lori"] as const;
 
 it("senarai kereta lukisan sepadan dengan penjananya", () => {
   expect([...KERETA_LUKIS].sort()).toEqual([...kereta, "teksi"].sort());
@@ -78,6 +79,18 @@ it.each(["sedan", "hatchback", "van"] as const)(
     expect(akar.children).toHaveLength(0);
   },
 );
+
+it("lori: lantai katil dan penutup tangki berada di tempat yang dipakai oleh permainan", () => {
+  expect(DATA.lori.lantai).toBe(LANTAI_KATIL);
+  const { badan } = lukisKereta("lori", DATA.lori.roda as Parameters<typeof lukisKereta>[1]);
+  const jaring = new THREE.Mesh(badan, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  // Muncung pam berhenti di [0.866, 0.72, 0.65]; lihat `player/aksi-stesen.ts`.
+  const sinar = new THREE.Raycaster(new THREE.Vector3(2, 0.72, 0.65), new THREE.Vector3(-1, 0, 0));
+  expect(sinar.intersectObject(jaring)[0].point.x).toBeCloseTo(0.866, 2);
+  // Di antara palet dan lantai: sinar dari atas mengenai papan, bukan casis.
+  const atas = new THREE.Raycaster(new THREE.Vector3(0.5, 3, -1), new THREE.Vector3(0, -1, 0));
+  expect(atas.intersectObject(jaring)[0].point.y).toBeCloseTo(LANTAI_KATIL, 2);
+});
 
 it("petak warna: kaca, pintu, lampu dan cat ditanda dalam topeng", () => {
   const { topeng, warna } = petakKereta([0.2, 0.3, 0.4]);

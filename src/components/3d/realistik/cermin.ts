@@ -24,7 +24,7 @@ const PADA_MODEL: Record<string, [number, number, number, number, number, number
   hatchback: [0.8, 0.9, 0.9, 1.1, 0.4, 0.65],
   sedan: [0.82, 0.92, 0.93, 1.1, 0.5, 0.7],
   van: [0.86, 0.95, 1.05, 1.35, 1.25, 1.45],
-  lori: [0.98, 1.14, 1.2, 1.9, 2.2, 3],
+  lori: [1, 1.24, 1.45, 1.9, 2.75, 3],
 };
 /** Motor yang dilukis dengan kod: kaca bujur pada hendal, [x, y, z, separuh lebar, separuh tinggi]. */
 const BUJUR: Record<string, [number, number, number, number, number]> = {
@@ -69,7 +69,7 @@ const SARUNG: Record<string, [number, number, number, number, number, number]> =
   sedan: [0.835, 1.012, 0.526, 0.172, 0.152, 0.15],
   van: [0.87, 1.196, 1.315, 0.19, 0.29, 0.115],
   suv: [0.877, 1.212, 0.53, 0.19, 0.185, 0.155],
-  lori: [1.046, 1.605, 2.86, 0.19, 0.3, 0.07],
+  lori: [1.1, 1.66, 2.82, 0.19, 0.32, 0.08],
 };
 /** Cermin dipalingkan ke arah pemandu (rad). */
 const KE_PEMANDU = 0.17;

@@ -2,6 +2,17 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.39.1] — 2027-01-01
+
+### Diubah
+
+- Lori dijana oleh kod (`kereta-reka.ts`, `kereta-katil.ts`), jadi tiada lagi kereta pemain yang memakai model imbasan. Failnya turun daripada 710 KB kepada 320 KB.
+- Cermin depan dan tingkap lori lebih besar, dengan tiang depan selebar van.
+
+### Dibuang
+
+- Tampalan shader dan geometri untuk muka, rim dan bukaan kabin model imbasan (`muka-kenderaan.ts`, `roda-kereta.ts`).
+
 ## [0.39.0] — 2027-01-01
 
 ### Ditambah

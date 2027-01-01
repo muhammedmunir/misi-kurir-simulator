@@ -25,6 +25,10 @@ export const PETAK: Record<string, [warna: string, kasar: number, logam: number,
   angkup: ["#33363a", 0.5, 0.5],
   bawah: ["#0b0c0c", 0.95, 0],
   cermin: ["#a9bac4", 0.04, 1],
+  katil: ["#1f669f", 0.42, 0],
+  katilGelap: ["#174f80", 0.5, 0],
+  besi: ["#1a1c1e", 0.7, 0.2],
+  kayu: ["#6b5740", 0.88, 0],
 };
 export const NAMA_PETAK = Object.keys(PETAK);
 /** Petak tekstur 16 x 16 sepadan dengan pembahagian UV semasa kereta jauh dicantum (`armada.ts`). */

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { cerminKemas } from "./cermin";
 import { type Ciri, Kepingan, type P2, Tindan, bulatan, lengkung, poligon } from "./kereta-bentuk";
+import { BELAKANG_LORI, LUAR_KATIL, bamparLori, casisTunggal, katilLori, mukaBampar } from "./kereta-katil";
 import { BARIS_BUT, NAMA_PETAK, PETAK, PETAK_UV, uv } from "./kereta-petak";
 import { type NamaKereta, REKA_KERETA, type RekaKereta } from "./kereta-reka";
 
@@ -230,10 +231,11 @@ function badanKereta(nama: NamaKereta, roda: readonly Roda[], halus: boolean): K
   const celah = halus ? 0.005 : 0.007;
 
   // Garis bonet dan but dipotong sebelum bumbung wujud, supaya ia tidak naik ke cermin.
-  k.celah(
-    poligon("atas", r.bonet, 0.05, (_x, _y, z, ny) => z > 0.6 && ny > 0.45),
-    celah,
-  );
+  if (!r.katil)
+    k.celah(
+      poligon("atas", r.bonet, 0.05, (_x, _y, z, ny) => z > 0.6 && ny > 0.45),
+      celah,
+    );
   const celahBut = () => k.celah(poligon("muka", r.but, 0.03, belakangSahaja), celah);
   if (r.butAtas) celahBut();
   if (r.butAtas)
@@ -273,7 +275,7 @@ function badanKereta(nama: NamaKereta, roda: readonly Roda[], halus: boolean): K
     ),
     { isi: "plastik" },
   );
-  for (const w of roda) lengkungRoda(k, t, r, w, halus);
+  for (const w of r.katil ? roda.slice(0, 1) : roda) lengkungRoda(k, t, r, w, halus);
 
   // Panel: pintu, bonet, but dan bampar.
   r.pintu.forEach((p, i) =>
@@ -283,7 +285,7 @@ function badanKereta(nama: NamaKereta, roda: readonly Roda[], halus: boolean): K
       i === 0,
     ),
   );
-  if (!r.butAtas) celahBut();
+  if (!r.butAtas && !r.katil) celahBut();
   // Garis bampar: kawasan di bawahnya dipotong, dan hanya tepi atasnya jatuh pada badan.
   const but = poligon("muka", r.but, 0.03);
   for (const b of r.bampar) {
@@ -342,8 +344,10 @@ function badanKereta(nama: NamaKereta, roda: readonly Roda[], halus: boolean): K
     );
 
   lampuDepan(k, t, r, halus);
-  mukaBelakang(k, r, halus);
-  lampuBelakang(k, r, halus);
+  if (!r.katil) {
+    mukaBelakang(k, r, halus);
+    lampuBelakang(k, r, halus);
+  }
   for (const g of r.gril) {
     k.lapis(poligon("muka", g.muka, 0.014, depanSahaja), { isi: "celah", jalur: [0.014, "kilat"], lekuk: 0.022 });
     const tepi = g.muka.filter(([x]) => x > 0);
@@ -450,7 +454,10 @@ function badanKereta(nama: NamaKereta, roda: readonly Roda[], halus: boolean): K
     "bawah",
   );
 
-  if (halus) {
+  if (r.katil) {
+    bamparLori(k, halus);
+    katilLori(k, roda, halus);
+  } else if (halus) {
     // Dipotong mengikut jarak dari permukaan belakang, jadi tepinya licin walaupun segi tiga di situ besar.
     const jarakBelakang = (b: readonly number[]) =>
       Math.min(...[t, u].map((x) => (b[1] < x.p.bawah ? 1 : Math.abs(b[2] - x.muka(b[0], b[1], -1)))));
@@ -468,6 +475,7 @@ function badanKereta(nama: NamaKereta, roda: readonly Roda[], halus: boolean): K
   }
   k.pantul();
   tunggal(k, t, u, r, halus);
+  if (r.katil) casisTunggal(k, roda, halus);
   return k;
 }
 
@@ -543,6 +551,7 @@ function tunggal(k: Kepingan, t: Tindan, u: Tindan, r: RekaKereta, halus: boolea
     });
     k.tambah(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(titik), 8, 0.0065, 5), "getah");
   }
+  if (r.katil) return;
   // Brek ketiga dan antena sirip di belakang bumbung.
   const zBumbung = u.p.belakang[u.p.belakang.length - 1][1];
   const zAntena = zBumbung + 0.2;
@@ -597,7 +606,8 @@ function tunggal(k: Kepingan, t: Tindan, u: Tindan, r: RekaKereta, halus: boolea
 }
 
 /** Roda kiri dengan pusat pada asal; x positif ialah muka luarnya. */
-function rodaKereta(r: number, lebar: number, { rim }: RekaKereta, halus: boolean): Kepingan {
+function rodaKereta(r: number, { rim }: RekaKereta, halus: boolean, ganda: boolean): Kepingan {
+  const lebar = rim.lebar ?? 0.19;
   const k = new Kepingan(0.001);
   const ruas = halus ? 32 : 16;
   /** Lathe berputar pada paksi y; paksi roda ialah x. */
@@ -637,6 +647,18 @@ function rodaKereta(r: number, lebar: number, { rim }: RekaKereta, halus: boolea
     ],
     "tayar",
   );
+  if (ganda)
+    putar(
+      [
+        [jr, -lebar * 1.55],
+        [r * 0.965, -lebar * 1.53],
+        [r, -lebar * 1.45],
+        [r, -lebar * 0.68],
+        [r * 0.965, -lebar * 0.6],
+        [jr, -lebar * 0.58],
+      ],
+      "tayar",
+    );
   putar(
     [
       [jr - 0.002, luar - 0.018],
@@ -758,7 +780,7 @@ export function lukisKereta(nama: NamaKereta, roda: readonly Roda[]): Record<str
     const k = badanKereta(nama, roda, halus);
     hasil[`badan${akhir}`] = k.geometri(uv);
     for (const [i, n] of ["depan", "belakang"].entries()) {
-      const w = rodaKereta(roda[i].r, 0.19, r, halus);
+      const w = rodaKereta(roda[i].r, r, halus, !!r.rim.ganda && i === 1);
       hasil[`roda-${n}-kiri${akhir}`] = w.geometri(uv);
       const kanan = w.geometri(uv);
       const { position: p, normal } = kanan.attributes;
@@ -806,6 +828,22 @@ export function ukuranKereta(nama: NamaKereta) {
   const t = new Tindan(r.badan);
   const u = new Tindan(r.rumah);
   const bulat = (v: number) => Number(v.toFixed(4));
+  const pintu = r.pintu[0].map((p) => p[0]);
+  const sama = {
+    pintu: { z: bulat(Math.max(...pintu)), belakang: bulat(Math.min(...pintu)) },
+    tiang: tiangDepan(r, u).map((t) => t.map(bulat)),
+  };
+  const [mx, my] = r.lampu.mentol[0];
+  const depan = { x: mx, y: my, z: bulat(t.muka(mx, my, 1)) };
+  if (r.katil) {
+    const y = 0.61;
+    return {
+      kotak: [-LUAR_KATIL, 0, -3.3099, LUAR_KATIL, u.tinggi(0, u.p.pusat), mukaBampar(0, 0.68)].map(bulat),
+      plat: [{ y, z: bulat(mukaBampar(0, y + 0.055) + 0.006) }, BELAKANG_LORI.plat],
+      lampu: { depan, belakang: BELAKANG_LORI.lampu },
+      ...sama,
+    };
+  }
   const platDepan = (r.gril[0].muka[0][1] + Math.max(...r.gril[1].muka.map((p) => p[1]))) / 2;
   // Muka badan condong, jadi plat diletakkan di hadapan titik yang paling menonjol di belakangnya.
   const { platX } = r.belakang;
@@ -814,11 +852,9 @@ export function ukuranKereta(nama: NamaKereta) {
     return bulat(arah * (Math.max(...z) + (arah > 0 ? 0.006 : -0.009)));
   };
   const platBelakang = (r.belakang.plat[1] + r.belakang.plat[2]) / 2;
-  const [mx, my] = r.lampu.mentol[0];
   const ekor = r.ekor.muka.filter((p) => p[0] < 1);
   const ey = ekor.reduce((a, p) => a + p[1], 0) / ekor.length;
   const ex = Math.min(...ekor.map((p) => p[0])) + (nama === "van" ? 0.04 : 0.12);
-  const pintu = r.pintu[0].map((p) => p[0]);
   const lebar = Math.max(...r.badan.lebar.map((p) => p[1]));
   return {
     kotak: [-lebar, 0, t.muka(0, 0.47, -1), lebar, u.tinggi(0, u.p.pusat), t.muka(0, 0.47, 1)].map(bulat),
@@ -827,10 +863,9 @@ export function ukuranKereta(nama: NamaKereta) {
       { y: bulat(platBelakang), z: platZ(platBelakang, -1, platX && platX - 0.25), ...(platX && { x: platX }) },
     ],
     lampu: {
-      depan: { x: mx, y: my, z: bulat(t.muka(mx, my, 1)) },
+      depan,
       belakang: { x: bulat(ex), y: bulat(ey), z: bulat(t.muka(ex, ey, -1)) },
     },
-    pintu: { z: bulat(Math.max(...pintu)), belakang: bulat(Math.min(...pintu)) },
-    tiang: tiangDepan(r, u).map((t) => t.map(bulat)),
+    ...sama,
   };
 }
