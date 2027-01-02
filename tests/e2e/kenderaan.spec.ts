@@ -186,9 +186,12 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   await press(tab("Beli Kapcai 110"));
   expect(await state()).toMatchObject({
     money: 1000 - kapcai.price,
-    activeVehicleId: "basikal",
+    activeVehicleId: kapcai.id,
     ownedVehicleIds: ["basikal", kapcai.id],
   });
+  // Kenderaan baharu terus digunakan; bertukar ke basikal dan kembali masih boleh.
+  await press(tab("Guna Basikal"));
+  expect(await state()).toMatchObject({ activeVehicleId: "basikal" });
   await press(tab("Guna Kapcai 110"));
   expect(await state()).toMatchObject({ activeVehicleId: kapcai.id, motor: { x: 17, z: 10 } });
   await press(tab("Isihan"));
@@ -208,7 +211,9 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   await press(tab("Tutup"));
   await page.evaluate(readFuelAndRoute, { fuel: 0, route: "pam" });
   const startX = (await state()).motor.x;
-  await action("NAIK MOTOR");
+  // Kenderaan mati di jalan menawarkan bantuan; merangkak ke pam kekal sebagai pilihan percuma.
+  await action("MINTA BANTUAN");
+  await page.getByRole("button", { name: /^Tunggang perlahan/ }).click();
   await mounted(false);
   const meter = page.getByRole("meter", { name: "Minyak" });
   await expect(meter).toHaveAttribute("aria-valuenow", "0");
@@ -248,7 +253,8 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   const filled = (await state()).vehicle;
   if (!filled) throw new Error("Kenderaan aktif tidak diketahui");
   expect(filled.fuel).toBe(kapcai.capacity);
-  await expect(pump.getByRole("button", { name: /^Isi minyak ·/ })).toBeDisabled();
+  // Panel mengecil menjadi jalur semasa minyak mengalir; pilihan kembali selepas animasinya tamat.
+  await expect(pump.getByRole("button", { name: /^Isi minyak ·/ })).toBeDisabled({ timeout: 45_000 });
   expect((await state()).pos).toEqual(atPump);
   await press(pump.getByRole("button", { name: "Tutup" }));
   await expect(pump).toHaveCount(0);

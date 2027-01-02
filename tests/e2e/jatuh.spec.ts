@@ -23,7 +23,8 @@ test("basikal terlanggar tiang: jatuh, keadaan merosot, kemudian naik semula tan
     const { restoreWorld } = await muat("player/world-state");
     const { playerMutable } = await muat("player/state");
     const lampu = worldLamps().filter((l: { x: number; z: number }) => Math.abs(l.x) < 60 && Math.abs(l.z) < 60)[3];
-    const z = lampu.z - 5;
+    // Dekat, supaya basikal yang meluncur masih melebihi had jatuh (20 km/j) ketika menyentuh tiang.
+    const z = lampu.z - 2.5;
     restoreWorld({ pos: { x: lampu.x, z }, onFoot: false, motor: { x: lampu.x, z, heading: 0 } });
     playerMutable.motor.speed = 6.4;
     Object.assign(window, { __pemain: playerMutable });

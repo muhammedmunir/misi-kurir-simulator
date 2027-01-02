@@ -125,7 +125,12 @@ async function inWorld(page: Page) {
 }
 
 async function newGame(page: Page, model: string, color: string) {
-  await page.getByRole("button", { name: /Permainan Baru/ }).click();
+  // Selepas ada simpanan, menu menawarkan Teruskan dan Permainan Baru berada di Profil (Pelan 033).
+  const teruskan = page.getByRole("button", { name: /Teruskan/ });
+  const baru = page.getByRole("button", { name: /Permainan Baru/ });
+  await expect(teruskan.or(baru).first()).toBeVisible({ timeout: 60_000 });
+  if (await teruskan.isVisible()) await page.getByRole("button", { name: /^Profil: / }).click();
+  await baru.click();
   await page.getByPlaceholder("Nama kurier...").fill("Siti");
   await pick(page, "Watak", model);
   await pick(page, "Warna seragam", color);

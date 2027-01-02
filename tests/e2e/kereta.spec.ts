@@ -330,7 +330,9 @@ test("G6: tangki kosong laju ≤ 1.6 m/s; isi wang ditolak = refillCost", async 
     mks.setActiveFuel(0);
     mks.prepareVehicleRoute("pam");
   });
-  await action("MASUK KERETA");
+  // Kenderaan mati di jalan menawarkan bantuan; merangkak ke pam kekal sebagai pilihan percuma.
+  await action("MINTA BANTUAN");
+  await page.getByRole("button", { name: /^Tunggang perlahan/ }).click();
   await mounted(false);
   await forward(async () => {
     await expect.poll(async () => (await state()).motorSpeed, { timeout: 15000 }).toBeGreaterThan(0.5);
