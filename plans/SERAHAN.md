@@ -38,11 +38,12 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-**2027-01-02 (`master`).** Laman 0.41.0 (terbit 14:55), Worker `decacc14-9954-491d-abca-21c928fa50c6`. Worker baharu mesti dahulu: mesej `haus` dan corak topi `cop` tidak dikenali oleh Worker lama.
+**2027-01-02 (`master`).** Laman 0.41.0 (terbit 14:55), Worker `12eb06d7-269f-4ea8-91db-d7d658c64c2d`. Worker baharu mesti dahulu: mesej `haus` dan corak topi `cop` tidak dikenali oleh Worker lama.
 - **0.41.0:** Pelan 032 (stesen dengan tangan, Raju membaiki, rosak, dorong, lori Raju, keadaan dan tenaga dalam akaun), Pelan 033 (satu Profil) dan pembaikan Pelan 034. Ujian: unit 2,750, semua fail desktop, Pixel dan realistik (38), online tempatan 13, online kekal, luar talian 1.
 - **Masa memuat mesti diukur, bukan diagak.** `cerita-pelanggan` dan `lumba-risalah` realistik gagal kerana memuat melebihi 20 s. Puncanya bukan beban komputer: corak `cop` membuat shader topi memanggil fungsi gambar belasan kali, dan D3D mengambil 2 hingga 4 s untuk menyusunnya. Sekarang setiap gambar dilukis sekali (`cat-topi.ts`, dikawal oleh `cat-topi.test.ts`). Ukur dengan `.playwright-mcp/r62/muat.mjs`.
 - "Skrip Google disekat" (online kekal) gagal sekali pada 12:17 dan lulus tiga kali selepas itu. Log asalnya tertindih, jadi puncanya tidak diketahui.
 - **Hendal membantu berhenti (`tuju-pandu.ts`, `lajuTiba` dalam `bantu-pandu.ts`).** Sebelum ini skuter terlajak di alamat dan mengelilingi blok. Sesi bot 17 hingga 18 minit: 4 hingga 8 serahan menjadi 13 hingga 15, tanpa jatuh. Kereta tidak terjejas (pedal). Selepas perubahan ini diulang: unit, 23 ujian sentuhan Pixel, 9 ujian realistik, peta mini dan luar talian pada desktop; bukan seluruh suite.
+- Worker sebenar disemak dengan rekod ujian rawak yang kemudian dipadam: keadaan kekal selepas sambung semula, servis dari jauh ditolak dan haus yang dilaporkan tidak hilang.
 - Belum diuji: topi dan masa memuat baharu pada telefon sebenar; lori Raju dalam bilik dua pemain; stereng dari petak pada telefon sebenar.
 - Seterusnya: treler 0.41, kemudian baki dalam `026-senarai-baki.md` dan jadual dapatan `034-main-seperti-pemain.md`.
 - **0.40.0** terbit 04:07.
