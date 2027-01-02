@@ -64,14 +64,17 @@ const jalanDi = (p: Motor, ax: "x" | "z", lebar = SEPARUH) =>
     return j.ax === ax && Math.abs(sisi - j.v) < lebar && sepanjang > j.a - SEPARUH && sepanjang < j.b + SEPARUH;
   });
 
-/** 0 di atas jalan, 1 apabila kenderaan sudah 2.5 m di luar tepinya; menyentuh bucu kaki lima tidak membrek. */
-function luarJalan(p: Motor): number {
+/** Masa (s) ke hadapan yang dilihat: motor yang menghala ke bucu simpang diperlahankan sebelum sampai ke tiangnya. */
+const PANDANG = 0.8;
+
+/** 0 di atas jalan, 1 apabila titik itu 2 m di luar tepinya; menyentuh bucu kaki lima tidak membrek. */
+function luarJalan(p: { x: number; z: number }): number {
   let lebih = Number.POSITIVE_INFINITY;
   for (const j of JALAN) {
     const [sisi, sepanjang] = j.ax === "x" ? [p.z, p.x] : [p.x, p.z];
     lebih = Math.min(lebih, Math.max(Math.abs(sisi - j.v), j.a - sepanjang, sepanjang - j.b) - SEPARUH);
   }
-  return had((lebih - 0.5) / 2, 0, 1);
+  return had((lebih - 0.5) / 1.5, 0, 1);
 }
 
 /** Arah paksi terdekat, paksi jalannya, dan sisi kiri pemandu pada paksi itu. */
@@ -186,8 +189,13 @@ export function bantuPandu(
     perlahan = s.siap ? 0 : baki > r ? had(1 - (baki - r - 1) / had(speed * 0.9, 3, 12), 0, 1) : 1;
   }
   if (forward > 0.15) {
+    const depan = {
+      x: motor.x + Math.sin(heading) * speed * PANDANG,
+      z: motor.z + Math.cos(heading) * speed * PANDANG,
+    };
+    const luar = input.santai ? Math.max(luarJalan(motor), luarJalan(depan)) : 0;
     const puncak = input.santai
-      ? Math.min(lajuPuncak, LAJU_BANDAR + (LAJU_HALAMAN - LAJU_BANDAR) * luarJalan(motor))
+      ? Math.min(lajuPuncak, LAJU_BANDAR) * (1 - luar) + Math.min(lajuPuncak * 0.75, LAJU_HALAMAN) * luar
       : lajuPuncak;
     const sasaran = puncak + (Math.min(puncak, lajuSelekoh(casis)) - puncak) * perlahan;
     if (speed > sasaran + 0.5) forward = -had((speed - sasaran) * 0.4, 0.16, 1);

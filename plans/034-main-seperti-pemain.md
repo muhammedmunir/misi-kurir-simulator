@@ -37,3 +37,6 @@ Bot sentuhan (`.playwright-mcp/r61/hari.mjs`, tidak dikomit) bermain dari menu d
 | Lencana kombo kekal selepas turun dari basikal | Kombo disimpan apabila kurier turun |
 | Selepas 8 malam meja isihan kosong tanpa sebab | Sebab dinyatakan, dan arah bertukar ke bilik sewa |
 | Panel tamat hari tidak menyebut apa yang menunggu | Baris "Untuk esok" |
+| Tersangkut sehingga 60 saat apabila melanggar tiang lampu tepat dari depan, dan setiap sentuhan merosakkan kenderaan | Roda dua lepas ke sisi yang dekat; hentakan berulang di tempat yang sama dikira sekali; rosak separuh untuk 10 serahan pertama |
+| Skuter jatuh lapan kali berturut-turut pada bumper kereta di halaman: hendal memecut ke 46 km/j di atas rumput, had jatuh 34 km/j | Hendal menahan laju 25 km/j di luar jalan; pedal minyak tidak dihadkan |
+| Dorong dan lori Raju pada Poco dengan sentuhan | Berfungsi, 31 hingga 37 FPS, tiada ralat |

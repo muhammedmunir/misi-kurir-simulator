@@ -243,6 +243,23 @@ describe("selekoh berpandu", () => {
     expect(jejak.find((p) => p.x > 14)?.speed).toBeLessThan(9);
   });
 
+  it("motor yang menghala ke bucu simpang diperlahankan sebelum tepi jalan, tetapi tidak semasa menukar lorong", () => {
+    const serong = tunggang(2, () => ({ forward: 1, santai: true }), {
+      x: 2,
+      z: 92,
+      heading: 0.9,
+      speed: 10,
+    });
+    expect(serong.jejak.find((p) => p.x > 7)?.speed).toBeLessThan(9);
+    const lorong = tunggang(1.5, () => ({ forward: 1, santai: true }), {
+      x: -2,
+      z: 80,
+      heading: 0.15,
+      speed: LAJU_BANDAR,
+    });
+    expect(Math.min(...lorong.jejak.map((p) => p.speed))).toBeGreaterThan(LAJU_BANDAR - 1);
+  });
+
   it("di hujung bandar tiada selekoh ke arah yang tiada jalan", () => {
     const keadaan = keadaanBantu();
     const i = { forward: 1, right: -1, sprint: false, brake: false, sentuh: true };
