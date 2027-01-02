@@ -251,6 +251,9 @@ describe("selekoh berpandu", () => {
       speed: 10,
     });
     expect(serong.jejak.find((p) => p.x > 7)?.speed).toBeLessThan(9);
+    // Memotong bucu (34, 86) dari jalan x = 40 ke jalan z = 80: kedua-dua hujungnya jalan, tiangnya di tengah.
+    const bucu = tunggang(1, () => ({ forward: 1, santai: true }), { x: 37.7, z: 89, heading: -2.1, speed: 7 });
+    expect(Math.max(...bucu.jejak.filter((p) => p.x > 33.5).map((p) => p.speed))).toBeLessThan(8);
     const lorong = tunggang(1.5, () => ({ forward: 1, santai: true }), {
       x: -2,
       z: 80,

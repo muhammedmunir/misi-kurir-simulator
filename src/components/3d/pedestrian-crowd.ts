@@ -15,11 +15,11 @@ import {
 import { useLayoutEffect, useMemo } from "react";
 import { getWorldState, playerState } from "./PlayerController";
 import { streetProps } from "./city-blocks";
+import { livePeds } from "./live-peds";
 import { langgar } from "./player/langgar";
 import { playerMutable } from "./player/state";
 
-/** Senarai hidup yang dipaparkan; dibaca oleh trafik NPC dan `__mks.pedestrians()`. */
-export const livePeds: { current: Pedestrian[] } = { current: [] };
+export { livePeds };
 
 export const MAX_FRAME_DT = 0.1;
 const AVOID_RADIUS = 8;

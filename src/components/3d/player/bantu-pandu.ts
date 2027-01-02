@@ -65,9 +65,6 @@ const jalanDi = (p: Motor, ax: "x" | "z", lebar = SEPARUH) =>
     return j.ax === ax && Math.abs(sisi - j.v) < lebar && sepanjang > j.a - SEPARUH && sepanjang < j.b + SEPARUH;
   });
 
-/** Masa (s) ke hadapan yang dilihat: motor yang menghala ke bucu simpang diperlahankan sebelum sampai ke tiangnya. */
-const PANDANG = 0.8;
-
 /** Jarak (m) titik itu di luar tepi jalan terdekat; negatif di atas jalan. */
 function luarJalan(p: { x: number; z: number }): number {
   let lebih = Number.POSITIVE_INFINITY;
@@ -76,6 +73,16 @@ function luarJalan(p: { x: number; z: number }): number {
     lebih = Math.min(lebih, Math.max(Math.abs(sisi - j.v), j.a - sepanjang, sepanjang - j.b) - SEPARUH);
   }
   return lebih;
+}
+
+/**
+ * 0 selagi kenderaan kekal di atas jalan, 1 apabila ia di tepi atau sedang menuju ke situ. Titik dekat diperiksa satu demi
+ * satu supaya motor yang memotong bucu simpang nampak tiangnya, bukan hanya jalan di sebelah sana.
+ */
+function menghalaKeluar({ x, z, heading, speed }: Motor): number {
+  const di = (saat: number) =>
+    luarJalan({ x: x + Math.sin(heading) * speed * saat, z: z + Math.cos(heading) * speed * saat });
+  return had(Math.max(di(0) + 1, di(0.25) + 1, di(0.5) + 1, (di(0.8) - 0.5) / 1.5), 0, 1);
 }
 
 /** Separuh lebar dan hidung dari pusat (m) badan yang dipandu, dengan sedikit ruang. */
@@ -88,13 +95,13 @@ const BADAN: Record<Chassis, readonly [number, number]> = {
 /** Nyahpecutan selesa (m/s²), ruang di belakang kereta hadapan (m), dan laju merangkak supaya pemain tidak tersekat. */
 const IKUT = { brek: 5, ruang: 2.5, rangkak: 2 };
 
-/** Laju yang masih sempat berhenti di belakang kenderaan di hadapan. */
-function lajuIkut(m: Motor, casis: Chassis, trafik: readonly Rect[]): number {
+/** Laju yang masih sempat berhenti sebelum kereta atau pejalan kaki di hadapan. */
+function lajuIkut(m: Motor, casis: Chassis, halangan: readonly Rect[]): number {
   const [separuh, hidung] = BADAN[casis];
   const ux = Math.sin(m.heading);
   const uz = Math.cos(m.heading);
   let jarak = Number.POSITIVE_INFINITY;
-  for (const r of trafik) {
+  for (const r of halangan) {
     const [x1, x2] = [(r.minX - separuh - m.x) / ux, (r.maxX + separuh - m.x) / ux];
     const [z1, z2] = [(r.minZ - separuh - m.z) / uz, (r.maxZ + separuh - m.z) / uz];
     const masuk = Math.max(Math.min(x1, x2), Math.min(z1, z2));
@@ -162,7 +169,7 @@ export function bantuPandu(
   casis: Chassis = "motor",
   dt = 1 / 60,
   keadaan: KeadaanBantu = keadaanBantu(),
-  trafik: readonly Rect[] = [],
+  halangan: readonly Rect[] = [],
 ): PlayerInput {
   // Brek perlahan pada hendal mengekalkan selekoh; brek cemas dan undur membatalkannya.
   if (!input.sentuh || input.brake || input.forward < -0.5 || (input.forward < 0 && motor.speed < 1)) {
@@ -217,16 +224,11 @@ export function bantuPandu(
     perlahan = s.siap ? 0 : baki > r ? had(1 - (baki - r - 1) / had(speed * 0.9, 3, 12), 0, 1) : 1;
   }
   if (forward > 0.15) {
-    const depan = {
-      x: motor.x + Math.sin(heading) * speed * PANDANG,
-      z: motor.z + Math.cos(heading) * speed * PANDANG,
-    };
-    // Tiang dan pagar bermula di tepi jalan, jadi had penuh berkuat kuasa sebaik sahaja tayar naik ke kaki lima.
-    const luar = Math.max(had(luarJalan(motor) + 0.5, 0, 1), had((luarJalan(depan) - 0.5) / 1.5, 0, 1));
+    const luar = input.santai ? menghalaKeluar(motor) : 0;
     const puncak = input.santai
       ? Math.min(
           Math.min(lajuPuncak, LAJU_BANDAR) * (1 - luar) + Math.min(lajuPuncak * 0.75, LAJU_HALAMAN) * luar,
-          lajuIkut(motor, casis, trafik),
+          lajuIkut(motor, casis, halangan),
         )
       : lajuPuncak;
     const sasaran = puncak + (Math.min(puncak, lajuSelekoh(casis)) - puncak) * perlahan;

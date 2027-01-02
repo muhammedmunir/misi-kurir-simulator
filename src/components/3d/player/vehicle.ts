@@ -24,6 +24,7 @@ import { MOTOR_PHYS, stepMotor } from "@/vehicles/motor-physics";
 import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
 import { isRaining } from "@/world/daytime";
 import { gelongsor, kuasaHentaman } from "@/world/hentaman";
+import { livePeds } from "../live-peds";
 import { MOTOR_RADIUS, type Rect } from "../world-collision";
 import { bantuPandu, keadaanBantu } from "./bantu-pandu";
 import { AMBANG_GUDANG, COLLIDERS } from "./colliders";
@@ -101,6 +102,14 @@ const BADAN_DUA: CarBody = { length: 2 * MOTOR_RADIUS, width: 0.8 };
 
 const bantuan = keadaanBantu();
 
+/** Pejalan kaki dalam jarak ini (m) diperlahankan seperti kereta di hadapan. */
+const NAMPAK_ORANG = 28;
+const BAHU = 0.3;
+const orangDekat = ({ x, z }: { x: number; z: number }): Rect[] =>
+  livePeds.current
+    .filter((p) => !p.jatuh && p.fade > 0.5 && Math.abs(p.x - x) + Math.abs(p.z - z) < NAMPAK_ORANG)
+    .map((p) => ({ minX: p.x - BAHU, maxX: p.x + BAHU, minZ: p.z - BAHU, maxZ: p.z + BAHU }));
+
 /** Satu langkah pemanduan; `dt` sudah diklimkan (maks 0.05). */
 export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): VehicleResult {
   const s = playerMutable;
@@ -114,7 +123,8 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
       : "kereta"
     : "motor";
   const trafik = liveTrafficRects();
-  const input = bantuPandu(asal, motor, model?.topSpeed ?? MOTOR_PHYS.maxSpeed, casis, dt, bantuan, trafik);
+  const halangan = asal.santai ? [...trafik, ...orangDekat(motor)] : [];
+  const input = bantuPandu(asal, motor, model?.topSpeed ?? MOTOR_PHYS.maxSpeed, casis, dt, bantuan, halangan);
   // Enjin yang mati tidak memecut atau mengundur; kenderaan meluncur sehingga berhenti.
   if (masalahKenderaan() === "rosak") input.forward = motor.speed > 0.5 ? Math.min(0, input.forward) : 0;
   s.lastThrottle = input.forward;
