@@ -1,12 +1,14 @@
 import { Ikon } from "@/components/Ikon";
 import { useEffect, useState } from "react";
-import { bacaArahan } from "./arahan";
+import { bacaArahan, bacaTujuPandu } from "./arahan";
+import { tujuPandu } from "./tuju-pandu";
 
 export function NavArrow() {
   const [papan, setPapan] = useState(bacaArahan);
   useEffect(() => {
     const id = setInterval(() => {
       const kini = bacaArahan();
+      tujuPandu.kini = kini && bacaTujuPandu();
       setPapan((lama) =>
         kini &&
         lama &&
@@ -19,7 +21,10 @@ export function NavArrow() {
           : kini,
       );
     }, 100);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      tujuPandu.kini = null;
+    };
   }, []);
 
   if (!papan) return null;

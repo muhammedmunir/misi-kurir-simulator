@@ -13,6 +13,7 @@ import { pendekBergaya } from "@/cabaran/pendek";
 import { langkahGaya, lupakanGerak } from "@/gaya/gaya";
 import { berhentiSelepasLanggar, liveTrafficRects } from "@/lib/npc-traffic";
 import { useOnlineWorld } from "@/lib/online-world";
+import { tujuPandu } from "@/navigation/tuju-pandu";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { type CarBody, carBody, resolveCar } from "@/vehicles/car";
@@ -124,7 +125,8 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
     : "motor";
   const trafik = liveTrafficRects();
   const halangan = asal.santai ? [...trafik, ...orangDekat(motor)] : [];
-  const input = bantuPandu(asal, motor, model?.topSpeed ?? MOTOR_PHYS.maxSpeed, casis, dt, bantuan, halangan);
+  const puncak = model?.topSpeed ?? MOTOR_PHYS.maxSpeed;
+  const input = bantuPandu(asal, motor, puncak, casis, dt, bantuan, halangan, tujuPandu.kini);
   // Enjin yang mati tidak memecut atau mengundur; kenderaan meluncur sehingga berhenti.
   if (masalahKenderaan() === "rosak") input.forward = motor.speed > 0.5 ? Math.min(0, input.forward) : 0;
   s.lastThrottle = input.forward;

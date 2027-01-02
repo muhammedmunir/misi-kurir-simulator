@@ -44,6 +44,9 @@ Bot sentuhan (`.playwright-mcp/r61/hari.mjs`, tidak dikomit) bermain dari menu d
 | Kereta di hadapan dirempuh dari belakang, pejalan kaki yang melintas dilanggar pada 50 km/j | Hendal mengikut kereta dan memperlahankan motor untuk orang; pedal kuasa kekal milik pemain |
 | Kawan yang membuka pautan jemputan melihat "Masuk bandar awam" dahulu; "Sertai" berada di bawah pilihan watak | Butang "Sertai bilik KOD" melekat di bawah borang; 15 saat dari pautan ke bandar |
 | Selepas membeli skuter, sasaran melompat ke Lv.10 | "Untuk esok" menyebut perkara yang terbuka pada level berikutnya |
+| Bertolak serong dari petak di tepi jalan, hendal memecut ke tiang lampu: jatuh di tempat yang sama dalam dua sesi | Laju yang bakal dicapai diambil kira dan stereng dibetulkan setengah saat lebih awal. Enam perjalanan tetap: E-Skuter 1 jatuh menjadi 0 dan haus 27% menjadi 3%; Sport 250 2 menjadi 0 dan 33% menjadi 6% |
+| Dari pintu gudang, selekoh ke jalan kadang-kadang terlajak ke tepi seberang (30, −5) pada 7 hingga 13 km/j, keadaan −2% hingga −4% | Belum dibaiki |
+| Skuter sampai ke alamat pada 50 km/j, terlajak dan mengelilingi blok 2 hingga 3 minit; skrip yang membrek lewat gagal berhenti di hampir semua alamat dalam 75 s | Hendal beransur ke 16 km/j sebelum petak, dan "Pusing balik" berdekatan alamat membuat pusingan U. Basikal, E-Skuter dan Sport 250 berhenti di semua 9 alamat dalam 3 hingga 5 s selepas hampir |
 | Hari 2: motor rosak, wang RM0 | Raju menunda dan membaiki percuma, penghantaran bersambung |
 
 Jadual kemajuan anggaran bagi pemain bot: hari 1 Lv.3 hingga 4, hari 2 Lv.5 (motor baharu), hari 3 Lv.7 (Lumba Risalah), hari 6 atau 7 Lv.10 (kereta dan gudang). Hari 4 hingga 6 hanya membawa cerita pelanggan (kunjungan ke-3) dan misi harian; Lv.8 dan Lv.9 tidak membuka apa-apa.

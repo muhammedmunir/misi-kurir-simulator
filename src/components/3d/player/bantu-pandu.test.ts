@@ -1,3 +1,4 @@
+import type { TujuPandu } from "@/navigation/tuju-pandu";
 import { type Chassis, stepMotor } from "@/vehicles/motor-physics";
 import { describe, expect, it } from "vitest";
 import { LAJU_BANDAR, LAJU_HALAMAN, LAJU_SELEKOH, bantuPandu, keadaanBantu } from "./bantu-pandu";
@@ -11,13 +12,14 @@ function tunggang(
   jari: (m: { x: number; z: number; heading: number; speed: number }, t: number) => Partial<PlayerInput>,
   mula: { heading?: number; speed?: number; x?: number; z?: number } = {},
   bantu = true,
+  tuju: (m: { x: number; z: number; heading: number }) => TujuPandu | null = () => null,
 ) {
   const m = { x: 3, z: 0, heading: 0, speed: 0, steer: 0, lean: 0, ...mula };
   const jejak: { x: number; z: number; heading: number; speed: number }[] = [];
   const keadaan = keadaanBantu();
   for (let t = 0; t < saat; t += DT) {
     const asal = { forward: 0, right: 0, sprint: false, brake: false, sentuh: true, ...jari(m, t) };
-    const i = bantu ? bantuPandu(asal, m, PUNCAK, "motor", DT, keadaan) : asal;
+    const i = bantu ? bantuPandu(asal, m, PUNCAK, "motor", DT, keadaan, [], tuju(m)) : asal;
     Object.assign(
       m,
       stepMotor(m, { throttle: i.forward, steer: i.right, handBrake: i.brake }, DT, false, {
@@ -261,6 +263,26 @@ describe("selekoh berpandu", () => {
       speed: LAJU_BANDAR,
     });
     expect(Math.min(...lorong.jejak.map((p) => p.speed))).toBeGreaterThan(LAJU_BANDAR - 1);
+  });
+
+  it("hendal sampai ke petak pada laju yang boleh dihentikan; pedal minyak dan petak di jalan lain tidak menahannya", () => {
+    const petak = (x: number) => () => ({ x, z: 60, pusing: false });
+    const diPetak = (j: { z: number; speed: number }[]) => j.find((p) => p.z > 56)?.speed ?? 0;
+    const mula = { z: 0, speed: LAJU_BANDAR };
+    expect(diPetak(tunggang(12, () => ({ forward: 1, santai: true }), mula, true, petak(3)).jejak)).toBeLessThan(6);
+    expect(diPetak(tunggang(8, () => ({ forward: 1 }), mula, true, petak(3)).jejak)).toBeGreaterThan(14);
+    expect(diPetak(tunggang(8, () => ({ forward: 1, santai: true }), mula, true, petak(40)).jejak)).toBeGreaterThan(12);
+  });
+
+  it("stereng penuh berpusing balik apabila petak di belakang, dan membelok ke simpang apabila tidak", () => {
+    const jari = (m: { heading: number }) => ({ forward: 1, santai: true, right: Math.cos(m.heading) > -0.8 ? 1 : 0 });
+    const mula = { z: 32, speed: 5 };
+    const balik = tunggang(6, jari, mula, true, (m) => ({ x: -3, z: 0, pusing: Math.cos(m.heading) > 0.5 }));
+    expect(Math.cos(balik.m.heading)).toBeLessThan(-0.95);
+    expect(balik.m.z).toBeLessThan(32);
+    const belok = tunggang(4, () => ({ forward: 1, santai: true, right: 1 }), mula);
+    expect(belok.m.x).toBeLessThan(-8);
+    expect(Math.abs(belok.m.z - 40)).toBeLessThan(6);
   });
 
   it("bertolak serong dari petak di tepi jalan tidak memecut ke tiang di bahu", () => {

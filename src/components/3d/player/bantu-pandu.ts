@@ -3,6 +3,7 @@
  * hanya melaraskan minyak, brek dan stereng seperti yang dibuat oleh penunggang sebenar.
  */
 import { JALAN } from "@/navigation/laluan";
+import type { TujuPandu } from "@/navigation/tuju-pandu";
 import { type Chassis, kadarBelok } from "@/vehicles/motor-physics";
 import { ROAD_WIDTH } from "../road-tiles";
 import type { Rect } from "../world-collision";
@@ -113,6 +114,20 @@ function lajuIkut(m: Motor, casis: Chassis, halangan: readonly Rect[]): number {
   return Math.max(IKUT.rangkak, Math.sqrt(2 * IKUT.brek * Math.max(0, jarak - IKUT.ruang)));
 }
 
+/** Menghampiri petak: nyahpecutan (m/s²), laju apabila tiba (m/s), dan jarak (m) laju itu sudah dicapai. */
+const TIBA = { brek: 2.5, laju: 4.5, awal: 4, sisi: 14 };
+
+/** Laju yang membolehkan brek hendal menghentikan kenderaan di petak yang dituju. */
+function lajuTiba(m: Motor, tuju: TujuPandu | null): number {
+  if (!tuju) return Number.POSITIVE_INFINITY;
+  const [dx, dz] = [tuju.x - m.x, tuju.z - m.z];
+  const maju = dx * Math.sin(m.heading) + dz * Math.cos(m.heading);
+  const sisi = Math.abs(dx * Math.cos(m.heading) - dz * Math.sin(m.heading));
+  // Sudah melepasi petak, atau petak itu di jalan lain.
+  if (maju < -1 || sisi > TIBA.sisi) return Number.POSITIVE_INFINITY;
+  return Math.sqrt(TIBA.laju ** 2 + 2 * TIBA.brek * Math.max(0, Math.hypot(dx, dz) - TIBA.awal));
+}
+
 /** Arah paksi terdekat, paksi jalannya, dan sisi kiri pemandu pada paksi itu. */
 function paksiKini(heading: number) {
   const arah = Math.round(heading / (Math.PI / 2)) * (Math.PI / 2);
@@ -172,6 +187,7 @@ export function bantuPandu(
   dt = 1 / 60,
   keadaan: KeadaanBantu = keadaanBantu(),
   halangan: readonly Rect[] = [],
+  tuju: TujuPandu | null = null,
 ): PlayerInput {
   // Brek perlahan pada hendal mengekalkan selekoh; brek cemas dan undur membatalkannya.
   if (!input.sentuh || input.brake || input.forward < -0.5 || (input.forward < 0 && motor.speed < 1)) {
@@ -183,7 +199,10 @@ export function bantuPandu(
   const leret = Math.abs(right);
   let s = keadaan.selekoh;
 
-  if (!s && leret > NIAT && speed > 1) s = cariSelekoh(motor, Math.sign(right), casis, lajuPuncak);
+  // Papan arah menyuruh berpusing balik: stereng penuh ialah pusingan U, bukan selekoh ke simpang sebelah. Kereta tidak
+  // muat berpusing dalam satu jalan.
+  if (!s && leret > NIAT && speed > 1 && !(tuju?.pusing && casis === "motor"))
+    s = cariSelekoh(motor, Math.sign(right), casis, lajuPuncak);
   const putar = Math.abs(lilit(heading - keadaan.arah));
   keadaan.pusing = !s && leret > NIAT && putar < 0.5 ? keadaan.pusing + putar : 0;
   keadaan.arah = heading;
@@ -231,6 +250,7 @@ export function bantuPandu(
       ? Math.min(
           Math.min(lajuPuncak, LAJU_BANDAR) * (1 - luar) + Math.min(lajuPuncak * 0.75, LAJU_HALAMAN) * luar,
           lajuIkut(motor, casis, halangan),
+          lajuTiba(motor, tuju),
         )
       : lajuPuncak;
     const sasaran = puncak + (Math.min(puncak, lajuSelekoh(casis)) - puncak) * perlahan;
