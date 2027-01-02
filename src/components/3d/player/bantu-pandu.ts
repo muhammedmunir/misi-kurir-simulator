@@ -9,6 +9,8 @@ import type { PlayerInput } from "./input";
 
 /** Hendal yang ditolak dengan ibu jari mengekalkan laju bandar (50 km/j); pedal minyak melepasi had ini. */
 export const LAJU_BANDAR = 14;
+/** Di atas rumput, kaki lima dan halaman, hendal menahan laju di bawah had yang menjatuhkan penunggang (34 km/j). */
+export const LAJU_HALAMAN = 7;
 /** Laju semasa stereng dipusing penuh: cukup perlahan untuk membelok di simpang dua lorong. */
 export const LAJU_SELEKOH = 6.2;
 /** Sudut (rad) dari paksi jalan yang masih diluruskan apabila ibu jari di tengah. */
@@ -61,6 +63,16 @@ const jalanDi = (p: Motor, ax: "x" | "z", lebar = SEPARUH) =>
     const [sisi, sepanjang] = j.ax === "x" ? [p.z, p.x] : [p.x, p.z];
     return j.ax === ax && Math.abs(sisi - j.v) < lebar && sepanjang > j.a - SEPARUH && sepanjang < j.b + SEPARUH;
   });
+
+/** 0 di atas jalan, 1 apabila kenderaan sudah 2.5 m di luar tepinya; menyentuh bucu kaki lima tidak membrek. */
+function luarJalan(p: Motor): number {
+  let lebih = Number.POSITIVE_INFINITY;
+  for (const j of JALAN) {
+    const [sisi, sepanjang] = j.ax === "x" ? [p.z, p.x] : [p.x, p.z];
+    lebih = Math.min(lebih, Math.max(Math.abs(sisi - j.v), j.a - sepanjang, sepanjang - j.b) - SEPARUH);
+  }
+  return had((lebih - 0.5) / 2, 0, 1);
+}
 
 /** Arah paksi terdekat, paksi jalannya, dan sisi kiri pemandu pada paksi itu. */
 function paksiKini(heading: number) {
@@ -174,7 +186,9 @@ export function bantuPandu(
     perlahan = s.siap ? 0 : baki > r ? had(1 - (baki - r - 1) / had(speed * 0.9, 3, 12), 0, 1) : 1;
   }
   if (forward > 0.15) {
-    const puncak = input.santai ? Math.min(lajuPuncak, LAJU_BANDAR) : lajuPuncak;
+    const puncak = input.santai
+      ? Math.min(lajuPuncak, LAJU_BANDAR + (LAJU_HALAMAN - LAJU_BANDAR) * luarJalan(motor))
+      : lajuPuncak;
     const sasaran = puncak + (Math.min(puncak, lajuSelekoh(casis)) - puncak) * perlahan;
     if (speed > sasaran + 0.5) forward = -had((speed - sasaran) * 0.4, 0.16, 1);
     else if (sasaran < lajuPuncak) forward *= had((sasaran - speed) * 0.8, 0, 1);

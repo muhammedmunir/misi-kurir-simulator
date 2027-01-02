@@ -1,6 +1,6 @@
 import { type Chassis, stepMotor } from "@/vehicles/motor-physics";
 import { describe, expect, it } from "vitest";
-import { LAJU_BANDAR, LAJU_SELEKOH, bantuPandu, keadaanBantu } from "./bantu-pandu";
+import { LAJU_BANDAR, LAJU_HALAMAN, LAJU_SELEKOH, bantuPandu, keadaanBantu } from "./bantu-pandu";
 import type { PlayerInput } from "./input";
 
 const DT = 1 / 60;
@@ -225,6 +225,22 @@ describe("selekoh berpandu", () => {
       expect(m.z).toBeGreaterThanOrEqual(9);
       expect(Math.abs(m.x - 20)).toBeLessThan(2.5);
     }
+  });
+
+  it("di atas rumput hendal menahan laju di bawah had jatuh, dan pedal minyak melepasinya", () => {
+    const rumput = { x: 20, z: 100, heading: Math.PI / 4 };
+    const tolak = (santai: boolean) =>
+      tunggang(1.6, () => ({ forward: 1, santai }), { ...rumput, x: 12, z: 92 }).m.speed;
+    expect(tolak(true)).toBeLessThan(LAJU_HALAMAN + 1);
+    expect(tolak(false)).toBeGreaterThan(LAJU_HALAMAN + 2);
+    // Dari jalan pada laju bandar ke atas halaman: turun sebelum sampai ke kereta di tepi rumah.
+    const { jejak } = tunggang(3, () => ({ forward: 1, santai: true }), {
+      x: 2,
+      z: 92,
+      heading: 1,
+      speed: LAJU_BANDAR,
+    });
+    expect(jejak.find((p) => p.x > 14)?.speed).toBeLessThan(9);
   });
 
   it("di hujung bandar tiada selekoh ke arah yang tiada jalan", () => {
