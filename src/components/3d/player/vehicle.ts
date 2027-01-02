@@ -15,7 +15,7 @@ import { berhentiSelepasLanggar, liveTrafficRects } from "@/lib/npc-traffic";
 import { useOnlineWorld } from "@/lib/online-world";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
-import { carBody, resolveCar } from "@/vehicles/car";
+import { type CarBody, carBody, resolveCar } from "@/vehicles/car";
 import { isCarLike, modelOf } from "@/vehicles/catalog";
 import { consumeEnergy, energySpeedFactor, lowEnergyPercent } from "@/vehicles/energy";
 import { STATION_GUIDANCE_FRACTION } from "@/vehicles/fuel-stations";
@@ -24,7 +24,7 @@ import { MOTOR_PHYS, stepMotor } from "@/vehicles/motor-physics";
 import { SCOOTER_BASE_ACCEL } from "@/vehicles/scooter-economy";
 import { isRaining } from "@/world/daytime";
 import { gelongsor, kuasaHentaman } from "@/world/hentaman";
-import { MOTOR_RADIUS, type Rect, resolveCircle } from "../world-collision";
+import { MOTOR_RADIUS, type Rect } from "../world-collision";
 import { bantuPandu, keadaanBantu } from "./bantu-pandu";
 import { AMBANG_GUDANG, COLLIDERS } from "./colliders";
 import { MOTOR_Y } from "./constants";
@@ -95,6 +95,9 @@ function hentam(sasaran: "benda" | "kenderaan", tolak: { x: number; z: number },
   return tahap;
 }
 
+/** Badan basikal dan motor: 0.7 m ke hadapan dan ke belakang, tetapi hanya selebar hendal supaya ia muat di celah. */
+const BADAN_DUA: CarBody = { length: 2 * MOTOR_RADIUS, width: 0.8 };
+
 const bantuan = keadaanBantu();
 
 /** Satu langkah pemanduan; `dt` sudah diklimkan (maks 0.05). */
@@ -150,7 +153,7 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
     const selesai = (dari: { x: number; z: number }, kotak: Rect[]) =>
       carLike
         ? resolveCar({ ...dari, heading: motor.heading }, kotak, carBodyOf)
-        : resolveCircle(dari, MOTOR_RADIUS, kotak);
+        : resolveCar({ ...dari, heading: motor.heading }, kotak, BADAN_DUA);
     const dunia = selesai(motor, COLLIDERS);
     // Ambang diperiksa selepas dinding, kerana menggesel bingkai pintu boleh menolak motor masuk.
     const ambang = selesai(dunia, AMBANG_GUDANG);
@@ -165,7 +168,7 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
     }
   }
   const trafik = liveTrafficRects();
-  const hitCar = carLike ? resolveCar(motor, trafik, carBodyOf) : resolveCircle(motor, MOTOR_RADIUS, trafik);
+  const hitCar = resolveCar(motor, trafik, carLike ? carBodyOf : BADAN_DUA);
   if (hitCar.hit) {
     const tolak = { x: hitCar.x - motor.x, z: hitCar.z - motor.z };
     motor.x = hitCar.x;

@@ -32,3 +32,12 @@ Permintaan pemilik (2027-01-02): kerosakan dikira dalam bilik online juga, keran
 ## Siap apabila
 
 - Ujian unit dan pelayar bagi setiap langkah, dua pemain dalam satu bilik, dan dimainkan di telefon dengan sentuhan.
+
+## Keadaan (2 Jan 2027)
+
+Langkah 0 hingga 6 siap dalam kod (`5142efc`, `144e723`, `44a6071`, `0498e11`).
+
+- Keadaan, minyak dan bateri disimpan dalam akaun melalui mesej `haus`. Peraturannya dikongsi dalam `src/bersama/haus.ts`, dan pelayan yang mengira bayaran.
+- Worker mesti di-deploy sebelum laman: protokol baharu dan corak topi `cop`.
+- Bilik tetamu dan Worker lama berkelakuan seperti dahulu: kenderaan tidak haus.
+- Belum dibuat: adegan lori Raju menunda kenderaan. Sekarang tirai pendek dipaparkan.

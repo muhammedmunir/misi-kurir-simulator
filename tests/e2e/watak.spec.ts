@@ -31,7 +31,7 @@ test("Abang Din menetapkan sasaran, dan Kak Lina menjual kenderaan di halaman", 
   await din.getByRole("button", { name: "Tutup" }).click();
   await expect(sasaran).toContainText("Rak dinding");
 
-  // Jauh dari meja isihan: kenderaan yang dibeli daripada Kak Lina boleh terus digunakan.
+  // Jauh dari meja isihan: kenderaan yang dibeli daripada Kak Lina terus digunakan.
   await page.evaluate(() => {
     window.__mks?.addXP(250);
     window.__mks?.setMoney(1000);
@@ -40,9 +40,8 @@ test("Abang Din menetapkan sasaran, dan Kak Lina menjual kenderaan di halaman", 
   await tindakan("TENGOK KENDERAAN");
   const lina = page.getByRole("region", { name: "Kak Lina" });
   await lina.getByRole("button", { name: "Beli E-Skuter Gen-2" }).click();
-  await expect(lina.getByRole("status")).toHaveText("E-Skuter Gen-2 dibeli");
+  await expect(lina.getByRole("status")).toHaveText("E-Skuter Gen-2 dibeli dan sedia di halaman");
   expect((await state(page))?.nearbyZoneId).toBeNull();
-  await lina.getByRole("button", { name: "Guna E-Skuter Gen-2" }).click();
   await expect.poll(async () => (await state(page))?.activeVehicleId).toBe("gen-2-matic");
   expect((await state(page))?.money).toBe(350);
 });

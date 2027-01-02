@@ -532,13 +532,20 @@ export function bahanKaca(asal: THREE.MeshStandardMaterial, s: SeragamKenderaan,
   const asalKompil = b.onBeforeCompile;
   b.onBeforeCompile = (p, r) => {
     asalKompil.call(b, p, r);
-    p.fragmentShader = p.fragmentShader.replace(
-      "#include <opaque_fragment>",
-      `#include <opaque_fragment>
+    p.fragmentShader = p.fragmentShader
+      .replace(
+        "#include <lights_fragment_end>",
+        // Cermin depan lori rata: bulan dan matahari menjadi satu tompok putih yang menyilau tanpa had ini.
+        `#include <lights_fragment_end>
+        reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(0.5));`,
+      )
+      .replace(
+        "#include <opaque_fragment>",
+        `#include <opaque_fragment>
       { float kilau = dot(outgoingLight, vec3(0.333));
         float a = clamp(gl_FragColor.a + kilau, 0.0, 1.0);
         gl_FragColor.a = a; }`,
-    );
+      );
   };
   const kunci = `${b.customProgramCacheKey()}|kaca|${pintu}`;
   b.customProgramCacheKey = () => kunci;

@@ -22,3 +22,18 @@ Ramai pemain mungkin kanak-kanak. Tiada undian berbayar, tiada tekanan masa pals
 - Sekurang-kurangnya lima sesi penuh dari permainan baharu, dengan sentuhan dan papan kekunci, tanpa fungsi teleport: telefon, komputer, rupa ringan, bilik dua pemain, dan pemain hari ke-5.
 - Setiap sesi mencatat masa, kekeliruan, kebosanan dan pepijat, dengan gambar. Baiki, kemudian main semula.
 - Sesi saya tidak menggantikan pemain sebenar. Pemilik meminta 5 hingga 10 orang mencuba.
+
+## Dapatan (2 Jan 2027)
+
+Bot sentuhan (`.playwright-mcp/r61/hari.mjs`, tidak dikomit) bermain dari menu dengan kayu kawalan dan butang sahaja, tanpa fungsi teleport.
+
+| Dapatan | Tindakan |
+|---|---|
+| Penghantaran pertama siap dalam 49 hingga 69 saat (desktop dan Poco) | Sasaran 5 minit dicapai |
+| Basikal melekat pada bucu kereta parkir, 0 km/j selama 20 saat | `gelongsor`: tayar menggelongsor di sisi halangan |
+| Hidung kereta di alamat hampir menyentuh kaki lima | Kereta diundur 0.7 m |
+| Anak panah memintas palet dan rumput dari halaman gudang | Pemandu dibawa keluar ke jalan dahulu |
+| Empat kali jatuh sehari pada 17 hingga 22 km/j, keadaan basikal tinggal 17% | Basikal jatuh dari 20 km/j, dan tiga serahan pertama rosak separuh tanpa parsel pecah |
+| Lencana kombo kekal selepas turun dari basikal | Kombo disimpan apabila kurier turun |
+| Selepas 8 malam meja isihan kosong tanpa sebab | Sebab dinyatakan, dan arah bertukar ke bilik sewa |
+| Panel tamat hari tidak menyebut apa yang menunggu | Baris "Untuk esok" |

@@ -122,9 +122,14 @@ export function Dealer({ dahulu }: { dahulu?: string }) {
                         disabled={required !== null || (!owned && shortfall > 0)}
                         aria-label={`${required ?? (owned ? "Guna" : "Beli")} ${m.name}`}
                         onClick={() => {
-                          const result = owned ? switchVehicle(m.id) : buyVehicle(m.id);
-                          if (result.ok && !owned) setDibeli(true);
-                          setMessage(result.ok ? `${m.name} ${owned ? "sedang digunakan" : "dibeli"}` : result.reason);
+                          const beli = owned ? null : buyVehicle(m.id);
+                          if (beli && !beli.ok) return setMessage(beli.reason);
+                          if (beli) setDibeli(true);
+                          // Kenderaan baharu terus digunakan. Jika tangan atau bakul masih berisi, sebabnya dinyatakan.
+                          const guna = switchVehicle(m.id);
+                          if (guna.ok)
+                            setMessage(`${m.name} ${beli ? "dibeli dan sedia di halaman" : "sedang digunakan"}`);
+                          else setMessage(beli ? `${m.name} dibeli. ${guna.reason}` : guna.reason);
                         }}
                       >
                         {required ?? (owned ? "Guna" : "Beli")}

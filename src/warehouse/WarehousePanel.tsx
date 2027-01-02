@@ -1,4 +1,5 @@
 import { SenaraiNaik } from "@/bengkel/SenaraiNaik";
+import { kenderaanPameran } from "@/career/sasaran";
 import { Ikon } from "@/components/Ikon";
 import { KodBar } from "@/components/KodBar";
 import { isBulk } from "@/delivery/bulk";
@@ -204,6 +205,11 @@ function WarehouseContents() {
   const online = useOnlineWorld((s) => s.active);
   const pending = useOnline((s) => s.pending === "load") && online;
   const [page, setPage] = useState<"sortir" | "gudang" | "bengkel" | "pengedar">("sortir");
+  const pameran = useGameStateStore(
+    (s) =>
+      s.player &&
+      kenderaanPameran({ player: s.player, vehicles: s.vehicles, cawangan: s.career.pasukan?.cawangan ?? 0 }).id,
+  );
   const session = useDeliveryStore((s) => s.session);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const model = vehicle && modelOf(vehicle.id);
@@ -278,7 +284,7 @@ function WarehouseContents() {
           </button>
         </nav>
       )}
-      {!online && page === "pengedar" && <Dealer />}
+      {!online && page === "pengedar" && <Dealer dahulu={pameran ?? undefined} />}
       {!online && page === "gudang" && (
         <>
           <GudangNaik />

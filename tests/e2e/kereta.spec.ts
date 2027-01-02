@@ -162,7 +162,6 @@ test("G1: beli Hatchback 1.3, wang ditolak tepat, guna → kereta di gudang", as
     money: 8000 - hatchback.price,
     ownedVehicleIds: ["basikal", hatchback.id],
   });
-  await press(panel.getByRole("button", { name: `Guna ${hatchback.name}` }));
   expect(await state()).toMatchObject({ activeVehicleId: hatchback.id, chassis: "kereta", motor: { x: 11, z: 9.7 } });
   await press(panel.getByRole("button", { name: "Tutup" }));
   // Kereta di tempat letak gudang (2, 2), siang (waktu mula 08:00). Berdiri 2.5 m
@@ -478,7 +477,6 @@ test("G8: kad kereta boleh ditatal; butang MASUK/KELUAR KERETA tidak tertutup ka
   if (capture) await page.screenshot({ path: `${proof}/pengedar-kereta-landskap-${info.project.name}.png` });
   await page.setViewportSize({ width: 640, height: 360 });
   await press(card);
-  await press(panel.getByRole("button", { name: `Guna ${hatchback.name}` }));
   await press(panel.getByRole("button", { name: "Tutup" }));
   // Butang MASUK KERETA mesti boleh ditap (tidak tertutup kawalan sentuh).
   await page.evaluate(() => window.__mks?.goToMotor());
