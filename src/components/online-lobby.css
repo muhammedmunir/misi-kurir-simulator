@@ -222,6 +222,8 @@
   margin-top: 0.75rem;
   padding-block: 8px;
   background: var(--color-bg);
+  /* Menutup jalur lapik di bawahnya, tempat isi yang ditatal terjulur. */
+  box-shadow: 0 16px var(--color-bg);
 }
 /* Pemain yang dijemput: satu butang, selebar borang. */
 .online-lobby form > .online-lobby__tindakan {
@@ -311,6 +313,10 @@
   margin: 0 0 0.75rem;
   color: var(--color-text-muted);
   font-size: 0.9375rem;
+}
+
+.online-lobby__diri .online-lobby__terma {
+  margin-top: 0.75rem;
 }
 
 .online-lobby .akaun {
