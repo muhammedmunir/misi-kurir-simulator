@@ -253,11 +253,11 @@ test("Kapcai: beli, tukar, sekatan muatan, pam dan simpanan", async ({ page, isM
   const filled = (await state()).vehicle;
   if (!filled) throw new Error("Kenderaan aktif tidak diketahui");
   expect(filled.fuel).toBe(kapcai.capacity);
-  // Panel mengecil menjadi jalur semasa minyak mengalir; pilihan kembali selepas animasinya tamat.
-  await expect(pump.getByRole("button", { name: /^Isi minyak ·/ })).toBeDisabled({ timeout: 45_000 });
-  expect((await state()).pos).toEqual(atPump);
+  // Tutup boleh ditekan semasa minyak masih mengalir; kurier kekal di sisi pam, tempat ia kelihatan.
   await press(pump.getByRole("button", { name: "Tutup" }));
   await expect(pump).toHaveCount(0);
+  const selepas = (await state()).pos;
+  expect(Math.hypot(selepas.x - atPump.x, selepas.z - atPump.z)).toBeLessThan(3);
   expect((await state()).motor).toEqual(parked);
   await action("NAIK MOTOR");
   await mounted(false);

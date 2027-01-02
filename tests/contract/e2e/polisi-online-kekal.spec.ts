@@ -169,7 +169,7 @@ test("jemputan WhatsApp membuka lobi dengan kod terisi", async ({ page, browser 
   await kawan.goto(pautan);
   await expect(kawan.getByText(`Anda dijemput ke bilik ${kod}`)).toBeVisible();
   await kawan.getByLabel("Nama samaran").fill("Mei");
-  await kawan.getByRole("button", { name: "Sertai" }).click();
+  await kawan.getByRole("button", { name: `Sertai bilik ${kod}` }).click();
   await expect(kawan.getByText("2/8 pemain")).toBeVisible({ timeout: 20_000 });
   await kawan.context().close();
 });
