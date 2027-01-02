@@ -16,7 +16,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 ### Diubah
 
 - Roda dua berlanggar sebagai badan selebar 0.8 m, menggelongsor pada sentuhan perlahan, dan lepas sendiri dari tiang yang dilanggar tepat dari depan.
-- Hendal sentuh menahan laju 25 km/j di luar jalan; had jatuh basikal dinaikkan; hentakan berulang pada benda yang sama dikira sekali; rosak separuh untuk 10 serahan pertama.
+- Hendal sentuh turun ke 25 km/j sebelum bucu simpang dan di luar jalan, mengikut kereta di hadapan dan memperlahankan motor untuk pejalan kaki (pedal kuasa tidak dihadkan); had jatuh basikal dinaikkan; hentakan berulang pada benda yang sama dikira sekali; rosak separuh untuk 10 serahan pertama.
 - Kenderaan yang baru dibeli terus digunakan, dan kenderaan seterusnya berada di atas senarai pengedar.
 - Navigasi membawa pulang selepas pukul 8 malam, dan keluar dari halaman ke jalan dahulu.
 - Silau pada cermin depan lori dihadkan.
