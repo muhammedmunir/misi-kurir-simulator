@@ -33,6 +33,7 @@ import { hentiFoto, kameraFoto } from "./player/foto-bukti";
 import { kameraBengkel } from "./player/kamera-bengkel";
 import { kameraPenunggang } from "./player/kamera-penunggang";
 import { kameraStesen } from "./player/kamera-stesen";
+import { kameraTunda } from "./player/kamera-tunda";
 import { hentiWang, kameraWang } from "./player/kamera-wang";
 import { kameraWatak } from "./player/kamera-watak";
 import { playerMutable } from "./player/state";
@@ -132,7 +133,7 @@ export function CameraFollow() {
 
     const lens = state.camera as PerspectiveCamera;
     pulihKameraTelefon(lens);
-    if (kameraPentas(lens, state.clock.elapsedTime, dt)) {
+    if (kameraTunda(lens) || kameraPentas(lens, state.clock.elapsedTime, dt)) {
       setCameraOcclusion();
       return;
     }

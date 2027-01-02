@@ -32,12 +32,13 @@ export function kuasaHentaman(v: { x: number; z: number }, n: { x: number; z: nu
 
 /** Kadar (rad/s) kenderaan yang bersentuhan dipusing selari dengan benda itu. */
 const KADAR_GESEL = 2.4;
-/** Kurang daripada ini (komponen selari) kenderaan menghadap tepat ke benda; hanya stereng memilih sisinya. */
+/** Kurang daripada ini (komponen selari) kenderaan menghadap hampir tepat ke benda; stereng memilih sisinya dahulu. */
 const TEPAT = 0.2;
 
 /**
  * Tayar yang menyentuh bucu kereta atau pagar pada laju rendah menggelongsor di sisinya, bukan melekat. Memulangkan
- * arah dan laju baharu; `n` ialah arah tolakan keluar dan `kanan` stereng pemandu (+ ke kanan).
+ * arah dan laju baharu; `n` ialah arah tolakan keluar dan `kanan` stereng pemandu (+ ke kanan). Roda dua yang tepat pada
+ * tiang dilepaskan ke sisi terdekat; kereta berhenti, supaya van tidak menyelit ke dalam pintu gudang.
  */
 export function gelongsor(
   heading: number,
@@ -45,6 +46,7 @@ export function gelongsor(
   n: { x: number; z: number },
   kanan: number,
   dt: number,
+  duaRoda = false,
 ): { heading: number; speed: number } {
   const panjang = Math.hypot(n.x, n.z);
   const fx = Math.sin(heading);
@@ -53,7 +55,14 @@ export function gelongsor(
   if (speed <= 0 || masuk <= 0) return { heading, speed };
   // Kiri bagi arah hadapan (x, z) ialah (z, −x); positif bermaksud benda itu lebih mudah dilepasi dari kiri.
   const selari = (fz * n.x - fx * n.z) / panjang;
-  const sisi = Math.abs(selari) >= TEPAT ? Math.sign(selari) : Math.abs(kanan) > 0.15 ? -Math.sign(kanan) : 0;
+  const sisi =
+    Math.abs(selari) >= TEPAT
+      ? Math.sign(selari)
+      : Math.abs(kanan) > 0.15
+        ? -Math.sign(kanan)
+        : duaRoda
+          ? Math.sign(selari)
+          : 0;
   const baki = Math.asin(Math.min(1, masuk));
   const pusing = sisi === 0 ? 0 : Math.min(baki, KADAR_GESEL * dt);
   return {
@@ -73,7 +82,7 @@ export function nilaiHentaman(
   if (kmj < goyang) return { tahap: "sentuh", rosak: 0 };
   const kuat = kmj * SERAP[sasaran];
   if (kuat < had.jatuh)
-    return { tahap: "goyang", rosak: Math.round(3 + 5 * antara(Math.max(kuat, goyang), goyang, had.jatuh)) };
+    return { tahap: "goyang", rosak: Math.round(1 + 5 * antara(Math.max(kuat, goyang), goyang, had.jatuh)) };
   return { tahap: "jatuh", rosak: Math.round(10 + 15 * antara(kuat, had.jatuh, had.penuh)) };
 }
 

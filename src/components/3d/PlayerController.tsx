@@ -1,3 +1,4 @@
+import { useTunda } from "@/bengkel/tunda";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
 import { usePentas } from "@/store/pentas";
@@ -330,6 +331,8 @@ export function PlayerController() {
       mini: characterSet === "mini",
       riderOffset,
     });
+    // Di atas lori Raju ketinggiannya milik adegan itu.
+    if (useTunda.getState().jalur) return;
     // Kaki dan tayar berpijak pada permukaan yang dilukis; fizik kekal pada satah rata.
     const s = playerMutable;
     const walker = s.transition ? s.transitionPosition : aksi.hidup ? aksi.pos : s.pos;

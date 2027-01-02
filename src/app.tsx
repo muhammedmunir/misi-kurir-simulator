@@ -1,5 +1,6 @@
 import { listenForSound } from "@/audio/sound";
 import { TanyaBandar } from "@/bandar/TanyaBandar";
+import { useTunda } from "@/bengkel/tunda";
 import { fullMode } from "@/dev/full-mode";
 import { ModFoto } from "@/foto/ModFoto";
 import { mulaSemak } from "@/lib/awan-urus";
@@ -135,6 +136,7 @@ export function App() {
   const pasang = useDuniaMenu(bermain, currentScene);
   const tegak = useTegak();
   const foto = useModFoto((s) => s.aktif);
+  const menunda = useTunda((s) => s.jalur !== null);
   useButangKembali(currentScene);
   useEffect(() => {
     const { currentScene, nextScene, navigate } = useSceneStore.getState();
@@ -163,7 +165,7 @@ export function App() {
     };
   }, [bermain, siap]);
   return (
-    <div className="app-root" data-bermain={bermain || undefined} data-foto={foto || undefined}>
+    <div className="app-root" data-bermain={bermain || undefined} data-foto={foto || menunda || undefined}>
       {pasang && (
         <Suspense fallback={null}>
           <GameScene3D bermain={bermain} />

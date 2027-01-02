@@ -72,7 +72,7 @@ export function Minimap() {
         isProfileOpen() ||
         useFuelStation.getState().station !== null ||
         useCharging.getState().station !== null;
-      if (wrapRef.current) wrapRef.current.style.visibility = hidden ? "hidden" : "visible";
+      if (wrapRef.current) wrapRef.current.style.visibility = hidden ? "hidden" : "inherit";
       if (hidden) return;
 
       const lebar = canvas.clientWidth;

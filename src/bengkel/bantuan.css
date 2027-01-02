@@ -23,3 +23,29 @@
 .tirai-raju b {
   font-size: clamp(1.5rem, 5vw, 2.5rem);
 }
+/* Dunia dan teks ini sahaja kelihatan; HUD lain disorokkan oleh `data-foto` pada akar. */
+.adegan-tunda {
+  position: fixed;
+  z-index: 1500;
+  inset: auto 0 0;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 48px max(20px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.72));
+  color: #fff;
+  visibility: visible;
+}
+.adegan-tunda output {
+  display: grid;
+  gap: 2px;
+  font: 500 1rem / 1.3 var(--font-main);
+}
+.adegan-tunda b {
+  font: 700 clamp(1.5rem, 5vw, 2.25rem) / 1.05 var(--font-display);
+}
+.adegan-tunda button {
+  flex: none;
+}

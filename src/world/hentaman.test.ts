@@ -80,6 +80,9 @@ it("bersentuhan perlahan menggelongsor melepasi bucu, bukan melekat", () => {
   // Tepat ke dinding: berhenti sehingga pemandu memilih sisi.
   expect(gelongsor(0, 1, { x: 0, z: -1 }, 0, 0.1)).toEqual({ heading: 0, speed: 0.5 });
   expect(gelongsor(0, 1, { x: 0, z: -1 }, 1, 0.1).heading).toBeLessThan(0);
+  // Tiang yang hampir di tengah: pemain baharu yang hanya menekan minyak tetap lepas di sisi yang terdekat.
+  expect(gelongsor(0, 1, { x: 0.02, z: -1 }, 0, 0.1, true).heading).toBeGreaterThan(0);
+  expect(gelongsor(0, 1, { x: 0.02, z: -1 }, 0, 0.1).heading).toBe(0);
   // Bergerak menjauhi benda itu: tiada perubahan.
   expect(gelongsor(0, 1, { x: 0, z: 1 }, 1, 0.1)).toEqual({ heading: 0, speed: 1 });
 });

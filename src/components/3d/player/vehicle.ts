@@ -86,11 +86,12 @@ function hentam(sasaran: "benda" | "kenderaan", tolak: { x: number; z: number },
   const v = { x: Math.sin(motor.heading) * motor.speed, z: Math.cos(motor.heading) * motor.speed };
   const kmj = kuasaHentaman(v, tolak);
   const nisbah = motor.speed ? kmj / (Math.abs(motor.speed) * 3.6) : 1;
+  const duaRoda = !isCarLike(modelOf(useGameStateStore.getState().activeVehicleId)?.kind);
   const tahap = langgar(sasaran, kmj, tolak.x * Math.cos(motor.heading) - tolak.z * Math.sin(motor.heading));
   // Bergesel di sisi hanya memperlahankan; hentaman terus menghentikan.
   if (tahap === "jatuh") motor.speed = 0;
   else if (tahap === "sentuh" && playerMutable.lastThrottle > 0)
-    Object.assign(motor, gelongsor(motor.heading, motor.speed, tolak, playerMutable.motorSteer, dt));
+    Object.assign(motor, gelongsor(motor.heading, motor.speed, tolak, playerMutable.motorSteer, dt, duaRoda));
   else motor.speed *= 1 - hilang * Math.max(0.12, nisbah);
   return tahap;
 }

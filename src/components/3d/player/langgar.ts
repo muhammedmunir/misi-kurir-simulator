@@ -28,10 +28,14 @@ import { playerMutable, stopped } from "./state";
 /** Hentaman lain dalam masa ini ialah kemalangan yang sama (ms). */
 const SATU_KEMALANGAN = 1800;
 /**
- * Sehingga serahan sebanyak ini kurier masih belajar memandu: kemalangan tidak mengambil wang atau reputasi, parsel
- * tidak pecah, dan kenderaan hanya rosak separuh.
+ * Sehingga serahan sebanyak ini kurier masih belajar memandu: kemalangan tidak mengambil wang atau reputasi, dan
+ * parsel tidak pecah.
  */
 const MASIH_BELAJAR = 3;
+/** Sehingga serahan sebanyak ini kenderaan hanya rosak separuh: kenderaan pertama tidak patut mati pada hari pertama. */
+const ROSAK_SEPARUH = 10;
+/** Menghentam benda yang sama berulang kali, misalnya semasa cuba lepas dari tiang, dikira sekali (m, ms). */
+const TEMPAT_SAMA = { jarak: 2.5, masa: 20_000 };
 /** Jarak penunggang tercampak ke sisi kenderaan (m). */
 const CAMPAK = 1.75;
 
@@ -39,6 +43,7 @@ let terakhir = Number.NEGATIVE_INFINITY;
 /** Orang dikira berasingan: terkena tiang sesaat sebelumnya tidak menghapuskan akibat melanggar orang. */
 let orangTerakhir = Number.NEGATIVE_INFINITY;
 let orangHariIni = { hari: -1, kali: 0 };
+let benda = { x: 0, z: 0, t: Number.NEGATIVE_INFINITY };
 
 function bunyi(kuat: number, sasaran: Sasaran) {
   const a = worldAudio();
@@ -100,6 +105,12 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   const { tahap, rosak: penuh } = nilaiHentaman(kmj, jenis, sasaran);
   const sebelum = sasaran === "orang" ? orangTerakhir : terakhir;
   if (tahap === "sentuh" || kini - sebelum < SATU_KEMALANGAN) return "sentuh";
+  if (sasaran === "benda") {
+    const { x, z } = playerMutable.motor;
+    const sama = kini - benda.t < TEMPAT_SAMA.masa && Math.hypot(x - benda.x, z - benda.z) < TEMPAT_SAMA.jarak;
+    benda = { x, z, t: kini };
+    if (sama && tahap === "goyang") return "sentuh";
+  }
   terakhir = kini;
   if (sasaran === "orang") orangTerakhir = kini;
   // Satu kemalangan di hujung Waktu puncak tidak patut memadam seluruh cabaran.
@@ -115,8 +126,9 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
   const online = useOnlineWorld.getState().active;
   const hari = game.career.day;
   if (orangHariIni.hari !== hari) orangHariIni = { hari, kali: 0 };
-  const belajar = !online && (game.player?.successfulDeliveries ?? MASIH_BELAJAR) < MASIH_BELAJAR;
-  const rosak = belajar ? Math.round(penuh / 2) : penuh;
+  const serahan = online ? Number.POSITIVE_INFINITY : (game.player?.successfulDeliveries ?? ROSAK_SEPARUH);
+  const belajar = serahan < MASIH_BELAJAR;
+  const rosak = serahan < ROSAK_SEPARUH ? Math.ceil(penuh / 2) : penuh;
   // Dalam bilik hanya kenderaan sendiri yang rosak: wang dan reputasi dikira oleh pelayan, dan parsel milik bersama.
   const { reputasi, bayar } =
     belajar || online ? { reputasi: 0, bayar: 0 } : akibatLanggar(sasaran, tahap, orangHariIni.kali);
@@ -167,6 +179,7 @@ export function langgar(sasaran: Sasaran, kmj: number, condong = 0): "sentuh" | 
 export function lupaLanggar(): void {
   terakhir = orangTerakhir = Number.NEGATIVE_INFINITY;
   orangHariIni = { hari: -1, kali: 0 };
+  benda.t = Number.NEGATIVE_INFINITY;
   playerMutable.jatuh = null;
   playerMutable.goyang = null;
 }

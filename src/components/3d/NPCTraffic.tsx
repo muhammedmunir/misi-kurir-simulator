@@ -1,4 +1,5 @@
 import { worldAudio } from "@/audio/sound";
+import { tempatLori, useTunda } from "@/bengkel/tunda";
 import { type KenderaanBerhenti, denganSisi, langkahElak } from "@/lib/elak-parkir";
 import {
   type NPCTrafficVehicle,
@@ -42,6 +43,9 @@ const sizes = CAR_MODELS.map((url) => trafficCarSize(carModelPath(url)));
 
 /** Kenderaan pemain, supaya trafik mengelilinginya semasa kurier menghantar. */
 function kenderaanPemain(): KenderaanBerhenti {
+  const { jalur } = useTunda.getState();
+  // Lori Raju sedang menunda: trafik mengikut di belakangnya.
+  if (jalur) return { ...tempatLori(jalur), heading: jalur.heading, ...carBody("lori"), dinaiki: true, bergerak: true };
   const { motor, onFoot } = playerMutable;
   const kind = modelOf(useGameStateStore.getState().activeVehicleId)?.kind;
   const badan = kind === "kereta" || kind === "van" || kind === "lori" ? carBody(kind) : { length: 2, width: 0.9 };
@@ -106,11 +110,13 @@ export function useTrafficStep(count: number) {
       const saat = saatBersama();
       const parked = parkedTrafficIds();
       const kenderaan = kenderaanPemain();
+      const adegan = useTunda.getState().jalur ? { player: kenderaan } : undefined;
       let updated: NPCTrafficVehicle[];
       if (saat !== null && !parked.size && list.length === count) {
         bersama.current ??= trafikBersama(count);
         updated = bersama.current(saat, {
           player: playerState.getPosition(),
+          ...adegan,
           pedestrians: livePeds.current,
           kenderaan,
         });
@@ -120,6 +126,7 @@ export function useTrafficStep(count: number) {
         bersama.current = null;
         updated = updateNPCTraffic(list, Math.min(delta, 0.05), {
           player: playerState.getPosition(),
+          ...adegan,
           parked,
           pedestrians: livePeds.current,
           signalTime: saat ?? elapsed,

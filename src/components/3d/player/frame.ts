@@ -1,5 +1,6 @@
 import { bukaBantuan, masalahKenderaan } from "@/bengkel/bantuan";
 import { cubaTopi } from "@/bengkel/cuba-topi";
+import { langkahTunda, tempatDiangkut, tempatLori, tunda, useTunda } from "@/bengkel/tunda";
 import { isBulk } from "@/delivery/bulk";
 import { inHand } from "@/delivery/carry";
 import { zoneById } from "@/lib/delivery-system";
@@ -26,6 +27,7 @@ import { sackSize } from "../parcel-pose";
 import { rideFit } from "../ride-fit";
 import { RIDER_STEER_ANGLE } from "../rider-ik";
 import { setScooterRidden } from "../scooter-ride";
+import { surfaceLift } from "../surface-lift";
 import { angleDelta } from "../world-collision";
 import { aksi, stepAksiStesen } from "./aksi-stesen";
 import { dalamGudang } from "./colliders";
@@ -380,6 +382,27 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
   return true;
 }
 
+/** Kenderaan rosak di atas lori Raju; kurier menumpang di dalam kabin. */
+function bingkaiTunda({ player, motor, rider }: PlayerRefs, dt: number): boolean {
+  langkahTunda(dt);
+  const { jalur } = useTunda.getState();
+  if (!jalur) return false;
+  freezeInput();
+  if (player) player.visible = false;
+  if (rider) rider.visible = false;
+  if (motor && tunda.sedia) {
+    const lori = tempatLori(jalur);
+    const { y, z } = tempatDiangkut(modelOf(useGameStateStore.getState().activeVehicleId)?.kind ?? "motor");
+    motor.position.set(
+      lori.x + Math.sin(jalur.heading) * z,
+      MOTOR_Y + y + surfaceLift(lori.x, lori.z),
+      lori.z + Math.cos(jalur.heading) * z,
+    );
+    motor.rotation.set(0, jalur.heading, 0);
+  }
+  return true;
+}
+
 /** Satu langkah bingkai pemain; `delta` dari `useFrame`, belum diklimkan. */
 export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
   const { refs } = ctx;
@@ -388,6 +411,7 @@ export function stepPlayerFrame(delta: number, ctx: PlayerFrameContext): void {
   if (activeVehicleId && !playerMutable.transition && !playerMutable.jatuh && dalamGudang(playerMutable.motor))
     parkActiveAtWarehouse(activeVehicleId);
   if (!group) return;
+  if (bingkaiTunda(refs, Math.min(delta, MAX_FRAME_SIM_S))) return;
   if (!document.hidden) advanceCharging(delta);
   const s = playerMutable;
   const remaining = Math.min(Math.max(delta, 0), MAX_FRAME_SIM_S);

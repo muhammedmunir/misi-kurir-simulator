@@ -1,6 +1,7 @@
 import { mulaTolak } from "@/components/3d/player/tolak";
 import { toggleMotor } from "@/components/3d/player/transition";
 import { hausDalamBilik } from "@/lib/haus-online";
+import { useEsc } from "@/lib/use-esc";
 import { formatRinggit } from "@/lib/utils";
 import { Rangka } from "@/malam/Rangka";
 import { useTempat } from "@/malam/tempat";
@@ -19,6 +20,7 @@ import {
 } from "./bantuan";
 import "./bantuan.css";
 import { bolehDorong } from "./rosak";
+import { tamatTunda, useTunda } from "./tunda";
 
 const harga = (kos: number) => (kos > 0 ? formatRinggit(kos) : "Percuma");
 
@@ -104,5 +106,23 @@ export function TiraiRaju() {
       <b>{tirai.tajuk}</b>
       <span>{tirai.anak}</span>
     </output>
+  );
+}
+
+/** Teks dan butang langkau di atas adegan lori menunda. */
+export function AdeganTunda() {
+  const { jalur, tajuk, anak } = useTunda();
+  useEsc(jalur && tamatTunda);
+  if (!jalur) return null;
+  return (
+    <div className="adegan-tunda">
+      <output>
+        <b>{tajuk}</b>
+        <span>{anak}</span>
+      </output>
+      <button type="button" className="wh-btn" onClick={tamatTunda}>
+        Langkau
+      </button>
+    </div>
   );
 }

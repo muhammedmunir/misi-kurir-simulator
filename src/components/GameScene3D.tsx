@@ -1,7 +1,7 @@
 import { EngineAudio } from "@/audio/EngineAudio";
 import { worldAudio } from "@/audio/sound";
 import { mulaBandar } from "@/bandar/bandar";
-import { TiraiRaju } from "@/bengkel/PanelBantuan";
+import { AdeganTunda, TiraiRaju } from "@/bengkel/PanelBantuan";
 import { DuniaPendek } from "@/cabaran/DuniaPendek";
 import { PetiLumba } from "@/cabaran/PetiLumba";
 import { kenderaanAsal } from "@/cabaran/asal";
@@ -66,6 +66,7 @@ import { bolehPulih, tungguKonteks } from "./3d/pulih-paparan";
 import { RESOLUSI_PENUH } from "./3d/resolusi";
 import { RUPA_BAHARU, TELEFON, tandaLambat } from "./3d/rupa";
 export { mulaPramuat } from "./3d/pramuat";
+import { LoriRaju } from "./3d/LoriRaju";
 import { TouchJoystick } from "./TouchJoystick";
 
 const OrangAwam = lazy(() => import("./3d/realistik/OrangAwam"));
@@ -276,6 +277,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           {bermain && !online && <PetiLumba />}
           {bermain && !online && <DuniaPendek />}
           {!online && <PemanduTutorial />}
+          {bermain && <LoriRaju />}
 
           {/* 3D overlay HUD */}
           {!online && <HUD3D />}
@@ -314,6 +316,7 @@ export function GameScene3D({ bermain = true }: { bermain?: boolean }) {
           {(!online || haus) && <ChargePanel />}
           <PanelTempat />
           <TiraiRaju />
+          <AdeganTunda />
           <NavArrow />
           <Minimap />
         </>

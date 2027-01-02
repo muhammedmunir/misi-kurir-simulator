@@ -26,6 +26,7 @@ import {
   kosTunda,
   tahapKeadaan,
 } from "./rosak";
+import { tunjukTunda, useTunda } from "./tunda";
 
 export type Masalah = "rosak" | "habis";
 
@@ -151,7 +152,7 @@ export const kosPanggil = (): number => {
 /** Raju menunda kenderaan, kurier dan parselnya ke bengkel, atau ke stesen cas bagi bateri yang habis. */
 export function panggilRaju(masalah: Masalah): boolean {
   const { vehicle, model } = kenderaanAktif();
-  if (!vehicle || !model || useRaju.getState().tirai || !bolehBayarHaus()) return false;
+  if (!vehicle || !model || useRaju.getState().tirai || useTunda.getState().jalur || !bolehBayarHaus()) return false;
   const kos = kosPanggil();
   const ke = destinasiBantuan(masalah);
   const baki = (useGameStateStore.getState().player?.money ?? 0) - kos;
@@ -161,7 +162,18 @@ export function panggilRaju(masalah: Masalah): boolean {
       : vehicle.fuel;
   const tajuk = `Raju menunda ${model.name}`;
   const anak = `Ke ${ke.nama}. ${bayaran(kos)}.`;
-  const sampai = () => bukaDestinasi(ke);
+  // Kedudukan dan simpanan sudah di destinasi semasa adegan dimainkan, jadi keluar di tengahnya tidak merugikan.
+  const bertolak = () => {
+    const { x, z } = playerMutable.motor;
+    keDestinasi(ke);
+    const sampai = (kepala: string, bawah: string) => {
+      // Panel dan kameranya sudah sedia di bawah tirai.
+      bukaDestinasi(ke);
+      tirai(kepala, bawah);
+    };
+    if (!tunjukTunda({ x, z }, ke.parking, { tajuk, anak }, () => sampai(ke.nama, `${bayaran(kos)}.`)))
+      sampai(tajuk, anak);
+  };
   if (hausDalamBilik()) {
     // Pelayan memindahkan pemain dahulu; jika tidak, kedudukan baharu dianggap mustahil dan ditolak.
     useRaju.setState({ tirai: { tajuk, anak } });
@@ -169,15 +181,13 @@ export function panggilRaju(masalah: Masalah): boolean {
     void bayarHaus("tunda", masalah === "habis" ? { ...vehicle, fuel: 0 } : vehicle).then((ok) => {
       useRaju.setState({ tirai: null });
       if (!ok) return beritahu("Raju tidak dapat dihubungi. Cuba lagi.");
-      keDestinasi(ke);
-      tirai(tajuk, anak, sampai);
+      bertolak();
     });
     return true;
   }
   if (!useGameStateStore.getState().spendMoney(kos, { ...vehicle, fuel })) return false;
   masaBerlalu(15);
-  keDestinasi(ke);
-  tirai(tajuk, anak, sampai);
+  bertolak();
   return true;
 }
 
