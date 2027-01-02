@@ -2,6 +2,20 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.41.1] — 2027-01-02
+
+### Diubah
+
+- Telefon dalam permainan direka semula. Kurier memegang telefon dengan sebelah tangan dan kamera melihatnya dari hadapan (`player/telefon.ts`); aplikasinya dibuka di sebelah kanan. Dahulu kamera berada di dalam kepala kurier, dengan dua tangan besar di belakang panel.
+- Semua aplikasi telefon berkongsi satu bingkai (`src/malam/telefon.css`): tajuk dan Tutup kekal di atas, tab gudang berikon di sisi pada skrin landskap, dan kad pengedar dipadatkan.
+- Butang Telefon membuka grid aplikasi, bukan senarai.
+- Gambar skrin pembuka, menu dan pautan kongsi dirakam semula dengan kapcai semasa, untuk musim biasa dan lapan musim perayaan.
+
+### Dibaiki
+
+- Seretan jari pada senarai Pengedar tidak menggulung apa-apa kerana setiap senarai ialah kotak gulung di dalam panel yang juga bergulung. Dikawal oleh `tests/e2e/telefon-gulung.spec.ts`.
+- Panel Lumba Risalah tidak memenuhi tinggi skrin telefon, dan butang Tutupnya berada di bawah lipatan.
+
 ## [0.41.0] — 2027-01-02
 
 ### Ditambah

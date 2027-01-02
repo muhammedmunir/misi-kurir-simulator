@@ -21,7 +21,8 @@ import { activeVehicleOf } from "@/vehicles/garage";
 import { cargoLimitsOf, chargeCost } from "@/vehicles/scooter-economy";
 import { sebut } from "@/vehicles/sebutan";
 import { MINIT_SYIF, TEKS_TUTUP, bolehMuat, kenderaanMalam, syif } from "@/world/waktu-kerja";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import "@/malam/telefon.css";
 import { Dealer } from "./Dealer";
 import { GudangNaik } from "./GudangNaik";
 import { KurierUpahan } from "./KurierUpahan";
@@ -210,6 +211,11 @@ function WarehouseContents() {
       s.player &&
       kenderaanPameran({ player: s.player, vehicles: s.vehicles, cawangan: s.career.pasukan?.cawangan ?? 0 }).id,
   );
+  const isi = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: setiap tab bermula dari atas.
+  useLayoutEffect(() => {
+    if (isi.current) isi.current.scrollTop = 0;
+  }, [page]);
   const session = useDeliveryStore((s) => s.session);
   const vehicle = useGameStateStore((s) => activeVehicleOf(s.vehicles, s.activeVehicleId));
   const model = vehicle && modelOf(vehicle.id);
@@ -227,7 +233,7 @@ function WarehouseContents() {
   const needsVan = (p: Packet) => isBulk(p) && model?.kind !== "van";
 
   return (
-    <section className="wh-panel" data-panel="gudang" aria-label="Gudang: meja isihan">
+    <section className="wh-panel wh-app" data-panel="gudang" aria-label="Gudang: meja isihan">
       <BarStatus />
       <header className="wh-panel__head">
         <div>
@@ -255,6 +261,7 @@ function WarehouseContents() {
               setPage("sortir");
             }}
           >
+            <Ikon nama="parsel" saiz={22} />
             Isihan
           </button>
           <button
@@ -266,9 +273,11 @@ function WarehouseContents() {
               setPage("gudang");
             }}
           >
+            <Ikon nama="gudang" saiz={22} />
             Gudang
           </button>
           <button type="button" className="wh-btn" aria-pressed={page === "bengkel"} onClick={() => setPage("bengkel")}>
+            <Ikon nama="sepana" saiz={22} />
             Bengkel
           </button>
           <button
@@ -280,88 +289,91 @@ function WarehouseContents() {
               setPage("pengedar");
             }}
           >
+            <Ikon nama="motor" saiz={22} />
             Pengedar
           </button>
         </nav>
       )}
-      {!online && page === "pengedar" && <Dealer dahulu={pameran ?? undefined} />}
-      {!online && page === "gudang" && (
-        <>
-          <GudangNaik />
-          <KurierUpahan />
-        </>
-      )}
-      <div className="wh-isihan" hidden={page !== "sortir"}>
-        <Muatan usage={usage} />
-        <p className="wh-panel__note">
-          {kini === "siang"
-            ? "Imbas setiap parsel, muat ke kenderaan, kemudian bertolak."
-            : kini === "akhir"
-              ? "Rumah dan kedai sudah tutup. Parsel baharu tiba pukul 8 pagi."
-              : kenderaanMalam(model?.kind)
-                ? "Kerja malam: kilang dan stor masih menerima, dengan bayaran +50%."
-                : "Gudang menerima parsel semula pukul 8 pagi. Kerja malam hanya untuk van dan lori."}
-        </p>
+      <div className="wh-isi" ref={isi}>
+        {!online && page === "pengedar" && <Dealer dahulu={pameran ?? undefined} />}
+        {!online && page === "gudang" && (
+          <>
+            <GudangNaik />
+            <KurierUpahan />
+          </>
+        )}
+        <div className="wh-isihan" hidden={page !== "sortir"}>
+          <Muatan usage={usage} />
+          <p className="wh-panel__note">
+            {kini === "siang"
+              ? "Imbas setiap parsel, muat ke kenderaan, kemudian bertolak."
+              : kini === "akhir"
+                ? "Rumah dan kedai sudah tutup. Parsel baharu tiba pukul 8 pagi."
+                : kenderaanMalam(model?.kind)
+                  ? "Kerja malam: kilang dan stor masih menerima, dengan bayaran +50%."
+                  : "Gudang menerima parsel semula pukul 8 pagi. Kerja malam hanya untuk van dan lori."}
+          </p>
 
-        <NotaPekerja />
-        <ul className="wh-list">
-          {session.inbound.map((p) => (
-            <PacketRow
-              key={p.id}
-              packet={p}
-              zoneName={zoneName(p)}
-              needsVan={needsVan(p)}
-              tutup={tutup(p)}
-              needsLori={isPallet(p) && model?.kind !== "lori"}
-              action={
-                p.status === "received" ? (
-                  <button type="button" className="wh-btn" onClick={() => scan(p.id, Date.now())}>
-                    Imbas
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="wh-btn wh-btn--terang"
-                    disabled={pending || tutup(p) || needsVan(p) || (isPallet(p) && model?.kind !== "lori")}
-                    onClick={() => load(p.id, Date.now())}
-                  >
-                    Muat
-                  </button>
-                )
-              }
-            />
-          ))}
-          {session.cargo.map((p) => (
-            <PacketRow
-              key={p.id}
-              packet={p}
-              zoneName={zoneName(p)}
-              needsVan={needsVan(p)}
-              tutup={tutup(p)}
-              action={
-                <span className="wh-row__tag wh-row__tag--siap">
-                  <Ikon nama="siap" saiz={16} /> Dimuat
-                </span>
-              }
-            />
-          ))}
-          {session.inbound.length === 0 && session.cargo.length === 0 && (
-            <li className="wh-empty">
-              {kini === "siang" ? "Tiada parsel di gudang." : "Alamat sudah tutup. Parsel baharu tiba pukul 8 pagi."}
-            </li>
-          )}
-        </ul>
+          <NotaPekerja />
+          <ul className="wh-list">
+            {session.inbound.map((p) => (
+              <PacketRow
+                key={p.id}
+                packet={p}
+                zoneName={zoneName(p)}
+                needsVan={needsVan(p)}
+                tutup={tutup(p)}
+                needsLori={isPallet(p) && model?.kind !== "lori"}
+                action={
+                  p.status === "received" ? (
+                    <button type="button" className="wh-btn" onClick={() => scan(p.id, Date.now())}>
+                      Imbas
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="wh-btn wh-btn--terang"
+                      disabled={pending || tutup(p) || needsVan(p) || (isPallet(p) && model?.kind !== "lori")}
+                      onClick={() => load(p.id, Date.now())}
+                    >
+                      Muat
+                    </button>
+                  )
+                }
+              />
+            ))}
+            {session.cargo.map((p) => (
+              <PacketRow
+                key={p.id}
+                packet={p}
+                zoneName={zoneName(p)}
+                needsVan={needsVan(p)}
+                tutup={tutup(p)}
+                action={
+                  <span className="wh-row__tag wh-row__tag--siap">
+                    <Ikon nama="siap" saiz={16} /> Dimuat
+                  </span>
+                }
+              />
+            ))}
+            {session.inbound.length === 0 && session.cargo.length === 0 && (
+              <li className="wh-empty">
+                {kini === "siang" ? "Tiada parsel di gudang." : "Alamat sudah tutup. Parsel baharu tiba pukul 8 pagi."}
+              </li>
+            )}
+          </ul>
 
-        <button
-          type="button"
-          className="wh-btn wh-btn--primary wh-btn--wide wh-bertolak"
-          disabled={pending || session.cargo.length === 0}
-          onClick={() => bertolak(Date.now())}
-        >
-          {session.cargo.length === 0 ? "Muat parsel untuk bertolak" : `Bertolak (${session.cargo.length} parsel)`}
-        </button>
+          <button
+            type="button"
+            className="wh-btn wh-btn--primary wh-btn--wide wh-bertolak"
+            disabled={pending || session.cargo.length === 0}
+            onClick={() => bertolak(Date.now())}
+          >
+            {session.cargo.length === 0 ? "Muat parsel untuk bertolak" : `Bertolak (${session.cargo.length} parsel)`}
+          </button>
+        </div>
+        {!online && vehicle && page === "bengkel" && <BengkelGudang vehicle={vehicle} money={money} />}
       </div>
-      {!online && vehicle && page === "bengkel" && <BengkelGudang vehicle={vehicle} money={money} />}
     </section>
   );
 }

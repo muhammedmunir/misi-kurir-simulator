@@ -28,7 +28,7 @@
   background: #ffeab3;
 }
 .lumba .wh-pilihan.lumba__pilihan {
-  grid-template-columns: 2fr 1fr;
+  grid-template-columns: 1fr;
 }
 .lumba .lumba__pilihan > .wh-btn--primary {
   grid-column: auto;

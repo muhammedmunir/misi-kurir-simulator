@@ -43,7 +43,7 @@ export function PanelMesej() {
   const m = menunggu[0];
   if (!m)
     return (
-      <Rangka tajuk="Mesej" onTutup={tutup}>
+      <Rangka tajuk="Mesej" onTutup={tutup} telefon>
         <p>Tiada mesej baharu. Pelanggan menulis selepas anda beberapa kali menghantar ke alamat mereka.</p>
       </Rangka>
     );
@@ -63,6 +63,7 @@ export function PanelMesej() {
       tajuk={m.nama}
       anak={`${zoneById(m.dari)?.name ?? ""}${menunggu.length > 1 ? ` · ${menunggu.length - 1} mesej lagi` : ""}`}
       onTutup={tutup}
+      telefon
     >
       <blockquote className="mesej__isi">{m.mesej}</blockquote>
       {kiriman && (

@@ -1024,86 +1024,11 @@ button svg {
   margin-top: 8px;
 }
 
-/* Meja isihan dan Bengkel berkongsi satu permukaan tatal; kepala melekat tidak menutup butang yang diskrol. */
-.wh-panel[data-panel="gudang"] {
-  scroll-padding-top: 84px;
-}
-
-.wh-panel[data-panel="gudang"] > .wh-panel__head {
-  flex: 0 0 auto;
-}
-
-/* Panel gudang ialah skrin telefon di tangan kurier: bingkai kaca gelap, dan ia naik bersama tangannya. */
-.wh-panel[data-panel="gudang"] {
-  left: calc(50% - min(50%, 260px));
-  transform: none;
-  border: 9px solid #0b0e0f;
-  border-bottom-width: 0;
-  border-radius: 34px 34px 0 0;
-  outline: 1px solid #3a4245;
-  scrollbar-width: thin;
-  scrollbar-color: var(--jalur) transparent;
-}
-
-.wh-telefon {
-  display: flex;
-  justify-content: space-between;
-  flex: 0 0 auto;
-  margin: -6px 10px 10px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-@media (min-width: 960px) and (min-height: 421px) {
-  .wh-panel[data-panel="gudang"] {
-    top: max(16px, calc((100dvh - 780px) / 2));
-    --lebar: clamp(350px, 50dvh, 400px);
-    left: calc(50% - var(--lebar) / 2);
-    right: auto;
-    bottom: auto;
-    width: var(--lebar);
-    height: min(calc(100dvh - 32px), 780px);
-    max-height: none;
-    border-bottom-width: 9px;
-    border-radius: 34px;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .wh-panel[data-panel="gudang"] {
-    animation: telefon-naik 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
-  }
-
-  .wh-isihan .wh-row:has([data-status="ready_to_dispatch"]) {
-    animation: telefon-imbas 500ms ease-out;
-  }
-
-  @keyframes telefon-imbas {
-    from {
-      background: color-mix(in srgb, var(--color-success) 45%, transparent);
-    }
-  }
-
-  @keyframes telefon-naik {
-    from {
-      opacity: 0;
-      translate: 0 38%;
-      scale: 0.62;
-    }
-  }
-}
-
-.wh-panel[data-panel="gudang"] > .wh-list {
-  flex: 0 0 auto;
-  overflow: visible;
-}
-
+/* Panel yang ditatal, bukan senarainya: kotak tatal di dalam kotak tatal memerangkap jari. */
 .wh-list {
   display: flex;
   flex-direction: column;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  flex: 0 0 auto;
   list-style: none;
 }
 
@@ -1732,110 +1657,11 @@ body:has(.wh-panel) .hud-bottom__task {
   }
 }
 
-@media (orientation: landscape) and (max-height: 500px) {
-  .wh-panel[data-panel="gudang"] {
-    --lebar: var(--telefon-melintang);
-    left: calc(50% - var(--lebar) / 2);
-    bottom: 4px;
-    width: var(--lebar);
-    height: calc(100dvh - 8px);
-    max-height: none;
-    border-width: 7px;
-    border-radius: 26px;
-    gap: 4px;
-    --atas: 6px;
-    padding-block: 6px max(6px, env(safe-area-inset-bottom));
-  }
-
-  .wh-panel[data-panel="gudang"] .wh-panel__head {
-    padding-block: 6px 0;
-  }
-
-  .wh-panel[data-panel="gudang"] .wh-isihan .wh-list {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 224px), 1fr));
-    gap: 4px 16px;
-  }
-
-  .wh-panel[data-panel="gudang"] .wh-isihan .wh-row {
-    padding: 2px 0;
-    gap: 6px;
-  }
-
-  .wh-telefon,
-  .wh-isihan .wh-panel__note,
-  .wh-isihan .muatan {
-    display: none;
-  }
-
-  /* Bilik online tiada barisan tab: butang melekat di bawah senarai yang ditatal. */
-  .wh-bertolak {
-    margin-top: 6px;
-    box-shadow: 0 6px 0 4px var(--color-bg);
-  }
-
-  /* Sebaris dengan tab, supaya senarai tidak perlu ditatal untuk bertolak. */
-  .wh-tab ~ .wh-isihan {
-    position: relative;
-  }
-
-  .wh-tab ~ .wh-isihan .wh-bertolak {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 6px);
-    width: min(40%, 260px);
-    padding-inline: 8px;
-    margin: 0;
-    box-shadow: none;
-  }
-
-  .wh-panel[data-panel="gudang"] .wh-tab {
-    padding-right: calc(min(40%, 260px) + 8px);
-  }
-
-  /* Butang Imbas sudah menyatakannya; baris yang lebih rendah memberi tempat kepada lebih banyak parsel. */
-  .wh-isihan .wh-row__status[data-status="received"] {
-    display: none;
-  }
-
-  /* Telefon kecil: empat tab dan butang Bertolak kekal dalam satu baris. */
-  @media (max-width: 720px) {
-    .wh-panel[data-panel="gudang"] .wh-tab {
-      flex-wrap: nowrap;
-      gap: 0;
-      padding-right: 124px;
-    }
-    .wh-panel[data-panel="gudang"] .wh-tab .wh-btn {
-      padding-inline: 8px;
-      font-size: 0.875rem;
-    }
-    .wh-tab ~ .wh-isihan .wh-bertolak {
-      width: 118px;
-      font-size: 0.8125rem;
-      line-height: 1.15;
-    }
-  }
-
-  .wh-isihan .wh-row__dest {
-    font-size: 0.875rem;
-    line-height: 1.25;
-  }
-
-  .wh-isihan .wh-row__meta {
-    line-height: 1.25;
-  }
-
-  /* Nombor penjejakan disebut semasa serah terima; tanpanya setiap parsel muat dalam dua baris. */
-  .wh-isihan .wh-row__jejak {
-    display: none;
-  }
-}
-
 /* Sembunyikan lapisan permainan semasa panel mengambil alih fokus pada telefon. */
 @media (max-width: 959px) and (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
   body:has(
       .wh-panel:is(
-          [data-panel="gudang"],
+          .wh-app,
           [aria-labelledby="fuel-title"],
           [data-panel="serah"],
           [data-panel="profil"],

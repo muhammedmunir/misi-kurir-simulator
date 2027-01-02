@@ -3,6 +3,7 @@ import { setMapOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { bidikFoto, lupakanFoto, useFoto } from "@/store/foto";
 import { useGameStateStore } from "@/store/gamestate";
+import { telefonBuka } from "@/store/telefon-buka";
 import { Bone, Object3D, PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useCharacterSet } from "../character-style";
@@ -62,9 +63,12 @@ describe("telefon di meja isihan", () => {
     panel(true);
     for (let i = 0; i < 10; i++) poseTelefon(akar, 0.1);
     expect(telefon.t).toBe(1);
-    kameraTelefon(kamera);
-    expect(kamera.position.distanceTo(new Vector3(s.pos.x, kamera.position.y, s.pos.z))).toBeLessThan(0.2);
-    // Telefon berada di hadapan mata dan di dalam pandangan.
+    kameraTelefon(kamera, 1);
+    // Kamera di hadapan kurier, di dalam gudang, dan telefonnya di dalam pandangan.
+    const jauh = Math.hypot(kamera.position.x - s.pos.x, kamera.position.z - s.pos.z);
+    expect(jauh).toBeGreaterThan(1.5);
+    expect(jauh).toBeLessThan(3);
+    expect(kamera.position.z).toBeGreaterThan(s.pos.z);
     kamera.updateMatrixWorld();
     const skrin = telefon.pos.clone().project(kamera);
     expect(Math.abs(skrin.x)).toBeLessThan(1);
@@ -76,17 +80,28 @@ describe("telefon di meja isihan", () => {
     panel(false);
     for (let i = 0; i < 10; i++) poseTelefon(akar, 0.1);
     expect(pegangTelefon()).toBe(false);
+    kameraTelefon(kamera, 1);
+    pulihKameraTelefon(kamera);
   });
 
-  it("kedua-dua tangan sampai ke telefon", () => {
+  it("aplikasi telefon di mana-mana juga mengeluarkan telefon, dan menyimpannya semula", () => {
+    telefonBuka.bil = 1;
+    poseTelefon(kurier(), 1);
+    expect(pegangTelefon()).toBe(true);
+    telefonBuka.bil = 0;
+    poseTelefon(kurier(), 1);
+    expect(pegangTelefon()).toBe(false);
+  });
+
+  it("tangan kanan sahaja memegang telefon", () => {
     const akar = kurier();
     panel(true);
     for (let i = 0; i < 10; i++) poseTelefon(akar, 0.1);
     akar.updateWorldMatrix(true, true);
-    for (const sisi of [1, -1]) {
-      const tangan = akar.getObjectByName(`wrist${sisi}`)?.getWorldPosition(new Vector3());
-      expect(tangan?.distanceTo(telefon.pos)).toBeLessThan(0.45);
-    }
+    const jarak = (sisi: number) =>
+      akar.getObjectByName(`wrist${sisi}`)?.getWorldPosition(new Vector3()).distanceTo(telefon.pos);
+    expect(jarak(-1)).toBeLessThan(0.15);
+    expect(jarak(1)).toBeGreaterThan(0.3);
   });
 
   it("tidak diangkat semasa memegang parsel; serta-merta apabila pergerakan dikurangkan", () => {

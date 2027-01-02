@@ -1,0 +1,299 @@
+/* Telefon kurier: meja isihan dan setiap aplikasi. Kepala dan tab kekal di tempatnya; hanya `.wh-isi` yang ditatal. */
+.wh-panel.wh-app {
+  left: calc(50% - min(50%, 260px));
+  width: min(100%, 520px);
+  overflow: hidden;
+  padding: 12px 0 0;
+  gap: 0;
+  border: 9px solid #0b0e0f;
+  border-bottom-width: 0;
+  border-radius: 34px 34px 0 0;
+  outline: 1px solid #3a4245;
+  transform: none;
+}
+.wh-app > .wh-panel__head {
+  position: static;
+  flex: 0 0 auto;
+  margin: 0 16px;
+  padding: 0 0 10px;
+}
+.wh-app > .wh-panel__msg {
+  flex: 0 0 auto;
+  margin: 8px 16px 0;
+}
+.wh-app > .wh-tab.wh-panel__row {
+  flex: 0 0 auto;
+  margin: 0 16px;
+}
+.wh-app > .wh-tab svg {
+  display: none;
+}
+.wh-isi {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  scrollbar-width: thin;
+  scrollbar-color: var(--jalur) transparent;
+}
+.wh-app:not([data-panel]) > .wh-isi {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.wh-app:not([data-panel]) > .wh-isi > * {
+  flex: 0 0 auto;
+}
+.wh-app .wh-bertolak {
+  bottom: 0;
+  box-shadow: 0 16px 0 16px var(--color-bg);
+}
+.wh-telefon {
+  display: flex;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  margin: -4px 26px 10px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.app-pesanan {
+  display: grid;
+  gap: 10px;
+  list-style: none;
+}
+.app-pesanan__baris {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-surface-elevated);
+}
+.app-pesanan__baris[data-diterima] {
+  outline: 3px solid var(--kuning);
+}
+.app-pesanan__baris h3 {
+  font-size: 1.0625rem;
+}
+.app-pesanan__baris small {
+  display: block;
+  font-size: 0.875rem;
+}
+.app-pesanan__baris strong {
+  font-size: 1.375rem;
+}
+.app-pesanan__baris > .wh-btn {
+  grid-column: 1 / -1;
+}
+
+/* Komputer: telefon menegak di kanan, kurier yang memegangnya di kiri. */
+@media (min-width: 960px) and (min-height: 421px) {
+  .wh-panel.wh-app {
+    top: 50%;
+    right: max(24px, 7vw);
+    bottom: auto;
+    left: auto;
+    width: clamp(380px, 52dvh, 430px);
+    max-height: min(calc(100dvh - 32px), 800px);
+    border-bottom-width: 9px;
+    border-radius: 34px;
+    translate: 0 -50%;
+  }
+  .wh-panel.wh-app[data-panel="gudang"] {
+    height: min(calc(100dvh - 32px), 800px);
+  }
+}
+
+/* Telefon sebenar ialah telefonnya: tiada bingkai di dalam bingkai. Panel setinggi skrin di kanan, tab di rel kiri. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wh-panel.wh-app {
+    --rel: 84px;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) / auto minmax(0, 1fr);
+    width: calc(min(66vw, 640px) + env(safe-area-inset-right));
+    height: 100dvh;
+    max-height: none;
+    padding: 0 env(safe-area-inset-right) 0 0;
+    border: 0;
+    border-radius: 18px 0 0 18px;
+    outline: 0;
+  }
+  .wh-app > .wh-panel__head {
+    grid-column: 1 / -1;
+    align-items: center;
+    margin: 0;
+    padding: 6px 12px 6px 16px;
+    border-bottom: 1px solid var(--garis);
+  }
+  .wh-app .wh-panel__title {
+    font-size: 1.5rem;
+  }
+  .wh-app .wh-panel__usage {
+    margin-top: 1px;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+  .wh-app > .wh-panel__msg {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 6px 16px;
+    border-radius: 0;
+  }
+  .wh-app > .wh-tab.wh-panel__row {
+    grid-row: 3;
+    display: flex;
+    flex-flow: column nowrap;
+    justify-content: flex-start;
+    gap: 0;
+    width: var(--rel);
+    margin: 0;
+    border-right: 1px solid var(--garis);
+    border-bottom: 0;
+  }
+  .wh-app > .wh-tab .wh-btn {
+    display: grid;
+    flex: 0 1 68px;
+    place-content: center;
+    justify-items: center;
+    gap: 3px;
+    min-height: 48px;
+    padding: 0 4px;
+    border: 0;
+    border-left: 4px solid transparent;
+    font-size: 0.8125rem;
+  }
+  .wh-app > .wh-tab .wh-btn[aria-pressed="true"] {
+    border-left-color: var(--kuning);
+    background: var(--color-surface-elevated);
+  }
+  .wh-app > .wh-tab svg {
+    display: block;
+  }
+  .wh-isi {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    padding: 6px 14px max(8px, env(safe-area-inset-bottom));
+  }
+  .wh-tab ~ .wh-isi {
+    grid-column: 2;
+  }
+  .wh-app .wh-telefon,
+  .wh-isihan .wh-panel__note,
+  .wh-isihan .muatan {
+    display: none;
+  }
+  .wh-app .wh-bertolak {
+    margin-top: 8px;
+    box-shadow: 0 8px 0 8px var(--color-bg);
+  }
+  .wh-isihan .wh-row {
+    padding: 4px 0;
+    gap: 8px;
+  }
+  /* Butang Imbas sudah menyatakannya, dan nombor penjejakan disebut semasa serah terima. */
+  .wh-isihan .wh-row__status[data-status="received"],
+  .wh-isihan .wh-row__jejak {
+    display: none;
+  }
+  .wh-isihan .wh-row__dest {
+    font-size: 0.9375rem;
+    line-height: 1.25;
+  }
+  .wh-isihan .wh-row__meta {
+    line-height: 1.25;
+  }
+  /* Pengedar: gambar, fakta dan butang sebaris, supaya dua atau tiga kenderaan kelihatan serentak. */
+  .wh-isi .wh-dealer .wh-list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .wh-isi .wh-dealer h3 {
+    margin: 12px 0 4px;
+  }
+  .wh-isi .wh-dealer .wh-list .wh-row:is(:only-child, :not(:only-child)):has(img) {
+    grid-template: 1fr / 112px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px 0 0;
+  }
+  .wh-isi .wh-dealer .wh-list .wh-row:is(:only-child, :not(:only-child)) img {
+    grid-row: auto;
+    width: 112px;
+    height: 100%;
+    min-height: 88px;
+    margin: 0;
+  }
+  .wh-isi .wh-dealer .wh-list .wh-row:is(:only-child, :not(:only-child)) > :not(img):last-child {
+    margin: 0;
+  }
+  .wh-isi .wh-dealer .wh-list .wh-row:is(:only-child, :not(:only-child)) .wh-row__info {
+    padding: 8px 0;
+  }
+  .wh-isi .wh-dealer .wh-row__info > strong {
+    flex-wrap: wrap;
+    gap: 0 10px;
+    font-size: 1rem;
+  }
+  .wh-isi .wh-dealer .wh-row__tag {
+    white-space: normal;
+    max-width: 88px;
+    text-align: center;
+  }
+  /* Satu pesanan satu baris: ketiga-tiganya kelihatan tanpa menatal. */
+  .app-pesanan {
+    gap: 6px;
+  }
+  .app-pesanan__baris {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    padding: 6px 6px 6px 12px;
+    line-height: 1.25;
+  }
+  .app-pesanan__baris h3 {
+    font-size: 1rem;
+  }
+  .app-pesanan__baris small {
+    font-size: 0.8125rem;
+  }
+  .app-pesanan__baris > .wh-btn {
+    grid-column: auto;
+    min-width: 84px;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wh-panel.wh-app {
+    animation: telefon-naik 320ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  .wh-isihan .wh-row:has([data-status="ready_to_dispatch"]) {
+    animation: telefon-imbas 500ms ease-out;
+  }
+  @keyframes telefon-imbas {
+    from {
+      background: color-mix(in srgb, var(--color-success) 45%, transparent);
+    }
+  }
+  @keyframes telefon-naik {
+    from {
+      opacity: 0;
+      transform: translateY(24%);
+    }
+  }
+  @media (orientation: landscape) {
+    .wh-panel.wh-app {
+      animation-name: telefon-masuk;
+    }
+    @keyframes telefon-masuk {
+      from {
+        opacity: 0;
+        transform: translateX(24%);
+      }
+    }
+  }
+}

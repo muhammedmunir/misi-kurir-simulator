@@ -1,6 +1,8 @@
 import { setProfileOpen } from "@/lib/profile-panel";
+import { telefonBuka } from "@/store/telefon-buka";
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { useTempat } from "./tempat";
+import "./telefon.css";
 
 const tutup = () => useTempat.setState({ buka: null });
 
@@ -22,20 +24,22 @@ export function Rangka({ tajuk, anak, bengkel, telefon, onTutup = tutup, childre
     const sebelum = document.activeElement;
     butang.current?.focus();
     setProfileOpen(true, id);
+    if (telefon) telefonBuka.bil++;
     const esc = (e: KeyboardEvent) => {
       if (e.key === "Escape") onTutup();
     };
     window.addEventListener("keydown", esc);
     return () => {
       setProfileOpen(false, id);
+      if (telefon) telefonBuka.bil--;
       window.removeEventListener("keydown", esc);
       if (sebelum instanceof HTMLElement && sebelum.isConnected) sebelum.focus();
     };
-  }, [onTutup, id]);
+  }, [onTutup, id, telefon]);
   return (
     <section
       className={`wh-panel ${telefon ? "wh-app" : "wh-station"} wh-tempat`}
-      data-bengkel={bengkel}
+      data-bengkel={(bengkel && !telefon) || undefined}
       aria-labelledby={id}
     >
       <header className="wh-panel__head">
@@ -49,7 +53,7 @@ export function Rangka({ tajuk, anak, bengkel, telefon, onTutup = tutup, childre
           Tutup
         </button>
       </header>
-      {children}
+      {telefon ? <div className="wh-isi">{children}</div> : children}
     </section>
   );
 }

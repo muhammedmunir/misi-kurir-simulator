@@ -1014,12 +1014,26 @@ body:has(.peta[open]) .touch-controls {
     }
     &[data-buka] .hud-app__isi {
       display: grid;
+      grid-template-columns: repeat(3, 92px);
+      gap: 4px;
+      padding: 8px;
+      border-radius: 18px;
     }
+    /* Skrin utama telefon: ikon besar dengan nama di bawahnya, tiga sebaris. */
     .hud-app__isi > button {
-      justify-content: flex-start;
-      min-height: 50px;
-      padding: 0 20px 0 14px;
-      font-size: 1rem;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      min-height: 84px;
+      padding: 6px 2px;
+      border-radius: 14px;
+      font-size: 0.875rem;
+      line-height: 1.1;
+      text-align: center;
+    }
+    .hud-app__isi > button svg {
+      width: 30px;
+      height: 30px;
     }
     .hud-app__isi > button span {
       position: static;

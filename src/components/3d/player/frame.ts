@@ -308,7 +308,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
       // Melangkah ke peti kenderaan: laju dan arah milik gerakan itu, bukan input pemain.
       s.footSpeed = langkah;
       group.rotation.y = pusingKe(group.rotation.y, hadap, dt);
-    } else if ((session.panelOpen && !held) || telefon.t > 0) {
+    } else if (session.panelOpen && !held) {
       group.rotation.y = pusingKe(group.rotation.y, arahMeja(), dt);
     } else if (angle !== null) {
       // Face movement
@@ -316,6 +316,7 @@ function stepSimulation(dt: number, ctx: PlayerFrameContext, input: PlayerInput)
       group.rotation.y = curRot + angleDelta(angle, curRot) * (1 - Math.exp(-18 * dt));
     }
     group.rotation.z = 0;
+    telefon.arah = group.rotation.y;
 
     // Semasa serah terima kurier menghadap penerima (rumah di −z dari pintu).
     if (facing) {

@@ -16,7 +16,6 @@ import { create } from "zustand";
 import { Rangka } from "./Rangka";
 import { type Tawaran, kerjaDahulu, kunciMakanan, tawaran } from "./pesanan";
 import { useTempat } from "./tempat";
-import "./pesanan.css";
 
 export const usePesanan = create<{ buka: boolean }>(() => ({ buka: false }));
 const tutup = () => usePesanan.setState({ buka: false });

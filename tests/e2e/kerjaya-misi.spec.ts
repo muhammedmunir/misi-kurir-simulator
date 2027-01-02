@@ -182,10 +182,11 @@ test("Meja Isihan dan butang terakhir Bengkel pada telefon kecil", async ({ page
   // Panel meluncur masuk; kedudukannya diukur selepas ia berhenti.
   await panel.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   const top = (await header.boundingBox())!.y;
-  await panel.evaluate((el) => {
+  const isi = panel.locator(".wh-isi");
+  await isi.evaluate((el) => {
     el.scrollTop = 120;
   });
-  expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  expect(await isi.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   expect((await header.boundingBox())!.y).toBeCloseTo(top, 0);
   expect(
     await header.evaluate((el) => {

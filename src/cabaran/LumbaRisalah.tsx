@@ -4,6 +4,7 @@ import { Ikon } from "@/components/Ikon";
 import { setProfileOpen } from "@/lib/profile-panel";
 import { useDeliveryStore } from "@/store/delivery";
 import { useGameStateStore } from "@/store/gamestate";
+import { telefonBuka } from "@/store/telefon-buka";
 import { useBonus, useTutorial } from "@/tutorial/simpanan";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -71,11 +72,13 @@ export function PanelLumba() {
   const utama = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => {
     setProfileOpen(true, "lumba");
+    telefonBuka.bil++;
     utama.current?.focus({ preventScroll: true });
     const esc = (e: KeyboardEvent) => e.key === "Escape" && tutup();
     window.addEventListener("keydown", esc);
     return () => {
       setProfileOpen(false, "lumba");
+      telefonBuka.bil--;
       window.removeEventListener("keydown", esc);
     };
   }, []);
@@ -93,60 +96,64 @@ export function PanelLumba() {
   return (
     <dialog
       open
-      className="wh-panel wh-summary wh-tempat lumba"
+      className="wh-panel wh-tempat wh-app lumba"
       style={{ pointerEvents: "auto" }}
       aria-labelledby="lumba-tajuk"
     >
-      <h2 id="lumba-tajuk" className="wh-panel__title">
-        Lumba Risalah
-      </h2>
-      {tamat ? (
-        <p className="wh-summary__upah">
-          <span>{rekodBaharu ? "Masa terbaik anda hari ini" : "Masa larian ini"}</span>
-          <strong>{formatMasa(ms)}</strong>
-        </p>
-      ) : (
-        <div className="lumba__syarat">
-          <p>
-            Naik basikal, lalu di lima peti surat, kemudian balik ke gudang. Susunannya anda pilih. Laluan hari ini sama
-            untuk semua pemain dan bertukar pada tengah malam.
-          </p>
-          <p className="wh-panel__note">
-            {petiHari(hariCabaran(Date.now()))
-              .map((p) => p.nama)
-              .join(", ")}
-            .
-          </p>
-        </div>
-      )}
-      {(!tamat || !rekodBaharu) && rekod !== null && (
-        <p className="wh-panel__note">Masa terbaik anda hari ini: {formatMasa(rekod)}</p>
-      )}
-      {hasil === "menghantar" && <output className="wh-panel__note">Merekodkan masa anda…</output>}
-      {hasil === "luar" && ahliPapan() && (
-        <p className="wh-panel__note">Masa ini tidak sampai ke papan. Ia disimpan pada peranti anda sahaja.</p>
-      )}
-      {!ahliPapan() && (
-        <p className="wh-panel__note">
-          Untuk bersaing dengan pemain lain, sertai Papan pendahulu di menu utama. Tanpanya, masa disimpan pada peranti
-          anda sahaja.
-        </p>
-      )}
-      {papan && <Papan papan={papan} />}
-      {halang && <p className="wh-panel__msg">{halang}</p>}
-      <div className="wh-pilihan lumba__pilihan">
-        <button
-          ref={utama}
-          type="button"
-          className="wh-btn wh-btn--primary"
-          disabled={halang !== null || hasil === "menghantar"}
-          onClick={() => void mulaLumba()}
-        >
-          {tamat || rekod !== null ? "Lumba sekali lagi" : "Mula lumba"}
-        </button>
-        <button type="button" className="wh-btn" onClick={tutup}>
+      <header className="wh-panel__head">
+        <h2 id="lumba-tajuk" className="wh-panel__title">
+          Lumba Risalah
+        </h2>
+        <button type="button" className="wh-btn wh-btn--ghost" onClick={tutup}>
           Tutup
         </button>
+      </header>
+      <div className="wh-isi">
+        {tamat ? (
+          <p className="wh-summary__upah">
+            <span>{rekodBaharu ? "Masa terbaik anda hari ini" : "Masa larian ini"}</span>
+            <strong>{formatMasa(ms)}</strong>
+          </p>
+        ) : (
+          <div className="lumba__syarat">
+            <p>
+              Naik basikal, lalu di lima peti surat, kemudian balik ke gudang. Susunannya anda pilih. Laluan hari ini
+              sama untuk semua pemain dan bertukar pada tengah malam.
+            </p>
+            <p className="wh-panel__note">
+              {petiHari(hariCabaran(Date.now()))
+                .map((p) => p.nama)
+                .join(", ")}
+              .
+            </p>
+          </div>
+        )}
+        {(!tamat || !rekodBaharu) && rekod !== null && (
+          <p className="wh-panel__note">Masa terbaik anda hari ini: {formatMasa(rekod)}</p>
+        )}
+        {hasil === "menghantar" && <output className="wh-panel__note">Merekodkan masa anda…</output>}
+        {hasil === "luar" && ahliPapan() && (
+          <p className="wh-panel__note">Masa ini tidak sampai ke papan. Ia disimpan pada peranti anda sahaja.</p>
+        )}
+        {!ahliPapan() && (
+          <p className="wh-panel__note">
+            Untuk bersaing dengan pemain lain, sertai Papan pendahulu di menu utama. Tanpanya, masa disimpan pada
+            peranti anda sahaja.
+          </p>
+        )}
+        {papan && <Papan papan={papan} />}
+        {halang && <p className="wh-panel__msg">{halang}</p>}
+        <div className="wh-pilihan lumba__pilihan">
+          <button
+            ref={utama}
+            type="button"
+            className="wh-btn wh-btn--primary"
+            disabled={halang !== null || hasil === "menghantar"}
+            onClick={() => void mulaLumba()}
+          >
+            {tamat || rekod !== null ? "Lumba sekali lagi" : "Mula lumba"}
+          </button>
+        </div>
       </div>
     </dialog>
   );

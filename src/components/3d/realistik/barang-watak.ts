@@ -63,6 +63,17 @@ export function buatTelefon(): THREE.Object3D {
   if (!telefon) {
     const badan = new THREE.BoxGeometry(0.009, 0.15, 0.073);
     telefon = new THREE.Mesh(badan, new THREE.MeshStandardMaterial({ color: "#15171a", roughness: 0.18 }));
+    const skrin = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.066, 0.142).rotateY(-Math.PI / 2),
+      new THREE.MeshStandardMaterial({
+        color: "#20262a",
+        emissive: "#dfe9ee",
+        emissiveIntensity: 0.7,
+        roughness: 0.15,
+      }),
+    );
+    skrin.position.x = -0.0048;
+    telefon.add(skrin);
     telefon.position.set(0.034, -0.105, 0.012);
   }
   return telefon.clone();

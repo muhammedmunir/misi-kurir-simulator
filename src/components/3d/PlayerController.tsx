@@ -280,7 +280,7 @@ export function PlayerController() {
   const resetParcelFor = () => {
     pulihJatuhRingan();
     if (walkingRoot.current) {
-      pulihTelefon(walkingRoot.current);
+      pulihTelefon();
       pulihAksi(walkingRoot.current);
       pulihTolak(walkingRoot.current);
       resetParcel(walkingRoot.current);

@@ -12,7 +12,7 @@ import type { Clip } from "../character-style";
 import { aksi } from "../player/aksi-stesen";
 import { playerMutable } from "../player/state";
 import { kurierBerbayar, tanganBayar } from "../player/tangan-bayar";
-import { pegangTelefon } from "../player/telefon";
+import { bacaTelefon } from "../player/telefon";
 import { surfaceLift } from "../surface-lift";
 import { capaiPose } from "./capai";
 import { Watak } from "./orang";
@@ -139,7 +139,11 @@ export default function WatakKurier(p: Prop) {
       mod: pandu ? "duduk" : "kaki",
       // Kurier berdiri di laman, jauh dari pintu: ia melambai memberi salam, bukan mengetuk.
       aksi:
-        memanggil || melambai || (p.pickClip && !getOpacity && clip === "idle" && sedangLambaiFoto()) ? "lambai" : null,
+        memanggil || melambai || (p.pickClip && !getOpacity && clip === "idle" && sedangLambaiFoto())
+          ? "lambai"
+          : p.pickClip && !getOpacity && clip === "idle" && bacaTelefon()
+            ? "mesej"
+            : null,
       bawa,
       jatuh: p.pickClip && !pandu && !getOpacity && playerMutable.jatuh ? klipJatuh(playerMutable.jatuh.t) : null,
       bercakap: memanggil || (clip === "take" && sejak % 6.4 > 3.6) || melambai,
@@ -162,13 +166,9 @@ export default function WatakKurier(p: Prop) {
     }
     const pegang = pandu || bawa || !!playerMutable.transition;
     const alat = !!p.pickClip && !pandu && !getOpacity && aksi.pegang;
-    const skrin = !!p.pickClip && !pandu && !getOpacity && pegangTelefon();
-    w.siapkanTangan(
-      pegang || skrin || (alat && aksi.alat?.jenis === "bateri"),
-      (pegang && !memanggil) || skrin || alat,
-    );
+    w.siapkanTangan(pegang || (alat && aksi.alat?.jenis === "bateri"), (pegang && !memanggil) || alat);
   });
-  // Pose penunggang, parsel dan telefon mengingati tulang mengikut akar ini, jadi model baharu mendapat akar baharu.
+  // Pose penunggang dan parsel mengingati tulang mengikut akar ini, jadi model baharu mendapat akar baharu.
   return (
     <group key={w.akar.uuid} ref={root} name={`character-${p.model}`} userData={{ characterModel: p.model, watak: w }}>
       <primitive object={w.akar} />
