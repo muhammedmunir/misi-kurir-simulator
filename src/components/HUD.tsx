@@ -369,8 +369,10 @@ const wangLevel = (dari: number, ke: number): number => {
   for (let l = dari + 1; l <= ke; l++) jumlah += hadiahLevel(l);
   return jumlah;
 };
+/** Penyambung sifar lebar selepas sempang: nama seperti "E-Skuter Gen-2" tidak terputus kepada dua baris. */
+const utuh = (nama: string) => nama.replaceAll("-", "-\u2060");
 const ringkasDibuka = (nama: string[]): string =>
-  nama.length > 2 ? `${nama[0]} dan ${nama.length - 1} lagi` : nama.join(" dan ");
+  nama.length > 2 ? `${utuh(nama[0])} dan ${nama.length - 1} lagi` : nama.map(utuh).join(" dan ");
 
 function SoloHUD() {
   const navigate = useSceneStore((s) => s.navigate);

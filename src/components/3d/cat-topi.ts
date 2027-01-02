@@ -28,6 +28,49 @@ const NOMBOR: Record<GayaTopi["corak"], number> = {
   kolam: 13,
   cop: 14,
 };
+/** Gambar yang ditampal pada topi: arah pusatnya, saiz dan putaran. Setiap titik hanya melukis gambar terdekat. */
+const TAMPAL: Partial<Record<GayaTopi["corak"], [x: number, y: number, z: number, saiz: number, putar: number][]>> = {
+  bunga: [
+    [0.86, 0.42, -0.22, 0.44, 0.3],
+    [-0.86, 0.42, -0.22, 0.44, 1.1],
+    [0.22, 0.5, -0.84, 0.34, 2],
+    [-0.42, 0.06, -0.9, 0.24, 0.8],
+    [0.3, 0.86, 0.42, 0.28, 0.2],
+    [-0.34, 0.88, 0.1, 0.24, 1.6],
+  ],
+  salji: [
+    [0.88, 0.4, -0.18, 0.42, 0.2],
+    [-0.88, 0.4, -0.18, 0.42, 0.7],
+    [0.12, 0.5, -0.86, 0.36, 0],
+    [0.62, 0.02, -0.78, 0.2, 0.4],
+    [-0.64, 0.06, -0.76, 0.22, 0.1],
+    [0.34, 0.86, 0.38, 0.26, 0.5],
+    [-0.32, 0.9, 0.08, 0.22, 0.9],
+  ],
+  bulan: [
+    [0.88, 0.4, -0.18, 0.4, 0.35],
+    [-0.88, 0.4, -0.18, 0.4, 0.35],
+    [0, 0.48, -0.88, 0.34, 0.35],
+    [0.3, 0.88, 0.36, 0.22, 0.6],
+    [-0.36, 0.88, 0.1, 0.2, 0.1],
+  ],
+  plum: [
+    [0.86, 0.42, -0.22, 0.36, 0.3],
+    [-0.86, 0.42, -0.22, 0.36, 1.1],
+    [0.62, 0.02, -0.78, 0.22, 0.6],
+    [-0.6, 0.1, -0.8, 0.24, 0.2],
+    [0.05, 0.56, -0.83, 0.32, 0.9],
+    [0.32, 0.86, 0.4, 0.26, 0.2],
+    [-0.36, 0.88, 0.1, 0.24, 0.7],
+  ],
+  cop: [
+    [0.86, 0.42, -0.1, 0.36, 0.25],
+    [-0.84, 0.4, 0.22, 0.36, -0.2],
+    [0.28, 0.42, -0.86, 0.3, 0.3],
+    [0.1, 0.94, 0.3, 0.24, -0.35],
+  ],
+};
+const BIL_TAMPAL = 7;
 const GELAP = "#1b1d21";
 const CERAH = "#f3efe4";
 
@@ -59,27 +102,25 @@ export function aksenTopi(cat: string, corak: GayaTopi["corak"]): string {
 
 const GLSL = `
   uniform vec3 catTopi, aksenTopi;
-  uniform float corakTopi, logamTopi;
+  uniform float corakTopi, logamTopi, adaTampal;
+  uniform vec4 tampalTopi[${BIL_TAMPAL}];
+  uniform float putarTopi[${BIL_TAMPAL}];
   varying vec3 vTopi;
   float garisTopi(float jarak, float separuh, float aa){ return 1.0 - smoothstep(separuh - aa, separuh + aa, abs(jarak)); }
-  vec3 bungaTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
-    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
-    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
-    float r = length(q), s = atan(q.y, q.x) + putar, n = step(0.0, dot(d, pusat)), a = aa / saiz;
-    float kelopak = (1.0 - smoothstep(-a, a, r - (0.74 + 0.26 * pow(abs(cos(2.5 * s)), 0.55) + 0.02 * sin(35.0 * s)))) * n;
+  vec3 bungaTopi(vec3 warna, vec2 q, float putar, float a){
+    float r = length(q), s = atan(q.y, q.x) + putar;
+    float kelopak = (1.0 - smoothstep(-a, a, r - (0.74 + 0.26 * pow(abs(cos(2.5 * s)), 0.55) + 0.02 * sin(35.0 * s))));
     float urat = garisTopi(sin(5.0 * s) * r, 0.035, a) * step(0.0, cos(5.0 * s)) * smoothstep(0.9, 0.5, r) * smoothstep(0.1, 0.25, r);
     warna = mix(warna, aksenTopi * (0.72 + 0.28 * smoothstep(0.05, 0.6, r)), kelopak);
     warna = mix(warna, aksenTopi * 0.45, urat * kelopak * 0.6);
     // Tengah merah tua dan debunga panjang membezakan bunga raya daripada kemboja.
     warna = mix(warna, vec3(0.3, 0.004, 0.02), (1.0 - smoothstep(0.16, 0.4, r)) * kelopak);
     float tangkai = garisTopi(q.x * 0.8 - q.y * 0.6, mix(0.03, 0.075, smoothstep(0.45, 0.6, r)), a)
-      * step(0.0, q.x * 0.6 + q.y * 0.8) * (1.0 - smoothstep(0.84, 0.84 + a, r)) * n;
+      * step(0.0, q.x * 0.6 + q.y * 0.8) * (1.0 - smoothstep(0.84, 0.84 + a, r));
     return mix(warna, vec3(0.9, 0.55, 0.05), tangkai);
   }
-  vec3 kepingTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
-    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
-    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
-    float r = length(q), n = step(0.0, dot(d, pusat)), a = aa / saiz;
+  vec3 kepingTopi(vec3 warna, vec2 q, float putar, float a){
+    float r = length(q);
     // Enam lengan yang sama dilipat menjadi satu, dengan dua pasang ranting.
     float s = abs(mod(atan(q.y, q.x) + putar, 1.0471976) - 0.5235988);
     vec2 p = r * vec2(cos(s), sin(s));
@@ -90,39 +131,32 @@ const GLSL = `
       m = max(m, garisTopi(w.x * 0.866 - w.y * 0.5, 0.045, a) * step(0.0, jauh) * (1.0 - smoothstep(had - a, had + a, jauh)));
     }
     m = max(m, garisTopi(p.x - 0.17, 0.045, a));
-    return mix(warna, aksenTopi, m * n);
+    return mix(warna, aksenTopi, m);
   }
-  vec3 bulanTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
-    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
-    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
+  vec3 bulanTopi(vec3 warna, vec2 q, float putar, float a){
     q = mat2(cos(putar), sin(putar), -sin(putar), cos(putar)) * q;
-    float n = step(0.0, dot(d, pusat)), a = aa / saiz;
     float sabit = (1.0 - smoothstep(-a, a, length(q) - 0.9)) * smoothstep(-a, a, length(q - vec2(0.36, 0.0)) - 0.68);
     vec2 b = q - vec2(0.46, 0.0);
     float bucu = abs(mod(atan(b.y, b.x) + 0.6283185, 1.2566371) / 0.6283185 - 1.0);
     float bintang = 1.0 - smoothstep(-a, a, length(b) - mix(0.32, 0.13, bucu));
-    return mix(warna, aksenTopi, max(sabit, bintang) * n);
+    return mix(warna, aksenTopi, max(sabit, bintang));
   }
-  vec3 plumTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
-    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
-    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
-    float r = length(q), n = step(0.0, dot(d, pusat)), a = aa / saiz;
+  vec3 plumTopi(vec3 warna, vec2 q, float putar, float a){
+    float r = length(q);
     // Lima kelopak bulat yang sama dilipat menjadi satu.
     float s = mod(atan(q.y, q.x) + putar, 1.2566371) - 0.6283185;
     vec2 p = r * vec2(cos(s), sin(s));
     float jauh = length(p - vec2(0.56, 0.0));
-    float bunga = (1.0 - smoothstep(0.4 - a, 0.4 + a, jauh)) * n;
+    float bunga = (1.0 - smoothstep(0.4 - a, 0.4 + a, jauh));
     warna = mix(warna, aksenTopi * (0.7 + 0.3 * smoothstep(0.15, 0.7, r)), bunga);
     float sari = max(garisTopi(p.y, 0.028, a) * step(0.0, p.x) * (1.0 - smoothstep(0.4, 0.4 + a, r)),
       1.0 - smoothstep(0.07 - a, 0.07 + a, length(p - vec2(0.44, 0.0))));
-    warna = mix(warna, vec3(0.95, 0.66, 0.1), sari * n);
-    return mix(warna, vec3(0.55, 0.05, 0.1), (1.0 - smoothstep(0.13 - a, 0.13 + a, r)) * n);
+    warna = mix(warna, vec3(0.95, 0.66, 0.1), sari);
+    return mix(warna, vec3(0.55, 0.05, 0.1), 1.0 - smoothstep(0.13 - a, 0.13 + a, r));
   }
-  vec3 copTopi(vec3 warna, vec3 d, vec3 pusat, float saiz, float putar, float aa){
-    vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), pusat)), v = cross(pusat, u);
-    vec2 q = vec2(dot(d, u), dot(d, v)) / saiz;
+  vec3 copTopi(vec3 warna, vec2 q, float putar, float a){
     q = mat2(cos(putar), sin(putar), -sin(putar), cos(putar)) * q;
-    float r = length(q), n = step(0.0, dot(d, pusat)), a = aa / saiz;
+    float r = length(q);
     float dalam = 1.0 - smoothstep(0.6 - a, 0.6 + a, r), luar = smoothstep(0.96 - a, 0.96 + a, r);
     float m = max(garisTopi(r - 0.92, 0.055, a), garisTopi(r - 0.6, 0.035, a));
     // Huruf di keliling dan tarikh di tengah menjadi takuk pendek; dari jauh ia larut, bukan berkelip.
@@ -133,7 +167,28 @@ const GLSL = `
     // Tiga garis beralun yang membatalkan setem, di sebelah copnya.
     float alun = abs(mod(q.y + 0.07 * sin(q.x * 9.0) + 0.2, 0.4) - 0.2);
     m = max(m, garisTopi(alun - 0.2, 0.05, a) * luar * step(0.0, q.x) * garisTopi(q.y, 0.64, a) * (1.0 - smoothstep(1.85 - a, 1.85 + a, q.x)));
-    return mix(warna, aksenTopi, m * n);
+    return mix(warna, aksenTopi, m);
+  }
+  // Gambar terdekat dicari dahulu dan dilukis sekali: salinan bagi setiap gambar melambatkan penyusunan shader.
+  vec3 tampalkanTopi(vec3 asas, vec3 d, float aa){
+    vec2 q = vec2(9.0);
+    // Garis beralun cop menganjur ke satu sisi, jadi jaraknya diukur dari sepanjang garis itu.
+    float dekat = 9.0, putar = 0.0, saiz = 1.0, ekor = corakTopi > 13.5 ? 0.85 : 0.0;
+    for (int i = 0; i < ${BIL_TAMPAL}; i++) {
+      vec4 t = tampalTopi[i];
+      vec3 u = normalize(cross(vec3(0.0, 1.0, 0.0), t.xyz));
+      vec2 p = vec2(dot(d, u), dot(d, cross(t.xyz, u))) / t.w;
+      vec2 hala = vec2(cos(putarTopi[i]), -sin(putarTopi[i]));
+      float jauh = dot(d, t.xyz) < 0.0 ? 9.0 : length(p - hala * clamp(dot(p, hala), 0.0, ekor));
+      if (jauh < dekat) { dekat = jauh; q = p; putar = putarTopi[i]; saiz = t.w; }
+    }
+    if (dekat > 2.0) return asas;
+    float a = aa / saiz;
+    if (corakTopi > 13.5) return copTopi(asas, q, putar, a);
+    if (corakTopi > 10.5) return plumTopi(asas, q, putar, a);
+    if (corakTopi > 6.5) return bulanTopi(asas, q, putar, a);
+    if (corakTopi > 4.5) return kepingTopi(asas, q, putar, a);
+    return bungaTopi(asas, q, putar, a);
   }
   vec3 catkanTopi(vec3 asas){
     vec3 d = normalize(vTopi);
@@ -166,13 +221,7 @@ const GLSL = `
       m = max(m, garisTopi(el - 1.07, 0.02, aa));
       return mix(asas, aksenTopi, m);
     }
-    vec3 w = asas;
-    if (corakTopi > 13.5) {
-      w = copTopi(w, d, normalize(vec3(0.86, 0.42, -0.1)), 0.36, 0.25, aa);
-      w = copTopi(w, d, normalize(vec3(-0.84, 0.4, 0.22)), 0.36, -0.2, aa);
-      w = copTopi(w, d, normalize(vec3(0.28, 0.42, -0.86)), 0.3, 0.3, aa);
-      return copTopi(w, d, normalize(vec3(0.1, 0.94, 0.3)), 0.24, -0.35, aa);
-    }
+    if (adaTampal > 0.5) return tampalkanTopi(asas, d, aa);
     if (corakTopi > 12.5) {
       // Kolam: titik dengan garis yang melingkari setiap satunya tanpa putus.
       vec2 c = vec2(az * 10.0 / 6.2831853, el * 1.75);
@@ -189,15 +238,6 @@ const GLSL = `
       float r = length(fract(c) - 0.5), bulat = mix(1.0 - smoothstep(0.42 - aw, 0.42 + aw, r), 0.75, smoothstep(0.25, 0.6, aw));
       vec3 manik = jalur < 2.0 ? aksenTopi : jalur < 3.0 ? vec3(0.9, 0.87, 0.78) : jalur < 5.0 ? vec3(0.45, 0.02, 0.03) : vec3(0.02);
       return mix(asas, mix(asas * 0.35, manik * (1.12 - r * 0.6), bulat), 1.0 - smoothstep(0.86, 0.88, el));
-    }
-    if (corakTopi > 10.5) {
-      w = plumTopi(w, d, normalize(vec3(0.86, 0.42, -0.22)), 0.36, 0.3, aa);
-      w = plumTopi(w, d, normalize(vec3(-0.86, 0.42, -0.22)), 0.36, 1.1, aa);
-      w = plumTopi(w, d, normalize(vec3(0.62, 0.02, -0.78)), 0.22, 0.6, aa);
-      w = plumTopi(w, d, normalize(vec3(-0.6, 0.1, -0.8)), 0.24, 0.2, aa);
-      w = plumTopi(w, d, normalize(vec3(0.05, 0.56, -0.83)), 0.32, 0.9, aa);
-      w = plumTopi(w, d, normalize(vec3(0.32, 0.86, 0.4)), 0.26, 0.2, aa);
-      return plumTopi(w, d, normalize(vec3(-0.36, 0.88, 0.1)), 0.24, 0.7, aa);
     }
     if (corakTopi > 9.5) {
       // Hati berselang-seli: segi empat serong dengan bulatan pada dua sisi atasnya.
@@ -227,39 +267,15 @@ const GLSL = `
       vec3 daun = mix(asas, aksenTopi, mix(1.0, 0.5, selang)) * lengkung;
       return mix(asas, mix(asas * 0.4, daun, helai), 1.0 - smoothstep(1.02, 1.06, el));
     }
-    if (corakTopi > 6.5) {
-      w = bulanTopi(w, d, normalize(vec3(0.88, 0.4, -0.18)), 0.4, 0.35, aa);
-      w = bulanTopi(w, d, normalize(vec3(-0.88, 0.4, -0.18)), 0.4, 0.35, aa);
-      w = bulanTopi(w, d, normalize(vec3(0.0, 0.48, -0.88)), 0.34, 0.35, aa);
-      w = bulanTopi(w, d, normalize(vec3(0.3, 0.88, 0.36)), 0.22, 0.6, aa);
-      return bulanTopi(w, d, normalize(vec3(-0.36, 0.88, 0.1)), 0.2, 0.1, aa);
-    }
-    if (corakTopi > 5.5) {
-      // Titisan berselang-seli yang mengecil ke ubun-ubun.
-      vec2 c = vec2(az * 14.0 / 6.2831853, el * 3.4);
-      c.y += 0.5 * mod(floor(c.x), 2.0);
-      vec2 q = fract(c) - 0.5;
-      float t = clamp((q.y + 0.36) / 0.72, 0.0, 1.0), aw = aa * 3.0 / max(cos(el), 0.35);
-      float lebar = 0.72 * sqrt(t) * (1.0 - t);
-      float titis = (1.0 - smoothstep(lebar - aw, lebar + aw, abs(q.x))) * step(0.02, t) * step(t, 0.98);
-      float kilat = 1.0 - smoothstep(0.03, 0.03 + aw, length((q - vec2(-0.09, -0.12)) * vec2(1.0, 0.6)));
-      return mix(asas, mix(aksenTopi, vec3(1.0), kilat * 0.6), titis * (1.0 - smoothstep(1.0, 1.1, el)));
-    }
-    if (corakTopi > 4.5) {
-      w = kepingTopi(w, d, normalize(vec3(0.88, 0.4, -0.18)), 0.42, 0.2, aa);
-      w = kepingTopi(w, d, normalize(vec3(-0.88, 0.4, -0.18)), 0.42, 0.7, aa);
-      w = kepingTopi(w, d, normalize(vec3(0.12, 0.5, -0.86)), 0.36, 0.0, aa);
-      w = kepingTopi(w, d, normalize(vec3(0.62, 0.02, -0.78)), 0.2, 0.4, aa);
-      w = kepingTopi(w, d, normalize(vec3(-0.64, 0.06, -0.76)), 0.22, 0.1, aa);
-      w = kepingTopi(w, d, normalize(vec3(0.34, 0.86, 0.38)), 0.26, 0.5, aa);
-      return kepingTopi(w, d, normalize(vec3(-0.32, 0.9, 0.08)), 0.22, 0.9, aa);
-    }
-    w = bungaTopi(w, d, normalize(vec3(0.86, 0.42, -0.22)), 0.44, 0.3, aa);
-    w = bungaTopi(w, d, normalize(vec3(-0.86, 0.42, -0.22)), 0.44, 1.1, aa);
-    w = bungaTopi(w, d, normalize(vec3(0.22, 0.5, -0.84)), 0.34, 2.0, aa);
-    w = bungaTopi(w, d, normalize(vec3(-0.42, 0.06, -0.9)), 0.24, 0.8, aa);
-    w = bungaTopi(w, d, normalize(vec3(0.3, 0.86, 0.42)), 0.28, 0.2, aa);
-    return bungaTopi(w, d, normalize(vec3(-0.34, 0.88, 0.1)), 0.24, 1.6, aa);
+    // Titisan berselang-seli yang mengecil ke ubun-ubun.
+    vec2 c = vec2(az * 14.0 / 6.2831853, el * 3.4);
+    c.y += 0.5 * mod(floor(c.x), 2.0);
+    vec2 q = fract(c) - 0.5;
+    float t = clamp((q.y + 0.36) / 0.72, 0.0, 1.0), aw = aa * 3.0 / max(cos(el), 0.35);
+    float lebar = 0.72 * sqrt(t) * (1.0 - t);
+    float titis = (1.0 - smoothstep(lebar - aw, lebar + aw, abs(q.x))) * step(0.02, t) * step(t, 0.98);
+    float kilat = 1.0 - smoothstep(0.03, 0.03 + aw, length((q - vec2(-0.09, -0.12)) * vec2(1.0, 0.6)));
+    return mix(asas, mix(aksenTopi, vec3(1.0), kilat * 0.6), titis * (1.0 - smoothstep(1.0, 1.1, el)));
   }`;
 
 /** Visor topi penuh dalam ruang modelnya: sempadannya diukur pada kelim model itu. */
@@ -293,10 +309,20 @@ export function pasangCat(
   const { warna, corak, visor } = gayaTopiDari(kod);
   const v = HEX_VISOR[visor];
   const cat = warna === "asal" ? asal : HEX_TOPI[warna];
+  const gambar = TAMPAL[corak] ?? [];
+  const tempat = Array.from({ length: BIL_TAMPAL }, (_, i) => gambar[i] ?? [1, 0, 0, 0.001, 0]);
   const seragam = {
     catTopi: { value: new Color(cat) },
     aksenTopi: { value: new Color(aksenTopi(cat, corak)) },
     corakTopi: { value: NOMBOR[corak] },
+    adaTampal: { value: gambar.length ? 1 : 0 },
+    tampalTopi: {
+      value: tempat.map(([x, y, z, saiz]) => {
+        const l = Math.hypot(x, y, z);
+        return new Vector4(x / l, y / l, z / l, saiz);
+      }),
+    },
+    putarTopi: { value: tempat.map((t) => t[4]) },
     visorTopi: { value: new Vector4(...new Color(v.warna).toArray(), v.legap < 0.3 ? v.legap : 1) },
     logamTopi: { value: warna === "emas" ? 1 : 0 },
     kilatVisor: { value: new Vector2(v.kasar, v.logam) },
