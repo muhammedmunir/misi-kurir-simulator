@@ -38,7 +38,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 
 ## Keadaan semasa
 
-**2027-01-02 (`master`).** Laman 0.41.1 (terbit 22:4x; Worker tidak berubah), Worker `12eb06d7-269f-4ea8-91db-d7d658c64c2d`. Worker baharu mesti dahulu: mesej `haus` dan corak topi `cop` tidak dikenali oleh Worker lama.
+**2027-01-02 (`master`).** Laman 0.41.1 (terbit 22:40; Worker tidak berubah), Worker `12eb06d7-269f-4ea8-91db-d7d658c64c2d`. Worker baharu mesti dahulu: mesej `haus` dan corak topi `cop` tidak dikenali oleh Worker lama.
 - **0.41.1:** telefon dalam permainan direka semula selepas pemilik berkata cara memegangnya pelik dan skrolnya susah. Kamera di hadapan kurier (`player/telefon.ts`), satu bingkai aplikasi (`src/malam/telefon.css`), dan hanya `.wh-isi` yang bergulung. Jangan letak `overflow-y` pada senarai di dalamnya: itulah punca jari tidak menggerakkan senarai Pengedar (diukur pada Poco: 0 px daripada 193 px sebelum, 161 px daripada 169 px selepas).
 - Ujian 0.41.1: unit 2,752, 26 fail Pixel, 34 fail desktop, 14 fail realistik, luar talian, dan Poco sebenar (rupa realistik). Bukan seluruh suite, dan ujian online tidak diulang kerana pelayan tidak berubah. Masa memuat sama dengan 0.41.0 (median 10.7 s dan 11.0 s, tiga kali setiap satu). Tiga aliran ujian serentak membuat pemuatan melebihi had 20 s ujian: had dua aliran.
 - **Seni pembuka** (`public/aset/menu/*.webp`, `kongsi.jpg`, pratonton kabur dalam `index.html`) dirakam daripada permainan. Apabila kapcai atau baju kurier dilukis semula, gambar ini mesti dirakam semula juga: `.playwright-mcp/r63/seni.mjs <musim> siap <lebar|tegak>`, kemudian `.playwright-mcp/r63/tukar.py` dan kulit CrazyGames `.playwright-mcp/r46/kulit.mjs`.
@@ -48,7 +48,7 @@ Fail ini membolehkan C9 dan maxgen bertukar giliran tanpa merosakkan kerja. Sesi
 - **Hendal membantu berhenti (`tuju-pandu.ts`, `lajuTiba` dalam `bantu-pandu.ts`).** Sebelum ini skuter terlajak di alamat dan mengelilingi blok. Sesi bot 17 hingga 18 minit: 4 hingga 8 serahan menjadi 13 hingga 15, tanpa jatuh. Kereta tidak terjejas (pedal). Selepas perubahan ini diulang: unit, 23 ujian sentuhan Pixel, 9 ujian realistik, peta mini dan luar talian pada desktop; bukan seluruh suite.
 - Worker sebenar disemak dengan rekod ujian rawak yang kemudian dipadam: keadaan kekal selepas sambung semula, servis dari jauh ditolak dan haus yang dilaporkan tidak hilang.
 - Belum diuji: topi dan masa memuat baharu pada telefon sebenar; lori Raju dalam bilik dua pemain; stereng dari petak pada telefon sebenar.
-- Treler 0.41 (`lori-raju-0.41.mp4`) disiarkan 2027-01-02 di Threads, Instagram, Facebook, TikTok dan X. `dist-portal/` dibina semula pada 0.41.0 (300 fail, 44.3 MB).
+- Treler 0.41 (`lori-raju-0.41.mp4`) disiarkan 2027-01-02 di Threads, Instagram, Facebook, TikTok dan X. `dist-portal/` dibina semula pada 0.41.1 (300 fail, 43 MB).
 - Seterusnya: baki dalam `026-senarai-baki.md` dan jadual dapatan `034-main-seperti-pemain.md`.
 - **0.40.0** terbit 04:07.
 - **0.40.0:** parsel pulangan diangkat sekali jalan ke meja isihan, pekerja gudang memunggah kereta, van dan lori, tutorial pemula, brek hendal yang beransur dan lantai stesen. Ujian: unit 2,708, desktop 93 fail, Pixel 93, realistik 38, online tempatan 13, online kekal 20, luar talian 1. `waktu-kerja.spec.ts:40` gagal dua kali pada desktop: pelukis perisian (SwiftShader) mengambil 2.3 s bagi bingkai lompatan ke malam. Diukur terhadap 0.39.1 pada CPU dan kad grafik sebenar: tiada beza (60 bingkai sesaat pada kad grafik), jadi hanya had ujian dinaikkan kepada 15 s.
