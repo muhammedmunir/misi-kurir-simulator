@@ -44,6 +44,20 @@ function click(label: string) {
 const tunggu = (sedia: () => unknown) => act(() => vi.waitFor(() => expect(sedia()).toBeTruthy()));
 
 describe("lobi online", () => {
+  it("pemain yang dijemput melihat butang bilik kawan sebagai tindakan utama", () => {
+    history.replaceState(null, "", "/?bilik=ABC234");
+    try {
+      act(() => root.render(<OnlineLobby />));
+      const utama = [...host.querySelectorAll("button.online-lobby__primary")];
+      expect(utama.map((b) => b.textContent)).toEqual(["Sertai bilik ABC234"]);
+      expect(host.querySelectorAll(".online-lobby__terma")).toHaveLength(1);
+      click("Sertai bilik ABC234");
+      expect(host.querySelector('[role="alert"]')?.textContent).toMatch(/nama/i);
+    } finally {
+      history.replaceState(null, "", "/");
+    }
+  });
+
   it("menolak nama dan kod tidak sah tanpa rangkaian, dengan satu alert", () => {
     const fetchRoom = vi.fn();
     const socket = vi.fn();

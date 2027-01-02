@@ -223,6 +223,11 @@
   padding-block: 8px;
   background: var(--color-bg);
 }
+/* Pemain yang dijemput: satu butang, selebar borang. */
+.online-lobby form > .online-lobby__tindakan {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+}
 .online-lobby .online-lobby__tindakan .online-lobby__primary {
   margin-top: 0;
 }

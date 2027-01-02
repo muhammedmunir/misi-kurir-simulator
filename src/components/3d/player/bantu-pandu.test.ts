@@ -260,6 +260,28 @@ describe("selekoh berpandu", () => {
     expect(Math.min(...lorong.jejak.map((p) => p.speed))).toBeGreaterThan(LAJU_BANDAR - 1);
   });
 
+  it("hendal mengikut kereta di hadapan dari belakang; pedal minyak dan kereta di lorong lain tidak menahannya", () => {
+    const kereta = (x: number, z: number) => [{ minX: x - 1, maxX: x + 1, minZ: z - 2.2, maxZ: z + 2.2 }];
+    const pandu = (santai: boolean, trafik: ReturnType<typeof kereta>) => {
+      const m = { x: 3, z: 50, heading: 0, speed: LAJU_BANDAR, steer: 0, lean: 0 };
+      const keadaan = keadaanBantu();
+      while (m.z < 96 && m.speed > 2.2) {
+        const asal = { forward: 1, right: 0, sprint: false, brake: false, sentuh: true, santai };
+        const i = bantuPandu(asal, m, PUNCAK, "motor", DT, keadaan, trafik);
+        const kawal = { throttle: i.forward, steer: i.right, handBrake: false };
+        Object.assign(m, stepMotor(m, kawal, DT, false, { speedFactor: PUNCAK / 25 }));
+        m.z += Math.cos(m.heading) * m.speed * DT;
+      }
+      return m;
+    };
+    const ikut = pandu(true, kereta(3, 100));
+    expect(ikut.speed).toBeLessThan(2.3);
+    expect(ikut.z).toBeGreaterThan(90);
+    expect(ikut.z).toBeLessThan(96.8);
+    expect(pandu(true, kereta(-3, 100)).speed).toBeGreaterThan(LAJU_BANDAR - 1);
+    expect(pandu(false, kereta(3, 100)).speed).toBeGreaterThan(LAJU_BANDAR);
+  });
+
   it("di hujung bandar tiada selekoh ke arah yang tiada jalan", () => {
     const keadaan = keadaanBantu();
     const i = { forward: 1, right: -1, sprint: false, brake: false, sentuh: true };

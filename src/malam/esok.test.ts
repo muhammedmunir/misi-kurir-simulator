@@ -1,10 +1,18 @@
-import type { KeadaanSasaran } from "@/career/sasaran";
 import { BUKA_BAB } from "@/cerita/cerita";
 import { describe, expect, it } from "vitest";
 import { untukEsok } from "./esok";
 
-const keadaan = (money: number, level: number): KeadaanSasaran => ({
-  player: { level, money, kerjaya: 1, gudang: 0, sasaran: undefined } as unknown as KeadaanSasaran["player"],
+type Keadaan = Parameters<typeof untukEsok>[1];
+const keadaan = (money: number, level: number): Keadaan => ({
+  player: {
+    level,
+    money,
+    xp: 20,
+    xpToNext: 100,
+    kerjaya: 1,
+    gudang: 0,
+    sasaran: undefined,
+  } as unknown as Keadaan["player"],
   vehicles: [{ id: "basikal", owned: true }],
   cawangan: 0,
 });
@@ -25,6 +33,10 @@ describe("satu perkara untuk esok", () => {
   });
 
   it("selain itu, sejauh mana sasaran semasa", () => {
-    expect(untukEsok({}, keadaan(500, 1))).toContain("RM500/650");
+    expect(untukEsok({}, keadaan(500, 3))).toContain("RM500/650");
+  });
+
+  it("perkara yang terbuka pada level berikutnya didahulukan daripada sasaran yang jauh", () => {
+    expect(untukEsok({}, keadaan(20, 6))).toBe("80 XP lagi ke Lv.7: Lumba Risalah.");
   });
 });

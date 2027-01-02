@@ -2,6 +2,25 @@
 
 Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https://keepachangelog.com/ms/1.1.0/). Butiran pepijat: `BUG_TRACKER.md`. Keputusan: `TECHNICAL_DECISIONS.md`.
 
+## [0.41.0] — 2027-01-02
+
+### Ditambah
+
+- Stesen minyak, cas dan tukar bateri dengan tangan: pelana, penutup tangki, pintu kabinet bateri, hos dan kabel yang tidak menembusi lantai, bayaran kad, pekerja pam dan bunyi (`aksi-stesen.ts`, `alat-stesen.ts`, `pekerja-stesen.ts`).
+- Raju membaiki kenderaan dengan sepana (`kerja-raju.ts`), dan resit servis menyenaraikan bahagiannya.
+- Kenderaan rosak pada 5% keadaan: dorong, panggil lori Raju (`tunda.ts`, `LoriRaju.tsx`), minta petrol dihantar, atau pembaikan asas percuma apabila wang habis.
+- Keadaan, minyak dan bateri dalam akaun dan bilik (`src/bersama/haus.ts`, mesej `haus`). Worker mesti diterbitkan sebelum laman.
+- Satu Profil untuk simpanan dan akaun Google, peringatan menyimpan, dan corak topi `cop`.
+- Baris "Untuk esok" pada rumusan hari.
+
+### Diubah
+
+- Roda dua berlanggar sebagai badan selebar 0.8 m, menggelongsor pada sentuhan perlahan, dan lepas sendiri dari tiang yang dilanggar tepat dari depan.
+- Hendal sentuh menahan laju 25 km/j di luar jalan; had jatuh basikal dinaikkan; hentakan berulang pada benda yang sama dikira sekali; rosak separuh untuk 10 serahan pertama.
+- Kenderaan yang baru dibeli terus digunakan, dan kenderaan seterusnya berada di atas senarai pengedar.
+- Navigasi membawa pulang selepas pukul 8 malam, dan keluar dari halaman ke jalan dahulu.
+- Silau pada cermin depan lori dihadkan.
+
 ## [0.40.0] — 2027-01-02
 
 ### Ditambah

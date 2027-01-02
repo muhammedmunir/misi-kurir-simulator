@@ -7,6 +7,21 @@ export interface Versi {
 
 export const SEJARAH: readonly Versi[] = [
   {
+    versi: "0.41.0",
+    tarikh: "2027-01-02",
+    isi: [
+      "Isi minyak, cas dan tukar bateri kini dibuat dengan tangan: buka tempat duduk, sambung hos atau kabel, dan sentuh kad untuk membayar.",
+      "Pekerja stesen menunggu di pam dari pukul 7 pagi hingga 10 malam.",
+      "Raju membaiki kenderaan di depan mata anda, dan resit menyenaraikan apa yang diservis.",
+      "Kenderaan yang rosak atau kehabisan tenaga boleh didorong ke bengkel, atau panggil Raju. Lorinya datang membawa kenderaan, anda dan parsel.",
+      "Keadaan, minyak dan bateri kenderaan disimpan dalam akaun, dan dibawa bersama semasa main dalam bilik.",
+      "Simpanan dan akaun Google kini di satu tempat: Profil. Daftar masuk pilihan anda, dan memberi corak topi Cop pos.",
+      "Basikal dan motor muat di celah yang sempit, menggelongsor di tepi halangan dan lebih jarang jatuh.",
+      "Sepuluh penghantaran pertama, kenderaan hanya rosak separuh apabila terlanggar.",
+      "Selepas pukul 8 malam, anak panah menunjuk jalan pulang, dan rumusan hari menyebut perkara yang hampir siap untuk esok.",
+    ],
+  },
+  {
     versi: "0.40.0",
     tarikh: "2027-01-02",
     isi: [

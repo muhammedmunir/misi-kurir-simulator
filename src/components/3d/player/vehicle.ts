@@ -113,7 +113,8 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
       ? model.kind
       : "kereta"
     : "motor";
-  const input = bantuPandu(asal, motor, model?.topSpeed ?? MOTOR_PHYS.maxSpeed, casis, dt, bantuan);
+  const trafik = liveTrafficRects();
+  const input = bantuPandu(asal, motor, model?.topSpeed ?? MOTOR_PHYS.maxSpeed, casis, dt, bantuan, trafik);
   // Enjin yang mati tidak memecut atau mengundur; kenderaan meluncur sehingga berhenti.
   if (masalahKenderaan() === "rosak") input.forward = motor.speed > 0.5 ? Math.min(0, input.forward) : 0;
   s.lastThrottle = input.forward;
@@ -168,7 +169,6 @@ export function stepVehicle(asal: PlayerInput, bicycle: boolean, dt: number): Ve
       break;
     }
   }
-  const trafik = liveTrafficRects();
   const hitCar = resolveCar(motor, trafik, carLike ? carBodyOf : BADAN_DUA);
   if (hitCar.hit) {
     const tolak = { x: hitCar.x - motor.x, z: hitCar.z - motor.z };

@@ -131,7 +131,7 @@ export function OnlineLobby() {
   useEffect(() => usePentas.setState({ sudut: !memilih ? "sisi" : dekat ? "muka" : "watak" }), [memilih, dekat]);
   useSeretKurier(memilih);
 
-  async function submit(cara: "cipta" | "sertai" | "awam") {
+  async function submit(cara: "cipta" | "sertai" | "awam", kod = roomCode) {
     const join = cara === "sertai";
     if (connecting) return;
     useOnline.setState({ error: null });
@@ -141,7 +141,7 @@ export function OnlineLobby() {
       nameInput.current?.focus();
       return;
     }
-    const normalized = normaliseRoomCode(roomCode);
+    const normalized = normaliseRoomCode(kod);
     if (join && !normalized) {
       setValidation({ field: "code", text: "Kod bilik mesti 6 aksara (huruf dan nombor)." });
       codeInput.current?.focus();
@@ -175,6 +175,13 @@ export function OnlineLobby() {
     navigate(Scene.MENU);
   }
   useEsc(inside ? null : () => void kembali());
+
+  const terma = (
+    <p className="online-lobby__terma">
+      Pemain lain melihat nama samaran anda. Dengan masuk, anda bersetuju dengan{" "}
+      <Pautan ke="terma">Terma Penggunaan</Pautan> dan <Pautan ke="privasi">Dasar Privasi</Pautan>.
+    </p>
+  );
 
   return (
     <section className="layar online-lobby" aria-label="Main bersama">
@@ -298,6 +305,7 @@ export function OnlineLobby() {
                       setValidation(undefined);
                     }}
                   />
+                  {jemputan && terma}
                   {supportsLook && locked && (
                     <p className="online-lobby__look look-kekal">
                       Watak anda: {lookLabel(kodWatak)}. Pilihan ini kekal.
@@ -322,13 +330,10 @@ export function OnlineLobby() {
                   )}
                 </div>
                 <div className="online-lobby__masuk">
-                  <p className="online-lobby__terma">
-                    Pemain lain melihat nama samaran anda. Dengan masuk, anda bersetuju dengan{" "}
-                    <Pautan ke="terma">Terma Penggunaan</Pautan> dan <Pautan ke="privasi">Dasar Privasi</Pautan>.
-                  </p>
+                  {!jemputan && terma}
                   <button
                     type="button"
-                    className="online-lobby__primary"
+                    className={jemputan ? undefined : "online-lobby__primary"}
                     disabled={connecting}
                     onClick={() => submit("awam")}
                   >
@@ -364,6 +369,18 @@ export function OnlineLobby() {
                     </button>
                   </div>
                 </div>
+                {jemputan && (
+                  <div className="online-lobby__tindakan">
+                    <button
+                      type="button"
+                      className="online-lobby__primary"
+                      disabled={connecting}
+                      onClick={() => submit("sertai", jemputan)}
+                    >
+                      {`Sertai bilik ${jemputan}`}
+                    </button>
+                  </div>
+                )}
               </form>
               {connecting && <output>Menyambung ke pelayan online…</output>}
               {!connecting && (
