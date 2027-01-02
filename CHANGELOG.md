@@ -20,6 +20,7 @@ Semua perubahan penting dicatat di sini. Format: [Keep a Changelog 1.1.0](https:
 - Kenderaan yang baru dibeli terus digunakan, dan kenderaan seterusnya berada di atas senarai pengedar.
 - Navigasi membawa pulang selepas pukul 8 malam, dan keluar dari halaman ke jalan dahulu.
 - Silau pada cermin depan lori dihadkan.
+- Corak topi melukis setiap gambar sekali sahaja dalam shader: skrin pemuatan 12.3 s menjadi 10.7 s (realistik) dan 7.7 s menjadi 6.4 s (ringan) pada komputer ujian.
 
 ## [0.40.0] — 2027-01-02
 

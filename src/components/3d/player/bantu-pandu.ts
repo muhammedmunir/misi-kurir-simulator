@@ -77,12 +77,14 @@ function luarJalan(p: { x: number; z: number }): number {
 
 /**
  * 0 selagi kenderaan kekal di atas jalan, 1 apabila ia di tepi atau sedang menuju ke situ. Titik dekat diperiksa satu demi
- * satu supaya motor yang memotong bucu simpang nampak tiangnya, bukan hanya jalan di sebelah sana.
+ * satu supaya motor yang memotong bucu simpang nampak tiangnya, bukan hanya jalan di sebelah sana. Laju yang bakal
+ * dicapai diambil kira: motor yang bertolak serong dari petak tidak sempat memecut ke tiang di bahu jalan.
  */
 function menghalaKeluar({ x, z, heading, speed }: Motor): number {
+  const laju = Math.max(speed, Math.min(speed + 3, 8));
   const di = (saat: number) =>
-    luarJalan({ x: x + Math.sin(heading) * speed * saat, z: z + Math.cos(heading) * speed * saat });
-  return had(Math.max(di(0) + 1, di(0.25) + 1, di(0.5) + 1, (di(0.8) - 0.5) / 1.5), 0, 1);
+    luarJalan({ x: x + Math.sin(heading) * laju * saat, z: z + Math.cos(heading) * laju * saat });
+  return had(Math.max(di(0) + 1, di(0.25) + 1.5, di(0.5) + 1.5, (di(0.8) - 0.5) / 1.5), 0, 1);
 }
 
 /** Separuh lebar dan hidung dari pusat (m) badan yang dipandu, dengan sedikit ruang. */
@@ -240,7 +242,9 @@ export function bantuPandu(
     const jalan = jalanDi(motor, ax, KAKI_LIMA);
     if (jalan && Math.abs(lilit(heading - arah)) < LURUS) {
       const sisi = (ax === "x" ? motor.z : motor.x) - jalan.v;
-      const lebih = Math.abs(sisi) - TEPI_LORONG;
+      // Setengah saat di hadapan: stereng dibetulkan semasa motor mula menyerong ke bahu, bukan selepas ia sampai.
+      const hanyut = (ax === "x" ? Math.cos(heading) : Math.sin(heading)) * speed * 0.5 * Math.sign(sisi);
+      const lebih = Math.abs(sisi) + had(hanyut, 0, 3) - TEPI_LORONG;
       // Terlalu ke tepi atau di kaki lima: kembali ke jalan, jauh dari pagar dan kereta yang diparkir.
       const turun = Math.sign(sisi) * kiri * had(lebih * 0.25, 0, 0.45);
       if (input.right === 0) {

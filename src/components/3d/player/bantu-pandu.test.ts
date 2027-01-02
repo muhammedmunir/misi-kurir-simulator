@@ -263,6 +263,18 @@ describe("selekoh berpandu", () => {
     expect(Math.min(...lorong.jejak.map((p) => p.speed))).toBeGreaterThan(LAJU_BANDAR - 1);
   });
 
+  it("bertolak serong dari petak di tepi jalan tidak memecut ke tiang di bahu", () => {
+    // Tiang lampu berdiri 6 m dari garis tengah; penunggang jatuh pada 34 km/j ke atas.
+    for (const heading of [0.3, 0.5])
+      for (const right of [0, 0.15, 0.3]) {
+        const { jejak } = tunggang(3, () => ({ forward: 1, right, santai: true }), { x: 4.5, heading });
+        expect(Math.max(...jejak.map((p) => p.x)), `${heading}/${right}`).toBeLessThan(5.35);
+      }
+    const serong = tunggang(3, () => ({ forward: 1, right: 0.15, santai: true }), { x: 4.5, heading: 0.65 });
+    const diBahu = serong.jejak.filter((p) => p.x > 5.4).map((p) => p.speed * 3.6);
+    expect(Math.max(0, ...diBahu)).toBeLessThan(34);
+  });
+
   it("hendal mengikut kereta di hadapan dari belakang; pedal minyak dan kereta di lorong lain tidak menahannya", () => {
     const kereta = (x: number, z: number) => [{ minX: x - 1, maxX: x + 1, minZ: z - 2.2, maxZ: z + 2.2 }];
     const pandu = (santai: boolean, trafik: ReturnType<typeof kereta>) => {
