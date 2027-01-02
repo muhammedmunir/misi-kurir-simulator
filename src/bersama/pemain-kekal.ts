@@ -211,7 +211,12 @@ export class PemainKekal {
   haus(m: HausMessage, spot: Titik | undefined): HasilHaus {
     const r = this.rekod;
     const hasil = r ? laksanaHaus(r, m, spot) : ({ ok: false, e: "kenderaan" } as const);
-    if (!r || !hasil.ok) return { ok: false, e: hasil.ok ? "kenderaan" : hasil.e, profil: this.profil() };
+    if (!r || !hasil.ok) {
+      // Bayaran ditolak, tetapi haus yang dilaporkan bersamanya tetap berlaku.
+      const lapor = r && laksanaHaus(r, { ...m, b: undefined }, spot);
+      if (r && lapor?.ok) this.tulis({ ...r, haus: { ...r.haus, [m.id]: lapor.nilai }, hausRev: (r.hausRev ?? 0) + 1 });
+      return { ok: false, e: hasil.ok ? "kenderaan" : hasil.e, profil: this.profil() };
+    }
     const { money, nilai, pindah } = hasil;
     this.tulis({ ...r, money, haus: { ...r.haus, [m.id]: nilai }, hausRev: (r.hausRev ?? 0) + 1 });
     return { ok: true, profil: this.profil() as Profil, nilai, ...(pindah ? { pindah } : {}) };

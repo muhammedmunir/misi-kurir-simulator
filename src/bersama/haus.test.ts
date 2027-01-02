@@ -104,4 +104,10 @@ describe("armada solo dan online yang sama", () => {
     expect(r).toMatchObject({ haus: { basikal: [100, 1] }, hausRev: 2 });
     expect(p.haus(mesej(), undefined)).toMatchObject({ ok: false, e: "kenderaan" });
   });
+  it("bayaran yang ditolak tidak memulihkan haus yang dilaporkan bersamanya", () => {
+    const p = new PemainKekal(undefined, () => {});
+    p.buka("h");
+    const jauh = p.haus(mesej({ id: "basikal", k: 55, n: 1, b: "servis" }), undefined);
+    expect(jauh).toMatchObject({ ok: false, e: "jauh", profil: { money: 500, haus: { basikal: [55, 1] } } });
+  });
 });
